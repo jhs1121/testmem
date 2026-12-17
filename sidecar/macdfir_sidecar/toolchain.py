@@ -16,7 +16,7 @@ from .runtime import managed_python, sha256_file
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST_DIR = PROJECT_ROOT / "toolchain" / "manifests"
-AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "docker-build"}
+AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "docker-build", "vol3-symbols"}
 
 
 def toolchain_root() -> Path:
@@ -303,7 +303,7 @@ def safe_extract_zip(archive: Path, destination: Path) -> None:
         for member in zip_file.infolist():
             normalized = member.filename.replace("\\", "/")
             target = (destination / normalized).resolve()
-            if not str(target).startswith(str(base)):
+            if not target.is_relative_to(base):
                 raise RuntimeError(f"压缩包包含不安全路径：{member.filename}")
             if member.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
@@ -317,11 +317,15 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     base = destination.resolve()
     with tarfile.open(archive, "r:*") as tar:
+        members = []
         for member in tar.getmembers():
             target = (destination / member.name).resolve()
-            if not str(target).startswith(str(base)):
+            if not target.is_relative_to(base):
                 raise RuntimeError(f"压缩包包含不安全路径：{member.name}")
-        tar.extractall(destination)
+            if member.islnk() or member.issym() or member.isdev():
+                continue
+            members.append(member)
+        tar.extractall(destination, members=members)
 
 
 def install_download(tool: dict[str, Any]) -> dict[str, Any]:
@@ -376,6 +380,59 @@ def install_download(tool: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def install_vol3_symbols(tool: dict[str, Any]) -> dict[str, Any]:
+    install = tool.get("install", {})
+    url = str(install.get("url") or "")
+    symbol_os = str(install.get("symbol_os") or "").lower()
+    if not url or symbol_os not in {"linux", "mac"}:
+        raise RuntimeError(f"{tool['name']} manifest 缺少 url 或 symbol_os")
+    vol_python = tool_python("volatility3")
+    if not vol_python or not vol_python.exists():
+        raise RuntimeError("请先安装 Volatility 3，再安装符号表")
+    completed = subprocess.run(
+        [str(vol_python), "-c", "import volatility3; from pathlib import Path; print(Path(volatility3.__file__).parent / 'symbols')"],
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    if completed.returncode != 0 or not completed.stdout.strip():
+        raise RuntimeError("无法定位 Volatility 3 symbols 目录")
+    symbols_root = Path(completed.stdout.strip())
+    symbols_root.mkdir(parents=True, exist_ok=True)
+    archive_dir = toolchain_root() / "downloads"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    archive = archive_dir / Path(url.split("?")[0]).name
+    if not archive.exists():
+        download_file(url, archive)
+    expected_sha256 = install.get("sha256")
+    actual_sha256 = sha256_file(archive)
+    if expected_sha256 and actual_sha256.lower() != str(expected_sha256).lower():
+        raise RuntimeError(f"{tool['name']} SHA256 校验失败：expected {expected_sha256}, got {actual_sha256}")
+    before = {path.name for path in symbols_root.iterdir()} if symbols_root.exists() else set()
+    target = symbols_root / symbol_os
+    with zipfile.ZipFile(archive) as zip_file:
+        file_names = [name for name in zip_file.namelist() if not name.endswith("/")]
+    nested_under_os = bool(file_names) and all("/" in name and name.split("/", 1)[0] == symbol_os for name in file_names)
+    extraction_root = symbols_root if nested_under_os else target
+    extraction_root.mkdir(parents=True, exist_ok=True)
+    safe_extract_zip(archive, extraction_root)
+    if not target.exists():
+        raise RuntimeError(f"符号表解压后未找到目录：{target}")
+    file_count = sum(1 for path in target.rglob("*") if path.is_file())
+    return write_install_state(
+        tool,
+        {
+            "version": install.get("version", tool.get("version", "symbols")),
+            "smoke": f"{symbol_os} 符号表 {file_count} 个文件",
+            "install_path": str(target),
+            "python": str(vol_python),
+            "archive_sha256": actual_sha256,
+            "symbol_file_count": file_count,
+            "new_top_level_entries": sorted({path.name for path in symbols_root.iterdir()} - before),
+        },
+    )
+
+
 def install_docker_build(tool: dict[str, Any]) -> dict[str, Any]:
     install = tool.get("install", {})
     if not shutil.which("docker"):
@@ -418,6 +475,8 @@ def install_tool(tool_id: str, force: bool = False) -> dict[str, Any]:
         data = install_download(tool)
     elif install_type == "docker-build":
         data = install_docker_build(tool)
+    elif install_type == "vol3-symbols":
+        data = install_vol3_symbols(tool)
     else:
         return {
             "ok": False,

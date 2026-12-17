@@ -113,6 +113,8 @@ class SidecarTest(unittest.TestCase):
         ids = {tool["id"] for tool in tools}
         self.assertIn("volatility3", ids)
         self.assertIn("memprocfs", ids)
+        self.assertIn("volatility3-linux-symbols", ids)
+        self.assertIn("volatility3-mac-symbols", ids)
 
     def test_rpc_health(self):
         response = handle({"id": 1, "method": "health", "params": {}})

@@ -1,0 +1,13 @@
+{
+  "id": "volatility3-linux-symbols",
+  "name": "Volatility 3 Linux 符号表",
+  "purpose": "Linux 内存镜像 Volatility 3 ISF 符号表，避免 linux.* 插件因缺符号失败",
+  "risk": "低",
+  "install": {
+    "type": "vol3-symbols",
+    "symbol_os": "linux",
+    "url": "https://downloads.volatilityfoundation.org/volatility3/symbols/linux.zip",
+    "version": "volatility-foundation-current",
+    "sha256": "58bb7da2ed1e491ce922d04a59881d201e233b5605c9fd5a7f0c08ee528253c6"
+  }
+}

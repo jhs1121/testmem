@@ -1,0 +1,13 @@
+{
+  "id": "volatility3-mac-symbols",
+  "name": "Volatility 3 macOS 符号表",
+  "purpose": "macOS 内存镜像 Volatility 3 ISF 符号表，避免 mac.* 插件因缺符号失败",
+  "risk": "低",
+  "install": {
+    "type": "vol3-symbols",
+    "symbol_os": "mac",
+    "url": "https://downloads.volatilityfoundation.org/volatility3/symbols/mac.zip",
+    "version": "volatility-foundation-current",
+    "sha256": "fd12c8338724b175b0c5765af3313328b700ad53de4a00b4aa50e9a8bcef9129"
+  }
+}
