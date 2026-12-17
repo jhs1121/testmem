@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**2,984 个条目 / 7,086 个题目或挑战单元**，覆盖 **294 个比赛/组织**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**5,938 个条目 / 10,040 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，2984 道挑战/实验/题解单元、294 个比赛/组织、7656 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，5938 道挑战/实验/题解/数据集单元、10,040 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -167,3 +167,10 @@
 - `ContentProducer` 多文件选项自动按自然文件名 A-J 编号聚合，真实样本直接生成精确序列 `ACDFH`；单文件溯源、生成参数、异常 EXIF 和视觉复审证据统一进入 `AI Media Forensics` artifact，并纳入一键分流。
 - 视觉真伪题（克隆/AI 消除/五官细节）当前输出 ELA、局部异常网格和重复区域候选供复审，尚不能仅凭元数据给出全自动化高置信判决；这是下一阶段 AI 视觉模型/规则增强重点。
 
+
+
+## 国内长安杯/蓝帽杯结构化题库
+
+- `长安杯 2021`：从公开民间答案 Excel 提取 53 个带答案题目，覆盖 APK 静态分析、Linux 网站/负载均衡/宝塔面板、Windows 主机和综合资金链分析；manifest `corpus/manifests/changan_cup_2021_answers.json`。
+- `蓝帽杯 2023`：从 CTF-Archives 公开 `questions.txt` 提取 43 个题目单元：18 个服务器、8 个内存、7 个 Windows、5 个 APK、5 个手机；manifest `corpus/manifests/bluehat_2023_forensics_questions.json`。
+- 题型新增暴露并已补齐/增强：APK 加固与 DCloud/HBuilder/uni-app/Unity 框架识别、APK SHA256/签名序列号/包名/主入口/密钥字符串/Base64 编码 payload；SQL dump/maccms 表重建、整数 IP `INET_NTOA` 语义还原；OpenWrt/LXC/PVE 配置解析；MP4 `stco` 常量偏移篡改检测与修复副本生成。

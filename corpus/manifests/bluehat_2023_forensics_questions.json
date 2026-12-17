@@ -1,0 +1,610 @@
+{
+  "source": "CTF-Archives/2023-Bluehat-Quals",
+  "event": "蓝帽杯 2023 初赛",
+  "description": "Public question inventory for the 2023 Bluehat Cup forensics track, covering APK/mobile/computer/memory/server investigation.",
+  "question_count": 43,
+  "questions": [
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 993",
+      "number": 993,
+      "points": 40.0,
+      "category": "mobile_apk",
+      "question": "涉案apk的包名是？[答题格式:com.baid.ccs]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 994",
+      "number": 994,
+      "points": 40.0,
+      "category": "mobile_apk",
+      "question": "涉案apk的签名序列号是？[答题格式:0x93829bd]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 995",
+      "number": 995,
+      "points": 40.0,
+      "category": "mobile_apk",
+      "question": "涉案apk中DCLOUD_AD_ID的值是？[答题格式:2354642]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 996",
+      "number": 996,
+      "points": 40.0,
+      "category": "mobile_apk",
+      "question": "涉案apk的服务器域名是？[答题格式:http://sles.vips.com]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 997",
+      "number": 997,
+      "points": 40.0,
+      "category": "mobile_apk",
+      "question": "涉案apk的主入口是？[答题格式:com.bai.cc.initactivity]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 998",
+      "number": 998,
+      "points": 40.0,
+      "category": "mobile",
+      "question": "该镜像是用的什么模拟器？[答题格式:天天模拟器]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 999",
+      "number": 999,
+      "points": 40.0,
+      "category": "mobile",
+      "question": "该镜像中用的聊天软件名称是什么？[答题格式:微信]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1000",
+      "number": 1000,
+      "points": 40.0,
+      "category": "mobile",
+      "question": "聊天软件的包名是？[答题格式:com.baidu.ces]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1001",
+      "number": 1001,
+      "points": 40.0,
+      "category": "mobile",
+      "question": "投资理财产品中，受害人最后投资的产品最低要求投资多少钱？[答题格式:1万]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1002",
+      "number": 1002,
+      "points": 40.0,
+      "category": "mobile",
+      "question": "受害人是经过谁介绍认识王哥？[答题格式:董慧]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1003",
+      "number": 1003,
+      "points": 40.0,
+      "category": "computer_windows",
+      "question": "请给出计算机镜像pc.e01的SHA-1值？[答案格式：字母小写]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1004",
+      "number": 1004,
+      "points": 40.0,
+      "category": "computer_windows",
+      "question": "给出pc.e01在提取时候的检查员？[答案格式：admin]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1005",
+      "number": 1005,
+      "points": 40.0,
+      "category": "computer_windows",
+      "question": "请给出嫌疑人计算机内IE浏览器首页地址？[答案格式：http://www.baidu.com]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1006",
+      "number": 1006,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "请给出嫌疑人杨某登录理财网站前台所用账号密码？[答案格式：root/admin]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1007",
+      "number": 1007,
+      "points": 40.0,
+      "category": "computer_windows",
+      "question": "请给出嫌疑人电脑内pdf文件默认打开程序的当前版本号？[答案格式：xxxx(xx)]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1008",
+      "number": 1008,
+      "points": 60.0,
+      "category": "computer_windows",
+      "question": "请给出嫌疑人计算机内文件名为“C盘清理.bat”的SHA-1？[答案格式：字母小写]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1009",
+      "number": 1009,
+      "points": 60.0,
+      "category": "computer_windows",
+      "question": "请给出嫌疑人Vera Crypt加密容器的解密密码？[答案格式：admin!@#]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1010",
+      "number": 1010,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "请给出嫌疑人电脑内iSCSI服务器对外端口号？[答案格式：8080]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1011",
+      "number": 1011,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "请给出嫌疑人电脑内iSCSI服务器CHAP认证的账号密码？[答案格式：root/admin]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1012",
+      "number": 1012,
+      "points": 60.0,
+      "category": "computer_windows",
+      "question": "分析嫌疑人电脑内提现记录表，用户“mi51888”提现总额为多少？[答案格式：10000]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "computer_windows"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1013",
+      "number": 1013,
+      "points": 40.0,
+      "category": "memory",
+      "question": "请给出计算机内存创建北京时间？[答案格式：2000-01-11 00:00:00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1014",
+      "number": 1014,
+      "points": 60.0,
+      "category": "memory",
+      "question": "请给出计算机内用户yang88的开机密码？[答案格式：abc.123]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1015",
+      "number": 1015,
+      "points": 60.0,
+      "category": "memory",
+      "question": "提取内存镜像中的USB设备信息，给出该USB设备的最后连接北京时间？[答案格式：2000-01-11 00:00:00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1016",
+      "number": 1016,
+      "points": 40.0,
+      "category": "memory",
+      "question": "请给出用户yang88的LMHASH值？[答案格式：字母小写]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1017",
+      "number": 1017,
+      "points": 60.0,
+      "category": "memory",
+      "question": "请给出用户yang88访问过文件“提现记录.xlsx”的北京时间？[答案格式：2000-01-11 00:00:00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1018",
+      "number": 1018,
+      "points": 60.0,
+      "category": "memory",
+      "question": "请给出“VeraCrypt”最后一次执行的北京时间？[答案格式：2000-01-11 00:00:00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1019",
+      "number": 1019,
+      "points": 40.0,
+      "category": "memory",
+      "question": "分析内存镜像，请给出用户在“2023-06-20 16:56:57 UTC+0”访问过“维斯塔斯”后台多少次？[答案格式:10]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1020",
+      "number": 1020,
+      "points": 40.0,
+      "category": "memory",
+      "question": "请给出用户最后一次访问chrome浏览器的进程PID？[答案格式：1234]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1021",
+      "number": 1021,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "分析涉案服务器，请给出涉案服务器的内核版本？[答案格式：xx.xxx-xxx.xx.xx]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1022",
+      "number": 1022,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "分析涉案服务器，请给出MySQL数据库的root账号密码？[答案格式：Admin123]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1023",
+      "number": 1023,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "分析涉案服务器，请给出涉案网站RDS数据库地址？[答题格式: xx-xx.xx.xx.xx.xx]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1024",
+      "number": 1024,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "请给出涉网网站数据库版本号? [答题格式: 5.6.00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1025",
+      "number": 1025,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "请给出嫌疑人累计推广人数？[答案格式：100]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1026",
+      "number": 1026,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "请给出涉案网站后台启用的超级管理员?[答题格式:abc]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1027",
+      "number": 1027,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "投资项目“贵州六盘水市风力发电基建工程”的日化收益为？[答题格式:1.00%]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1028",
+      "number": 1028,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "最早访问涉案网站后台的IP地址为[答题格式:8.8.8.8]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1029",
+      "number": 1029,
+      "points": 40.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库或者后台VIP2的会员有多少个[答案格式:100]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1030",
+      "number": 1030,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库的用户表中账户余额大于零且银行卡开户行归属于上海市的潜在受害人的数量为[答题格式:8]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1031",
+      "number": 1031,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库或者后台，统计嫌疑人的下线成功提现多少钱？[答题格式:10000.00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1032",
+      "number": 1032,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库或者后台受害人上线在平台内共有下线多少人？[答题格式:123]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1033",
+      "number": 1033,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库或者后台网站内下线大于2的代理有多少个？[答题格式:10]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1034",
+      "number": 1034,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库或者后台网站内下线最多的代理真实名字为[答题格式:张三]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "蓝帽杯 2023 初赛",
+      "platform": "domestic_comprehensive",
+      "title": "蓝帽杯2023 取证 1035",
+      "number": 1035,
+      "points": 60.0,
+      "category": "server_linux",
+      "question": "分析涉案网站数据库或者后台流水明细，本网站总共盈利多少钱[答题格式:10,000.00]",
+      "answer": "",
+      "answer_source": "public question inventory only; answers not distributed",
+      "modalities": [
+        "server_linux"
+      ]
+    }
+  ]
+}

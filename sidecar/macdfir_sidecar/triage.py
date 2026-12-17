@@ -34,6 +34,7 @@ from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
+from .sqldump import run_sqldump_parse
 from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
 from .volatility2 import run_quick as run_vol2_quick
@@ -119,6 +120,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "database"
         add("sqlite_extract", "SQLite 全表提取", "识别为 SQLite 数据库，自动枚举用户表并导出结构化 JSONL，便于搜索、时间线和报告。", "high")
         add("ioc", "IOC/flag 自动提取", "对数据库原始字节执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
+    elif evidence_type == "sqldump_database":
+        category = "database"
+        add("sqldump_parse", "SQL dump 全表重建", "解析 mysqldump/备份 SQL 的 CREATE/INSERT，重建结构化表，识别 maccms 等 CMS 并自动把整数 IP 转成点分 IPv4。", "high")
+        add("ioc", "IOC/flag 自动提取", "对 SQL dump 原始文本执行域名、URL、IP、账号、密钥和 flag 模式扫描。", "medium")
     elif evidence_type == "network_capture":
         category = "network"
         add("network", "PCAP 流量解析", "识别为网络抓包，提取数据包、会话、DNS、HTTP 元数据和 payload 预览。", "high")
@@ -171,6 +176,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     }
     if not execute:
         return result
+    evidence_type = str(evidence.get("evidence_type") or "")
 
     def attempt(name: str, func, *args, **kwargs) -> dict[str, Any]:
         try:
@@ -317,7 +323,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:
@@ -350,7 +356,10 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics")
     elif category == "database":
-        attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
+        if evidence_type == "sqldump_database":
+            attempt("sqldump_parse", run_sqldump_parse, case_path, evidence_id)
+        else:
+            attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
         network_result = attempt("network", run_network_analysis, case_path, evidence_id)
         network_output = (network_result or {}).get("output") or {}

@@ -1,0 +1,756 @@
+{
+  "source": "zhangang123/Where-Is-Evidence",
+  "event": "长安杯 2021",
+  "description": "Community answer workbook for the 2021 Changan Cup digital forensics competition; questions cover APK, Linux server, Windows and network forensics.",
+  "evidence_notes": [
+    "检材一密码为\"2021第三届CAB-changancup.com\"",
+    "检材二密码为第7题答案",
+    "检材三密码为第21题答案-CAB2021",
+    "检材四密码为第13题答案-CAB2021"
+  ],
+  "question_count": 53,
+  "questions": [
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第1题",
+      "number": 1,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "请计算检材一Apk的SHA256值",
+      "answer": "3fece1e93be4f422c8446b77b6863eb6a39f19d8fa71ff0250aac10f8bdde73a",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第2题",
+      "number": 2,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK的应用包名为",
+      "answer": "plus.H5B8E45D3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第3题",
+      "number": 3,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK程序在封装服务商的应用唯一标识（APPID）为",
+      "answer": "H5B8E45D3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第4题",
+      "number": 4,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK具备下列哪些危险权限（多选题）：\nA.读取短信 B.读取通讯录 C.读取精确位置 D.修改通讯录 E.修改短信",
+      "answer": "ABCDE",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第5题",
+      "number": 5,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK发送回后台服务器的数据包含以下哪些内容（多选题）：\nA.手机通讯录 B.手机应用列表 C.手机号码 D.验证码 E.GPS定位信息",
+      "answer": "ACDE",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第6题",
+      "number": 6,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK程序回传通讯录时，使用的http请求方式为",
+      "answer": "post",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第7题",
+      "number": 7,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK程序的回传地址域名为【标准格式：www.abc.com】",
+      "answer": "www.honglian7001.com",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第8题",
+      "number": 8,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "该APK程序代码中配置的变量apiserver的值为【标准格式：www.abc.com/abc】",
+      "answer": "www.honglian7001.com/api/upload",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第9题",
+      "number": 9,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "分析该APK，发现该程序还具备获取短信回传到后台的功能，短信上传服务器接口地址为【标准格式：www.abc.com/abc】",
+      "answer": "www.honglian7001.com/api/upload/apisms",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第10题",
+      "number": 10,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "敬分析，发现该APK在运行过程中会在手机中产生一个数据库文件，该文件的文件名为",
+      "answer": "test.db",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第11题",
+      "number": 11,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "敬分析，发现该APK在运行过程中会在手机中产生一个数据库文件，该数据库的初始密码为",
+      "answer": "c74d97b01eae257e44aa9d5bade97baf",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第12题",
+      "number": 12,
+      "points": 0,
+      "category": "mixed",
+      "question": "检材二的原始硬盘的SHA256值为",
+      "answer": "E6873068B83AF9988D297C6916329CEC9D8BCB672C6A894D393E68764391C589",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第13题",
+      "number": 13,
+      "points": 0,
+      "category": "server_linux",
+      "question": "查询涉案于案发时间段内登陆服务器的IP地址为【标准格式：111.111.111.111】",
+      "answer": "192.168.110.203",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第14题",
+      "number": 14,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请对检材二进行分析，并回答该服务器在集群中承担的主要作用是（）【格式：文件存储】",
+      "answer": "负载均衡服务器",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第15题",
+      "number": 15,
+      "points": 0,
+      "category": "mixed",
+      "question": "上一题中，提到的主要功能对应的服务监听的端口为",
+      "answer": "80",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第16题",
+      "number": 16,
+      "points": 0,
+      "category": "mixed",
+      "question": "上一题中，提到的服务所使用的启动命令为",
+      "answer": "node app.js",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第17题",
+      "number": 17,
+      "points": 0,
+      "category": "mixed",
+      "question": "经分析，该服务对于请求来源IP的处理依据时：根据请求源IP地址的第（）位进行判断【标准格式：9】",
+      "answer": "3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第18题",
+      "number": 18,
+      "points": 0,
+      "category": "server_linux",
+      "question": "经分析，当判断条件小于50时，服务器会将该请求转发到IP为（）的服务器上【标准格式：111.111.111.111】",
+      "answer": "192.168.110.111",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第19题",
+      "number": 19,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析，该服务器转发的目标服务器一共有几台",
+      "answer": "3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第20题",
+      "number": 20,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析，受害者通讯录被获取时，其设备的IP地址为【标准格式：111.111.111.111】",
+      "answer": "192.168.110.252",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第21题",
+      "number": 21,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析，受害者的通讯录被窃取后，经由该服务器转发到了IP为（）的服务器上【标准格式：111.111.111.111】",
+      "answer": "192.168.110.113",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第22题",
+      "number": 22,
+      "points": 0,
+      "category": "mixed",
+      "question": "检材三的原始硬盘的SHA256值为：",
+      "answer": "205C1120874CE0E24ABFB3BB1525ACF330E05111E4AD1D323F3DEE59265306BF",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第23题",
+      "number": 23,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析第21题中，所指的服务器的开机密码为：",
+      "answer": "honglian7001",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第24题",
+      "number": 24,
+      "points": 0,
+      "category": "server_linux",
+      "question": "嫌疑人架设网站使用了宝塔面板，请问面板的登陆用户名为",
+      "answer": "hl123",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第25题",
+      "number": 25,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析用于重置宝塔面板密码的函数名为",
+      "answer": "set_panel_pwd",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第26题",
+      "number": 26,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析宝塔面板登陆密码的加密方式所使用的哈希算法为",
+      "answer": "md5",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第27题",
+      "number": 27,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析宝塔面板对于其默认用户的密码一共执行了几次上题中的哈希算法",
+      "answer": "3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第28题",
+      "number": 28,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析当前宝塔面板密码加密过程中所使用的salt值为【区分大小写】",
+      "answer": "v87ilhAVumZL",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第29题",
+      "number": 29,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析该服务器，网站源代码所在的绝对路径为",
+      "answer": "/www/wwwroot/www.honglian7001",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第30题",
+      "number": 30,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析，网站所使用的数据库位于IP为（）的服务器上（请使用该IP解压检材4，并重构网站）【标准格式：111.111.111.111】",
+      "answer": "192.168.110.115",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第31题",
+      "number": 31,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析，数据库的登陆密码为【区分大小写】",
+      "answer": "wxrM5GtNXk5k5EPX",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第32题",
+      "number": 32,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请尝试重构该网站，并指出，该网站的后台管理界面的入口为【标准格式：/web】",
+      "answer": "/admin",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第33题",
+      "number": 33,
+      "points": 0,
+      "category": "server_linux",
+      "question": "已知该涉案网站代码中对登录用户的密码做了加密处理。请找出加密算法中的salt值【区分大小写】",
+      "answer": "lshi4AsSUrUOwWV",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第34题",
+      "number": 34,
+      "points": 0,
+      "category": "server_linux",
+      "question": "请分析该网站的管理员用户的密码为",
+      "answer": "security",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第35题",
+      "number": 35,
+      "points": 0,
+      "category": "mixed",
+      "question": "在对后台账号的密码加密处理过程中，后台一共计算几次哈希值",
+      "answer": "3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第36题",
+      "number": 36,
+      "points": 0,
+      "category": "mixed",
+      "question": "请统计，后台中，一共有多少条设备记录",
+      "answer": "6002",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第37题",
+      "number": 37,
+      "points": 0,
+      "category": "mixed",
+      "question": "请通过后台确认，本案中受害者的手机号码为",
+      "answer": "18644099137",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第38题",
+      "number": 38,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析，本案中受害者的通讯录一共有多少条记录",
+      "answer": "34",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第39题",
+      "number": 39,
+      "points": 0,
+      "category": "mixed",
+      "question": "请计算检材四-PC的原始硬盘的SHA256值",
+      "answer": "E9ABE6C8A51A633F809A3B9FE5CE80574AED133BC165B5E1B93109901BB94C2B",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第40题",
+      "number": 40,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析，检材四-PC的Bitlocker加密分区的解密密钥为",
+      "answer": "511126-518936-161612-135234-698357-082929-144705-622578",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第41题",
+      "number": 41,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析，检材四-PC的开机密码为",
+      "answer": "12306",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第42题",
+      "number": 42,
+      "points": 0,
+      "category": "server_linux",
+      "question": "经分析发现，检材四-PC时嫌疑人用于管理服务器的设备，其主要通过哪个浏览器控制网站后台",
+      "answer": "Chrome",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第43题",
+      "number": 43,
+      "points": 0,
+      "category": "mixed",
+      "question": "请计算PC检材中用户目录下的zip文件的sha256值",
+      "answer": "0DD2C00C8C6DBDEA123373F91A3234D2F07D958355F6CD7126E397E12E8ADBB3",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第44题",
+      "number": 44,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析检材四-phone，该手机的IMEI号为",
+      "answer": "868668043754436或868668044204431",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第45题",
+      "number": 45,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析检材四-phone，嫌疑人和本案受害者时通过什么软件开始接触的【标准格式：支付宝】",
+      "answer": "伊对",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第46题",
+      "number": 46,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "请分析检材四-phone，受害者下载恶意APK安装包的地址为",
+      "answer": "https://cowtransfer.com/s/a6b28b4818904c",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第47题",
+      "number": 47,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析检材四-phone，受害者的微信内部ID号为",
+      "answer": "wxid_op8i06j0aano22",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第48题",
+      "number": 48,
+      "points": 0,
+      "category": "mixed",
+      "question": "请分析检材四-phone，嫌疑人用于敲诈本案受害者的QQ账号为",
+      "answer": "1649840939",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第49题",
+      "number": 49,
+      "points": 0,
+      "category": "mixed",
+      "question": "请综合分析，嫌疑人用于管理敲诈对象的容器文件的SHA256值为",
+      "answer": "9C48E29EB5661E6ED088A364ECCóEF004C150618088D7000A393340180F15608",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第50题",
+      "number": 50,
+      "points": 0,
+      "category": "mixed",
+      "question": "情综合分析嫌疑人检材，另外一受害者“郭先生”的手机号码为",
+      "answer": "15266668888",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第51题",
+      "number": 51,
+      "points": 0,
+      "category": "mixed",
+      "question": "通过嫌疑人检材，其中记录了几位受害者的信息",
+      "answer": "5",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第52题",
+      "number": 52,
+      "points": 0,
+      "category": "mixed",
+      "question": "请使用第11题的密码解压“金先生转账.zip”文件，并对压缩包中的文件计算SHA256值",
+      "answer": "cd62a83690a53e5b441838bc55ab83be92ff5ed26ec646d43911f119c15df510",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "长安杯 2021",
+      "platform": "domestic_comprehensive",
+      "title": "长安杯2021 第53题",
+      "number": 53,
+      "points": 0,
+      "category": "mixed",
+      "question": "请综合分析，受害者一共被嫌疑人敲诈了多少钱（转账截图被隐藏在多个地方）",
+      "answer": "6600",
+      "answer_source": "community answer workbook redistributed in zhangang123/Where-Is-Evidence",
+      "modalities": [
+        "mixed"
+      ]
+    }
+  ]
+}

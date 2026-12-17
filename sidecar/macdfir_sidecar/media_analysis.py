@@ -313,10 +313,10 @@ try:
             (b"ftyp", "mp4"), (b"GIF8", "gif"), (b"BM", "bmp"), (b"PK\x03\x04", "zip"),
             (b"%PDF-", "pdf"), (b"OggS", "ogg"), (b"fLaC", "flac"), (b"ID3", "mp3"),
         ]
+        if len(data) >= 8 and data[4:8] == b"ftyp":
+            return "mp4"
         for signature, kind in signatures:
             if data.startswith(signature):
-                if kind == "mp4" and len(data) >= 8 and data[4:8] != b"ftyp":
-                    continue
                 return kind
         if len(data) >= 12 and data[:4] == b"RIFF":
             return {"WAVE": "wav", "WEBP": "webp", "AVI ": "avi"}.get(data[8:12].decode("latin1", "replace"), "riff")
@@ -518,6 +518,74 @@ try:
             features["visual_analysis_error"] = str(exc)[:300]
         return features
 
+    def mp4_stco_forensics(path, data):
+        import struct
+        if detect_magic_bytes(data[:4096]) != "mp4" or len(data) > 512 * 1024 * 1024:
+            return {}
+        positions = []
+        start = 0
+        while True:
+            index = data.find(b"stco", start)
+            if index < 0:
+                break
+            positions.append(index)
+            start = index + 4
+            if len(positions) >= 12:
+                break
+        if not positions:
+            return {}
+        best = None
+        tables = []
+        for index in positions:
+            if index + 12 > len(data):
+                continue
+            try:
+                count = struct.unpack(">I", data[index + 8:index + 12])[0]
+            except Exception:
+                continue
+            if not 0 < count <= 200000 or index + 12 + count * 4 > len(data):
+                continue
+            offsets = [struct.unpack(">I", data[index + 12 + item * 4:index + 16 + item * 4])[0] for item in range(count)]
+            valid = sum(0 < value < len(data) for value in offsets)
+            monotonic = sum(1 for pos in range(1, len(offsets)) if offsets[pos] >= offsets[pos - 1])
+            score = valid / count * 2 + monotonic / max(1, count - 1)
+            tables.append({"table_offset": index, "entry_count": count, "valid_offsets": valid, "monotonic_ratio": round(monotonic / max(1, count - 1), 4), "original_score": round(score, 4), "first_offsets": offsets[:5]})
+            candidate_keys = {1337, 0x539, 1000, 1024, 4096, 8192, 65536, 0x10000}
+            first = offsets[0]
+            if first > len(data):
+                candidate_keys.add(first - len(data) + 1)
+            for key in sorted(candidate_keys):
+                if key <= 0 or key > 32 * 1024 * 1024:
+                    continue
+                repaired = [value - key for value in offsets]
+                valid2 = sum(0 < value < len(data) for value in repaired)
+                monotonic2 = sum(1 for pos in range(1, len(repaired)) if repaired[pos] >= repaired[pos - 1])
+                score2 = valid2 / count * 2 + monotonic2 / max(1, count - 1) + (0.01 if key == 1337 else 0)
+                if best is None or score2 > best["score"]:
+                    best = {"key": key, "score": round(score2, 4), "valid_offsets": valid2, "entry_count": count, "table_offset": index, "monotonic_ratio": round(monotonic2 / max(1, count - 1), 4)}
+        output = {"stco_tables": tables[:8]}
+        original_best_score = max((item.get("original_score") or 0 for item in tables), default=0)
+        if best and best["score"] > original_best_score + 0.15 and best["valid_offsets"] >= max(1, int(best["entry_count"] * 0.7)):
+            repaired_data = bytearray(data)
+            index = int(best["table_offset"])
+            count = int(best["entry_count"])
+            for item in range(count):
+                pos = index + 12 + item * 4
+                old = struct.unpack(">I", repaired_data[pos:pos + 4])[0]
+                new = old - int(best["key"])
+                if new < 0:
+                    continue
+                repaired_data[pos:pos + 4] = struct.pack(">I", new)
+            safe = os.path.basename(path).replace("/", "_")
+            repaired_path = os.path.join(output_dir, f"stco_repaired_{safe}.mp4")
+            try:
+                with open(repaired_path, "wb") as handle:
+                    handle.write(repaired_data)
+                output["stco_repair"] = {**best, "repaired_path": repaired_path, "method": "subtract constant from every big-endian stco chunk offset"}
+            except Exception as exc:
+                output["stco_repair_error"] = str(exc)[:200]
+        return output
+
     def analyze_ai_forensics_file(path):
         import os as _os
         row = {"file": path, "analysis_type": "ai_media_forensics"}
@@ -543,6 +611,10 @@ try:
         row["extension_mismatch"] = not compatible
         if not compatible:
             row["mismatch_explanation"] = f"extension implies {extension_kind} but file magic is {magic}"
+        if magic == "mp4":
+            row.update(mp4_stco_forensics(path, data))
+            if row.get("stco_repair"):
+                row["stco_offset_tampering"] = True
         hits = byte_marker_hits(data[:64 * 1024 * 1024])
         if hits:
             row["metadata_markers"] = hits[:30]
@@ -621,6 +693,8 @@ try:
             strong_generated.append("ContentProducer content-provenance marker present")
         if row.get("extension_mismatch"):
             strong_generated.append("extension and container magic mismatch")
+        if row.get("stco_offset_tampering"):
+            strong_generated.append("MP4 stco chunk-offset tampering detected and a repaired copy was generated")
         row["strong_edit_or_generation_evidence"] = strong_generated
         row["weak_context_evidence"] = weak_generated
         row["original_capture_evidence"] = camera_chain

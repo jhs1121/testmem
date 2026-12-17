@@ -1,29 +1,29 @@
 # 公开取证题库索引摘要
 
-- 索引条目：5763
-- 题目/挑战单元：9865
-- 比赛/组织数：465
+- 索引条目：5938
+- 题目/挑战单元：10040
+- 比赛/组织数：470
 - 附件文件数：7957036
 - 附件体量：2778.80 GiB
-- 仅外链附件的挑战：1960
+- 仅外链附件的挑战：2135
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 2207 |
+| network | 2216 |
 | ics_ot | 1611 |
-| encrypted_archive | 1417 |
-| stego_media | 1256 |
-| other | 857 |
-| server_linux | 773 |
-| disk | 707 |
-| mobile | 693 |
-| program_reverse | 654 |
-| memory | 612 |
-| email | 498 |
+| encrypted_archive | 1441 |
+| stego_media | 1265 |
+| other | 927 |
+| server_linux | 816 |
+| disk | 717 |
+| mobile | 714 |
+| program_reverse | 665 |
+| memory | 615 |
+| email | 499 |
 | windows | 481 |
-| database | 293 |
+| database | 311 |
 | macos_host | 67 |
 | iot | 9 |
 | cloud | 9 |
@@ -36,11 +36,11 @@
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
 | 2026 | 1108 |
-| 2025 | 770 |
+| 2025 | 892 |
 | 2024 | 966 |
 | 2023 | 344 |
 | 2022 | 224 |
-| 2021 | 143 |
+| 2021 | 196 |
 | 2020 | 99 |
 | 2019 | 40 |
 | 2018 | 33 |
@@ -120,17 +120,17 @@
 | Cellebrite CTF 2021 | 62 |
 | Cellebrite CTF 2023 | 61 |
 | Audio Codec RTP Forensics | 60 |
+| 平航杯 2025 电子取证 | 59 |
 | Internet Archive DFIR Datasets | 56 |
 | Cyberdefenders Public Writeups | 53 |
 | Evidence Locker File Inventories | 53 |
+| 长安杯 2021 | 53 |
 | CTF-Archives China 2025-WQB-QUALS | 50 |
 | MVS 2026 | 49 |
 | CTF-Archives China 2024-SHUXINCUP-SJAQ | 48 |
 | CTF-Archives China 2025-LONGJIANCUP-FINALS | 46 |
+| 蓝帽杯 2023 初赛 | 43 |
 | 2023 ciscn | 42 |
 | MSAB 2026 | 42 |
 | CTF-Archives China 2024-CCB-CISCN-QUALS | 36 |
 | Azr43lKn1ght DFIR Labs | 36 |
-| CTF-Archives China 2026-NCO-QUALS | 30 |
-| MALOY PCAP CTF | 30 |
-| EXIF Metadata Samples | 28 |
