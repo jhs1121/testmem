@@ -5,8 +5,11 @@ import json
 import plistlib
 import re
 import os
+import gzip
+import lzma
 import tarfile
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -59,7 +62,7 @@ def archive_names(path: Path, limit: int = 500) -> list[str]:
         if tarfile.is_tarfile(path):
             with tarfile.open(path) as archive:
                 return archive.getnames()[:limit]
-    except (OSError, tarfile.TarError, zipfile.BadZipFile):
+    except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
         return []
     return []
 
@@ -145,7 +148,21 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
     if suffix in MEMORY_EXTENSIONS:
         return "memory_image", {"extension": suffix}
     if suffix in DISK_EXTENSIONS:
-        return "disk_image", {"extension": suffix}
+        if suffix == ".e01":
+            stem = path.name[:-4]
+            segments = []
+            for candidate in sorted(path.parent.iterdir()):
+                if not re.fullmatch(re.escape(stem) + r"\.[eE][0-9A-Za-z]{2}", candidate.name):
+                    continue
+                try:
+                    segments.append({"name": candidate.name, "size_bytes": candidate.stat().st_size})
+                except OSError:
+                    pass
+            if len(segments) > 1:
+                metadata["ewf_segments"] = segments
+                metadata["ewf_segment_count"] = len(segments)
+                metadata["ewf_total_segment_bytes"] = sum(item["size_bytes"] for item in segments)
+        return "disk_image", {"extension": suffix, **metadata}
     if suffix in MEDIA_EXTENSIONS:
         return "media_file", {"extension": suffix}
     if suffix in ARCHIVE_EXTENSIONS:

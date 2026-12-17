@@ -19,6 +19,7 @@ from unittest.mock import patch
 from macdfir_sidecar.ai_agent import ask_ai
 from macdfir_sidecar.analysis import build_search_index, build_timeline, export_artifact, generate_report, parse_timestamp, process_tree, reset_analysis, search_case, timeline_summary
 from macdfir_sidecar.android_backup import extract_android_backup
+from macdfir_sidecar.android_live import run_android_live_scan
 from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
@@ -635,6 +636,13 @@ r/r 14:	readme.txt
                 aff_path = root / "sample.aff"
                 aff_path.write_bytes(b"not really aff")
                 self.assertEqual(detect_evidence_type(aff_path)[0], "disk_image")
+                e01 = root / "segmented.E01"
+                e01.write_bytes(b"first")
+                (root / "segmented.E02").write_bytes(b"second")
+                e01_type, e01_metadata = detect_evidence_type(e01)
+                self.assertEqual(e01_type, "disk_image")
+                self.assertEqual(e01_metadata["ewf_segment_count"], 2)
+                self.assertEqual(e01_metadata["ewf_total_segment_bytes"], 11)
                 john_check = subprocess.run(["docker", "image", "inspect", "macdfir/john:jumbo"], capture_output=True)
                 if john_check.returncode == 0:
                     john_zip = root / "john-protected.zip"
@@ -1030,6 +1038,44 @@ r/r 14:	readme.txt
                 self.assertEqual(result["row_count"], 1)
                 rows = artifact_rows(str(case_path), evidence["id"])
                 self.assertEqual(rows[0]["PID"], 4)
+
+
+    def test_truncated_tar_gz_is_partially_recovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            full = root / "full.tar.gz"
+            with tarfile.open(full, "w") as archive:
+                first = root / "first.txt"
+                first.write_text("first-recovered", encoding="utf-8")
+                second = root / "second.txt"
+                second.write_text("x" * 20000, encoding="utf-8")
+                archive.add(first, arcname="first.txt")
+                archive.add(second, arcname="second.txt")
+            damaged = root / "damaged.tar"
+            damaged.write_bytes(full.read_bytes()[:-128])
+            case_path = root / "case"
+            create_case(case_path, "损坏压缩包")
+            evidence = import_evidence(str(case_path), str(damaged), "damaged")
+            self.assertEqual(evidence["evidence_type"], "archive")
+            result = extract_archive(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            self.assertGreaterEqual(result["extracted_files"], 1)
+            self.assertTrue((Path(result["content_root"]) / "first.txt").exists())
+
+    def test_android_live_data_scan_extracts_properties_and_events(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            live = root / "Live Data"
+            live.mkdir()
+            (live / "device_properties.txt").write_text("[ro.product.model]: [TestPhone]\n", encoding="utf-8")
+            (live / "usage_stats.txt").write_text('time="2022-06-18 16:42:31" type=STANDBY_BUCKET_CHANGED package=com.example.app standbyBucket=5\n', encoding="utf-8")
+            case_path = root / "case"
+            create_case(case_path, "android live")
+            evidence = import_evidence(str(case_path), str(root), "android")
+            result = run_android_live_scan(str(case_path), evidence["id"])
+            self.assertEqual(result["summary"]["properties"], 1)
+            self.assertEqual(result["summary"]["events"], 1)
+
 
 
 if __name__ == "__main__":

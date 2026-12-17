@@ -4,7 +4,7 @@
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1965 道挑战/实验/题解单元、228 个比赛/组织、4185 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 13 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1990 道挑战/实验/题解单元、229 个比赛/组织、4185 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -47,15 +47,15 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 647 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 798 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
-| stego_media | 845 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
-| disk | 366 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除标记、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；btrfs/xfs 和加密卷深挖不足 |
-| memory | 184 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 168 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 99 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 117 | EVTX、注册表、浏览器历史、NTFS `$MFT` 记录/删除标记/时间戳、行为摘要、检测规则已覆盖 |
-| mobile | 153 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
+| encrypted_archive | 663 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 804 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
+| stego_media | 855 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
+| disk | 382 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；btrfs/xfs 和加密卷深挖不足 |
+| memory | 190 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 176 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 100 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 122 | EVTX、注册表、浏览器历史、NTFS `$MFT` 记录/删除标记/时间戳、行为摘要、检测规则已覆盖 |
+| mobile | 158 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
 | database | 81 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
 ## 下一步能力优先级
@@ -100,3 +100,9 @@
 - 合成 split ZIP：`split.z01/.z02/.z03/.zip` 无论选择末端 `.zip` 还是首段 `.z01` 都自动调用 7-Zip 成功恢复完整 3MB 文件；`.aff` 现在正确归类为磁盘镜像。
 
 - Ashemery `NTFS-HiddenFiles.E01`：识别 16 个 NTFS ADS 条目，批量提取 `README.txt:Secrets.txt` 明文密码线索及 `Photos:flag1.jpg`/`Tools:flag2.jpg` 隐藏图片。
+
+- Magnet/CFReDS `Nov17memdump.mem` 2025 Threat Hunting 9.66GB 内存：Volatility 3 自动识别 Windows PDB banner，quick profile 10/10 插件成功，提取 200 进程、155 netscan、3561 服务、9458 LDR 模块和 574 条 malfind 记录。
+- Internet Archive `Dardan_Drive.001` FAT32 训练盘：一键分流自动恢复 3 个已删除 PCAP 并递归解析，全案 109 个 artifact、60 组 network artifact/131 行网络结果，无错误。
+- Internet Archive Africa DFIR CTF 2021 WK03：`.pcapng.gz` 自动解压并递归解析，48,514 行网络 artifact、447 行 IOC，无错误。
+- Internet Archive Africa DFIR CTF 2022 WK04 Android logical dump：外层 ZIP 自动解包；原始 `sdcard.tar.gz` 本身截断，已从损坏流中部分恢复 9.09MB 数据；新增 Android Live Data 解析，提取 109 个 dumpsys/live 文件、750 条设备属性、892 条 usage/wifi 事件。
+- Ashemery `ransomcare4.raw` 9.66GB 勒索软件内存：Volatility 3 10/10 quick 插件成功，提取 116 进程、60 netscan、1332 服务和 11 条 malfind 注入候选。

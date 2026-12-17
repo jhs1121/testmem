@@ -1,25 +1,25 @@
 # 公开取证题库索引摘要
 
-- 挑战数：1965
-- 比赛/组织数：228
+- 挑战数：1990
+- 比赛/组织数：229
 - 附件文件数：4185
 - 附件体量：12.03 GiB
-- 仅外链附件的挑战：426
+- 仅外链附件的挑战：451
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| stego_media | 845 |
-| network | 798 |
-| encrypted_archive | 647 |
-| disk | 366 |
+| stego_media | 855 |
+| network | 804 |
+| encrypted_archive | 663 |
+| disk | 382 |
 | other | 191 |
-| memory | 184 |
-| server_linux | 168 |
-| mobile | 153 |
-| windows | 117 |
-| program_reverse | 99 |
+| memory | 190 |
+| server_linux | 176 |
+| mobile | 158 |
+| windows | 122 |
+| program_reverse | 100 |
 | database | 81 |
 
 ## 年份分布
@@ -28,14 +28,14 @@
 |---|---:|
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
-| 2026 | 489 |
-| 2025 | 350 |
+| 2026 | 494 |
+| 2025 | 354 |
 | 2024 | 405 |
-| 2023 | 114 |
-| 2022 | 19 |
-| 2021 | 41 |
+| 2023 | 118 |
+| 2022 | 23 |
+| 2021 | 46 |
 | 2020 | 22 |
-| 2019 | 12 |
+| 2019 | 15 |
 | 2018 | 10 |
 | 2017 | 9 |
 | 2016 | 2 |
@@ -99,6 +99,7 @@
 |---|---:|
 | NIST CFReDS Portal | 272 |
 | CyberDefenders Writeups | 209 |
+| Internet Archive DFIR Datasets | 25 |
 | RedHat DF CTF Lab | 25 |
 | Watchlist CTF | 24 |
 | CSCTF | 23 |
@@ -126,4 +127,3 @@
 | Digital Corpora File Types | 14 |
 | ApoorvCTF | 13 |
 | CPCTF | 13 |
-| DawgCTF | 13 |

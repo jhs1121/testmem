@@ -324,6 +324,42 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     "remote_files": files,
                 })
             continue
+        if repo.name == "archive-expanded" and (repo / "index.json").exists():
+            try:
+                datasets = json.loads((repo / "index.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                datasets = []
+            for item in datasets:
+                metadata = item.get("metadata") or {}
+                title = str(metadata.get("title") or item.get("id") or "untitled")
+                subject = metadata.get("subject") or []
+                subject_text = " ".join(subject) if isinstance(subject, list) else str(subject)
+                files = item.get("files") or []
+                pseudo_exts = Counter()
+                for file_item in files:
+                    ext = Path(str(file_item.get("name") or "")).suffix.lower().lstrip(".")
+                    if ext:
+                        pseudo_exts[ext] += 1
+                modalities = classify(" ".join([title, subject_text, str(metadata.get("description") or "")]), pseudo_exts)
+                for modality in modalities:
+                    modality_counts[modality] += 1
+                entries.append({
+                    "source": "archive-expanded",
+                    "event": "Internet Archive DFIR Datasets",
+                    "year": str(metadata.get("publicdate") or "")[:4],
+                    "category": subject_text or "dfir",
+                    "challenge": title,
+                    "relative_path": "git/archive-expanded/index.json",
+                    "modalities": modalities,
+                    "question_excerpt": clean_readme(str(metadata.get("description") or "")),
+                    "attachment_count": 0,
+                    "attachment_size_bytes": 0,
+                    "extensions": dict(pseudo_exts.most_common()),
+                    "external_links": [str(item.get("url") or "")],
+                    "files": [],
+                    "remote_files": files,
+                })
+            continue
         if repo.name == "cfreds-api" and (repo / "datasets.json").exists():
             try:
                 datasets = json.loads((repo / "datasets.json").read_text(encoding="utf-8"))

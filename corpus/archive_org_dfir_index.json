@@ -1,0 +1,1318 @@
+[
+  {
+    "id": "africa-dfirctf-2021-WK01",
+    "url": "https://archive.org/details/africa-dfirctf-2021-WK01",
+    "metadata": {
+      "identifier": "africa-dfirctf-2021-WK01",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "DFIR.Science",
+      "date": "2021-04-30",
+      "description": "A forensic disk image for week 01 of the Africa DFIR CTF 2021. This disk image can be used as practice material for digital forensic investigators. There are 15 sections and two information files.",
+      "language": "eng",
+      "licenseurl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "DFIR",
+        "CTF",
+        "forensics",
+        "dataset",
+        "digital forensics"
+      ],
+      "title": "Africa DFIR CTF 2021 - WK01",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2021-05-02 11:54:28",
+      "addeddate": "2021-05-02 11:54:28",
+      "curation": "[curator]validator@archive.org[/curator][date]20210502115951[/date][comment]checked for malware[/comment]",
+      "year": "2021",
+      "filesxml": "Fri Apr 3 2:30:03 UTC 2026"
+    },
+    "files": [
+      {
+        "name": "001Win10.E01",
+        "size": 1073733720,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "bcd8c60ae0092bc9e322a0ed4926ebbf"
+      },
+      {
+        "name": "001Win10.E02",
+        "size": 1073730919,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "9ee0814faa08b0cdb8bfed155453955f"
+      },
+      {
+        "name": "001Win10.E03",
+        "size": 1073723696,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "0c8d926e66f8ee3836ab03a01a3a200e"
+      },
+      {
+        "name": "001Win10.E04",
+        "size": 1073715838,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "f9d9a4d60eb4ae8c601483324a0bc6d4"
+      },
+      {
+        "name": "001Win10.E05",
+        "size": 1073730490,
+        "format": "H.263",
+        "sha256": null,
+        "md5": "8189446249e2fc6a27df06a306b471b0"
+      },
+      {
+        "name": "001Win10.E06",
+        "size": 1073731203,
+        "format": "H.263",
+        "sha256": null,
+        "md5": "54b9ac78e7bd2c6d8d1c42300352afe9"
+      },
+      {
+        "name": "001Win10.E07",
+        "size": 1073708734,
+        "format": "H.263",
+        "sha256": null,
+        "md5": "bed0fd025834789e147bf4e011942239"
+      },
+      {
+        "name": "001Win10.E08",
+        "size": 1073717876,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "1ec6eb8d3eb3dcf5e19debac3c17382e"
+      },
+      {
+        "name": "001Win10.E09",
+        "size": 1073730267,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "889377618960709e3c53ef6d0f2ba993"
+      },
+      {
+        "name": "001Win10.E10",
+        "size": 1073728379,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "05380e0951d97748fdd2caa8fa979b7b"
+      },
+      {
+        "name": "001Win10.E11",
+        "size": 1073734258,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "7e4f74ff8ab429e047bc82707f6627da"
+      },
+      {
+        "name": "001Win10.E12",
+        "size": 1073724799,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "6ea456e311768cd78085289f7e513620"
+      },
+      {
+        "name": "001Win10.E13",
+        "size": 1073710441,
+        "format": "H.263",
+        "sha256": null,
+        "md5": "f5ed56204eae5d1d4d671f8c9f808c3a"
+      },
+      {
+        "name": "001Win10.E14",
+        "size": 1073720281,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "0d1db653ff988b796bdc48c7197c18b5"
+      },
+      {
+        "name": "001Win10.E15",
+        "size": 1033027163,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "767ae7deac255b1ee34fa39dd832d831"
+      },
+      {
+        "name": "001Win10.info",
+        "size": 7885,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "e7b154997ce76d3363d61820d16638d7"
+      },
+      {
+        "name": "hashes.hd",
+        "size": 3225,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "29a647c7faece277614a4f29a12f30e4"
+      }
+    ]
+  },
+  {
+    "id": "Africa-DFIRCTF-2021-WK02",
+    "url": "https://archive.org/details/Africa-DFIRCTF-2021-WK02",
+    "metadata": {
+      "identifier": "Africa-DFIRCTF-2021-WK02",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "DFIR.Science",
+      "description": "Week two RAM image for the Africa Digital Forensics Capture the Flag event.",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "DFIR",
+        "CTF",
+        "RAM",
+        "Win10"
+      ],
+      "title": "Africa-DFIRCTF-2021-WK02",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2021-05-09 21:47:19",
+      "addeddate": "2021-05-09 21:47:19",
+      "curation": "[curator]validator@archive.org[/curator][date]20210509215321[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "20210430-Win10Home-20H2-64bit-memdump.mem.7z",
+        "size": 1001739917,
+        "format": "7z",
+        "sha256": null,
+        "md5": "3e808d25da36ca849bbc4225a90aaac5"
+      },
+      {
+        "name": "hashes.hd",
+        "size": 392,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "0873e7b65b9e2726a75f069977a61520"
+      }
+    ]
+  },
+  {
+    "id": "case1-webserver",
+    "url": "https://archive.org/details/case1-webserver",
+    "metadata": {
+      "identifier": "case1-webserver",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "date": "2019-10-16",
+      "description": "OSDFCon 2019<div><br /></div><div>Linux Forensics workshop:</div><div>Case #1: Webserver</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "forensics",
+        "linux",
+        "e01",
+        "webserver",
+        "workshop"
+      ],
+      "title": "Case1-Webserver",
+      "publicdate": "2019-10-17 04:47:46",
+      "uploader": "ali@ashemery.com",
+      "addeddate": "2019-10-17 04:47:46",
+      "curation": "[curator]validator@archive.org[/curator][date]20191017044818[/date][comment]checked for malware[/comment]",
+      "backup_location": "ia907003_32"
+    },
+    "files": [
+      {
+        "name": "Webserver.E01",
+        "size": 1169172006,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "94490ffee246f5401d067f77b9d7c345"
+      },
+      {
+        "name": "Webserver.E01.csv",
+        "size": 32167134,
+        "format": "Comma-Separated Values",
+        "sha256": null,
+        "md5": "20f06cb48b5b545152e8bb25e2fb3fe2"
+      },
+      {
+        "name": "Webserver.E01.txt",
+        "size": 1268,
+        "format": "Text",
+        "sha256": null,
+        "md5": "e9077cc06f81d66fd6505081e6969515"
+      }
+    ]
+  },
+  {
+    "id": "BSidesAmman21.E01",
+    "url": "https://archive.org/details/BSidesAmman21.E01",
+    "metadata": {
+      "identifier": "BSidesAmman21.E01",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "contact": "https://twitter.com/binaryz0ne",
+      "creator": "Ali Hadi",
+      "date": "2021-07-04",
+      "description": "<div>Windows Forensics Workshop files used for BSides Amman 2021</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "Digital Forensics",
+        "DFIR",
+        "Windows Forensics",
+        "Forensic Images"
+      ],
+      "title": "BSides Amman 21 Windows Forensics Workshop",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2021-07-05 16:27:41",
+      "addeddate": "2021-07-05 16:27:41",
+      "curation": "[curator]validator@archive.org[/curator][date]20210705163403[/date][comment]checked for malware[/comment]",
+      "year": "2021"
+    },
+    "files": [
+      {
+        "name": "BSidesAmman21.E01.7z.001",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "4568850c7d0916bc0e4f6dfeff3686fd"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.002",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "858ba1be56b46ac3504891eef45fcd06"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.003",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "164b48d90bb1b4e5c55151941d6c6814"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.004",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "8a76425eebd77c044b5a7b1d38904412"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.005",
+        "size": 1018783290,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "826426567dc87e192c53548673a67598"
+      },
+      {
+        "name": "README.rtf",
+        "size": 8228,
+        "format": "Rich Text Format",
+        "sha256": null,
+        "md5": "c70f3ad0144d09562d362e517f416e63"
+      }
+    ]
+  },
+  {
+    "id": "Case2-HDFS",
+    "url": "https://archive.org/details/Case2-HDFS",
+    "metadata": {
+      "identifier": "Case2-HDFS",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "date": "2019-10-16",
+      "description": "<span style=\"color:rgb(51,51,51);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\">OSDFCon 2019</span><div style=\"color:rgb(51,51,51);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\"><br /></div><div style=\"color:rgb(51,51,51);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\">Linux Forensics workshop:</div><div style=\"color:rgb(51,51,51);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\">Case #2: Compromised HDFS Cluster</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "Linux",
+        "forensics",
+        "digital",
+        "e01",
+        "hdfs",
+        "osdfcon",
+        "workshop"
+      ],
+      "title": "Case2-Compromised HDFS Cluster",
+      "publicdate": "2019-10-17 05:53:32",
+      "uploader": "ali@ashemery.com",
+      "addeddate": "2019-10-17 05:53:32",
+      "curation": "[curator]validator@archive.org[/curator][date]20191017055419[/date][comment]checked for malware[/comment]",
+      "backup_location": "ia907003_32"
+    },
+    "files": [
+      {
+        "name": "HDFS-Master.E01",
+        "size": 3324279151,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "7a95ec9776eabecd96e24079b77ee0bd"
+      },
+      {
+        "name": "HDFS-Master.E01.csv",
+        "size": 50312000,
+        "format": "Comma-Separated Values",
+        "sha256": null,
+        "md5": "eb305374b444140fcbd4602f4f0d38a8"
+      },
+      {
+        "name": "HDFS-Master.E01.txt",
+        "size": 1169,
+        "format": "Text",
+        "sha256": null,
+        "md5": "48f4c570bd5c0a34faf1a8a0442e7f73"
+      },
+      {
+        "name": "HDFS-Slave1.E01",
+        "size": 3160115976,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "ed1ecba00b9ba523054dbc773362a3b9"
+      },
+      {
+        "name": "HDFS-Slave1.E01.csv",
+        "size": 50140364,
+        "format": "Comma-Separated Values",
+        "sha256": null,
+        "md5": "f3007a76d6fe84257928b4095cb224ef"
+      },
+      {
+        "name": "HDFS-Slave1.E01.txt",
+        "size": 1167,
+        "format": "Text",
+        "sha256": null,
+        "md5": "5fafbf1ec268fd92b10f9d97d7065739"
+      },
+      {
+        "name": "HDFS-Slave2.E01",
+        "size": 3159445015,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "d32f896adf07643b2715f503d80f436d"
+      },
+      {
+        "name": "HDFS-Slave2.E01.csv",
+        "size": 50138048,
+        "format": "Comma-Separated Values",
+        "sha256": null,
+        "md5": "95db6aaf4fd0f448d86a7f476157135e"
+      },
+      {
+        "name": "HDFS-Slave2.E01.txt",
+        "size": 1169,
+        "format": "Text",
+        "sha256": null,
+        "md5": "7ae7330f329e2eca8e98fd6f768ee826"
+      }
+    ]
+  },
+  {
+    "id": "AfricaDFIRCTF23WK1",
+    "url": "https://archive.org/details/AfricaDFIRCTF23WK1",
+    "metadata": {
+      "identifier": "AfricaDFIRCTF23WK1",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "DFIRScience",
+      "description": "Challenge data for the Africa Digital Forensic CTF 2023. An Android 13 disk image created by Joshua Hickman and hosted by the Digital Corpora (https://digitalcorpora.org/corpora/cell-phones/android-13-image/).",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "Android",
+        "DFIR",
+        "CTF"
+      ],
+      "title": "Africa-DFIRCTF-2023-WK01",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2023-03-26 10:26:46",
+      "addeddate": "2023-03-26 10:26:46",
+      "curation": "[curator]validator@archive.org[/curator][date]20230326103708[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "android_13_data.tar.gz",
+        "size": 19829896719,
+        "format": "GZIP",
+        "sha256": null,
+        "md5": "74b97f0afe6cc0a79e81c39f3d01f4ef"
+      }
+    ]
+  },
+  {
+    "id": "AfricaDFIRCTF22WK1",
+    "url": "https://archive.org/details/AfricaDFIRCTF22WK1",
+    "metadata": {
+      "identifier": "AfricaDFIRCTF22WK1",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "description": "Challenge data for the Africa Digital Forensic CTF 2022. A Linux disk image in Expert Witness Format and a Linux memory image in compress lime format.",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "Linux",
+        "DFIR",
+        "CTF"
+      ],
+      "title": "Africa-DFIRCTF-2022-WK01",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2022-05-29 14:53:43",
+      "addeddate": "2022-05-29 14:53:43",
+      "curation": "[curator]validator@archive.org[/curator][date]20220529150055[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "14257525-E001-MEM/E001.lime.snappy",
+        "size": 2243292806,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "8371524de5e15130a8de6027e993ecfd"
+      },
+      {
+        "name": "14257525-E001-MEM/E001.lime.snappy.hd",
+        "size": 370,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "338dd3367caf08236d86d4eb593f5368"
+      },
+      {
+        "name": "14257525-E001-SDA/Disk001.E01",
+        "size": 1572727751,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "c4bdf04cb878e3c85f8df723a24de715"
+      },
+      {
+        "name": "14257525-E001-SDA/Disk001.E01.txt",
+        "size": 1333,
+        "format": "Text",
+        "sha256": null,
+        "md5": "038623bce45ed93b96e55f3f1e0bb756"
+      },
+      {
+        "name": "14257525-E001-SDA/Disk001.E02",
+        "size": 1572727152,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "c47e7ecdac4d3a612b070a0df8b656bb"
+      },
+      {
+        "name": "14257525-E001-SDA/Disk001.E03",
+        "size": 1572706033,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "f0b796b29c9d3201d032bb259dbd82ed"
+      },
+      {
+        "name": "14257525-E001-SDA/Disk001.E04",
+        "size": 1572698139,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "eed1871b192047f940bf4b11eb5b2b3e"
+      },
+      {
+        "name": "14257525-E001-SDA/Disk001.E05",
+        "size": 1079773585,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "4a52b297ff80f9f5e242c5984a93ab02"
+      }
+    ]
+  },
+  {
+    "id": "Case3-Kali",
+    "url": "https://archive.org/details/Case3-Kali",
+    "metadata": {
+      "identifier": "Case3-Kali",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "date": "2019-10-16",
+      "description": "<div style=\"margin-top:1.43em;margin-bottom:1.43em;color:rgb(51,51,51);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\"><b>OSDFCon 2019\u00a0Linux Forensics workshop:</b><div>Case #3: Kali Linux System</div><div><br /></div></div><div class=\"metadata-expandable-list row\" style=\"margin:1.43em -15px;width:715px;color:rgb(51,51,51);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\"></div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "linux",
+        "forensics",
+        "e01",
+        "osdfcon",
+        "workshop",
+        "kali"
+      ],
+      "title": "Case3-Kali",
+      "publicdate": "2019-10-17 12:30:52",
+      "uploader": "ali@ashemery.com",
+      "addeddate": "2019-10-17 12:30:52",
+      "curation": "[curator]validator@archive.org[/curator][date]20191017123717[/date][comment]checked for malware[/comment]",
+      "backup_location": "ia907003_33"
+    },
+    "files": [
+      {
+        "name": "workshop-kali.E01",
+        "size": 9448993908,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "4bee04a3a2e0404d5c8eadd2a2eef6b9"
+      },
+      {
+        "name": "workshop-kali.E01.txt",
+        "size": 1281,
+        "format": "Text",
+        "sha256": null,
+        "md5": "a456c96575762b55af9eeadf12234daa"
+      }
+    ]
+  },
+  {
+    "id": "LinuxCTF-MUS22",
+    "url": "https://archive.org/details/LinuxCTF-MUS22",
+    "metadata": {
+      "identifier": "LinuxCTF-MUS22",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "AH & MK",
+      "description": "Linux Forensics CTF done for MUS22.",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "DFIR",
+        "Linux",
+        "CTF",
+        "MUS22",
+        "Forensics",
+        "Investigations"
+      ],
+      "title": "Linux-CTF-MUS22",
+      "twitter": [
+        "https://twitter.com/binaryz0ne",
+        "https://twitter.com/maryst33d"
+      ],
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2022-11-30 04:23:27",
+      "addeddate": "2022-11-30 04:23:27",
+      "curation": "[curator]validator@archive.org[/curator][date]20221130042741[/date][comment]checked for malware[/comment]",
+      "filesxml": "Sat Apr 4 18:25:04 UTC 2026"
+    },
+    "files": [
+      {
+        "name": "kubuntu-MUS22.E01",
+        "size": 6166008871,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "d527ff188ae97cc8639f53b2dba898f1"
+      },
+      {
+        "name": "mate-MUS22.E01",
+        "size": 6567501613,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "9fd08043b1f7aae2f7b59f20cc0747dc"
+      },
+      {
+        "name": "ubuntu-MUS22.E01",
+        "size": 12138620203,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "9d3a2dad8c5c748b1512eaf17ffd61dc"
+      }
+    ]
+  },
+  {
+    "id": "hdfs-case",
+    "url": "https://archive.org/details/hdfs-case",
+    "metadata": {
+      "identifier": "hdfs-case",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "creator": "Ali Hadi",
+      "description": "<p style=\"margin-top:0px;margin-bottom:1.5em;font-size:16px;color:rgb(124,124,124);font-family:Roboto, sans-serif;background-color:rgb(255,255,255);\"><span>Why do we need to learn Linux Forensics? Well, nowadays when you look at the number of tools available on different penetration testing systems running Linux, you should stop and ask yourself a basic question \u201care these tools and systems always going to be used for ethical purposes?\u201d The answer is definitely not!<br /></span></p><p style=\"margin-top:0px;margin-bottom:1.5em;font-size:16px;color:rgb(124,124,124);font-family:Roboto, sans-serif;background-color:rgb(255,255,255);\"><span>Another reason to consider learning Linux forensics is that not everyone uses Windows. You may arrive at a crime scene only to find that your suspect\u2019s computer is a Linux operating system! If you don\u2019t have the proper skillset, you will end up shocked and questioning your own knowledge and abilities. What should I do? Do I have the skills required to collect data from this system? Where should I look for artifacts? What do these artifacts even look like? How can we identify and track user activity? The goal of this workshop is to help DFIR analysts build the most important knowledge and skills that will give them confidence when encountering computers running a Linux OS.</span></p>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "dfrws",
+        "linux",
+        "dfir",
+        "investigations",
+        "hdfs",
+        "hadoop",
+        "forensics",
+        "datasets",
+        "VM"
+      ],
+      "title": "Linux Forensics - HDFS Case",
+      "twitter": [
+        "https://twitter.com/binaryz0ne",
+        "https://twitter.com/maryst33d"
+      ],
+      "website": "https://linuxdfir.ashemery.com/",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2023-07-13 22:43:32",
+      "addeddate": "2023-07-13 22:43:32",
+      "curation": "[curator]validator@archive.org[/curator][date]20230713224906[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "HDFS-Master.E01",
+        "size": 3324279151,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "7a95ec9776eabecd96e24079b77ee0bd"
+      },
+      {
+        "name": "HDFS-Master.E01.txt",
+        "size": 1160,
+        "format": "Text",
+        "sha256": null,
+        "md5": "4d46f7c347d856ceb41b970c38ea96c1"
+      },
+      {
+        "name": "HDFS-Slave1.E01",
+        "size": 3160115976,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "ed1ecba00b9ba523054dbc773362a3b9"
+      },
+      {
+        "name": "HDFS-Slave1.E01.txt",
+        "size": 1158,
+        "format": "Text",
+        "sha256": null,
+        "md5": "f74ed60fb21495e09eb440590b2947f0"
+      },
+      {
+        "name": "HDFS-Slave2.E01",
+        "size": 3159445015,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "d32f896adf07643b2715f503d80f436d"
+      },
+      {
+        "name": "HDFS-Slave2.E01.txt",
+        "size": 1160,
+        "format": "Text",
+        "sha256": null,
+        "md5": "ee9de4e97653e56168125dce5983af6c"
+      }
+    ]
+  },
+  {
+    "id": "AfricaDFIRCTF22WK4",
+    "url": "https://archive.org/details/AfricaDFIRCTF22WK4",
+    "metadata": {
+      "identifier": "AfricaDFIRCTF22WK4",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "DFIRScience",
+      "description": "<span style=\"color:rgb(44,44,44);font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;background-color:rgb(255,255,255);\">Challenge data for the Africa Digital Forensic CTF 2022. A Linux disk image in Expert Witness Format and an Android logical dump.</span>",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "Linux",
+        "DFIR",
+        "CTF"
+      ],
+      "title": "Africa-DFIRCTF-2022-WK04",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2022-06-20 00:18:20",
+      "addeddate": "2022-06-20 00:18:20",
+      "curation": "[curator]validator@archive.org[/curator][date]20220620002358[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "14257526-Android/LGE LM-Q725K Quick Image.zip",
+        "size": 7252967,
+        "format": "ZIP",
+        "sha256": null,
+        "md5": "89fdced601554cce4d81671077c8adb2"
+      },
+      {
+        "name": "14257526-Android/activity_log.txt",
+        "size": 191160,
+        "format": "Text",
+        "sha256": null,
+        "md5": "79608bc0ab0c48a509a5597b2e264c95"
+      },
+      {
+        "name": "14257526-Android/image_info.txt",
+        "size": 2129,
+        "format": "Text",
+        "sha256": null,
+        "md5": "b1490630e4d8ef457e61d4c1260ceeb8"
+      },
+      {
+        "name": "14257526-E001/Suspect.E01",
+        "size": 1572855148,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "135fafbb44a87e0fffe96c15aaf7831e"
+      },
+      {
+        "name": "14257526-E001/Suspect.E02",
+        "size": 1572839919,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "c02b8d0e59855963c224b24012dad06e"
+      },
+      {
+        "name": "14257526-E001/Suspect.E03",
+        "size": 1572844392,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "f05e3c173297d8c5147c14a11c968f1e"
+      },
+      {
+        "name": "14257526-E001/Suspect.E04",
+        "size": 1572832436,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "c0d1912b710b73855a5229097ef09259"
+      },
+      {
+        "name": "14257526-E001/Suspect.E05",
+        "size": 306026821,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "1d70c0780c4e36d5791a3bd8653ab787"
+      }
+    ]
+  },
+  {
+    "id": "Africa-DFIRCTF-2021-WK03",
+    "url": "https://archive.org/details/Africa-DFIRCTF-2021-WK03",
+    "metadata": {
+      "identifier": "Africa-DFIRCTF-2021-WK03",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "DFIR.Science",
+      "description": "Week three network dump for the Africa Digital Forensics Capture the Flag event.",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "DFIR",
+        "CTF",
+        "Network Traffic",
+        "Network Dump",
+        "PCAP"
+      ],
+      "title": "Africa-DFIRCTF-2021-WK03",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2021-05-17 00:27:30",
+      "addeddate": "2021-05-17 00:27:30",
+      "curation": "[curator]validator@archive.org[/curator][date]20210517003311[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "UNODC-GPC-001-003-JohnDoe-NetworkCapture-2021-04-29.pcapng.gz",
+        "size": 34287512,
+        "format": "GZIP",
+        "sha256": null,
+        "md5": "b062012691cc2069111c893b3ca268c8"
+      },
+      {
+        "name": "hashes.hd",
+        "size": 430,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "93af311d1f881ae210114d754a4b13c6"
+      }
+    ]
+  },
+  {
+    "id": "Africa-DFIRCTF-2021-WK04",
+    "url": "https://archive.org/details/Africa-DFIRCTF-2021-WK04",
+    "metadata": {
+      "identifier": "Africa-DFIRCTF-2021-WK04",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "DFIR.Science",
+      "description": "Week four Android\u00a0dump for the Africa Digital Forensics Capture the Flag event.",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "Android",
+        "DFIR",
+        "CTF"
+      ],
+      "title": "Africa-DFIRCTF-2021-WK04",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2021-05-24 01:06:16",
+      "addeddate": "2021-05-24 01:06:16",
+      "curation": "[curator]validator@archive.org[/curator][date]20210524011223[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "LGE LM-Q725K Quick Image.zip",
+        "size": 1125203561,
+        "format": "ZIP",
+        "sha256": null,
+        "md5": "481ba5faa629cce6be94d45a4afd89fc"
+      },
+      {
+        "name": "activity_log.txt",
+        "size": 359690,
+        "format": "Text",
+        "sha256": null,
+        "md5": "e4d9006a314352c8aa2ce322471d3f28"
+      },
+      {
+        "name": "image_info.txt",
+        "size": 2276,
+        "format": "Text",
+        "sha256": null,
+        "md5": "3be0bacd52ea7026aa9b89defddbcfe3"
+      }
+    ]
+  },
+  {
+    "id": "africadfirctf23wk1_202304",
+    "url": "https://archive.org/details/africadfirctf23wk1_202304",
+    "metadata": {
+      "identifier": "africadfirctf23wk1_202304",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "description": "Challenge data for the Africa Digital Forensic CTF 2023. An iOS 14 disk image created by Joshua Hickman (https://thebinaryhick.blog/public_images/).",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "iOS",
+        "DFIR",
+        "CTF"
+      ],
+      "title": "Africa-DFIRCTF-2023-WK02",
+      "uploader": "joshua@dfirscience.org",
+      "publicdate": "2023-04-09 12:20:48",
+      "addeddate": "2023-04-09 12:20:48",
+      "curation": "[curator]validator@archive.org[/curator][date]20230409123033[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "iOS 14-3 - Apple iPhone SE.tar",
+        "size": 21048975360,
+        "format": "TAR",
+        "sha256": null,
+        "md5": "7e7cb4d7e6204089758bf41d5d2c5efc"
+      }
+    ]
+  },
+  {
+    "id": "dvr-e-01-forensic-image",
+    "url": "https://archive.org/details/dvr-e-01-forensic-image",
+    "metadata": {
+      "identifier": "dvr-e-01-forensic-image",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Marshall University Digital Forensics Research Laboratory",
+      "date": "2021-01-14",
+      "description": ".e01 forensic test image (2.8GB) of 150GB 4 channel Digital Video Recorder (DVR). ZIP file also includes .csv file listing &amp; image verification file.",
+      "language": "eng",
+      "licenseurl": "https://creativecommons.org/licenses/by-nd/4.0/",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "forensics",
+        "digital forensics",
+        "test image",
+        "DVR",
+        "e01"
+      ],
+      "title": "DVR E01 Forensic Image",
+      "uploader": "josh.brunty@marshall.edu",
+      "publicdate": "2022-01-25 19:47:37",
+      "addeddate": "2022-01-25 19:47:37",
+      "curation": "[curator]validator@archive.org[/curator][date]20220125195206[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "DVR_E01_Forensic_Image.zip",
+        "size": 2954657898,
+        "format": "ZIP",
+        "sha256": null,
+        "md5": "c851e483d00fe5317d2c2418936d1a6b"
+      }
+    ]
+  },
+  {
+    "id": "nccc23-vm",
+    "url": "https://archive.org/details/nccc23-vm",
+    "metadata": {
+      "identifier": "nccc23-vm",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Linux by Tsurugi-Linux Team, Preparation by Ali & Mariam",
+      "description": "The virtual machine used for the Linux Forensics Workshop conducted at the National Cyber Crime Conference (NCCC) 2023. This Tsurugi Linux VM comes preloaded with the evidence files used.",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "linux",
+        "forensics",
+        "dfir",
+        "vm",
+        "tsurugi",
+        "conference",
+        "nccc"
+      ],
+      "title": "NCCC-23 Linux Forensics Workshop VM",
+      "twitter": [
+        "https://twitter.com/binaryz0ne",
+        "https://twitter.com/maryst33d"
+      ],
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2023-05-02 05:07:29",
+      "addeddate": "2023-05-02 05:07:29",
+      "curation": "[curator]validator@archive.org[/curator][date]20230502052205[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "NCCC23-disk1.vmdk",
+        "size": 18228689920,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "3037264e09d9f14a7c6b8e80651e0762"
+      },
+      {
+        "name": "NCCC23-file1.iso",
+        "size": 58617856,
+        "format": "ISO Image",
+        "sha256": null,
+        "md5": "25ddcdac5dce9222acd559bcd77c37cb"
+      },
+      {
+        "name": "NCCC23.mf",
+        "size": 268,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "b8e542484ae9d5e7c2c05f5227865375"
+      },
+      {
+        "name": "NCCC23.ovf",
+        "size": 12097,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "ea9e6d3020db826da56f107424f24a54"
+      }
+    ]
+  },
+  {
+    "id": "dfc-apple_ios-dataset-v1",
+    "url": "https://archive.org/details/dfc-apple_ios-dataset-v1",
+    "metadata": {
+      "identifier": "dfc-apple_ios-dataset-v1",
+      "mediatype": "data",
+      "amazon": "https://www.amazon.com/dp/B0GPCV98XS/#detailBullets_feature_div",
+      "collection": "opensource_media",
+      "creator": "Cody Bounds",
+      "date": "2026-03-19",
+      "description": "Digital Forensics Cookbook 1st Edition<div>Apple iOS dataset</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": "Digital Forensics Cookbook",
+      "title": "dfc-apple_ios-dataset-v1",
+      "uploader": "P.DFC.1E.1@gmail.com",
+      "publicdate": "2026-03-19 20:27:20",
+      "addeddate": "2026-03-19 20:27:20",
+      "curation": "[curator]validator@archive.org[/curator][date]20260319203507[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "Apple iOS.7z",
+        "size": 5451609711,
+        "format": "7z",
+        "sha256": null,
+        "md5": "374891eae84e4d380c632b9b47acbb9d"
+      }
+    ]
+  },
+  {
+    "id": "dfc-windows-dataset-v1",
+    "url": "https://archive.org/details/dfc-windows-dataset-v1",
+    "metadata": {
+      "identifier": "dfc-windows-dataset-v1",
+      "mediatype": "data",
+      "amazon": "https://www.amazon.com/dp/B0GPCV98XS/#detailBullets_feature_div",
+      "collection": "opensource_media",
+      "creator": "Cody Bounds",
+      "date": "2026-03-19",
+      "description": "Digital Forensics Cookbook 1st Edition<div>Microsoft Windows dataset</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": "Digital Forensics Cookbook",
+      "title": "dfc-windows-dataset-v1",
+      "uploader": "P.DFC.1E.1@gmail.com",
+      "publicdate": "2026-03-19 07:06:43",
+      "addeddate": "2026-03-19 07:06:43",
+      "curation": "[curator]validator@archive.org[/curator][date]20260319070917[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "Microsoft Windows.7z",
+        "size": 3725783143,
+        "format": "7z",
+        "sha256": null,
+        "md5": "fddc305072321dce24c21fb2a72ff9ee"
+      }
+    ]
+  },
+  {
+    "id": "dfc-Apple_macOS-dataset-v1",
+    "url": "https://archive.org/details/dfc-Apple_macOS-dataset-v1",
+    "metadata": {
+      "identifier": "dfc-Apple_macOS-dataset-v1",
+      "mediatype": "data",
+      "amazon": "https://www.amazon.com/dp/B0GPCV98XS/#detailBullets_feature_div",
+      "collection": "opensource_media",
+      "creator": "Cody Bounds",
+      "date": "2026-03-19",
+      "description": "Digital Forensics Cookbook 1st Edition<div>Apple macOS dataset</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": "Digital Forensics Cookbook",
+      "title": "dfc-apple_macos-dataset-v1",
+      "uploader": "P.DFC.1E.1@gmail.com",
+      "publicdate": "2026-03-19 15:18:21",
+      "addeddate": "2026-03-19 15:18:21",
+      "curation": "[curator]validator@archive.org[/curator][date]20260319152347[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "Apple macOS.7z",
+        "size": 6194830983,
+        "format": "7z",
+        "sha256": null,
+        "md5": "5f34131d43652753db0220b59f4a2cf1"
+      }
+    ]
+  },
+  {
+    "id": "dardan-drive.-001",
+    "url": "https://archive.org/details/dardan-drive.-001",
+    "metadata": {
+      "identifier": "dardan-drive.-001",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "creator": "Josh Brunty",
+      "date": "2026-07-14",
+      "description": "<p class=\"font-claude-response-body break-words whitespace-normal\">Dardan Drive is a training disk image built for the 2026 University of Prishtina International Summer University (PISU) digital-forensics course, part of the CTF-training curriculum by Dr. Josh Brunty (Marshall University Cyber Forensics &amp; Security / US Cyber Team).</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\">It is a 231 MB raw DD image (.001) of a FAT32 USB thumb drive, created as a Capture-the-Flag (CTF) forensics exercise. Students load it in Autopsy or The Sleuth Kit and practice metadata analysis, file carving, deleted-file recovery, and packet/stream analysis to recover hidden, encoded flags. The scenario is fictional: a USB recovered during a security sweep at a government agency, with some files deleted before the drive was dropped. Expect decoys \u2014 genuine flags are always encoded or encrypted, and use the format PISU{...}.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\">All names, agencies, and network captures are synthetic and created solely for training; the image contains no real personal data. No answer key or solution is included here \u2014 instructor materials are distributed separately.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\">Filesystem: FAT32 (MBR, partition at sector 2048). Format: raw DD / EnCase .001. MD5: 446df4fe26b31d477d5644eb2ee8ad00. Recommended tools: Autopsy, The Sleuth Kit (mmls/fls/icat), exiftool, binwalk/foremost, Wireshark, CyberChef.</p>",
+      "licenseurl": "https://creativecommons.org/licenses/by-nd/4.0/",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "digital forensics",
+        "forensics",
+        "CTF",
+        "capture the flag",
+        "Autopsy",
+        "Sleuth Kit",
+        "FAT32",
+        "disk image",
+        "deleted file recovery",
+        "cyber forensics",
+        "cybersecurity education",
+        "PISU",
+        "University of Prishtina",
+        "Marshall University"
+      ],
+      "title": "Dardan Drive. 001",
+      "uploader": "josh.brunty@marshall.edu",
+      "publicdate": "2026-07-14 16:55:28",
+      "addeddate": "2026-07-14 16:55:28",
+      "curation": "[curator]validator@archive.org[/curator][date]20260714165624[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "Dardan_Drive.001",
+        "size": 242221056,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "446df4fe26b31d477d5644eb2ee8ad00"
+      }
+    ]
+  },
+  {
+    "id": "echo-in-the-chat",
+    "url": "https://archive.org/details/echo-in-the-chat",
+    "metadata": {
+      "identifier": "echo-in-the-chat",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "date": "2025-10-26",
+      "description": "DFIR CTF competition file. Description to get the flag:<br />Sensitive corporate data has been stolen, and the exfiltration was traced to a specific employee\u2019s workstation. The company\u2019s lawyer alleges the employee committed the theft. You are tasked as the forensic analyst to examine system and network artifacts to verify the incident and determine whether the employee is responsible or should be released.",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "CTF",
+        "DFIR"
+      ],
+      "title": "Echo In The Chat",
+      "uploader": "gmanctf@gmail.com",
+      "publicdate": "2025-11-01 14:16:31",
+      "addeddate": "2025-11-01 14:16:31",
+      "curation": "[curator]validator@archive.org[/curator][date]20251101141750[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "EchoInTheChat.zip",
+        "size": 1557025364,
+        "format": "ZIP",
+        "sha256": null,
+        "md5": "0288ea30d6f50c1afef2e971a61b172a"
+      }
+    ]
+  },
+  {
+    "id": "ghost-injection",
+    "url": "https://archive.org/details/ghost-injection",
+    "metadata": {
+      "identifier": "ghost-injection",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "date": "2025-10-26",
+      "description": "CTF Challenge in DFIR category. This is the description that was provided during the competition:<br />The victim received alerts that their crypto wallet had unauthorized transactions and discovered their credit card was used without permission. They lost a significant amount of money but don\u2019t know how it happened, your task is to investigate the incident and detect what happened.",
+      "language": "english-handwritten",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "CTF",
+        "DFIR"
+      ],
+      "title": "Ghost Injection",
+      "uploader": "gmanctf@gmail.com",
+      "publicdate": "2025-11-01 14:36:15",
+      "addeddate": "2025-11-01 14:36:15",
+      "curation": "[curator]validator@archive.org[/curator][date]20251101143655[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "GhostInjection.zip",
+        "size": 297390846,
+        "format": "ZIP",
+        "sha256": null,
+        "md5": "3a144f30748a528c947fa126577a446b"
+      }
+    ]
+  },
+  {
+    "id": "lazy_20251105",
+    "url": "https://archive.org/details/lazy_20251105",
+    "metadata": {
+      "identifier": "lazy_20251105",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "date": "2025-10-26",
+      "description": "<div>DFIR CTF Challenge.</div><div>An IR team contained an active intrusion on a Windows host. They yanked the machine off the network while the intruder was typing a note. The system was triaged and powered down. You\u2019ve been handed the artifacts exactly as they were collected.</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "DFIR",
+        "CTF",
+        "Forensics"
+      ],
+      "title": "Lazy",
+      "uploader": "gmanctf@gmail.com",
+      "publicdate": "2025-11-05 16:12:17",
+      "addeddate": "2025-11-05 16:12:17",
+      "curation": "[curator]validator@archive.org[/curator][date]20251105161316[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "Lazy.zip",
+        "size": 823886707,
+        "format": "ZIP",
+        "sha256": null,
+        "md5": "3988e43385a1beff093a381f143a2c75"
+      }
+    ]
+  },
+  {
+    "id": "lateral-trace.-7z",
+    "url": "https://archive.org/details/lateral-trace.-7z",
+    "metadata": {
+      "identifier": "lateral-trace.-7z",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "date": "2025-10-26",
+      "description": "DFIR Challenge file. There's a lateral movement. Locate how the attacker connected to the second machine to find the flag.",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "CTF",
+        "DFIR"
+      ],
+      "title": "Lateral Trace. 7z",
+      "uploader": "gmanctf@gmail.com",
+      "publicdate": "2025-11-03 16:02:26",
+      "addeddate": "2025-11-03 16:02:26",
+      "curation": "[curator]validator@archive.org[/curator][date]20251103160256[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "LateralTrace.7z",
+        "size": 98043188,
+        "format": "7z",
+        "sha256": null,
+        "md5": "01b5f99a9e43de854250c6ff7683ea0e"
+      }
+    ]
+  },
+  {
+    "id": "nzcsc-2026-r2-19-open-the-windows",
+    "url": "https://archive.org/details/nzcsc-2026-r2-19-open-the-windows",
+    "metadata": {
+      "identifier": "nzcsc-2026-r2-19-open-the-windows",
+      "collection": "opensource_media",
+      "description": "Forensic disk image (BitLocker) for the NZCSC 2026 Round 2 challenge 'Open the Windows'. Archive mirror of the challenge handout.",
+      "mediatype": "data",
+      "subject": [
+        "ctf",
+        "nzcsc",
+        "forensics"
+      ],
+      "title": "NZCSC 2026 R2 #19 \u2014 Open the Windows (disk image)",
+      "uploader": "rghthorley@gmail.com",
+      "publicdate": "2026-10-15 13:35:23",
+      "addeddate": "2026-10-15 13:35:23",
+      "curation": "[curator]validator@archive.org[/curator][date]20261015135400[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "challenge.raw",
+        "size": 25468862464,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "73eefd45579093e79375e30b5215c2a3"
+      }
+    ]
+  }
+]

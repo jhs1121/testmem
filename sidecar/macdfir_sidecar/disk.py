@@ -367,6 +367,8 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         "status": status,
         "partition_count": len(partition_results),
         "file_count": len(rows),
+        "deleted_count": sum(1 for row in rows if row.get("deleted")),
+        "deleted_file_count": sum(1 for row in rows if row.get("deleted") and row.get("entry_type") == "file"),
         "artifact_ids": artifact_ids,
         "errors": errors,
         "output_dir": str(output_dir),
@@ -508,7 +510,7 @@ def extract_disk_file(case_path: str, evidence_id: int, inode: str, partition_of
     return result
 
 
-def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, max_file_bytes: int = 100 * 1024 * 1024, include_prefixes: list[str] | None = None, timeout: int = 1800) -> dict[str, Any]:
+def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, max_file_bytes: int = 100 * 1024 * 1024, include_prefixes: list[str] | None = None, include_deleted: bool = False, timeout: int = 1800) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
     conn = connect(case_path)
@@ -533,7 +535,7 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if row.get("entry_type") != "file" or row.get("deleted"):
+            if row.get("entry_type") != "file" or (row.get("deleted") and not include_deleted):
                 continue
             path = str(row.get("path") or "")
             normalized = path.lstrip("/")
@@ -543,7 +545,7 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
             if len(rows) >= max_files:
                 break
     if not rows:
-        raise RuntimeError("没有可提取的未删除文件条目")
+        raise RuntimeError("没有可提取的文件条目")
 
     analysis_path, conversion = analysis_image_path(case_path, evidence_path, evidence_id, timeout=timeout)
     job_conn = connect(case_path)
@@ -582,7 +584,7 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
             continue
         offset = int(row.get("partition_offset") or 0)
         script_lines.append("mkdir -p " + shlex.quote(str(Path(container_target).parent)))
-        script_lines.append(f"icat -o {offset} /evidence/{analysis_path.name} {inode} > {shlex.quote(container_target)} 2>/dev/null || failed=$((failed+1))")
+        script_lines.append(f"icat -o {offset} /evidence/{analysis_path.name} {inode} 2>/dev/null | head -c {int(max_file_bytes) + 1} > {shlex.quote(container_target)} || failed=$((failed+1))")
         script_lines.append("count=$((count+1))")
         manifest_rows.append({"path": rel, "target": container_target.replace("/out/filesystem-tree/", "", 1), "inode": inode, "partition_offset": offset})
     (output_dir / "manifest.json").write_text(json.dumps(manifest_rows, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -214,39 +214,70 @@ def safe_extract_sevenzip(archive_path: Path, destination: Path, max_files: int,
     return extracted, skipped, extracted_bytes, actual_password is not None
 
 
-def safe_extract_tar(archive_path: Path, destination: Path, max_files: int, max_bytes: int) -> tuple[int, int, int]:
+def safe_extract_tar(archive_path: Path, destination: Path, max_files: int, max_bytes: int) -> tuple[int, int, int, bool]:
     extracted = 0
     skipped = 0
     extracted_bytes = 0
+    truncated = False
     base = destination.resolve()
-    with tarfile.open(archive_path) as archive:
-        for member in archive.getmembers():
-            target = (destination / member.name).resolve()
-            if not target.is_relative_to(base) or target == base:
-                skipped += 1
-                continue
-            if member.islnk() or member.issym() or member.isdev():
-                skipped += 1
-                continue
-            if member.isdir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            if not member.isfile():
-                skipped += 1
-                continue
-            if extracted >= max_files or extracted_bytes + int(member.size) > max_bytes:
-                skipped += 1
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            source = archive.extractfile(member)
-            if source is None:
-                skipped += 1
-                continue
-            with source, target.open("wb") as output:
-                shutil.copyfileobj(source, output, length=1024 * 1024)
-            extracted += 1
-            extracted_bytes += int(member.size)
-    return extracted, skipped, extracted_bytes
+    try:
+        with tarfile.open(archive_path, mode="r|*") as archive:
+            while True:
+                try:
+                    member = archive.next()
+                except (EOFError, tarfile.ReadError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+                    truncated = True
+                    break
+                if member is None:
+                    break
+                target = (destination / member.name).resolve()
+                if not target.is_relative_to(base) or target == base:
+                    skipped += 1
+                    continue
+                if member.islnk() or member.issym() or member.isdev():
+                    skipped += 1
+                    continue
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                if not member.isfile():
+                    skipped += 1
+                    continue
+                if extracted >= max_files or extracted_bytes + int(member.size) > max_bytes:
+                    skipped += 1
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source = archive.extractfile(member)
+                if source is None:
+                    skipped += 1
+                    continue
+                member_truncated = False
+                with source, target.open("wb") as output:
+                    try:
+                        shutil.copyfileobj(source, output, length=1024 * 1024)
+                    except (EOFError, tarfile.ReadError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+                        member_truncated = True
+                        truncated = True
+                extracted += 1
+                try:
+                    extracted_bytes += target.stat().st_size if member_truncated else int(member.size)
+                except OSError:
+                    pass
+                if member_truncated:
+                    break
+    except (EOFError, tarfile.ReadError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+        if extracted == 0:
+            raise
+        truncated = True
+    return extracted, skipped, extracted_bytes, truncated
+
+
+def looks_like_tar_archive(archive_path: Path) -> bool:
+    try:
+        return bool(tarfile.is_tarfile(archive_path))
+    except (EOFError, tarfile.TarError, gzip.BadGzipFile, lzma.LZMAError, zlib.error, OSError):
+        lowered = archive_path.name.lower()
+        return lowered.endswith((".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2"))
 
 
 def extraction_content_root(payload_dir: Path) -> Path:
@@ -334,9 +365,11 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                                 mode = "zip-7zip-john-cracked"
                         else:
                             raise zip_error
-        elif tarfile.is_tarfile(archive_path):
+        elif looks_like_tar_archive(archive_path):
             mode = "tar"
-            extracted, skipped, extracted_bytes = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
+            extracted, skipped, extracted_bytes, tar_truncated = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
+            if tar_truncated:
+                mode += "-partial-recovered"
         elif archive_path.suffix.lower() in {".gz", ".xz"}:
             suffix = archive_path.suffix.lower()
             mode = "gzip-file" if suffix == ".gz" else "xz-file"
@@ -345,18 +378,23 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             copied = 0
             opener = gzip.open if suffix == ".gz" else lzma.open
             truncated = False
+            truncated = False
             with opener(archive_path, "rb") as source, target.open("wb") as output:
-                while copied < max_bytes:
-                    chunk = source.read(min(1024 * 1024, max_bytes - copied))
-                    if not chunk:
-                        break
-                    output.write(chunk)
-                    copied += len(chunk)
-                truncated = bool(source.read(1))
-            extracted = 1
+                try:
+                    while copied < max_bytes:
+                        chunk = source.read(min(1024 * 1024, max_bytes - copied))
+                        if not chunk:
+                            break
+                        output.write(chunk)
+                        copied += len(chunk)
+                    truncated = bool(source.read(1))
+                except (EOFError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+                    truncated = True
+            extracted = 1 if copied else 0
             extracted_bytes = copied
             if truncated:
                 skipped = 1
+                mode += "-partial-recovered"
         elif re.search(r"\.(7z|zip)\.001$", archive_path.name.lower()):
             try:
                 extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)

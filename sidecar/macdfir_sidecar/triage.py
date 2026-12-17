@@ -8,6 +8,7 @@ from typing import Any
 from .analysis import build_timeline, generate_report
 from .archive_extract import extract_archive
 from .android_backup import extract_android_backup
+from .android_live import run_android_live_scan
 from .db import connect
 from .detections import scan_detections
 from .disk import extract_disk_tree, scan_disk_image
@@ -196,13 +197,41 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
             if child_id:
                 analysis_evidence_id = int(child_id)
-        if evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
-            analysis_evidence_id = evidence_id
+        if evidence.get("evidence_type") in {"androidqf_acquisition", "android_archive"} and Path(str(evidence.get("path") or "")).is_file():
+            extraction = attempt("archive_extract", extract_archive, case_path, evidence_id)
+            child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
+            if child_id:
+                analysis_evidence_id = int(child_id)
+        if evidence.get("evidence_type") in {"android_extraction", "android_archive", "androidqf_acquisition"}:
             attempt("aleapp", run_leapp_parser, case_path, analysis_evidence_id, "aleapp")
         elif evidence.get("evidence_type") not in {"android_backup"}:
             attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
-        if analysis_evidence_id != evidence_id or evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
+        if analysis_evidence_id != evidence_id or evidence.get("evidence_type") in {"android_extraction", "android_archive", "androidqf_acquisition"}:
             attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
+            analysis_dir = Path(str(get_evidence(case_path, analysis_evidence_id).get("path") or "")).expanduser().resolve()
+            if (analysis_dir / "Live Data").is_dir():
+                attempt("android_live_scan", run_android_live_scan, case_path, analysis_evidence_id)
+        analysis_path = Path(str(get_evidence(case_path, analysis_evidence_id).get("path") or "")).expanduser().resolve()
+        if depth < 2 and analysis_path.is_dir():
+            nested_mobile = []
+            for candidate in sorted(analysis_path.rglob("*")):
+                if len(nested_mobile) >= 10:
+                    break
+                if not candidate.is_file() or candidate.stat().st_size < 64:
+                    continue
+                lowered_name = candidate.name.lower()
+                if candidate.suffix.lower() in ARCHIVE_EXTENSIONS or lowered_name.endswith((".tar.gz", ".tgz", ".ab")):
+                    nested_mobile.append(candidate)
+            nested_results = []
+            for nested in nested_mobile:
+                try:
+                    nested_evidence = import_evidence(case_path, str(nested), label=f"{evidence.get('label') or analysis_path.name} · {nested.name}")
+                    nested_result = triage_evidence(case_path, int(nested_evidence["id"]), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    nested_results.append({"evidence_id": int(nested_evidence["id"]), "path": str(nested), "category": nested_result.get("category"), "errors": nested_result.get("errors", [])})
+                except Exception as exc:
+                    nested_results.append({"path": str(nested), "error": str(exc)[-500:]})
+            if nested_results:
+                result["results"].append({"action": "mobile_nested_evidence_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"nested_evidence": nested_results}})
     elif category == "windows_host_artifact" or category == "directory":
         source_dir = Path(str(evidence.get("path") or "")).expanduser().resolve()
         android_root = source_dir.is_dir() and ((source_dir / "data" / "data").is_dir() or ((source_dir / "data").is_dir() and ((source_dir / "system").is_dir() or (source_dir / "build.prop").exists())))
@@ -258,8 +287,20 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if disk_result.get("ok"):
             attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
             evidence_name = str(evidence.get("label") or evidence.get("path") or "").lower()
-            if any(token in evidence_name for token in ("android", "data.img", "userdata", "system.img")) and depth < 2:
-                extraction = attempt("disk_extract_tree", extract_disk_tree, case_path, evidence_id)
+            disk_output = (disk_result or {}).get("output") or {}
+            deleted_file_count = int(disk_output.get("deleted_file_count") or 0)
+            android_disk = any(token in evidence_name for token in ("android", "data.img", "userdata", "system.img"))
+            if (android_disk or 0 < deleted_file_count <= 200) and depth < 2:
+                extraction = attempt(
+                    "disk_extract_tree",
+                    extract_disk_tree,
+                    case_path,
+                    evidence_id,
+                    800 if deleted_file_count else 1200,
+                    20 * 1024 * 1024,
+                    None,
+                    True,
+                )
                 child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
                 if child_id:
                     child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)

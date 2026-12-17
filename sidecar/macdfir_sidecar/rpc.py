@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 from .ai_agent import ask_ai
 from .android_backup import extract_android_backup
+from .android_live import run_android_live_scan
 from .archive_extract import extract_archive
 from .background import cancel_background_task, start_background_task
 from .analysis import build_search_index, build_timeline, export_artifact, generate_report, process_tree, reset_analysis, search_case, summarize_iocs, timeline_summary
@@ -172,6 +173,7 @@ METHODS: dict[str, Handler] = {
     "reverse.scan": run_reverse_analysis,
     "mobile.scan_apps": run_mobile_app_scan,
     "android.extract_backup": extract_android_backup,
+    "android.live_scan": run_android_live_scan,
     "password.crack": crack_password,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
