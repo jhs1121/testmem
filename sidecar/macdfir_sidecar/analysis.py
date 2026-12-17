@@ -689,6 +689,37 @@ def export_artifact(case_path: str, artifact_id: int, output_format: str = "csv"
     return result
 
 
+def reset_analysis(case_path: str) -> dict[str, Any]:
+    root = Path(case_path).expanduser().resolve()
+    conn = connect(root)
+    counts = {
+        "artifacts": conn.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0],
+        "jobs": conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
+        "findings": conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0],
+        "fts_rows": conn.execute("SELECT COUNT(*) FROM artifact_fts").fetchone()[0],
+    }
+    conn.execute("DELETE FROM artifact_fts")
+    conn.execute("DELETE FROM artifact_ioc_cache")
+    conn.execute("DELETE FROM findings")
+    conn.execute("DELETE FROM artifacts")
+    conn.execute("DELETE FROM jobs")
+    for row in conn.execute("SELECT key FROM meta WHERE key LIKE 'fts_artifact_%'").fetchall():
+        conn.execute("DELETE FROM meta WHERE key=?", (row["key"],))
+    conn.commit()
+    artifacts_dir = root / "artifacts"
+    removed_dirs = 0
+    if artifacts_dir.exists():
+        for child in artifacts_dir.iterdir():
+            if child.is_dir():
+                shutil.rmtree(child)
+                removed_dirs += 1
+            elif child.is_file():
+                child.unlink()
+    result = {**counts, "removed_output_dirs": removed_dirs, "evidence_preserved": True, "exports_preserved": True}
+    audit(conn, "case.reset_analysis", result)
+    return result
+
+
 def generate_report(case_path: str, title: str = "取证分析报告") -> dict[str, Any]:
     conn = connect(case_path)
     case = conn.execute("SELECT * FROM cases ORDER BY id LIMIT 1").fetchone()

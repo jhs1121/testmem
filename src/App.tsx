@@ -101,6 +101,8 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "选目录": "Choose directory",
   "创建 / 打开案件": "Create / open case",
   "导出案件包": "Export case package",
+  "重置分析结果": "Reset analysis results",
+  "移除": "Remove",
   "导入案件包": "Import case package",
   "2. 导入证据": "2. Import evidence",
   "证据路径": "Evidence path",
@@ -129,6 +131,76 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "加载结果": "Load rows",
   "常用筛选": "Quick filters",
   "清除筛选": "Clear filter",
+  "个核心插件": "core plugins",
+  "未安装": "Not installed",
+  "Win7SP1x64，可空": "Win7SP1x64; optional",
+  "MemProcFS 附加参数，可空，如 -arch x64": "MemProcFS extra arguments, e.g. -arch x64; optional",
+  "VFS 路径，如 / 或 /pid/4/files/handles/x": "VFS path, e.g. / or /pid/4/files/handles/x",
+  "个进程": "processes",
+  "参数": "parameters",
+  "OpenAI 兼容模式会把案件摘要和样本行发送到所填 API；API Key 仅用于本次请求，不会写入案件或磁盘。": "OpenAI-compatible mode sends the case summary and sample rows to the configured API. The API key is used only for this request and is never written to the case or disk.",
+  "HTML 报告": "HTML report",
+  "PDF 报告": "PDF report",
+  "个唯一值": "unique values",
+  "次出现": "occurrences",
+  "统一时间线": "Unified timeline",
+  "条事件": "events",
+  "个时间桶": "time buckets",
+  "比赛高价值线索": "CTF high-value leads",
+  "个密钥令牌": "secrets/tokens",
+  "共": "total",
+  "个实体": "entities",
+  "跨 Artifact 实体关联": "Cross-artifact entity correlations",
+  "类型": "Type",
+  "大小": "Size",
+  "分流": "Triage",
+  "操作": "Actions",
+  "状态": "Status",
+  "进度": "Progress",
+  "信息": "Message",
+  "输入或选择插件，如 windows.pslist.PsList": "Enter or select a plugin, e.g. windows.pslist.PsList",
+  "插件参数，如 --pid 1234，可空": "Plugin arguments, e.g. --pid 1234; optional",
+  "选择内存证据": "Select memory evidence",
+  "MemNixFS 导出路径，如 /sys,/forensic,/search": "MemNixFS export paths, e.g. /sys,/forensic,/search",
+  "YARA 规则路径；留空使用内置比赛规则": "YARA rules path; leave empty for built-in CTF rules",
+  "磁盘文件 inode，如 13": "Disk file inode, e.g. 13",
+  "分区偏移扇区，通常 0": "Partition offset sector, usually 0",
+  "选择手机备份 / 提取包 / 文件系统": "Select mobile backup / extraction / filesystem",
+  "iOS 备份密码，可空": "iOS backup password; optional",
+  "Android 拉取路径 /sdcard": "Android pull path /sdcard",
+  "跨 artifact 全文搜索：IP、邮箱、flag、进程名…": "Cross-artifact full-text search: IP, email, flag, process…",
+  "筛选当前结果，如进程名、IP、flag": "Filter current rows, e.g. process, IP, flag",
+  "当前证据最近结果": "Recent rows for current evidence",
+  "离线环境包用于无外网比赛机器；请在相同 macOS 架构上导出/导入，完整包可能达到数百 MB。": "Offline packs are for air-gapped machines; export/import on the same OS architecture. Full packs may be hundreds of MB.",
+  "Volatility 2 legacy（Docker 隔离 Python 2，profile 可留空自动识别）": "Volatility 2 legacy (Docker-isolated Python 2; profile may be auto-detected)",
+  "自动识别内存系统": "Auto-detect memory OS",
+  "发现标题，如可疑进程连接C2": "Finding title, e.g. suspicious process connected to C2",
+  "证据摘要 / 答案 / 推理过程": "Evidence summary / answer / reasoning",
+  "选择/输入要查看的 SQLite、二进制或提取文件": "Choose or enter a SQLite, binary or extracted file",
+  "向案件上下文提问": "Ask about the case context",
+  "base URL，可空": "Base URL; optional",
+  "API Key，仅本次请求不保存": "API key; used once and never saved",
+  "模型，可空": "Model; optional",
+  "离线规则摘要": "Offline rules summary",
+  "本机 Ollama": "Local Ollama",
+  "OpenAI 兼容 API": "OpenAI-compatible API",
+  "低": "Low",
+  "中": "Medium",
+  "高": "High",
+  "严重": "Critical",
+  "主要来源": "Main source",
+  "事件数": "Events",
+  "最早": "Earliest",
+  "最晚": "Latest",
+  "唯一值": "Unique",
+  "次数": "Count",
+  "高频样本": "Top samples",
+  "分数": "Score",
+  "值": "Value",
+  "来源": "Sources",
+  "导入 .dfircase 路径，可空": "Import .dfircase path; optional",
+  "/path/to/memory.raw 或备份目录": "/path/to/memory.raw or backup directory",
+  "内存镜像 / 手机备份 / 磁盘镜像": "Memory image / mobile backup / disk image",
   "导出CSV": "Export CSV",
   "导出JSONL": "Export JSONL",
   "查询": "Query",
@@ -619,9 +691,17 @@ export default function App() {
               const result = await rpc<{ package_path: string; size_bytes: number }>("case.export", { case_path: casePath });
               setLog(`案件包已导出：${result.package_path}，${(result.size_bytes / 1024 / 1024).toFixed(1)} MB`);
             })}>{t("导出案件包")}</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              if (!window.confirm("确定清空 artifact、任务、发现和全文索引？证据登记、导出文件和审计日志会保留。")) return;
+              const result = await rpc<any>("case.reset_analysis", { case_path: casePath });
+              setResults([]);
+              setSelectedArtifact("");
+              setLog(`分析结果已重置：清理 ${result.artifacts} 个 artifact，证据和审计已保留`);
+              refresh();
+            })}>{t("重置分析结果")}</button>
           </div>
           <div className="inline-fields search-row">
-            <input value={importPackagePath} onChange={(e) => setImportPackagePath(e.target.value)} placeholder="导入 .dfircase 路径，可空" />
+            <input value={importPackagePath} onChange={(e) => setImportPackagePath(e.target.value)} placeholder={t("导入 .dfircase 路径，可空")} />
             <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setImportPackagePath(path)).catch(() => undefined)}>{t("选包")}</button>
             <button className="secondary" disabled={busy || !importPackagePath} onClick={() => run(async () => {
               const result = await rpc<{ case_path: string }>("case.import", { package_path: importPackagePath, destination: casePath });
@@ -636,13 +716,13 @@ export default function App() {
           <h2>{t("2. 导入证据")}</h2>
           <Field label={t("证据路径")}>
             <div className="picker-row">
-              <input placeholder="/path/to/memory.raw 或备份目录" value={evidencePath} onChange={(e) => setEvidencePath(e.target.value)} />
+              <input placeholder={t("/path/to/memory.raw 或备份目录")} value={evidencePath} onChange={(e) => setEvidencePath(e.target.value)} />
               <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>{t("选文件")}</button>
               <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>{t("选目录")}</button>
             </div>
           </Field>
           <Field label={t("标签")}>
-            <input placeholder="内存镜像 / 手机备份 / 磁盘镜像" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} />
+            <input placeholder={t("内存镜像 / 手机备份 / 磁盘镜像")} value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} />
           </Field>
           <button disabled={busy || !caseReady || !evidencePath} onClick={() => run(async () => {
             const result = await rpc("evidence.import", {
@@ -689,7 +769,7 @@ export default function App() {
                   <strong>{tool.name}</strong>
                   <small>{tool.purpose}</small>
                 </div>
-                <StatusBadge tone={tool.installed ? "good" : tool.risk === "高" ? "warn" : "neutral"}>{tool.status || "未安装"}</StatusBadge>
+                <StatusBadge tone={tool.installed ? "good" : tool.risk === "高" ? "warn" : "neutral"}>{tool.status || t("未安装")}</StatusBadge>
                 <button disabled={busy || tool.installed} onClick={() => run(async () => {
                   setLog(`正在安装 ${tool.name}…`);
                   const result = await rpc("toolchain.install", { tool_id: tool.id });
@@ -700,7 +780,7 @@ export default function App() {
             ))}
           </div>
           <div className="vol2-box">
-            <small>离线环境包用于无外网比赛机器；请在相同 macOS 架构上导出/导入，完整包可能达到数百 MB。</small>
+            <small>{t("离线环境包用于无外网比赛机器；请在相同 macOS 架构上导出/导入，完整包可能达到数百 MB。")}</small>
             <input value={offlinePackPath} onChange={(e) => setOfflinePackPath(e.target.value)} placeholder=".dfirpack 路径" />
             <div className="actions">
               <button className="secondary" disabled={busy} onClick={() => run(async () => {
@@ -739,21 +819,21 @@ export default function App() {
           </div>
           <Field label={t("快速分析流水线")}>
             <select value={profileName} onChange={(e) => setProfileName(e.target.value)}>
-              <option value="auto">自动识别内存系统</option>
-              <option value="windows_quick">Windows quick · 10 个核心插件</option>
-              <option value="linux_quick">Linux quick · 8 个核心插件</option>
-              <option value="mac_quick">macOS quick · 8 个核心插件</option>
+              <option value="auto">{t("自动识别内存系统")}</option>
+              <option value="windows_quick">Windows quick · 10 {t("个核心插件")}</option>
+              <option value="linux_quick">Linux quick · 8 {t("个核心插件")}</option>
+              <option value="mac_quick">macOS quick · 8 {t("个核心插件")}</option>
             </select>
           </Field>
-          <input list="vol3-plugins" value={pluginName} onChange={(e) => { setPluginName(e.target.value); setPluginHelp(""); setPluginHelpOptions([]); }} placeholder="输入或选择插件，如 windows.pslist.PsList" />
+          <input list="vol3-plugins" value={pluginName} onChange={(e) => { setPluginName(e.target.value); setPluginHelp(""); setPluginHelpOptions([]); }} placeholder={t("输入或选择插件，如 windows.pslist.PsList")} />
           <datalist id="vol3-plugins">
             {plugins.map((plugin) => <option key={plugin.name} value={plugin.name}>{plugin.description || plugin.name}</option>)}
           </datalist>
-          <input value={pluginArgs} onChange={(e) => setPluginArgs(e.target.value)} placeholder="插件参数，如 --pid 1234，可空" />
+          <input value={pluginArgs} onChange={(e) => setPluginArgs(e.target.value)} placeholder={t("插件参数，如 --pid 1234，可空")} />
           {pluginHelp && (
             <div className="help-panel">
               <div className="panel-title">
-                <strong>{pluginName} 参数</strong>
+                <strong>{pluginName} {t("参数")}</strong>
                 <button className="secondary small-button" onClick={() => setPluginHelp("")}>{t("收起")}</button>
               </div>
               {pluginHelpOptions.length > 0 && (
@@ -769,7 +849,7 @@ export default function App() {
             </div>
           )}
           <select value={selectedEvidence} onChange={(e) => setSelectedEvidence(e.target.value)}>
-            <option value="">选择内存证据</option>
+            <option value="">{t("选择内存证据")}</option>
             {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
           </select>
           <div className="actions">
@@ -782,7 +862,7 @@ export default function App() {
               evidence_id: Number(selectedEvidence),
               profile: profileName,
             }, "内存快速流水线")}>{t("跑流水线")}</button>
-            <input value={memnixfsPaths} onChange={(e) => setMemnixfsPaths(e.target.value)} placeholder="MemNixFS 导出路径，如 /sys,/forensic,/search" />
+            <input value={memnixfsPaths} onChange={(e) => setMemnixfsPaths(e.target.value)} placeholder={t("MemNixFS 导出路径，如 /sys,/forensic,/search")} />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memnixfs.export", {
               evidence_id: Number(selectedEvidence),
               vfs_paths: memnixfsPaths,
@@ -839,15 +919,15 @@ export default function App() {
             }, "隐写分析")}>{t("隐写")}</button>
           </div>
           <div className="inline-fields search-row">
-            <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder="YARA 规则路径；留空使用内置比赛规则" />
+            <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder={t("YARA 规则路径；留空使用内置比赛规则")} />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("yara.scan", {
               evidence_id: Number(selectedEvidence),
               rules_path: yaraRulesPath,
             }, "YARA 扫描")}>{t("YARA扫描")}</button>
           </div>
           <div className="inline-fields search-row disk-extract-row">
-            <input value={diskInode} onChange={(e) => setDiskInode(e.target.value)} placeholder="磁盘文件 inode，如 13" />
-            <input value={diskPartitionOffset} onChange={(e) => setDiskPartitionOffset(e.target.value)} placeholder="分区偏移扇区，通常 0" />
+            <input value={diskInode} onChange={(e) => setDiskInode(e.target.value)} placeholder={t("磁盘文件 inode，如 13")} />
+            <input value={diskPartitionOffset} onChange={(e) => setDiskPartitionOffset(e.target.value)} placeholder={t("分区偏移扇区，通常 0")} />
             <button className="secondary small-button" disabled={busy || !selectedEvidence || !diskInode} onClick={() => run(async () => {
               const result = await rpc<{ output_path: string; size_bytes: number }>("disk.extract_file", {
                 case_path: casePath,
@@ -862,20 +942,20 @@ export default function App() {
           {processTree && (
             <div className="help-panel">
               <div className="panel-title">
-                <strong>进程树 · {processTree.artifact_name} · {processTree.process_count} 个进程</strong>
+                <strong>{t("进程树")} · {processTree.artifact_name} · {processTree.process_count} {t("个进程")}</strong>
                 <button className="secondary small-button" onClick={() => setProcessTree(null)}>{t("收起")}</button>
               </div>
               <pre>{processTree.text}</pre>
             </div>
           )}
           <div className="vol2-box">
-            <small>Volatility 2 legacy（Docker 隔离 Python 2，profile 可留空自动识别）</small>
+            <small>{t("Volatility 2 legacy（Docker 隔离 Python 2，profile 可留空自动识别）")}</small>
             <div className="inline-fields">
               <input list="vol2-plugins" value={vol2PluginName} onChange={(e) => setVol2PluginName(e.target.value)} placeholder="pslist" />
               <datalist id="vol2-plugins">
                 {vol2Plugins.map((plugin) => <option key={plugin.name} value={plugin.name}>{plugin.description || plugin.name}</option>)}
               </datalist>
-              <input list="vol2-profiles" value={vol2Profile} onChange={(e) => setVol2Profile(e.target.value)} placeholder="Win7SP1x64，可空" />
+              <input list="vol2-profiles" value={vol2Profile} onChange={(e) => setVol2Profile(e.target.value)} placeholder={t("Win7SP1x64，可空")} />
               <datalist id="vol2-profiles">
                 {vol2Profiles.map((profile) => <option key={profile.name} value={profile.name}>{profile.description || profile.name}</option>)}
               </datalist>
@@ -886,13 +966,13 @@ export default function App() {
                 setLog(`Vol2 自动发现：${result.plugins.length} 个插件，${result.profiles.length} 个 profile`);
               })}>{t("Vol2发现")}</button>
             </div>
-            <input value={memprocfsExtraArgs} onChange={(e) => setMemprocfsExtraArgs(e.target.value)} placeholder="MemProcFS 附加参数，可空，如 -arch x64" />
+            <input value={memprocfsExtraArgs} onChange={(e) => setMemprocfsExtraArgs(e.target.value)} placeholder={t("MemProcFS 附加参数，可空，如 -arch x64")} />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memprocfs.forensic", {
               evidence_id: Number(selectedEvidence),
               extra_args: memprocfsExtraArgs,
             }, "MemProcFS forensic")}>MemProcFS forensic</button>
             <div className="inline-fields">
-              <input value={memprocfsVfsPath} onChange={(e) => setMemprocfsVfsPath(e.target.value)} placeholder="VFS 路径，如 / 或 /pid/4/files/handles/x" />
+              <input value={memprocfsVfsPath} onChange={(e) => setMemprocfsVfsPath(e.target.value)} placeholder={t("VFS 路径，如 / 或 /pid/4/files/handles/x")} />
               <button className="secondary" disabled={busy || !selectedEvidence || !memprocfsVfsPath} onClick={() => run(async () => {
                 const result = await rpc<{ entries: any[] }>("memprocfs.vfs_list", {
                   case_path: casePath,
@@ -931,7 +1011,7 @@ export default function App() {
           </Field>
           <Field label={t("手机检材")}>
             <select value={mobileEvidence} onChange={(e) => setMobileEvidence(e.target.value)}>
-              <option value="">选择手机备份 / 提取包 / 文件系统</option>
+              <option value="">{t("选择手机备份 / 提取包 / 文件系统")}</option>
               {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
             </select>
           </Field>
@@ -950,8 +1030,8 @@ export default function App() {
             })}>{t("iOS备份")}</button>
           </div>
           <div className="inline-fields search-row">
-            <input type="password" value={iosBackupPassword} onChange={(e) => setIosBackupPassword(e.target.value)} placeholder="iOS 备份密码，可空" />
-            <input value={androidRemotePath} onChange={(e) => setAndroidRemotePath(e.target.value)} placeholder="Android 拉取路径 /sdcard" />
+            <input type="password" value={iosBackupPassword} onChange={(e) => setIosBackupPassword(e.target.value)} placeholder={t("iOS 备份密码，可空")} />
+            <input value={androidRemotePath} onChange={(e) => setAndroidRemotePath(e.target.value)} placeholder={t("Android 拉取路径 /sdcard")} />
             <button className="secondary" disabled={busy || !caseReady || !androidRemotePath} onClick={() => run(async () => {
               const result = await rpc<{ evidence_id: number }>("mobile.android_pull", {
                 case_path: casePath,
@@ -995,7 +1075,7 @@ export default function App() {
         <div className="panel view-overview">
           <h2>{t("证据")}</h2>
           <table>
-            <thead><tr><th>标签</th><th>类型</th><th>大小</th><th>SHA256</th><th>分流</th></tr></thead>
+            <thead><tr><th>{t("标签")}</th><th>{t("类型")}</th><th>{t("大小")}</th><th>SHA256</th><th>{t("分流")}</th><th>{t("操作")}</th></tr></thead>
             <tbody>
               {evidence.map((item) => (
                 <tr key={item.id}>
@@ -1003,11 +1083,18 @@ export default function App() {
                   <td><button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
                     const result = await rpc("triage.evidence", { case_path: casePath, evidence_id: item.id });
                     setTriagePreview(result);
+                    setSelectedEvidence(String(item.id));
                     setLog(`已生成 ${item.label} 的分流建议`);
                   })}>{t("建议")}</button></td>
+                  <td><button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
+                    if (!window.confirm(`移除证据 ${item.label} 的案件显示？原始登记、哈希和历史分析仍保留在审计链中。`)) return;
+                    await rpc("evidence.remove", { case_path: casePath, evidence_id: item.id });
+                    setLog(`证据已移除显示：${item.label}；审计链仍保留`);
+                    refresh();
+                  })}>{t("移除")}</button></td>
                 </tr>
               ))}
-              {evidence.length === 0 && <tr><td colSpan={5} className="empty">{t("尚未导入证据")}</td></tr>}
+              {evidence.length === 0 && <tr><td colSpan={6} className="empty">{t("尚未导入证据")}</td></tr>}
             </tbody>
           </table>
           {triagePreview && (
@@ -1040,7 +1127,7 @@ export default function App() {
         <div className="panel view-shared">
           <h2>{t("任务")}</h2>
           <table>
-            <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>进度</th><th>信息</th><th>操作</th></tr></thead>
+            <thead><tr><th>ID</th><th>{t("类型")}</th><th>{t("状态")}</th><th>{t("进度")}</th><th>{t("信息")}</th><th>{t("操作")}</th></tr></thead>
             <tbody>
               {jobs.map((job) => (
                 <tr key={job.id}>
@@ -1114,7 +1201,7 @@ export default function App() {
           </div>
         </div>
         <div className="inline-fields search-row">
-          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="跨 artifact 全文搜索：IP、邮箱、flag、进程名…" />
+          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={t("跨 artifact 全文搜索：IP、邮箱、flag、进程名…")} />
           <button disabled={busy || !caseReady || !searchQuery} onClick={() => run(async () => {
             const result = await rpc<{ count: number; matches: any[]; engine?: string; index?: { indexed_rows: number } }>("search.case", { case_path: casePath, query: searchQuery });
             setResults(result.matches);
@@ -1127,7 +1214,7 @@ export default function App() {
               <strong>IOC 实体：{iocSummary.total_unique} 个唯一值 / {iocSummary.total_occurrences} 次出现</strong>
             </div>
             <table>
-              <thead><tr><th>类型</th><th>唯一值</th><th>次数</th><th>高频样本</th></tr></thead>
+              <thead><tr><th>{t("类型")}</th><th>{t("唯一值")}</th><th>{t("次数")}</th><th>{t("高频样本")}</th></tr></thead>
               <tbody>
                 {(iocSummary.types || []).slice(0, 10).map((item: any) => (
                   <tr key={item.type}>
@@ -1154,7 +1241,7 @@ export default function App() {
               ))}
             </div>
             <table>
-              <thead><tr><th>主要来源</th><th>事件数</th><th>最早</th><th>最晚</th></tr></thead>
+              <thead><tr><th>{t("主要来源")}</th><th>{t("事件数")}</th><th>{t("最早")}</th><th>{t("最晚")}</th></tr></thead>
               <tbody>
                 <tr>
                   <td>{(timelineSummary.top_artifacts || []).slice(0, 4).map((item: any) => `${item.name} (${item.count})`).join("；")}</td>
@@ -1173,7 +1260,7 @@ export default function App() {
               <button className="secondary small-button" onClick={() => setCtfHighlights(null)}>{t("收起")}</button>
             </div>
             <table>
-              <thead><tr><th>分数</th><th>类型</th><th>值</th><th>次数</th><th>证据</th></tr></thead>
+              <thead><tr><th>{t("分数")}</th><th>{t("类型")}</th><th>{t("值")}</th><th>{t("次数")}</th><th>{t("证据")}</th></tr></thead>
               <tbody>
                 {(ctfHighlights.items || []).slice(0, 40).map((item: any) => (
                   <tr key={`${item.type}-${item.value}`}>
@@ -1196,7 +1283,7 @@ export default function App() {
             </div>
             <EntityRelationGraph data={iocCorrelations} t={t} />
             <table>
-              <thead><tr><th>类型</th><th>值</th><th>次数</th><th>Artifact</th><th>来源</th></tr></thead>
+              <thead><tr><th>{t("类型")}</th><th>{t("值")}</th><th>{t("次数")}</th><th>Artifact</th><th>{t("来源")}</th></tr></thead>
               <tbody>
                 {(iocCorrelations.entities || []).slice(0, 20).map((item: any) => (
                   <tr key={`${item.type}-${item.value}`}>
@@ -1212,10 +1299,10 @@ export default function App() {
           </div>
         )}
         <div className="inline-fields search-row">
-          <input value={findingTitle} onChange={(e) => setFindingTitle(e.target.value)} placeholder="发现标题，如可疑进程连接C2" />
-          <input value={findingSummary} onChange={(e) => setFindingSummary(e.target.value)} placeholder="证据摘要 / 答案 / 推理过程" />
+          <input value={findingTitle} onChange={(e) => setFindingTitle(e.target.value)} placeholder={t("发现标题，如可疑进程连接C2")} />
+          <input value={findingSummary} onChange={(e) => setFindingSummary(e.target.value)} placeholder={t("证据摘要 / 答案 / 推理过程")} />
           <select value={findingSeverity} onChange={(e) => setFindingSeverity(e.target.value)}>
-            <option value="low">低</option><option value="medium">中</option><option value="high">高</option><option value="critical">严重</option>
+            <option value="low">{t("低")}</option><option value="medium">{t("中")}</option><option value="high">{t("高")}</option><option value="critical">{t("严重")}</option>
           </select>
           <button className="secondary" disabled={busy || !caseReady || !findingTitle} onClick={() => run(async () => {
             await rpc("finding.add", { case_path: casePath, title: findingTitle, summary: findingSummary, severity: findingSeverity });
@@ -1224,8 +1311,8 @@ export default function App() {
             setLog("已标记分析发现，生成报告时会包含");
           })}>{t("标记发现")}</button>
         </div>
-        {reportPath && <p className="mono">HTML 报告：{reportPath}</p>}
-        {reportPdfPath && <p className="mono">PDF 报告：{reportPdfPath}</p>}
+        {reportPath && <p className="mono">{t("HTML 报告")}：{reportPath}</p>}
+        {reportPdfPath && <p className="mono">{t("PDF 报告")}：{reportPdfPath}</p>}
         {auditEntries.length > 0 && (
           <div className="help-panel">
             <div className="panel-title">
@@ -1241,7 +1328,7 @@ export default function App() {
         <h2>{t("通用分析工具")}</h2>
         <Field label={t("文件路径")}>
           <div className="picker-row">
-            <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder="选择/输入要查看的 SQLite、二进制或提取文件" />
+            <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder={t("选择/输入要查看的 SQLite、二进制或提取文件")} />
             <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setFileToolPath(path)).catch(() => undefined)}>{t("选文件")}</button>
           </div>
         </Field>
@@ -1282,16 +1369,16 @@ export default function App() {
         <h2>{t("AI 取证助手")}</h2>
         <div className="inline-fields search-row">
           <select value={aiProvider} onChange={(e) => setAiProvider(e.target.value)}>
-            <option value="offline">离线规则摘要</option>
-            <option value="ollama">本机 Ollama</option>
-            <option value="openai">OpenAI 兼容 API</option>
+            <option value="offline">{t("离线规则摘要")}</option>
+            <option value="ollama">{t("本机 Ollama")}</option>
+            <option value="openai">{t("OpenAI 兼容 API")}</option>
           </select>
           <input value={aiModel} onChange={(e) => setAiModel(e.target.value)} placeholder={aiProvider === "ollama" ? "qwen2.5:7b" : "模型，可空"} />
-          <input value={aiBaseUrl} onChange={(e) => setAiBaseUrl(e.target.value)} placeholder="base URL，可空" />
-          <input type="password" value={aiApiKey} onChange={(e) => setAiApiKey(e.target.value)} placeholder="API Key，仅本次请求不保存" />
+          <input value={aiBaseUrl} onChange={(e) => setAiBaseUrl(e.target.value)} placeholder={t("base URL，可空")} />
+          <input type="password" value={aiApiKey} onChange={(e) => setAiApiKey(e.target.value)} placeholder={t("API Key，仅本次请求不保存")} />
         </div>
         <div className="inline-fields search-row">
-          <input value={aiQuestion} onChange={(e) => setAiQuestion(e.target.value)} placeholder="向案件上下文提问" />
+          <input value={aiQuestion} onChange={(e) => setAiQuestion(e.target.value)} placeholder={t("向案件上下文提问")} />
           <button disabled={busy || !caseReady || !aiQuestion} onClick={() => run(async () => {
             const result = await rpc<{ answer: string; context_chars: number }>("ai.ask", {
               case_path: casePath,
@@ -1306,7 +1393,7 @@ export default function App() {
           })}>{t("提问")}</button>
         </div>
         {aiAnswer && <pre className="results ai-answer">{aiAnswer}</pre>}
-        <small className="security-note">OpenAI 兼容模式会把案件摘要和样本行发送到所填 API；API Key 仅用于本次请求，不会写入案件或磁盘。</small>
+        <small className="security-note">{t("OpenAI 兼容模式会把案件摘要和样本行发送到所填 API；API Key 仅用于本次请求，不会写入案件或磁盘。")}</small>
       </section>
 
       <section className="panel view-analysis">
@@ -1316,14 +1403,14 @@ export default function App() {
         </div>
         <div className="inline-fields search-row artifact-controls">
           <select value={selectedArtifact} onChange={(e) => { setSelectedArtifact(e.target.value); setResultOffset(0); }}>
-            <option value="">当前证据最近结果</option>
+            <option value="">{t("当前证据最近结果")}</option>
             {artifacts.map((artifact) => (
               <option key={artifact.id} value={artifact.id}>
                 #{artifact.id} {artifact.parser}/{artifact.name} · {artifact.row_count} 行
               </option>
             ))}
           </select>
-          <input value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="筛选当前结果，如进程名、IP、flag" />
+          <input value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder={t("筛选当前结果，如进程名、IP、flag")} />
           <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => loadArtifactRows(0))}>{t("加载结果")}</button>
           {(["csv", "jsonl"] as const).map((format) => (
             <button key={format} className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact} onClick={() => run(async () => {

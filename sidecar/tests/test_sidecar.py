@@ -10,14 +10,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
-from macdfir_sidecar.analysis import build_search_index, build_timeline, export_artifact, generate_report, parse_timestamp, process_tree, search_case, timeline_summary
+from macdfir_sidecar.analysis import build_search_index, build_timeline, export_artifact, generate_report, parse_timestamp, process_tree, reset_analysis, search_case, timeline_summary
 from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.detections import scan_detections
 from macdfir_sidecar.disk import parse_fls, parse_partitions
-from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, verify_evidence
+from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, list_evidence, remove_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import competition_highlights, entity_correlations, extract_iocs, scan_bytes, valid_btc_address, valid_cn_id_card
@@ -64,6 +64,40 @@ class SidecarTest(unittest.TestCase):
             sample.write_bytes(b"changed")
             verification = verify_evidence(str(root / "case"), evidence["id"])
             self.assertFalse(verification["matches"])
+
+    def test_stale_background_job_reconciled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "case"
+            create_case(case_path, "后台恢复测试")
+            conn = connect(case_path)
+            case_id = get_case_id(conn)
+            job_id = create_job(conn, case_id, "background:test.stale", None)
+            update_job(conn, job_id, status="running", progress=5, message="running", result={"pid": 99999999})
+            jobs = list_jobs(str(case_path))
+            stale = next(row for row in jobs if row["id"] == job_id)
+            self.assertEqual(stale["status"], "failed")
+            self.assertIn("后台进程", stale["error"])
+
+
+    def test_evidence_soft_remove_and_reset_analysis(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "重置测试")
+            source = root / "note.txt"
+            source.write_text("flag{reset-test}", encoding="utf-8")
+            evidence = import_evidence(case_path, str(source), "note")
+            extract_iocs(str(case_path), evidence["id"])
+            removed = remove_evidence(str(case_path), evidence["id"])
+            self.assertTrue(removed["removed"])
+            self.assertEqual(list_evidence(str(case_path)), [])
+            self.assertEqual(len(list_evidence(str(case_path), include_removed=True)), 1)
+            reset = reset_analysis(str(case_path))
+            self.assertGreaterEqual(reset["artifacts"], 1)
+            conn = connect(case_path)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM evidence").fetchone()[0], 1)
+
 
     def test_job_detail_and_audit_rpc_methods(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -8,12 +8,12 @@ from typing import Any, Callable
 from .ai_agent import ask_ai
 from .archive_extract import extract_archive
 from .background import cancel_background_task, start_background_task
-from .analysis import build_search_index, build_timeline, export_artifact, generate_report, process_tree, search_case, summarize_iocs, timeline_summary
+from .analysis import build_search_index, build_timeline, export_artifact, generate_report, process_tree, reset_analysis, search_case, summarize_iocs, timeline_summary
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .detections import scan_detections
 from .disk import extract_disk_file, scan_disk_image
-from .evidence import import_evidence, list_evidence, verify_evidence
+from .evidence import import_evidence, list_evidence, remove_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
 from .ioc import competition_highlights, entity_correlations, extract_iocs
@@ -123,9 +123,11 @@ METHODS: dict[str, Handler] = {
     "case.stats": case_stats,
     "case.export": export_case,
     "case.import": import_case,
+    "case.reset_analysis": reset_analysis,
     "evidence.import": import_evidence,
     "evidence.list": list_evidence,
     "evidence.verify": verify_evidence,
+    "evidence.remove": remove_evidence,
     "jobs.list": list_jobs,
     "jobs.detail": job_detail,
     "audit.list": list_audit,

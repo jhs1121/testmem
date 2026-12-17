@@ -166,6 +166,22 @@ def import_evidence(case_path: str, source_path: str, label: str | None = None, 
     return result
 
 
+def remove_evidence(case_path: str, evidence_id: int) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    conn = connect(case_path)
+    try:
+        metadata = json.loads(evidence.get("metadata_json") or "{}")
+    except (TypeError, ValueError):
+        metadata = {}
+    metadata["deleted_at"] = utc_now()
+    metadata["delete_note"] = "界面移除；原始登记、哈希和历史 artifact 仍保留在案件审计链中"
+    conn.execute("UPDATE evidence SET metadata_json=? WHERE id=?", (json.dumps(metadata, ensure_ascii=False), evidence_id))
+    conn.commit()
+    result = {"evidence_id": evidence_id, "removed": True, "preserved_in_audit": True, "label": evidence.get("label")}
+    audit(conn, "evidence.remove", result)
+    return result
+
+
 def verify_evidence(case_path: str, evidence_id: int) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     source = Path(evidence["path"]).expanduser().resolve()
@@ -196,10 +212,21 @@ def verify_evidence(case_path: str, evidence_id: int) -> dict[str, Any]:
     return result
 
 
-def list_evidence(case_path: str) -> list[dict[str, Any]]:
+def list_evidence(case_path: str, include_removed: bool = False) -> list[dict[str, Any]]:
     conn = connect(case_path)
-    rows = conn.execute("SELECT * FROM evidence ORDER BY id DESC").fetchall()
-    return [row_to_dict(row) for row in rows]
+    rows = conn.execute("SELECT * FROM evidence ORDER BY id DESC LIMIT 500").fetchall()
+    output = []
+    for row in rows:
+        item = row_to_dict(row)
+        try:
+            metadata = json.loads(item.get("metadata_json") or "{}")
+        except (TypeError, ValueError):
+            metadata = {}
+        if metadata.get("deleted_at") and not include_removed:
+            continue
+        item["removed"] = bool(metadata.get("deleted_at"))
+        output.append(item)
+    return output
 
 
 def get_evidence(case_path: str, evidence_id: int) -> dict[str, Any]:
