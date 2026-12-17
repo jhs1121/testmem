@@ -115,6 +115,32 @@ def migrate(conn: sqlite3.Connection) -> None:
             action TEXT NOT NULL,
             details_json TEXT NOT NULL DEFAULT '{}'
         );
+        CREATE TABLE IF NOT EXISTS competition_questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            case_id INTEGER NOT NULL REFERENCES cases(id),
+            manifest_name TEXT NOT NULL DEFAULT '',
+            event TEXT NOT NULL DEFAULT '',
+            number INTEGER NOT NULL DEFAULT 0,
+            title TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL DEFAULT '',
+            question TEXT NOT NULL DEFAULT '',
+            answer TEXT NOT NULL DEFAULT '',
+            evidence_id INTEGER REFERENCES evidence(id),
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS competition_hits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            case_id INTEGER NOT NULL REFERENCES cases(id),
+            question_id INTEGER NOT NULL REFERENCES competition_questions(id),
+            artifact_id INTEGER REFERENCES artifacts(id),
+            evidence_id INTEGER REFERENCES evidence(id),
+            row_index INTEGER,
+            matched_answer TEXT NOT NULL DEFAULT '',
+            context TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE(question_id, artifact_id, row_index, matched_answer)
+        );
         CREATE TABLE IF NOT EXISTS artifact_ioc_cache (
             artifact_id INTEGER NOT NULL,
             ioc_type TEXT NOT NULL,

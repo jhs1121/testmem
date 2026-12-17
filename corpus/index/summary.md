@@ -1,30 +1,30 @@
 # 公开取证题库索引摘要
 
-- 索引条目：7021
-- 题目/挑战单元：11123
-- 比赛/组织数：482
+- 索引条目：7332
+- 题目/挑战单元：11434
+- 比赛/组织数：485
 - 附件文件数：7957036
 - 附件体量：2778.80 GiB
-- 仅外链附件的挑战：3218
+- 仅外链附件的挑战：3529
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 2278 |
-| encrypted_archive | 1636 |
+| network | 2303 |
+| encrypted_archive | 1669 |
 | ics_ot | 1612 |
-| other | 1409 |
-| stego_media | 1308 |
-| server_linux | 978 |
-| mobile | 799 |
-| disk | 781 |
-| program_reverse | 715 |
-| memory | 641 |
-| email | 530 |
-| windows | 485 |
-| database | 379 |
-| macos_host | 67 |
+| other | 1564 |
+| stego_media | 1315 |
+| server_linux | 1016 |
+| mobile | 845 |
+| disk | 803 |
+| program_reverse | 718 |
+| memory | 642 |
+| email | 539 |
+| windows | 497 |
+| database | 384 |
+| macos_host | 70 |
 | iot | 9 |
 | cloud | 9 |
 
@@ -36,11 +36,11 @@
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
 | 2026 | 1108 |
-| 2025 | 1975 |
+| 2025 | 2112 |
 | 2024 | 966 |
 | 2023 | 344 |
 | 2022 | 224 |
-| 2021 | 196 |
+| 2021 | 370 |
 | 2020 | 99 |
 | 2019 | 40 |
 | 2018 | 33 |
@@ -113,8 +113,10 @@
 | CyberDefenders Writeups | 209 |
 | 盘古石杯 2026 初赛 | 185 |
 | 数证杯 2025 决赛 | 182 |
+| 电子数据取证理论题库 | 137 |
 | Malware Traffic Analysis Exercises | 122 |
 | 能力验证 2025 培训 | 120 |
+| 美亚杯 2022 | 112 |
 | 盘古石杯 2025 决赛 | 104 |
 | MVS 2025 | 100 |
 | 数证杯 2025 初赛 | 100 |
@@ -127,10 +129,8 @@
 | 广西职业技能大赛 2026 决赛 | 65 |
 | 美亚杯 2025 | 63 |
 | Cellebrite CTF 2021 | 62 |
+| 美亚杯 2021 | 62 |
 | Cellebrite CTF 2023 | 61 |
 | Audio Codec RTP Forensics | 60 |
 | 平航杯 2025 电子取证 | 59 |
 | Internet Archive DFIR Datasets | 56 |
-| Cyberdefenders Public Writeups | 53 |
-| Evidence Locker File Inventories | 53 |
-| 长安杯 2021 | 53 |

@@ -484,9 +484,13 @@ export default function App() {
   const [aiApiKey, setAiApiKey] = useState("");
   const [aiQuestion, setAiQuestion] = useState("这批证据下一步应该怎么分析？");
   const [aiAnswer, setAiAnswer] = useState("");
+  const [competitionManifestPath, setCompetitionManifestPath] = useState("");
+  const [competitionQuestions, setCompetitionQuestions] = useState<any[]>([]);
+  const [competitionGrade, setCompetitionGrade] = useState<any | null>(null);
+  const [competitionExportPath, setCompetitionExportPath] = useState("");
   const [log, setLog] = useState("等待操作");
   const [busy, setBusy] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "all">(() => (window.localStorage.getItem("macdfir-active-tab") as any) || "overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "competition" | "all">(() => (window.localStorage.getItem("macdfir-active-tab") as any) || "overview");
   const [language, setLanguage] = useState<"zh" | "en">(() => window.localStorage.getItem("macdfir-language") === "en" ? "en" : "zh");
   const t = (text: string) => language === "en" ? EN_TRANSLATIONS[text] || text : text;
 
@@ -649,6 +653,7 @@ export default function App() {
           ["memory", "内存取证"],
           ["mobile", "主机 / 手机"],
           ["analysis", "分析 / 报告"],
+          ["competition", "比赛 / 答案"],
           ["all", "全部"],
         ] as const).map(([key, label]) => (
           <button key={key} className={activeTab === key ? "nav-active" : ""} onClick={() => setActiveTab(key)}>{t(label)}</button>
@@ -1486,6 +1491,62 @@ export default function App() {
           <button className="secondary small-button" onClick={() => setResultFilter("")}>{t("清除筛选")}</button>
         </div>
         <ResultPreview rows={results} filter={resultFilter} t={t} />
+      </section>
+
+      <section className="panel view-competition">
+        <div className="panel-title">
+          <h2>{t("比赛题目 / 自动答案验证")}</h2>
+          <span className="badge">{competitionQuestions.length} {t("题")}</span>
+        </div>
+        <div className="inline-fields search-row">
+          <input value={competitionManifestPath} onChange={(e) => setCompetitionManifestPath(e.target.value)} placeholder={t("题目 manifest JSON 路径")} />
+          <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setCompetitionManifestPath(path)).catch(() => undefined)}>{t("选文件")}</button>
+          <button disabled={busy || !caseReady || !competitionManifestPath} onClick={() => run(async () => {
+            const result = await rpc<{ questions_imported: number }>("competition.import", { case_path: casePath, manifest_path: competitionManifestPath });
+            const rows = await rpc<any[]>("competition.list", { case_path: casePath });
+            setCompetitionQuestions(rows);
+            setLog(`题目已导入：${result.questions_imported} 题`);
+          })}>{t("导入题目")}</button>
+          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+            const rows = await rpc<any[]>("competition.list", { case_path: casePath });
+            setCompetitionQuestions(rows);
+            setLog(`题目列表已刷新：${rows.length} 题`);
+          })}>{t("刷新题目")}</button>
+          <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("competition.grade", { case_path: casePath }, "答案自动验证")}>{t("后台验证答案")}</button>
+          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+            const result = await rpc<{ output_path: string; questions: number }>("competition.export_answers", { case_path: casePath });
+            setCompetitionExportPath(result.output_path);
+            setLog(`答案表已导出：${result.output_path}，${result.questions} 题`);
+          })}>{t("导出答案表")}</button>
+        </div>
+        {competitionGrade && <p>{t("自动验证")}: {competitionGrade.questions_with_hits}/{competitionGrade.questions} · {competitionGrade.hit_count} hits</p>}
+        {competitionExportPath && <p><small>{t("答案表")}: {competitionExportPath}</small></p>}
+        <div className="results competition-table">
+          <table>
+            <thead><tr><th>#</th><th>{t("题目")}</th><th>{t("标准答案")}</th><th>{t("命中")}</th><th>{t("证据绑定")}</th></tr></thead>
+            <tbody>
+              {competitionQuestions.slice(0, 200).map((question) => (
+                <tr key={question.id}>
+                  <td>{question.number}</td>
+                  <td><strong>{question.title}</strong><br /><small>{question.question}</small></td>
+                  <td><code>{question.answer || "—"}</code></td>
+                  <td>{question.hit_count || 0}</td>
+                  <td>
+                    <select value={question.evidence_id || ""} onChange={(event) => run(async () => {
+                      const evidenceId = event.target.value ? Number(event.target.value) : null;
+                      await rpc("competition.bind", { case_path: casePath, question_id: Number(question.id), evidence_id: evidenceId });
+                      setCompetitionQuestions(await rpc<any[]>("competition.list", { case_path: casePath }));
+                    })}>
+                      <option value="">{t("全部证据")}</option>
+                      {evidence.map((item) => <option key={item.id} value={item.id}>#{item.id} {item.label}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {competitionQuestions.length > 200 && <small>{t("仅显示前 200 题；完整数据已保存在案件数据库中。")}</small>}
+        </div>
       </section>
 
       <footer>

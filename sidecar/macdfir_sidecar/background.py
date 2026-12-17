@@ -53,6 +53,7 @@ BACKGROUND_METHODS = {
     "android.extract_backup",
     "git.scan",
     "vol2.run_quick",
+    "competition.grade",
 }
 
 

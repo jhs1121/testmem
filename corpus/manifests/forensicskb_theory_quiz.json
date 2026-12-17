@@ -1,0 +1,2063 @@
+{
+  "source": "YANGnh/ForensicsKB theory quiz",
+  "event": "电子数据取证理论题库",
+  "question_count": 137,
+  "answered_count": 137,
+  "questions": [
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第1题",
+      "number": 1,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据取证分析队的工作任务包括开展刑事侦查。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第2题",
+      "number": 2,
+      "points": 0,
+      "category": "theory",
+      "question": "取证实验室分为部级、二级、三级三个级别。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第3题",
+      "number": 3,
+      "points": 0,
+      "category": "theory",
+      "question": "初级取证分析师能力验证考试由各省自主命题。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第4题",
+      "number": 4,
+      "points": 0,
+      "category": "theory",
+      "question": "固态硬盘(SSD)删除数据后，物理层数据会立即被清空。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第5题",
+      "number": 5,
+      "points": 0,
+      "category": "theory",
+      "question": "数据隐藏技术中的“元数据隐藏”是指在文件内容中插入隐藏信息。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第6题",
+      "number": 6,
+      "points": 0,
+      "category": "theory",
+      "question": "恢复SSD数据时，需要读取主控芯片中的数据对应关系表。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第7题",
+      "number": 7,
+      "points": 0,
+      "category": "theory",
+      "question": "网络在线提取电子数据时，可以使用犯罪嫌疑人的口令登录系统。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第8题",
+      "number": 8,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据检查必须由两名以上技术人员进行。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第9题",
+      "number": 9,
+      "points": 0,
+      "category": "theory",
+      "question": "冻结电子数据的期限最长为一年。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第10题",
+      "number": 10,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据侦查实验的环境必须与案发环境完全一致。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第11题",
+      "number": 11,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据检查中，可以直接对原始存储介质进行写入操作。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第12题",
+      "number": 12,
+      "points": 0,
+      "category": "theory",
+      "question": "采集数据时，一个ZIP包内可以包含多个检材的数据。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第13题",
+      "number": 13,
+      "points": 0,
+      "category": "theory",
+      "question": "现场提取电子数据时，可以将提取的数据存储在原始存储介质中。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第14题",
+      "number": 14,
+      "points": 0,
+      "category": "theory",
+      "question": "现场收集、提取电子数据必须要有见证人在场，没有任何例外情况。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第15题",
+      "number": 15,
+      "points": 0,
+      "category": "theory",
+      "question": "对正在运行的计算机信息系统，应立即关闭电源以防止数据被破坏。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第16题",
+      "number": 16,
+      "points": 0,
+      "category": "theory",
+      "question": "网络在线提取可以提取境外公开发布的信息。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第17题",
+      "number": 17,
+      "points": 0,
+      "category": "theory",
+      "question": "网络远程勘验笔录可以独立作为证据使用。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第18题",
+      "number": 18,
+      "points": 0,
+      "category": "theory",
+      "question": "冻结电子数据每次续冻期限最长不得超过六个月。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第19题",
+      "number": 19,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据检查时，应首先对检材进行唯一性编号。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第20题",
+      "number": 20,
+      "points": 0,
+      "category": "theory",
+      "question": "移动终端检查时，应保持其所有无线通信功能开启以确保数据完整。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第21题",
+      "number": 21,
+      "points": 0,
+      "category": "theory",
+      "question": "侦查实验可以由一名侦查人员单独进行。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第22题",
+      "number": 22,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据采集仅针对已立案的刑事案件。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第23题",
+      "number": 23,
+      "points": 0,
+      "category": "theory",
+      "question": "网络在线提取过程中，发现数据量特别巨大，可以申请冻结电子数据。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第24题",
+      "number": 24,
+      "points": 0,
+      "category": "theory",
+      "question": "冻结电子数据需要电子数据持有人同意。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第25题",
+      "number": 25,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据检查时，对于无法制作备份的检材，可以直接对原始检材进行检查而无需特殊说明。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第26题",
+      "number": 26,
+      "points": 0,
+      "category": "theory",
+      "question": "网络远程勘验时，可以对远程主机进行“时间同步”操作以校对时间。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第27题",
+      "number": 27,
+      "points": 0,
+      "category": "theory",
+      "question": "对于开机状态的服务器，应直接拔除电源关机。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第28题",
+      "number": 28,
+      "points": 0,
+      "category": "theory",
+      "question": "GOIP技术本质是用于将短信、语音的等IP网络的数字信号转化为移动通信频段的信号，以便能够用于移动通信。",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第29题",
+      "number": 29,
+      "points": 0,
+      "category": "theory",
+      "question": "在对包含数据库的服务器取证时，可直接关闭服务器电源对数据库进行离线操作。",
+      "answer": "错误",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第30题",
+      "number": 30,
+      "points": 0,
+      "category": "theory",
+      "question": "EFS是windows自带的加密功能",
+      "answer": "正确",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第81题",
+      "number": 81,
+      "points": 0,
+      "category": "theory",
+      "question": "下列选项中可以符合使用技术侦查措施条件的是？",
+      "answer": "可能判处徒刑以上刑罚，且采取技术侦查措施为侦查犯罪所必需",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第82题",
+      "number": 82,
+      "points": 0,
+      "category": "theory",
+      "question": "汽车车载电子数据提取前应优先保持汽车处于什么状态？",
+      "answer": "熄火、断电，保持静置状态",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第83题",
+      "number": 83,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪个不是镜像的格式？",
+      "answer": "ISO",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第84题",
+      "number": 84,
+      "points": 0,
+      "category": "theory",
+      "question": "下面关于文件哈希值的说法，哪种是错误的？",
+      "answer": "哈希值可以逆向还原出原始数据",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第85题",
+      "number": 85,
+      "points": 0,
+      "category": "theory",
+      "question": "下列关于文件头说法错误的是？",
+      "answer": "文件头位于文件末尾",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第86题",
+      "number": 86,
+      "points": 0,
+      "category": "theory",
+      "question": "自然语言处理中，TF-IDF 用于？",
+      "answer": "评估词语对文档重要性的权重（词频–逆文档频率）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第87题",
+      "number": 87,
+      "points": 0,
+      "category": "theory",
+      "question": "Windows 注册表不存在以下哪个根键？",
+      "answer": "HKEY_CURRENT_CONFIG_ROOT（或 HKEY_DYN_DATA，视教材版本；标准根键为 HKCR、HKCU、HKLM、HKU、HKCC，题目若给出非标准根键即为该项）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第88题",
+      "number": 88,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪项不是电子数据取证原则？",
+      "answer": "及时性（或“迅速性”，不属于公认电子数据取证原则）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第89题",
+      "number": 89,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪项不是网络层协议？",
+      "answer": "HTTP（或 DNS、FTP 等应用层协议；网络层为 IP、ICMP、ARP 等）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第90题",
+      "number": 90,
+      "points": 0,
+      "category": "theory",
+      "question": "Linux 中修改文件权限的命令是？",
+      "answer": "chmod",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第91题",
+      "number": 91,
+      "points": 0,
+      "category": "theory",
+      "question": "PageRank 算法用于？",
+      "answer": "网页重要性排序 / 链接分析排名",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第92题",
+      "number": 92,
+      "points": 0,
+      "category": "theory",
+      "question": "在“提供侵入、非法控制计算机信息系统程序、工具罪”中，对于“专门用于”侵入、非法控制计算机信息系统的程序、工具的认定，下列说法错误的是？",
+      "answer": "必须同时具备“专门用于”和“实际用于”侵入、非法控制的目的（单纯具有功能不必然认定为“专门用于”）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第93题",
+      "number": 93,
+      "points": 0,
+      "category": "theory",
+      "question": "电子取证是指在法律程序中，对电子数据进行（ ）的过程。",
+      "answer": "提取、固定、恢复、分析、出示",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第94题",
+      "number": 94,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪个部门负责电子数据取证监管？",
+      "answer": "公安机关网络安全保卫部门（或司法行政机关登记管理的鉴定机构）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第95题",
+      "number": 95,
+      "points": 0,
+      "category": "theory",
+      "question": "网络运营者为用户办理网络接入、域名注册服务，签订协议或者确认提供服务时，应当要求用户提供（ ）。",
+      "answer": "真实身份信息",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第96题",
+      "number": 96,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪项是“提供侵入、非法控制计算机信息系统程序、工具罪”的入罪标准？",
+      "answer": "具有超过规定数量或数额的“专门用于”侵入、非法控制计算机信息系统的程序、工具",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第97题",
+      "number": 97,
+      "points": 0,
+      "category": "theory",
+      "question": "现场勘查中，对于无法立即扣押的电子设备，可以采取（ ）措施。",
+      "answer": "查封 / 扣押（或先行登记保存）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第98题",
+      "number": 98,
+      "points": 0,
+      "category": "theory",
+      "question": "苹果手机制作镜像需要（ ）。",
+      "answer": "越狱（或已获取 root 权限）并使用专用取证工具",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第99题",
+      "number": 99,
+      "points": 0,
+      "category": "theory",
+      "question": "与传统的网络应用模式相比，云计算具有的优势和特点有哪些？",
+      "answer": "ABCD",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第100题",
+      "number": 100,
+      "points": 0,
+      "category": "theory",
+      "question": "常用的对称加密算法有哪些？",
+      "answer": "DES、3DES、AES（及 IDEA、RC4 等）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第101题",
+      "number": 101,
+      "points": 0,
+      "category": "theory",
+      "question": "下列哪些属于常用的关系型数据库？",
+      "answer": "MySQL、Oracle、SQL Server（及 DB2、PostgreSQL 等）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第102题",
+      "number": 102,
+      "points": 0,
+      "category": "theory",
+      "question": "使用数据提取软件对修复后硬盘进行数据提取时，应根据硬盘状态选择合适的提取方式。以下哪些选项是正确的操作？",
+      "answer": "只读挂载；对坏道区域调整读取策略（如跳过坏扇区、降低读取速度）；优先对镜像副本操作而非原始盘",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第103题",
+      "number": 103,
+      "points": 0,
+      "category": "theory",
+      "question": "下列属于 centos 服务器镜像仿真手段的有（ ）",
+      "answer": "使用 VMware / VirtualBox 等虚拟机加载镜像；使用 Live CD / 专用仿真工具引导",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第104题",
+      "number": 104,
+      "points": 0,
+      "category": "theory",
+      "question": "下列属于动态调试工具的有（ ）",
+      "answer": "OllyDbg、IDA Pro、x64dbg、GDB",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第105题",
+      "number": 105,
+      "points": 0,
+      "category": "theory",
+      "question": "用 md 命令在 D 盘根路径下新建一个 user 文件夹（ ）（答案格式：字母小写）",
+      "answer": "mkdir",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第106题",
+      "number": 106,
+      "points": 0,
+      "category": "theory",
+      "question": "防火墙包含如下几种核心技术：（ ）技术、应用代理技术、状态检测技术、完全内容检测技术。（答案格式：中文）",
+      "answer": "包过滤",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第107题",
+      "number": 107,
+      "points": 0,
+      "category": "theory",
+      "question": "对 Windows 系统的密码破解有多种方式，其中，彩虹表破解或（ ）破解是根据一定规律生成所有可能的密码集合，然后进行比较。（答案格式：中文）",
+      "answer": "暴力",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第108题",
+      "number": 108,
+      "points": 0,
+      "category": "theory",
+      "question": "（ ）算法是一种典型的无监督学习算法，主要通过生成一组决策树，在自助聚集 (bagging) 的过程中随机对训练数据子集进行抽样，并汇总预测结果。（答案格式：中文）",
+      "answer": "随机森林",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第109题",
+      "number": 109,
+      "points": 0,
+      "category": "theory",
+      "question": "网络通信中，常用的数据交换技术有三种，即( )、报文交换、分组交换。（答案格式：中文）",
+      "answer": "电路交换",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第110题",
+      "number": 110,
+      "points": 0,
+      "category": "theory",
+      "question": "ATM 网络中，信息传输的单位是（ ），其长度 53 字节。（答案格式：中文）",
+      "answer": "信元",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第135题",
+      "number": 135,
+      "points": 0,
+      "category": "theory",
+      "question": "进程是资源的分配和调度的一个独立单元，而（ ）是 CPU 调度的基本单元。（答案格式：中文）",
+      "answer": "线程",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第136题",
+      "number": 136,
+      "points": 0,
+      "category": "theory",
+      "question": "在电子数据取证中，对存储设备进行完整复制的技术称为数据（ ）。（答案格式：中文）",
+      "answer": "镜像（或“克隆”）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第137题",
+      "number": 137,
+      "points": 0,
+      "category": "theory",
+      "question": "服务器被攻击后，记录攻击痕迹的文件称为（ ）文件。（答案格式：中文）",
+      "answer": "日志",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第138题",
+      "number": 138,
+      "points": 0,
+      "category": "theory",
+      "question": "对 Windows 系统的密码破解有多种方式，其中，（ ）破解是通过穷举的方式生成可能密码对应的 Hash 值，将这些 Hash 值与用户账户的 Hash 值比较，然后确定用户账户密码。（答案格式：中文）",
+      "answer": "暴力",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第139题",
+      "number": 139,
+      "points": 0,
+      "category": "theory",
+      "question": "硬盘物理损坏时需在（ ）环境或洁净间中操作。（答案格式：中文）",
+      "answer": "洁净（或“超净”）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第140题",
+      "number": 140,
+      "points": 0,
+      "category": "theory",
+      "question": "Windows 远程桌面的默认端口是（ ）。（答案格式：阿拉伯数字）",
+      "answer": "3389",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第141题",
+      "number": 141,
+      "points": 0,
+      "category": "theory",
+      "question": "下面关于多媒体系统的描述中，不正确的是？",
+      "answer": "多媒体系统只能在微型计算机上运行",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第142题",
+      "number": 142,
+      "points": 0,
+      "category": "theory",
+      "question": "计算机存储和处理数据的基本单位是（ ）。",
+      "answer": "字节（Byte）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第143题",
+      "number": 143,
+      "points": 0,
+      "category": "theory",
+      "question": "HTTP 指的是（ ）。",
+      "answer": "超文本传输协议",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第144题",
+      "number": 144,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪种算法属于监督学习？",
+      "answer": "决策树（或逻辑回归、SVM、KNN、随机森林等有标签算法）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第145题",
+      "number": 145,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪种攻击会导致服务不可用？",
+      "answer": "DDoS（分布式拒绝服务攻击）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第146题",
+      "number": 146,
+      "points": 0,
+      "category": "theory",
+      "question": "SVM 算法主要用于？",
+      "answer": "分类与回归（模式识别）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第147题",
+      "number": 147,
+      "points": 0,
+      "category": "theory",
+      "question": "随机森林算法属于？",
+      "answer": "集成学习（有监督学习）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第148题",
+      "number": 148,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪个不是恶意软件？",
+      "answer": "WinRAR（或压缩工具；病毒、蠕虫、木马均为恶意软件）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第149题",
+      "number": 149,
+      "points": 0,
+      "category": "theory",
+      "question": "手机的国际移动用户识别码（IMSI）存储在（ ）。",
+      "answer": "SIM 卡（及 HLR/VLR 等网络侧数据库）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第150题",
+      "number": 150,
+      "points": 0,
+      "category": "theory",
+      "question": "在 Linux 服务器上，以下哪个命令可以永久修改主机名（需重启生效）？",
+      "answer": "hostnamectl set-hostname（或修改 /etc/hostname，重启生效）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第151题",
+      "number": 151,
+      "points": 0,
+      "category": "theory",
+      "question": "Android 系统的权限可以分为四类，没有下面哪一项（ ）。",
+      "answer": "动态权限（Android 权限保护级别为 normal、dangerous、signature、signatureOrSystem，无“动态权限”这一保护级别）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第152题",
+      "number": 152,
+      "points": 0,
+      "category": "theory",
+      "question": "用户苹果手机进行“越狱”的主要目的是（ ）。",
+      "answer": "安装非官方商店应用、获取 root 权限、深度定制系统",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第153题",
+      "number": 153,
+      "points": 0,
+      "category": "theory",
+      "question": "DOS 中，用于格式化磁盘的命令是？",
+      "answer": "FORMAT",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第154题",
+      "number": 154,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪项是木马常见的传播方式？",
+      "answer": "捆绑在正常软件中、钓鱼邮件附件、恶意下载链接、漏洞利用",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第155题",
+      "number": 155,
+      "points": 0,
+      "category": "theory",
+      "question": "GB/T 29360-2023《法庭科学 电子数据恢复检验规程》规定电子数据恢复检验时，必须（ ）。",
+      "answer": "使用写保护设备对原始检材操作，并计算完整性校验值",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第156题",
+      "number": 156,
+      "points": 0,
+      "category": "theory",
+      "question": "与电子邮件无直接关联的协议是（ ）。",
+      "answer": "SNMP（或 ICMP；SMTP、POP3、IMAP、HTTP 均与电子邮件相关）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第157题",
+      "number": 157,
+      "points": 0,
+      "category": "theory",
+      "question": "UDP 需要使用（ ）地址，来给相应的应用程序发送用户数据报。",
+      "answer": "端口",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第158题",
+      "number": 158,
+      "points": 0,
+      "category": "theory",
+      "question": "ASCII 编码的最大限制是什么？",
+      "answer": "只能表示 128 个字符，无法覆盖非拉丁字符集",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第159题",
+      "number": 159,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据取证包括但不限于哪些？",
+      "answer": "ABCD",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第160题",
+      "number": 160,
+      "points": 0,
+      "category": "theory",
+      "question": "以下为以下为手机检验对象的是（ ）。",
+      "answer": "手机机身、SIM/USIM 卡、存储卡、云端备份（及关联的外部设备）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第161题",
+      "number": 161,
+      "points": 0,
+      "category": "theory",
+      "question": "监督学习算法包括？",
+      "answer": "决策树、SVM、KNN、逻辑回归、朴素贝叶斯、随机森林",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第162题",
+      "number": 162,
+      "points": 0,
+      "category": "theory",
+      "question": "常见的网络拓扑结构主要有（ ）",
+      "answer": "星型、总线型、环型、树型、网状",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第163题",
+      "number": 163,
+      "points": 0,
+      "category": "theory",
+      "question": "按路由表的状况划分，路由器可分为（ ）。",
+      "answer": "静态路由路由器、动态路由路由器",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第164题",
+      "number": 164,
+      "points": 0,
+      "category": "theory",
+      "question": "属于硬盘接口的包括哪些？",
+      "answer": "IDE、SATA、SCSI、SAS、M.2、USB",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第165题",
+      "number": 165,
+      "points": 0,
+      "category": "theory",
+      "question": "通过基于预定义规则的过滤和监控，允许或阻止特定类型的网络流量通过，从而在内部网络和外部网络（如互联网）之间建立一道安全屏障防御的软件是（ ）。（答案格式：中文）",
+      "answer": "防火墙",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第166题",
+      "number": 166,
+      "points": 0,
+      "category": "theory",
+      "question": "IP 地址实际上由网络地址和（ ）地址两部分组成。（答案格式：中文）",
+      "answer": "主机",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第167题",
+      "number": 167,
+      "points": 0,
+      "category": "theory",
+      "question": "当网络的数据流量或交通流量超过网络额定容量时，将引起网络的吞吐能力急剧下降，称为（ ）现象。（答案格式：中文）",
+      "answer": "拥塞",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第168题",
+      "number": 168,
+      "points": 0,
+      "category": "theory",
+      "question": "在自然语言处理中，将文本转换为数值向量的技术称为（ ）。（答案格式：中文）",
+      "answer": "词嵌入（Word Embedding）/ 文本向量化",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第169题",
+      "number": 169,
+      "points": 0,
+      "category": "theory",
+      "question": "\"WannaCry\" 勒索病毒软件是通过利用（ ）协议漏洞传播的。（答案格式：字母大写）",
+      "answer": "SMB",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第170题",
+      "number": 170,
+      "points": 0,
+      "category": "theory",
+      "question": "智能家居设备常用的无线通信协议包括 Wifi、蓝牙、Z-Wave、RF433、（ ）。（答案格式：字母小写）",
+      "answer": "Zigbee",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第171题",
+      "number": 171,
+      "points": 0,
+      "category": "theory",
+      "question": "1TB 表示（ ）字节。",
+      "answer": "1024⁴（或 2⁴⁰）字节",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第172题",
+      "number": 172,
+      "points": 0,
+      "category": "theory",
+      "question": "为解决某一特定问题而设计的指令序列称为（ ）。",
+      "answer": "程序",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第173题",
+      "number": 173,
+      "points": 0,
+      "category": "theory",
+      "question": "下列属于音频文件扩展名的是？",
+      "answer": ".wav（或 .mp3、.flac、.aac 等）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第174题",
+      "number": 174,
+      "points": 0,
+      "category": "theory",
+      "question": "手机数据备份最常用的方法是？",
+      "answer": "使用 iTunes / Finder 进行本地备份（或 iCloud 云备份）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第175题",
+      "number": 175,
+      "points": 0,
+      "category": "theory",
+      "question": "KNN 算法是？",
+      "answer": "K 近邻分类/回归算法（有监督）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第176题",
+      "number": 176,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪种算法是无监督学习？",
+      "answer": "K-Means（或 DBSCAN、层次聚类、PCA 等无标签算法）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第177题",
+      "number": 177,
+      "points": 0,
+      "category": "theory",
+      "question": "电子数据取证报告需包含？",
+      "answer": "取证过程、检材信息、分析方法、分析结果、完整性校验值、结论",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第178题",
+      "number": 178,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪个是机器学习的步骤？",
+      "answer": "数据获取 → 特征提取 → 模型训练 → 模型评估 → 预测/部署",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第179题",
+      "number": 179,
+      "points": 0,
+      "category": "theory",
+      "question": "以下哪项是 macOS 独有的功能？",
+      "answer": "Time Machine（或 Spotlight、AirDrop、Handoff 等 macOS 独有功能）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第180题",
+      "number": 180,
+      "points": 0,
+      "category": "theory",
+      "question": "在 Linux 服务器中，以下哪个命令可以实时监控系统进程？",
+      "answer": "top（或 htop）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第181题",
+      "number": 181,
+      "points": 0,
+      "category": "theory",
+      "question": "下列说法正确的是？",
+      "answer": "低级格式化与高级格式化均会改变磁盘数据结构，低级格式化通常由厂商完成；日常所说“格式化”多指高级格式化，不检查坏道。（依选项判断，选择表述正确的一项）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第182题",
+      "number": 182,
+      "points": 0,
+      "category": "theory",
+      "question": "Android 系统的碎片化的主要原因是？",
+      "answer": "Android 版本碎片化，厂商定制 ROM 多，系统更新推送周期长、覆盖不一致",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第183题",
+      "number": 183,
+      "points": 0,
+      "category": "theory",
+      "question": "防御 DDoS 攻击的有效方法是？",
+      "answer": "流量清洗、CDN 加速、WAF/IPS 防护、异常流量限速与黑洞路由",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第184题",
+      "number": 184,
+      "points": 0,
+      "category": "theory",
+      "question": "木马程序与普通病毒的主要区别是？",
+      "answer": "木马通常不自我复制、不主动感染其他文件，以伪装和远程控制/窃取为目的",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第185题",
+      "number": 185,
+      "points": 0,
+      "category": "theory",
+      "question": "不能作为电子数据真实性补充强化证据的是？",
+      "answer": "与待证事实无关的电子数据（或无法交叉印证的孤证）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第186题",
+      "number": 186,
+      "points": 0,
+      "category": "theory",
+      "question": "UDP 需要使用（ ）地址，来给相应的应用程序发送用户数据报。",
+      "answer": "端口",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第187题",
+      "number": 187,
+      "points": 0,
+      "category": "theory",
+      "question": "十进制数 27 对应的 8 位二进制数是？",
+      "answer": "00011011",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第188题",
+      "number": 188,
+      "points": 0,
+      "category": "theory",
+      "question": "关于应用数据取证，以下说法正确的是？",
+      "answer": "应用数据取证需区分应用私有目录与共享存储，并注意加密数据库、缓存和云端同步数据的提取",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第189题",
+      "number": 189,
+      "points": 0,
+      "category": "theory",
+      "question": "监督学习算法包括？",
+      "answer": "决策树、SVM、KNN、逻辑回归、随机森林、朴素贝叶斯",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第190题",
+      "number": 190,
+      "points": 0,
+      "category": "theory",
+      "question": "对于 IPV6 地址，下面说法正确的有？",
+      "answer": "IPv6 地址长度为 128 位；采用冒号分十六进制表示；由 8 组 16 位字段组成；支持地址压缩（::）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第191题",
+      "number": 191,
+      "points": 0,
+      "category": "theory",
+      "question": "远程勘验的常见方法包括？",
+      "answer": "远程登录/命令行勘验、远程桌面/图形界面勘验、远程端口/服务探测、远程数据提取与固定",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第192题",
+      "number": 192,
+      "points": 0,
+      "category": "theory",
+      "question": "关于 RAID 的描述，正确的有？",
+      "answer": "RAID 0 无冗余；RAID 1 为镜像；RAID 5 分布式奇偶校验，允许一块盘故障；RAID 10 结合镜像与条带化",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第193题",
+      "number": 193,
+      "points": 0,
+      "category": "theory",
+      "question": "嫌疑人可能采用的反取证手段有哪些？",
+      "answer": "数据擦除/覆写、加密/隐藏卷、反取证工具运行、日志清除、时间戳篡改、使用匿名网络",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第194题",
+      "number": 194,
+      "points": 0,
+      "category": "theory",
+      "question": "常见的数据分析库包括哪些？",
+      "answer": "Pandas、NumPy、SciPy、Scikit-learn、Matplotlib（及 TensorFlow/PyTorch 等）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第195题",
+      "number": 195,
+      "points": 0,
+      "category": "theory",
+      "question": "Weblogic 的默认 web 端口是什么？",
+      "answer": "7001",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第196题",
+      "number": 196,
+      "points": 0,
+      "category": "theory",
+      "question": "应用层安全分解成（ ）、操作系统、数据库的安全，利用 TCP/IP 各种协议运行和管理。（答案格式：中文）",
+      "answer": "应用程序",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第197题",
+      "number": 197,
+      "points": 0,
+      "category": "theory",
+      "question": "TCP/IP 模型中，传输层的两个主要协议是 TCP 和（ ）。（答案格式：字母大写）",
+      "answer": "UDP",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第198题",
+      "number": 198,
+      "points": 0,
+      "category": "theory",
+      "question": "Windows 系统中，存储用户配置信息的数据库文件是（ ）。（答案格式：字母大写）",
+      "answer": "SAM",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第199题",
+      "number": 199,
+      "points": 0,
+      "category": "theory",
+      "question": "从公有云平台通过编程接口获取数据时，最常用的加密技术协议是（ ）。（答案格式：字母大写）",
+      "answer": "TLS",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第200题",
+      "number": 200,
+      "points": 0,
+      "category": "theory",
+      "question": "Windows 中结束进程的命令是（ ）。（答案格式：字母小写）",
+      "answer": "taskkill",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第225题",
+      "number": 225,
+      "points": 0,
+      "category": "theory",
+      "question": "防火墙的增值功能包括网络地址转换、应用代理和（ ）。（答案格式：中文）",
+      "answer": "内容过滤（或“应用层过滤”）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第226题",
+      "number": 226,
+      "points": 0,
+      "category": "theory",
+      "question": "手机电子数据证据主要来自手机机身存储器、（ ）和外接扩展存储器。（答案格式：字母大写）",
+      "answer": "SIM",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第227题",
+      "number": 227,
+      "points": 0,
+      "category": "theory",
+      "question": "违反国家规定，侵入国家事务、国防建设、尖端科学技术领域的计算机信息系统的，定（ ）罪。（答案格式：中文）",
+      "answer": "非法侵入计算机信息系统",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第228题",
+      "number": 228,
+      "points": 0,
+      "category": "theory",
+      "question": "文件分配表（FAT）记录磁盘上（ ）的使用情况。（答案格式：中文）",
+      "answer": "簇（或“磁盘空间”）",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第229题",
+      "number": 229,
+      "points": 0,
+      "category": "theory",
+      "question": "神经网络的基本单元是（ ）。（答案格式：中文）",
+      "answer": "神经元",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第230题",
+      "number": 230,
+      "points": 0,
+      "category": "theory",
+      "question": "聚类分析属于（ ）学习任务（答案格式：填“监督”或“无监督”）。",
+      "answer": "无监督",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第240题",
+      "number": 240,
+      "points": 0,
+      "category": "theory",
+      "question": "在Windows系统密码破解的多种方式中，______破解是通过穷举的方式生成可能密码对应的Hash值，将这些Hash值与用户账户的Hash值比较，然后确定用户账户密码。",
+      "answer": "暴力",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第257题",
+      "number": 257,
+      "points": 0,
+      "category": "theory",
+      "question": "请写出查看当前连接的设备的adb命令：_________",
+      "answer": "adb devices",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第284题",
+      "number": 284,
+      "points": 0,
+      "category": "theory",
+      "question": "（ ）是Windows系统中收集网络连接信息最有名的工具了，这个命令行工具可以简单而直观地显示TCP和UDP连接状况、网络流量统计等信息。",
+      "answer": "netstat",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第293题",
+      "number": 293,
+      "points": 0,
+      "category": "theory",
+      "question": "死锁是指多个进程循环等待它方占有的_____而无限期地僵持下去的局面。",
+      "answer": "资源",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "event": "电子数据取证理论题库",
+      "platform": "domestic_theory",
+      "title": "理论题库 第295题",
+      "number": 295,
+      "points": 0,
+      "category": "theory",
+      "question": "域名res.trimps.com的三级域名是____。",
+      "answer": "res",
+      "answer_source": "ForensicsKB theory quiz markdown",
+      "confidence": "high",
+      "modalities": [
+        "other"
+      ]
+    }
+  ]
+}

@@ -1009,6 +1009,8 @@ def scan_remote_manifests() -> tuple[list[dict], Counter, Counter]:
         ("changan_cup_2021_answers.json", "changan-cup-2021"),
         ("bluehat_2023_forensics_questions.json", "bluehat-cup-2023"),
         ("forensicskb_domestic_writeups.json", "forensicskb-domestic-writeups"),
+        ("forensicskb_theory_quiz.json", "forensicskb-theory-quiz"),
+        ("meiyacup_2021_2022_answers.json", "meiyacup-2021-2022"),
     ]
     for filename, source_name in question_manifest_specs:
         path = manifest_dir / filename

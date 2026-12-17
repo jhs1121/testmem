@@ -43,7 +43,16 @@ main[data-view="mobile"] .view-memory,
 main[data-view="mobile"] .view-analysis,
 main[data-view="analysis"] .view-overview,
 main[data-view="analysis"] .view-memory,
-main[data-view="analysis"] .view-mobile { display: none !important; }
+main[data-view="analysis"] .view-mobile,
+main[data-view="analysis"] .view-competition,
+main[data-view="competition"] .view-overview,
+main[data-view="competition"] .view-memory,
+main[data-view="competition"] .view-mobile,
+main[data-view="competition"] .view-analysis { display: none !important; }
+main[data-view="overview"] .view-competition,
+main[data-view="memory"] .view-competition,
+main[data-view="mobile"] .view-competition,
+main[data-view="analysis"] .view-competition { display: none !important; }
 .metrics-strip {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
 }
@@ -164,3 +173,8 @@ footer { color: #9da7b3; font-size: 13px; padding: 0 4px 12px; }
 .disk-extract-row { grid-template-columns: minmax(110px, .7fr) minmax(150px, .8fr) auto; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .filter-chips small { color: #8b949e; margin-right: 3px; }
+
+.competition-table { max-height: 620px; overflow: auto; }
+.competition-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.competition-table th, .competition-table td { border-bottom: 1px solid #30363d; padding: 7px; vertical-align: top; text-align: left; }
+.competition-table code { white-space: pre-wrap; word-break: break-all; }
