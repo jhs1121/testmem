@@ -483,6 +483,30 @@
       "kind": "api-index",
       "status": "indexed-remote",
       "notes": "已索引 272 个公开 CFReDS/Digital Corpora/Magnet/MVS/MSAB/Cellebrite/IoT/网络数据集元数据和远程下载链接；大文件按需下载，不进入 git。"
+    },
+    {
+      "id": "digitalcorpora-filetypes",
+      "name": "Digital Corpora file types corpus",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/files/filetypes1/",
+      "kind": "s3-partial",
+      "status": "partial-downloaded",
+      "notes": "已下载 ASP/B64/BZ2/CSS/ELF/EXT3/FAT/JS/NTFS/TXT/URL/XLSX/ZIP 等小体积格式样本；远程还有大型音视频/可执行文件/PST/Tbird 语料。"
+    },
+    {
+      "id": "digitalcorpora-sqlite",
+      "name": "Digital Corpora SQLite forensic corpus",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/sql/",
+      "kind": "s3-partial",
+      "status": "downloaded",
+      "notes": "SQLite forensic corpus v1.0/v2.0 已下载，用于数据库文件识别、WAL/删除记录和损坏结构验证。"
+    },
+    {
+      "id": "cfreds-extra",
+      "name": "NIST CFReDS federated string search",
+      "url": "https://cfreds-archive.nist.gov/StringSearching/",
+      "kind": "direct-download",
+      "status": "partial-downloaded",
+      "notes": "已下载 federated string search ZIP；内含 Windows/Linux 2GB 字符串测试镜像和测试用例。"
     }
   ]
 }

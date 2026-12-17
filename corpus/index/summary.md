@@ -1,9 +1,9 @@
 # 公开取证题库索引摘要
 
-- 挑战数：1935
-- 比赛/组织数：224
-- 附件文件数：4168
-- 附件体量：11.95 GiB
+- 挑战数：1952
+- 比赛/组织数：227
+- 附件文件数：4185
+- 附件体量：12.03 GiB
 - 仅外链附件的挑战：413
 
 ## 题型覆盖
@@ -12,15 +12,15 @@
 |---|---:|
 | stego_media | 837 |
 | network | 795 |
-| encrypted_archive | 623 |
-| disk | 352 |
+| encrypted_archive | 640 |
+| disk | 354 |
 | other | 191 |
 | memory | 182 |
 | server_linux | 155 |
 | mobile | 153 |
 | windows | 110 |
 | program_reverse | 97 |
-| database | 65 |
+| database | 68 |
 
 ## 年份分布
 
@@ -35,12 +35,12 @@
 | 2022 | 18 |
 | 2021 | 39 |
 | 2020 | 19 |
-| 2019 | 10 |
-| 2018 | 8 |
+| 2019 | 11 |
+| 2018 | 10 |
 | 2017 | 9 |
 | 2016 | 2 |
 | 2015 | 6 |
-| 2014 | 7 |
+| 2014 | 21 |
 | 2013 | 16 |
 | 2012 | 18 |
 | 2011 | 12 |
@@ -62,7 +62,7 @@
 
 | 格式 | 文件数 |
 |---|---:|
-| zip | 575 |
+| zip | 592 |
 | no_extension | 543 |
 | xml | 327 |
 | png | 300 |
@@ -123,7 +123,7 @@
 | Cybercoliseum | 14 |
 | ImaginaryCTF | 14 |
 | TCP1P | 14 |
+| Digital Corpora File Types | 14 |
 | ApoorvCTF | 13 |
 | CPCTF | 13 |
 | DawgCTF | 13 |
-| TAMUctf | 13 |

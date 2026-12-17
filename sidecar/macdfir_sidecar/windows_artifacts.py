@@ -15,6 +15,7 @@ OUTPUT_TABLES = {
     "windows_registry_keys.jsonl": ("windows_registry", "Windows Registry Keys"),
     "browser_history.jsonl": ("browser_history", "Browser History"),
     "browser_downloads.jsonl": ("browser_history", "Browser Downloads"),
+    "windows_mft_entries.jsonl": ("windows_mft", "Windows MFT Entries"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 
@@ -76,7 +77,7 @@ def run_windows_artifact_scan(case_path: str, evidence_id: int, timeout: int = 1
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [str(python), str(worker), str(evidence_path), str(output_dir), str(max(100, min(int(max_rows_per_source), 500000)))]
     (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
-    update_job(conn, job_id, status="running", progress=10, message="扫描 Windows EVTX/注册表/浏览器 artifact")
+    update_job(conn, job_id, status="running", progress=10, message="扫描 Windows EVTX/注册表/浏览器/$MFT artifact")
     try:
         completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -96,7 +97,7 @@ def run_windows_artifact_scan(case_path: str, evidence_id: int, timeout: int = 1
     else:
         message = (
             f"完成，{summary.get('candidate_files', 0)} 个候选文件，"
-            f"EVTX {summary.get('evtx_events', 0)} 行，注册表 {summary.get('registry_keys', 0)} 行，浏览器 {summary.get('browser_history_rows', 0)} 行"
+            f"EVTX {summary.get('evtx_events', 0)} 行，注册表 {summary.get('registry_keys', 0)} 行，浏览器 {summary.get('browser_history_rows', 0)} 行，MFT {summary.get('mft_entries', 0)} 行"
         )
     update_job(conn, job_id, status="completed", progress=100, message=message, result=result)
     audit(conn, "windows.scan_artifacts", {"job_id": job_id, "candidate_files": summary.get("candidate_files", 0), "rows": ingestion["total_rows"]})

@@ -246,6 +246,15 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
             fs_path = tsk_root / fs_name
             if fs_path.exists():
                 rows.append(("Digital Corpora TSK filesystem test", "2024", "disk", fs_path))
+    elif name == "digitalcorpora-filetypes":
+        for path in sorted(repo.glob("*.zip")):
+            rows.append(("Digital Corpora File Types", "2014", path.stem.lower(), path))
+    elif name == "digitalcorpora-sqlite":
+        for path in sorted(repo.glob("*.zip")):
+            rows.append(("Digital Corpora SQLite Forensic Corpus", "2018", "database", path))
+    elif name == "cfreds-extra":
+        for path in sorted(repo.glob("*.zip")):
+            rows.append(("NIST CFReDS Federated String Search", "2019", "disk", path))
     elif name == "digitalcorpora-mobile":
         rows.extend([
             ("Digital Corpora Mobile", "", "mobile", repo / "legacy"),

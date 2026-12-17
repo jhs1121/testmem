@@ -10,6 +10,10 @@ from urllib.parse import quote
 
 from evtx import PyEvtxParser
 from regipy.registry import RegistryHive
+try:
+    from mft import PyMftParser
+except ImportError:
+    PyMftParser = None
 
 REGISTRY_NAMES = {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}
 MAX_SCAN_FILES = 5000
@@ -44,6 +48,8 @@ def candidate_kind(path: Path) -> str:
         return "registry"
     if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite"}:
         return "browser"
+    if name.startswith("$mft") or (header.startswith(b"FILE") and path.stat().st_size >= 1024):
+        return "mft"
     return ""
 
 
@@ -300,6 +306,74 @@ def parse_browser_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]],
         return [], [], str(exc)[-1000:]
 
 
+def flatten_mft_entry(raw: str, source: Path) -> dict[str, Any]:
+    try:
+        item = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"source_file": str(source), "parse_error": "invalid MFT JSON entry"}
+    header = item.get("header") or {}
+    standard: dict[str, Any] = {}
+    filename: dict[str, Any] = {}
+    data_sizes = []
+    attribute_types = []
+    for attribute in item.get("attributes") or []:
+        attr_header = attribute.get("header") or {}
+        attr_data = attribute.get("data") or {}
+        attr_type = str(attr_header.get("type_code") or "")
+        attribute_types.append(attr_type)
+        if attr_type == "StandardInformation" and isinstance(attr_data, dict):
+            standard = attr_data
+        elif attr_type == "FileName" and isinstance(attr_data, dict):
+            filename = attr_data
+        elif attr_type.upper() == "DATA":
+            residential = attr_header.get("residential_header") or {}
+            try:
+                data_sizes.append(int(residential.get("file_size") or 0))
+            except (TypeError, ValueError):
+                pass
+    parent = filename.get("parent") or {}
+    allocated = "ALLOCATED" in str(header.get("flags") or "")
+    return {
+        "record_number": header.get("record_number"),
+        "sequence": header.get("sequence"),
+        "allocated": allocated,
+        "deleted": not allocated,
+        "flags": header.get("flags"),
+        "path": filename.get("name"),
+        "name": filename.get("name"),
+        "parent_record": parent.get("entry"),
+        "logical_size": filename.get("logical_size"),
+        "physical_size": filename.get("physical_size"),
+        "data_size": max(data_sizes) if data_sizes else filename.get("logical_size"),
+        "created": filename.get("created") or standard.get("created"),
+        "modified": filename.get("modified") or standard.get("modified"),
+        "mft_modified": filename.get("mft_modified") or standard.get("mft_modified"),
+        "accessed": filename.get("accessed") or standard.get("accessed"),
+        "file_flags": filename.get("flags") or standard.get("file_flags"),
+        "attribute_types": attribute_types,
+        "valid_fixup": item.get("valid_fixup"),
+        "source_file": str(source),
+    }
+
+
+def parse_mft_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
+    if PyMftParser is None:
+        return [], "mft python package unavailable"
+    rows: list[dict[str, Any]] = []
+    error = ""
+    try:
+        parser = PyMftParser(str(path), skip_errors=True)
+        for raw in parser.entries_json():
+            row = flatten_mft_entry(raw, path)
+            if row.get("name") or row.get("record_number") is not None:
+                rows.append(row)
+            if len(rows) >= max_rows:
+                break
+    except Exception as exc:
+        error = str(exc)[-1000:]
+    return rows, error
+
+
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
         print("usage: windows_worker.py input_path output_dir [max_rows_per_source]", file=sys.stderr)
@@ -314,11 +388,12 @@ def main() -> int:
         "registry": output_dir / "windows_registry_keys.jsonl",
         "browser": output_dir / "browser_history.jsonl",
         "downloads": output_dir / "browser_downloads.jsonl",
+        "mft": output_dir / "windows_mft_entries.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "mft": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -337,11 +412,15 @@ def main() -> int:
             rows, error = parse_registry_file(path, max_rows)
             row_counts["registry"] += append_jsonl(output_paths["registry"], iter(rows))
             source_info["rows"] = len(rows)
-        else:
+        elif kind == "browser":
             history, downloads, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
             row_counts["downloads"] += append_jsonl(output_paths["downloads"], iter(downloads))
             source_info["rows"] = len(history) + len(downloads)
+        else:
+            rows, error = parse_mft_file(path, max_rows)
+            row_counts["mft"] += append_jsonl(output_paths["mft"], iter(rows))
+            source_info["rows"] = len(rows)
         source_info["error"] = error
         if error:
             counts["errors"] += 1
@@ -357,6 +436,7 @@ def main() -> int:
         "windows_registry_keys.jsonl": row_counts["registry"],
         "browser_history.jsonl": row_counts["browser"],
         "browser_downloads.jsonl": row_counts["downloads"],
+        "windows_mft_entries.jsonl": row_counts["mft"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -366,6 +446,7 @@ def main() -> int:
         "registry_keys": row_counts["registry"],
         "browser_history_rows": row_counts["browser"],
         "browser_download_rows": row_counts["downloads"],
+        "mft_entries": row_counts["mft"],
         "output_counts": output_counts,
     }
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
