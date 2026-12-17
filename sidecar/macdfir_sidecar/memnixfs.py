@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,6 +14,7 @@ from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .mvtscan import rows_from_json
 from .toolchain import install_marker, load_manifests, toolchain_root
+from .volatility import discover_memory_symbol_dirs
 
 MAX_OUTPUT_CHARS = 2000
 
@@ -140,6 +142,51 @@ def ingest_export_tree(conn, case_id: int, evidence_id: int, job_id: int, export
     }
 
 
+def seed_memnixfs_symbols(evidence_path: Path, symbol_cache: Path) -> list[str]:
+    seeded: list[str] = []
+    symbol_cache.mkdir(parents=True, exist_ok=True)
+    for directory_text in discover_memory_symbol_dirs(str(evidence_path)):
+        directory = Path(directory_text)
+        try:
+            candidates = sorted(path for path in directory.rglob("*.json*") if path.suffix.lower() in {".json", ".xz", ".bz2"})
+        except OSError:
+            continue
+        for source in candidates[:200]:
+            name = source.name
+            if not name.startswith("linux-") and not any(part.startswith("symbols") for part in source.parts):
+                continue
+            if name.startswith("linux-"):
+                name = name.removeprefix("linux-")
+            target = symbol_cache / name
+            if target.exists():
+                continue
+            try:
+                shutil.copy2(source, target)
+                seeded.append(str(target))
+            except OSError:
+                pass
+    return seeded
+
+
+def select_memnixfs_symbol_file(evidence_path: Path, symbol_cache: Path, seeded_symbols: list[str]) -> str:
+    candidates = sorted(path for path in symbol_cache.glob("*.json*") if path.is_file())
+    if not candidates:
+        return ""
+    version_match = re.search(r"\d+\.\d+\.\d+(?:\.\d+)?", evidence_path.name)
+    if version_match:
+        token = version_match.group(0)
+        matching = [path for path in candidates if token in path.name]
+        if matching:
+            matching.sort(key=lambda path: (0 if "-lab.json" in path.name else 1, len(path.name), path.name))
+            return str(matching[0])
+    seeded_paths = [Path(item) for item in seeded_symbols if Path(item).exists()]
+    if len(seeded_paths) == 1:
+        return str(seeded_paths[0])
+    if len(candidates) == 1:
+        return str(candidates[0])
+    return ""
+
+
 def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys,/forensic", timeout: int = 3600) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -163,6 +210,8 @@ def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys
         destination.mkdir(parents=True, exist_ok=True)
         symbol_cache = toolchain_root() / "state" / "memnixfs" / "symbols"
         symbol_cache.mkdir(parents=True, exist_ok=True)
+        seeded_symbols = seed_memnixfs_symbols(evidence_path, symbol_cache)
+        selected_symbol = select_memnixfs_symbol_file(evidence_path, symbol_cache, seeded_symbols)
         command = [
             "docker",
             "run",
@@ -178,6 +227,8 @@ def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys
             f"/evidence/{evidence_path.name}",
             "--symbol-cache",
             "/symbols",
+            "--symbols",
+            f"/symbols/{Path(selected_symbol).name}" if selected_symbol else "/symbols",
             "export",
             vfs_path,
             "/output",
@@ -203,7 +254,7 @@ def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys
         error = "; ".join(f"{item['path']}: {item['error']}" for item in errors)
         update_job(conn, job_id, status="failed", progress=100, message="MemNixFS 执行失败", error=error[-4000:])
         return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
-    result = {"output_dir": str(output_dir), "errors": errors, **ingestion}
+    result = {"output_dir": str(output_dir), "errors": errors, "seeded_symbols": seeded_symbols if "seeded_symbols" in locals() else [], "selected_symbol": selected_symbol if "selected_symbol" in locals() else "", **ingestion}
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{ingestion['artifact_count']} 个 artifact，{ingestion['total_rows']} 行", result=result)
     audit(conn, "memnixfs.export", {"job_id": job_id, "rows": ingestion["total_rows"], "errors": len(errors)})
     return {"job_id": job_id, "status": "completed", **result}

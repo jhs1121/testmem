@@ -80,6 +80,11 @@ def sniff_binary_type(path: Path) -> str:
         if name in {"history", "places.sqlite"}:
             return "browser_history"
         return "sqlite_database"
+    if header.startswith(b"\x7fELF") and len(header) >= 20:
+        byteorder = "little" if header[5] == 1 else "big"
+        elf_type = int.from_bytes(header[16:18], byteorder)
+        if elf_type == 4:
+            return "memory_image"
     if header.startswith(b"ElfFile\x00"):
         return "windows_event_log"
     if header.startswith(b"regf"):
@@ -156,6 +161,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "disk_image", {"extension": suffix, "multipart_raw": True}
     if suffix == ".ab":
         return "android_backup", {"extension": suffix}
+    if suffix == ".apk":
+        return "android_apk", {"extension": suffix}
     if suffix == ".evtx":
         return "windows_event_log", {"extension": suffix}
     if path.name.upper() in {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}:
@@ -180,7 +187,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
                 metadata["ewf_segment_count"] = len(segments)
                 metadata["ewf_total_segment_bytes"] = sum(item["size_bytes"] for item in segments)
         return "disk_image", {"extension": suffix, **metadata}
-    if suffix in {".eml", ".mbox"}:
+    if suffix in {".eml", ".mbox", ".msg"}:
         return "email_evidence", {"extension": suffix}
     if suffix in {".pst", ".ost"}:
         return "email_archive", {"extension": suffix}

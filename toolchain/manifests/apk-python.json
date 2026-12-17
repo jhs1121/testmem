@@ -1,0 +1,14 @@
+{
+  "id": "apk-python",
+  "name": "Android APK Static Analyzer",
+  "purpose": "解析 APK manifest、权限、组件、签名与 DEX 字符串线索",
+  "install": {
+    "type": "python-venv",
+    "packages": ["androguard==4.1.4"],
+    "python": "3.12"
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import androguard; print(androguard.__version__)"],
+    "timeout": 60
+  }
+}

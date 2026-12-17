@@ -13,6 +13,7 @@ import io
 import zipfile
 import tarfile
 import itertools
+import struct
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +28,42 @@ HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b
 HTTP_START = re.compile(rb"(?m)^((GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH)\s+[^\s]+\s+HTTP/|HTTP/\d(?:\.\d)?\s+\d{3})")
 MAX_STREAM_BYTES = 5 * 1024 * 1024
 BODY_PREVIEW = 2000
+
+
+def convert_5view_capture(input_path: Path, output_dir: Path) -> tuple[Path, dict[str, int]] | None:
+    try:
+        data = input_path.read_bytes()
+    except OSError:
+        return None
+    if len(data) < 68 or not data.startswith(b"\xaa\xaa\xaa\xaa"):
+        return None
+    pattern = b"\xee\xee\x33\x33"
+    records: list[tuple[int, int, bytes]] = []
+    position = 0
+    while True:
+        offset = data.find(pattern, position)
+        if offset < 0 or offset + 36 > len(data):
+            break
+        try:
+            _key, header_size, header_type, _record_type, record_subtype, record_size, _record_count, utc, nanoseconds, _record_info = struct.unpack_from("<IHHIIIIIII", data, offset)
+        except struct.error:
+            break
+        if header_size == 36 and header_type == 0x4000 and 0 < record_size <= 10 * 1024 * 1024 and offset + 36 + record_size <= len(data):
+            payload = data[offset + 36:offset + 36 + record_size]
+            if record_subtype == 0:
+                records.append((utc, nanoseconds, payload))
+            position = offset + 36 + record_size
+        else:
+            position = offset + 4
+    if not records:
+        return None
+    converted = output_dir / "converted-5view.pcap"
+    with converted.open("wb") as handle:
+        handle.write(struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
+        for utc, nanoseconds, payload in records:
+            handle.write(struct.pack("<IIII", utc, nanoseconds // 1000, len(payload), len(payload)))
+            handle.write(payload)
+    return converted, {"fiveview_records": len(records), "fiveview_bytes": len(data)}
 
 
 def utc_iso(timestamp: float) -> str:
@@ -891,6 +928,99 @@ def parse_iec104_stream(data: bytes) -> list[dict[str, Any]]:
     return rows
 
 
+USB_HID_KEYMAP = {
+    **{code: chr(ord("a") + code - 0x04) for code in range(0x04, 0x1E)},
+    0x1E: "1", 0x1F: "2", 0x20: "3", 0x21: "4", 0x22: "5", 0x23: "6", 0x24: "7", 0x25: "8", 0x26: "9", 0x27: "0",
+    0x28: "\n", 0x29: "\n", 0x2A: "\b", 0x2B: "\t", 0x2C: " ", 0x2D: "-", 0x2E: "=", 0x2F: "[", 0x30: "]", 0x31: "\\",
+    0x33: ";", 0x34: "'", 0x35: "`", 0x36: ",", 0x37: ".", 0x38: "/",
+    0x54: "/", 0x55: "*", 0x56: "-", 0x57: "+", 0x58: "\n", 0x59: "1", 0x5A: "2", 0x5B: "3", 0x5C: "4", 0x5D: "5", 0x5E: "6", 0x5F: "7", 0x60: "8", 0x61: "9", 0x62: "0", 0x63: ".",
+}
+USB_HID_SHIFT_MAP = {
+    "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")",
+    "-": "_", "=": "+", "[": "{", "]": "}", "\\": "|", ";": ":", "'": "\"", "`": "~", ",": "<", ".": ">", "/": "?",
+}
+
+
+def usb_hid_character(keycode: int, modifiers: int) -> str:
+    char = USB_HID_KEYMAP.get(keycode, "")
+    if not char:
+        return ""
+    if modifiers & 0x22:
+        if len(char) == 1 and char.isalpha():
+            return char.upper()
+        return USB_HID_SHIFT_MAP.get(char, char)
+    return char
+
+
+def parse_usbpcap_hid_report(frame: bytes) -> dict[str, Any] | None:
+    if len(frame) < 27:
+        return None
+    header_length = int.from_bytes(frame[:2], "little")
+    if header_length not in {27, 28} or header_length > len(frame):
+        return None
+    endpoint = frame[21]
+    transfer_type = frame[22]
+    data_length = int.from_bytes(frame[23:27], "little")
+    if transfer_type != 1 or not endpoint & 0x80 or data_length != 8:
+        return None
+    payload = frame[header_length:header_length + data_length]
+    if len(payload) != 8:
+        return None
+    keys = [value for value in payload[2:8] if value]
+    return {
+        "bus": int.from_bytes(frame[17:19], "little"),
+        "device": int.from_bytes(frame[19:21], "little"),
+        "endpoint": endpoint,
+        "modifiers": payload[0],
+        "keys": keys,
+        "report_hex": payload.hex(),
+    }
+
+
+def finalize_usb_hid_streams(usb_reports: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[tuple[int, int, int], list[dict[str, Any]]] = defaultdict(list)
+    for report in usb_reports:
+        grouped[(int(report.get("bus", 0)), int(report.get("device", 0)), int(report.get("endpoint", 0)))].append(report)
+    rows: list[dict[str, Any]] = []
+    for (bus, device, endpoint), reports in sorted(grouped.items()):
+        active: set[int] = set()
+        output: list[str] = []
+        key_press_rows: list[dict[str, Any]] = []
+        for report in sorted(reports, key=lambda item: int(item.get("packet_index", 0))):
+            keys = [int(value) for value in report.get("keys", [])]
+            key_set = set(keys)
+            new_keys = [key for key in keys if key not in active]
+            modifiers = int(report.get("modifiers", 0))
+            for key in new_keys:
+                char = usb_hid_character(key, modifiers)
+                if char == "\b":
+                    if output:
+                        output.pop()
+                elif char:
+                    output.append(char)
+                if char:
+                    key_press_rows.append({"packet_index": report.get("packet_index", 0), "timestamp": report.get("timestamp", ""), "keycode": key, "modifiers": modifiers, "char": char.replace("\n", "\\n").replace("\t", "\\t")})
+            active = key_set
+        typed = "".join(output)
+        row = {
+            "kind": "usb_hid_keyboard_stream",
+            "bus": bus,
+            "device": device,
+            "endpoint": endpoint,
+            "reports": len(reports),
+            "key_presses": len(key_press_rows),
+            "typed_text": typed,
+            "typed_length": len(typed),
+            "typed_md5": hashlib.md5(typed.encode()).hexdigest() if typed else "",
+            "typed_sha256": hashlib.sha256(typed.encode()).hexdigest() if typed else "",
+            "first_seen": reports[0].get("timestamp", "") if reports else "",
+            "last_seen": reports[-1].get("timestamp", "") if reports else "",
+            "key_press_preview": key_press_rows[:200],
+        }
+        rows.append(row)
+    return rows
+
+
 def parse_layer2_ics_frame(frame: bytes) -> dict[str, Any] | None:
     if len(frame) < 14:
         return None
@@ -1130,6 +1260,102 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     return transactions, indicators, dict(stats)
 
 
+def printable_score(data: bytes) -> float:
+    if not data:
+        return 0.0
+    printable = sum(1 for byte in data if byte in b"\r\n\t" or 32 <= byte < 127)
+    return printable / len(data)
+
+
+def decode_text_candidates(text: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, bytes]] = set()
+    for encoding, pattern in [
+        ("base32", r"[A-Z2-7]{8,}={0,6}"),
+        ("base64", r"[A-Za-z0-9+/]{12,}={0,2}"),
+        ("hex", r"(?:[0-9A-Fa-f]{2}){4,}"),
+    ]:
+        for match in re.finditer(pattern, text):
+            token = match.group(0)
+            variants = [token]
+            if encoding in {"base32", "base64"}:
+                variants.append(token.rstrip("="))
+            for variant in variants:
+                try:
+                    if encoding == "base32":
+                        padded = variant + "=" * ((8 - len(variant) % 8) % 8)
+                        decoded = base64.b32decode(padded, casefold=False)
+                    elif encoding == "base64":
+                        padded = variant + "=" * ((4 - len(variant) % 4) % 4)
+                        decoded = base64.b64decode(padded, validate=True)
+                    else:
+                        decoded = binascii.unhexlify(variant)
+                except (ValueError, binascii.Error):
+                    continue
+                if len(decoded) < 4 or printable_score(decoded) < 0.8:
+                    continue
+                key = (encoding, decoded)
+                if key in seen:
+                    continue
+                seen.add(key)
+                rows.append({"encoding": encoding, "encoded": token, "decoded": decoded, "offset": match.start()})
+    return rows
+
+
+def analyze_ics_covert_channels(ics_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    numeric_fields = ["quantity_or_value", "reference_address", "transaction_id", "unit_id"]
+    grouped: dict[tuple[str, str, int, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in ics_rows:
+        if row.get("protocol") != "modbus_tcp":
+            continue
+        key = (str(row.get("src", "")), str(row.get("dst", "")), int(row.get("function_code") or 0), str(row.get("function") or ""))
+        grouped[key].append(row)
+    for (src, dst, function_code, function), rows in grouped.items():
+        rows.sort(key=lambda item: (str(item.get("timestamp", "")), int(item.get("offset") or 0)))
+        streams: dict[str, str] = {}
+        for field in numeric_fields:
+            values = [int(row.get(field) or 0) for row in rows if isinstance(row.get(field), int)]
+            if len(values) < 4:
+                continue
+            streams[f"{field}_be16"] = b"".join(value.to_bytes(2, "big", signed=False) for value in values).decode("latin1", "ignore")
+            streams[f"{field}_lo8"] = bytes(value & 0xFF for value in values).decode("latin1", "ignore")
+            streams[f"{field}_hi8"] = bytes((value >> 8) & 0xFF for value in values).decode("latin1", "ignore")
+        for stream_name, stream_text in streams.items():
+            for decoded in decode_text_candidates(stream_text):
+                data = bytes(decoded["decoded"])
+                text = data.decode("utf-8", "replace")
+                interesting = bool(re.search(r"(?i)(flag|ctf|\{)", text)) or len(data) >= 8
+                if not interesting:
+                    continue
+                results.append({
+                    "kind": "ics_covert_channel",
+                    "protocol": "modbus_tcp",
+                    "src": src,
+                    "dst": dst,
+                    "function_code": function_code,
+                    "function": function,
+                    "field_stream": stream_name,
+                    "encoding": decoded["encoding"],
+                    "encoded_preview": str(decoded["encoded"])[:300],
+                    "decoded_text": text[:1000],
+                    "decoded_hex": data[:256].hex(),
+                    "decoded_md5": hashlib.md5(data).hexdigest(),
+                    "confidence": "high" if re.search(r"(?i)(flag|ctf|\{)", text) else "medium",
+                    "first_seen": rows[0].get("timestamp", ""),
+                    "last_seen": rows[-1].get("timestamp", ""),
+                    "message_count": len(rows),
+                })
+    deduped: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    for row in results:
+        key = (str(row.get("src")), str(row.get("dst")), str(row.get("decoded_text")))
+        if key not in seen:
+            seen.add(key)
+            deduped.append(row)
+    return deduped
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print("usage: network_worker.py input.pcap output_dir", file=sys.stderr)
@@ -1147,9 +1373,15 @@ def main() -> int:
     icmp_payloads: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     layer2_ics_rows: list[dict[str, Any]] = []
+    usb_hid_reports: list[dict[str, Any]] = []
     counts = defaultdict(int)
 
-    with PcapReader(str(input_path)) as reader:
+    capture_path = input_path
+    converted = convert_5view_capture(input_path, output_dir)
+    if converted:
+        capture_path, conversion_stats = converted
+        counts.update(conversion_stats)
+    with PcapReader(str(capture_path)) as reader:
         for index, packet in enumerate(reader):
             counts["packets"] += 1
             ip = packet.getlayer(IP) or packet.getlayer(IPv6)
@@ -1161,6 +1393,12 @@ def main() -> int:
                     layer2_row["packet_index"] = index
                     layer2_ics_rows.append(layer2_row)
                     counts["layer2_ics"] += 1
+                usb_report = parse_usbpcap_hid_report(bytes(packet))
+                if usb_report:
+                    usb_report["timestamp"] = utc_iso(float(packet.time))
+                    usb_report["packet_index"] = index
+                    usb_hid_reports.append(usb_report)
+                    counts["usb_hid_reports"] += 1
                 continue
             src = str(ip.src)
             dst = str(ip.dst)
@@ -1402,7 +1640,9 @@ def main() -> int:
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
     stream_stats["ics_protocol_events"] = len(ics_rows)
+    stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
+    stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
@@ -1415,7 +1655,11 @@ def main() -> int:
     write_jsonl(dns_http_path, dns_http)
     write_jsonl(transactions_path, transactions)
     write_jsonl(indicators_path, indicators)
+    usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
+    ics_covert_rows = analyze_ics_covert_channels(ics_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
+    write_jsonl(output_dir / "network_ics_covert.jsonl", ics_covert_rows)
+    write_jsonl(output_dir / "network_usb_hid.jsonl", usb_hid_rows)
     summary = {
         "status": "completed",
         "packets": len(packets),
@@ -1424,6 +1668,9 @@ def main() -> int:
         "conversations": len(conversation_rows),
         "dns_events": int(counts["dns"]),
         "http_requests": int(counts["http"]),
+        "usb_hid_keyboard_streams": len(usb_hid_rows),
+        "fiveview_records": int(counts["fiveview_records"]),
+        "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
         "tcp_streams": len(tcp_streams),
         **stream_stats,
     }

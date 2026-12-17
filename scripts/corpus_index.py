@@ -10,18 +10,18 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 MODALITY_RULES = [
-    ("memory", {"raw", "mem", "dmp", "vmem", "lime", "avml", "aff4", "vmss"}, ["memory", "ram", "volatility", "dump"]),
-    ("network", {"pcap", "pcapng", "cap"}, ["pcap", "wireshark", "packet", "traffic", "dns", "http", "ftp", "network"]),
+    ("memory", {"raw", "mem", "dmp", "vmem", "lime", "avml", "aff4", "vmss"}, ["memory", "ram", "volatility", "dump", "内存"]),
+    ("network", {"pcap", "pcapng", "cap"}, ["pcap", "wireshark", "packet", "traffic", "dns", "http", "ftp", "network", "流量", "抓包", "数据包"]),
     ("email", {"eml", "mbox", "pst", "ost", "msg"}, ["email", "e-mail", "邮件", "outlook", "pst", "ost", "inbox", "mailbox"]),
-    ("ics_ot", set(), ["modbus", "iec104", "iec-104", "iec 104", "opc ua", "opcua", "mqtt", "scada", "ics", "industrial control", "goose", "bacnet", "profinet", "s7comm", "dnp3", "ethernet/ip"]),
-    ("mobile", {"ab", "apk", "dex", "odex"}, ["android", "iphone", "ios", "mobile", "backup", "sms", "contacts", "manifest.db"]),
-    ("disk", {"img", "dd", "e01", "ex01", "vmdk", "vhd", "vhdx", "qcow2", "001", "ext4", "ntfs", "vfat"}, ["disk", "partition", "filesystem", "deleted", "usb", "ntfs", "ext4", "fat32", "image"]),
-    ("windows", {"evtx", "dat", "lnk", "pf", "pfm", "hve"}, ["registry", "evtx", "windows", "ntuser", "prefetch", "event log"]),
-    ("server_linux", {"log", "conf", "sql", "sqlite"}, ["server", "linux", "nginx", "apache", "mysql", "ssh", "auth.log", "syslog", "docker", "kubernetes"]),
-    ("program_reverse", {"exe", "dll", "elf", "so", "jar", "class", "pyc"}, ["reverse", "malware", "binary", "decompile", "launcher.exe"]),
-    ("stego_media", {"png", "jpg", "jpeg", "gif", "bmp", "wav", "mp3", "mp4", "avi", "mov", "pdf", "docx"}, ["stego", "hidden", "image", "audio", "video", "exif", "picture"]),
-    ("database", {"sqlite", "db", "sql"}, ["database", "sqlite", "mysql", "sql"]),
-    ("encrypted_archive", {"zip", "rar", "7z", "gz", "xz", "tar"}, ["password", "encrypted", "veracrypt", "bitlocker", "luks", "archive"]),
+    ("ics_ot", set(), ["modbus", "iec104", "iec-104", "iec 104", "opc ua", "opcua", "mqtt", "scada", "ics", "industrial control", "goose", "bacnet", "profinet", "s7comm", "dnp3", "ethernet/ip", "工控", "工业控制", "plc", "泵站", "水厂", "寄存器"]),
+    ("mobile", {"ab", "apk", "dex", "odex"}, ["android", "iphone", "ios", "mobile", "backup", "sms", "contacts", "manifest.db", "手机", "移动端", "安卓", "华为", "苹果", "微信"]),
+    ("disk", {"img", "dd", "e01", "ex01", "vmdk", "vhd", "vhdx", "qcow2", "001", "ext4", "ntfs", "vfat"}, ["disk", "partition", "filesystem", "deleted", "usb", "ntfs", "ext4", "fat32", "image", "磁盘", "硬盘", "u盘", "分区", "镜像", "删除文件"]),
+    ("windows", {"evtx", "dat", "lnk", "pf", "pfm", "hve"}, ["registry", "evtx", "windows", "ntuser", "prefetch", "event log", "注册表", "事件日志"]),
+    ("server_linux", {"log", "conf", "sql", "sqlite"}, ["server", "linux", "nginx", "apache", "mysql", "ssh", "auth.log", "syslog", "docker", "kubernetes", "服务器", "运维", "应急响应", "网站"]),
+    ("program_reverse", {"exe", "dll", "elf", "so", "jar", "class", "pyc"}, ["reverse", "malware", "binary", "decompile", "launcher.exe", "逆向", "恶意程序", "病毒", "木马", "勒索"]),
+    ("stego_media", {"png", "jpg", "jpeg", "gif", "bmp", "wav", "mp3", "mp4", "avi", "mov", "pdf", "docx"}, ["stego", "hidden", "image", "audio", "video", "exif", "picture", "隐写", "图片", "音频", "视频", "深伪"]),
+    ("database", {"sqlite", "db", "sql"}, ["database", "sqlite", "mysql", "sql", "数据库", "数据安全"]),
+    ("encrypted_archive", {"zip", "rar", "7z", "gz", "xz", "tar"}, ["password", "encrypted", "veracrypt", "bitlocker", "luks", "archive", "压缩", "加密", "口令", "密码"]),
 ]
 
 TEXT_EXTENSIONS = {".txt", ".md", ".json", ".xml", ".csv", ".log", ""}
@@ -188,16 +188,59 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         slug = name.removeprefix("ctf-archives-cn-").strip("-")
         year = slug[:4] if slug[:4].isdigit() else ""
         title = f"CTF-Archives China {slug.upper()}"
-        evidence_exts = {".zip", ".rar", ".7z", ".pcap", ".pcapng", ".cap", ".apk", ".bin", ".img", ".dd", ".e01", ".raw", ".mem", ".dmp", ".exe", ".elf", ".png", ".jpg", ".jpeg", ".wav", ".mp4", ".xlsx", ".docx", ".pdf", ".eml", ".pst", ".ost", ".db", ".sqlite"}
-        for child in sorted(repo.iterdir()):
-            if child.name in {".git", ".github"}:
-                continue
-            if child.is_dir() and child.name.lower().startswith("attachments"):
+        evidence_exts = {".zip", ".rar", ".7z", ".pcap", ".pcapng", ".cap", ".apk", ".bin", ".img", ".dd", ".e01", ".raw", ".mem", ".dmp", ".exe", ".elf", ".png", ".jpg", ".jpeg", ".wav", ".mp4", ".xlsx", ".docx", ".pdf", ".eml", ".pst", ".ost", ".db", ".sqlite", ".log", ".evtx"}
+        attachment_dirs = [child for child in sorted(repo.iterdir()) if child.is_dir() and child.name.lower().startswith("attachments")]
+        if attachment_dirs:
+            for child in attachment_dirs:
                 for file_path in sorted(child.rglob("*")):
                     if file_path.is_file() and ".git" not in file_path.parts:
                         rows.append((title, year, "domestic-ctf", file_path))
-            elif child.is_file() and child.suffix.lower() in evidence_exts:
-                rows.append((title, year, "domestic-ctf", child))
+        else:
+            skip_names = {".git", ".github", "img", "images", "assets", "asset"}
+            for child in sorted(repo.iterdir()):
+                if child.name in skip_names or child.name.startswith("."):
+                    continue
+                if child.is_file():
+                    if child.suffix.lower() in evidence_exts:
+                        rows.append((title, year, "domestic-ctf", child))
+                    continue
+                grandchildren = [item for item in sorted(child.iterdir()) if not item.name.startswith(".") and item.name not in skip_names]
+                if not grandchildren:
+                    rows.append((title, year, "domestic-ctf", child))
+                    continue
+                for item in grandchildren:
+                    if item.is_dir():
+                        rows.append((title, year, "domestic-ctf", item))
+                    elif item.suffix.lower() in evidence_exts:
+                        rows.append((title, year, "domestic-ctf", item))
+    elif name == "ctf-dfir-steganography":
+        for path in sorted(repo.glob("*.zip")):
+            rows.append(("DFIR Steganography CTF", "", "stego_media", path))
+    elif name == "audio-codecs-samples":
+        for path in sorted((repo / "PCAPs").glob("*.pcap")):
+            rows.append(("Audio Codec RTP Forensics", "", "network-media", path))
+    elif name == "defcon2019-dfir-ctf":
+        for path in sorted(repo.glob("*")):
+            if path.is_dir() and path.name not in {".git", ".github"}:
+                add("DEF CON 2019 DFIR CTF", "2019", "dfir", path)
+    elif name == "exif-sample-meta-data":
+        for path in sorted(repo.glob("*.jpg")):
+            rows.append(("EXIF Metadata Samples", "", "stego_media", path))
+        for child in sorted(repo.glob("*")):
+            if child.is_dir() and child.name not in {".git", ".github"}:
+                add("EXIF Metadata Samples", "", "stego_media", child)
+    elif name == "linux-dfir-ctf-challenge":
+        for path in sorted(repo.glob("Challenge-*")):
+            add("Linux DFIR CTF Challenges", "", "server_linux", path)
+    elif name == "dual-baseline-memory-corpus":
+        rows.append(("Dual-Baseline Memory Forensics Corpus", "2027", "memory", repo / "corpus"))
+    elif name == "dfir-ctfs-and-challenges":
+        rows.append(("DFIR CTF Master Links", "", "index", repo / "README.md"))
+    elif name == "wannacry-memory-sample":
+        rows.append(("WannaCry Memory Sample Tooling", "", "memory", repo))
+    elif name == "linux-altview-samples":
+        for path in sorted(repo.glob("vm-*/dumps/*.elf")):
+            rows.append(("Linux AltView Memory Samples", "2026", "memory", path))
     elif name == "dfir-labs":
         for path in sorted(repo.glob("*")):
             if path.is_dir() and path.name not in {".git", ".github"}:
@@ -420,6 +463,40 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     "tags": tags,
                 })
             continue
+        if repo.name == "linux-altview-samples" and (repo / "images.tsv").exists():
+            release = "https://github.com/danitzhaki/linux-altview-samples/releases/download/v1.0/"
+            try:
+                lines = (repo / "images.tsv").read_text(encoding="utf-8").splitlines()
+            except OSError:
+                lines = []
+            for line in lines:
+                if line.startswith("#") or not line.strip():
+                    continue
+                parts = line.split("\t")
+                if len(parts) < 5:
+                    continue
+                asset, image_path, xz_sha, xz_size, elf_sha = parts[:5]
+                title = Path(image_path).name
+                remote_file = {"name": asset, "url": release + asset, "size": int(xz_size or 0), "sha256": xz_sha, "decompressed_sha256": elf_sha, "decompressed_path": image_path}
+                entries.append({
+                    "source": "linux-altview-samples",
+                    "event": "Linux Alternate-View Memory Corpus",
+                    "year": "2026",
+                    "category": "memory",
+                    "challenge": title,
+                    "relative_path": "git/linux-altview-samples/images.tsv",
+                    "modalities": ["memory"],
+                    "question_excerpt": "Linux memory image with ISF symbols and ground-truth manifests",
+                    "question_count": 1,
+                    "attachment_count": 0,
+                    "attachment_size_bytes": 0,
+                    "extensions": {"elf.xz": 1},
+                    "external_links": [release + asset],
+                    "files": [],
+                    "remote_files": [remote_file],
+                })
+                modality_counts["memory"] += 1
+            continue
         if repo.name == "archive-expanded" and (repo / "index.json").exists():
             try:
                 datasets = json.loads((repo / "index.json").read_text(encoding="utf-8"))
@@ -517,6 +594,74 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     "difficulty": item.get("difficulty") or "",
                     "premium": bool(item.get("premium")),
                 })
+            continue
+        if repo.name == "ctf-archives-cn-ctf-archive-cn":
+            manifest_path = Path(__file__).resolve().parents[1] / "corpus" / "manifests" / "ctf_archive_cn_assets.json"
+            try:
+                assets = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                assets = []
+            def norm(text: str) -> str:
+                return "".join(ch for ch in str(text).lower() if ch.isalnum() or "\u4e00" <= ch <= "\u9fff")
+            manual_tags = {"2022 bluehat final": "2022-bluehatjs", "2022 wdbqlz": "2022-wdbs1qlz"}
+            for event_dir in sorted(child for child in repo.iterdir() if child.is_dir()):
+                tag = manual_tags.get(event_dir.name.lower(), "")
+                if not tag:
+                    event_norm = norm(event_dir.name)
+                    tag = next((item["release_tag"] for item in assets if norm(item["release_tag"]) == event_norm), "")
+                release_assets = [item for item in assets if item.get("release_tag") == tag]
+                for json_path in sorted(event_dir.glob("*list*.json")):
+                    try:
+                        payload = json.loads(json_path.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        continue
+                    data = payload.get("data") if isinstance(payload, dict) else None
+                    rows = data.get("lists") if isinstance(data, dict) else data
+                    if not isinstance(rows, list):
+                        continue
+                    for item in rows:
+                        if not isinstance(item, dict):
+                            continue
+                        title = str(item.get("title") or "untitled")
+                        category = str(item.get("category") or "")
+                        question = clean_readme(str(item.get("content") or ""))
+                        title_norm = norm(title)
+                        matched = []
+                        for asset in release_assets:
+                            stem = norm(Path(str(asset.get("name") or "")).stem)
+                            if title_norm and (title_norm in stem or stem in title_norm):
+                                matched.append(asset)
+                            elif category and stem.startswith(norm(category)) and title_norm and title_norm in stem:
+                                matched.append(asset)
+                        if not matched and title_norm:
+                            matched = [asset for asset in release_assets if title_norm in norm(asset.get("name") or "")]
+                        matched = list({str(a.get("url")): a for a in matched}.values())
+                        remote_files = [{"name": a.get("name"), "size": a.get("size"), "url": a.get("url")} for a in matched]
+                        pseudo_exts = Counter()
+                        for file_item in remote_files:
+                            ext = Path(str(file_item.get("name") or "")).suffix.lower().lstrip(".")
+                            if ext:
+                                pseudo_exts[ext] += 1
+                        modalities = classify(" ".join([title, category, question, event_dir.name]), pseudo_exts)
+                        for modality in modalities:
+                            modality_counts[modality] += 1
+                        entries.append({
+                            "source": "ctf-archive-cn",
+                            "event": event_dir.name,
+                            "year": event_dir.name[:4] if event_dir.name[:4].isdigit() else "",
+                            "category": category,
+                            "challenge": title,
+                            "relative_path": str(json_path.relative_to(root)),
+                            "modalities": modalities,
+                            "question_excerpt": question,
+                            "question_count": 1,
+                            "attachment_count": 0,
+                            "attachment_size_bytes": 0,
+                            "extensions": dict(pseudo_exts.most_common()),
+                            "external_links": [str(a.get("url") or "") for a in matched],
+                            "files": [],
+                            "remote_files": remote_files,
+                        })
             continue
         if repo.name == "cfreds-api" and (repo / "datasets.json").exists():
             try:

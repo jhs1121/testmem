@@ -13,8 +13,9 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .toolchain import venv_python
 
-EMAIL_EXTENSIONS = {".eml", ".mbox", ".pst", ".ost"}
+EMAIL_EXTENSIONS = {".eml", ".mbox", ".pst", ".ost", ".msg"}
 MAX_EMAIL_BYTES = 1024 * 1024 * 1024
 MAX_FILES = 1000
 MAX_MESSAGES = 20000
@@ -156,6 +157,31 @@ def convert_pst_with_docker(path: Path, output_dir: Path, timeout: int) -> tuple
     return sorted(p for p in converted_dir.rglob("*") if p.is_file() and (p.suffix.lower() in {".eml", ".mbox"} or p.name.lower() == "mbox")), ""
 
 
+def parse_msg_files(paths: list[Path], output_dir: Path, timeout: int) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]], str]:
+    if not paths:
+        return {}, [], ""
+    python = venv_python("email-python")
+    if not python:
+        return {}, [], "email-python 工具未安装；运行一键环境安装后可解析 Outlook MSG"
+    worker = Path(__file__).with_name("email_msg_worker.py")
+    result_path = output_dir / "msg_parse_results.json"
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    command = [str(python), str(worker), str(result_path), *(str(path) for path in paths)]
+    try:
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=max(60, timeout))
+    except Exception as exc:
+        return {}, [], str(exc)[:500]
+    if completed.returncode != 0 or not result_path.exists():
+        return {}, [], (completed.stderr or completed.stdout or "MSG parser failed")[-1000:]
+    try:
+        data = json.loads(result_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {}, [], str(exc)[:500]
+    files = data.get("files") if isinstance(data.get("files"), dict) else {}
+    errors = data.get("errors") if isinstance(data.get("errors"), list) else []
+    return files, errors, ""
+
+
 def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_files: int = MAX_FILES, max_messages: int = MAX_MESSAGES) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     rows: list[dict[str, Any]] = []
@@ -165,6 +191,18 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
     scanned = 0
     conversion_errors = 0
     candidates = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
+    msg_candidates = []
+    for candidate in candidates:
+        try:
+            if candidate.suffix.lower() == ".msg" and candidate.stat().st_size <= MAX_EMAIL_BYTES:
+                msg_candidates.append(candidate)
+        except OSError:
+            continue
+    msg_files, msg_errors, msg_error = parse_msg_files(msg_candidates[:max_files], output_dir, timeout)
+    for item in msg_errors[:100]:
+        errors.append({"path": str(item.get("path", "")), "error": str(item.get("error", ""))[:500]})
+    if msg_error:
+        errors.append({"path": "*.msg", "error": msg_error})
     for original in candidates:
         if scanned >= max_files or len(rows) >= max_messages:
             break
@@ -177,7 +215,17 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
         relative = original.name if root_path.is_file() else original.relative_to(root_path).as_posix()
         parse_targets: list[tuple[Path, str]] = []
         conversion_error = ""
-        if original.suffix.lower() in {".pst", ".ost"}:
+        msg_rows: list[dict[str, Any]] = []
+        msg_attachments: list[dict[str, Any]] = []
+        if original.suffix.lower() == ".msg":
+            msg_result = msg_files.get(str(original)) or {}
+            msg_rows = list(msg_result.get("rows") or [])
+            msg_attachments = list(msg_result.get("attachments") or [])
+            for row in msg_rows:
+                row["source_path"] = relative
+            for row in msg_attachments:
+                row["source_path"] = relative
+        elif original.suffix.lower() in {".pst", ".ost"}:
             converted, conversion_error = convert_pst_with_docker(original, output_dir, timeout)
             if conversion_error:
                 conversion_errors += 1
@@ -187,6 +235,9 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
             parse_targets.append((original, relative))
         file_rows_before = len(rows)
         file_attachments_before = len(attachments)
+        if msg_rows:
+            rows.extend(msg_rows[:max_messages - len(rows)])
+            attachments.extend(msg_attachments)
         for path, source_label in parse_targets:
             try:
                 if path.suffix.lower() == ".eml":

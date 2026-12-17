@@ -1,0 +1,932 @@
+[
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "CyberChef.zip",
+    "size": 260534,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/CyberChef.zip"
+  },
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "data-of-AntSword.zip",
+    "size": 30887,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/data-of-AntSword.zip"
+  },
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "rc4.zip",
+    "size": 32505,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/rc4.zip"
+  },
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "RSA.zip",
+    "size": 1149,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/RSA.zip"
+  },
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "stack-overflow.zip",
+    "size": 3181,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/stack-overflow.zip"
+  },
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "XOR.zip",
+    "size": 3674,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/XOR.zip"
+  },
+  {
+    "release_tag": "2023-Lanqiao",
+    "name": "zip.zip",
+    "size": 13660,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-Lanqiao/zip.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Crypto-badkey.zip",
+    "size": 1102,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Crypto-badkey.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Crypto-badkey2.zip",
+    "size": 1190,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Crypto-badkey2.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Crypto-Sign_in_passwd.zip",
+    "size": 270,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Crypto-Sign_in_passwd.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Misc-Guo.Cui.zip",
+    "size": 1662068,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Misc-Guo.Cui.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Misc-modbus.zip",
+    "size": 24357,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Misc-modbus.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Misc-puzzle.zip",
+    "size": 25360016,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Misc-puzzle.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Pwn-funcanary.zip",
+    "size": 2366,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Pwn-funcanary.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Pwn-shaokao.zip",
+    "size": 419135,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Pwn-shaokao.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Pwn-shellwego.zip",
+    "size": 742201,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Pwn-shellwego.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Pwn-StrangeTalkBot.zip",
+    "size": 853888,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Pwn-StrangeTalkBot.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Reverse-babyre.zip",
+    "size": 56550,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Reverse-babyre.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Reverse-ezAndroid.zip",
+    "size": 177785469,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Reverse-ezAndroid.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Reverse-ezbyte_patch.zip",
+    "size": 722202,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Reverse-ezbyte_patch.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Reverse-flutterror.zip",
+    "size": 19206372,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Reverse-flutterror.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Reverse-moveAside.zip",
+    "size": 1175410,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Reverse-moveAside.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Reverse-PwSh.zip",
+    "size": 4646177,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Reverse-PwSh.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Web-backend.zip",
+    "size": 42691459,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Web-backend.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Web-deserbug.zip",
+    "size": 6180163,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Web-deserbug.zip"
+  },
+  {
+    "release_tag": "2023-ciscn",
+    "name": "Web-go_session.zip",
+    "size": 5746,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2023-ciscn/Web-go_session.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Crypto-LockByLock.zip",
+    "size": 880,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Crypto-LockByLock.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Crypto-MyCurveErrorLearn.zip",
+    "size": 480,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Crypto-MyCurveErrorLearn.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Crypto-MyErrorLearn.zip",
+    "size": 473,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Crypto-MyErrorLearn.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Crypto-MyErrorLearnTwice.zip",
+    "size": 474,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Crypto-MyErrorLearnTwice.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Crypto.-.MyOracleTwice.zip",
+    "size": 437,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Crypto.-.MyOracleTwice.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Misc-Isolated.Machine.Memory.Analysis.zip",
+    "size": 122819016,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Misc-Isolated.Machine.Memory.Analysis.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Misc-jntm-error.zip",
+    "size": 664622881,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Misc-jntm-error.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Misc-jntm-update.7z",
+    "size": 555745615,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Misc-jntm-update.7z"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Misc-mp3.zip",
+    "size": 330575,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Misc-mp3.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Misc-signin.zip",
+    "size": 59294,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Misc-signin.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Misc-take_the_zip_easy.zip",
+    "size": 1003119,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Misc-take_the_zip_easy.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Pwn-babycalc.zip",
+    "size": 2963,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Pwn-babycalc.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Pwn-jit.zip",
+    "size": 77213,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Pwn-jit.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Pwn-kp-message.zip",
+    "size": 791,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Pwn-kp-message.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Pwn-Message.Board.zip",
+    "size": 862351,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Pwn-Message.Board.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Pwn-RW.upnpd.zip",
+    "size": 36309458,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Pwn-RW.upnpd.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Reverse-BabyRE.zip",
+    "size": 12759,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Reverse-BabyRE.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Reverse-Berkeley.zip",
+    "size": 548937,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Reverse-Berkeley.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Reverse-Dual.personality.zip",
+    "size": 10784,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Reverse-Dual.personality.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Reverse-EasyVT.zip",
+    "size": 14661,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Reverse-EasyVT.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Web-easy_api.zip",
+    "size": 3283725,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Web-easy_api.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Web-niu.zhuan.qian.kun.zip",
+    "size": 868039,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Web-niu.zhuan.qian.kun.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Web-Node.Magical.Login.zip",
+    "size": 3476,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Web-Node.Magical.Login.zip"
+  },
+  {
+    "release_tag": "2022-xhlj",
+    "name": "Web-real_ez_node.zip",
+    "size": 7430836,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-xhlj/Web-real_ez_node.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "app.zip",
+    "size": 47224387,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/app.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "Confidential.breach.tracking.zip",
+    "size": 11742,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/Confidential.breach.tracking.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "default_69d5f8f2b3e04e3d0abc2c83ed2b81f5.zip",
+    "size": 1322,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/default_69d5f8f2b3e04e3d0abc2c83ed2b81f5.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "easyphar_3724fd9d6875ea06dbb375be942a4158.zip",
+    "size": 56401654,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/easyphar_3724fd9d6875ea06dbb375be942a4158.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "ECB_e241fd29d7e070c9f644ab427d41d72a.zip",
+    "size": 590,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/ECB_e241fd29d7e070c9f644ab427d41d72a.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "general_users_d98c748208207dd8fa103cc1caaf1ff6.zip",
+    "size": 14410,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/general_users_d98c748208207dd8fa103cc1caaf1ff6.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "Leak.traceability.locator.zip",
+    "size": 21508,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/Leak.traceability.locator.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "locked_file.zip",
+    "size": 49433,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/locked_file.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "Logs_67c347504d0af4788dd6e5c0f848b7c7.7z",
+    "size": 225260844,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/Logs_67c347504d0af4788dd6e5c0f848b7c7.7z"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "rsaaes_revenge_eff1ee63143d5c0115d60ac1e174b1ce.zip",
+    "size": 1709,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/rsaaes_revenge_eff1ee63143d5c0115d60ac1e174b1ce.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "Sensitive.data.identification.zip",
+    "size": 30548210,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/Sensitive.data.identification.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "sneakshot.zip",
+    "size": 897657,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/sneakshot.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "sqlpacket_bce07fd86c798d66a29d7d2827c6dead.zip",
+    "size": 738214,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/sqlpacket_bce07fd86c798d66a29d7d2827c6dead.zip"
+  },
+  {
+    "release_tag": "2022-ds-contest",
+    "name": "weiweiwei_a91bdcb862459a7bd2a4d37a6ea4e49d.zip",
+    "size": 2370,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ds-contest/weiweiwei_a91bdcb862459a7bd2a4d37a6ea4e49d.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "Artillery.zip",
+    "size": 14802286,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/Artillery.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "Black.Box.zip",
+    "size": 8785,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/Black.Box.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "BluetoothPairing.zip",
+    "size": 4711,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/BluetoothPairing.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "command_runner.zip",
+    "size": 1282355,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/command_runner.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "Do.you.secure.zip",
+    "size": 735618,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/Do.you.secure.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "EzJava.zip",
+    "size": 719,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/EzJava.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "ezwebweb.zip",
+    "size": 39248391,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/ezwebweb.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "HeidunGame.zip",
+    "size": 3090815,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/HeidunGame.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "motor.1.zip",
+    "size": 889331,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/motor.1.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "motor.zip",
+    "size": 889527,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/motor.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "Parser.zip",
+    "size": 912741,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/Parser.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "shiro-check-rce-v0.1.zip",
+    "size": 50771475,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/shiro-check-rce-v0.1.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "Shiro_POC-master.zip",
+    "size": 50715457,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/Shiro_POC-master.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "The.word.is.not.the.word.zip",
+    "size": 9412,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/The.word.is.not.the.word.zip"
+  },
+  {
+    "release_tag": "2022-mdb",
+    "name": "Unseen.is.not.the.same.as.unseen.zip",
+    "size": 295,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-mdb/Unseen.is.not.the.same.as.unseen.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Crypto-Choose_U_Flag.zip",
+    "size": 2196,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Crypto-Choose_U_Flag.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Misc-maze_game.apk",
+    "size": 19947209,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Misc-maze_game.apk"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Mobile-Bronze.Droid.zip",
+    "size": 4408791,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Mobile-Bronze.Droid.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Mobile-Silver.Droid.zip",
+    "size": 3051312,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Mobile-Silver.Droid.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Pwn-byte_run.zip",
+    "size": 39995488,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Pwn-byte_run.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Pwn-crazybrowser.zip",
+    "size": 125424916,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Pwn-crazybrowser.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Pwn-mini_http2.zip",
+    "size": 968024,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Pwn-mini_http2.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Reverse-Android.MITM.zip",
+    "size": 4330550,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Reverse-Android.MITM.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Reverse-maze6d.CObf.Ver.zip",
+    "size": 335206,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Reverse-maze6d.CObf.Ver.zip"
+  },
+  {
+    "release_tag": "2022-bytectf",
+    "name": "Web-ctf_cloud.zip",
+    "size": 3698097,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bytectf/Web-ctf_cloud.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "BabyV8_c5afa5872b4d60f1ca46024ad6029c8c.zip",
+    "size": 9643948,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/BabyV8_c5afa5872b4d60f1ca46024ad6029c8c.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "BadBean-2.0_765f0211bcaea14e0d153469197f2feb.zip",
+    "size": 2762647,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/BadBean-2.0_765f0211bcaea14e0d153469197f2feb.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "david_homework_79d71bce35c649d7edeaeefdf39390e7.zip",
+    "size": 1543,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/david_homework_79d71bce35c649d7edeaeefdf39390e7.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "easyrar_dc8e301ab2f65764204c998579eb3a42.zip",
+    "size": 1631,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/easyrar_dc8e301ab2f65764204c998579eb3a42.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "fakeshell_1780e97a908569fd00d602ce3ba46557.zip",
+    "size": 14686,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/fakeshell_1780e97a908569fd00d602ce3ba46557.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "grasshopper_e10b36fdd01d4b51d6867b1588afade7.7z",
+    "size": 632,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/grasshopper_e10b36fdd01d4b51d6867b1588afade7.7z"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "Handmake_d9b81f646b08f59f01280d2af18681dd.zip",
+    "size": 906813,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/Handmake_d9b81f646b08f59f01280d2af18681dd.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "JndiLog_6d3b9df04c4fd6962081e82bea1d2297.zip",
+    "size": 22084894,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/JndiLog_6d3b9df04c4fd6962081e82bea1d2297.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "minishell_4c11b7d87910ddaa34850197e99bf6ca.zip",
+    "size": 4144,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/minishell_4c11b7d87910ddaa34850197e99bf6ca.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "place_6cf01e33c2aeb14e74127dd8d83d0632.zip",
+    "size": 87382336,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/place_6cf01e33c2aeb14e74127dd8d83d0632.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "Unity.3_811fb04f855119d667e2ac83142193b5.zip",
+    "size": 154780067,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/Unity.3_811fb04f855119d667e2ac83142193b5.zip"
+  },
+  {
+    "release_tag": "2022-wdbs1qlz",
+    "name": "whereiscode_abb32b29dcc0fb5ea5fce67194a47d30.zip",
+    "size": 2963471,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-wdbs1qlz/whereiscode_abb32b29dcc0fb5ea5fce67194a47d30.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "b64heap.zip",
+    "size": 4465,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/b64heap.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "chuyinweilai.zip",
+    "size": 391793,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/chuyinweilai.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "cipher_message_a112ebd6b9553feff355b3fb113a71cc.zip",
+    "size": 725,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/cipher_message_a112ebd6b9553feff355b3fb113a71cc.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "classicCrypto_1daf735ddc6529e047b065a678422f5d.zip",
+    "size": 1186,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/classicCrypto_1daf735ddc6529e047b065a678422f5d.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "FindHideMsg_e57d231636e949a7c69d75911d87d89f.zip",
+    "size": 7510404,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/FindHideMsg_e57d231636e949a7c69d75911d87d89f.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "mb.zip",
+    "size": 854859,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/mb.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "puzzle.zip",
+    "size": 5078,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/puzzle.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "qrcode.zip",
+    "size": 1835,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/qrcode.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "web4_0c9225b5153d26fff5fc803a6efe82d4.zip",
+    "size": 4053234,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/web4_0c9225b5153d26fff5fc803a6efe82d4.zip"
+  },
+  {
+    "release_tag": "2022-qwxbs",
+    "name": "your_cpt.zip",
+    "size": 4967,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-qwxbs/your_cpt.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "Cyberspace_6054a2efb20525c12d7106aa04d4a50c.zip",
+    "size": 695,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/Cyberspace_6054a2efb20525c12d7106aa04d4a50c.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "easyjava_b1f2105e9aae78d36c6bdf8d251e794bd9e40440.zip",
+    "size": 25342180,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/easyjava_b1f2105e9aae78d36c6bdf8d251e794bd9e40440.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "easypickle_1f8c2e4d50d730b8f07ff3866d8706ed.zip",
+    "size": 647,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/easypickle_1f8c2e4d50d730b8f07ff3866d8706ed.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "ezdct-svd_9dd9abe770110debd53e73228350ddcf.zip",
+    "size": 427001,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/ezdct-svd_9dd9abe770110debd53e73228350ddcf.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "Hide.and.seek_68681df130d8d2f5170ff953bd3ee677.zip",
+    "size": 15298,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/Hide.and.seek_68681df130d8d2f5170ff953bd3ee677.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "note_0a42a38a229d90675b2359c56934265e.zip",
+    "size": 865111,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/note_0a42a38a229d90675b2359c56934265e.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "OnlineUnzip_94733bfe00bcd1eee139f269cfe9df7d.zip",
+    "size": 1089,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/OnlineUnzip_94733bfe00bcd1eee139f269cfe9df7d.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "ret2libc_aarch64_ad12f2ec2e9d3f3b20b42b833874a16c.zip",
+    "size": 769887,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/ret2libc_aarch64_ad12f2ec2e9d3f3b20b42b833874a16c.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "small_4998f8c18fc4f15dc6d45283808afe41.zip",
+    "size": 410,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/small_4998f8c18fc4f15dc6d45283808afe41.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "smtp_f9a5e8b7e4d28d4b974ede68c020b3c3.zip",
+    "size": 1731982,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/smtp_f9a5e8b7e4d28d4b974ede68c020b3c3.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "static_fd1892df67bf9c34e3fcf962e8c372ea.zip",
+    "size": 6183608,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/static_fd1892df67bf9c34e3fcf962e8c372ea.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "strange_rsa1_d11888e5e4b94a7b2195e717864d3dfd.zip",
+    "size": 1002,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/strange_rsa1_d11888e5e4b94a7b2195e717864d3dfd.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "strange_rsa2_0c00bd013976be699e3f2d7887baebee.zip",
+    "size": 77728,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/strange_rsa2_0c00bd013976be699e3f2d7887baebee.zip"
+  },
+  {
+    "release_tag": "2022-meituan",
+    "name": "strange_rsa3_1896b097f4cbdc84ca2273d15e0a41ec.zip",
+    "size": 1963,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-meituan/strange_rsa3_1896b097f4cbdc84ca2273d15e0a41ec.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "CrackMe_ad1dbd88d97d12b35b877ca1891f0704.zip",
+    "size": 2203803,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/CrackMe_ad1dbd88d97d12b35b877ca1891f0704.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "easy_Forensic_552fd8358eca9d8f719cb966889e29f2.zip",
+    "size": 243604481,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/easy_Forensic_552fd8358eca9d8f719cb966889e29f2.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "ezre_dc7377021ce870cd7d54aff63697a26d.zip",
+    "size": 17639,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/ezre_dc7377021ce870cd7d54aff63697a26d.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "ezwebpro_1af57cbea77830c322830948c4f9c65a.zip",
+    "size": 1021,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/ezwebpro_1af57cbea77830c322830948c4f9c65a.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "ezweb_59daa116b16d8a738ad30c4928d4afeb.zip",
+    "size": 15503808,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/ezweb_59daa116b16d8a738ad30c4928d4afeb.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "Gift_6603e5ea20de1126b6d34a243b5f0341.zip",
+    "size": 4260,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/Gift_6603e5ea20de1126b6d34a243b5f0341.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "happy_note_be8922ff9c9840279dcb6a9d7f5fa81c.zip",
+    "size": 1060342,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/happy_note_be8922ff9c9840279dcb6a9d7f5fa81c.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "learning_with_fault_338f738bd93461095fa6007b56b8fa5a.zip",
+    "size": 7524,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/learning_with_fault_338f738bd93461095fa6007b56b8fa5a.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "lost_b86abd267235a7b2c5995c75c91ccda6.zip",
+    "size": 173265814,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/lost_b86abd267235a7b2c5995c75c91ccda6.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "ObfPuzz_98857a60fab26c4c9425423d23a6aa25.zip",
+    "size": 615456,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/ObfPuzz_98857a60fab26c4c9425423d23a6aa25.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "point_power_ff2b9e15dcbf481855092059ac880f12.zip",
+    "size": 1262,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/point_power_ff2b9e15dcbf481855092059ac880f12.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "powerpower_007cba4ad2721c91572dba3e3320f69b.zip",
+    "size": 141270594,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/powerpower_007cba4ad2721c91572dba3e3320f69b.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "smallcontainer_841e5b665c7b2475400a139a944cb23d.zip",
+    "size": 887046,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/smallcontainer_841e5b665c7b2475400a139a944cb23d.zip"
+  },
+  {
+    "release_tag": "2022-dfjk",
+    "name": "strange_f316442178d545be13c72e80a0c05bbe.zip",
+    "size": 2786,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-dfjk/strange_f316442178d545be13c72e80a0c05bbe.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "b4bycoffee_f18028284cae793d0b1da80146f01bd0.zip",
+    "size": 16482633,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/b4bycoffee_f18028284cae793d0b1da80146f01bd0.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "baby_re_bc0325445163f53c8ae03535511cf06a.zip",
+    "size": 5636785,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/baby_re_bc0325445163f53c8ae03535511cf06a.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "easy_sql_f12d15b551abe2c16f30a3d774dbc491.zip",
+    "size": 2076306,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/easy_sql_f12d15b551abe2c16f30a3d774dbc491.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "glibc_master_9dd78ec5afd2f0a022e663cc99333b37.zip",
+    "size": 4004,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/glibc_master_9dd78ec5afd2f0a022e663cc99333b37.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "infant_re_8fb821a3d00f459f2b0a315536109847.zip",
+    "size": 417656,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/infant_re_8fb821a3d00f459f2b0a315536109847.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "known_phi_42ba1c56ba955ff8b18f180a429b6544.zip",
+    "size": 1546,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/known_phi_42ba1c56ba955ff8b18f180a429b6544.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "love.of.office_3829da9bb4f63977ef0c8ba4434b8f7d.zip",
+    "size": 188132,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/love.of.office_3829da9bb4f63977ef0c8ba4434b8f7d.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "rabbit_hole_29a852aae142e5f92a2c2ee595f4fabc.zip",
+    "size": 14727,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/rabbit_hole_29a852aae142e5f92a2c2ee595f4fabc.zip"
+  },
+  {
+    "release_tag": "2022-ccbgx",
+    "name": "rsa_b3f62d58c209e7527924b30e591bc34e.zip",
+    "size": 2603,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-ccbgx/rsa_b3f62d58c209e7527924b30e591bc34e.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "demo.zip",
+    "size": 119734,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/demo.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "diff.zip",
+    "size": 5092,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/diff.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "fish_4a085f18aa1f01efd5797686df5cd0fb.zip",
+    "size": 446190,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/fish_4a085f18aa1f01efd5797686df5cd0fb.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "kill.zip",
+    "size": 398675,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/kill.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "mvm_e0f3d4b4448b4b732d8231303cf3789f.zip",
+    "size": 865872,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/mvm_e0f3d4b4448b4b732d8231303cf3789f.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "source_8bc9995ea1d9adc9fa8ad3385c077fd4.zip",
+    "size": 9451096,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/source_8bc9995ea1d9adc9fa8ad3385c077fd4.zip"
+  },
+  {
+    "release_tag": "2022-bluehatjs",
+    "name": "src_bec5d3922271a76dc7d85db08cddbedd.zip",
+    "size": 511832,
+    "url": "https://github.com/CTF-Archives/CTF_Archive_CN/releases/download/2022-bluehatjs/src_bec5d3922271a76dc7d85db08cddbedd.zip"
+  }
+]

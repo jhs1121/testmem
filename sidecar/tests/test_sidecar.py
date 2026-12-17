@@ -200,6 +200,74 @@ wrpcap(out,packets)
             modbus_row = next(row for row in rows if row["protocol"] == "modbus_tcp")
             self.assertEqual(modbus_row["function"], "write_single_coil")
 
+    def test_usb_hid_keyboard_recovery(self):
+        network_python = Path.home() / ".macdfir/toolchain/venvs/network-tools/bin/python"
+        if not network_python.exists():
+            self.skipTest("network-tools 未安装")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            capture = root / "usb.pcap"
+            generator = r'''
+import sys
+from scapy.all import Raw, PcapWriter
+out=sys.argv[1]
+def report(key):
+    payload=bytes([0,0,key,0,0,0,0,0]) if key else bytes(8)
+    header=(27).to_bytes(2,"little")+bytes(8)+bytes(4)+b"\x09\x00"+b"\x01"+(1).to_bytes(2,"little")+(5).to_bytes(2,"little")+bytes([0x81,1])+len(payload).to_bytes(4,"little")
+    return Raw(header+payload)
+frames=[]
+for key in [4,0,5,0,6,0]:
+    frames.append(report(key))
+with PcapWriter(out,linktype=249) as writer:
+    for frame in frames:
+        writer.write(frame)
+'''
+            subprocess.run([str(network_python), "-c", generator, str(capture)], check=True)
+            case_path = root / "usb-case"
+            create_case(str(case_path), "usb")
+            evidence = import_evidence(str(case_path), str(capture), "usb pcap")
+            result = run_network_analysis(str(case_path), evidence["id"])
+            self.assertEqual(result["summary"]["usb_hid_keyboard_streams"], 1)
+            artifact_id = next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "network_usb_hid")
+            rows = artifact_rows(str(case_path), artifact_id=artifact_id, limit=10)
+            self.assertEqual(rows[0]["typed_text"], "abc")
+            self.assertEqual(rows[0]["key_presses"], 3)
+
+    def test_fiveview_modbus_covert_channel_recovery(self):
+        network_python = Path.home() / ".macdfir/toolchain/venvs/network-tools/bin/python"
+        if not network_python.exists():
+            self.skipTest("network-tools 未安装")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            capture = root / "modbus.5vw"
+            generator = r'''
+import sys,struct
+from scapy.layers.l2 import Ether
+from scapy.all import IP,TCP,Raw
+out=sys.argv[1]
+encoded=b"MZWGCZ33NVXWIYTVON6Q===="
+data=bytearray(b"\xaa\xaa\xaa\xaa"+bytes(50))
+payload=bytearray()
+for index in range(0,len(encoded),2):
+    value=int.from_bytes(encoded[index:index+2],"big")
+    pdu=b"\x03"+(0).to_bytes(2,"big")+value.to_bytes(2,"big")
+    payload.extend((index//2).to_bytes(2,"big")+b"\x00\x00"+(len(pdu)+1).to_bytes(2,"big")+b"\x01"+pdu)
+frame=bytes(Ether()/IP(src="10.0.0.2",dst="10.0.0.10")/TCP(sport=4000,dport=502,seq=1)/Raw(bytes(payload)))
+header=struct.pack("<IHHIIIIIII",0x3333EEEE,36,0x4000,0x80000000,0,len(frame),1,1700000000,0,0)
+data.extend(header+frame)
+open(out,"wb").write(data)
+'''
+            subprocess.run([str(network_python), "-c", generator, str(capture)], check=True)
+            case_path = root / "fiveview-case"
+            create_case(str(case_path), "fiveview")
+            evidence = import_evidence(str(case_path), str(capture), "5view capture")
+            result = run_network_analysis(str(case_path), evidence["id"])
+            self.assertEqual(result["summary"]["capture_format"], "5view-converted")
+            self.assertGreaterEqual(result["summary"]["ics_covert_channels"], 1)
+            artifact_id = next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "network_ics_covert")
+            rows = artifact_rows(str(case_path), artifact_id=artifact_id, limit=10)
+            self.assertEqual(rows[0]["decoded_text"], "flag{modbus}")
+
     def test_disk_and_encrypted_container_magic_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

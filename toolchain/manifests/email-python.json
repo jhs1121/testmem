@@ -1,0 +1,14 @@
+{
+  "id": "email-python",
+  "name": "Outlook MSG Parser",
+  "purpose": "解析 Outlook .msg 二进制邮件与附件元数据",
+  "install": {
+    "type": "python-venv",
+    "packages": ["extract-msg==0.55.0"],
+    "python": "3.12"
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import extract_msg; print(extract_msg.__version__)"],
+    "timeout": 60
+  }
+}

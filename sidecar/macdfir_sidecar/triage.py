@@ -8,6 +8,7 @@ from typing import Any
 from .analysis import build_timeline, generate_report
 from .archive_extract import extract_archive
 from .android_backup import extract_android_backup
+from .apk_analysis import run_apk_analysis
 from .android_live import run_android_live_scan
 from .db import connect
 from .detections import scan_detections
@@ -33,6 +34,7 @@ from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
 from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
+from .volatility2 import run_quick as run_vol2_quick
 from .windows_artifacts import run_windows_artifact_scan
 from .windows_behavior import build_windows_behavior
 from .xor_recovery import scan_xor_pairs
@@ -60,6 +62,11 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("plist_scan", "plist/FeatureFlags 结构化扫描", "递归解析 bplist/XML plist，展开键值并统计 true/false/number/string，适合 Duolingo、应用配置和账号线索题。", "high")
         add("mobile_app_scan", "移动应用 SQLite/业务记录扫描", "递归识别应用数据库，枚举表结构和聊天、转账、订单、账号、凭据语义字段，弥补国产应用专用解析空缺。", "high")
         add("ioc", "IOC/flag 自动提取", "对备份文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+    elif evidence_type == "android_apk":
+        category = "mobile_apk"
+        add("apk_static", "APK 静态取证分析", "解析 AndroidManifest、权限、组件、签名、DEX 字符串、URL、密钥、敏感 API 和 flag 线索。", "high")
+        add("reverse_scan", "程序逆向辅助分析", "提取可执行/脚本/配置字符串、XOR 线索、导入表和嵌入文件元数据。", "medium")
+        add("ioc", "IOC/flag 自动提取", "对 APK 原始文件和结构化结果执行 URL、IP、域名、密钥和 flag 模式扫描。", "high")
     elif evidence_type in {"android_extraction", "android_archive", "android_backup", "androidqf_acquisition"}:
         category = "mobile_android"
         if evidence_type in {"android_extraction", "android_archive"}:
@@ -169,6 +176,15 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             result["memory_profile"] = output["profile"]
         if output.get("detected_banner"):
             result["memory_banner"] = output["detected_banner"]
+        key_rows = 0
+        plugin_failures = 0
+        for item in (output.get("results") or []):
+            if item.get("status") != "completed":
+                plugin_failures += 1
+            if str(item.get("plugin") or "") in {"windows.pslist.PsList", "windows.pstree.PsTree", "windows.cmdline.CmdLine"}:
+                key_rows += int(item.get("row_count") or 0)
+        if str(result.get("memory_profile") or "").startswith("windows") and (key_rows < 3 or plugin_failures >= 4):
+            attempt("volatility2_fallback", run_vol2_quick, case_path, evidence_id, "", 420, ["pslist", "pstree", "cmdline", "netscan"])
         suffix = Path(str(evidence.get("path") or "")).suffix.lower()
         if str(result.get("memory_profile") or "").startswith("linux") or suffix in {".lime", ".avml"}:
             attempt("memnixfs_export", run_memnixfs_export, case_path, evidence_id)
@@ -198,6 +214,10 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
         attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
         attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
+    elif category == "mobile_apk":
+        attempt("apk_static", run_apk_analysis, case_path, evidence_id)
+        attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
+        attempt("yara_builtin", run_yara_scan, case_path, evidence_id)
     elif category == "mobile_android":
         analysis_evidence_id = evidence_id
         if evidence.get("evidence_type") == "android_backup":
@@ -221,7 +241,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             if (analysis_dir / "Live Data").is_dir():
                 attempt("android_live_scan", run_android_live_scan, case_path, analysis_evidence_id)
         analysis_path = Path(str(get_evidence(case_path, analysis_evidence_id).get("path") or "")).expanduser().resolve()
-        if depth < 2 and analysis_path.is_dir():
+        if depth < 3 and analysis_path.is_dir():
             nested_mobile = []
             for candidate in sorted(analysis_path.rglob("*")):
                 if len(nested_mobile) >= 10:
@@ -247,6 +267,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if android_root:
             attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
             attempt("mobile_app_scan", run_mobile_app_scan, case_path, evidence_id)
+        attempt("apk_static", run_apk_analysis, case_path, evidence_id)
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
         attempt("zeek_scan", run_zeek_scan, case_path, evidence_id)
@@ -259,7 +280,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
-        if category == "directory" and depth < 2:
+        if category == "directory" and depth < 3:
             source_dir = Path(str(evidence.get("path") or "")).expanduser().resolve()
             nested_archives = []
             if source_dir.is_dir():
@@ -270,7 +291,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".pst", ".ost"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 3 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:
@@ -291,7 +312,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if container_password:
             decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, container_password, False, False, None, False)
             child_id = ((decryption or {}).get("output") or {}).get("child_evidence_id")
-            if child_id and depth < 2:
+            if child_id and depth < 3:
                 child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
                 result["results"].append({"action": "decrypted_container_triage", "ok": not child_result.get("errors"), "output": {"child_evidence_id": int(child_id), "child_category": child_result.get("category"), "child_artifact_count": child_result.get("artifact_count"), "child_errors": child_result.get("errors", [])}})
         else:
@@ -308,7 +329,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         network_output = (network_result or {}).get("output") or {}
         output_dir = Path(str(network_output.get("output_dir") or ""))
         nested_network_results = []
-        if depth < 2 and output_dir.is_dir():
+        if depth < 3 and output_dir.is_dir():
             for child_dir_name in ["decoded_objects", "http_objects"]:
                 child_dir = output_dir / child_dir_name
                 if not child_dir.is_dir() or not any(child_dir.iterdir()):
@@ -331,7 +352,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             file_count = int(disk_output.get("file_count") or 0)
             android_disk = any(token in evidence_name for token in ("android", "data.img", "userdata", "system.img"))
             small_disk = int(evidence.get("size_bytes") or 0) <= 100 * 1024 * 1024 and 0 < file_count <= 1200
-            if (android_disk or small_disk or 0 < deleted_file_count <= 200) and depth < 2:
+            if (android_disk or small_disk or 0 < deleted_file_count <= 200) and depth < 3:
                 extraction = attempt(
                     "disk_extract_tree",
                     extract_disk_tree,
@@ -358,7 +379,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("archive_extract", extract_archive, case_path, evidence_id)
         extraction = next((item for item in result["results"] if item["action"] == "archive_extract" and item.get("ok")), None)
         child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
-        if child_id and depth < 2:
+        if child_id and depth < 3:
             try:
                 child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
                 result["results"].append(

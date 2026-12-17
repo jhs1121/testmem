@@ -178,6 +178,21 @@ def read_rows(path: Path, offset: int = 0, limit: int = 100) -> list[dict[str, A
     return rows
 
 
+def discover_memory_symbol_dirs(evidence_path: str) -> list[str]:
+    path = Path(evidence_path).expanduser().resolve()
+    start = path if path.is_dir() else path.parent
+    candidates: list[str] = []
+    for depth, ancestor in enumerate([start, *start.parents][:5]):
+        try:
+            has_symbol_collection = any((ancestor / name).is_dir() for name in ("symbols", "symboltables")) or any(ancestor.glob("symbols-*"))
+            has_isf_files = depth == 0 and (any(ancestor.glob("*.json")) or any(ancestor.glob("*.json.xz")) or any(ancestor.glob("*.json.bz2")))
+        except OSError:
+            continue
+        if has_symbol_collection or has_isf_files:
+            candidates.append(str(ancestor))
+    return list(dict.fromkeys(candidates))[:4]
+
+
 def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | list[str] | None = None, timeout: int = 600) -> dict[str, Any]:
     if not PLUGIN_NAME.fullmatch(plugin):
         raise ValueError(f"插件名不合法：{plugin}")
@@ -204,8 +219,11 @@ def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | 
         str(output_dir),
         "--cache-path",
         str(root / "tmp" / "volatility3-cache"),
-        plugin,
     ]
+    symbol_dirs = discover_memory_symbol_dirs(str(evidence["path"])) if plugin.startswith(("linux.", "mac.")) else []
+    if symbol_dirs:
+        command.extend(["--symbol-dirs", ";".join(symbol_dirs)])
+    command.append(plugin)
     if isinstance(extra_args, str):
         command.extend(shlex.split(extra_args))
     elif isinstance(extra_args, list):
@@ -232,6 +250,7 @@ def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | 
     metadata = {
         "plugin": plugin,
         "executable": executable,
+        "symbol_dirs": symbol_dirs,
         "bad_line_count": len(bad_lines),
         "output_dir": str(output_dir),
     }

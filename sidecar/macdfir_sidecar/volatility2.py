@@ -204,7 +204,7 @@ def detect_profile(case_path: str, evidence_id: int, timeout: int = 600) -> dict
     }
 
 
-def run_quick(case_path: str, evidence_id: int, profile: str = "", timeout_per_plugin: int = 600) -> dict[str, Any]:
+def run_quick(case_path: str, evidence_id: int, profile: str = "", timeout_per_plugin: int = 600, plugins: list[str] | None = None) -> dict[str, Any]:
     detected: dict[str, Any] = {"profile": profile, "suggested_profiles": []}
     if not profile:
         detected = detect_profile(case_path, evidence_id)
@@ -212,7 +212,8 @@ def run_quick(case_path: str, evidence_id: int, profile: str = "", timeout_per_p
     if not profile:
         return {"status": "failed", "error": "Volatility 2 未能识别内存 profile", **detected}
     results = []
-    for plugin in VOL2_QUICK_PLUGINS:
+    selected_plugins = plugins or VOL2_QUICK_PLUGINS
+    for plugin in selected_plugins:
         try:
             result = run_plugin(case_path, evidence_id, plugin, profile=profile, timeout=timeout_per_plugin)
         except Exception as exc:
@@ -223,6 +224,7 @@ def run_quick(case_path: str, evidence_id: int, profile: str = "", timeout_per_p
         "status": "completed",
         "profile": profile,
         "suggested_profiles": detected.get("suggested_profiles", []),
+        "plugins": selected_plugins,
         "total": len(results),
         "completed": completed,
         "failed": len(results) - completed,
