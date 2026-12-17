@@ -272,6 +272,10 @@ def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: P
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 20 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     archive_path = Path(evidence["path"]).expanduser().resolve()
+    if archive_path.suffix.lower() == ".z01":
+        final_part = archive_path.with_suffix(".zip")
+        if final_part.exists():
+            archive_path = final_part
     if not archive_path.is_file():
         raise ValueError("压缩包解包需要文件证据")
     conn = connect(case_path)
@@ -308,7 +312,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             else:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
-                except ValueError as zip_error:
+                except (ValueError, zipfile.BadZipFile) as zip_error:
                     if sevenzip_binary() is None:
                         raise
                     for child in payload_dir.iterdir():
@@ -374,7 +378,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                 extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
                 mode += "-john-cracked"
         else:
-            raise ValueError("暂不支持该压缩格式；当前支持 zip/rar/7z/tar/tar.gz/gz/xz")
+            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz")
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="解包失败", error=str(exc)[-1000:])
         raise

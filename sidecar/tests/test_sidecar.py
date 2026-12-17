@@ -617,6 +617,20 @@ r/r 14:	readme.txt
                 protected_result = extract_archive(str(case_path), protected_evidence["id"])
                 self.assertEqual(protected_result["extracted_files"], 1)
                 self.assertTrue(protected_result["password_used"])
+                split_source = root / "split-source.bin"
+                split_source.write_bytes(os.urandom(2 * 1024 * 1024 + 100))
+                subprocess.run(["zip", "-q", "-s", "1m", "split.zip", "split-source.bin"], cwd=root, check=True)
+                split_source.unlink()
+                split_evidence = import_evidence(str(case_path), str(root / "split.zip"), "split zip")
+                split_result = extract_archive(str(case_path), split_evidence["id"])
+                self.assertEqual(split_result["extracted_files"], 1)
+                z01_evidence = import_evidence(str(case_path), str(root / "split.z01"), "split z01")
+                self.assertEqual(z01_evidence["evidence_type"], "archive")
+                z01_result = extract_archive(str(case_path), z01_evidence["id"])
+                self.assertEqual(z01_result["extracted_files"], 1)
+                aff_path = root / "sample.aff"
+                aff_path.write_bytes(b"not really aff")
+                self.assertEqual(detect_evidence_type(aff_path)[0], "disk_image")
                 john_check = subprocess.run(["docker", "image", "inspect", "macdfir/john:jumbo"], capture_output=True)
                 if john_check.returncode == 0:
                     john_zip = root / "john-protected.zip"

@@ -202,7 +202,7 @@ def walk(entry, volume_index, volume_name, path):
             except Exception:
                 continue
             child_name = safe(child.get_name, "") or f"entry-{index}"
-            child_path = (path.rstrip("/") + "/" + child_name) if path != "/" else "/" + child_name
+            child_path = (path.rstrip("/") + "/" + child_name) if path != "/" else "/" + volume_name + "/" + child_name
             walk(child, volume_index, volume_name, child_path)
             if len(rows) >= max_rows_text:
                 break
@@ -401,6 +401,52 @@ print(written)
 """
 
 
+APFS_BULK_EXTRACT_RUNNER = r"""
+import json
+import sys
+from pathlib import Path
+
+import pyfsapfs
+
+image_path, entries_path, max_bytes_text = sys.argv[1], sys.argv[2], int(sys.argv[3])
+entries = [json.loads(line) for line in open(entries_path, "r", encoding="utf-8") if line.strip()]
+container = pyfsapfs.container()
+container.open(image_path)
+extracted = 0
+failed = 0
+errors = []
+volumes = {}
+for item in entries:
+    try:
+        volume_index = int(item["volume_index"])
+        identifier = int(item["identifier"])
+        if volume_index not in volumes:
+            volumes[volume_index] = container.get_volume(volume_index)
+        entry = volumes[volume_index].get_file_entry_by_identifier(identifier)
+        size = entry.get_size()
+        target = Path(item["target"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if size > max_bytes_text:
+            failed += 1
+            continue
+        written = 0
+        with target.open("wb") as output:
+            while written < size:
+                chunk = entry.read(min(1024 * 1024, size - written))
+                if not chunk:
+                    break
+                output.write(chunk)
+                written += len(chunk)
+        extracted += 1
+    except Exception as exc:
+        failed += 1
+        if len(errors) < 20:
+            errors.append(str(exc)[-300:])
+container.close()
+print(json.dumps({"extracted": extracted, "failed": failed, "errors": errors}, ensure_ascii=False))
+"""
+
+
 def extract_apfs_file(analysis_path: Path, inode: str, destination: Path, max_bytes: int, timeout: int = 600) -> int:
     python = venv_python("apfs-tools")
     if not python.exists():
@@ -510,31 +556,52 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
     root_prefix = "data/" if mobile_data_partition else ""
     script_lines = ["set +e", "count=0", "failed=0"]
     manifest_rows = []
+    apfs_entries = []
+    apfs_mode = any(str(row.get("inode") or "").startswith("apfs-") for row in rows)
     for index, row in enumerate(rows):
         rel = str(row.get("path") or f"file-{index}").lstrip("/") or f"file-{index}"
         parts = [part for part in rel.split("/") if part not in {"", ".", ".."}]
         if not parts:
             continue
         safe_rel = "/".join(part.replace("\\", "_") for part in parts)
-        target = "/out/filesystem-tree/" + root_prefix + safe_rel
+        container_target = "/out/filesystem-tree/" + root_prefix + safe_rel
         inode = str(row.get("inode") or "")
+        if apfs_mode:
+            inode_parts = inode.split("-")
+            if len(inode_parts) != 3:
+                continue
+            host_target = tree_dir / (root_prefix + safe_rel)
+            apfs_entries.append({"volume_index": inode_parts[1], "identifier": inode_parts[2], "target": str(host_target)})
+            manifest_rows.append({"path": rel, "target": (root_prefix + safe_rel), "inode": inode, "partition_offset": 0})
+            continue
         if not inode.isdigit():
             continue
         offset = int(row.get("partition_offset") or 0)
-        script_lines.append("mkdir -p " + shlex.quote(str(Path(target).parent)))
-        script_lines.append(f"icat -o {offset} /evidence/{analysis_path.name} {inode} > {shlex.quote(target)} 2>/dev/null || failed=$((failed+1))")
+        script_lines.append("mkdir -p " + shlex.quote(str(Path(container_target).parent)))
+        script_lines.append(f"icat -o {offset} /evidence/{analysis_path.name} {inode} > {shlex.quote(container_target)} 2>/dev/null || failed=$((failed+1))")
         script_lines.append("count=$((count+1))")
-        manifest_rows.append({"path": rel, "target": target.replace("/out/filesystem-tree/", "", 1), "inode": inode, "partition_offset": offset})
-    script_path = output_dir / "extract.sh"
-    script_path.write_text("\n".join(script_lines) + "\necho extracted:$count failed:$failed\n", encoding="utf-8")
+        manifest_rows.append({"path": rel, "target": container_target.replace("/out/filesystem-tree/", "", 1), "inode": inode, "partition_offset": offset})
     (output_dir / "manifest.json").write_text(json.dumps(manifest_rows, ensure_ascii=False, indent=2), encoding="utf-8")
-    command = [
-        "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
-        "-v", f"{analysis_path.parent}:/evidence:ro",
-        "-v", f"{output_dir}:/out",
-        sleuthkit_image(),
-        "sh", "/out/extract.sh",
-    ]
+    if apfs_mode:
+        python = venv_python("apfs-tools")
+        if not python.exists():
+            update_job(job_conn, job_id, status="failed", progress=100, message="APFS 解析组件未安装", error="apfs-tools 未安装")
+            return {"job_id": job_id, "status": "failed", "error": "apfs-tools 未安装"}
+        entries_path = output_dir / "apfs_entries.jsonl"
+        entries_path.write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in apfs_entries), encoding="utf-8")
+        runner_path = output_dir / "apfs_extract.py"
+        runner_path.write_text(APFS_BULK_EXTRACT_RUNNER, encoding="utf-8")
+        command = [str(python), str(runner_path), str(analysis_path), str(entries_path), str(max_file_bytes)]
+    else:
+        script_path = output_dir / "extract.sh"
+        script_path.write_text("\n".join(script_lines) + "\necho extracted:$count failed:$failed\n", encoding="utf-8")
+        command = [
+            "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+            "-v", f"{analysis_path.parent}:/evidence:ro",
+            "-v", f"{output_dir}:/out",
+            sleuthkit_image(),
+            "sh", "/out/extract.sh",
+        ]
     try:
         completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
