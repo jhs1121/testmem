@@ -37,6 +37,7 @@ BACKGROUND_METHODS = {
     "network.analyze",
     "sqlite.extract",
     "windows.scan_artifacts",
+    "detections.scan",
     "archive.extract",
 }
 

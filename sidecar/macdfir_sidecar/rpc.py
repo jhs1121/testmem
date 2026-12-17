@@ -11,6 +11,7 @@ from .background import cancel_background_task, start_background_task
 from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs, timeline_summary
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
+from .detections import scan_detections
 from .evidence import import_evidence, list_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
@@ -119,6 +120,7 @@ METHODS: dict[str, Handler] = {
     "sqlite.query": sqlite_query,
     "sqlite.extract": extract_sqlite_database,
     "windows.scan_artifacts": run_windows_artifact_scan,
+    "detections.scan": scan_detections,
     "toolchain.list": list_tools,
     "toolchain.doctor": toolchain_doctor,
     "toolchain.install": install_tool,

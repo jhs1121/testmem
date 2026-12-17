@@ -702,6 +702,7 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("windows.scan_artifacts", {
               evidence_id: Number(mobileEvidence),
             }, "Windows artifact 扫描")}>Windows artifacts</button>
+            <button className="secondary" disabled={busy} onClick={() => startTask("detections.scan", {}, "安全检测扫描")}>安全检测</button>
           </div>
         </div>
       </section>

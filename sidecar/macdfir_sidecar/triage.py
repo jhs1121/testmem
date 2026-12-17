@@ -7,6 +7,7 @@ from typing import Any
 from .analysis import build_timeline, generate_report
 from .archive_extract import extract_archive
 from .db import connect
+from .detections import scan_detections
 from .evidence import get_evidence
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
@@ -49,10 +50,12 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type in {"windows_event_log", "windows_registry_hive", "browser_history"}:
         category = "windows_host_artifact"
         add("windows_scan", "Windows artifact 结构化解析", "识别为 EVTX、注册表 hive 或浏览器历史数据库，自动提取事件、键值、URL、下载和时间字段。", "high")
+        add("security_detections", "安全检测规则", "自动检测日志清除、登录爆破、服务安装、可疑命令行、Run 键持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对原始 artifact 和解析结果执行 URL、IP、域名、密钥和 flag 模式扫描。", "high")
     elif evidence_type == "directory":
         category = "directory"
         add("windows_scan", "递归扫描 Windows artifacts", "通用目录可能包含 Windows 用户目录、winevt 日志、注册表 hive 或浏览器 profile，自动递归识别并解析。", "high")
+        add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
     elif evidence_type == "sqlite_database":
         category = "database"
@@ -104,13 +107,15 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     if not execute:
         return result
 
-    def attempt(name: str, func, *args, **kwargs) -> None:
+    def attempt(name: str, func, *args, **kwargs) -> dict[str, Any]:
         try:
             output = func(*args, **kwargs)
-            result["results"].append({"action": name, "ok": True, "output": output})
+            entry = {"action": name, "ok": True, "output": output}
         except Exception as exc:
             result["errors"].append({"action": name, "error": str(exc)[-1000:]})
-            result["results"].append({"action": name, "ok": False, "error": str(exc)[-1000:]})
+            entry = {"action": name, "ok": False, "error": str(exc)[-1000:]}
+        result["results"].append(entry)
+        return entry
 
     if category == "memory":
         selected_profile = memory_profile or "auto"
@@ -141,7 +146,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         else:
             attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
     elif category == "windows_host_artifact" or category == "directory":
-        attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
+        windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
+        if windows_result.get("ok"):
+            attempt("security_detections", scan_detections, case_path)
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":

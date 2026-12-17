@@ -685,6 +685,17 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
             evidence_ids = ",".join(str(value) for value in item.get("evidence_ids", []))
             lines.append(f"| {item['score']} | {item['type']} | `{md_cell(item['value'], 110)}` | {item['occurrences']} | {evidence_ids} |")
 
+    detection_artifacts = [item for item in artifact_rows if item.get("artifact_type") == "security_detection"]
+    if detection_artifacts:
+        detection_artifact = detection_artifacts[0]
+        detections = list(iter_json_rows(Path(detection_artifact["storage_path"]), limit=30))
+        if detections:
+            lines.extend(["", "## 安全检测结果", "", "| 严重级别 | 规则 | 标题 | 时间 | 摘要 |", "|---|---|---|---|---|"])
+            for item in detections:
+                lines.append(
+                    f"| {item.get('severity','')} | {item.get('rule_id','')} | {md_cell(str(item.get('title','')), 48)} | {md_cell(str(item.get('timestamp','')), 32)} | {md_cell(str(item.get('description','')), 130)} |"
+                )
+
     ioc_summary = summarize_iocs(case_path)
     if ioc_summary["total_unique"]:
         lines.extend(["", "## IOC 实体摘要", "", "| 类型 | 唯一值 | 出现次数 | 高频样本 |", "|---|---:|---:|---|"])

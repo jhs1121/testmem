@@ -15,6 +15,7 @@ from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
+from macdfir_sidecar.detections import scan_detections
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
@@ -203,6 +204,8 @@ class SidecarTest(unittest.TestCase):
             webkit_time = (1704164645 + 11644473600) * 1000000
             conn.execute("INSERT INTO urls VALUES(1,?,?,?,?,?,0)", ("https://evil.example.com/flag{browser-test}", "malicious", 2, 0, webkit_time))
             conn.execute("INSERT INTO visits VALUES(1,1,?,0,0,0,10)", (webkit_time,))
+            conn.execute("CREATE TABLE downloads(id INTEGER PRIMARY KEY,target_path TEXT,tab_url TEXT,start_time INTEGER,end_time INTEGER,received_bytes INTEGER,total_bytes INTEGER,state INTEGER)")
+            conn.execute("INSERT INTO downloads VALUES(1,?,?,?,?,10,10,1)", ("C:/Users/test/Downloads/payload.exe", "https://evil.example.com/payload.exe", webkit_time, webkit_time))
             conn.commit()
             conn.close()
             case_path = root / "case"
@@ -213,6 +216,54 @@ class SidecarTest(unittest.TestCase):
             rows = artifact_rows(str(case_path), artifact_id=next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "Browser History"), limit=10)
             self.assertEqual(rows[0]["url"], "https://evil.example.com/flag{browser-test}")
             self.assertTrue(rows[0]["timestamp"].startswith("2024-01-02T03:04:05"))
+            detections = scan_detections(str(case_path))
+            detection_rows = artifact_rows(str(case_path), artifact_id=detections["artifact_id"], limit=20)
+            self.assertIn("WIN-BROWSER-EXEC-DOWNLOAD", {row["rule_id"] for row in detection_rows})
+
+    def test_security_detection_rules_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "检测规则测试")
+            sample = root / "sample.bin"
+            sample.write_bytes(b"test")
+            evidence = import_evidence(str(case_path), str(sample), "样本")
+            evtx_rows = [
+                {"timestamp": "2024-01-02T03:04:05+00:00", "event_id": 1102, "data_TargetUserName": "admin"},
+                {"timestamp": "2024-01-02T03:05:05+00:00", "event_id": 7045, "data_ServiceName": "badsvc", "data_ImagePath": "C:\\Users\\Public\\bad.exe"},
+                {"timestamp": "2024-01-02T03:06:05+00:00", "event_id": 4688, "data_Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "data_CommandLine": "powershell.exe -enc AAAA"},
+            ]
+            for index in range(6):
+                evtx_rows.append({"timestamp": f"2024-01-02T03:07:{index:02d}+00:00", "event_id": 4625, "data_TargetUserName": "Administrator", "data_IpAddress": "10.0.0.8"})
+            evtx_path = root / "evtx.jsonl"
+            evtx_path.write_text("\n".join(json.dumps(row) for row in evtx_rows) + "\n", encoding="utf-8")
+            registry_rows = [
+                {"timestamp": "2024-01-02T03:08:05+00:00", "key_path": "\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "key_name": "Run", "values": [{"name": "bad", "value": "C:\\Users\\Public\\bad.exe", "value_type": "REG_SZ"}]},
+                {"timestamp": "2024-01-02T03:09:05+00:00", "key_path": "\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\notepad.exe", "key_name": "notepad.exe", "values": [{"name": "Debugger", "value": "C:\\bad.exe", "value_type": "REG_SZ"}]},
+                {"timestamp": "2024-01-02T03:10:05+00:00", "key_path": "\\ControlSet001\\Services\\badsvc", "key_name": "badsvc", "values": [{"name": "ImagePath", "value": "C:\\Users\\Public\\bad.exe", "value_type": "REG_EXPAND_SZ"}]},
+            ]
+            registry_path = root / "registry.jsonl"
+            registry_path.write_text("\n".join(json.dumps(row) for row in registry_rows) + "\n", encoding="utf-8")
+            conn = connect(case_path)
+            for artifact_type, name, path in [("windows_evtx", "EVTX", evtx_path), ("windows_registry", "Registry", registry_path)]:
+                conn.execute(
+                    "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (1, evidence["id"], None, artifact_type, "test", name, 1, str(path), utc_now(), "{}"),
+                )
+            conn.commit()
+            result = scan_detections(str(case_path))
+            self.assertEqual(result["status"], "completed")
+            rows = artifact_rows(str(case_path), artifact_id=result["artifact_id"], limit=100)
+            rule_ids = {row["rule_id"] for row in rows}
+            self.assertIn("WIN-EVTX-1102", rule_ids)
+            self.assertIn("WIN-SERVICE-INSTALL", rule_ids)
+            self.assertIn("WIN-POWERSHELL-001", rule_ids)
+            self.assertIn("WIN-LOGON-BRUTEFORCE", rule_ids)
+            self.assertIn("WIN-REG-RUNKEY", rule_ids)
+            self.assertIn("WIN-REG-IFEO-DEBUGGER", rule_ids)
+            self.assertIn("WIN-REG-SUSPICIOUS-SERVICE", rule_ids)
+            report = generate_report(str(case_path))
+            self.assertIn("安全检测结果", Path(report["markdown_path"]).read_text(encoding="utf-8"))
 
     def test_archive_extraction_is_safe_and_registers_content(self):
         with tempfile.TemporaryDirectory() as tmp:
