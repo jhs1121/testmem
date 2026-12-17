@@ -137,6 +137,24 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(evidence_type, "network_capture")
             self.assertEqual(metadata["extension"], ".pcap")
 
+    def test_disk_and_encrypted_container_magic_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mbr = root / "usb-image.bin"
+            data = bytearray(512)
+            data[446 + 4] = 0x83
+            data[510:512] = b"\x55\xaa"
+            mbr.write_bytes(bytes(data))
+            self.assertEqual(detect_evidence_type(mbr)[0], "disk_image")
+            ext = root / "filesystem.bin"
+            data = bytearray(4096)
+            data[1080:1082] = b"\x53\xef"
+            ext.write_bytes(bytes(data))
+            self.assertEqual(detect_evidence_type(ext)[0], "disk_image")
+            luks = root / "luks.bin"
+            luks.write_bytes(b"LUKS\xba\xbe" + b"\x00" * 128)
+            self.assertEqual(detect_evidence_type(luks)[0], "encrypted_container")
+
     def test_sqlite_magic_detection_and_table_extraction(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

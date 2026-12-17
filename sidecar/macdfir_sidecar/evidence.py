@@ -64,7 +64,9 @@ def archive_names(path: Path, limit: int = 500) -> list[str]:
 def sniff_binary_type(path: Path) -> str:
     try:
         with path.open("rb") as handle:
-            header = handle.read(16)
+            header = handle.read(4096)
+            handle.seek(1080)
+            ext_superblock = handle.read(2)
     except OSError:
         return ""
     if header.startswith(b"SQLite format 3\x00"):
@@ -78,6 +80,16 @@ def sniff_binary_type(path: Path) -> str:
         return "windows_registry_hive"
     if header[:4] in {b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\xa1\xb2\x3c\x4d"} or header.startswith(b"\x0a\x0d\x0d\x0a"):
         return "network_capture"
+    if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS":
+        return "encrypted_container"
+    if header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
+        return "disk_image"
+    if len(header) >= 512 and header[512:520] == b"EFI PART":
+        return "disk_image"
+    if len(header) >= 512 and header[510:512] == b"\x55\xaa":
+        partition_types = {header[446 + index * 16 + 4] for index in range(4)}
+        if partition_types - {0}:
+            return "disk_image"
     return ""
 
 
