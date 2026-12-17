@@ -221,6 +221,15 @@
     ],
     "direct_pslist_rows": 38,
     "volatility3_pslist_rows": 0,
-    "note": "VirtualBoxCoreDumpElf64 legacy fallback recovers processes missed by Volatility 3"
+    "note": "VirtualBoxCoreDumpElf64 legacy fallback recovers processes missed by Volatility 3",
+    "integrated_fallback": {
+      "profile": "Win7SP1x64",
+      "completed": 3,
+      "failed": 1,
+      "pslist_rows": 38,
+      "cmdline_rows": 38,
+      "netscan_rows": 89,
+      "pstree_status": "failed"
+    }
   }
 }
