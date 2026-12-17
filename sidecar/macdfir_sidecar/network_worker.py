@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import re
 import sys
+import gzip
+import zlib
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -138,10 +140,92 @@ def request_parts(first_line: str) -> tuple[str, str, str]:
     return method, target, path
 
 
-def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
+
+def decode_chunked(body: bytes, max_bytes: int = 20 * 1024 * 1024) -> bytes:
+    output = bytearray()
+    offset = 0
+    for _ in range(20000):
+        line_end = body.find(b"\r\n", offset)
+        if line_end < 0:
+            return body
+        try:
+            size_text = body[offset:line_end].split(b";", 1)[0].strip()
+            size = int(size_text, 16)
+        except ValueError:
+            return body
+        offset = line_end + 2
+        if size == 0:
+            return bytes(output)
+        if offset + size > len(body) or len(output) + size > max_bytes:
+            return bytes(output)
+        output.extend(body[offset:offset + size])
+        offset += size
+        if body[offset:offset + 2] != b"\r\n":
+            return bytes(output)
+        offset += 2
+    return bytes(output)
+
+
+def decode_http_body(headers: dict[str, str], body: bytes) -> tuple[bytes, list[str]]:
+    transforms = []
+    decoded = body
+    if "chunked" in headers.get("transfer-encoding", "").lower():
+        new_value = decode_chunked(decoded)
+        if new_value != decoded:
+            transforms.append("chunked")
+            decoded = new_value
+    encoding = headers.get("content-encoding", "").lower()
+    try:
+        if "gzip" in encoding:
+            decoded = gzip.decompress(decoded)
+            transforms.append("gzip")
+        elif "deflate" in encoding:
+            try:
+                decoded = zlib.decompress(decoded)
+            except zlib.error:
+                decoded = zlib.decompress(decoded, -15)
+            transforms.append("deflate")
+        elif "br" in encoding:
+            try:
+                import brotli  # type: ignore
+                decoded = brotli.decompress(decoded)
+                transforms.append("brotli")
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return decoded, transforms
+
+
+def object_extension(content_type: str, body: bytes) -> str:
+    if body.startswith(b"MZ"):
+        return ".exe"
+    if body.startswith(b"PK\x03\x04"):
+        return ".zip"
+    if body.startswith(b"%PDF"):
+        return ".pdf"
+    if body.startswith(b"\x89PNG"):
+        return ".png"
+    if body.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if body.startswith(b"GIF8"):
+        return ".gif"
+    if "html" in content_type:
+        return ".html"
+    if "json" in content_type:
+        return ".json"
+    if content_type.startswith("text/"):
+        return ".txt"
+    return ".bin"
+
+def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
     stats = defaultdict(int)
+    object_rows: list[dict[str, Any]] = []
+    object_bytes = 0
+    if object_dir is not None:
+        object_dir.mkdir(parents=True, exist_ok=True)
     for key, directions in streams.items():
         assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]] = {}
         for direction, segments in directions.items():
@@ -163,15 +247,18 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 response = responses[index] if index < len(responses) else (responses[-1] if responses and len(requests) == 1 else None)
                 response_first = response["first_line"] if response else ""
                 response_headers = response["headers"] if response else {}
-                response_body = response["body"] if response else b""
+                response_body_raw = response["body"] if response else b""
+                response_headers_for_decode = response_headers if response else {}
+                response_body, response_transforms = decode_http_body(response_headers_for_decode, response_body_raw)
+                request_body, request_transforms = decode_http_body(request["headers"], request["body"])
                 status = ""
                 if response_first:
                     parts = response_first.split()
                     if len(parts) > 1 and parts[1].isdigit():
                         status = parts[1]
-                form = parse_form_fields(request["headers"], request["body"])
+                form = parse_form_fields(request["headers"], request_body)
                 host = request["headers"].get("host", "")
-                combined_text = (target + "\n" + clean_text(request["body"], 4000) + "\n" + clean_text(response_body, 4000)).lower()
+                combined_text = (target + "\n" + clean_text(request_body, 4000) + "\n" + clean_text(response_body, 4000)).lower()
                 row = {
                     "timestamp": first_seen,
                     "src": src,
@@ -183,22 +270,40 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "url": target,
                     "path": path,
                     "request_headers": request["headers"],
-                    "request_body_preview": clean_text(request["body"], BODY_PREVIEW),
+                    "request_body_preview": clean_text(request_body, BODY_PREVIEW),
                     "form_fields": form,
                     "status": status,
                     "response_first_line": response_first,
                     "location": response_headers.get("location", ""),
                     "content_type": response_headers.get("content-type", ""),
                     "response_body_preview": clean_text(response_body, BODY_PREVIEW),
+                    "request_content_decoding": request_transforms,
+                    "response_content_decoding": response_transforms,
                     "stream_truncated": truncated,
                 }
+                if object_dir is not None and response_body and len(response_body) >= 32 and len(object_rows) < 300 and object_bytes + len(response_body) <= 100 * 1024 * 1024:
+                    safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + path).strip("_"))[:90] or "object"
+                    extension = object_extension(response_headers.get("content-type", ""), response_body)
+                    object_name = f"{len(object_rows)+1:04d}_{safe_base}{extension}"
+                    object_path = object_dir / object_name
+                    try:
+                        object_path.write_bytes(response_body)
+                        object_row = {"path": str(object_path), "file_name": object_name, "size_bytes": len(response_body), "content_type": response_headers.get("content-type", ""), "host": host, "url": target, "status": status, "src": src, "dst": dst, "timestamp": first_seen, "decoding": response_transforms}
+                        object_rows.append(object_row)
+                        object_bytes += len(response_body)
+                        row["exported_object"] = object_row
+                        stats["http_objects"] = len(object_rows)
+                    except OSError:
+                        pass
                 transactions.append(row)
                 stats["http_transactions"] += 1
                 decoded_target = unquote(target).lower()
                 if "../" in decoded_target or "..\\" in decoded_target:
                     indicators.append({"timestamp": first_seen, "type": "path_traversal", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": target[:500]})
                 if any(token in combined_text for token in ["redis_port", "redis_host", "db_name", "db_user", "db_pass", "database", "wp-config", ".env"]):
-                    indicators.append({"timestamp": first_seen, "type": "sensitive_config_disclosure", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": clean_text(response_body or request["body"], 500)})
+                    indicators.append({"timestamp": first_seen, "type": "sensitive_config_disclosure", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": clean_text(response_body or request_body, 500)})
+                if ".onion" in host.lower() or decoded_target.startswith("/tor/") or dport in {9001, 9030, 9050, 9051} or sport in {9001, 9030, 9050, 9051}:
+                    indicators.append({"timestamp": first_seen, "type": "tor_or_darkweb_traffic", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": target[:500]})
                 if any(key in form for key in ["cmd", "command", "exec", "shell"]) or any(token in decoded_target for token in ["cmd=", "command=", "shell=", "eval("]):
                     indicators.append({"timestamp": first_seen, "type": "webshell_command", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, "evidence": json.dumps(form, ensure_ascii=False)[:500] or target[:500]})
                 credential_keys = {key for key in form if any(token in key.lower() for token in ["pass", "pwd"])}
@@ -221,6 +326,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         if len(rows) >= 5:
             indicators.append({"timestamp": rows[0].get("timestamp", ""), "type": "password_bruteforce", "severity": "high", "src": src, "host": host, "path": path, "attempt_count": len(rows), "success_candidates": sum(1 for row in rows if row.get("type") == "login_success_candidate")})
     stats["attack_indicators"] = len(indicators)
+    if object_dir is not None:
+        write_jsonl(object_dir.parent / "network_http_objects.jsonl", object_rows)
     return transactions, indicators, dict(stats)
 
 
@@ -313,6 +420,8 @@ def main() -> int:
                     "dst": dst,
                     "query": query,
                     "response_code": getattr(packet[DNS], "rcode", ""),
+                    "qtype": getattr(packet[DNS].qd, "qtype", ""),
+                    "is_response": int(getattr(packet[DNS], "qr", 0)),
                 }
                 dns_http.append(dns_row)
                 counts["dns"] += 1
@@ -339,7 +448,29 @@ def main() -> int:
                     )
                     counts["http"] += 1
 
-    transactions, indicators, stream_stats = analyze_http_streams(tcp_streams)
+    transactions, indicators, stream_stats = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    dns_by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in dns_http:
+        if row.get("type") == "dns_query":
+            dns_by_src[str(row.get("src", ""))].append(row)
+    for src, rows in dns_by_src.items():
+        query_rows = [row for row in rows if not row.get("is_response")]
+        lengths = [len(str(row.get("query", ""))) for row in query_rows]
+        txt_rows = [row for row in query_rows if str(row.get("qtype")) == "16"]
+        repeated: dict[str, int] = defaultdict(int)
+        for row in txt_rows:
+            labels = str(row.get("query", "")).strip(".").split(".")
+            repeated[".".join(labels[-2:]) if len(labels) >= 2 else str(row.get("query", ""))] += 1
+        repeated_domain, repeated_count = max(repeated.items(), key=lambda item: item[1]) if repeated else ("", 0)
+        if len(query_rows) >= 50 and (sum(lengths) / max(len(lengths), 1) > 28 or max(lengths, default=0) > 60):
+            sample = max((str(row.get("query", "")) for row in query_rows), key=len)
+            indicators.append({"timestamp": rows[0].get("timestamp", ""), "type": "dns_tunneling_or_exfiltration", "severity": "high", "src": src, "query_count": len(query_rows), "average_query_length": round(sum(lengths) / len(lengths), 2), "max_query_length": max(lengths), "evidence": sample[:300]})
+            stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
+        elif len(txt_rows) >= 20 and len(query_rows) and len(txt_rows) / len(query_rows) > 0.03:
+            sample = str(txt_rows[0].get("query", ""))
+            indicators.append({"timestamp": txt_rows[0].get("timestamp", ""), "type": "suspicious_dns_txt_channel", "severity": "high", "src": src, "query_count": len(query_rows), "txt_query_count": len(txt_rows), "repeated_domain": repeated_domain, "repeated_count": repeated_count, "evidence": sample[:300]})
+            stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
+    stream_stats["attack_indicators"] = len(indicators)
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
     dns_http_path = output_dir / "network_dns_http.jsonl"

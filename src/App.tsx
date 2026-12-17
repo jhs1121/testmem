@@ -912,6 +912,11 @@ export default function App() {
               evidence_id: Number(selectedEvidence),
               password: archivePassword,
             }, "压缩包安全解包")}>{t("安全解包")}</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("password.crack", {
+              evidence_id: Number(selectedEvidence),
+              password: archivePassword,
+              timeout: 120,
+            }, "John 口令破解")}>口令破解</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("media.analyze", {
               evidence_id: Number(selectedEvidence),
               mode: "exif",

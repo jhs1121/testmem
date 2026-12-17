@@ -1,0 +1,1032 @@
+{
+  "generated": "2026-12-17",
+  "description": "Digital Corpora public mobile/DFTT dataset remote index; large evidence is referenced by URL and not committed.",
+  "entries": [
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-1-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-1-1.zip",
+      "size_bytes": 88687325,
+      "etag_md5_or_multipart": "914118d31c920b4b1a7c290a6c5d025a-11",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-1-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-1.5-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-1.5-1.zip",
+      "size_bytes": 102368020,
+      "etag_md5_or_multipart": "87e00a3cf423851c43f3f89b34571393-13",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-1.5-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-1.5.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-1.5.zip",
+      "size_bytes": 122846461,
+      "etag_md5_or_multipart": "15fd6e4c378269f51150c82a8ed13008-15",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-1.5.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-1.zip",
+      "size_bytes": 95159262,
+      "etag_md5_or_multipart": "d5a28dc048e2870d0b5a46b48ff38916-12",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-2-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-2-1.zip",
+      "size_bytes": 101523717,
+      "etag_md5_or_multipart": "5ea712eb22a59dca5d3dd9dd6b1f2f61-13",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-2-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-2.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-2.zip",
+      "size_bytes": 121250271,
+      "etag_md5_or_multipart": "544eabc17aa8714b22a268bccb9d3fa9-15",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-2.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-3-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-3-1.zip",
+      "size_bytes": 100997524,
+      "etag_md5_or_multipart": "2d25521ac8681b7163d433a149b97bd0-13",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-3-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-3.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-3.zip",
+      "size_bytes": 120265938,
+      "etag_md5_or_multipart": "d99713b2cdc60c0be2606ce7b217b934-15",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-3.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-4-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-4-1.zip",
+      "size_bytes": 104066973,
+      "etag_md5_or_multipart": "46ca51d9d9c505914dd55f8463488a97-13",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-4-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-4.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-4.zip",
+      "size_bytes": 126371958,
+      "etag_md5_or_multipart": "d08a4698bef507ae976e248bcd3e8e1a-16",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-4.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-5-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-5-1.zip",
+      "size_bytes": 105168809,
+      "etag_md5_or_multipart": "96c716f118bdeaa6932df1b390e0c451-13",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-5-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-5.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-5.zip",
+      "size_bytes": 128566187,
+      "etag_md5_or_multipart": "ce3f4684cfa1095a83b2297975333100-16",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-5.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-6-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-6-1.zip",
+      "size_bytes": 152638602,
+      "etag_md5_or_multipart": "2db0029870cebece8c755e0e855a103e-19",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-6-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-6.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-6.zip",
+      "size_bytes": 224291844,
+      "etag_md5_or_multipart": "9f0d43de1cfa511a313ec067a0b5a3b5-27",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-6.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-7-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-7-1.zip",
+      "size_bytes": 176509949,
+      "etag_md5_or_multipart": "9f165748febe795472d485fa6af9ce1a-22",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-7-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusOne-7.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/2011-NexusOne-7.zip",
+      "size_bytes": 272853885,
+      "etag_md5_or_multipart": "5d0e8d330254d46ed2267a4a1fea75ba-33",
+      "key": "corpora/mobile/2011-android/NexusOne/2011-NexusOne-7.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "mtd.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusOne/mtd.txt",
+      "size_bytes": 228,
+      "etag_md5_or_multipart": "3ff7b389c1fa5b9df5e86f0e30718316",
+      "key": "corpora/mobile/2011-android/NexusOne/mtd.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-1-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-1-1.zip",
+      "size_bytes": 101936622,
+      "etag_md5_or_multipart": "645fc5d91adc7bc944ef0d7112965a89-13",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-1-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-1.5-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-1.5-1.zip",
+      "size_bytes": 102131086,
+      "etag_md5_or_multipart": "24e8824c79adee0da730c8b670082514-13",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-1.5-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-1.5.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-1.5.zip",
+      "size_bytes": 384157835,
+      "etag_md5_or_multipart": "5bc83ac7e59339eb07c3d68a1e0df681-46",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-1.5.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-1.zip",
+      "size_bytes": 4370183,
+      "etag_md5_or_multipart": "95e5e5787610f08f4fcd449936617897",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-2-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-2-1.zip",
+      "size_bytes": 182,
+      "etag_md5_or_multipart": "ae52162aeba71c076b706a7b997c1895",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-2-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-2.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-2.zip",
+      "size_bytes": 4792480,
+      "etag_md5_or_multipart": "32c17b03003051ea029c0d64c9275a0f",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-2.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-3-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-3-1.zip",
+      "size_bytes": 182,
+      "etag_md5_or_multipart": "5b16c25d3a7150a2b6f14e6b71d3559f",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-3-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-3.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-3.zip",
+      "size_bytes": 4670314,
+      "etag_md5_or_multipart": "3da8d935f88b56bfb0155f72017b59b8",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-3.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-4-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-4-1.zip",
+      "size_bytes": 182,
+      "etag_md5_or_multipart": "c885d559c548e37b7a4f5357ec3fe597",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-4-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-4.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-4.zip",
+      "size_bytes": 124808797,
+      "etag_md5_or_multipart": "9100e8e0738e59519827da381204e3bc-15",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-4.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-5-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-5-1.zip",
+      "size_bytes": 182,
+      "etag_md5_or_multipart": "c556d196a43a946d1f57dfc40f8b1b41",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-5-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-5.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-5.zip",
+      "size_bytes": 4697044,
+      "etag_md5_or_multipart": "8dc61a6c9e52b09cd23387718f0a2523",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-5.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-6-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-6-1.zip",
+      "size_bytes": 182,
+      "etag_md5_or_multipart": "9c161bfc142f832f048e65a0e7cb5631",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-6-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-6.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-6.zip",
+      "size_bytes": 5463301,
+      "etag_md5_or_multipart": "55cad18594f804d81f2112bc36fcb53f",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-6.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-7-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-7-1.zip",
+      "size_bytes": 182,
+      "etag_md5_or_multipart": "b857e0e88064fd9a4cd4fae63e35b937",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-7-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-7.5-1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-7.5-1.zip",
+      "size_bytes": 186,
+      "etag_md5_or_multipart": "4600d05cd8998d4ec5c1fc59f33308a2",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-7.5-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-7.5.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-7.5.zip",
+      "size_bytes": 6269693,
+      "etag_md5_or_multipart": "a41f187c3078f298cc59eed5cf661f64",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-7.5.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2011-NexusS-7.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/NexusS-1/2011-NexusS-7.zip",
+      "size_bytes": 6605587,
+      "etag_md5_or_multipart": "e13c36091eca82ea35dc900cbb38bc9f",
+      "key": "corpora/mobile/2011-android/NexusS-1/2011-NexusS-7.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "README.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2011-android/README.txt",
+      "size_bytes": 2736,
+      "etag_md5_or_multipart": "2e1018431e193da1e1a7864253bfa429",
+      "key": "corpora/mobile/2011-android/README.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2019-owl.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/2019-owl.txt",
+      "size_bytes": 27,
+      "etag_md5_or_multipart": "f5495a32448b1ce681e0311ec57a887c",
+      "key": "corpora/mobile/2019-owl.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Nokia_6230.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/Nokia_6230.zip",
+      "size_bytes": 640210,
+      "etag_md5_or_multipart": "804b909d4ca710938fbd033600190f0d",
+      "key": "corpora/mobile/Nokia_6230.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "SE_P800.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/SE_P800.zip",
+      "size_bytes": 845660,
+      "etag_md5_or_multipart": "a44579ee7fa805e801adb4fd76cd341c",
+      "key": "corpora/mobile/SE_P800.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "SE_T630.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/SE_T630.zip",
+      "size_bytes": 9277084,
+      "etag_md5_or_multipart": "8174d5c5f9045a82abaa57660f612727-2",
+      "key": "corpora/mobile/SE_T630.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "SE_T68i.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/SE_T68i.zip",
+      "size_bytes": 3369492,
+      "etag_md5_or_multipart": "7f7814d5585dc93274506ccb4852ccbd",
+      "key": "corpora/mobile/SE_T68i.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android.zip",
+      "size_bytes": 97891,
+      "etag_md5_or_multipart": "4309847061908e86a77d7e0f78e87df9",
+      "key": "corpora/mobile/android.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Android10-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Android10-ImageCreation.pdf",
+      "size_bytes": 2479876,
+      "etag_md5_or_multipart": "4bfdc7def6c09e39a67a87fefeac91f7",
+      "key": "corpora/mobile/android_10/Android10-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Android_10.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Android_10.txt",
+      "size_bytes": 1900,
+      "etag_md5_or_multipart": "830f99253657dfa5963363e5940f3378",
+      "key": "corpora/mobile/android_10/Android_10.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Android_10.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Android_10.zip",
+      "size_bytes": 10476724716,
+      "etag_md5_or_multipart": "18858111f6f548aef5a832a5366067a7-1249",
+      "key": "corpora/mobile/android_10/Android_10.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.ufd",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.ufd",
+      "size_bytes": 211768,
+      "etag_md5_or_multipart": "c6f52d360b8024ba218050d50fd3fc4e",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.ufd"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z01",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z01",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "9e9eb4e8f840183b9054ae9ecc7a1103-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z01"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z02",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z02",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "22c53b6c7f273b6bf24ff68b3f180c99-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z02"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z03",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z03",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "72b646a2137b9bed7b02353b7dc1640f-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z03"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z04",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z04",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "94e70caded580c521bc86fdaf4bdbd19-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z04"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z05",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z05",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "46aeb72daa1966d64397db9a2d43c9e8-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z05"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z06",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z06",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "d46e9291034174ed6e49ff7c34143278-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z06"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z07",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z07",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "7e439bffcf115df294cda869a6ca0bc5-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z07"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.z08",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.z08",
+      "size_bytes": 1073741824,
+      "etag_md5_or_multipart": "9c075c493d63b0555f4c2487b5a9c8b3-128",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.z08"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Google_G013A Pixel 3.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/Google_G013A%20Pixel%203.zip",
+      "size_bytes": 431146947,
+      "etag_md5_or_multipart": "a55b8d5c84ec7c6dfc3ddc3f90430fca-52",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/Google_G013A Pixel 3.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "g2.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/g2.zip",
+      "size_bytes": 9014593178,
+      "etag_md5_or_multipart": "ca94174fa25bd19566c24f64f71dd0d9-1075",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/g2.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "myfile.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Cellebrite%20Extraction/x/myfile.zip",
+      "size_bytes": 9021081539,
+      "etag_md5_or_multipart": "026bc49fd7e6e210b9fae17ba00fbc86-1076",
+      "key": "corpora/mobile/android_10/Cellebrite Extraction/x/myfile.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Pixel 3.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/Non-Cellebrite%20Extraction/Pixel%203.zip",
+      "size_bytes": 5247820897,
+      "etag_md5_or_multipart": "19e3ec7db3c1d750c954b25eb07630e6-626",
+      "key": "corpora/mobile/android_10/Non-Cellebrite Extraction/Pixel 3.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "SMS-Messages.xlsx",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_10/SMS-Messages.xlsx",
+      "size_bytes": 16016,
+      "etag_md5_or_multipart": "e0d08e10d6084077293220a03289008e",
+      "key": "corpora/mobile/android_10/SMS-Messages.xlsx"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_11.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_11.zip",
+      "size_bytes": 10944907975,
+      "etag_md5_or_multipart": "c76e5b31bea8e7af12782c83303e71e9-1305",
+      "key": "corpora/mobile/android_11.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_12.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_12.zip",
+      "size_bytes": 41885921883,
+      "etag_md5_or_multipart": "667448b06a37d25f2c0b5618ab678588-4994",
+      "key": "corpora/mobile/android_12.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Android_13_MSAB.xry",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/Android_13_MSAB.xry",
+      "size_bytes": 22062761304,
+      "etag_md5_or_multipart": "8caaf7c01e274035bfb2d154a2d2fefc-2631",
+      "key": "corpora/mobile/android_13/Android_13_MSAB.xry"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "XAMN Viewer 7.4.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/XAMN%20Viewer%207.4.zip",
+      "size_bytes": 231957720,
+      "etag_md5_or_multipart": "675193f703a04f91ce182902c7276b93-28",
+      "key": "corpora/mobile/android_13/XAMN Viewer 7.4.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_13_Celebrite_Reader.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/android_13_Celebrite_Reader.tar.gz",
+      "size_bytes": 16365420327,
+      "etag_md5_or_multipart": "61d610712f50f0ad6b3b9cb794433d8d-1951",
+      "key": "corpora/mobile/android_13/android_13_Celebrite_Reader.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_13_data.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/android_13_data.tar.gz",
+      "size_bytes": 19829896719,
+      "etag_md5_or_multipart": "4e3b61b66ade12563afb046367d7950e-2364",
+      "key": "corpora/mobile/android_13/android_13_data.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_13_imagecreation_solution.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/android_13_imagecreation_solution.pdf",
+      "size_bytes": 4176440,
+      "etag_md5_or_multipart": "3bd86f662f8b33894e0401bd39786cbb",
+      "key": "corpora/mobile/android_13/android_13_imagecreation_solution.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Icon\n",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/Icon%0A",
+      "size_bytes": 0,
+      "etag_md5_or_multipart": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "corpora/mobile/android_13/ios_15_3_1/Icon\n"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "c50d35ac85f428883e3b6fa3893599da85f708ea.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/c50d35ac85f428883e3b6fa3893599da85f708ea.zip",
+      "size_bytes": 497254760,
+      "etag_md5_or_multipart": "c458c16f06bba943ea921c723cbc4972-60",
+      "key": "corpora/mobile/android_13/ios_15_3_1/c50d35ac85f428883e3b6fa3893599da85f708ea.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS15-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/iOS15-ImageCreation.pdf",
+      "size_bytes": 2102306,
+      "etag_md5_or_multipart": "bb883041f89561c52c040f0577c8497e",
+      "key": "corpora/mobile/android_13/ios_15_3_1/iOS15-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS_15_Public_Image.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image.tar.gz",
+      "size_bytes": 16673667038,
+      "etag_md5_or_multipart": "2b580a5708de908602edadaab51323ae-1988",
+      "key": "corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS_15_Public_Image_Cellebrite.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image_Cellebrite.tar.gz",
+      "size_bytes": 16654980279,
+      "etag_md5_or_multipart": "c5cb739c129edd5e5da04798c67595ec-1986",
+      "key": "corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image_Cellebrite.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS_15_Public_Image_Reader.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image_Reader.tar.gz",
+      "size_bytes": 15208108684,
+      "etag_md5_or_multipart": "ae374ac76e581219bd1c62703099b873-1813",
+      "key": "corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image_Reader.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "sysdiagnose_2023.05.20_18-36-50-0400_iPhone-OS_iPhone_19D52.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/sysdiagnose_2023.05.20_18-36-50-0400_iPhone-OS_iPhone_19D52.tar.gz",
+      "size_bytes": 253308759,
+      "etag_md5_or_multipart": "8b190439b88ec1100178537cdb71e602-31",
+      "key": "corpora/mobile/android_13/ios_15_3_1/sysdiagnose_2023.05.20_18-36-50-0400_iPhone-OS_iPhone_19D52.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Android14-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_14/Android14-ImageCreation.pdf",
+      "size_bytes": 2149732,
+      "etag_md5_or_multipart": "fae3892e631c3f9814f666ad59c8d84b",
+      "key": "corpora/mobile/android_14/Android14-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "Android_14_Public_Image.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_14/Android_14_Public_Image.tar.gz",
+      "size_bytes": 18411199735,
+      "etag_md5_or_multipart": "f70914841a4bc9ff050f6f17dae4c7ce-2195",
+      "key": "corpora/mobile/android_14/Android_14_Public_Image.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_6.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_6.zip",
+      "size_bytes": 4727551889,
+      "etag_md5_or_multipart": "e9e2f775de0ed5248999b5ca1aafe550-564",
+      "key": "corpora/mobile/android_6.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_6_solutions.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_6_solutions.pdf",
+      "size_bytes": 1058145,
+      "etag_md5_or_multipart": "3ad971e17adf9d772cadbae09f8df77a",
+      "key": "corpora/mobile/android_6_solutions.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_7.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_7.tar.gz",
+      "size_bytes": 6511478336,
+      "etag_md5_or_multipart": "bde44d180af0da11de04b7d515566130-777",
+      "key": "corpora/mobile/android_7.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_8.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_8.tar.gz",
+      "size_bytes": 5748357227,
+      "etag_md5_or_multipart": "8dcd855605b854e16f6509492c970ec2-686",
+      "key": "corpora/mobile/android_8.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "android_9.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_9.tar.gz",
+      "size_bytes": 4479032673,
+      "etag_md5_or_multipart": "87c3ce2e43487150502972bf2c3d5a38-534",
+      "key": "corpora/mobile/android_9.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "apk.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/apk.zip",
+      "size_bytes": 1743845360,
+      "etag_md5_or_multipart": "97e3869034747deb86f85ac3473864c0-208",
+      "key": "corpora/mobile/apk.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS16-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/iOS16/iOS16-ImageCreation.pdf",
+      "size_bytes": 2210778,
+      "etag_md5_or_multipart": "6ae76a41afa076ee6ce271555811a057",
+      "key": "corpora/mobile/iOS16/iOS16-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS_16_Public_Image.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/iOS16/iOS_16_Public_Image.tar.gz",
+      "size_bytes": 20066997551,
+      "etag_md5_or_multipart": "851addc302fb572e79d8804328705ad1-2393",
+      "key": "corpora/mobile/iOS16/iOS_16_Public_Image.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS17-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/iOS17/iOS17-ImageCreation.pdf",
+      "size_bytes": 3160729,
+      "etag_md5_or_multipart": "c47061b317fbb70042a5ac9588becf8f",
+      "key": "corpora/mobile/iOS17/iOS17-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS_17_Public_Image.tar.gz",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/iOS17/iOS_17_Public_Image.tar.gz",
+      "size_bytes": 22132295131,
+      "etag_md5_or_multipart": "fa6285b0f4c88e8a8081552047240d53-2639",
+      "key": "corpora/mobile/iOS17/iOS_17_Public_Image.tar.gz"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "activity_log.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_3_1/iOS%2013.3.1%20Extraction/Extraction%20Logs/activity_log.txt",
+      "size_bytes": 4350,
+      "etag_md5_or_multipart": "6e573c6801fdabf096529ea1422eea47",
+      "key": "corpora/mobile/ios_13_3_1/iOS 13.3.1 Extraction/Extraction Logs/activity_log.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "image_info.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_3_1/iOS%2013.3.1%20Extraction/Extraction%20Logs/image_info.txt",
+      "size_bytes": 1766,
+      "etag_md5_or_multipart": "bcd5382d394104bbfc9f0ef419af9fc7",
+      "key": "corpora/mobile/ios_13_3_1/iOS 13.3.1 Extraction/Extraction Logs/image_info.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS13-3-1-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_3_1/iOS%2013.3.1%20Extraction/iOS13-3-1-ImageCreation.pdf",
+      "size_bytes": 8867781,
+      "etag_md5_or_multipart": "6897e1c1afa2acc4cdbe8e84250a855b-2",
+      "key": "corpora/mobile/ios_13_3_1/iOS 13.3.1 Extraction/iOS13-3-1-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "ios_13_3_1.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_3_1/ios_13_3_1.txt",
+      "size_bytes": 1094,
+      "etag_md5_or_multipart": "31a916432e6aaac31a74469dbc963b5c",
+      "key": "corpora/mobile/ios_13_3_1/ios_13_3_1.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "ios_13_3_1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_3_1/ios_13_3_1.zip",
+      "size_bytes": 8927183592,
+      "etag_md5_or_multipart": "d75b42b1ad461ea27a693564867921d4-1065",
+      "key": "corpora/mobile/ios_13_3_1/ios_13_3_1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "activity_log.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_4_1/iOS%2013.4.1%20Extraction/Extraction%20Logs/activity_log.txt",
+      "size_bytes": 2289,
+      "etag_md5_or_multipart": "492d27a77b5bf7310161c67109967039",
+      "key": "corpora/mobile/ios_13_4_1/iOS 13.4.1 Extraction/Extraction Logs/activity_log.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "image_info.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_4_1/iOS%2013.4.1%20Extraction/Extraction%20Logs/image_info.txt",
+      "size_bytes": 1784,
+      "etag_md5_or_multipart": "018934ea9a3921ba5ef8bc100b21a3a2",
+      "key": "corpora/mobile/ios_13_4_1/iOS 13.4.1 Extraction/Extraction Logs/image_info.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "iOS13-4-1-ImageCreation.pdf",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_4_1/iOS%2013.4.1%20Extraction/iOS13-4-1-ImageCreation.pdf",
+      "size_bytes": 8916857,
+      "etag_md5_or_multipart": "e12e520b20475152ec5c34d35f5420e8-2",
+      "key": "corpora/mobile/ios_13_4_1/iOS 13.4.1 Extraction/iOS13-4-1-ImageCreation.pdf"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "ios_13_4_1.txt",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_4_1/ios_13_4_1.txt",
+      "size_bytes": 1095,
+      "etag_md5_or_multipart": "230ea40ff1161135d45da1b3cffc06ec",
+      "key": "corpora/mobile/ios_13_4_1/ios_13_4_1.txt"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "ios_13_4_1.zip",
+      "modality": "mobile",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/ios_13_4_1/ios_13_4_1.zip",
+      "size_bytes": 9629286492,
+      "etag_md5_or_multipart": "07c928aa1410d38d859a5de1ed1b8e62-1148",
+      "key": "corpora/mobile/ios_13_4_1/ios_13_4_1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "1-extend-part.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/1-extend-part.zip",
+      "size_bytes": 167678,
+      "etag_md5_or_multipart": "e886ba04202c45befce711879e948f48",
+      "key": "corpora/drives/dftt-2004/1-extend-part.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "10b-ntfs-autodetect.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/10b-ntfs-autodetect.zip",
+      "size_bytes": 950411,
+      "etag_md5_or_multipart": "b92afae798e5b90ed2430fabe10a3b60",
+      "key": "corpora/drives/dftt-2004/10b-ntfs-autodetect.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "11-carve-fat.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/11-carve-fat.zip",
+      "size_bytes": 11596213,
+      "etag_md5_or_multipart": "311bb85697dd1e574ac8e2a5b23977ba-2",
+      "key": "corpora/drives/dftt-2004/11-carve-fat.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "12-carve-ext2.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/12-carve-ext2.zip",
+      "size_bytes": 1101117,
+      "etag_md5_or_multipart": "b0c10dc8de7c3f1c2f9cc2a71e69b985",
+      "key": "corpora/drives/dftt-2004/12-carve-ext2.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "14-iso9660-1.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/14-iso9660-1.zip",
+      "size_bytes": 8350,
+      "etag_md5_or_multipart": "35c2b81484572e834a176928e4d820d9",
+      "key": "corpora/drives/dftt-2004/14-iso9660-1.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "2-kwsrch-fat.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/2-kwsrch-fat.zip",
+      "size_bytes": 397124,
+      "etag_md5_or_multipart": "f9ca2c5c0da3badf9fcd02a9b9727abd",
+      "key": "corpora/drives/dftt-2004/2-kwsrch-fat.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "3-kwsrch-ntfs.xml",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/3-kwsrch-ntfs.xml",
+      "size_bytes": 40462,
+      "etag_md5_or_multipart": "8ecb90fff6e51fffca13e9712c9506ec",
+      "key": "corpora/drives/dftt-2004/3-kwsrch-ntfs.xml"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "3-kwsrch-ntfs.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/3-kwsrch-ntfs.zip",
+      "size_bytes": 6034758,
+      "etag_md5_or_multipart": "eb58149ee1a8fe78ab00257f9511eb88",
+      "key": "corpora/drives/dftt-2004/3-kwsrch-ntfs.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "4-kwsrch-ext3.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/4-kwsrch-ext3.zip",
+      "size_bytes": 3954200,
+      "etag_md5_or_multipart": "4f67724a03690e00e4f11e56ba0506f7",
+      "key": "corpora/drives/dftt-2004/4-kwsrch-ext3.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "5-fat-daylight.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/5-fat-daylight.zip",
+      "size_bytes": 11034,
+      "etag_md5_or_multipart": "0452ac37b99937a8ba289e5222d778d2",
+      "key": "corpora/drives/dftt-2004/5-fat-daylight.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "6-undel-fat.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/6-undel-fat.zip",
+      "size_bytes": 32001,
+      "etag_md5_or_multipart": "b8d9a6df284461d5c300b6bf0c6a723f",
+      "key": "corpora/drives/dftt-2004/6-undel-fat.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "7-undel-ntfs.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/7-undel-ntfs.zip",
+      "size_bytes": 195983,
+      "etag_md5_or_multipart": "1ba2985b0e3690eec686a4818c1c3200",
+      "key": "corpora/drives/dftt-2004/7-undel-ntfs.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "8-jpeg-search.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/8-jpeg-search.zip",
+      "size_bytes": 1944066,
+      "etag_md5_or_multipart": "d847ea9f401824047d47a4c6bb9d7721",
+      "key": "corpora/drives/dftt-2004/8-jpeg-search.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "9-fat-label.zip",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/9-fat-label.zip",
+      "size_bytes": 130472,
+      "etag_md5_or_multipart": "461a4ad787ffb29ba8e5ecb4e4f32483",
+      "key": "corpora/drives/dftt-2004/9-fat-label.zip"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "exfat1.E01",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/exfat1.E01",
+      "size_bytes": 274722,
+      "etag_md5_or_multipart": "74aca823a3959867a9de72a6b4c79b50",
+      "key": "corpora/drives/dftt-2004/exfat1.E01"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "imageformat_mmls_1.E01",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/imageformat_mmls_1.E01",
+      "size_bytes": 414941,
+      "etag_md5_or_multipart": "bb6c6bec25d589e87a11af9129275cc9",
+      "key": "corpora/drives/dftt-2004/imageformat_mmls_1.E01"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "imageformat_mmls_1.E01.xml",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/imageformat_mmls_1.E01.xml",
+      "size_bytes": 84817,
+      "etag_md5_or_multipart": "4dfcd903c9639b1f0d568442da2f034f",
+      "key": "corpora/drives/dftt-2004/imageformat_mmls_1.E01.xml"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "imageformat_mmls_1.vhd",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/imageformat_mmls_1.vhd",
+      "size_bytes": 18919424,
+      "etag_md5_or_multipart": "d79868e26a223d5341e277f8e5cd22dc-3",
+      "key": "corpora/drives/dftt-2004/imageformat_mmls_1.vhd"
+    },
+    {
+      "source": "digitalcorpora",
+      "name": "imageformat_mmls_1.vmdk",
+      "modality": "disk",
+      "url": "https://digitalcorpora.s3.amazonaws.com/corpora/drives/dftt-2004/imageformat_mmls_1.vmdk",
+      "size_bytes": 5832704,
+      "etag_md5_or_multipart": "466f3a1d67db0d51333bc08c1d7f7285",
+      "key": "corpora/drives/dftt-2004/imageformat_mmls_1.vmdk"
+    }
+  ]
+}

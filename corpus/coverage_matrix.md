@@ -4,15 +4,15 @@
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1537 道挑战/实验/题解单元、198 个比赛/组织、3151 个本地附件，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1607 道挑战/实验/题解单元、约 200+ 个比赛/组织、3200+ 个本地附件，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
 | 题号 | 题型/考点 | 当前能力 | 状态 | 优先级 |
 |---:|---|---|---|---|
 | 1-3 | Linux/Deepin 主机取证、systemd 自启服务、应用配置 | systemd unit、cron、shell 启动项、账号、fstab、nginx 配置、auth.log 已可自动提取；应用业务配置仍需按题定制 | 基本覆盖 | P1 |
-| 4 | 苹果加密备份口令发现/破解 | 支持输入密码解密备份；尚无口令候选提取/爆破工作流 | 部分覆盖 | P0 |
-| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | PDF/Office/邮件/日历文本与元数据已结构化；VeraCrypt/RAR 密码工作流和账本语义仍缺口 | 部分覆盖 | P0 |
+| 4 | 苹果加密备份口令发现/破解 | 支持输入密码解密备份；John Jumbo `itunes_backup2john` 口令提取与字典破解已接入一键分流 | 基本覆盖 | P1 |
+| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | PDF/Office/邮件/日历文本与元数据已结构化；RAR/7z/ZIP 口令候选与 John 字典破解已实现；VeraCrypt 解密和账本语义仍缺口 | 部分覆盖 | P0 |
 | 10, 14-20, 26-27, 34 | iOS 备份、账号、序列号、照片位置、微信/文件闪传/WPS | iLEAPP + MVT + IOC 已覆盖通用备份；微信/文件闪传/国产应用依赖专用解析规则 | 部分覆盖 | P0 |
 | 11-13, 21-25, 33 | U 盘/华为备份、聊天记录、转账凭证、删除文件恢复、钱包地址 | 磁盘扫描、删除条目、雕刻、IOC 已覆盖基础；删除文件内容恢复和手机中文应用语义仍需增强 | 部分覆盖 | P0 |
 | 35-39 | 通话、短信、邮箱、Safari | iLEAPP/ALEAPP 通用链路已覆盖 | 已覆盖 | P1 |
@@ -47,23 +47,23 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 479 | zip/tar/gz/xz/7z/rar 解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES，口令候选/手动口令/AES-ZIP fallback 已实现；强口令爆破不足 |
-| network | 477 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
-| stego_media | 658 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
-| disk | 201 | 分区/文件枚举、删除标记、inode 提取、雕刻；加密卷/文件系统元数据深挖不足 |
-| memory | 126 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 90 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 74 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 49 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
-| mobile | 39 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
-| database | 16 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
+| encrypted_archive | 507 | zip/tar/gz/xz/7z/rar/多卷压缩解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 499 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
+| stego_media | 696 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
+| disk | 232 | 分区/文件枚举、删除标记、inode 提取、E01/EWF 自动转 raw、分段 raw `.001-.999` 合并、雕刻；加密卷/文件系统元数据深挖不足 |
+| memory | 136 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 103 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 83 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 56 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
+| mobile | 43 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
+| database | 22 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
 
 ## 下一步能力优先级
 
 1. **P0：Linux/服务器深度重建**：LVM、Docker/k8s 元数据关联、MySQL 数据目录/binlog、应用业务配置语义。
 2. **P0：PCAP 对象导出与业务语义**：HTTP body 文件导出、gzip/chunked 解码、攻击链阶段化报告、业务字段提取模板。
 3. **P0：移动端国产应用专用语义**：通用 plist/sqlite/protobuf/WAL 框架已具备，继续补微信、文件闪传、WPS、漫画等应用 schema/加密字段规则。
-4. **P0：加密容器与口令工作流**：VeraCrypt/BitLocker/LUKS/加密 RAR/加密备份的口令候选、字典、解密、子证据登记。
+4. **P1：加密容器深度解密**：VeraCrypt/BitLocker/LUKS 的实际解密挂载仍缺口；压缩包/Android/iTunes/BitLocker/LUKS 口令哈希提取与 John 字典破解已接入。
 5. **P0：程序/APK 静态分析**：PE imports、字符串、XOR 自动尝试、payload 提取、APK 反编译/manifest/端点。
 6. **P1：媒体深度取证**：音频频谱、视频关键帧/音轨指纹、图片隐写增强。
 7. **P1：数据库业务分析**：SQL 自然语言查询、聚合题模板、跨表关联。
@@ -79,3 +79,9 @@
 - 合成 XOR/Office 样本：单字节 XOR key `0x42` 自动命中并恢复 flag；DOCX 正文和元数据结构化提取。
 - CSCTF 2026 `Operation_Dawn_The_Medics_Phone`：Android `.ab` 自动解包，SQLite protobuf blob 自动识别 raw-deflate，WAL 雕刻恢复被撤回消息并提取公开 flag `CSCTF{03_at_platform_two_6f57d7}`。
 - 合成加密 7z/RAR 样本：7-Zip 25.01 工具链自动候选口令解包成功；未加密公开 RAR 提取成功。
+
+- Honeynet `fc01.zip`：README 中 64 位 SHA256 口令自动提取并成功解包；子证据 `.gz` 自动递归进入下一轮分流。
+- Digital Corpora legacy Android malware pack：外层 ZIP 解包后自动识别并递归处理嵌套恶意 APK ZIP（`infected` 类常见密码候选），生成 8 个子证据和 27 个 artifact。
+- NIST CFReDS Basic Memory Images：XP legacy 样本自动识别 `WinXPSP2x86/WinXPSP3x86`，Volatility 2 `pslist` 成功输出 47 行进程。
+- DFRWS 2005 Rhino Hunt：`RHINOUSB.dd` 直接完成 FAT 文件系统扫描，识别 USB 根目录条目。
+- CFReDS Data Leakage RM#1：74.5MB E01 自动转换为 4GB raw 缓存并完成文件系统扫描（26 个条目）；RM#2 4GB FAT32 raw 镜像扫描 51 个条目。

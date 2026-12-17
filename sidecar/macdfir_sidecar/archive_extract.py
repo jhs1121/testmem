@@ -6,6 +6,7 @@ import lzma
 import re
 import shutil
 import subprocess
+import zlib
 import tarfile
 import zipfile
 from pathlib import Path
@@ -39,7 +40,19 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
     date_match = re.search(r"(20\d{2})[-_]?(\d{2})[-_]?(\d{2})", archive_path.name)
     if date_match:
         add("infected_" + "".join(date_match.groups()))
-    for sibling in list(archive_path.parent.glob("README*"))[:4] + list(archive_path.parent.glob("*.txt"))[:4]:
+    clue_files = []
+    current = archive_path.parent
+    for _ in range(4):
+        clue_files.extend(sorted(current.glob("README*"))[:4])
+        clue_files.extend(sorted(current.glob("*.txt"))[:4])
+        if current.parent == current:
+            break
+        current = current.parent
+    seen_clues = set()
+    for sibling in clue_files[:12]:
+        if sibling in seen_clues:
+            continue
+        seen_clues.add(sibling)
         try:
             text = sibling.read_text(encoding="utf-8", errors="replace")[:200000]
         except OSError:
@@ -48,6 +61,19 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
             add(match.group(1))
         for match in re.finditer(r"(?:链接密码|提取码|访问码|解压密码)[:：\s]*([A-Za-z0-9_@#%^+=.-]{3,80})", text):
             add(match.group(1))
+        for match in re.finditer(r"\b[a-fA-F0-9]{64}\b", text):
+            add(match.group(0))
+        word_candidates = 0
+        for match in re.finditer(r"\b[A-Za-z][A-Za-z0-9_@#%^+=.-]{3,24}\b", text):
+            token = match.group(0).strip("._-")
+            lowered = token.lower()
+            if lowered in {"password", "challenge", "author", "authors", "download", "evidence", "forensic", "forensics", "https", "http", "google", "drive", "readme"}:
+                continue
+            add(token)
+            add(lowered)
+            word_candidates += 2
+            if word_candidates >= 100:
+                break
         if len(candidates) >= limit:
             break
     for extra in [
@@ -69,7 +95,7 @@ def probe_zip_password(archive: zipfile.ZipFile, candidates: list[str]) -> str |
             with archive.open(encrypted, pwd=candidate.encode("utf-8")) as source:
                 source.read(min(max(int(encrypted.file_size), 1), 1024 * 1024))
             return candidate
-        except (RuntimeError, zipfile.BadZipFile, NotImplementedError):
+        except (RuntimeError, zipfile.BadZipFile, NotImplementedError, zlib.error, OSError):
             continue
     raise ValueError("ZIP 已加密，自动候选密码未命中；请在界面输入解压密码")
 
@@ -230,6 +256,19 @@ def extraction_content_root(payload_dir: Path) -> Path:
     return payload_dir
 
 
+
+def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: Path, supplied_password: str | None = None, timeout: int = 20) -> str:
+    if supplied_password:
+        return ""
+    try:
+        from .password_crack import crack_password, converter_for
+        if not converter_for(archive_path):
+            return ""
+        result = crack_password(case_path, evidence_id, timeout=timeout, use_builtin_wordlist=True)
+        return str(result.get("password") or "") if result.get("cracked") else ""
+    except Exception:
+        return ""
+
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 2 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     archive_path = Path(evidence["path"]).expanduser().resolve()
@@ -258,7 +297,14 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             except zipfile.BadZipFile:
                 aes_zip = False
             if aes_zip:
-                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+                try:
+                    extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+                except ValueError:
+                    cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                    if not cracked_password:
+                        raise
+                    extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                    mode = "zip-aes-john-cracked"
             else:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
@@ -274,7 +320,16 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                         extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
                         mode = "zip-7zip-engine"
                     except ValueError:
-                        raise zip_error
+                        cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                        if cracked_password:
+                            try:
+                                extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, cracked_password)
+                                mode = "zip-john-cracked"
+                            except ValueError:
+                                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                                mode = "zip-7zip-john-cracked"
+                        else:
+                            raise zip_error
         elif tarfile.is_tarfile(archive_path):
             mode = "tar"
             extracted, skipped, extracted_bytes = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
@@ -298,9 +353,26 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             extracted_bytes = copied
             if truncated:
                 skipped = 1
+        elif re.search(r"\.(7z|zip)\.001$", archive_path.name.lower()):
+            try:
+                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+                mode = "multipart-archive"
+            except ValueError:
+                cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                if not cracked_password:
+                    raise
+                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                mode = "multipart-archive-john-cracked"
         elif archive_path.suffix.lower() in {".7z", ".rar"}:
             mode = archive_path.suffix.lower().lstrip(".")
-            extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+            try:
+                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+            except ValueError:
+                cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                if not cracked_password:
+                    raise
+                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                mode += "-john-cracked"
         else:
             raise ValueError("暂不支持该压缩格式；当前支持 zip/rar/7z/tar/tar.gz/gz/xz")
     except Exception as exc:

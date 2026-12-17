@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import plistlib
+import re
 import os
 import tarfile
 import zipfile
@@ -98,7 +100,16 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
     if path.is_dir():
         names = {p.relative_to(path).as_posix() for p in list(path.rglob("*"))[:2000]}
         if "Manifest.db" in names or "Manifest.plist" in names:
-            return "ios_backup", {"layout": "itunes_backup"}
+            metadata = {"layout": "itunes_backup"}
+            manifest = path / "Manifest.plist"
+            if manifest.exists():
+                try:
+                    plist = plistlib.loads(manifest.read_bytes())
+                    metadata["encrypted"] = bool(plist.get("IsEncrypted"))
+                    metadata["ios_version"] = str((plist.get("ProductVersion") or plist.get("Product Version") or ""))
+                except Exception:
+                    pass
+            return "ios_backup", metadata
         lowered_names = {name.lower() for name in names}
         if any(name.endswith("acquisition.json") or name.endswith("backup.ab") or name.endswith("bugreport.zip") for name in lowered_names):
             return "androidqf_acquisition", {"layout": "androidqf"}
@@ -115,6 +126,13 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         metadata["detection"] = "magic"
         return sniffed, metadata
     suffix = path.suffix.lower()
+    lowered_name = path.name.lower()
+    if re.search(r"\.(7z|zip)\.001$", lowered_name):
+        return "archive", {"extension": suffix, "multipart_archive": True}
+    if re.search(r"\.001$", lowered_name) and not lowered_name.endswith((".e01", ".7z.001", ".zip.001")):
+        base = path.with_name(path.name[:-4])
+        if base.with_name(base.name + ".002").exists() or path.with_name(path.name[:-4] + ".002").exists():
+            return "disk_image", {"extension": suffix, "multipart_raw": True}
     if suffix == ".ab":
         return "android_backup", {"extension": suffix}
     if suffix == ".evtx":

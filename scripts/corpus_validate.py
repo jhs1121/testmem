@@ -68,7 +68,11 @@ def candidates(entries: list[dict[str, Any]], corpus_root: Path, max_file_mb: in
         for file_info in entry.get("files", []):
             if not relevant_file(file_info, max_file_mb):
                 continue
-            path = corpus_root / "ctfs" / entry["relative_path"] / file_info["path"]
+            if str(entry.get("relative_path", "")).startswith("git/"):
+                base_root = corpus_root.parent if (corpus_root / "ctfs").exists() or corpus_root.name == "ctf-archives-index" else corpus_root
+                path = base_root / entry["relative_path"] / file_info["path"]
+            else:
+                path = corpus_root / "ctfs" / entry["relative_path"] / file_info["path"]
             if not path.exists():
                 continue
             score = 0

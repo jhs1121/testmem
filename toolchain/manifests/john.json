@@ -1,0 +1,19 @@
+{
+  "id": "john",
+  "name": "John the Ripper Jumbo",
+  "purpose": "ZIP/RAR/7z/Android backup/iTunes backup/BitLocker/LUKS 口令哈希提取与字典破解",
+  "risk": "中",
+  "install": {
+    "type": "docker-build",
+    "dockerfile": "toolchain/docker/john.Dockerfile",
+    "context": "toolchain/docker",
+    "image": "macdfir/john:jumbo",
+    "version": "alpine-3.20-jumbo",
+    "platform": "linux/amd64"
+  },
+  "smoke": {
+    "command": ["docker", "run", "--rm", "macdfir/john:jumbo", "-c", "john --list=formats | head -1 && command -v zip2john && command -v rar2john && command -v itunes_backup2john.pl"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

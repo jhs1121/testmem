@@ -33,6 +33,7 @@ from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
 from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
+from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
@@ -169,6 +170,7 @@ METHODS: dict[str, Handler] = {
     "reverse.scan": run_reverse_analysis,
     "mobile.scan_apps": run_mobile_app_scan,
     "android.extract_backup": extract_android_backup,
+    "password.crack": crack_password,
     "detections.scan": scan_detections,
     "disk.scan": scan_disk_image,
     "disk.extract_file": extract_disk_file,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,7 @@ from .android_backup import extract_android_backup
 from .db import connect
 from .detections import scan_detections
 from .disk import scan_disk_image
-from .evidence import get_evidence
+from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
 from .git_forensics import run_git_forensics
 from .ioc import extract_iocs
@@ -19,8 +20,9 @@ from .linux_artifacts import run_linux_artifact_scan
 from .macapt import run_macapt
 from .memnixfs import run_memnixfs_export
 from .mobile_apps import run_mobile_app_scan
-from .mvtscan import run_mvt_scan
+from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
 from .network import run_network_analysis
+from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
@@ -161,6 +163,20 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
             if child_id:
                 analysis_evidence_id = int(child_id)
+        metadata = evidence.get("metadata") if isinstance(evidence.get("metadata"), dict) else {}
+        if not metadata and evidence.get("metadata_json"):
+            try:
+                metadata = json.loads(str(evidence.get("metadata_json") or "{}"))
+            except (TypeError, ValueError):
+                metadata = {}
+        if evidence.get("evidence_type") == "ios_backup" and metadata.get("encrypted"):
+            crack = attempt("ios_backup_password_crack", crack_password, case_path, evidence_id, timeout=45)
+            cracked_password = (((crack or {}).get("output") or {}).get("password") or "")
+            if cracked_password:
+                decrypted = attempt("ios_backup_decrypt", run_mvt_decrypt_backup, case_path, evidence_id, cracked_password)
+                decrypted_child = ((decrypted or {}).get("output") or {}).get("child_evidence_id")
+                if decrypted_child:
+                    analysis_evidence_id = int(decrypted_child)
         attempt("ileapp", run_leapp_parser, case_path, analysis_evidence_id, "ileapp")
         attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
         attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
@@ -189,6 +205,28 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
+        if category == "directory" and depth < 2:
+            source_dir = Path(str(evidence.get("path") or "")).expanduser().resolve()
+            nested_archives = []
+            if source_dir.is_dir():
+                for candidate in sorted(source_dir.rglob("*")):
+                    if len(nested_archives) >= 20:
+                        break
+                    if not candidate.is_file() or candidate.stat().st_size > 500 * 1024 * 1024:
+                        continue
+                    lowered_name = candidate.name.lower()
+                    if candidate.suffix.lower() in ARCHIVE_EXTENSIONS or re.search(r"\.(7z|zip)\.001$", lowered_name):
+                        nested_archives.append(candidate)
+            nested_results = []
+            for nested in nested_archives[:20]:
+                try:
+                    nested_evidence = import_evidence(case_path, str(nested), label=f"{evidence.get('label') or source_dir.name} · {nested.name}")
+                    nested_result = triage_evidence(case_path, int(nested_evidence["id"]), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    nested_results.append({"evidence_id": int(nested_evidence["id"]), "path": str(nested), "category": nested_result.get("category"), "errors": nested_result.get("errors", [])})
+                except Exception as exc:
+                    nested_results.append({"path": str(nested), "error": str(exc)[-500:]})
+            if nested_results:
+                result["results"].append({"action": "nested_archive_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"archives": nested_results}})
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":

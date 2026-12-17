@@ -197,6 +197,43 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         if writeups.exists():
             for path in sorted(writeups.glob("*.pdf")):
                 rows.append(("CyberDefenders Writeups", "", "writeup", path))
+    elif name == "redhat-df-ctf-lab":
+        for path in sorted(repo.glob("*")):
+            if path.name != ".git":
+                add("RedHat DF CTF Lab", "", "forensics", path)
+    elif name == "abiral-digital-forensics-labs":
+        for path in sorted(repo.glob("Lab *")):
+            add("Abiral DF Labs", "", "digital-forensics", path)
+    elif name == "jond4242-digital-forensics-lab":
+        evidence = repo / "evidence"
+        if evidence.exists():
+            for path in sorted(evidence.glob("*")):
+                add("JonD4242 DF Lab", "", "digital-forensics", path)
+    elif name == "duke-df-lab-writeups":
+        for path in sorted(repo.glob("Lab-*")):
+            add("Duke DF Labs", "", "writeup", path)
+    elif name == "df-lab-manual":
+        for path in sorted(repo.glob("[0-9][0-9]_*")):
+            add("DF Lab Manual", "", "training", path)
+    elif name == "honeynet-forensic-challenges":
+        for path in sorted((repo / "zip_files" / "challenges").glob("*.zip")):
+            rows.append(("Honeynet Forensic Challenge", "", "mixed", path))
+    elif name == "digitalcorpora-mobile":
+        rows.extend([
+            ("Digital Corpora Mobile", "", "mobile", repo / "legacy"),
+            ("Digital Corpora Android Nexus", "2011", "mobile", repo / "nexus"),
+            ("Digital Corpora Mobile Documentation", "", "writeup", repo / "docs"),
+        ])
+    elif name == "cfreds-archive":
+        rows.extend([
+            ("NIST CFReDS", "", "memory", repo / "mem" / "memory-images.rar"),
+            ("DFRWS", "2005", "disk", repo / "dfrws" / "DFRWS2005-RODEO.zip"),
+            ("NIST CFReDS Data Leakage", "2015", "disk", repo / "data_leakage" / "rm1" / "cfreds_2015_data_leakage_rm1.E01"),
+            ("NIST CFReDS Data Leakage", "2015", "disk", repo / "data_leakage" / "rm2" / "cfreds_2015_data_leakage_rm2.7z"),
+            ("NIST CFTT Mobile", "", "mobile", repo / "mobile" / "nokia6101"),
+        ])
+    elif name in {"computerforensics-ctfs", "justuswhyte-digital-forensics", "imperial-memory-forensics", "volatility3-memory-lab", "incident-responder-letsdefend"}:
+        add(name, "", "training", repo)
     else:
         for path in sorted(repo.glob("*/*")):
             if path.is_dir() and path.name.lower() in {"forensics", "forensic", "dfir"}:

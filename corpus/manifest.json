@@ -311,6 +311,138 @@
         "misc",
         "forensics"
       ]
+    },
+    {
+      "id": "redhat-df-ctf-lab",
+      "title": "RedHatPentester custom digital forensics CTF labs",
+      "kind": "git_clone",
+      "url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB.git",
+      "topics": [
+        "disk",
+        "network",
+        "memory",
+        "stego",
+        "mixed"
+      ]
+    },
+    {
+      "id": "abiral-digital-forensics-labs",
+      "title": "CTF-style disk and memory forensics labs",
+      "kind": "git_clone",
+      "url": "https://github.com/abiral-timalsina/Digital-Forensics-Labs.git",
+      "topics": [
+        "disk",
+        "memory",
+        "training"
+      ]
+    },
+    {
+      "id": "computerforensics-ctfs",
+      "title": "Computer forensics CTF notes and samples",
+      "kind": "git_clone",
+      "url": "https://github.com/Gurleen-Brar/ComputerForensics-CTFs.git",
+      "topics": [
+        "forensics",
+        "mixed",
+        "training"
+      ]
+    },
+    {
+      "id": "justuswhyte-digital-forensics",
+      "title": "Digital forensics learning cases and images",
+      "kind": "git_clone",
+      "url": "https://github.com/Justuswhyte/Digital-Forensics.git",
+      "topics": [
+        "forensics",
+        "training",
+        "media"
+      ]
+    },
+    {
+      "id": "jond4242-digital-forensics-lab",
+      "title": "Digital forensics phased lab evidence",
+      "kind": "git_clone",
+      "url": "https://github.com/JonD4242/digital-forensics-lab.git",
+      "topics": [
+        "disk",
+        "timeline",
+        "training"
+      ]
+    },
+    {
+      "id": "duke-df-lab-writeups",
+      "title": "Structured digital forensics lab writeups",
+      "kind": "git_clone",
+      "url": "https://github.com/duke-it/digital-forensics-lab-writeups.git",
+      "topics": [
+        "network",
+        "stego",
+        "linux",
+        "writeups"
+      ]
+    },
+    {
+      "id": "df-lab-manual",
+      "title": "Academic digital forensics lab manual",
+      "kind": "git_clone",
+      "url": "https://github.com/99230041013/Digital-Forensics-Lab-Manual.git",
+      "topics": [
+        "training",
+        "network",
+        "mobile",
+        "memory",
+        "reverse"
+      ]
+    },
+    {
+      "id": "imperial-memory-forensics",
+      "title": "Imperial memory forensics encrypted archive exercise",
+      "kind": "git_clone",
+      "url": "https://github.com/enablepedro/imperial-memory-forensics.git",
+      "topics": [
+        "memory",
+        "encrypted-archive",
+        "training"
+      ]
+    },
+    {
+      "id": "volatility3-memory-lab",
+      "title": "Volatility 3 Windows memory lab",
+      "kind": "git_clone",
+      "url": "https://github.com/Peterwens/volatility3-memory-forensics-lab.git",
+      "topics": [
+        "memory",
+        "volatility3",
+        "training"
+      ]
+    },
+    {
+      "id": "incident-responder-letsdefend",
+      "title": "LetsDefend incident responder notes",
+      "kind": "git_clone",
+      "url": "https://github.com/codelassey/Incident-Responder-LetsDefend.git",
+      "topics": [
+        "dfir",
+        "windows",
+        "memory",
+        "writeups"
+      ]
+    },
+    {
+      "id": "cfreds-archive",
+      "name": "NIST CFReDS / DFRWS classic forensic datasets",
+      "url": "https://cfreds-archive.nist.gov/",
+      "kind": "direct-download",
+      "status": "partial-downloaded",
+      "notes": "Basic Memory Images, DFRWS 2005 Rhino Hunt, Data Leakage removable media, Nokia 6101 mobile acquisition; 保存在临时语料库，不提交证据二进制。"
+    },
+    {
+      "id": "digitalcorpora-mobile",
+      "name": "Digital Corpora mobile/DFTT public datasets",
+      "url": "https://digitalcorpora.s3.amazonaws.com/",
+      "kind": "s3-index",
+      "status": "indexed-small-downloaded",
+      "notes": "已生成 corpus/digitalcorpora_remote_index.json，索引 114 个公开移动/磁盘数据集共约 308GB；本地仅下载小样本和题解文档。"
     }
   ]
 }

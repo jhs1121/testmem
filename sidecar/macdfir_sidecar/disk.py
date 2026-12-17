@@ -79,6 +79,47 @@ def parse_fls(output: str, partition_offset: int, max_rows: int) -> list[dict[st
     return rows
 
 
+
+def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, timeout: int = 1800) -> tuple[Path, dict[str, Any]]:
+    root = Path(case_path).expanduser().resolve()
+    if re.search(r"\.001$", evidence_path.name.lower()) and evidence_path.suffix.lower() not in {".e01", ".ex01", ".l01", ".lx01"}:
+        cache_dir = root / "cache" / "multipart-raw"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        target = cache_dir / f"evidence-{evidence_id}.raw"
+        base = evidence_path.name[:-4]
+        segments = [p for p in sorted(evidence_path.parent.glob(base + ".*")) if re.fullmatch(re.escape(base) + r"\.\d{3}", p.name)]
+        if len(segments) < 2:
+            return evidence_path, {"converted": False}
+        if target.exists() and target.stat().st_size > 0:
+            return target, {"converted": True, "multipart_raw": True, "segments": len(segments), "cache_path": str(target), "cached": True, "size_bytes": target.stat().st_size}
+        with target.open("wb") as output:
+            copied = 0
+            for segment in segments:
+                with segment.open("rb") as source:
+                    while chunk := source.read(8 * 1024 * 1024):
+                        output.write(chunk)
+                        copied += len(chunk)
+        return target, {"converted": True, "multipart_raw": True, "segments": len(segments), "cache_path": str(target), "cached": False, "size_bytes": copied}
+    if evidence_path.suffix.lower() not in {".e01", ".ex01", ".l01", ".lx01"}:
+        return evidence_path, {"converted": False}
+    cache_dir = root / "cache" / "ewf"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target_base = cache_dir / f"evidence-{evidence_id}"
+    target = cache_dir / f"evidence-{evidence_id}.raw"
+    if target.exists() and target.stat().st_size > 0:
+        return target, {"converted": True, "cache_path": str(target), "cached": True, "size_bytes": target.stat().st_size}
+    command = [
+        "docker", "run", "--rm",
+        "-v", f"{evidence_path.parent}:/evidence:ro",
+        "-v", f"{cache_dir}:/out",
+        sleuthkit_image(),
+        "ewfexport", "-u", "-q", "-f", "raw", "-t", f"/out/{target_base.name}", f"/evidence/{evidence_path.name}",
+    ]
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    if completed.returncode != 0 or not target.exists() or target.stat().st_size == 0:
+        raise RuntimeError((completed.stderr or completed.stdout or "EWF 转换失败").strip()[-1000:])
+    return target, {"converted": True, "cache_path": str(target), "cached": False, "size_bytes": target.stat().st_size}
+
 def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_rows: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -89,10 +130,16 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     root = Path(case_path).expanduser().resolve()
     output_dir = root / "artifacts" / f"job_{job_id}"
     output_dir.mkdir(parents=True, exist_ok=True)
-    container_path = evidence_container_path(evidence_path)
+    conversion: dict[str, Any] = {"converted": False}
+    try:
+        analysis_path, conversion = analysis_image_path(case_path, evidence_path, evidence_id, timeout=timeout)
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="EWF/磁盘镜像预处理失败", error=str(exc)[-2000:])
+        return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
+    container_path = evidence_container_path(analysis_path)
 
     try:
-        mmls = docker_run(evidence_path, ["mmls", container_path], timeout=min(timeout, 300))
+        mmls = docker_run(analysis_path, ["mmls", container_path], timeout=min(timeout, 300))
     except subprocess.TimeoutExpired:
         update_job(conn, job_id, status="failed", progress=100, message="mmls 分区识别超时", error=f"超过 {timeout} 秒")
         return {"job_id": job_id, "status": "failed", "error": "mmls 分区识别超时"}
@@ -109,7 +156,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     for index, partition in enumerate(partitions):
         offset = int(partition["offset_sectors"])
         try:
-            completed = docker_run(evidence_path, ["fls", "-r", "-p", "-o", str(offset), container_path], timeout=timeout)
+            completed = docker_run(analysis_path, ["fls", "-r", "-p", "-o", str(offset), container_path], timeout=timeout)
         except subprocess.TimeoutExpired:
             errors.append(f"分区 {offset}: fls 超过 {timeout} 秒")
             continue
@@ -157,6 +204,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         "artifact_ids": artifact_ids,
         "errors": errors,
         "output_dir": str(output_dir),
+        "conversion": conversion,
     }
     update_job(conn, job_id, status=status, progress=100, message=f"完成，{len(rows)} 个文件系统条目" if status == "completed" else "磁盘扫描失败", result=result, error="; ".join(errors)[-2000:] if errors else None)
     audit(conn, "disk.scan", {"job_id": job_id, "rows": len(rows), "partitions": len(partition_results), "errors": len(errors)})
@@ -168,9 +216,10 @@ def extract_disk_file(case_path: str, evidence_id: int, inode: str, partition_of
     evidence_path = Path(evidence["path"]).expanduser().resolve()
     if not re.fullmatch(r"\d+", str(inode)):
         raise ValueError("inode 必须是数字")
+    analysis_path, conversion = analysis_image_path(case_path, evidence_path, evidence_id, timeout=timeout)
     completed = docker_run(
-        evidence_path,
-        ["icat", "-o", str(int(partition_offset)), evidence_container_path(evidence_path), str(inode)],
+        analysis_path,
+        ["icat", "-o", str(int(partition_offset)), evidence_container_path(analysis_path), str(inode)],
         timeout=timeout,
         binary=True,
     )
@@ -187,6 +236,6 @@ def extract_disk_file(case_path: str, evidence_id: int, inode: str, partition_of
     destination = export_dir / f"evidence-{evidence_id}-{inode}-{safe_name}"
     destination.write_bytes(data)
     conn = connect(case_path)
-    result = {"output_path": str(destination), "size_bytes": len(data), "inode": str(inode), "partition_offset": int(partition_offset)}
+    result = {"output_path": str(destination), "size_bytes": len(data), "inode": str(inode), "partition_offset": int(partition_offset), "conversion": conversion}
     audit(conn, "disk.extract_file", {"evidence_id": evidence_id, **result})
     return result

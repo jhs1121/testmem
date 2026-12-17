@@ -1,26 +1,26 @@
 # 公开取证题库索引摘要
 
-- 挑战数：1537
-- 比赛/组织数：198
-- 附件文件数：3151
-- 附件体量：4.82 GiB
-- 仅外链附件的挑战：155
+- 挑战数：1607
+- 比赛/组织数：213
+- 附件文件数：3422
+- 附件体量：6.60 GiB
+- 仅外链附件的挑战：156
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| stego_media | 658 |
-| encrypted_archive | 479 |
-| network | 477 |
-| disk | 201 |
-| other | 184 |
-| memory | 126 |
-| server_linux | 90 |
-| program_reverse | 74 |
-| windows | 49 |
-| mobile | 39 |
-| database | 16 |
+| stego_media | 696 |
+| encrypted_archive | 507 |
+| network | 499 |
+| disk | 232 |
+| other | 191 |
+| memory | 136 |
+| server_linux | 103 |
+| program_reverse | 83 |
+| windows | 56 |
+| mobile | 43 |
+| database | 22 |
 
 ## 年份分布
 
@@ -33,48 +33,51 @@
 | 2024 | 387 |
 | 2023 | 97 |
 | 2022 | 5 |
-|  | 220 |
+| 2015 | 2 |
+| 2005 | 1 |
+|  | 287 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| no_extension | 527 |
-| zip | 334 |
+| no_extension | 539 |
+| zip | 355 |
 | xml | 325 |
-| pdf | 243 |
-| png | 149 |
+| png | 296 |
+| pdf | 258 |
 | db | 111 |
 | pcap.xz | 99 |
 | db-journal | 96 |
 | pcapng.xz | 88 |
 | pb | 88 |
-| txt | 78 |
+| txt | 84 |
+| jpg | 82 |
 | none | 74 |
-| jpg | 71 |
-| py | 58 |
+| py | 60 |
+| md | 48 |
 | h | 42 |
-| md | 40 |
 | wav.xz | 34 |
 | tar.gz | 32 |
 | bin | 31 |
-| yml | 27 |
-| json | 27 |
+| yml | 31 |
+| json | 30 |
 | log | 27 |
 | apk | 27 |
 | txt.gz | 26 |
 | sqlite | 24 |
 | odex | 23 |
-| 7z | 19 |
-| rar | 18 |
+| 7z | 20 |
+| rar | 19 |
+| docx | 19 |
 | log.xz | 18 |
-| docx | 18 |
 
 ## 挑战数最多的来源
 
 | 比赛/组织 | 挑战数 |
 |---|---:|
 | CyberDefenders Writeups | 209 |
+| RedHat DF CTF Lab | 25 |
 | Watchlist CTF | 24 |
 | CSCTF | 23 |
 | JerseyCTF | 23 |
@@ -84,6 +87,7 @@
 | P3rf3ctr00t | 17 |
 | TexSAW | 17 |
 | SunshineCTF | 16 |
+| Honeynet Forensic Challenge | 16 |
 | BoroCTF | 15 |
 | Junior.Crypt | 15 |
 | Kashi | 15 |
@@ -102,5 +106,3 @@
 | DawgCTF | 13 |
 | TAMUctf | 13 |
 | WolvCTF | 13 |
-| BYUCTF | 12 |
-| THEMCTF | 12 |

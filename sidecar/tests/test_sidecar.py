@@ -23,7 +23,7 @@ from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.detections import scan_detections
-from macdfir_sidecar.disk import parse_fls, parse_partitions
+from macdfir_sidecar.disk import analysis_image_path, parse_fls, parse_partitions
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, list_evidence, remove_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
@@ -166,6 +166,16 @@ class SidecarTest(unittest.TestCase):
             luks = root / "luks.bin"
             luks.write_bytes(b"LUKS\xba\xbe" + b"\x00" * 128)
             self.assertEqual(detect_evidence_type(luks)[0], "encrypted_container")
+            first = root / "SCHARDT.001"
+            first.write_bytes(b"part-one-")
+            (root / "SCHARDT.002").write_bytes(b"part-two")
+            self.assertEqual(detect_evidence_type(first)[0], "disk_image")
+            case_path = root / "multipart-case"
+            create_case(str(case_path), "multipart")
+            evidence = import_evidence(str(case_path), str(first), "multipart raw")
+            converted, conversion = analysis_image_path(str(case_path), first, evidence["id"])
+            self.assertTrue(conversion["multipart_raw"])
+            self.assertEqual(converted.read_bytes(), b"part-one-part-two")
 
     def test_sqlite_magic_detection_and_table_extraction(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -595,6 +605,14 @@ r/r 14:	readme.txt
                 protected_result = extract_archive(str(case_path), protected_evidence["id"])
                 self.assertEqual(protected_result["extracted_files"], 1)
                 self.assertTrue(protected_result["password_used"])
+                john_check = subprocess.run(["docker", "image", "inspect", "macdfir/john:jumbo"], capture_output=True)
+                if john_check.returncode == 0:
+                    john_zip = root / "john-protected.zip"
+                    subprocess.run(["zip", "-q", "-j", "-P", "michelle", str(john_zip), str(secret_file)], check=True)
+                    john_evidence = import_evidence(str(case_path), str(john_zip), "john encrypted zip")
+                    john_result = extract_archive(str(case_path), john_evidence["id"])
+                    self.assertEqual(john_result["extracted_files"], 1)
+                    self.assertTrue(john_result["password_used"])
             sevenzz = Path.home() / ".macdfir/toolchain/binaries/sevenzip/7zz"
             if sevenzz.exists():
                 secret7z = root / "secret7z.txt"
