@@ -37,6 +37,10 @@ try:
     if yara_rules:
         args.extend(["-forensic-yara-rules", yara_rules])
     vmm = memprocfs.Vmm(args)
+    try:
+        vmm.initialize_plugins()
+    except Exception:
+        pass
     deadline = time.time() + timeout
     progress = -1
     while time.time() < deadline:
@@ -201,3 +205,163 @@ def run_forensic(case_path: str, evidence_id: int, timeout: int = 1800, yara_rul
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{ingestion['artifact_count']} 个 artifact，{ingestion['total_rows']} 行", result=final)
     audit(conn, "memprocfs.forensic", {"job_id": job_id, "rows": ingestion["total_rows"]})
     return {"job_id": job_id, "status": "completed", **final}
+
+BROWSE_RUNNER_TEMPLATE = r'''
+import hashlib
+import json
+import os
+import sys
+import traceback
+
+binary_dir = __BINARY_DIR__
+evidence_path = __EVIDENCE_PATH__
+vfs_path = __VFS_PATH__
+operation = __OPERATION__
+output_file = __OUTPUT_FILE__
+max_bytes = int(__MAX_BYTES__)
+
+sys.path.insert(0, binary_dir)
+import memprocfs
+
+result = {"ok": False, "operation": operation, "vfs_path": vfs_path, "entries": [], "error": ""}
+try:
+    vmm = memprocfs.Vmm(["-device", evidence_path])
+    try:
+        vmm.initialize_plugins()
+    except Exception:
+        pass
+    if operation == "list":
+        entries = vmm.vfs.list(vfs_path)
+        if isinstance(entries, dict):
+            for name, info in sorted(entries.items()):
+                if isinstance(info, dict):
+                    result["entries"].append({
+                        "name": name,
+                        "size": int(info.get("size", 0) or 0),
+                        "is_dir": bool(info.get("f_isdir", False)),
+                    })
+                else:
+                    result["entries"].append({"name": name, "size": 0, "is_dir": False})
+        else:
+            for name in entries or []:
+                result["entries"].append({"name": str(name), "size": 0, "is_dir": False})
+    else:
+        digest = hashlib.sha256()
+        written = 0
+        offset = 0
+        with open(output_file, "wb") as handle:
+            while written < max_bytes:
+                wanted = min(1024 * 1024, max_bytes - written)
+                chunk = vmm.vfs.read(vfs_path, wanted, offset)
+                if not chunk:
+                    break
+                data = bytes(chunk)
+                handle.write(data)
+                digest.update(data)
+                written += len(data)
+                offset += len(data)
+                if len(data) < wanted:
+                    break
+        result["output_file"] = output_file
+        result["size"] = written
+        result["sha256"] = digest.hexdigest()
+    result["ok"] = True
+except Exception as exc:
+    result["error"] = str(exc)
+    result["traceback"] = traceback.format_exc()
+print(json.dumps(result, ensure_ascii=False))
+'''
+
+
+def run_browse_operation(case_path: str, evidence_id: int, vfs_path: str, operation: str, timeout: int = 300, max_bytes: int = 512 * 1024 * 1024) -> dict[str, Any]:
+    if operation not in {"list", "extract"}:
+        raise ValueError("operation 必须是 list 或 extract")
+    if not vfs_path.startswith("/"):
+        raise ValueError("VFS 路径必须以 / 开头")
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    if not evidence_path.is_file():
+        raise RuntimeError("MemProcFS 当前要求证据是单个 Windows 内存镜像文件")
+    binary_dir = memprocfs_install_path()
+    python = managed_python(toolchain_root())
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, f"memprocfs:vfs_{operation}", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_file = output_dir / (Path(vfs_path).name or "vfs-root.bin")
+    update_job(conn, job_id, status="running", progress=10, message=f"MemProcFS VFS {operation}: {vfs_path}")
+    runner = output_dir / "memprocfs_vfs_runner.py"
+    source = (
+        BROWSE_RUNNER_TEMPLATE
+        .replace("__BINARY_DIR__", repr(str(binary_dir)))
+        .replace("__EVIDENCE_PATH__", repr(str(evidence_path)))
+        .replace("__VFS_PATH__", repr(vfs_path))
+        .replace("__OPERATION__", repr(operation))
+        .replace("__OUTPUT_FILE__", repr(str(output_file)))
+        .replace("__MAX_BYTES__", repr(int(max_bytes)))
+    )
+    runner.write_text(source, encoding="utf-8")
+    env = os.environ.copy()
+    library_path = str(binary_dir)
+    if platform.system().lower() == "darwin":
+        env["DYLD_LIBRARY_PATH"] = library_path + os.pathsep + env.get("DYLD_LIBRARY_PATH", "")
+    else:
+        env["LD_LIBRARY_PATH"] = library_path + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+    command = [str(python), str(runner)]
+    (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+    (output_dir / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    try:
+        runner_result = json.loads(completed.stdout.strip().splitlines()[-1]) if completed.stdout.strip() else {}
+    except json.JSONDecodeError:
+        runner_result = {}
+    if completed.returncode != 0 or not runner_result.get("ok"):
+        error = runner_result.get("error") or completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+        update_job(conn, job_id, status="failed", progress=100, message="MemProcFS VFS 失败", error=error[-4000:])
+        return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
+    if operation == "extract":
+        rows_path = output_dir / "rows.jsonl"
+        rows_path.write_text(json.dumps({
+            "vfs_path": vfs_path,
+            "output_file": runner_result.get("output_file"),
+            "size": runner_result.get("size", 0),
+            "sha256": runner_result.get("sha256"),
+        }, ensure_ascii=False) + "\n", encoding="utf-8")
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                case_id,
+                evidence_id,
+                job_id,
+                "memprocfs_vfs_extract",
+                "memprocfs",
+                vfs_path,
+                1,
+                str(rows_path),
+                utc_now(),
+                json.dumps({"vfs_path": vfs_path, "output_file": runner_result.get("output_file")}, ensure_ascii=False),
+            ),
+        )
+        conn.commit()
+        runner_result["artifact_id"] = int(cur.lastrowid)
+    result = {"job_id": job_id, "status": "completed", **runner_result}
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成：{vfs_path}", result=result)
+    return result
+
+
+def vfs_list(case_path: str, evidence_id: int, vfs_path: str = "/", timeout: int = 300) -> dict[str, Any]:
+    return run_browse_operation(case_path, evidence_id, vfs_path, "list", timeout=timeout)
+
+
+def vfs_extract(case_path: str, evidence_id: int, vfs_path: str, timeout: int = 600, max_bytes: int = 512 * 1024 * 1024) -> dict[str, Any]:
+    return run_browse_operation(case_path, evidence_id, vfs_path, "extract", timeout=timeout, max_bytes=max_bytes)

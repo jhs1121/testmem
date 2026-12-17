@@ -1,0 +1,34 @@
+{
+  "id": "unifiedlogs",
+  "name": "macOS Unified Logs",
+  "purpose": "解析 macOS/iOS Unified Log tracev3 和 logarchive，输出 JSONL/CSV",
+  "risk": "低",
+  "install": {
+    "type": "download",
+    "version": "0.7.0",
+    "executable": "unifiedlog_iterator",
+    "downloads": {
+      "darwin-arm64": {
+        "url": "https://github.com/mandiant/macos-UnifiedLogs/releases/download/v0.7.0/unifiedlog_iterator-v0.7.0-aarch64-apple-darwin.tar.gz",
+        "sha256": "bf5c4a3418b133fbd403ca7893a2280acb8c2c3605b4ad6f87f9fc75b35a20b7"
+      },
+      "darwin-x86_64": {
+        "url": "https://github.com/mandiant/macos-UnifiedLogs/releases/download/v0.7.0/unifiedlog_iterator-v0.7.0-x86_64-apple-darwin.tar.gz",
+        "sha256": "32e23956c3ac6364f56e96243357cf02959f79a6e24a5afddba1047914bf7f1a"
+      },
+      "linux-aarch64": {
+        "url": "https://github.com/mandiant/macos-UnifiedLogs/releases/download/v0.7.0/unifiedlog_iterator-v0.7.0-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "ab40daf464376a2e52c4b51fd82b003b7f360a4e2726501ba853889fa3a959f4"
+      },
+      "linux-x86_64": {
+        "url": "https://github.com/mandiant/macos-UnifiedLogs/releases/download/v0.7.0/unifiedlog_iterator-v0.7.0-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "7192a187f93c6fb8eafdad9885522e73dc2ae7a9a5000f5957edd4fcd0ca1c82"
+      }
+    }
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/unifiedlogs/unifiedlog_iterator", "--help"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

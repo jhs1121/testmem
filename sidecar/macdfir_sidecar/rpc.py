@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 from .analysis import artifacts as list_artifacts
 from .analysis import build_timeline, generate_report, search_case
+from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .evidence import import_evidence, list_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
@@ -17,10 +18,13 @@ from .leapp import run_leapp_parser
 from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memprocfs import run_forensic as run_memprocfs_forensic
+from .memprocfs import vfs_extract as memprocfs_vfs_extract
+from .memprocfs import vfs_list as memprocfs_vfs_list
 from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
 from .mvtscan import run_mvt_scan
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
+from .unifiedlogs import run_unifiedlogs
 from .volatility import artifact_rows, discover_plugins, plugin_help, run_plugin, run_profile
 from .volatility2 import discover as discover_vol2_plugins
 from .volatility2 import run_plugin as run_vol2_plugin
@@ -45,6 +49,8 @@ def health() -> dict[str, Any]:
 METHODS: dict[str, Handler] = {
     "health": health,
     "case.create": create_case,
+    "case.export": export_case,
+    "case.import": import_case,
     "evidence.import": import_evidence,
     "evidence.list": list_evidence,
     "jobs.list": list_jobs,
@@ -79,7 +85,10 @@ METHODS: dict[str, Handler] = {
     "mobile.ios_backup": acquire_ios_backup,
     "mobile.android_pull": acquire_android_pull,
     "macapt.run": run_macapt,
+    "unifiedlogs.run": run_unifiedlogs,
     "memprocfs.forensic": run_memprocfs_forensic,
+    "memprocfs.vfs_list": memprocfs_vfs_list,
+    "memprocfs.vfs_extract": memprocfs_vfs_extract,
     "yara.scan": run_yara_scan,
     "ioc.extract": extract_iocs,
 }

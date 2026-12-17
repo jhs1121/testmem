@@ -6,8 +6,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from macdfir_sidecar.db import create_case
+from macdfir_sidecar.analysis import build_timeline, generate_report, parse_timestamp
+from macdfir_sidecar.casepack import export_case, import_case
+from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence
+from macdfir_sidecar.filetools import carve_evidence
+from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import extract_iocs
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.mvtscan import rows_from_json
@@ -85,6 +89,69 @@ class SidecarTest(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["path"], "/a")
         self.assertEqual(rows[1]["value"], "value")
+
+    def test_file_carving(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "雕刻测试")
+            blob = root / "blob.bin"
+            blob.write_bytes(b"xx" + b"%PDF-1.4\nabc%%EOF\n" + b"yy" + b"\xff\xd8\xffdata\xff\xd9")
+            evidence = import_evidence(str(case_path), str(blob), "混合文件")
+            result = carve_evidence(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["row_count"], 2)
+
+    def test_timestamp_epoch_formats(self):
+        self.assertTrue(parse_timestamp(1642302211489633000).startswith("2022-01-16T03:03:31"))
+        self.assertTrue(parse_timestamp(1642302211489000).startswith("2022-01-16T03:03:31"))
+        self.assertTrue(parse_timestamp(1642302211).startswith("2022-01-16T03:03:31"))
+
+    def test_timeline_orders_numeric_epochs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "时间线测试")
+            rows_path = root / "rows.jsonl"
+            rows_path.write_text(
+                json.dumps({"time": 1642302211489633000, "message": "newer"}) + "\n"
+                + json.dumps({"time": 1642302210, "message": "older"}) + "\n",
+                encoding="utf-8",
+            )
+            conn = connect(case_path)
+            case_id = get_case_id(conn)
+            conn.execute(
+                "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (case_id, None, None, "test", "test", "rows", 2, str(rows_path), utc_now(), "{}"),
+            )
+            conn.commit()
+            result = build_timeline(str(case_path))
+            lines = Path(result["storage_path"]).read_text(encoding="utf-8").splitlines()
+            self.assertEqual(result["row_count"], 2)
+            self.assertIn("older", lines[0])
+            self.assertIn("newer", lines[1])
+
+    def test_case_export_import_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "导出测试")
+            add_finding(str(case_path), "导出发现", "package")
+            exported = export_case(str(case_path), str(root / "case.dfircase"))
+            self.assertTrue(Path(exported["package_path"]).exists())
+            imported = import_case(exported["package_path"], str(root / "imported"))
+            self.assertEqual(imported["artifact_count"], 0)
+            self.assertTrue((root / "imported" / "macdfir.sqlite").exists())
+
+    def test_finding_in_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "case"
+            create_case(case_path, "报告测试")
+            add_finding(str(case_path), "测试发现", "flag{report-test}", severity="high", tags="测试")
+            result = generate_report(str(case_path), "报告测试")
+            markdown = Path(result["markdown_path"]).read_text(encoding="utf-8")
+            self.assertIn("测试发现", markdown)
+            self.assertIn("flag{report-test}", markdown)
 
     def test_vol3_discovery_and_run_with_fake_cli(self):
         with tempfile.TemporaryDirectory() as tmp:

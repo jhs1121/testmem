@@ -69,11 +69,29 @@ def template_vars(tool: dict[str, Any]) -> dict[str, str]:
     return values
 
 
+def download_spec(install: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
+    downloads = install.get("downloads", {})
+    system = platform.system().lower()
+    machine = platform.machine().lower()
+    aliases = [machine]
+    if machine in {"arm64", "aarch64"}:
+        aliases.extend(["arm64", "aarch64"])
+    if machine in {"x86_64", "amd64"}:
+        aliases.extend(["x86_64", "amd64"])
+    for arch in aliases:
+        key = f"{system}-{arch}"
+        if key in downloads:
+            return key, downloads[key]
+    if system in downloads:
+        return system, downloads[system]
+    return system, None
+
+
 def supported_on_host(tool: dict[str, Any]) -> bool:
     install = tool.get("install", {})
     install_type = install.get("type", "external")
     if install_type == "download":
-        return platform.system().lower() in install.get("downloads", {})
+        return download_spec(install)[1] is not None
     return True
 
 
@@ -290,11 +308,10 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
 
 def install_download(tool: dict[str, Any]) -> dict[str, Any]:
     install = tool.get("install", {})
-    downloads = install.get("downloads", {})
     system = platform.system().lower()
-    if system not in downloads:
+    download_key, spec = download_spec(install)
+    if spec is None:
         raise RuntimeError(f"{tool['name']} 暂不支持当前系统自动下载：{platform.system()} {platform.machine()}")
-    spec = downloads[system]
     url = spec["url"]
     target = toolchain_root() / "binaries" / tool["id"]
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -317,8 +334,13 @@ def install_download(tool: dict[str, Any]) -> dict[str, Any]:
         safe_extract_tar(archive, target)
     else:
         raise RuntimeError(f"暂不支持的下载包格式：{archive.name}")
-    executable = target / install.get("executable", "")
-    if executable and executable.exists():
+    executable_name = str(install.get("executable", ""))
+    executable = target / executable_name
+    if executable_name and not executable.exists():
+        matches = sorted(path for path in target.rglob(Path(executable_name).name) if path.is_file())
+        if matches:
+            shutil.copy2(matches[0], executable)
+    if executable_name and executable.exists():
         executable.chmod(executable.stat().st_mode | 0o111)
     ok, message = smoke_test(tool)
     if not ok and system == "darwin":

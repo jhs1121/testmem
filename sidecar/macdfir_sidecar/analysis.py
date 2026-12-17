@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -61,7 +62,14 @@ def parse_timestamp(value: Any) -> str | None:
         number = float(value)
         try:
             if number > 10**17:
+                unix_ns_candidate = number / 1_000_000_000
+                if 946684800 <= unix_ns_candidate <= 4102444800:
+                    return datetime.fromtimestamp(unix_ns_candidate, tz=timezone.utc).isoformat()
                 return datetime.fromtimestamp(number / 10_000_000 - WINDOWS_EPOCH_DELTA_SECONDS, tz=timezone.utc).isoformat()
+            if number > 10**14:
+                unix_us_candidate = number / 1_000_000
+                if 946684800 <= unix_us_candidate <= 4102444800:
+                    return datetime.fromtimestamp(unix_us_candidate, tz=timezone.utc).isoformat()
             if number > 10**12:
                 return datetime.fromtimestamp(number / 1000, tz=timezone.utc).isoformat()
             if number > 10**9:
@@ -130,32 +138,45 @@ def build_timeline(case_path: str, evidence_id: int | None = None, max_rows: int
     rows_path = output_dir / "rows.jsonl"
     count = 0
     scanned = 0
-    rows_buffer = []
+    index_path = output_dir / "timeline-index.sqlite"
+    if index_path.exists():
+        index_path.unlink()
+    index_conn = sqlite3.connect(index_path)
+    index_conn.execute("CREATE TABLE events(ts TEXT NOT NULL, row_json TEXT NOT NULL)")
+    pending = []
     for artifact in artifacts(case_path, evidence_id=evidence_id):
         if artifact["parser"] == "builtin" and artifact["name"] == "Unified Timeline":
             continue
         for row_index, row in enumerate(iter_json_rows(Path(artifact["storage_path"]))):
             scanned += 1
             for key, timestamp in extract_timestamps(row):
-                rows_buffer.append(
-                    (
-                        timestamp,
-                        {
-                            "timestamp": timestamp,
-                            "field": key,
-                            "artifact": artifact["name"],
-                            "parser": artifact["parser"],
-                            "artifact_id": artifact["id"],
-                            "row_index": row_index,
-                            "row": row,
-                        },
-                    )
-                )
-    rows_buffer.sort(key=lambda item: item[0])
+                event = {
+                    "timestamp": timestamp,
+                    "field": key,
+                    "artifact": artifact["name"],
+                    "parser": artifact["parser"],
+                    "artifact_id": artifact["id"],
+                    "row_index": row_index,
+                    "row": row,
+                }
+                pending.append((timestamp, json.dumps(event, ensure_ascii=False)))
+                if len(pending) >= 1000:
+                    index_conn.executemany("INSERT INTO events(ts,row_json) VALUES(?,?)", pending)
+                    pending.clear()
+    if pending:
+        index_conn.executemany("INSERT INTO events(ts,row_json) VALUES(?,?)", pending)
+    index_conn.commit()
+    index_conn.execute("CREATE INDEX idx_events_ts ON events(ts)")
+    index_conn.commit()
     with rows_path.open("w", encoding="utf-8") as handle:
-        for _, row in rows_buffer[:max_rows]:
-            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        for (row_json,) in index_conn.execute("SELECT row_json FROM events ORDER BY ts LIMIT ?", (max_rows,)):
+            handle.write(row_json + "\n")
             count += 1
+    index_conn.close()
+    try:
+        index_path.unlink()
+    except OSError:
+        pass
     cur = conn.execute(
         """
         INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)

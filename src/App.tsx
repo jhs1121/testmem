@@ -90,10 +90,12 @@ export default function App() {
   const [findingSeverity, setFindingSeverity] = useState("medium");
   const [fileToolPath, setFileToolPath] = useState("");
   const [yaraRulesPath, setYaraRulesPath] = useState("");
+  const [memprocfsVfsPath, setMemprocfsVfsPath] = useState("/");
   const [androidRemotePath, setAndroidRemotePath] = useState("/sdcard");
   const [iosBackupPassword, setIosBackupPassword] = useState("");
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
   const [reportPath, setReportPath] = useState("");
+  const [importPackagePath, setImportPackagePath] = useState("");
   const [log, setLog] = useState("等待操作");
   const [busy, setBusy] = useState(false);
 
@@ -163,11 +165,26 @@ export default function App() {
           <Field label="案件目录">
             <input value={casePath} onChange={(e) => setCasePath(e.target.value)} />
           </Field>
-          <button disabled={busy} onClick={() => run(async () => {
-            const result = await rpc("case.create", { name: caseName, case_path: casePath });
-            setCaseReady(true);
-            setLog(`案件已创建：${result.case_id}`);
-          })}>创建 / 打开案件</button>
+          <div className="actions">
+            <button disabled={busy} onClick={() => run(async () => {
+              const result = await rpc("case.create", { name: caseName, case_path: casePath });
+              setCaseReady(true);
+              setLog(`案件已创建：${result.case_id}`);
+            })}>创建 / 打开案件</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<{ package_path: string; size_bytes: number }>("case.export", { case_path: casePath });
+              setLog(`案件包已导出：${result.package_path}，${(result.size_bytes / 1024 / 1024).toFixed(1)} MB`);
+            })}>导出案件包</button>
+          </div>
+          <div className="inline-fields search-row">
+            <input value={importPackagePath} onChange={(e) => setImportPackagePath(e.target.value)} placeholder="导入 .dfircase 路径，可空" />
+            <button className="secondary" disabled={busy || !importPackagePath} onClick={() => run(async () => {
+              const result = await rpc<{ case_path: string }>("case.import", { package_path: importPackagePath, destination: casePath });
+              setCaseReady(true);
+              setLog(`案件包已导入：${result.case_path}`);
+              refresh();
+            })}>导入案件包</button>
+          </div>
         </div>
 
         <div className="panel">
@@ -357,6 +374,27 @@ export default function App() {
               setLog(`MemProcFS 完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
               refresh();
             })}>MemProcFS forensic</button>
+            <div className="inline-fields">
+              <input value={memprocfsVfsPath} onChange={(e) => setMemprocfsVfsPath(e.target.value)} placeholder="VFS 路径，如 / 或 /pid/4/files/handles/x" />
+              <button className="secondary" disabled={busy || !selectedEvidence || !memprocfsVfsPath} onClick={() => run(async () => {
+                const result = await rpc<{ entries: any[] }>("memprocfs.vfs_list", {
+                  case_path: casePath,
+                  evidence_id: Number(selectedEvidence),
+                  vfs_path: memprocfsVfsPath,
+                });
+                setResults(result.entries);
+                setLog(`VFS 列目录完成：${result.entries.length} 项`);
+              })}>VFS列目录</button>
+              <button className="secondary" disabled={busy || !selectedEvidence || !memprocfsVfsPath || memprocfsVfsPath.endsWith("/")} onClick={() => run(async () => {
+                const result = await rpc<{ output_file: string; size: number }>("memprocfs.vfs_extract", {
+                  case_path: casePath,
+                  evidence_id: Number(selectedEvidence),
+                  vfs_path: memprocfsVfsPath,
+                });
+                setLog(`VFS 文件已提取：${result.output_file}，${result.size} bytes`);
+                refresh();
+              })}>VFS提取</button>
+            </div>
             <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => run(async () => {
               const result = await rpc("vol2.run_plugin", {
                 case_path: casePath,
@@ -437,6 +475,14 @@ export default function App() {
               setLog(`macOS 解析完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
               refresh();
             })}>macOS FAST</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("unifiedlogs.run", {
+                case_path: casePath,
+                evidence_id: Number(mobileEvidence),
+              });
+              setLog(`Unified Logs 完成：${result.row_count} 行`);
+              refresh();
+            })}>Unified Logs</button>
           </div>
         </div>
       </section>
