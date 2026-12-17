@@ -66,6 +66,62 @@ def scan_file(path: Path, chunk_size: int = 4 * 1024 * 1024, overlap: int = 512)
     return found
 
 
+def entity_correlations(case_path: str, limit: int = 100) -> dict[str, Any]:
+    conn = connect(case_path)
+    rows = conn.execute(
+        """
+        SELECT c.artifact_id,c.ioc_type,c.value,c.count,
+               a.name AS artifact_name,a.parser,a.artifact_type,a.evidence_id
+        FROM artifact_ioc_cache c
+        JOIN artifacts a ON a.id=c.artifact_id
+        WHERE c.ioc_type != '__empty__'
+        """
+    ).fetchall()
+    grouped: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in rows:
+        key = (row["ioc_type"], row["value"])
+        item = grouped.setdefault(
+            key,
+            {
+                "type": row["ioc_type"],
+                "value": row["value"],
+                "occurrences": 0,
+                "artifact_count": 0,
+                "evidence_ids": set(),
+                "sources": [],
+            },
+        )
+        count = int(row["count"] or 0)
+        item["occurrences"] += count
+        if row["evidence_id"] is not None:
+            item["evidence_ids"].add(int(row["evidence_id"]))
+        item["sources"].append(
+            {
+                "artifact_id": int(row["artifact_id"]),
+                "artifact": row["artifact_name"],
+                "parser": row["parser"],
+                "artifact_type": row["artifact_type"],
+                "evidence_id": row["evidence_id"],
+                "count": count,
+            }
+        )
+    entities = []
+    for item in grouped.values():
+        item["artifact_count"] = len({source["artifact_id"] for source in item["sources"]})
+        item["evidence_count"] = len(item["evidence_ids"])
+        item["evidence_ids"] = sorted(item["evidence_ids"])
+        item["sources"].sort(key=lambda source: source["count"], reverse=True)
+        item["sources"] = item["sources"][:10]
+        item["correlation_score"] = item["artifact_count"] * 2 + item["evidence_count"] * 3 + min(item["occurrences"], 20)
+        entities.append(item)
+    entities.sort(key=lambda item: (item["correlation_score"], item["occurrences"]), reverse=True)
+    return {
+        "count": len(entities),
+        "entities": entities[:limit],
+        "source_rows": len(rows),
+    }
+
+
 def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1024 * 1024, include_artifacts: bool = True) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     conn = connect(case_path)

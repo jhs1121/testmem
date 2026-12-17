@@ -151,6 +151,7 @@ export default function App() {
   const [selectedArtifact, setSelectedArtifact] = useState("");
   const [resultFilter, setResultFilter] = useState("");
   const [iocSummary, setIocSummary] = useState<any | null>(null);
+  const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
   const [findingSummary, setFindingSummary] = useState("");
@@ -702,6 +703,11 @@ export default function App() {
               setLog(`IOC 摘要完成：${result.total_unique} 个唯一值，${result.total_occurrences} 次出现`);
             })}>IOC摘要</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<any>("ioc.correlations", { case_path: casePath, limit: 100 });
+              setIocCorrelations(result);
+              setLog(`IOC 关联完成：${result.count} 个实体，来源记录 ${result.source_rows} 条`);
+            })}>IOC关联</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ html_path: string }>("report.generate", { case_path: casePath, title: caseName });
               setReportPath(result.html_path);
               setLog("报告已生成");
@@ -728,6 +734,28 @@ export default function App() {
                   <tr key={item.type}>
                     <td>{item.type}</td><td>{item.unique}</td><td>{item.occurrences}</td>
                     <td>{(item.examples || []).slice(0, 3).map((example: any) => `${example.value} (${example.count})`).join("；")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {iocCorrelations && (
+          <div className="ioc-summary">
+            <div className="panel-title">
+              <strong>跨 Artifact 实体关联：{iocCorrelations.count} 个实体</strong>
+              <button className="secondary small-button" onClick={() => setIocCorrelations(null)}>收起</button>
+            </div>
+            <table>
+              <thead><tr><th>类型</th><th>值</th><th>次数</th><th>Artifact</th><th>来源</th></tr></thead>
+              <tbody>
+                {(iocCorrelations.entities || []).slice(0, 20).map((item: any) => (
+                  <tr key={`${item.type}-${item.value}`}>
+                    <td>{item.type}</td>
+                    <td className="mono">{item.value}</td>
+                    <td>{item.occurrences}</td>
+                    <td>{item.artifact_count}</td>
+                    <td>{(item.sources || []).slice(0, 4).map((source: any) => `${source.parser}/${source.artifact}`).join("；")}</td>
                   </tr>
                 ))}
               </tbody>

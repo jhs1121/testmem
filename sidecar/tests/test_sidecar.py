@@ -16,7 +16,7 @@ from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
-from macdfir_sidecar.ioc import extract_iocs
+from macdfir_sidecar.ioc import entity_correlations, extract_iocs
 from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.mvtscan import rows_from_json
@@ -131,6 +131,10 @@ class SidecarTest(unittest.TestCase):
             repeat_rows = artifact_rows(str(case_path), artifact_id=repeat["artifact_id"])
             repeat_values = {(row["type"], row["value"]) for row in repeat_rows if "type" in row and "value" in row}
             self.assertIn(("flag", "flag{only-in-artifact}"), repeat_values)
+            correlations = entity_correlations(str(case_path))
+            phone = next(item for item in correlations["entities"] if item["type"] == "phone_cn")
+            self.assertEqual(phone["value"], "13800138000")
+            self.assertEqual(phone["sources"][0]["artifact"], "structured")
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")

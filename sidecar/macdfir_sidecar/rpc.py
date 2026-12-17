@@ -14,7 +14,7 @@ from .db import connect, create_case, row_to_dict
 from .evidence import import_evidence, list_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
-from .ioc import extract_iocs
+from .ioc import entity_correlations, extract_iocs
 from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
@@ -105,6 +105,7 @@ METHODS: dict[str, Handler] = {
     "yara.scan": run_yara_scan,
     "ioc.extract": extract_iocs,
     "ioc.summary": summarize_iocs,
+    "ioc.correlations": entity_correlations,
     "analysis.process_tree": process_tree,
     "network.analyze": run_network_analysis,
     "triage.evidence": triage_evidence,
