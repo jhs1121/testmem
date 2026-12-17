@@ -33,6 +33,7 @@ type Job = {
 type Evidence = {
   id: number;
   label: string;
+  path?: string;
   evidence_type: string;
   sha256: string;
   size_bytes: number;
@@ -123,6 +124,31 @@ function ResultPreview({ rows, filter = "" }: { rows: any[]; filter?: string }) 
   );
 }
 
+function EntropyProfileView({ profile, onClose }: { profile: any; onClose: () => void }) {
+  const chunks = profile.chunks || [];
+  const step = Math.max(1, Math.ceil(chunks.length / 240));
+  const visible = chunks.filter((_: any, index: number) => index % step === 0);
+  return (
+    <div className="help-panel">
+      <div className="panel-title">
+        <strong>熵分布 · {chunks.length} 个块 · 平均 {profile.average_entropy}</strong>
+        <button className="secondary small-button" onClick={onClose}>收起</button>
+      </div>
+      <div className="entropy-strip">
+        {visible.map((chunk: any) => (
+          <span
+            key={chunk.offset}
+            className={chunk.entropy >= 7.2 ? "entropy-high" : chunk.entropy >= 5.5 ? "entropy-mid" : "entropy-low"}
+            style={{ height: `${Math.max(5, Math.round((chunk.entropy / 8) * 72))}px` }}
+            title={`offset ${chunk.offset} · entropy ${chunk.entropy}`}
+          />
+        ))}
+      </div>
+      <small>蓝色为低熵/结构化区域，黄色为高熵区域，红色通常表示压缩、加密或随机数据；横向最多抽样显示 240 个块。</small>
+    </div>
+  );
+}
+
 export default function App() {
   const [caseName, setCaseName] = useState("数证杯测试案件");
   const [casePath, setCasePath] = useState("/tmp/macdfir-case");
@@ -156,6 +182,7 @@ export default function App() {
   const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
   const [ctfHighlights, setCtfHighlights] = useState<any | null>(null);
   const [timelineSummary, setTimelineSummary] = useState<any | null>(null);
+  const [entropyProfile, setEntropyProfile] = useState<any | null>(null);
   const [caseStats, setCaseStats] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
@@ -493,6 +520,13 @@ export default function App() {
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memnixfs.export", {
               evidence_id: Number(selectedEvidence),
             }, "MemNixFS Linux 内存导出")}>MemNixFS</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const item = evidence.find((entry) => entry.id === Number(selectedEvidence));
+              if (!item?.path) throw new Error("证据路径不可用");
+              const result = await rpc<any>("file.entropy", { path: item.path, chunk_size: 1024 * 1024 });
+              setEntropyProfile(result);
+              setLog(`内存熵分布完成：${result.chunks.length} 个块，平均 ${result.average_entropy}`);
+            })}>熵分布</button>
             <button className="secondary" disabled={busy || !pluginName} onClick={() => run(async () => {
               const result = await rpc<{ help: string; options?: any[] }>("vol3.plugin_help", { plugin: pluginName });
               setPluginHelp(result.help);
@@ -566,6 +600,7 @@ export default function App() {
               refresh();
             })}>YARA扫描</button>
           </div>
+          {entropyProfile && <EntropyProfileView profile={entropyProfile} onClose={() => setEntropyProfile(null)} />}
           {processTree && (
             <div className="help-panel">
               <div className="panel-title">
@@ -935,6 +970,7 @@ export default function App() {
           <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
             const result = await rpc<{ chunks: any[]; average_entropy: number }>("file.entropy", { path: fileToolPath });
             setResults(result.chunks);
+            setEntropyProfile(result);
             setLog(`熵分析完成：平均 ${result.average_entropy}`);
           })}>熵分析</button>
           <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {

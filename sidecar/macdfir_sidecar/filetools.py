@@ -113,14 +113,16 @@ def file_entropy(path: str, chunk_size: int = 1024 * 1024) -> dict[str, Any]:
             if not data:
                 break
             counts = [0] * 256
-            for byte in data:
+            stride = max(1, len(data) // 65536)
+            sample = data[::stride]
+            for byte in sample:
                 counts[byte] += 1
             entropy = 0.0
             for count in counts:
                 if count:
-                    probability = count / len(data)
+                    probability = count / len(sample)
                     entropy -= probability * math.log2(probability)
-            chunks.append({"offset": offset, "size": len(data), "entropy": round(entropy, 4)})
+            chunks.append({"offset": offset, "size": len(data), "sampled_bytes": len(sample), "entropy": round(entropy, 4)})
             offset += len(data)
     average = round(sum(item["entropy"] for item in chunks) / len(chunks), 4) if chunks else 0
     return {"path": str(file_path), "average_entropy": average, "chunks": chunks}
