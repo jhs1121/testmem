@@ -5,11 +5,11 @@ MacDFIR 是面向数证杯和实战分析的跨平台综合取证工作台。目
 ## 核心能力
 
 - **内存取证**：Volatility 3、隔离 Docker 版 Volatility 2、MemProcFS（Windows 内存）、MemNixFS（Linux AVML/LiME/raw/kdump）
-- **Windows 主机 artifact**：EVTX、注册表 hive、Chrome/Edge `History`、Firefox `places.sqlite` 递归识别和结构化解析
+- **Windows 主机 artifact**：EVTX、注册表 hive、Chrome/Edge `History`、Firefox `places.sqlite` 递归识别、结构化解析和行为摘要
 - **安全检测**：日志清除、登录爆破/密码喷洒、新服务安装、可疑 PowerShell/certutil/LOLBIN、Run 键、IFEO Debugger、可疑服务路径、危险浏览器下载
 - **macOS 主机取证**：mac_apt、Unified Logs、logarchive 自动识别
 - **手机取证**：iLEAPP/ALEAPP、MVT、iTunes/Finder 备份（含加密备份解密流程）、Android adb/androidqf
-- **网络和数据库**：PCAP/PCAPNG 会话/DNS/HTTP 提取，SQLite magic 识别和全表导出
+- **磁盘/网络/数据库**：Sleuth Kit 磁盘分区和文件系统递归解析、按 inode 提取文件；PCAP/PCAPNG 会话/DNS/HTTP 提取；SQLite magic 识别和全表导出
 - **比赛工作流**：一键分流、插件自动发现、后台任务、全文索引、统一时间线、IOC/flag/密钥提取、跨 artifact 实体关联、比赛线索排序、HTML/PDF 报告
 - **证据链**：SHA256、证据校验、任务参数、stdout/stderr、审计日志、案件导出/导入
 - **离线环境**：`.dfirpack` 完整工具链包，含 Volatility 符号表、MemNixFS/Volatility2 Docker 镜像和 MVT 公开 IOC
@@ -48,7 +48,7 @@ src-tauri/target/release/bundle/deb/
 src-tauri/target/release/bundle/appimage/
 ```
 
-当前仓库在 Linux x86_64 验证生产构建；macOS 构建保留 `dmg/app` 配置和 CI 钩子，但签名、公证和真机验证需要 Apple 环境与证书。
+当前仓库在 Linux x86_64 验证生产构建；成品包内置精简 Python runtime、sidecar 和工具链清单，不包含测试/pycache。macOS 构建保留 `dmg/app` 配置和 CI 钩子，但签名、公证和真机验证需要 Apple 环境与证书。
 
 ### 一键环境
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import fcntl
 import html
 import json
@@ -626,6 +627,68 @@ def process_tree(case_path: str, evidence_id: int | None = None) -> dict[str, An
     }
 
 
+def export_artifact(case_path: str, artifact_id: int, output_format: str = "csv", max_rows: int = 100000) -> dict[str, Any]:
+    output_format = output_format.lower()
+    if output_format not in {"csv", "jsonl"}:
+        raise ValueError("导出格式仅支持 csv 或 jsonl")
+    conn = connect(case_path)
+    row = conn.execute("SELECT * FROM artifacts WHERE id=?", (artifact_id,)).fetchone()
+    if not row:
+        raise ValueError(f"artifact #{artifact_id} 不存在")
+    artifact = row_to_dict(row)
+    source = Path(artifact["storage_path"])
+    if not source.exists():
+        raise FileNotFoundError(f"artifact 数据文件不存在：{source}")
+    root = Path(case_path).expanduser().resolve()
+    export_dir = root / "exports"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(artifact["name"])).strip("_")[:80] or "artifact"
+    destination = export_dir / f"artifact-{artifact_id}-{safe_name}.{output_format}"
+    rows_written = 0
+    if output_format == "jsonl":
+        with source.open("r", encoding="utf-8", errors="replace") as src, destination.open("w", encoding="utf-8") as dst:
+            for line in src:
+                if rows_written >= max_rows:
+                    break
+                dst.write(line if line.endswith("\n") else line + "\n")
+                rows_written += 1
+        columns: list[str] = []
+    else:
+        columns = []
+        seen_columns: set[str] = set()
+        for row in iter_json_rows(source, limit=max_rows):
+            for key in row.keys():
+                if key not in seen_columns:
+                    seen_columns.add(key)
+                    columns.append(str(key))
+        if not columns:
+            columns = ["value"]
+        with destination.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
+            writer.writeheader()
+            for row in iter_json_rows(source, limit=max_rows):
+                serializable = {}
+                for key in columns:
+                    value = row.get(key)
+                    if isinstance(value, (dict, list)):
+                        value = json.dumps(value, ensure_ascii=False)
+                    serializable[key] = value
+                writer.writerow(serializable)
+                rows_written += 1
+    citation = f"[A{artifact_id}] {artifact['parser']}/{artifact['name']} ({rows_written}/{artifact['row_count']} rows, evidence #{artifact.get('evidence_id') or 'n/a'})"
+    result = {
+        "artifact_id": artifact_id,
+        "format": output_format,
+        "output_path": str(destination),
+        "rows_written": rows_written,
+        "total_rows": int(artifact["row_count"]),
+        "columns": columns,
+        "citation": citation,
+    }
+    audit(conn, "artifacts.export", {"artifact_id": artifact_id, "format": output_format, "rows": rows_written, "output": str(destination)})
+    return result
+
+
 def generate_report(case_path: str, title: str = "取证分析报告") -> dict[str, Any]:
     conn = connect(case_path)
     case = conn.execute("SELECT * FROM cases ORDER BY id LIMIT 1").fetchone()
@@ -656,9 +719,9 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
     ]
     for item in evidence_rows:
         lines.append(f"| {item['label']} | {item['evidence_type']} | {item['size_bytes']} | `{item['sha256']}` |")
-    lines.extend(["", "## Artifact 汇总", "", "| 名称 | 解析器 | 类型 | 行数 |", "|---|---|---|---:|"])
+    lines.extend(["", "## Artifact 汇总", "", "| 引用 | 名称 | 解析器 | 类型 | 行数 |", "|---|---|---|---|---:|"])
     for item in artifact_rows:
-        lines.append(f"| {item['name']} | {item['parser']} | {item['artifact_type']} | {item['row_count']} |")
+        lines.append(f"| [A{item['id']}] | {item['name']} | {item['parser']} | {item['artifact_type']} | {item['row_count']} |")
 
     try:
         tree = process_tree(case_path)
@@ -684,6 +747,22 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
         for item in highlights["items"]:
             evidence_ids = ",".join(str(value) for value in item.get("evidence_ids", []))
             lines.append(f"| {item['score']} | {item['type']} | `{md_cell(item['value'], 110)}` | {item['occurrences']} | {evidence_ids} |")
+
+    behavior_artifacts = [item for item in artifact_rows if item.get("artifact_type") == "windows_behavior"]
+    if behavior_artifacts:
+        behavior_artifact = behavior_artifacts[0]
+        behavior_rows = list(iter_json_rows(Path(behavior_artifact["storage_path"]), limit=30))
+        try:
+            metadata = json.loads(behavior_artifact.get("metadata_json") or "{}")
+        except (TypeError, ValueError):
+            metadata = {}
+        category_counts = metadata.get("category_counts") or {}
+        lines.extend(["", "## Windows 行为摘要", ""])
+        if category_counts:
+            lines.append("- 分类统计：" + "；".join(f"{key} {value}" for key, value in sorted(category_counts.items())))
+        lines.extend(["", "| 时间 | 分类 | 行为 | 对象 | 严重性 |", "|---|---|---|---|---|"])
+        for row in behavior_rows[:20]:
+            lines.append(f"| {md_cell(row.get('timestamp',''), 32)} | {row.get('category','')} | {md_cell(row.get('action',''), 42)} | {md_cell(row.get('subject',''), 80)} | {row.get('severity','')} |")
 
     detection_artifacts = [item for item in artifact_rows if item.get("artifact_type") == "security_detection"]
     if detection_artifacts:

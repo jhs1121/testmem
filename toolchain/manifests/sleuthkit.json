@@ -1,0 +1,19 @@
+{
+  "id": "sleuthkit",
+  "name": "The Sleuth Kit",
+  "purpose": "raw/E01 磁盘镜像分区识别、文件系统递归列表和文件提取（NTFS/ext/xfs/FAT，视镜像格式而定）",
+  "risk": "中",
+  "install": {
+    "type": "docker-build",
+    "dockerfile": "toolchain/docker/sleuthkit.Dockerfile",
+    "context": "toolchain/docker",
+    "image": "macdfir/sleuthkit:4.12",
+    "version": "4.12",
+    "platform": "linux/amd64"
+  },
+  "smoke": {
+    "command": ["docker", "run", "--rm", "macdfir/sleuthkit:4.12", "fls", "-V"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

@@ -145,3 +145,20 @@ footer { color: #9da7b3; font-size: 13px; padding: 0 4px 12px; }
 .graph-detail span, .graph-detail small { color: #9da7b3; line-height: 1.45; }
 .hero-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .language-select { width: 126px; padding: 7px 9px; font-size: 12px; }
+.workflow-guide {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 12px; border: 1px solid #30363d; border-radius: 12px; background: rgba(22,27,34,.72);
+}
+.workflow-guide strong { color: #7ee787; margin-right: 6px; }
+.workflow-guide span {
+  border-radius: 999px; padding: 4px 8px; background: #21262d; color: #8b949e; font-size: 12px;
+}
+.workflow-guide .workflow-done { color: #7ee787; background: rgba(46,160,67,.14); }
+.workflow-guide .workflow-next { color: #58a6ff; background: rgba(31,111,235,.18); border: 1px solid #1f6feb; }
+.workflow-guide small { color: #9da7b3; margin-left: auto; }
+.doctor-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px;
+  border: 1px solid #30363d; border-radius: 9px; background: #0d1117;
+}
+.doctor-strip span { color: #8b949e; font-size: 12px; border-radius: 999px; background: #21262d; padding: 3px 7px; }
+.disk-extract-row { grid-template-columns: minmax(110px, .7fr) minmax(150px, .8fr) auto; }

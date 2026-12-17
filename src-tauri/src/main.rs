@@ -34,9 +34,13 @@ fn find_sidecar_root() -> Result<PathBuf, String> {
     }
     if let Ok(exe) = env::current_exe() {
         if let Some(parent) = exe.parent() {
-            let resources = parent.join("..").join("Resources");
-            if let Some(candidate) = has_sidecar(&resources) {
-                return candidate.canonicalize().map_err(|error| error.to_string());
+            for resources in [
+                parent.join("..").join("Resources"),
+                parent.join("..").join("lib").join("MacDFIR"),
+            ] {
+                if let Some(candidate) = has_sidecar(&resources) {
+                    return candidate.canonicalize().map_err(|error| error.to_string());
+                }
             }
             roots.push(parent.to_path_buf());
         }
@@ -95,9 +99,13 @@ fn find_python_executable() -> PathBuf {
     }
     if let Ok(exe) = env::current_exe() {
         if let Some(parent) = exe.parent() {
-            let bundled = parent.join("..").join("Resources").join("python");
-            if let Some(python) = python_in_tree(&bundled) {
-                return python;
+            for bundled in [
+                parent.join("..").join("Resources").join("python"),
+                parent.join("..").join("lib").join("MacDFIR").join("python"),
+            ] {
+                if let Some(python) = python_in_tree(&bundled) {
+                    return python;
+                }
             }
         }
     }

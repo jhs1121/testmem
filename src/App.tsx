@@ -121,9 +121,12 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "标记发现": "Mark finding",
   "手机解析": "Mobile parse",
   "安全检测": "Security scan",
+  "行为摘要": "Behavior summary",
   "上一页": "Previous",
   "下一页": "Next",
   "加载结果": "Load rows",
+  "导出CSV": "Export CSV",
+  "导出JSONL": "Export JSONL",
   "查询": "Query",
   "执行插件并点击“查看结果”后显示前 100 行。": "Run a plugin and choose View rows to display the first 100 rows.",
   "当前筛选没有命中行。": "No rows match the current filter.",
@@ -142,6 +145,14 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "个 artifact": "artifacts",
   "跨检材实体关系图": "Cross-evidence entity graph",
   "环境中心": "Environment center",
+  "环境检查": "Environment check",
+  "成品分析流程": "Guided workflow",
+  "创建或打开案件": "Create or open a case",
+  "安装分析工具链": "Install the toolchain",
+  "导入并校验证据": "Import and verify evidence",
+  "后台一键分析": "Run one-click analysis",
+  "生成报告并导出": "Generate and export the report",
+  "下一步": "Next step",
   "刷新": "Refresh",
   "一键安装": "Install all",
   "3. 一键工具链": "3. One-click toolchain",
@@ -159,6 +170,8 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "完整性校验": "Verify integrity",
   "IOC提取": "Extract IOCs",
   "文件雕刻": "Carve files",
+  "磁盘扫描": "Disk scan",
+  "提取磁盘文件": "Extract disk file",
   "安全解包": "Safe extract",
   "隐写": "Steganalysis",
   "YARA扫描": "YARA scan",
@@ -365,6 +378,7 @@ export default function App() {
   const [timelineSummary, setTimelineSummary] = useState<any | null>(null);
   const [entropyProfile, setEntropyProfile] = useState<any | null>(null);
   const [caseStats, setCaseStats] = useState<any | null>(null);
+  const [doctorInfo, setDoctorInfo] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
   const [findingSummary, setFindingSummary] = useState("");
@@ -374,6 +388,8 @@ export default function App() {
   const [memprocfsVfsPath, setMemprocfsVfsPath] = useState("/");
   const [memprocfsExtraArgs, setMemprocfsExtraArgs] = useState("");
   const [memnixfsPaths, setMemnixfsPaths] = useState("/sys,/forensic");
+  const [diskInode, setDiskInode] = useState("");
+  const [diskPartitionOffset, setDiskPartitionOffset] = useState("0");
   const [androidRemotePath, setAndroidRemotePath] = useState("/sdcard");
   const [iosBackupPassword, setIosBackupPassword] = useState("");
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
@@ -416,8 +432,11 @@ export default function App() {
   }, [language]);
 
   useEffect(() => {
-    rpc<Tool[]>("toolchain.list")
-      .then(setTools)
+    Promise.all([rpc<Tool[]>("toolchain.list"), rpc<any>("toolchain.doctor")])
+      .then(([toolList, doctor]) => {
+        setTools(toolList);
+        setDoctorInfo(doctor);
+      })
       .catch((error) => setLog(error instanceof Error ? error.message : String(error)));
   }, []);
 
@@ -499,6 +518,16 @@ export default function App() {
     setLog(`结果加载完成：${rows.length} 行${selectedArtifact ? `，偏移 ${offset}` : ""}`);
   }
 
+  const toolchainReady = (doctorInfo?.installed ?? tools.filter((tool) => tool.installed).length) > 0;
+  const workflowSteps = [
+    { label: t("创建或打开案件"), done: caseReady },
+    { label: t("安装分析工具链"), done: toolchainReady },
+    { label: t("导入并校验证据"), done: evidence.length > 0 },
+    { label: t("后台一键分析"), done: artifacts.length > 0 },
+    { label: t("生成报告并导出"), done: Boolean(reportPath) },
+  ];
+  const nextStep = workflowSteps.find((step) => !step.done);
+
   return (
     <main data-view={activeTab}>
       <header className="hero">
@@ -533,6 +562,16 @@ export default function App() {
         <div><strong>{caseMetrics.artifactCount}</strong><span>Artifacts</span><small>{caseMetrics.artifactRows.toLocaleString()} {t("行")}</small></div>
         <div><strong>{caseMetrics.jobCount}</strong><span>{t("任务")}</span><small>{caseMetrics.runningJobs} {t("运行中")}</small></div>
         <div className={caseMetrics.failedJobs ? "metric-bad" : ""}><strong>{caseMetrics.failedJobs}</strong><span>{t("失败任务")}</span><small>{caseMetrics.flagCount} {t("个 flag")} · {caseMetrics.findingCount} {t("个发现")}</small></div>
+      </section>
+
+      <section className="workflow-guide view-overview" aria-label={t("成品分析流程")}>
+        <strong>{t("成品分析流程")}</strong>
+        {workflowSteps.map((step, index) => (
+          <span key={step.label} className={step.done ? "workflow-done" : nextStep === step ? "workflow-next" : ""}>
+            {step.done ? "✓" : index + 1}. {step.label}
+          </span>
+        ))}
+        {nextStep && <small>{t("下一步")}：{nextStep.label}</small>}
       </section>
 
       <section className="grid two view-overview">
@@ -611,6 +650,15 @@ export default function App() {
               })}>{t("一键安装")}</button>
             </div>
           </div>
+          {doctorInfo && (
+            <div className="doctor-strip">
+              <span>{doctorInfo.system} {doctorInfo.machine}</span>
+              <span>{t("环境检查")}: {doctorInfo.root_writable ? "writable" : "not writable"}</span>
+              <span>Docker: {doctorInfo.docker ? "yes" : "no"}</span>
+              <span>{doctorInfo.installed}/{doctorInfo.auto_installable} installed</span>
+              <button type="button" className="secondary small-button" onClick={() => run(async () => setDoctorInfo(await rpc<any>("toolchain.doctor")))}>{t("环境检查")}</button>
+            </div>
+          )}
           <div className="tool-list">
             {tools.map((tool) => (
               <div className="tool-row" key={tool.id}>
@@ -752,6 +800,9 @@ export default function App() {
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("file.carve", {
               evidence_id: Number(selectedEvidence),
             }, "文件雕刻")}>{t("文件雕刻")}</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("disk.scan", {
+              evidence_id: Number(selectedEvidence),
+            }, "磁盘文件系统扫描")}>{t("磁盘扫描")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("archive.extract", {
               evidence_id: Number(selectedEvidence),
             }, "压缩包安全解包")}>{t("安全解包")}</button>
@@ -770,6 +821,19 @@ export default function App() {
               evidence_id: Number(selectedEvidence),
               rules_path: yaraRulesPath,
             }, "YARA 扫描")}>{t("YARA扫描")}</button>
+          </div>
+          <div className="inline-fields search-row disk-extract-row">
+            <input value={diskInode} onChange={(e) => setDiskInode(e.target.value)} placeholder="磁盘文件 inode，如 13" />
+            <input value={diskPartitionOffset} onChange={(e) => setDiskPartitionOffset(e.target.value)} placeholder="分区偏移扇区，通常 0" />
+            <button className="secondary small-button" disabled={busy || !selectedEvidence || !diskInode} onClick={() => run(async () => {
+              const result = await rpc<{ output_path: string; size_bytes: number }>("disk.extract_file", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                inode: diskInode,
+                partition_offset: Number(diskPartitionOffset || 0),
+              });
+              setLog(`磁盘文件已提取：${result.output_path}，${result.size_bytes} bytes`);
+            })}>{t("提取磁盘文件")}</button>
           </div>
           {entropyProfile && <EntropyProfileView profile={entropyProfile} onClose={() => setEntropyProfile(null)} t={t} />}
           {processTree && (
@@ -898,6 +962,7 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("windows.scan_artifacts", {
               evidence_id: Number(mobileEvidence),
             }, "Windows artifact 扫描")}>Windows artifacts</button>
+            <button className="secondary" disabled={busy} onClick={() => startTask("windows.behavior", {}, "Windows 行为摘要")}>{t("行为摘要")}</button>
             <button className="secondary" disabled={busy} onClick={() => startTask("detections.scan", {}, "安全检测扫描")}>{t("安全检测")}</button>
           </div>
         </div>
@@ -1207,6 +1272,17 @@ export default function App() {
           </select>
           <input value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="筛选当前结果，如进程名、IP、flag" />
           <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => loadArtifactRows(0))}>{t("加载结果")}</button>
+          {(["csv", "jsonl"] as const).map((format) => (
+            <button key={format} className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact} onClick={() => run(async () => {
+              const result = await rpc<{ output_path: string; rows_written: number; citation: string }>("artifacts.export", {
+                case_path: casePath,
+                artifact_id: Number(selectedArtifact),
+                output_format: format,
+              });
+              try { await navigator.clipboard.writeText(result.citation); } catch { /* clipboard is optional */ }
+              setLog(`已导出 ${result.rows_written} 行：${result.output_path}；引用已复制：${result.citation}`);
+            })}>{format === "csv" ? t("导出CSV") : t("导出JSONL")}</button>
+          ))}
           <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || resultOffset === 0} onClick={() => run(async () => loadArtifactRows(Math.max(0, resultOffset - 200)))}>{t("上一页")}</button>
           <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || results.length < 200} onClick={() => run(async () => loadArtifactRows(resultOffset + 200))}>{t("下一页")}</button>
         </div>

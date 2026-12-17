@@ -10,12 +10,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
-from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, process_tree, search_case, timeline_summary
+from macdfir_sidecar.analysis import build_search_index, build_timeline, export_artifact, generate_report, parse_timestamp, process_tree, search_case, timeline_summary
 from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.detections import scan_detections
+from macdfir_sidecar.disk import parse_fls, parse_partitions
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
@@ -27,6 +28,7 @@ from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.toolchain import tool_python
 from macdfir_sidecar.windows_artifacts import run_windows_artifact_scan
+from macdfir_sidecar.windows_behavior import build_windows_behavior
 from macdfir_sidecar.rpc import handle
 from macdfir_sidecar.sqlite_extract import extract_sqlite_database
 from macdfir_sidecar.toolchain import list_tools
@@ -188,6 +190,59 @@ class SidecarTest(unittest.TestCase):
         found = scan_bytes(b"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa 1tvX1tvT1tvP1tvL1tvH1tvD1tv")
         self.assertIn(("btc_address", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"), found)
         self.assertNotIn(("btc_address", "1tvX1tvT1tvP1tvL1tvH1tvD1tv"), found)
+
+    def test_sleuthkit_output_parsers(self):
+        partitions = parse_partitions("""DOS Partition Table
+Offset Sector: 0
+     Slot      Start        End          Length       Description
+000:  00:00     0000002048   0000049151   0000047104   Linux (0x83)
+""")
+        self.assertEqual(partitions[0]["offset_sectors"], 2048)
+        rows = parse_fls("""d/d 11:	lost+found
+r/r * 13-128-2:	docs/deleted.txt
+r/r 14:	readme.txt
+""", 2048, 10)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[1]["path"], "/docs/deleted.txt")
+        self.assertTrue(rows[1]["deleted"])
+        self.assertEqual(rows[2]["inode"], "14")
+
+
+    def test_windows_behavior_summary_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "行为摘要测试")
+            evtx_path = root / "evtx.jsonl"
+            evtx_path.write_text(
+                json.dumps({"timestamp":"2024-01-02T03:04:05+00:00","event_id":4625,"computer":"host","data_TargetUserName":"admin","data_IpAddress":"1.2.3.4","source_file":"Security.evtx"}) + "\n"
+                + json.dumps({"timestamp":"2024-01-02T03:04:06+00:00","event_id":1,"data_Image":"C:/evil.exe","data_CommandLine":"evil.exe -enc x","source_file":"Sysmon.evtx"}) + "\n",
+                encoding="utf-8",
+            )
+            registry_path = root / "registry.jsonl"
+            registry_path.write_text(json.dumps({"timestamp":"2024-01-02T03:04:07+00:00","key_path":"\\Software\\Microsoft\\Windows\\CurrentVersion\\Run","values":[{"name":"bad","value":"C:/bad.exe"}],"source_file":"NTUSER.DAT"}) + "\n", encoding="utf-8")
+            browser_path = root / "browser.jsonl"
+            browser_path.write_text(json.dumps({"timestamp":"2024-01-02T03:04:08+00:00","url":"https://evil.example/payload.exe","browser":"chromium","target_path":"C:/Users/x/Downloads/payload.exe","source_file":"History"}) + "\n", encoding="utf-8")
+            conn = connect(case_path)
+            case_id = get_case_id(conn)
+            for artifact_type, name, path in [("windows_evtx","Windows EVTX Events",evtx_path),("windows_registry","Windows Registry Keys",registry_path),("browser_history","Browser Downloads",browser_path)]:
+                conn.execute(
+                    "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (case_id,None,None,artifact_type,"test",name,1,str(path),utc_now(),"{}"),
+                )
+            conn.commit()
+            result = build_windows_behavior(str(case_path))
+            self.assertEqual(result["row_count"], 4)
+            rows = [json.loads(line) for line in Path(result["storage_path"] if "storage_path" in result else root / "case" / "artifacts" / f"job_{result['job_id']}" / "rows.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertEqual({row["category"] for row in rows}, {"authentication", "process", "persistence", "download"})
+            self.assertTrue(any(row["action"] == "登录失败" for row in rows))
+            self.assertTrue(any(row["action"] == "Sysmon 进程创建" for row in rows))
+            self.assertTrue(any(row["action"] == "注册表启动项" for row in rows))
+            report = generate_report(str(case_path), "行为报告")
+            markdown = Path(report["markdown_path"]).read_text(encoding="utf-8")
+            self.assertIn("Windows 行为摘要", markdown)
+            self.assertIn("登录失败", markdown)
+
 
     def test_windows_browser_history_scan(self):
         python = tool_python("windows-artifacts")
@@ -361,6 +416,36 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(summary["count"], 2)
             self.assertEqual(summary["top_artifacts"][0]["name"], "rows")
             self.assertEqual(len(summary["buckets"]), 1)
+
+    def test_artifact_csv_export_and_report_citation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "导出测试")
+            rows_path = root / "rows.jsonl"
+            rows_path.write_text(
+                json.dumps({"pid": 4, "name": "System", "meta": {"x": 1}}) + "\n"
+                + json.dumps({"pid": 100, "name": "evil.exe", "path": "C:/evil.exe"}) + "\n",
+                encoding="utf-8",
+            )
+            conn = connect(case_path)
+            case_id = get_case_id(conn)
+            cur = conn.execute(
+                "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (case_id, None, None, "memory", "test", "pslist", 2, str(rows_path), utc_now(), "{}"),
+            )
+            conn.commit()
+            artifact_id = int(cur.lastrowid)
+            exported = export_artifact(str(case_path), artifact_id, "csv")
+            output = Path(exported["output_path"])
+            self.assertTrue(output.exists())
+            self.assertIn("pid,name,meta,path", output.read_text(encoding="utf-8").splitlines()[0])
+            self.assertIn('{""x"": 1}', output.read_text(encoding="utf-8"))
+            self.assertIn(f"[A{artifact_id}]", exported["citation"])
+            report = generate_report(str(case_path), "引用测试")
+            markdown = Path(report["markdown_path"]).read_text(encoding="utf-8")
+            self.assertIn(f"[A{artifact_id}]", markdown)
+
 
     def test_case_export_import_package(self):
         with tempfile.TemporaryDirectory() as tmp:

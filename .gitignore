@@ -7,5 +7,6 @@ __pycache__/
 *.log
 .macdfir-case/
 runtime/python/cpython-*/
+runtime/bundle/
 
 src-tauri/gen/

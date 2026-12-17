@@ -38,6 +38,8 @@ BACKGROUND_METHODS = {
     "sqlite.extract",
     "windows.scan_artifacts",
     "detections.scan",
+    "windows.behavior",
+    "disk.scan",
     "archive.extract",
 }
 

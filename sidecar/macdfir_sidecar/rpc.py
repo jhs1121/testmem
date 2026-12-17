@@ -8,10 +8,11 @@ from typing import Any, Callable
 from .ai_agent import ask_ai
 from .archive_extract import extract_archive
 from .background import cancel_background_task, start_background_task
-from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs, timeline_summary
+from .analysis import build_search_index, build_timeline, export_artifact, generate_report, process_tree, search_case, summarize_iocs, timeline_summary
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .detections import scan_detections
+from .disk import extract_disk_file, scan_disk_image
 from .evidence import import_evidence, list_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
@@ -37,6 +38,7 @@ from .volatility import artifact_rows, detect_memory_profile, discover_plugins, 
 from .volatility2 import discover as discover_vol2_plugins
 from .volatility2 import run_plugin as run_vol2_plugin
 from .windows_artifacts import run_windows_artifact_scan
+from .windows_behavior import build_windows_behavior
 from .yara_scan import run_yara_scan
 
 Handler = Callable[..., Any]
@@ -102,6 +104,7 @@ METHODS: dict[str, Handler] = {
     "tasks.cancel": cancel_background_task,
     "artifacts.rows": artifact_rows,
     "artifacts.list": list_artifacts,
+    "artifacts.export": export_artifact,
     "search.case": search_case,
     "search.rebuild": build_search_index,
     "timeline.build": build_timeline,
@@ -121,6 +124,9 @@ METHODS: dict[str, Handler] = {
     "sqlite.extract": extract_sqlite_database,
     "windows.scan_artifacts": run_windows_artifact_scan,
     "detections.scan": scan_detections,
+    "disk.scan": scan_disk_image,
+    "disk.extract_file": extract_disk_file,
+    "windows.behavior": build_windows_behavior,
     "toolchain.list": list_tools,
     "toolchain.doctor": toolchain_doctor,
     "toolchain.install": install_tool,

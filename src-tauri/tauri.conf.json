@@ -39,8 +39,8 @@
     "longDescription": "MacDFIR is a macOS-native forensic workbench for memory, mobile and host artifact analysis.",
     "copyright": "Copyright © 2026 MacDFIR contributors",
     "resources": {
-      "../sidecar": "sidecar",
-      "../toolchain": "toolchain",
+      "../runtime/bundle/sidecar": "sidecar",
+      "../runtime/bundle/toolchain": "toolchain",
       "../runtime/python": "python"
     },
     "macOS": {

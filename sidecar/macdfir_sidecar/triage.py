@@ -8,7 +8,9 @@ from .analysis import build_timeline, generate_report
 from .archive_extract import extract_archive
 from .db import connect
 from .detections import scan_detections
+from .disk import scan_disk_image
 from .evidence import get_evidence
+from .filetools import carve_evidence
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
@@ -19,6 +21,7 @@ from .sqlite_extract import extract_sqlite_database
 from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
 from .windows_artifacts import run_windows_artifact_scan
+from .windows_behavior import build_windows_behavior
 from .yara_scan import run_yara_scan
 
 
@@ -50,11 +53,13 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type in {"windows_event_log", "windows_registry_hive", "browser_history"}:
         category = "windows_host_artifact"
         add("windows_scan", "Windows artifact 结构化解析", "识别为 EVTX、注册表 hive 或浏览器历史数据库，自动提取事件、键值、URL、下载和时间字段。", "high")
+        add("windows_behavior", "Windows 行为摘要", "将 EVTX、注册表和浏览器记录汇总为登录、进程、服务、持久化、网络和下载行为时间线。", "high")
         add("security_detections", "安全检测规则", "自动检测日志清除、登录爆破、服务安装、可疑命令行、Run 键持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对原始 artifact 和解析结果执行 URL、IP、域名、密钥和 flag 模式扫描。", "high")
     elif evidence_type == "directory":
         category = "directory"
         add("windows_scan", "递归扫描 Windows artifacts", "通用目录可能包含 Windows 用户目录、winevt 日志、注册表 hive 或浏览器 profile，自动递归识别并解析。", "high")
+        add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
     elif evidence_type == "sqlite_database":
@@ -75,7 +80,8 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("ioc", "IOC/flag 自动提取", "日志入库后结合原始目录执行域名、URL、IP、邮箱和 flag 模式扫描。", "medium")
     elif evidence_type == "disk_image":
         category = "disk"
-        add("macapt", "mac_apt 镜像解析", "磁盘镜像可尝试按 macOS 镜像解析；Windows/Linux 镜像建议先挂载或转换后导入。", "medium")
+        add("disk_scan", "磁盘文件系统解析", "使用 Sleuth Kit 识别分区并递归提取 NTFS/ext/xfs/FAT 文件系统条目，支持后续按 inode 提取文件。", "high")
+        add("macapt", "mac_apt 镜像解析", "macOS 镜像可尝试按 macOS 镜像解析；APFS 支持受上游工具限制。", "medium")
         add("carve", "文件雕刻", "镜像或未知二进制可按 magic header 雕刻常见文件。", "medium")
     elif evidence_type == "archive":
         category = "archive"
@@ -148,11 +154,15 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "windows_host_artifact" or category == "directory":
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         if windows_result.get("ok"):
+            attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
         attempt("network", run_network_analysis, case_path, evidence_id)
+    elif category == "disk":
+        attempt("disk_scan", scan_disk_image, case_path, evidence_id)
+        attempt("carve", carve_evidence, case_path, evidence_id)
     elif category == "macos_host":
         attempt("macapt", run_macapt, case_path, evidence_id)
     elif category == "macos_logs":
