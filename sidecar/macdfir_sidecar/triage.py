@@ -13,6 +13,7 @@ from .evidence import get_evidence
 from .filetools import carve_evidence
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
+from .linux_artifacts import run_linux_artifact_scan
 from .macapt import run_macapt
 from .memnixfs import run_memnixfs_export
 from .mvtscan import run_mvt_scan
@@ -22,6 +23,7 @@ from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
 from .windows_artifacts import run_windows_artifact_scan
 from .windows_behavior import build_windows_behavior
+from .xor_recovery import scan_xor_pairs
 from .yara_scan import run_yara_scan
 
 
@@ -59,6 +61,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "directory":
         category = "directory"
         add("windows_scan", "递归扫描 Windows artifacts", "通用目录可能包含 Windows 用户目录、winevt 日志、注册表 hive 或浏览器 profile，自动递归识别并解析。", "high")
+        add("linux_scan", "Linux/服务器 artifact 解析", "提取 systemd、cron、fstab、auth.log、nginx、账号、shell 历史、Docker/k8s/MySQL 线索。", "high")
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
@@ -81,6 +84,8 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "disk_image":
         category = "disk"
         add("disk_scan", "磁盘文件系统解析", "使用 Sleuth Kit 识别分区并递归提取 NTFS/ext/xfs/FAT 文件系统条目，支持后续按 inode 提取文件。", "high")
+        add("linux_scan", "Linux/服务器 artifact 解析", "Linux 磁盘自动提取并解析 systemd、cron、fstab、auth.log、nginx、账号、Docker/k8s/MySQL 线索。", "high")
+        add("xor_scan", "RAID/XOR 缺盘恢复", "同目录多个大小相近的磁盘碎片自动尝试 XOR 恢复缺失成员，识别 FAT/NTFS/ext/MBR/GPT 后递归解析。", "medium")
         add("macapt", "mac_apt 镜像解析", "macOS 镜像可尝试按 macOS 镜像解析；APFS 支持受上游工具限制。", "medium")
         add("carve", "文件雕刻", "镜像或未知二进制可按 magic header 雕刻常见文件。", "medium")
     elif evidence_type == "archive":
@@ -153,6 +158,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
     elif category == "windows_host_artifact" or category == "directory":
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
+        attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
@@ -161,7 +167,10 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "network":
         attempt("network", run_network_analysis, case_path, evidence_id)
     elif category == "disk":
-        attempt("disk_scan", scan_disk_image, case_path, evidence_id)
+        disk_result = attempt("disk_scan", scan_disk_image, case_path, evidence_id)
+        if disk_result.get("ok"):
+            attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
+        attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
         attempt("carve", carve_evidence, case_path, evidence_id)
     elif category == "macos_host":
         attempt("macapt", run_macapt, case_path, evidence_id)
@@ -191,6 +200,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             except Exception as exc:
                 result["errors"].append({"action": "recursive_triage", "error": str(exc)[-1000:]})
     elif category == "generic":
+        attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
         attempt("yara_builtin", run_yara_scan, case_path, evidence_id)
 
     if category != "archive":

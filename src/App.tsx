@@ -997,11 +997,17 @@ export default function App() {
                 refresh();
               })}>{t("VFS提取")}</button>
             </div>
-            <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => startTask("vol2.run_plugin", {
-              evidence_id: Number(selectedEvidence),
-              plugin: vol2PluginName,
-              profile: vol2Profile,
-            }, "Volatility 2 插件")}>{t("执行 Vol2 插件")}</button>
+            <div className="inline-fields">
+              <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => startTask("vol2.run_plugin", {
+                evidence_id: Number(selectedEvidence),
+                plugin: vol2PluginName,
+                profile: vol2Profile,
+              }, "Volatility 2 插件")}>{t("执行 Vol2 插件")}</button>
+              <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("vol2.run_quick", {
+                evidence_id: Number(selectedEvidence),
+                profile: vol2Profile,
+              }, "Volatility 2 快速画像")}>{t("Vol2快速画像")}</button>
+            </div>
           </div>
         </div>
         <div className="panel view-mobile">
@@ -1068,6 +1074,9 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("windows.scan_artifacts", {
               evidence_id: Number(mobileEvidence),
             }, "Windows artifact 扫描")}>Windows artifacts</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("linux.scan_artifacts", {
+              evidence_id: Number(mobileEvidence),
+            }, "Linux/服务器 artifact 扫描")}>Linux artifacts</button>
             <button className="secondary" disabled={busy} onClick={() => startTask("windows.behavior", {}, "Windows 行为摘要")}>{t("行为摘要")}</button>
             <button className="secondary" disabled={busy} onClick={() => startTask("detections.scan", {}, "安全检测扫描")}>{t("安全检测")}</button>
           </div>

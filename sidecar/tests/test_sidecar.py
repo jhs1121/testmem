@@ -26,6 +26,7 @@ from macdfir_sidecar.ioc import competition_highlights, entity_correlations, ext
 from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.jobs import create_job, update_job
 from macdfir_sidecar.leapp import input_type_for_evidence
+from macdfir_sidecar.linux_artifacts import run_linux_artifact_scan
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
@@ -343,6 +344,41 @@ r/r 14:	readme.txt
             detections = scan_detections(str(case_path))
             detection_rows = artifact_rows(str(case_path), artifact_id=detections["artifact_id"], limit=20)
             self.assertIn("WIN-BROWSER-EXEC-DOWNLOAD", {row["rule_id"] for row in detection_rows})
+
+    def test_linux_artifact_scan_systemd_auth_nginx_and_fstab(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            linux_root = root / "linux-root"
+            (linux_root / "etc/systemd/system").mkdir(parents=True)
+            (linux_root / "var/log").mkdir(parents=True)
+            (linux_root / "etc/nginx/sites-enabled").mkdir(parents=True)
+            (linux_root / "etc/systemd/system/system-update.service").write_text(
+                "[Unit]\nDescription=system update\nAfter=docker.container network-online.target\n[Service]\nExecStart=/opt/.hidden/poweroff.sh\n[Install]\nWantedBy=multi-user.target\n",
+                encoding="utf-8",
+            )
+            (linux_root / "etc/fstab").write_text("UUID=abcd-1234 /opt/vsynth ext4 defaults 0 2\n", encoding="utf-8")
+            (linux_root / "etc/passwd").write_text("root:x:0:0:root:/root:/bin/bash\n", encoding="utf-8")
+            (linux_root / "etc/nginx/sites-enabled/default").write_text("server {\n listen 8080;\n server_name videos.local;\n root /opt/www;\n}\n", encoding="utf-8")
+            (linux_root / "var/log/auth.log").write_text(
+                "Nov 14 10:00:01 srv sshd[11]: Accepted password for admin from 172.23.1.9 port 5000 ssh2\n"
+                "Nov 14 10:01:01 srv sshd[11]: Failed password for root from 172.23.1.9 port 5001 ssh2\n",
+                encoding="utf-8",
+            )
+            case_path = root / "case"
+            create_case(case_path, "Linux artifact测试")
+            evidence = import_evidence(str(case_path), str(linux_root), "Linux根目录")
+            result = run_linux_artifact_scan(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            artifact_ids = {item["name"]: item["artifact_id"] for item in result["artifacts"]}
+            systemd_rows = artifact_rows(str(case_path), artifact_id=artifact_ids["Linux systemd Units"], limit=10)
+            self.assertEqual(systemd_rows[0]["exec_start"], "/opt/.hidden/poweroff.sh")
+            self.assertTrue(systemd_rows[0]["shutdown_related"])
+            auth_rows = artifact_rows(str(case_path), artifact_id=artifact_ids["Linux Authentication Events"], limit=10)
+            self.assertEqual(auth_rows[0]["event_type"], "login_success")
+            self.assertEqual(auth_rows[0]["auth_method"], "password")
+            config_rows = artifact_rows(str(case_path), artifact_id=artifact_ids["Linux Configuration Rows"], limit=20)
+            self.assertTrue(any(row.get("mount_point") == "/opt/vsynth" for row in config_rows))
+            self.assertTrue(any("videos.local" in str(row.get("value", "")) for row in config_rows))
 
     def test_security_detection_rules_and_report(self):
         with tempfile.TemporaryDirectory() as tmp:

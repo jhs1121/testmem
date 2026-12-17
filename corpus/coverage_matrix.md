@@ -10,7 +10,7 @@
 
 | 题号 | 题型/考点 | 当前能力 | 状态 | 优先级 |
 |---:|---|---|---|---|
-| 1-3 | Linux/Deepin 主机取证、systemd 自启服务、应用配置 | 磁盘镜像可列文件；尚无 Linux 主机语义解析器 | 部分覆盖 | P0 |
+| 1-3 | Linux/Deepin 主机取证、systemd 自启服务、应用配置 | systemd unit、cron、shell 启动项、账号、fstab、nginx 配置、auth.log 已可自动提取；应用业务配置仍需按题定制 | 基本覆盖 | P1 |
 | 4 | 苹果加密备份口令发现/破解 | 支持输入密码解密备份；尚无口令候选提取/爆破工作流 | 部分覆盖 | P0 |
 | 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | 文件/压缩包/文档通用扫描；无 VeraCrypt/RAR 密码工作流和文档语义提取 | 缺口 | P0 |
 | 10, 14-20, 26-27, 34 | iOS 备份、账号、序列号、照片位置、微信/文件闪传/WPS | iLEAPP + MVT + IOC 已覆盖通用备份；微信/文件闪传/国产应用依赖专用解析规则 | 部分覆盖 | P0 |
@@ -19,15 +19,15 @@
 | 40-44 | 漫阅/漫画平台、登录凭据、内容源 | 无该应用专用解析器；需按 SQLite/plist/protobuf 定制 | 缺口 | P0 |
 | 45-48 | Duolingo plist/FeatureFlags 统计 | 无通用 plist 浏览/统计 artifact | 缺口 | P0 |
 | 49-52 | PE 静态/逆向、DLL import、XOR、内嵌 payload、加密逻辑仿真 | 当前无二进制逆向模块 | 缺口 | P0 |
-| 53-58 | HTTP 爆破、后台账号、任意文件读取、Redis 配置/写公钥、业务数据 | PCAP 基础解析已覆盖；HTTP 对象重组、表单/响应、攻击阶段提取不足 | 部分覆盖 | P0 |
+| 53-58 | HTTP 爆破、后台账号、任意文件读取、Redis 配置/写公钥、业务数据 | TCP/HTTP 流重组、表单字段、响应配对、登录成功候选、爆破统计、路径穿越、敏感配置和 Redis 流量指标已实现；业务数据语义仍需按题定制 | 基本覆盖 | P1 |
 | 59 | 视频画面/配音相似比对 | 有媒体基础信息，无视频指纹/音轨比对 | 缺口 | P1 |
 | 60-62 | Web 工作台账号、分享链接、下载时间 | 通用日志/数据库可用，但无服务器应用语义重建 | 缺口 | P0 |
 | 63 | 服务器删除文件恢复与授权编号提取 | Sleuth Kit + 雕刻基础已覆盖；删除内容恢复工作流需加强 | 部分覆盖 | P0 |
 | 64 | Git 目录历史回滚/工单号 | 无 Git 仓库取证恢复模块 | 缺口 | P0 |
-| 65 | LVM/fstab/UUID/逻辑卷 | 无 Linux 磁盘结构语义解析 | 缺口 | P0 |
-| 66 | nginx server_name | 可通过文件内容搜索人工完成；无自动 artifact | 部分覆盖 | P0 |
+| 65 | LVM/fstab/UUID/逻辑卷 | fstab/挂载点/文件系统类型自动提取；LVM 物理卷/卷组结构仍缺口 | 部分覆盖 | P0 |
+| 66 | nginx server_name | nginx server_name/listen/root/proxy_pass 自动结构化提取 | 已覆盖 | P2 |
 | 67 | MySQL 出库单篡改还原 | 无 MySQL 数据目录/binlog/undo 解析 | 缺口 | P0 |
-| 68 | SSH 密码登录成功次数 | 无 auth.log 语义解析 | 缺口 | P0 |
+| 68 | SSH 密码登录成功次数 | auth.log/secure 中 Accepted/Failed password/publickey 已结构化，可直接聚合统计 | 已覆盖 | P2 |
 
 ## 2025 公开题解映射
 
@@ -48,11 +48,11 @@
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
 | encrypted_archive | 463 | zip/tar/gz/xz/7z 解包；rar/加密压缩和口令工作流不足 |
-| network | 449 | PCAP/pcapng 基础解析、会话、DNS/HTTP、IOC；HTTP 对象重组不足 |
+| network | 449 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
 | stego_media | 420 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
 | disk | 181 | 分区/文件枚举、删除标记、inode 提取、雕刻；加密卷/文件系统元数据深挖不足 |
 | memory | 115 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 83 | 通用文件/日志扫描；systemd/nginx/auth/MySQL/Docker/k8s 语义缺失 |
+| server_linux | 83 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史和 Docker/k8s/MySQL 线索提取；MySQL/k8s 深度重建仍不足 |
 | program_reverse | 57 | 当前缺口最大之一，无二进制逆向流水线 |
 | windows | 46 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
 | mobile | 35 | iOS/Android 通用解析已覆盖；应用专用解析仍需扩展 |
@@ -60,10 +60,17 @@
 
 ## 下一步能力优先级
 
-1. **P0：Linux/服务器取证语义层**：systemd、cron、fstab/LVM、auth.log、nginx、Docker/k8s、MySQL 文件与 binlog。
-2. **P0：PCAP HTTP/TCP 流重组**：请求/响应配对、表单、文件导出、攻击阶段标注、暴力破解统计。
+1. **P0：Linux/服务器深度重建**：LVM、Docker/k8s 元数据关联、MySQL 数据目录/binlog、应用业务配置语义。
+2. **P0：PCAP 对象导出与业务语义**：HTTP body 文件导出、gzip/chunked 解码、攻击链阶段化报告、业务字段提取模板。
 3. **P0：移动端应用专用解析框架**：plist/sqlite/protobuf 浏览器，优先微信、文件闪传、WPS、漫画/Duolingo 类型题。
 4. **P0：加密容器与口令工作流**：VeraCrypt/BitLocker/LUKS/加密 RAR/加密备份的口令候选、字典、解密、子证据登记。
 5. **P0：程序/APK 静态分析**：PE imports、字符串、XOR 自动尝试、payload 提取、APK 反编译/manifest/端点。
 6. **P1：媒体深度取证**：音频频谱、视频关键帧/音轨指纹、图片隐写增强。
 7. **P1：数据库业务分析**：SQL 自然语言查询、聚合题模板、跨表关联。
+
+## 本轮新增公开样本验证记录
+
+- MemLabs Lab1：Volatility 2 `imageinfo` 自动识别 `Win7SP1x64`，`pslist` 自动选择 profile 并成功输出 48 行进程。
+- JerseyCTF 2025 `linux_live_response`：Linux/服务器模块提取 774 个候选文件，生成 584 行 systemd unit、594 行持久化入口、105 行账号和配置 artifact。
+- UofTCTF 2025 `poof.pcapng`：544 个数据包重组出 26 个 TCP stream、9 条 HTTP transaction，请求/响应可配对。
+- CSCTF 2026 `Operation_Dawn_The_Burnt_Server`：`disk0.img XOR disk2.img` 自动识别 FAT boot sector，恢复出 `disk_image` 子证据并完成 Sleuth Kit 文件系统扫描。

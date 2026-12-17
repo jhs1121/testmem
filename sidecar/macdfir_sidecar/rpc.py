@@ -19,6 +19,7 @@ from .findings import add_finding, delete_finding, list_findings
 from .ioc import competition_highlights, entity_correlations, extract_iocs
 from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
+from .linux_artifacts import run_linux_artifact_scan
 from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
@@ -35,10 +36,13 @@ from .toolchain import install_all, install_tool, list_tools
 from .triage import triage_and_report, triage_evidence
 from .unifiedlogs import run_unifiedlogs
 from .volatility import artifact_rows, detect_memory_profile, discover_plugins, plugin_help, run_plugin, run_profile
+from .volatility2 import detect_profile as detect_vol2_profile
 from .volatility2 import discover as discover_vol2_plugins
 from .volatility2 import run_plugin as run_vol2_plugin
+from .volatility2 import run_quick as run_vol2_quick
 from .windows_artifacts import run_windows_artifact_scan
 from .windows_behavior import build_windows_behavior
+from .xor_recovery import recover_xor_pair, scan_xor_pairs
 from .yara_scan import run_yara_scan
 
 Handler = Callable[..., Any]
@@ -154,9 +158,12 @@ METHODS: dict[str, Handler] = {
     "sqlite.query": sqlite_query,
     "sqlite.extract": extract_sqlite_database,
     "windows.scan_artifacts": run_windows_artifact_scan,
+    "linux.scan_artifacts": run_linux_artifact_scan,
     "detections.scan": scan_detections,
     "disk.scan": scan_disk_image,
     "disk.extract_file": extract_disk_file,
+    "disk.xor_scan": scan_xor_pairs,
+    "disk.xor_recover": recover_xor_pair,
     "windows.behavior": build_windows_behavior,
     "toolchain.list": list_tools,
     "toolchain.doctor": toolchain_doctor,
@@ -170,7 +177,9 @@ METHODS: dict[str, Handler] = {
     "vol3.run_plugin": run_plugin,
     "vol3.run_profile": run_profile,
     "vol2.discover_plugins": discover_vol2_plugins,
+    "vol2.detect_profile": detect_vol2_profile,
     "vol2.run_plugin": run_vol2_plugin,
+    "vol2.run_quick": run_vol2_quick,
     "leapp.run": run_leapp_parser,
     "mvt.scan": run_mvt_scan,
     "mvt.download_iocs": run_mvt_download_iocs,

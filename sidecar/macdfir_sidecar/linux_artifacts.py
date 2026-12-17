@@ -1,0 +1,379 @@
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, utc_now
+from .disk import evidence_container_path, scan_disk_image, sleuthkit_image
+from .evidence import get_evidence
+from .jobs import create_job, update_job
+
+SYSLOG_TS = re.compile(r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+(.*)$")
+AUTH_EVENT = re.compile(r"(Accepted|Failed)\s+(password|publickey|keyboard-interactive/pam)\s+for\s+(?:invalid user\s+)?(\S+)\s+from\s+([0-9a-fA-F:.]+)")
+SYSTEMD_EXEC = re.compile(r"^(ExecStart|ExecStartPre|ExecStartPost|ExecStop|ExecReload)\s*=\s*(.*)$")
+
+LINUX_TABLES = {
+    "linux_systemd_units.jsonl": ("linux_systemd", "Linux systemd Units"),
+    "linux_auth_events.jsonl": ("linux_auth", "Linux Authentication Events"),
+    "linux_config_rows.jsonl": ("linux_config", "Linux Configuration Rows"),
+    "linux_accounts.jsonl": ("linux_accounts", "Linux Accounts"),
+    "linux_persistence.jsonl": ("linux_persistence", "Linux Persistence Entries"),
+    "linux_server_indicators.jsonl": ("linux_server", "Linux Server Indicators"),
+    "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
+}
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+
+
+def safe_rel_path(path: str) -> str:
+    parts = [part for part in path.replace("\\", "/").split("/") if part not in {"", ".", ".."}]
+    return "/".join(parts)
+
+
+def is_linux_candidate(relative: str) -> bool:
+    path = "/" + relative.strip("/")
+    lowered = path.lower()
+    name = lowered.rsplit("/", 1)[-1]
+    if lowered.startswith(("/etc/systemd/", "/usr/lib/systemd/", "/lib/systemd/")) and lowered.endswith((".service", ".timer", ".target", ".path", ".socket")):
+        return True
+    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/crontab", "/etc/ssh/sshd_config"}:
+        return True
+    if lowered.startswith("/etc/cron") or lowered.startswith("/var/spool/cron"):
+        return True
+    if lowered.startswith("/etc/nginx/") and (lowered.endswith(".conf") or "/sites-enabled/" in lowered or "/sites-available/" in lowered or name in {"nginx.conf", "default"}):
+        return True
+    if lowered.startswith(("/var/log/auth.log", "/var/log/secure", "/var/log/syslog", "/var/log/messages")):
+        return True
+    if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", ".ssh_config"}:
+        return True
+    if lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")):
+        return True
+    if "/docker/" in lowered or "/containerd/" in lowered or lowered.startswith(("/etc/kubernetes/", "/var/lib/kubelet/")):
+        return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config"))
+    if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
+        return True
+    return False
+
+
+def parse_key_value(text: str, separator: str = "=") -> dict[str, str]:
+    values: dict[str, str] = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or separator not in stripped:
+            continue
+        key, value = stripped.split(separator, 1)
+        values[key.strip()] = value.strip().strip('"')
+    return values
+
+
+def parse_systemd(path: str, text: str) -> dict[str, Any]:
+    section = ""
+    values: dict[str, str] = {}
+    exec_rows = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        values[f"{section}.{key}" if section else key] = value
+        match = SYSTEMD_EXEC.match(f"{key}={value}")
+        if match:
+            exec_rows.append({"directive": match.group(1), "command": match.group(2)})
+    commands = " ; ".join(row["command"] for row in exec_rows)
+    lowered = commands.lower()
+    shutdown_related = any(token in lowered for token in ["poweroff", "shutdown", "halt", "reboot", "systemctl poweroff"])
+    suspicious = any(token in lowered for token in ["curl ", "wget ", "bash -c", "sh -c", "python -c", "base64", "/tmp/", "chmod +x"])
+    return {
+        "path": path,
+        "unit_name": path.rsplit("/", 1)[-1],
+        "description": values.get("Unit.Description", ""),
+        "after": values.get("Unit.After", ""),
+        "wants": values.get("Unit.Wants", ""),
+        "required_by": values.get("Install.RequiredBy", ""),
+        "wanted_by": values.get("Install.WantedBy", ""),
+        "user": values.get("Service.User", ""),
+        "working_directory": values.get("Service.WorkingDirectory", ""),
+        "exec_start": values.get("Service.ExecStart", ""),
+        "exec_rows": exec_rows,
+        "shutdown_related": shutdown_related,
+        "suspicious": suspicious,
+    }
+
+
+def parse_auth_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
+    rows = []
+    for line_number, line in enumerate(text.splitlines(), 1):
+        match = SYSLOG_TS.match(line)
+        if not match:
+            continue
+        timestamp_text, host, message = match.groups()
+        try:
+            parsed = datetime.strptime(f"{year} {timestamp_text}", "%Y %b %d %H:%M:%S").replace(tzinfo=timezone.utc)
+            timestamp = parsed.isoformat()
+        except ValueError:
+            timestamp = ""
+        event = AUTH_EVENT.search(message)
+        if event:
+            outcome, method, user, source_ip = event.groups()
+            rows.append({
+                "timestamp": timestamp,
+                "host": host,
+                "event_type": "login_success" if outcome == "Accepted" else "login_failed",
+                "auth_method": method,
+                "user": user,
+                "source_ip": source_ip,
+                "message": message[:500],
+                "path": path,
+                "line_number": line_number,
+            })
+        elif "sudo:" in message or "session opened" in message or "session closed" in message:
+            rows.append({
+                "timestamp": timestamp,
+                "host": host,
+                "event_type": "sudo" if "sudo:" in message else "session",
+                "auth_method": "",
+                "user": "",
+                "source_ip": "",
+                "message": message[:500],
+                "path": path,
+                "line_number": line_number,
+            })
+    return rows
+
+
+def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
+    root_path = root_path.expanduser().resolve()
+    tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
+    indicators: dict[str, Any] = {"docker_files": 0, "kubernetes_files": 0, "mysql_files": 0, "nginx_configs": 0, "candidate_files": 0}
+    for path in sorted(root_path.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            relative = path.relative_to(root_path).as_posix()
+        except ValueError:
+            continue
+        normalized = safe_rel_path(relative)
+        if not is_linux_candidate(normalized):
+            continue
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        indicators["candidate_files"] += 1
+        source_row = {"path": "/" + normalized, "size_bytes": size, "truncated": size > max_file_bytes}
+        tables["linux_artifact_sources.jsonl"].append(source_row)
+        lowered = normalized.lower()
+        if "docker" in lowered:
+            indicators["docker_files"] += 1
+        if "kubernetes" in lowered or "kubelet" in lowered:
+            indicators["kubernetes_files"] += 1
+        if "mysql" in lowered:
+            indicators["mysql_files"] += 1
+        if lowered.startswith("etc/nginx/"):
+            indicators["nginx_configs"] += 1
+        try:
+            with path.open("rb") as handle:
+                data = handle.read(max_file_bytes + 1)
+            text = data[:max_file_bytes].decode("utf-8", "replace")
+        except OSError:
+            continue
+        full_path = "/" + normalized
+        if lowered.endswith((".service", ".timer", ".path", ".socket")) and ("systemd/" in lowered):
+            row = parse_systemd(full_path, text)
+            row["source_size_bytes"] = size
+            tables["linux_systemd_units.jsonl"].append(row)
+            if row.get("exec_start"):
+                tables["linux_persistence.jsonl"].append({"type": "systemd", "path": full_path, "command": row.get("exec_start", ""), "unit": row.get("unit_name", ""), "suspicious": row.get("suspicious", False), "shutdown_related": row.get("shutdown_related", False)})
+        elif lowered.startswith(("var/log/auth.log", "var/log/secure", "var/log/syslog", "var/log/messages")):
+            year = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).year
+            tables["linux_auth_events.jsonl"].extend(parse_auth_log(full_path, text, year))
+        elif lowered in {"etc/passwd", "etc/group"}:
+            for line in text.splitlines():
+                parts = line.split(":")
+                if lowered == "etc/passwd" and len(parts) >= 7:
+                    tables["linux_accounts.jsonl"].append({"type": "user", "name": parts[0], "uid": parts[2], "gid": parts[3], "home": parts[5], "shell": parts[6], "path": full_path})
+                elif lowered == "etc/group" and len(parts) >= 4:
+                    tables["linux_accounts.jsonl"].append({"type": "group", "name": parts[0], "gid": parts[2], "members": parts[3], "path": full_path})
+        elif lowered in {"etc/fstab", "etc/os-release", "usr/lib/os-release", "etc/ssh/sshd_config", "etc/crontab"} or lowered.startswith("etc/nginx/"):
+            if lowered == "etc/fstab":
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith("#"):
+                        continue
+                    parts = stripped.split()
+                    if len(parts) >= 4:
+                        tables["linux_config_rows.jsonl"].append({"config_type": "fstab", "path": full_path, "line_number": line_number, "device": parts[0], "mount_point": parts[1], "filesystem": parts[2], "options": parts[3], "raw": stripped})
+            elif lowered.endswith("os-release"):
+                values = parse_key_value(text)
+                for key, value in values.items():
+                    tables["linux_config_rows.jsonl"].append({"config_type": "os-release", "path": full_path, "key": key, "value": value, "raw": f"{key}={value}"})
+            elif lowered.startswith("etc/nginx/"):
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped = line.strip()
+                    if "server_name" in stripped or "listen" in stripped or "root" in stripped or "proxy_pass" in stripped:
+                        tables["linux_config_rows.jsonl"].append({"config_type": "nginx", "path": full_path, "line_number": line_number, "directive": stripped.split(None, 1)[0] if stripped else "", "value": stripped, "raw": stripped})
+            elif lowered == "etc/crontab":
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped = line.strip()
+                    if stripped and not stripped.startswith("#"):
+                        tables["linux_persistence.jsonl"].append({"type": "cron", "path": full_path, "line_number": line_number, "command": stripped, "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"])})
+            else:
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped = line.strip()
+                    if stripped and not stripped.startswith("#"):
+                        tables["linux_config_rows.jsonl"].append({"config_type": "config", "path": full_path, "line_number": line_number, "raw": stripped[:500]})
+        elif lowered.startswith("etc/cron") or lowered.startswith("var/spool/cron"):
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if stripped and not stripped.startswith("#"):
+                    tables["linux_persistence.jsonl"].append({"type": "cron", "path": full_path, "line_number": line_number, "command": stripped, "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"])})
+        elif lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")):
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if stripped and not stripped.startswith("#") and any(token in stripped for token in ["export ", "alias ", "curl", "wget", "ssh", "nohup"]):
+                    tables["linux_persistence.jsonl"].append({"type": "shell_startup", "path": full_path, "line_number": line_number, "command": stripped[:500], "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": False})
+        elif lowered.endswith((".bash_history", ".zsh_history", ".mysql_history", ".python_history")):
+            interesting = [line for line in text.splitlines() if any(token in line.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])]
+            for index, line in enumerate(interesting[-500:], 1):
+                tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": index, "raw": line[:500]})
+    tables["linux_server_indicators.jsonl"].append({**indicators, "root_path": str(root_path)})
+    output_dir.mkdir(parents=True, exist_ok=True)
+    counts = {}
+    for filename, rows in tables.items():
+        write_jsonl(output_dir / filename, rows)
+        counts[filename.removesuffix(".jsonl")] = len(rows)
+    summary = {"status": "completed", **indicators, **counts}
+    (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
+def ingest_linux_outputs(conn, case_id: int, evidence_id: int, job_id: int, output_dir: Path) -> dict[str, Any]:
+    artifacts = []
+    total_rows = 0
+    for filename, (artifact_type, name) in LINUX_TABLES.items():
+        table_path = output_dir / filename
+        if not table_path.exists():
+            continue
+        with table_path.open("r", encoding="utf-8", errors="replace") as table_file:
+            row_count = sum(1 for line in table_file if line.strip())
+        if not row_count and filename != "linux_server_indicators.jsonl":
+            continue
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (case_id, evidence_id, job_id, artifact_type, "linux-artifacts", name, row_count, str(table_path), utc_now(), json.dumps({"source_table": str(table_path)}, ensure_ascii=False)),
+        )
+        artifacts.append({"artifact_id": int(cur.lastrowid), "name": name, "row_count": row_count})
+        total_rows += row_count
+    conn.commit()
+    return {"artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts}
+
+
+def latest_disk_rows(conn, evidence_id: int) -> list[dict[str, Any]]:
+    row = conn.execute("SELECT storage_path FROM artifacts WHERE evidence_id=? AND artifact_type='disk_files' ORDER BY id DESC LIMIT 1", (evidence_id,)).fetchone()
+    if not row:
+        return []
+    path = Path(row["storage_path"])
+    if not path.exists():
+        return []
+    output = []
+    with path.open("r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            try:
+                output.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return output
+
+
+def extract_linux_files_from_disk(case_path: str, evidence_id: int, staging: Path, max_files: int = 300, max_file_bytes: int = 10 * 1024 * 1024) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    rows = latest_disk_rows(conn, evidence_id)
+    if not rows:
+        scan_disk_image(case_path, evidence_id)
+        rows = latest_disk_rows(conn, evidence_id)
+    candidates = []
+    for row in rows:
+        if row.get("entry_type") != "file":
+            continue
+        normalized = safe_rel_path(str(row.get("path") or ""))
+        if is_linux_candidate(normalized):
+            candidates.append({"inode": str(row.get("inode") or ""), "offset": int(row.get("partition_offset") or 0), "path": normalized})
+        if len(candidates) >= max_files:
+            break
+    if not candidates:
+        return {"candidate_files": 0, "staging": str(staging)}
+    staging.mkdir(parents=True, exist_ok=True)
+    commands = []
+    for index, item in enumerate(candidates):
+        target = staging / item["path"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        container_target = f"/output/{item['path']}"
+        commands.append(f"mkdir -p {shlex.quote(str(Path(container_target).parent))}")
+        commands.append(f"(icat -o {item['offset']} {shlex.quote(evidence_container_path(evidence_path))} {shlex.quote(item['inode'])} 2>/dev/null || true) | head -c {max_file_bytes} > {shlex.quote(container_target)}")
+    script = staging / "extract-linux.sh"
+    script.write_text("set -u\n" + "\n".join(commands) + "\n", encoding="utf-8")
+    command = [
+        "docker", "run", "--rm",
+        "-v", f"{evidence_path.parent}:/evidence:ro",
+        "-v", f"{staging}:/output",
+        sleuthkit_image(),
+        "sh", "/output/extract-linux.sh",
+    ]
+    completed = subprocess.run(command, text=True, capture_output=True, timeout=1800)
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout or "Linux artifact 批量提取失败")[-1500:])
+    return {"candidate_files": len(candidates), "staging": str(staging)}
+
+
+def run_linux_artifact_scan(case_path: str, evidence_id: int, timeout: int = 1800) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "linux:artifact_scan", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=10, message="扫描 Linux/服务器 artifact")
+    try:
+        if evidence_path.is_dir():
+            scan_root = evidence_path
+            extraction = {"candidate_files": 0, "staging": str(scan_root)}
+        else:
+            staging = root / "tmp" / f"linux-artifacts-{evidence_id}"
+            extraction = extract_linux_files_from_disk(case_path, evidence_id, staging)
+            scan_root = staging
+        update_job(conn, job_id, status="running", progress=45, message="解析 systemd/auth/nginx/fstab/持久化")
+        summary = scan_linux_root(scan_root, output_dir)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="Linux artifact 解析失败", error=str(exc)[-3000:])
+        return {"job_id": job_id, "status": "failed", "error": str(exc)[-3000:]}
+    ingestion = ingest_linux_outputs(conn, case_id, evidence_id, job_id, output_dir)
+    result = {"output_dir": str(output_dir), "summary": summary, "extraction": extraction, **ingestion}
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，systemd {summary.get('linux_systemd_units', 0)} 行，认证 {summary.get('linux_auth_events', 0)} 行", result=result)
+    audit(conn, "linux.scan_artifacts", {"job_id": job_id, "rows": ingestion["total_rows"], "candidate_files": summary.get("candidate_files", 0)})
+    return {"job_id": job_id, "status": "completed", **result}

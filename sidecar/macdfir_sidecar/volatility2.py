@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +88,9 @@ def docker_base(evidence_path: Path, output_dir: Path) -> list[str]:
     ]
 
 
+VOL2_QUICK_PLUGINS = ["pslist", "pstree", "cmdline", "netscan", "svcscan", "hashdump", "clipboard", "iehistory"]
+
+
 def normalize_json_rows(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         if payload and all(isinstance(item, dict) for item in payload):
@@ -108,6 +112,9 @@ def normalize_json_rows(payload: Any) -> list[dict[str, Any]]:
 def run_plugin(case_path: str, evidence_id: int, plugin: str, profile: str = "", extra_args: list[str] | None = None, timeout: int = 1800) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
+    if not profile and plugin != "imageinfo":
+        detected = detect_profile(case_path, evidence_id, timeout=min(timeout, 600))
+        profile = str(detected.get("profile") or "")
     conn = connect(case_path)
     case_id = get_case_id(conn)
     job_id = create_job(conn, case_id, f"vol2:{plugin}", evidence_id)
@@ -171,3 +178,53 @@ def run_plugin(case_path: str, evidence_id: int, plugin: str, profile: str = "",
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(rows)} 行", result=result)
     audit(conn, "vol2.run", {"job_id": job_id, "plugin": plugin, "rows": len(rows)})
     return {"job_id": job_id, "status": "completed", **result}
+
+
+def detect_profile(case_path: str, evidence_id: int, timeout: int = 600) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    root = Path(case_path).expanduser().resolve() / "tmp" / "vol2-detect"
+    root.mkdir(parents=True, exist_ok=True)
+    command = docker_base(evidence_path, root)
+    command.extend(["-f", f"/evidence/{evidence_path.name}", "imageinfo"])
+    completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    output = (completed.stdout or "") + "\n" + (completed.stderr or "")
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout or "Volatility 2 imageinfo 执行失败").strip()[-2000:])
+    profiles: list[str] = []
+    for line in output.splitlines():
+        if "Suggested Profile(s)" in line and ":" in line:
+            suggested = line.split(":", 1)[1]
+            profiles = [item.strip() for item in suggested.split(",") if item.strip()]
+            break
+    return {
+        "profile": profiles[0] if profiles else "",
+        "suggested_profiles": profiles,
+        "output": output[-8000:],
+    }
+
+
+def run_quick(case_path: str, evidence_id: int, profile: str = "", timeout_per_plugin: int = 600) -> dict[str, Any]:
+    detected: dict[str, Any] = {"profile": profile, "suggested_profiles": []}
+    if not profile:
+        detected = detect_profile(case_path, evidence_id)
+        profile = str(detected.get("profile") or "")
+    if not profile:
+        return {"status": "failed", "error": "Volatility 2 未能识别内存 profile", **detected}
+    results = []
+    for plugin in VOL2_QUICK_PLUGINS:
+        try:
+            result = run_plugin(case_path, evidence_id, plugin, profile=profile, timeout=timeout_per_plugin)
+        except Exception as exc:
+            result = {"status": "failed", "error": str(exc)[-1000:]}
+        results.append({"plugin": plugin, **result})
+    completed = sum(1 for item in results if item.get("status") == "completed")
+    return {
+        "status": "completed",
+        "profile": profile,
+        "suggested_profiles": detected.get("suggested_profiles", []),
+        "total": len(results),
+        "completed": completed,
+        "failed": len(results) - completed,
+        "results": results,
+    }

@@ -14,6 +14,8 @@ OUTPUT_TABLES = {
     "network_packets.jsonl": "network_packets",
     "network_conversations.jsonl": "network_conversations",
     "network_dns_http.jsonl": "network_dns_http",
+    "network_http_transactions.jsonl": "network_http_transactions",
+    "network_attack_indicators.jsonl": "network_attack_indicators",
 }
 
 
