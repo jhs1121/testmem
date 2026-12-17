@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import struct
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -50,6 +51,8 @@ def candidate_kind(path: Path) -> str:
         return "browser"
     if name.startswith("$mft") or (header.startswith(b"FILE") and path.stat().st_size >= 1024):
         return "mft"
+    if name == "$j" or "usnjrnl" in name:
+        return "usn"
     return ""
 
 
@@ -356,6 +359,10 @@ def flatten_mft_entry(raw: str, source: Path) -> dict[str, Any]:
     }
 
 
+def iso_value(value: Any) -> Any:
+    return value.isoformat() if hasattr(value, "isoformat") else value
+
+
 def parse_mft_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
     if PyMftParser is None:
         return [], "mft python package unavailable"
@@ -363,15 +370,214 @@ def parse_mft_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str
     error = ""
     try:
         parser = PyMftParser(str(path), skip_errors=True)
-        for raw in parser.entries_json():
-            row = flatten_mft_entry(raw, path)
-            if row.get("name") or row.get("record_number") is not None:
-                rows.append(row)
+        for entry in parser.entries():
+            standard = None
+            filename = None
+            data_sizes = []
+            attribute_types = []
+            try:
+                attributes = entry.attributes()
+            except Exception:
+                attributes = []
+            for attribute in attributes:
+                type_name = str(getattr(attribute, "type_name", ""))
+                attribute_types.append(type_name)
+                content = getattr(attribute, "attribute_content", None)
+                if type_name == "StandardInformation":
+                    standard = content
+                elif type_name == "FileName":
+                    filename = content
+                elif type_name.upper() == "DATA":
+                    try:
+                        data_sizes.append(int(getattr(content, "file_size", 0) or 0))
+                    except (TypeError, ValueError):
+                        pass
+            rows.append({
+                "record_number": getattr(entry, "entry_id", None),
+                "sequence": getattr(entry, "sequence", None),
+                "allocated": bool(getattr(entry, "is_allocated", False)),
+                "deleted": not bool(getattr(entry, "is_allocated", False)),
+                "is_directory": bool(getattr(entry, "is_dir", False)),
+                "flags": getattr(entry, "flags", None),
+                "path": getattr(entry, "full_path", "") or getattr(filename, "name", ""),
+                "name": getattr(filename, "name", "") or str(getattr(entry, "full_path", "")).rsplit("/", 1)[-1],
+                "parent_record": getattr(filename, "parent_entry_id", None),
+                "parent_sequence": getattr(filename, "parent_entry_sequence", None),
+                "logical_size": getattr(filename, "logical_size", None),
+                "physical_size": getattr(filename, "physical_size", None),
+                "file_size": getattr(entry, "file_size", None),
+                "data_size": max(data_sizes) if data_sizes else getattr(filename, "logical_size", None),
+                "created": iso_value(getattr(filename, "created", None) or getattr(standard, "created", None)),
+                "modified": iso_value(getattr(filename, "modified", None) or getattr(standard, "modified", None)),
+                "mft_modified": iso_value(getattr(filename, "mft_modified", None) or getattr(standard, "mft_modified", None)),
+                "accessed": iso_value(getattr(filename, "accessed", None) or getattr(standard, "accessed", None)),
+                "file_flags": getattr(filename, "flags", None) or getattr(standard, "file_flags", None),
+                "attribute_types": attribute_types,
+                "valid_fixup": getattr(entry, "valid_fixup", None),
+                "source_file": str(path),
+            })
             if len(rows) >= max_rows:
                 break
     except Exception as exc:
         error = str(exc)[-1000:]
     return rows, error
+
+
+USN_REASONS = [
+    (0x00000001, "data_overwrite"),
+    (0x00000002, "data_extend"),
+    (0x00000004, "data_truncation"),
+    (0x00000010, "named_data_overwrite"),
+    (0x00000020, "named_data_extend"),
+    (0x00000040, "named_data_truncation"),
+    (0x00000100, "file_create"),
+    (0x00000200, "file_delete"),
+    (0x00000400, "ea_change"),
+    (0x00000800, "security_change"),
+    (0x00001000, "rename_old_name"),
+    (0x00002000, "rename_new_name"),
+    (0x00004000, "indexable_change"),
+    (0x00008000, "basic_info_change"),
+    (0x00010000, "hard_link_change"),
+    (0x00020000, "compression_change"),
+    (0x00040000, "encryption_change"),
+    (0x00080000, "object_id_change"),
+    (0x00100000, "reparse_point_change"),
+    (0x00200000, "stream_change"),
+    (0x80000000, "close"),
+]
+
+
+def filetime_iso(value: int) -> str:
+    try:
+        return (datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=value / 10)).isoformat()
+    except (OverflowError, ValueError):
+        return ""
+
+
+def parse_usn_journal(path: Path, max_rows: int, max_scan_bytes: int = 512 * 1024 * 1024) -> tuple[list[dict[str, Any]], str]:
+    rows: list[dict[str, Any]] = []
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as handle:
+            data = handle.read(min(size, max_scan_bytes))
+    except OSError as exc:
+        return [], str(exc)[-1000:]
+    offset = 0
+    while offset + 60 <= len(data) and len(rows) < max_rows:
+        record_length, major, minor = struct.unpack_from("<IHH", data, offset)
+        valid = major == 2 and 60 <= record_length <= 1024 * 1024 and offset + record_length <= len(data)
+        if valid:
+            file_reference, parent_reference, usn, timestamp_raw, reason, source_info, security_id, attributes, filename_length, filename_offset = struct.unpack_from("<QQQqIIIIHH", data, offset + 8)
+            valid = 0 < filename_length <= 520 and 56 <= filename_offset < record_length and filename_offset + filename_length <= record_length
+        if not valid:
+            if data[offset:offset + 8] == b"\x00" * 8:
+                match = re_search_nonzero(data, offset + 8)
+                if match < 0:
+                    break
+                offset = max(match - (match % 8), offset + 8)
+            else:
+                offset += 8
+            continue
+        filename = data[offset + filename_offset:offset + filename_offset + filename_length].decode("utf-16le", errors="replace")
+        reason_names = [name for bit, name in USN_REASONS if reason & bit]
+        rows.append({
+            "timestamp": filetime_iso(timestamp_raw),
+            "usn": usn,
+            "file_reference": file_reference,
+            "file_record_number": file_reference & 0xFFFFFFFFFFFF,
+            "file_sequence": file_reference >> 48,
+            "parent_reference": parent_reference,
+            "parent_record_number": parent_reference & 0xFFFFFFFFFFFF,
+            "parent_sequence": parent_reference >> 48,
+            "name": filename,
+            "reason": reason,
+            "reasons": reason_names,
+            "source_info": source_info,
+            "security_id": security_id,
+            "file_attributes": attributes,
+            "record_length": record_length,
+            "journal_offset": offset,
+            "major_version": major,
+            "minor_version": minor,
+            "source_file": str(path),
+        })
+        offset += (record_length + 7) & ~7
+    return rows, ""
+
+
+def re_search_nonzero(data: bytes, start: int) -> int:
+    chunk_size = 1024 * 1024
+    position = start
+    zeroes = b"\x00" * 4096
+    while position < len(data):
+        chunk = data[position:position + chunk_size]
+        index = 0
+        while index < len(chunk):
+            if chunk[index:index + 4096] == zeroes[:len(chunk[index:index + 4096])]:
+                index += 4096
+                continue
+            sub = chunk[index:index + 4096]
+            for sub_index, value in enumerate(sub):
+                if value:
+                    return position + index + sub_index
+            index += 4096
+        position += len(chunk)
+    return -1
+
+
+def enrich_usn_with_mft(output_paths: dict[str, Path]) -> int:
+    mft_path = output_paths.get("mft")
+    usn_path = output_paths.get("usn")
+    if not mft_path or not usn_path or not mft_path.exists() or not usn_path.exists() or usn_path.stat().st_size == 0:
+        return 0
+    records: dict[int, dict[str, Any]] = {}
+    try:
+        with mft_path.open("r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                try:
+                    row = json.loads(line)
+                    record = int(row.get("record_number"))
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    continue
+                records[record] = {
+                    "mft_path": row.get("path"),
+                    "mft_allocated": row.get("allocated"),
+                    "mft_deleted": row.get("deleted"),
+                    "mft_is_directory": row.get("is_directory"),
+                    "mft_file_size": row.get("file_size") or row.get("data_size"),
+                }
+    except OSError:
+        return 0
+    if not records:
+        return 0
+    enriched = 0
+    temp_path = usn_path.with_suffix(".jsonl.tmp")
+    try:
+        with usn_path.open("r", encoding="utf-8", errors="replace") as source, temp_path.open("w", encoding="utf-8") as target:
+            for line in source:
+                try:
+                    row = json.loads(line)
+                    record = int(row.get("file_record_number"))
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    target.write(line)
+                    continue
+                match = records.get(record)
+                if match:
+                    row.update(match)
+                    enriched += 1
+                try:
+                    parent_match = records.get(int(row.get("parent_record_number")))
+                except (TypeError, ValueError):
+                    parent_match = None
+                if parent_match:
+                    row["parent_mft_path"] = parent_match.get("mft_path")
+                target.write(json.dumps(row, ensure_ascii=False) + "\n")
+        temp_path.replace(usn_path)
+    except OSError:
+        temp_path.unlink(missing_ok=True)
+        return 0
+    return enriched
 
 
 def main() -> int:
@@ -389,11 +595,12 @@ def main() -> int:
         "browser": output_dir / "browser_history.jsonl",
         "downloads": output_dir / "browser_downloads.jsonl",
         "mft": output_dir / "windows_mft_entries.jsonl",
+        "usn": output_dir / "windows_usn_journal.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "mft": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "mft": 0, "usn": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -417,6 +624,10 @@ def main() -> int:
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
             row_counts["downloads"] += append_jsonl(output_paths["downloads"], iter(downloads))
             source_info["rows"] = len(history) + len(downloads)
+        elif kind == "usn":
+            rows, error = parse_usn_journal(path, max_rows)
+            row_counts["usn"] += append_jsonl(output_paths["usn"], iter(rows))
+            source_info["rows"] = len(rows)
         else:
             rows, error = parse_mft_file(path, max_rows)
             row_counts["mft"] += append_jsonl(output_paths["mft"], iter(rows))
@@ -431,12 +642,14 @@ def main() -> int:
     for output_path in output_paths.values():
         if not output_path.exists():
             output_path.write_text("", encoding="utf-8")
+    usn_enriched = enrich_usn_with_mft(output_paths)
     output_counts = {
         "windows_evtx_events.jsonl": row_counts["evtx"],
         "windows_registry_keys.jsonl": row_counts["registry"],
         "browser_history.jsonl": row_counts["browser"],
         "browser_downloads.jsonl": row_counts["downloads"],
         "windows_mft_entries.jsonl": row_counts["mft"],
+        "windows_usn_journal.jsonl": row_counts["usn"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -447,6 +660,8 @@ def main() -> int:
         "browser_history_rows": row_counts["browser"],
         "browser_download_rows": row_counts["downloads"],
         "mft_entries": row_counts["mft"],
+        "usn_records": row_counts["usn"],
+        "usn_mft_enriched": usn_enriched,
         "output_counts": output_counts,
     }
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

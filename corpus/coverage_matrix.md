@@ -47,14 +47,14 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 663 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| encrypted_archive | 663 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
 | network | 804 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
 | stego_media | 855 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
 | disk | 382 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；btrfs/xfs 和加密卷深挖不足 |
 | memory | 190 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
 | server_linux | 176 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
 | program_reverse | 100 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 122 | EVTX、注册表、浏览器历史、NTFS `$MFT` 记录/删除标记/时间戳、行为摘要、检测规则已覆盖 |
+| windows | 122 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
 | mobile | 158 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
 | database | 81 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
@@ -106,3 +106,8 @@
 - Internet Archive Africa DFIR CTF 2021 WK03：`.pcapng.gz` 自动解压并递归解析，48,514 行网络 artifact、447 行 IOC，无错误。
 - Internet Archive Africa DFIR CTF 2022 WK04 Android logical dump：外层 ZIP 自动解包；原始 `sdcard.tar.gz` 本身截断，已从损坏流中部分恢复 9.09MB 数据；新增 Android Live Data 解析，提取 109 个 dumpsys/live 文件、750 条设备属性、892 条 usage/wifi 事件。
 - Ashemery `ransomcare4.raw` 9.66GB 勒索软件内存：Volatility 3 10/10 quick 插件成功，提取 116 进程、60 netscan、1332 服务和 11 条 malfind 注入候选。
+
+- Internet Archive `LateralTrace.7z`：740MB Windows C 目录全量分流无错误，解析 24,102 行 EVTX、156,163 行注册表、100,000 行 MFT、887 行行为摘要、11 条安全检测和 100,635 行时间线。
+- Internet Archive `GhostInjection.zip`：1.15GB Windows artifact 包全量分流无错误，解析 32,789 行 EVTX、148,211 行注册表、101,468 行 MFT、1,812 行行为摘要、14 条安全检测；真实 `$J` USN 1 秒级解析 100,000 条并支持与 MFT record 路径关联。
+- Internet Archive `Lazy.zip`：嵌套 2GB `mem.raw` 自动解压、识别为内存并递归跑 Volatility quick，全案 11 组 memory artifact/5,432 行、2,979 行时间线，无错误。
+- Ashemery `UNALLOCATED-Case1.7z`：压缩包内 26.15GB sparse unallocated 镜像超过安全提取限额，新增流式雕刻不写全量镜像，84.8 秒完成两遍 52GB 解压扫描/提取，恢复 200 个对象/167.9MB；180 个 PNG 经头结构验证有效，另恢复 ZIP/GIF/JPEG 候选。

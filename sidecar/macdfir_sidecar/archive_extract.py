@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import zlib
 import tarfile
+import time
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -280,6 +281,180 @@ def looks_like_tar_archive(archive_path: Path) -> bool:
         return lowered.endswith((".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2"))
 
 
+STREAM_SIGNATURES = [
+    {"type": "jpeg", "extension": ".jpg", "start": b"\xff\xd8\xff", "end": b"\xff\xd9", "end_len": 2, "max_size": 64 * 1024 * 1024},
+    {"type": "png", "extension": ".png", "start": b"\x89PNG\r\n\x1a\n", "end": b"IEND", "end_len": 8, "max_size": 64 * 1024 * 1024},
+    {"type": "gif", "extension": ".gif", "start": b"GIF8", "end": b"\x3b", "end_len": 1, "max_size": 32 * 1024 * 1024},
+    {"type": "pdf", "extension": ".pdf", "start": b"%PDF-", "end": b"%%EOF", "end_len": 5, "max_size": 128 * 1024 * 1024},
+    {"type": "zip", "extension": ".zip", "start": b"PK\x03\x04", "end": b"PK\x05\x06", "end_len": 22, "max_size": 256 * 1024 * 1024},
+]
+
+
+def sevenzip_stream(archive_path: Path, binary: Path):
+    return subprocess.Popen([str(binary), "x", "-so", str(archive_path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+
+def scan_stream_ranges(process, max_hits: int = 200, max_per_type: int = 60) -> tuple[list[dict[str, Any]], int]:
+    hits: list[dict[str, Any]] = []
+    starts: list[dict[str, Any]] = []
+    ends: list[dict[str, Any]] = []
+    overlap = b""
+    base = 0
+    total = 0
+    assert process.stdout is not None
+    while True:
+        chunk = process.stdout.read(4 * 1024 * 1024)
+        if not chunk:
+            break
+        data = overlap + chunk
+        data_start = base - len(overlap)
+        for signature in STREAM_SIGNATURES:
+            position = 0
+            while True:
+                index = data.find(signature["start"], position)
+                if index < 0:
+                    break
+                if signature["type"] == "jpeg" and index + 3 < len(data) and data[index + 3] not in {0xC0, 0xC2, 0xC4, 0xDB, 0xE0, 0xE1, 0xE2, 0xE8, 0xEE}:
+                    position = index + 1
+                    continue
+                absolute = data_start + index
+                if absolute >= base:
+                    starts.append({"offset": absolute, "signature": signature})
+                position = index + 1
+            position = 0
+            while True:
+                index = data.find(signature["end"], position)
+                if index < 0:
+                    break
+                absolute = data_start + index
+                if absolute >= base:
+                    ends.append({"offset": absolute, "signature": signature})
+                position = index + 1
+        total += len(chunk)
+        base += len(chunk)
+        overlap = data[-4096:]
+    process.wait()
+    starts.sort(key=lambda item: item["offset"])
+    ends.sort(key=lambda item: item["offset"])
+    end_index = 0
+    for start in starts:
+        signature = start["signature"]
+        while end_index < len(ends) and ends[end_index]["offset"] <= start["offset"]:
+            end_index += 1
+        chosen = None
+        for index in range(end_index, len(ends)):
+            if ends[index]["signature"] is signature:
+                chosen = ends[index]
+                break
+        if chosen is None:
+            continue
+        size = chosen["offset"] + int(signature["end_len"]) - start["offset"]
+        if size <= 0 or size > int(signature["max_size"]):
+            continue
+        if any(start["offset"] < existing["end"] and chosen["offset"] + int(signature["end_len"]) > existing["offset"] for existing in hits):
+            continue
+        if sum(1 for existing in hits if existing["type"] == signature["type"]) >= max_per_type:
+            continue
+        hits.append({
+            "type": signature["type"],
+            "extension": signature["extension"],
+            "offset": start["offset"],
+            "end": chosen["offset"] + int(signature["end_len"]),
+            "size": size,
+        })
+        if len(hits) >= max_hits:
+            break
+    return hits, total
+
+
+def extract_stream_ranges(process, hits: list[dict[str, Any]], destination: Path, max_output_bytes: int) -> tuple[int, int, list[dict[str, Any]]]:
+    handles = {}
+    rows = []
+    extracted_bytes = 0
+    position = 0
+    active = sorted(hits, key=lambda item: item["offset"])
+    assert process.stdout is not None
+    try:
+        for hit in active:
+            name = f"{hit['type']}_{hit['offset']:x}_{hit['end']:x}{hit['extension']}"
+            hit["output_file"] = str(destination / name)
+        while active:
+            chunk = process.stdout.read(4 * 1024 * 1024)
+            if not chunk:
+                break
+            chunk_start = position
+            chunk_end = position + len(chunk)
+            position = chunk_end
+            for hit in list(active):
+                if hit["end"] <= chunk_start:
+                    active.remove(hit)
+                    continue
+                if hit["offset"] >= chunk_end:
+                    continue
+                start = max(hit["offset"], chunk_start)
+                end = min(hit["end"], chunk_end)
+                if end <= start:
+                    continue
+                remaining = max_output_bytes - extracted_bytes
+                if remaining <= 0:
+                    active.clear()
+                    break
+                data = chunk[start - chunk_start:end - chunk_start]
+                if len(data) > remaining:
+                    data = data[:remaining]
+                path = Path(hit["output_file"])
+                if hit["offset"] >= chunk_start and hit["offset"] < chunk_end and not path.exists():
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open("ab") as output:
+                    output.write(data)
+                extracted_bytes += len(data)
+                hit["written"] = int(hit.get("written") or 0) + len(data)
+                if hit["end"] <= chunk_end and hit in active:
+                    active.remove(hit)
+        process.stdout.close()
+        process.wait()
+    finally:
+        if process.poll() is None:
+            process.kill()
+    for hit in active:
+        if int(hit.get("written") or 0) < int(hit.get("size") or 0):
+            try:
+                Path(hit["output_file"]).unlink(missing_ok=True)
+            except OSError:
+                pass
+    for hit in hits:
+        path = Path(hit["output_file"])
+        if path.exists() and path.stat().st_size:
+            hit["size"] = path.stat().st_size
+            rows.append(hit)
+    return len(rows), extracted_bytes, rows
+
+
+def stream_carve_sevenzip(archive_path: Path, destination: Path, timeout: int, max_hits: int = 200, max_output_bytes: int = 1024 * 1024 * 1024) -> tuple[int, int, int]:
+    binary = sevenzip_binary()
+    if binary is None:
+        raise ValueError("流式雕刻需要 sevenzip 工具链")
+    started = time.monotonic()
+    scan_process = sevenzip_stream(archive_path, binary)
+    hits, scanned_bytes = scan_stream_ranges(scan_process, max_hits=max_hits)
+    if not hits:
+        raise ValueError(f"压缩流扫描 {scanned_bytes} bytes 后未找到可雕刻对象")
+    remaining_timeout = max(60, int(timeout - (time.monotonic() - started)))
+    extract_process = sevenzip_stream(archive_path, binary)
+    deadline = time.monotonic() + remaining_timeout
+    # extraction runs inside the original subprocess timeout budget on a best-effort basis
+    extracted, extracted_bytes, rows = extract_stream_ranges(extract_process, hits, destination, max_output_bytes)
+    rows_path = destination / "stream_carved.jsonl"
+    with rows_path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            row = dict(row)
+            row.pop("signature", None)
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    if not extracted:
+        raise ValueError("压缩流雕刻未提取到完整对象")
+    return extracted, 0, extracted_bytes
+
+
 def extraction_content_root(payload_dir: Path) -> Path:
     children = [child for child in payload_dir.iterdir()]
     if len(children) == 1:
@@ -409,12 +584,16 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             mode = archive_path.suffix.lower().lstrip(".")
             try:
                 extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
-            except ValueError:
-                cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
-                if not cracked_password:
-                    raise
-                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
-                mode += "-john-cracked"
+            except ValueError as extract_error:
+                if archive_path.suffix.lower() == ".7z" and "超过安全限额" in str(extract_error):
+                    extracted, skipped, extracted_bytes = stream_carve_sevenzip(archive_path, payload_dir, timeout)
+                    mode = "7z-stream-carve-partial"
+                else:
+                    cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                    if not cracked_password:
+                        raise
+                    extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                    mode += "-john-cracked"
         else:
             raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz")
     except Exception as exc:

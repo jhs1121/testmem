@@ -1062,6 +1062,27 @@ r/r 14:	readme.txt
             self.assertGreaterEqual(result["extracted_files"], 1)
             self.assertTrue((Path(result["content_root"]) / "first.txt").exists())
 
+
+    def test_oversized_7z_stream_carving_recovers_embedded_file(self):
+        sevenzip = Path.home() / ".macdfir" / "toolchain" / "binaries" / "sevenzip" / "7zz"
+        if not sevenzip.exists():
+            self.skipTest("sevenzip toolchain unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            payload = root / "payload.bin"
+            payload.write_bytes(b"\xff\xd8\xff\xe0jpegdata" + b"0" * 200 + b"\xff\xd9" + b"z" * 4096)
+            archive = root / "oversized.7z"
+            subprocess.run([str(sevenzip), "a", str(archive), str(payload), "-y"], check=True, capture_output=True)
+            case_path = root / "case"
+            create_case(case_path, "stream carve")
+            evidence = import_evidence(str(case_path), str(archive), "oversized")
+            result = extract_archive(str(case_path), evidence["id"], max_files=10, max_bytes=32, timeout=60)
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["extracted_files"], 1)
+            carved = list(Path(result["content_root"]).glob("*.jpg"))
+            self.assertEqual(len(carved), 1)
+            self.assertTrue(carved[0].read_bytes().startswith(b"\xff\xd8\xff\xe0"))
+
     def test_android_live_data_scan_extracts_properties_and_events(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
