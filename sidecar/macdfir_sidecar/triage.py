@@ -10,6 +10,7 @@ from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
 from .network import run_network_analysis
+from .sqlite_extract import extract_sqlite_database
 from .volatility import run_profile
 
 
@@ -33,6 +34,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "mobile_android"
         add("aleapp", "ALEAPP 全量解析", "识别为 Android 提取包，优先提取应用、账号、消息、浏览器和位置数据。", "high")
         add("ioc", "IOC/flag 自动提取", "对提取文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+    elif evidence_type == "sqlite_database":
+        category = "database"
+        add("sqlite_extract", "SQLite 全表提取", "识别为 SQLite 数据库，自动枚举用户表并导出结构化 JSONL，便于搜索、时间线和报告。", "high")
+        add("ioc", "IOC/flag 自动提取", "对数据库原始字节执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
     elif evidence_type == "network_capture":
         category = "network"
         add("network", "PCAP 流量解析", "识别为网络抓包，提取数据包、会话、DNS、HTTP 元数据和 payload 预览。", "high")
@@ -92,6 +97,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("ileapp", run_leapp_parser, case_path, evidence_id, "ileapp")
     elif category == "mobile_android":
         attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
+    elif category == "database":
+        attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
         attempt("network", run_network_analysis, case_path, evidence_id)
     elif category == "macos_host":

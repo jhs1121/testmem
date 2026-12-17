@@ -28,6 +28,7 @@ BACKGROUND_METHODS = {
     "media.analyze",
     "file.carve",
     "network.analyze",
+    "sqlite.extract",
 }
 
 

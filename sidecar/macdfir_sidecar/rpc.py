@@ -26,6 +26,7 @@ from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
 from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
+from .sqlite_extract import extract_sqlite_database
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
 from .triage import triage_and_report, triage_evidence
@@ -77,6 +78,7 @@ METHODS: dict[str, Handler] = {
     "media.analyze": run_media_analysis,
     "sqlite.tables": sqlite_tables,
     "sqlite.query": sqlite_query,
+    "sqlite.extract": extract_sqlite_database,
     "toolchain.list": list_tools,
     "toolchain.doctor": toolchain_doctor,
     "toolchain.install": install_tool,

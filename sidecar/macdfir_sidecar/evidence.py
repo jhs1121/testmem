@@ -61,6 +61,19 @@ def archive_names(path: Path, limit: int = 500) -> list[str]:
     return []
 
 
+def sniff_binary_type(path: Path) -> str:
+    try:
+        with path.open("rb") as handle:
+            header = handle.read(16)
+    except OSError:
+        return ""
+    if header.startswith(b"SQLite format 3\x00"):
+        return "sqlite_database"
+    if header[:4] in {b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\xa1\xb2\x3c\x4d"} or header.startswith(b"\x0a\x0d\x0d\x0a"):
+        return "network_capture"
+    return ""
+
+
 def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
     metadata: dict[str, Any] = {}
     if path.is_dir():
@@ -73,6 +86,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "macos_filesystem", {"layout": "filesystem"}
         return "directory", {"layout": "generic"}
 
+    sniffed = sniff_binary_type(path)
+    if sniffed:
+        metadata["detection"] = "magic"
+        return sniffed, metadata
     suffix = path.suffix.lower()
     if suffix in NETWORK_EXTENSIONS:
         return "network_capture", {"extension": suffix}

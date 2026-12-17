@@ -1,5 +1,6 @@
 import json
 import os
+import sqlite3
 import stat
 import tempfile
 import time
@@ -21,6 +22,7 @@ from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.rpc import handle
+from macdfir_sidecar.sqlite_extract import extract_sqlite_database
 from macdfir_sidecar.toolchain import list_tools
 from macdfir_sidecar.triage import triage_evidence
 from macdfir_sidecar.volatility import artifact_rows, discover_plugins, run_plugin
@@ -65,6 +67,29 @@ class SidecarTest(unittest.TestCase):
             evidence_type, metadata = detect_evidence_type(capture)
             self.assertEqual(evidence_type, "network_capture")
             self.assertEqual(metadata["extension"], ".pcap")
+
+    def test_sqlite_magic_detection_and_table_extraction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            database = root / "renamed.bin"
+            source = sqlite3.connect(database)
+            source.execute("CREATE TABLE messages(sender TEXT,body TEXT,created INTEGER)")
+            source.execute("INSERT INTO messages VALUES('tester','sqlite flag{db-test}',1700000000)")
+            source.commit()
+            source.close()
+            evidence_type, metadata = detect_evidence_type(database)
+            self.assertEqual(evidence_type, "sqlite_database")
+            self.assertEqual(metadata["detection"], "magic")
+            case_path = root / "case"
+            create_case(case_path, "sqlite测试")
+            evidence = import_evidence(case_path, str(database), "数据库")
+            result = extract_sqlite_database(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["table_count"], 1)
+            rows = artifact_rows(str(case_path), artifact_id=result["artifacts"][0]["artifact_id"])
+            self.assertEqual(rows[0]["body"], "sqlite flag{db-test}")
+            preview = triage_evidence(str(case_path), evidence["id"])
+            self.assertEqual(preview["category"], "database")
 
     def test_toolchain_manifests_load(self):
         tools = list_tools()
