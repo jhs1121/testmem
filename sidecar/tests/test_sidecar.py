@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
-from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, search_case
+from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, process_tree, search_case
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
@@ -236,6 +236,31 @@ class SidecarTest(unittest.TestCase):
             rows = artifact_rows(str(case_path), artifact_id=int(cur.lastrowid))
             self.assertEqual(rows[0]["name"], "test")
             self.assertEqual(rows[0]["_artifact"], "single")
+
+    def test_process_tree_builds_parent_child_structure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "进程树测试")
+            rows_path = root / "processes.jsonl"
+            rows_path.write_text(
+                json.dumps({"PID": 4, "PPID": 0, "ImageFileName": "System"}) + "\n"
+                + json.dumps({"PID": 264, "PPID": 4, "ImageFileName": "smss.exe", "CommandLine": "smss.exe"}) + "\n"
+                + json.dumps({"PID": 384, "PPID": 264, "ImageFileName": "wininit.exe", "User": "SYSTEM"}) + "\n",
+                encoding="utf-8",
+            )
+            conn = connect(case_path)
+            conn.execute(
+                "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (1, None, None, "memory_analysis", "test", "windows.pslist.PsList", 3, str(rows_path), utc_now(), "{}"),
+            )
+            conn.commit()
+            result = process_tree(str(case_path))
+            self.assertEqual(result["process_count"], 3)
+            self.assertEqual(result["root_count"], 1)
+            self.assertEqual(result["tree"][0]["children"][0]["name"], "smss.exe")
+            self.assertIn("└─ smss.exe", result["text"])
+            self.assertIn("wininit.exe (PID 384)", result["text"])
 
     def test_offline_toolchain_pack_repairs_paths(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -8,7 +8,7 @@ from typing import Any, Callable
 from .ai_agent import ask_ai
 from .analysis import artifacts as list_artifacts
 from .background import cancel_background_task, start_background_task
-from .analysis import build_search_index, build_timeline, generate_report, search_case, summarize_iocs
+from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .evidence import import_evidence, list_evidence
@@ -102,6 +102,7 @@ METHODS: dict[str, Handler] = {
     "yara.scan": run_yara_scan,
     "ioc.extract": extract_iocs,
     "ioc.summary": summarize_iocs,
+    "analysis.process_tree": process_tree,
     "triage.evidence": triage_evidence,
     "triage.run_report": triage_and_report,
     "ai.ask": ask_ai,

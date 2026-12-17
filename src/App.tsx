@@ -133,6 +133,9 @@ export default function App() {
   const [parserName, setParserName] = useState("ileapp");
   const [pluginName, setPluginName] = useState("windows.pslist.PsList");
   const [pluginArgs, setPluginArgs] = useState("");
+  const [pluginHelp, setPluginHelp] = useState("");
+  const [pluginHelpOptions, setPluginHelpOptions] = useState<any[]>([]);
+  const [processTree, setProcessTree] = useState<any | null>(null);
   const [vol2PluginName, setVol2PluginName] = useState("pslist");
   const [vol2Profile, setVol2Profile] = useState("");
   const [profileName, setProfileName] = useState("auto");
@@ -380,11 +383,29 @@ export default function App() {
               <option value="mac_quick">macOS quick · 8 个核心插件</option>
             </select>
           </Field>
-          <input list="vol3-plugins" value={pluginName} onChange={(e) => setPluginName(e.target.value)} placeholder="输入或选择插件，如 windows.pslist.PsList" />
+          <input list="vol3-plugins" value={pluginName} onChange={(e) => { setPluginName(e.target.value); setPluginHelp(""); setPluginHelpOptions([]); }} placeholder="输入或选择插件，如 windows.pslist.PsList" />
           <datalist id="vol3-plugins">
             {plugins.map((plugin) => <option key={plugin.name} value={plugin.name}>{plugin.description || plugin.name}</option>)}
           </datalist>
           <input value={pluginArgs} onChange={(e) => setPluginArgs(e.target.value)} placeholder="插件参数，如 --pid 1234，可空" />
+          {pluginHelp && (
+            <div className="help-panel">
+              <div className="panel-title">
+                <strong>{pluginName} 参数</strong>
+                <button className="secondary small-button" onClick={() => setPluginHelp("")}>收起</button>
+              </div>
+              {pluginHelpOptions.length > 0 && (
+                <div className="option-chips">
+                  {pluginHelpOptions.map((item) => (
+                    <button key={item.option} className="secondary small-button" title={item.description} onClick={() => setPluginArgs((current) => `${current}${current.endsWith(" ") || !current ? "" : " "}${item.option}${item.metavar ? " " : ""}`)}>
+                      {item.option}{item.metavar ? ` ${item.metavar}` : ""}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <pre>{pluginHelp}</pre>
+            </div>
+          )}
           <select value={selectedEvidence} onChange={(e) => setSelectedEvidence(e.target.value)}>
             <option value="">选择内存证据</option>
             {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
@@ -400,10 +421,16 @@ export default function App() {
               profile: profileName,
             }, "内存快速流水线")}>跑流水线</button>
             <button className="secondary" disabled={busy || !pluginName} onClick={() => run(async () => {
-              const result = await rpc<{ help: string }>("vol3.plugin_help", { plugin: pluginName });
-              setResults([{ help: result.help }]);
+              const result = await rpc<{ help: string; options?: any[] }>("vol3.plugin_help", { plugin: pluginName });
+              setPluginHelp(result.help);
+              setPluginHelpOptions(result.options || []);
               setLog(`已加载 ${pluginName} 参数帮助`);
             })}>参数帮助</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<any>("analysis.process_tree", { case_path: casePath, evidence_id: Number(selectedEvidence) });
+              setProcessTree(result);
+              setLog(`进程树已生成：${result.process_count} 个进程，最大深度 ${result.max_depth}`);
+            })}>进程树</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const rows = await rpc<any[]>("artifacts.rows", { case_path: casePath, evidence_id: Number(selectedEvidence), limit: 100 });
               setResults(rows);
@@ -456,6 +483,15 @@ export default function App() {
               refresh();
             })}>YARA扫描</button>
           </div>
+          {processTree && (
+            <div className="help-panel">
+              <div className="panel-title">
+                <strong>进程树 · {processTree.artifact_name} · {processTree.process_count} 个进程</strong>
+                <button className="secondary small-button" onClick={() => setProcessTree(null)}>收起</button>
+              </div>
+              <pre>{processTree.text}</pre>
+            </div>
+          )}
           <div className="vol2-box">
             <small>Volatility 2 legacy（Docker 隔离 Python 2，profile 可留空自动识别）</small>
             <div className="inline-fields">

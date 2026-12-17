@@ -432,6 +432,119 @@ def markdown_to_html(markdown: str) -> str:
     return "\n".join(output)
 
 
+PROCESS_ARTIFACT_NAMES = {
+    "process",
+    "windows.pslist.pslist",
+    "linux.pslist.pslist",
+    "mac.pslist",
+    "pslist",
+}
+
+
+def row_value(row: dict[str, Any], *names: str) -> Any:
+    lowered = {str(key).lower(): value for key, value in row.items()}
+    for name in names:
+        value = lowered.get(name.lower())
+        if value not in (None, ""):
+            return value
+    return ""
+
+
+def int_value(value: Any) -> int | None:
+    try:
+        return int(str(value), 0)
+    except (TypeError, ValueError):
+        return None
+
+
+def process_tree(case_path: str, evidence_id: int | None = None) -> dict[str, Any]:
+    candidates = [item for item in artifacts(case_path, evidence_id) if str(item.get("name", "")).lower() in PROCESS_ARTIFACT_NAMES]
+    selected = next((item for item in candidates if int(item.get("row_count") or 0) > 0), None)
+    if not selected:
+        raise ValueError("未找到进程 artifact；请先运行 pslist 插件、内存流水线或 MemProcFS forensic")
+
+    processes: dict[int, dict[str, Any]] = {}
+    insertion_order: list[int] = []
+    for row in iter_json_rows(Path(selected["storage_path"])):
+        pid = int_value(row_value(row, "PID", "pid", "ProcessId", "process_id"))
+        if pid is None or pid in processes:
+            continue
+        ppid = int_value(row_value(row, "PPID", "ppid", "ParentPID", "InheritedFromUniqueProcessId")) or 0
+        name = str(row_value(row, "ImageFileName", "Name", "ShortName", "COMM", "comm") or f"pid-{pid}")
+        command = str(row_value(row, "CommandLine", "CmdLine", "cmdline", "Arguments") or "")
+        user = str(row_value(row, "User", "Username", "Owner") or "")
+        created = str(row_value(row, "CreateTime", "Created", "StartTime") or "")
+        processes[pid] = {
+            "pid": pid,
+            "ppid": ppid,
+            "name": name,
+            "command": command,
+            "user": user,
+            "created": created,
+            "children": [],
+        }
+        insertion_order.append(pid)
+    if not processes:
+        raise ValueError(f"进程 artifact {selected['name']} 中没有可识别的 PID 行")
+
+    roots: list[dict[str, Any]] = []
+    for pid in insertion_order:
+        node = processes[pid]
+        parent = processes.get(node["ppid"])
+        if parent and parent is not node:
+            parent["children"].append(node)
+        else:
+            roots.append(node)
+
+    for node in processes.values():
+        node["children"].sort(key=lambda item: item["pid"])
+    roots.sort(key=lambda item: item["pid"])
+
+    lines: list[str] = []
+    max_depth = 0
+
+    def detail(node: dict[str, Any]) -> str:
+        details = []
+        if node.get("user"):
+            details.append(str(node["user"]))
+        if node.get("created"):
+            details.append(str(node["created"]))
+        if node.get("command"):
+            command = str(node["command"])
+            details.append(command if len(command) <= 90 else command[:90] + "…")
+        return f" — {' | '.join(details)}" if details else ""
+
+    def render(node: dict[str, Any], line_prefix: str, child_prefix: str, depth: int, ancestry: set[int]) -> None:
+        nonlocal max_depth
+        max_depth = max(max_depth, depth)
+        lines.append(f"{line_prefix}{node['name']} (PID {node['pid']}){detail(node)}")
+        if node["pid"] in ancestry:
+            lines.append(f"{child_prefix}↳ 循环引用已截断")
+            return
+        next_ancestry = set(ancestry)
+        next_ancestry.add(node["pid"])
+        for index, child in enumerate(node["children"]):
+            last = index == len(node["children"]) - 1
+            branch = "└─ " if last else "├─ "
+            continuation = "   " if last else "│  "
+            render(child, child_prefix + branch, child_prefix + continuation, depth + 1, next_ancestry)
+
+    for index, root in enumerate(roots):
+        render(root, "", "", 0, set())
+        if index != len(roots) - 1:
+            lines.append("")
+
+    return {
+        "artifact_id": selected["id"],
+        "artifact_name": selected["name"],
+        "process_count": len(processes),
+        "root_count": len(roots),
+        "max_depth": max_depth,
+        "tree": roots,
+        "text": "\n".join(lines),
+    }
+
+
 def generate_report(case_path: str, title: str = "取证分析报告") -> dict[str, Any]:
     conn = connect(case_path)
     case = conn.execute("SELECT * FROM cases ORDER BY id LIMIT 1").fetchone()

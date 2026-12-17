@@ -114,14 +114,34 @@ def discover_plugins(case_path: str | None = None) -> dict[str, Any]:
     return {"count": len(plugins), "plugins": plugins, "executable": executable}
 
 
-def plugin_help(plugin: str) -> dict[str, str]:
+def parse_plugin_options(help_text: str) -> list[dict[str, str]]:
+    options = []
+    for line in help_text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("-") or ", --help" in stripped or stripped.startswith("--help"):
+            continue
+        parts = re.split(r"\s{2,}", stripped, maxsplit=1)
+        if len(parts) != 2:
+            continue
+        left, description = parts
+        long_part = left.split(", ")[-1]
+        option_parts = long_part.split(None, 1)
+        option = option_parts[0]
+        if not option.startswith("--"):
+            continue
+        metavar = option_parts[1] if len(option_parts) > 1 else ""
+        options.append({"option": option, "metavar": metavar, "description": description})
+    return options
+
+
+def plugin_help(plugin: str) -> dict[str, Any]:
     if not PLUGIN_NAME.fullmatch(plugin):
         raise ValueError(f"插件名不合法：{plugin}")
     executable = vol3_executable()
     completed = subprocess.run([executable, plugin, "--help"], text=True, capture_output=True, timeout=60)
     if completed.returncode != 0:
         raise RuntimeError(completed.stderr.strip() or completed.stdout.strip() or "插件帮助获取失败")
-    return {"plugin": plugin, "help": completed.stdout}
+    return {"plugin": plugin, "help": completed.stdout, "options": parse_plugin_options(completed.stdout)}
 
 
 def parse_jsonl(stdout: str) -> tuple[list[dict[str, Any]], list[str]]:
