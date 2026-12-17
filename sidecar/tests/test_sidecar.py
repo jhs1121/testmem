@@ -171,6 +171,9 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(result["child_evidence_type"], "directory")
             evil_files = list(case_path.glob("artifacts/**/evil.txt"))
             self.assertEqual(evil_files, [])
+            limited = extract_archive(str(case_path), evidence["id"], max_bytes=10)
+            self.assertEqual(limited["extracted_files"], 0)
+            self.assertTrue(limited["limits_reached"])
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")

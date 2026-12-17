@@ -139,7 +139,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("archive_extract", extract_archive, case_path, evidence_id)
         extraction = next((item for item in result["results"] if item["action"] == "archive_extract" and item.get("ok")), None)
         child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
-        if child_id and depth == 0:
+        if child_id and depth < 2:
             try:
                 child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
                 result["results"].append(
