@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 
 type Json = Record<string, any>;
@@ -196,6 +197,22 @@ export default function App() {
     rpc<Tool[]>("toolchain.list")
       .then(setTools)
       .catch((error) => setLog(error instanceof Error ? error.message : String(error)));
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri) return;
+    let unlisten: (() => void) | undefined;
+    getCurrentWindow().onDragDropEvent((event) => {
+      if (event.payload.type === "drop" && event.payload.paths.length > 0) {
+        const dropped = event.payload.paths[0];
+        setEvidencePath(dropped);
+        setEvidenceLabel((current) => current || dropped.split("/").pop() || dropped);
+        setLog(`已接收拖拽路径：${dropped}；点击“计算哈希并登记”导入`);
+      }
+    }).then((dispose) => {
+      unlisten = dispose;
+    }).catch(() => undefined);
+    return () => unlisten?.();
   }, []);
 
   useEffect(() => {

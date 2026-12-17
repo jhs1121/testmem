@@ -80,6 +80,9 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         names = {p.relative_to(path).as_posix() for p in list(path.rglob("*"))[:2000]}
         if "Manifest.db" in names or "Manifest.plist" in names:
             return "ios_backup", {"layout": "itunes_backup"}
+        lowered_names = {name.lower() for name in names}
+        if any(name.endswith("acquisition.json") or name.endswith("backup.ab") or name.endswith("bugreport.zip") for name in lowered_names):
+            return "androidqf_acquisition", {"layout": "androidqf"}
         if any(name.startswith("data/data/") or name == "data/data" for name in names):
             return "android_extraction", {"layout": "filesystem"}
         if "System/Library" in names or "private/var" in names:
@@ -93,6 +96,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         metadata["detection"] = "magic"
         return sniffed, metadata
     suffix = path.suffix.lower()
+    if suffix == ".ab":
+        return "android_backup", {"extension": suffix}
     if suffix in NETWORK_EXTENSIONS:
         return "network_capture", {"extension": suffix}
     if suffix in MEMORY_EXTENSIONS:
@@ -105,6 +110,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         lowered = [name.lower() for name in names]
         if any(name.endswith("manifest.db") for name in lowered):
             return "ios_backup_archive", metadata
+        if any(name.endswith("acquisition.json") or name.endswith("backup.ab") or name.endswith("bugreport.zip") for name in lowered):
+            return "androidqf_acquisition", metadata
         if any("data/data/" in name or name.endswith("build.prop") for name in lowered):
             return "android_archive", metadata
         return "archive", metadata

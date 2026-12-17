@@ -61,6 +61,13 @@ class SidecarTest(unittest.TestCase):
             evidence_type, metadata = detect_evidence_type(backup)
             self.assertEqual(evidence_type, "ios_backup")
             self.assertEqual(metadata["layout"], "itunes_backup")
+            android_backup = Path(tmp) / "backup.ab"
+            android_backup.write_bytes(b"ANDROID BACKUP\n")
+            self.assertEqual(detect_evidence_type(android_backup)[0], "android_backup")
+            androidqf = Path(tmp) / "androidqf"
+            androidqf.mkdir()
+            (androidqf / "acquisition.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(detect_evidence_type(androidqf)[0], "androidqf_acquisition")
 
     def test_network_capture_detection(self):
         with tempfile.TemporaryDirectory() as tmp:

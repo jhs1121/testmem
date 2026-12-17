@@ -22,7 +22,14 @@ def mvt_command(platform_name: str, evidence: dict[str, Any]) -> tuple[Path, lis
         command = "check-backup" if evidence_type in {"ios_backup", "ios_backup_archive"} else "check-fs"
     elif platform_name == "android":
         executable = binary_dir / "mvt-android"
-        command = "check-backup"
+        if evidence_type == "androidqf_acquisition":
+            command = "check-androidqf"
+        elif evidence_type == "android_backup":
+            command = "check-backup"
+        elif evidence_type in {"android_extraction", "android_archive"}:
+            raise ValueError("MVT 不支持直接扫描 /data/data 原始提取；请使用 androidqf 采集包或 Android .ab 备份")
+        else:
+            command = "check-androidqf"
     else:
         raise ValueError("platform 必须是 ios 或 android")
     if not executable.exists():
@@ -91,7 +98,8 @@ def run_mvt_scan(case_path: str, evidence_id: int, platform_name: str = "ios", t
     output_dir = root / "artifacts" / f"job_{job_id}"
     output_dir.mkdir(parents=True, exist_ok=True)
     update_job(conn, job_id, status="running", progress=5, message=f"启动 MVT {platform_name}")
-    command = [str(executable), *command_args, "--fast", "-o", str(output_dir), evidence["path"]]
+    mode_args = ["--fast"] if platform_name == "ios" else ["--non-interactive"]
+    command = [str(executable), *command_args, *mode_args, "-o", str(output_dir), evidence["path"]]
     (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
         completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
@@ -100,7 +108,8 @@ def run_mvt_scan(case_path: str, evidence_id: int, platform_name: str = "ios", t
         return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
     (output_dir / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
     (output_dir / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
-    if completed.returncode != 0:
+    usage_error = completed.stderr.lstrip().startswith("Usage:") or "\nUsage: " in completed.stderr
+    if completed.returncode != 0 or usage_error:
         error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
         update_job(conn, job_id, status="failed", progress=100, message="MVT 执行失败", error=error[-4000:])
         return {"job_id": job_id, "status": "failed", "error": error[-4000:]}

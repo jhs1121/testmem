@@ -4,7 +4,9 @@ import fcntl
 import html
 import json
 import re
+import shutil
 import sqlite3
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -672,5 +674,42 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
         f"<article>{body}</article>",
         encoding="utf-8",
     )
-    audit(conn, "report.generate", {"markdown": str(md_path), "html": str(html_path)})
-    return {"markdown_path": str(md_path), "html_path": str(html_path)}
+    pdf_path = export_dir / f"report-{stamp}.pdf"
+    pdf_error = ""
+    browser_candidates = [
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ]
+    browser = next((str(item) for item in browser_candidates if item and Path(str(item)).exists()), "")
+    if browser:
+        try:
+            completed = subprocess.run(
+                [
+                    browser,
+                    "--headless",
+                    "--disable-gpu",
+                    "--no-sandbox",
+                    f"--print-to-pdf={pdf_path}",
+                    html_path.as_uri(),
+                ],
+                text=True,
+                capture_output=True,
+                timeout=45,
+            )
+            if completed.returncode != 0 or not pdf_path.exists() or pdf_path.stat().st_size == 0:
+                pdf_error = (completed.stderr or completed.stdout or "PDF 输出为空")[-1000:]
+        except Exception as exc:
+            pdf_error = str(exc)[-1000:]
+    else:
+        pdf_error = "未找到 Chrome/Chromium/Edge，PDF 导出已跳过；HTML/Markdown 报告仍可用"
+    pdf_result = str(pdf_path) if pdf_path.exists() and pdf_path.stat().st_size else ""
+    audit(conn, "report.generate", {"markdown": str(md_path), "html": str(html_path), "pdf": pdf_result, "pdf_error": pdf_error})
+    result = {"markdown_path": str(md_path), "html_path": str(html_path)}
+    if pdf_result:
+        result["pdf_path"] = pdf_result
+    if pdf_error:
+        result["pdf_error"] = pdf_error
+    return result

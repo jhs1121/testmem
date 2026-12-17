@@ -35,9 +35,12 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("ileapp", "iLEAPP 全量解析", "识别为 iOS 备份，优先提取通讯录、短信、照片、应用、位置和浏览记录。", "high")
         add("mvt", "MVT iOS 入侵检测", "对 iTunes 备份执行 MVT 检查，提取备份/ manifest 元数据并支持后续 IOC 指标比对。", "medium")
         add("ioc", "IOC/flag 自动提取", "对备份文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
-    elif evidence_type in {"android_extraction", "android_archive"}:
+    elif evidence_type in {"android_extraction", "android_archive", "android_backup", "androidqf_acquisition"}:
         category = "mobile_android"
-        add("aleapp", "ALEAPP 全量解析", "识别为 Android 提取包，优先提取应用、账号、消息、浏览器和位置数据。", "high")
+        if evidence_type in {"android_extraction", "android_archive"}:
+            add("aleapp", "ALEAPP 全量解析", "识别为 Android 提取包，优先提取应用、账号、消息、浏览器和位置数据。", "high")
+        else:
+            add("mvt", "MVT Android 入侵检测", "识别为 Android 备份或 androidqf 采集包，自动选择 check-backup/check-androidqf。", "high")
         add("ioc", "IOC/flag 自动提取", "对提取文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
     elif evidence_type == "sqlite_database":
         category = "database"
@@ -108,10 +111,20 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if output.get("detected_banner"):
             result["memory_banner"] = output["detected_banner"]
     elif category == "mobile_ios":
-        attempt("ileapp", run_leapp_parser, case_path, evidence_id, "ileapp")
-        attempt("mvt_ios", run_mvt_scan, case_path, evidence_id, "ios")
+        analysis_evidence_id = evidence_id
+        if evidence.get("evidence_type") == "ios_backup_archive":
+            attempt("archive_extract", extract_archive, case_path, evidence_id)
+            extraction = next((item for item in result["results"] if item["action"] == "archive_extract" and item.get("ok")), None)
+            child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
+            if child_id:
+                analysis_evidence_id = int(child_id)
+        attempt("ileapp", run_leapp_parser, case_path, analysis_evidence_id, "ileapp")
+        attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
     elif category == "mobile_android":
-        attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
+        if evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
+            attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
+        else:
+            attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
