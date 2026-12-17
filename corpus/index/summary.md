@@ -1,29 +1,30 @@
 # 公开取证题库索引摘要
 
-- 索引条目：6415
-- 题目/挑战单元：10517
-- 比赛/组织数：366
+- 索引条目：6501
+- 题目/挑战单元：10603
+- 比赛/组织数：368
 - 附件文件数：15387
 - 附件体量：27.99 GiB
-- 仅外链附件的挑战：1240
+- 仅外链附件的挑战：1326
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 3620 |
+| network | 3621 |
 | ics_ot | 1370 |
-| encrypted_archive | 1351 |
-| stego_media | 1115 |
+| encrypted_archive | 1354 |
+| stego_media | 1119 |
 | other | 799 |
 | server_linux | 663 |
 | program_reverse | 662 |
 | disk | 599 |
-| memory | 483 |
-| email | 461 |
-| mobile | 348 |
+| memory | 486 |
+| email | 484 |
+| mobile | 420 |
 | windows | 330 |
 | database | 205 |
+| macos_host | 28 |
 | iot | 9 |
 
 ## 年份分布
@@ -33,7 +34,7 @@
 | 2027 | 1 |
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
-| 2026 | 809 |
+| 2026 | 895 |
 | 2025 | 599 |
 | 2024 | 944 |
 | 2023 | 266 |
@@ -122,7 +123,9 @@
 | CTF-Archives China 2025-WQB-QUALS | 50 |
 | CTF-Archives China 2024-SHUXINCUP-SJAQ | 48 |
 | CTF-Archives China 2025-LONGJIANCUP-FINALS | 46 |
+| MVS 2026 | 46 |
 | 2023 ciscn | 42 |
+| MSAB 2026 | 40 |
 | CTF-Archives China 2024-CCB-CISCN-QUALS | 36 |
 | Azr43lKn1ght DFIR Labs | 36 |
 | CTF-Archives China 2026-NCO-QUALS | 30 |
@@ -130,5 +133,3 @@
 | EXIF Metadata Samples | 28 |
 | ICS/OT Public PCAP Datasets | 25 |
 | RedHat DF CTF Lab | 25 |
-| CyberTalents Digital Forensics | 24 |
-| Watchlist CTF | 24 |

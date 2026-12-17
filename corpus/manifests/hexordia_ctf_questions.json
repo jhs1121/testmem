@@ -1,0 +1,781 @@
+{
+  "source": "hexordia-public-ctf-questions",
+  "question_count": 86,
+  "questions": [
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Anything open this time of night? (5 Points)",
+      "points": 5,
+      "question": "What is the name of the establishment the user took a screenshot of?",
+      "answer": "99",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Three Star Exit (5 Points)",
+      "points": 5,
+      "question": "What was the last time in UTC Clash Of Clans was closed? (Format: YYYY-MM-DD HH:MM:SS)",
+      "answer": "2025-12-15 18:07:05",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Long Distance Call (5 Points)",
+      "points": 5,
+      "question": "What country was the other party from for a rejected/declined call?",
+      "answer": "Saudi",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Clean Lens (10 Points)",
+      "points": 10,
+      "question": "What is the Ingress rating of the security camera that supports night vision?",
+      "answer": "IP67",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "The MVS Times (10 Points)",
+      "points": 10,
+      "question": "What was the answer to the first Wordle puzzle solved?",
+      "answer": "COLIC",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Secure Attachment (10 Points)",
+      "points": 10,
+      "question": "What is the name of the client the user was most recently working on?",
+      "answer": "Hidden",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Checked Out (10 Points)",
+      "points": 10,
+      "question": "What was the reason the Nike app was last exited?",
+      "answer": "13 (OTHER KILLS BY SYSTEM)",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Swimming School (25 Points)",
+      "points": 25,
+      "question": "What class had the most badges?",
+      "answer": "com.ss.android.ugc.aweme.splash.SplashActivity",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Guess Again (25 Points)",
+      "points": 25,
+      "question": "What was the second guess on the first Wordle the user played?",
+      "answer": "MOCKS",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Smarty Pants (25 Points)",
+      "points": 25,
+      "question": "How many emails were automatically labeled as notifications?",
+      "answer": "83",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Put a Ring on It (25 Points)",
+      "points": 25,
+      "question": "What is the hex code of the content color for the entry that expires on 2025-12-01 15:06:45?",
+      "answer": "#262626",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Some Data Hides Many STATs (50 Points)",
+      "points": 50,
+      "question": "What was the PID of the app that was in focus at 2025-12-15 17:48:09?",
+      "answer": "5254",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "U Tree C (50 Points)",
+      "points": 50,
+      "question": "When in UTC was the timezone set? (YYYY-MM-DD HH:MM:SS)",
+      "answer": "2025-11-10 18:11:26 OR 2025-11-10 18:11:25",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "android",
+      "title": "Out of Bounds (75 Points)",
+      "points": 75,
+      "question": "What was the top package name in a splitscreen shortcut?",
+      "answer": "com.google.android.youtube FLAG com.google.android.youtube",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Need a Challenge? (5 Points)",
+      "points": 5,
+      "question": "What Instagram handle does User ID 2278169415 belong to?",
+      "answer": "@mrbeast",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "So Thoughtful (5 Points)",
+      "points": 5,
+      "question": "What item does the user need to buy for Christmas?",
+      "answer": "headphones",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Don’t Lose your Data (5 Points)",
+      "points": 5,
+      "question": "In UTC when was the last iCloud backup? (YYYY-MM-DD HH:MM:SS)",
+      "answer": "2025-12-12 18:00:10",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Go the Distance (5 Points)",
+      "points": 5,
+      "question": "What was the farthest distance the user logged in meters? (Round to the nearest hundredth)",
+      "answer": "472.01",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "What a caring coworker (5 Points)",
+      "points": 5,
+      "question": "How many people did the user message expressing concern about Daniel?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Do you have any games on your phone? (10 Points)",
+      "points": 10,
+      "question": "What genre of app did the user download the most of?",
+      "answer": "Social",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "That would look nice in my garage (10 Points)",
+      "points": 10,
+      "question": "What is the make and model of the car that was photographed without an iPhone?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Where are we going? (10 Points)",
+      "points": 10,
+      "question": "What airport was the phone near when it pinged off of a cell tower on 2025-12-16 22:47:24 (UTC)?",
+      "answer": "Long",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "I prefer the color blue (10 Points)",
+      "points": 10,
+      "question": "What is the name including extension of the purple tagged file?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "I like your spirit (25 Points)",
+      "points": 25,
+      "question": "What secondhand item was the user searching for?",
+      "answer": "fun festive sweater",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "That’s not a Mario character (25 Points)",
+      "points": 25,
+      "question": "What is the mascot of the frozen dessert shop that the user visits a lot?",
+      "answer": "FLAG",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "They know their drinks! (25 Points)",
+      "points": 25,
+      "question": "What are the recorded coordinates of the place the user went to comment about a certain adult beverage?",
+      "answer": "44.4758453, -73.2134094",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Welcome Home (25 Points)",
+      "points": 25,
+      "question": "What port was the host directed through for a sign-in?",
+      "answer": "FLAG",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Oops, all errors! (50 Points)",
+      "points": 50,
+      "question": "What word did the user misspell, then correct before sending over text on a Friday? (Format: type the misspelled word as-is)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Lights Out (75 Points)",
+      "points": 75,
+      "question": "What is the UUID of the process that is related to an initiated shutdown?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "ios",
+      "title": "Take Your Time (100 Points)",
+      "points": 100,
+      "question": "How much time elapsed between Tom reading a phone number and sending their first message on a different platform? (Format: HH:MM:SS.sss)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Salt and Pepper (5 Points)",
+      "points": 5,
+      "question": "What is the password hashing algorithm for the \"alexmaurie\" user?",
+      "answer": "SALTED-SHA512-PBKDF2",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Hey Siri (5 Points)",
+      "points": 5,
+      "question": "At what time did the user last access a URL using Siri in UTC? (Format: YYYY-MM-DD HH:MM:SS)",
+      "answer": "2025-12-10 18:53:49 OR 2025-12-10 18:53:50 (round or chop off decimals)",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Running on Fumes (5 Points)",
+      "points": 5,
+      "question": "What was the lowest battery level the device reached?",
+      "answer": "39.0 OR 39",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Pedal to the Metadata (5 Points)",
+      "points": 5,
+      "question": "What was the name of the racing game the user installed?",
+      "answer": "Asphalt 9 OR Asphalt Legends:",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Busy Day (5 Points)",
+      "points": 5,
+      "question": "How many tasks did the user have on 2025-12-10?",
+      "answer": "4",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Identity Crisis (10 Points)",
+      "points": 10,
+      "question": "What is the IMEI of the connected iPhone?",
+      "answer": "351906515098518",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Shell Shocked (10 Points)",
+      "points": 10,
+      "question": "What is the UUID of the ZSH terminal session restored on 2025-11-20 19:31:51 (UTC)?",
+      "answer": "68DC219D-1135-49E2-8D1C-542BEBAC903A",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Welcome to ISS (10 Points)",
+      "points": 10,
+      "question": "What date did Alex become eligible to work at ISS? (Format: YYYY-MM-DD)",
+      "answer": "2025-12-01",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Ssssneaky Logs (10 Points)",
+      "points": 10,
+      "question": "What version of Python did the user have installed?",
+      "answer": "3.9.6",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Leased and Found (25 Points)",
+      "points": 25,
+      "question": "What's the MAC address of the router that the user was leased on 2025-12-24 09:48:49 (UTC)?",
+      "answer": "C4:04:15:8B:A5:8F",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Almost Done (25 Points)",
+      "points": 25,
+      "question": "How many seconds did it take for the system to totally install a 3rd-party cloud storage app? (Format: xx.xx)",
+      "answer": "10.32",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Back to the Backup (25 Points)",
+      "points": 25,
+      "question": "What was the logical size of the second most recent backup?",
+      "answer": "7506837257 OR 9251250272",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Cloudy with a Chance of Data (50 Points)",
+      "points": 50,
+      "question": "What was the value associated with the most recent iCloud operation?",
+      "answer": "52733820-0C3F-4E07-934B-E31167E9490A",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Checkmate (50 Points)",
+      "points": 50,
+      "question": "How many total knight moves were played?",
+      "answer": "6",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Xtra Secure (50 Points)",
+      "points": 50,
+      "question": "What is the exec_cdhash of the event that occurred at 2025-12-01 09:23:52 PM?",
+      "answer": "b399473d58a8d601369be898a30ada8b000248d7",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MVS 2026",
+      "platform": "macos",
+      "title": "Absolute-ly Caffeinated (75 Points)",
+      "points": 75,
+      "question": "At what time (UTC 24hr time, format HH:MM) did the user join the network of a cafe on the first day of the month?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Where am I? (5 Points)",
+      "points": 5,
+      "question": "What is the CSC Country Specific Product Code associated with the device?",
+      "answer": "FLAG BTU",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Are you brave enough? (5 Points)",
+      "points": 5,
+      "question": "What \"dangerous\" substance was the user curious about?",
+      "answer": "isoamyl acetate",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Antiques Road Show (5 Points)",
+      "points": 5,
+      "question": "What code will help Emily save money on her antiques hobby?",
+      "answer": "WELCOMEVC",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Special Delivery (5 Points)",
+      "points": 5,
+      "question": "What code appears in the first message from a Seattle-based company?",
+      "answer": "135649",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Flawless OPSEC (5 Points)",
+      "points": 5,
+      "question": "What personal information was used as the secure folder's unlock code?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Fake of Bake (10 Points)",
+      "points": 10,
+      "question": "What AI should be credited for making a picture of a cupcake?",
+      "answer": "Google",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Honey I'm Home (10 Points)",
+      "points": 10,
+      "question": "What house number was copied?",
+      "answer": "985",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Focus on Me (10 Points)",
+      "points": 10,
+      "question": "What is the MD5 hash of the original photo of Emily taken with a f/2.2 aperture?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Comin straight from the underground (25 Points)",
+      "points": 25,
+      "question": "Which city is correlated with the musical reference in Emily's secret instagram account?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Bilingual (not really) (25 Points)",
+      "points": 25,
+      "question": "Other than the en-US, what locale was configured?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Let me IN! (25 Points)",
+      "points": 25,
+      "question": "What was the account login password for the user's password manager?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Keys to the city (25 Points)",
+      "points": 25,
+      "question": "What is the master password for the user's password manager?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "That's chilly! (25 Points)",
+      "points": 25,
+      "question": "What property of a key chemical did the user search for in private browsing/incognito?",
+      "answer": "freezing point",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Flash Dance (50 Points)",
+      "points": 50,
+      "question": "What is the important temperature in Emily's SECRET plan? (degrees Fahrenheit)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "A high hurdle (50 Points)",
+      "points": 50,
+      "question": "A wide receiver was viewed on a social media app jumping; when was the original photo taken? (Format: YYYY-MM-DD)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Fancy-pants monitor (50 Points)",
+      "points": 50,
+      "question": "What size is the display that was near the device? (diagonal, inches)",
+      "answer": "49”",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Spot if I can answer (75 Points)",
+      "points": 75,
+      "question": "What is the title of the playlist that the user was listening to on the day they first used their hidden notetaking app?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Scratch that (75 Points)",
+      "points": 75,
+      "question": "What list of banana themed product ideas did the user jot down, then replace?",
+      "answer": "Banana bread, banana laffy taffy, banana runts candy, banana coffee syrup",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "android",
+      "title": "Managing my plants (75 Points)",
+      "points": 75,
+      "question": "Find the seed phrase that was copied and saved.",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Boss makes a dollar, I make a dime (5 Points)",
+      "points": 5,
+      "question": "What hourly rate was communicated to Blaise in USD? (Format: nonlabeled integer)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Is that even legal? (5 Points)",
+      "points": 5,
+      "question": "What is the minimum age requirement (in years) for the new job offering?",
+      "answer": "22",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Put your elbow into it (5 Points)",
+      "points": 5,
+      "question": "What baking action is the first step in making Rainbow Funnel Cakes?",
+      "answer": "whisk",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Every step you take (5 Points)",
+      "points": 5,
+      "question": "During the step sample with the highest step count, what was the duration of that sample in seconds (rounded to the nearest whole second)?",
+      "answer": "582",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "National Geod-Graphic (10 Points)",
+      "points": 10,
+      "question": "What music entertainment location appears in the final cached map tile entry on the device?",
+      "answer": "Boston",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Attachment Artist (10 Points)",
+      "points": 10,
+      "question": "What are the pixel dimensions (format: 123x456) of the Rainbow funnel cake mock-up that was sent?",
+      "answer": "1170x1463 OR 1463x1170",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Metadata (10 Points)",
+      "points": 10,
+      "question": "What is the chronologically first confirmation code in an email that was \"read\" by Blaise?",
+      "answer": "45792",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Peer Review (10 Points)",
+      "points": 10,
+      "question": "What serial number is Blaise's Macbook?",
+      "answer": "P6DY23L4R0",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Splash Zone (10 Points)",
+      "points": 10,
+      "question": "What is Blaise's favorite coffee shop?",
+      "answer": "Blue",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Coffee and dysentery (10 Points)",
+      "points": 10,
+      "question": "What historical event does the picture of the banana relate to?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Bilingual (actually) (10 Points)",
+      "points": 10,
+      "question": "What languages does Blaise reference when he apologizes to Dorian? (Format: _ and _)",
+      "answer": "French and",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Dial-A-Song (25 Points)",
+      "points": 25,
+      "question": "What band plays as a result of Blaise's second-longest phone call?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Sneaky, sneaky (25 Points)",
+      "points": 25,
+      "question": "What is the address of the fashion event Blaise researched? (Format: local address, city, state, zip)",
+      "answer": "29 Trefoil Drive, Trumbull, Connecticut, 06611",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Memory of a Goldfish (25 Points)",
+      "points": 25,
+      "question": "On what date was Blaise's version of Fishbrain released? (Format: YYYY-MM-DD)",
+      "answer": "2025-11-24",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Don't record me (25 Points)",
+      "points": 25,
+      "question": "Validate a user's recorded complaint about grocery prices by identifying the per-item cost mentioned in the relevant artifact (in USD)",
+      "answer": "$8.21 OR 8.21",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Paint a Scene (25 Points)",
+      "points": 25,
+      "question": "Which composer is shown in \"Doc 1\"?",
+      "answer": "Claude",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Toasty phone (50 Points)",
+      "points": 50,
+      "question": "What was the next battery temperature reading after the end of Blaise's first call to Dorian in degrees Fahrenheit? (round to nearest whole number)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Hear no evil, see no evil (50 Points)",
+      "points": 50,
+      "question": "At what time UTC did Blaise first provide an alternative communication app from the one that was denied both visual and audio input? (Format YYYY-MM-DD HH:MM:SS)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Moving on! (50 Points)",
+      "points": 50,
+      "question": "How much time elapsed between the creation of the user’s first Notion note and the first recorded use of Obsidian? (Format: HH:MM:SS)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "Mr. Worldwide (75 Points)",
+      "points": 75,
+      "question": "While looking for outdoor activities on their phone, what city was the user's Public IP based out of?",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    },
+    {
+      "event": "MSAB 2026",
+      "platform": "ios",
+      "title": "NO Docxing. Docxing Suxx (75 Points)",
+      "points": 75,
+      "question": "A minion is hiding something...what is it? (Format: string)",
+      "answer": "",
+      "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
+    }
+  ],
+  "errors": []
+}

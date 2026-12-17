@@ -16,6 +16,7 @@ MODALITY_RULES = [
     ("ics_ot", set(), ["modbus", "iec104", "iec-104", "iec 104", "opc ua", "opcua", "mqtt", "scada", "ics", "industrial control", "goose", "bacnet", "profinet", "s7comm", "dnp3", "ethernet/ip", "工控", "工业控制", "plc", "泵站", "水厂", "寄存器"]),
     ("mobile", {"ab", "apk", "dex", "odex"}, ["android", "iphone", "ios", "mobile", "backup", "sms", "contacts", "manifest.db", "手机", "移动端", "安卓", "华为", "苹果", "微信"]),
     ("disk", {"img", "dd", "e01", "ex01", "vmdk", "vhd", "vhdx", "qcow2", "001", "ext4", "ntfs", "vfat"}, ["disk", "partition", "filesystem", "deleted", "usb", "ntfs", "ext4", "fat32", "image", "磁盘", "硬盘", "u盘", "分区", "镜像", "删除文件"]),
+    ("macos_host", {"plist", "tracev3"}, ["macos", "mac os", "apfs", "unified log", "spotlight", "tcc", "launchagent", "苹果电脑", "苹果主机"]),
     ("windows", {"evtx", "dat", "lnk", "pf", "pfm", "hve"}, ["registry", "evtx", "windows", "ntuser", "prefetch", "event log", "注册表", "事件日志"]),
     ("server_linux", {"log", "conf", "sql", "sqlite"}, ["server", "linux", "nginx", "apache", "mysql", "ssh", "auth.log", "syslog", "docker", "kubernetes", "服务器", "运维", "应急响应", "网站"]),
     ("program_reverse", {"exe", "dll", "elf", "so", "jar", "class", "pyc"}, ["reverse", "malware", "binary", "decompile", "launcher.exe", "逆向", "恶意程序", "病毒", "木马", "勒索"]),
@@ -844,6 +845,39 @@ def scan_remote_manifests() -> tuple[list[dict], Counter, Counter]:
                 "files": [],
                 "stars": item.get("stars") or 0,
                 "matched_queries": item.get("matched_queries") or [],
+            })
+    hex_path = manifest_dir / "hexordia_ctf_questions.json"
+    if hex_path.exists():
+        try:
+            payload = json.loads(hex_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        for item in payload.get("questions") or []:
+            platform = str(item.get("platform") or "mobile")
+            modality_text = f"{platform} {item.get('title') or ''} {item.get('question') or ''}"
+            if platform in {"android", "ios"}:
+                modality_text += " mobile phone"
+            elif platform == "macos":
+                modality_text += " macos host apfs"
+            modalities = classify(modality_text, Counter())
+            for modality in modalities:
+                modality_counts[modality] += 1
+            entries.append({
+                "source": "hexordia-ctf-questions",
+                "event": str(item.get("event") or "Hexordia CTF"),
+                "year": "2026",
+                "category": f"{platform}-questions",
+                "challenge": str(item.get("title") or "question"),
+                "relative_path": str(hex_path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(f"Question: {item.get('question') or ''}\nExpected answer: {item.get('answer') or ''}"),
+                "question_count": 1,
+                "attachment_count": 0,
+                "attachment_size_bytes": 0,
+                "extensions": {},
+                "external_links": [str(item.get("url") or "")],
+                "files": [],
+                "points": item.get("points") or 0,
             })
     return entries, modality_counts, extension_counts
 
