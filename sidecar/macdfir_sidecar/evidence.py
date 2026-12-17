@@ -17,7 +17,7 @@ from .db import audit, connect, get_case_id, row_to_dict, utc_now
 
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
 DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".aff", ".001"}
-ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".7z", ".rar", ".z01", ".ad1"}
+ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".7z", ".rar", ".z01", ".ad1", ".ufdr"}
 MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm"}
 NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
 
@@ -58,7 +58,7 @@ def archive_names(path: Path, limit: int = 500) -> list[str]:
     try:
         if zipfile.is_zipfile(path):
             with zipfile.ZipFile(path) as archive:
-                return archive.namelist()[:limit]
+                return archive.namelist()[:max(limit, 10000)]
         if tarfile.is_tarfile(path):
             with tarfile.open(path) as archive:
                 return archive.getnames()[:limit]
@@ -163,6 +163,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "android_backup", {"extension": suffix}
     if suffix == ".apk":
         return "android_apk", {"extension": suffix}
+    if suffix == ".ufd":
+        return "cellebrite_ufd_metadata", {"extension": suffix}
+    if suffix in {".xry", ".xrycase"}:
+        return "msab_xry_container", {"extension": suffix}
     if suffix == ".evtx":
         return "windows_event_log", {"extension": suffix}
     if path.name.upper() in {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}:
@@ -199,12 +203,16 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         lowered = [name.lower() for name in names]
         if any(name.endswith("manifest.db") for name in lowered):
             return "ios_backup_archive", metadata
-        if any(name.startswith("private/var/") or name.startswith("system/library/") or "private/var/mobile/library/" in name for name in lowered):
+        if any("private/var/db/dslocal/" in name or name.startswith("users/") or "/users/" in name or "system/library/coreservices/finder.app" in name for name in lowered):
+            return "macos_filesystem_archive", metadata
+        if any("private/var/mobile/" in name or "private/var/mobile/library/" in name for name in lowered):
             return "ios_filesystem_archive", metadata
         if any(name.endswith("acquisition.json") or name.endswith("backup.ab") or name.endswith("bugreport.zip") for name in lowered):
             return "androidqf_acquisition", metadata
         if any("data/data/" in name or name.endswith("build.prop") for name in lowered):
             return "android_archive", metadata
+        if any(name == "report.xml" or name.endswith("/report.xml") or "dbdata/database.db" in name for name in lowered):
+            return "cellebrite_ufdr_archive", metadata
         return "archive", metadata
     return "file", {"extension": suffix}
 

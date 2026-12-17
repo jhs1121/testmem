@@ -11,7 +11,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
 
-DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb"}
+DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
 MAX_DBS = 300
 CARVE_SOURCE_BYTES = 512 * 1024

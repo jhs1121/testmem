@@ -493,7 +493,7 @@ def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: P
     except Exception:
         return ""
 
-def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 20 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
+def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 100 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     archive_path = Path(evidence["path"]).expanduser().resolve()
     if archive_path.suffix.lower() == ".z01":

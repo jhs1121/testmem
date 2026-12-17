@@ -14,15 +14,16 @@ from .mobile_apps import DB_EXTENSIONS, scan_mobile_root
 from .plist_scan import scan_plist_root
 
 MAX_MEMBER_BYTES = 64 * 1024 * 1024
+MAX_HIGH_VALUE_MEMBER_BYTES = 256 * 1024 * 1024
 MAX_WAL_BYTES = 128 * 1024 * 1024
-MAX_STAGED_BYTES = 768 * 1024 * 1024
+MAX_STAGED_BYTES = 1536 * 1024 * 1024
 MAX_DATABASES = 300
 MAX_PLISTS = 800
 MAX_PLIST_TOTAL_BYTES = 96 * 1024 * 1024
 MAX_INVENTORY_ROWS = 1_000_000
 
 HIGH_VALUE_TOKENS = (
-    "sms", "message", "imessage", "signal", "whatsapp", "telegram", "instagram", "discord", "wechat", "weixin",
+    "sms", "message", "imessage", "callhistory", "knowledgec", "signal", "whatsapp", "telegram", "instagram", "discord", "wechat", "weixin",
     "calllog", "contacts", "addressbook", "calendar", "notes", "health", "usagestats", "digital wellbeing",
     "browser", "chrome", "safari", "firefox", "brave", "mail", "gmail", "outlook", "photos", "maps",
     "location", "wallet", "bank", "pay", "password", "account", "login", "auth", "keychain", "notification",
@@ -131,10 +132,12 @@ def stage_mobile_zip(zip_path: Path, output_dir: Path) -> dict[str, Any]:
                 "modified": "%04d-%02d-%02d %02d:%02d:%02d" % info.date_time,
                 "crc32": f"{int(info.CRC or 0):08x}",
             })
-            if not is_dir and category == "sqlite" and int(info.file_size or 0) <= MAX_MEMBER_BYTES:
+            if not is_dir and category == "sqlite":
                 score = path_score(name)
-                selected.append((info, score))
-                selected_names.add(name)
+                member_limit = MAX_HIGH_VALUE_MEMBER_BYTES if score >= 4 else MAX_MEMBER_BYTES
+                if int(info.file_size or 0) <= member_limit:
+                    selected.append((info, score))
+                    selected_names.add(name)
             elif not is_dir and category == "plist" and int(info.file_size or 0) <= 20 * 1024 * 1024:
                 plist_selected.append(info)
 
@@ -233,7 +236,7 @@ def insert_artifacts(conn, case_id: int, evidence_id: int, job_id: int, output_d
     return artifacts, total_rows
 
 
-def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800) -> dict[str, Any]:
+def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800, platform_label: str = "Mobile") -> dict[str, Any]:
     del timeout
     started = time.monotonic()
     evidence = get_evidence(case_path, evidence_id)
@@ -256,12 +259,12 @@ def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800) -
         update_job(conn, job_id, status="failed", progress=100, message="手机压缩包浅层扫描失败", error=str(exc)[-2000:])
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
     specs = [
-        ("mobile_zip_inventory.jsonl", "mobile_zip_inventory", "mobile-zip-scan", "Mobile Archive File Inventory"),
-        ("mobile_db_tables.jsonl", "mobile_db_tables", "mobile-zip-scan", "Mobile Database Tables"),
-        ("mobile_app_records.jsonl", "mobile_app_records", "mobile-zip-scan", "Mobile App Records"),
-        ("mobile_carved_text.jsonl", "mobile_carved_text", "mobile-zip-scan", "Mobile Carved Compressed Text"),
-        ("plist_entries.jsonl", "plist_entries", "mobile-zip-scan", "Mobile Archive Plist Entries"),
-        ("plist_files.jsonl", "plist_files", "mobile-zip-scan", "Mobile Archive Plist Files"),
+        ("mobile_zip_inventory.jsonl", "mobile_zip_inventory", "archive-surface-scan", f"{platform_label} Archive File Inventory"),
+        ("mobile_db_tables.jsonl", "mobile_db_tables", "archive-surface-scan", f"{platform_label} Database Tables"),
+        ("mobile_app_records.jsonl", "mobile_app_records", "archive-surface-scan", f"{platform_label} Application Records"),
+        ("mobile_carved_text.jsonl", "mobile_carved_text", "archive-surface-scan", f"{platform_label} Carved Compressed Text"),
+        ("plist_entries.jsonl", "plist_entries", "archive-surface-scan", f"{platform_label} Archive Plist Entries"),
+        ("plist_files.jsonl", "plist_files", "archive-surface-scan", f"{platform_label} Archive Plist Files"),
     ]
     artifacts, total_rows = insert_artifacts(conn, case_id, evidence_id, job_id, output_dir, specs)
     summary = {

@@ -44,6 +44,7 @@ from macdfir_sidecar.zeek import parse_zeek_log, run_zeek_scan
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mobile_apps import run_mobile_app_scan
 from macdfir_sidecar.mobile_zip_scan import run_mobile_zip_scan
+from macdfir_sidecar.mobile_acquisition import run_mobile_acquisition_metadata
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.plist_scan import run_plist_scan
@@ -1347,6 +1348,12 @@ spec:
                 archive.writestr("System/Library/CoreServices/SystemVersion.plist", plistlib.dumps({"ProductVersion": "18.0"}))
             evidence_type, metadata = detect_evidence_type(archive_path)
             self.assertEqual(evidence_type, "ios_filesystem_archive")
+            mac_archive = root / "mac-full.zip"
+            with zipfile.ZipFile(mac_archive, "w") as archive:
+                archive.writestr("Users/test/Library/Preferences/test.plist", b"x")
+                archive.writestr("private/var/db/dslocal/nodes/Default/users/test.plist", b"x")
+                archive.writestr("System/Library/CoreServices/Finder.app/Contents/Info.plist", b"x")
+            self.assertEqual(detect_evidence_type(mac_archive)[0], "macos_filesystem_archive")
             case_path = root / "case"
             create_case(case_path, "ios zip")
             evidence = import_evidence(str(case_path), str(archive_path), "ios zip")
@@ -1358,6 +1365,19 @@ spec:
             rows = conn.execute("SELECT storage_path FROM artifacts WHERE artifact_type='mobile_app_records'").fetchall()
             text = "".join(Path(row[0]).read_text(encoding="utf-8") for row in rows)
             self.assertIn("flag{ioszip-surface}", text)
+
+    def test_cellebrite_ufd_metadata_detection_and_parse(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ufd = root / "device.ufd"
+            ufd.write_text("[DeviceInfo]\nModel=iPhone14,5\nIMEI=123456789012345\n[Dumps]\nFileDump=device.zip\n", encoding="utf-8")
+            self.assertEqual(detect_evidence_type(ufd)[0], "cellebrite_ufd_metadata")
+            case_path = root / "case"
+            create_case(case_path, "ufd")
+            evidence = import_evidence(str(case_path), str(ufd), "ufd")
+            result = run_mobile_acquisition_metadata(str(case_path), evidence["id"], timeout=60)
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["row_count"], 3)
 
     def test_android_live_data_scan_extracts_properties_and_events(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -26,6 +26,7 @@ from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
 from .mobile_apps import run_mobile_app_scan
 from .mobile_zip_scan import run_mobile_zip_scan
+from .mobile_acquisition import run_mobile_acquisition_metadata
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
 from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
@@ -97,6 +98,16 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("encrypted_decrypt", "加密容器解密与明文镜像分流", "识别为 LUKS/BitLocker 或高熵 VeraCrypt/TrueCrypt 候选；提供口令后使用 cryptsetup 只读解密、导出明文镜像并递归磁盘解析。", "high")
         add("password_crack", "加密容器口令提取/破解", "LUKS/BitLocker 可提取哈希跑 John；VeraCrypt/TrueCrypt 需已知口令、内存残留或其他检材线索。", "medium")
         add("ioc", "容器外部元数据/残留线索扫描", "对容器外部可见字节、同目录文件和内存检材搜索密码提示、密钥文件和 flag。", "medium")
+    elif evidence_type == "cellebrite_ufd_metadata":
+        category = "mobile_acquisition_metadata"
+        add("acquisition_metadata", "Cellebrite UFD 元数据解析", "解析 UFD INI 中的设备、案件、dump 文件、哈希和采集时间。", "high")
+    elif evidence_type == "cellebrite_ufdr_archive":
+        category = "mobile_acquisition_container"
+        add("acquisition_metadata", "UFDR report.xml 元数据解析", "UFDR 本质是 ZIP；解析 report.xml 文件/artifact 元数据，并对分类文件执行 SQLite/plist 浅层扫描。", "high")
+        add("archive_surface_scan", "UFDR 文件浅层扫描", "不完整解压大型 UFDR，直接建立文件清单并暂存高价值 SQLite/plist。", "high")
+    elif evidence_type == "msab_xry_container":
+        category = "mobile_acquisition_container"
+        add("reverse_scan", "XRY 容器元数据/字符串分析", "XRY 为 MSAB 专有容器；当前提取可见元数据、字符串和相邻文件线索，完整文件系统优先使用随附 FFS ZIP。", "medium")
     elif evidence_type in {"email_evidence", "email_archive"}:
         category = "email"
     elif evidence_type == "media_file":
@@ -111,6 +122,9 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "network"
         add("network", "PCAP 流量解析", "识别为网络抓包，提取数据包、会话、DNS、HTTP 元数据和 payload 预览。", "high")
         add("ioc", "IOC/flag 自动提取", "对抓包原始字节执行 URL、IP、域名、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+    elif evidence_type == "macos_filesystem_archive":
+        category = "macos_host_archive"
+        add("archive_surface_scan", "macOS 压缩文件系统浅层扫描", "识别为大型 macOS 全文件系统 ZIP；不完整解压，直接建立文件清单并暂存高价值 SQLite/plist 解析。", "high")
     elif evidence_type == "macos_filesystem":
         category = "macos_host"
         add("macapt", "mac_apt 主机取证", "识别为 macOS 文件系统，提取系统、用户、浏览器、安装、持久化和使用痕迹。", "high")
@@ -303,7 +317,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
                     evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
-                    size_limit = 3 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
+                    size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:
                         continue
                     if is_archive or is_structured_evidence:
@@ -381,6 +395,16 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("carve", carve_evidence, case_path, evidence_id)
     elif category == "macos_host":
         attempt("macapt", run_macapt, case_path, evidence_id)
+    elif category == "macos_host_archive":
+        attempt("macos_archive_surface_scan", run_mobile_zip_scan, case_path, evidence_id, 1800, "macOS")
+    elif category == "mobile_acquisition_metadata":
+        attempt("acquisition_metadata", run_mobile_acquisition_metadata, case_path, evidence_id)
+    elif category == "mobile_acquisition_container":
+        attempt("acquisition_metadata", run_mobile_acquisition_metadata, case_path, evidence_id)
+        if Path(str(evidence.get("path") or "")).suffix.lower() == ".ufdr":
+            attempt("archive_surface_scan", run_mobile_zip_scan, case_path, evidence_id, 1800, "UFDR")
+        else:
+            attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
     elif category == "macos_logs":
         attempt("unifiedlogs", run_unifiedlogs, case_path, evidence_id)
     elif category == "disk_image":
