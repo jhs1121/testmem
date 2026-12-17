@@ -4578,5 +4578,52 @@
     "memory_rows": 6592,
     "memory_artifacts": 10,
     "errors": 0
+  },
+  "domestic_ctf_validation": {
+    "indexed_repositories": 18,
+    "new_question_units": 111,
+    "validated_cases": 5,
+    "success_cases": 5,
+    "cases": [
+      {
+        "label": "cndump",
+        "source": "2024-CCB-CISCN-Quals/dump.zip",
+        "status": "ok"
+      },
+      {
+        "label": "cnezlog",
+        "source": "2025-LongjianCup-Finals/7.ezLog.zip",
+        "status": "ok"
+      },
+      {
+        "label": "cnfindway",
+        "source": "2025-LongjianCup-Finals/1.find_the_way",
+        "status": "ok"
+      },
+      {
+        "label": "cnsqlpcap",
+        "source": "2025-jksn-quals/sql.pcapng",
+        "status": "ok",
+        "packets": 7540,
+        "conversations": 477,
+        "http_requests": 390
+      },
+      {
+        "label": "cnapk",
+        "source": "2025-jksn-quals/APK2.apk",
+        "status": "ok",
+        "interesting_strings": 116
+      }
+    ]
+  },
+  "offlinepack_v7": {
+    "path": "/tmp/macdfir-full-v7.dfirpack",
+    "size_bytes": 913184158,
+    "sha256": "6e987697eafa1c5bd35773c5e88772b428e6c3b7ce831ba22cad7bc8470520c7",
+    "tool_count": 23,
+    "docker_images": 5,
+    "isolated_import_installed": 23,
+    "docker_load_failures": 0,
+    "repaired_files": 200
   }
 }

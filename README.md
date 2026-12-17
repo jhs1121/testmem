@@ -112,7 +112,7 @@ sudo avml --compress --source /proc/kcore memory.avml
 - ext4/NTFS 磁盘镜像：分区/文件递归解析、inode 文件提取、flag 验证
 - Android 模拟器逻辑采集 + ALEAPP；iTunes/iOS 备份 fixture + iLEAPP/MVT
 - macOS 文件系统 fixture + mac_apt；Big Sur logarchive + Unified Logs，HTML/PDF 报告
-- 18 组件 `.dfirpack` 离线包隔离导入，Docker 镜像和 MemNixFS 符号缓存恢复
+- 23 组件 `.dfirpack` 离线包隔离导入，5 个 Docker 镜像和 MemNixFS 符号缓存恢复（v7 包 871MB，SHA256 `6e987697eafa1c5bd35773c5e88772b428e6c3b7ce831ba22cad7bc8470520c7`）
 - Linux `.deb`/`.AppImage` 成品构建、启动和内置 Python sidecar 烟测
 
 仍需外部环境补验：真实 macOS 编译/DMG 签名公证、真机 iOS 采集、真实加密 iTunes 备份密码解密、APFS 镜像深度解析。上述项目受 Apple 环境、真机或检材可用性限制，不影响当前 Linux 离线比赛工作台使用。

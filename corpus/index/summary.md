@@ -1,29 +1,29 @@
 # 公开取证题库索引摘要
 
-- 索引条目：2873
-- 题目/挑战单元：6975
-- 比赛/组织数：290
-- 附件文件数：7564
-- 附件体量：15.21 GiB
-- 仅外链附件的挑战：795
+- 索引条目：2984
+- 题目/挑战单元：7086
+- 比赛/组织数：294
+- 附件文件数：7656
+- 附件体量：15.38 GiB
+- 仅外链附件的挑战：798
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 1348 |
-| stego_media | 960 |
-| encrypted_archive | 802 |
-| ics_ot | 796 |
-| disk | 500 |
-| server_linux | 422 |
-| memory | 373 |
-| email | 347 |
+| network | 1363 |
+| stego_media | 975 |
+| encrypted_archive | 862 |
+| ics_ot | 797 |
+| disk | 502 |
+| server_linux | 425 |
+| memory | 375 |
+| email | 349 |
 | windows | 310 |
-| mobile | 266 |
-| program_reverse | 239 |
-| other | 199 |
-| database | 136 |
+| mobile | 272 |
+| program_reverse | 250 |
+| other | 226 |
+| database | 139 |
 | iot | 9 |
 
 ## 年份分布
@@ -33,8 +33,8 @@
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
 | 2026 | 513 |
-| 2025 | 367 |
-| 2024 | 413 |
+| 2025 | 460 |
+| 2024 | 431 |
 | 2023 | 148 |
 | 2022 | 27 |
 | 2021 | 52 |
@@ -66,19 +66,19 @@
 
 | 格式 | 文件数 |
 |---|---:|
-| jpg | 1123 |
+| jpg | 1125 |
+| zip | 701 |
 | no_extension | 663 |
-| zip | 642 |
-| html | 613 |
-| png | 377 |
+| html | 615 |
+| png | 380 |
 | xml | 341 |
 | pdf | 328 |
 | pcap | 312 |
 | evtx | 281 |
-| txt | 212 |
+| txt | 215 |
 | gif | 179 |
+| md | 177 |
 | py | 166 |
-| md | 161 |
 | log | 142 |
 | pptx | 126 |
 | db | 120 |
@@ -89,11 +89,11 @@
 | none | 74 |
 | h | 71 |
 | json | 69 |
-| tar.gz | 52 |
+| tar.gz | 53 |
+| bin | 47 |
 | rc | 47 |
-| bin | 46 |
 | csv | 40 |
-| cpp | 39 |
+| cpp | 40 |
 | wav.xz | 34 |
 | docx | 33 |
 
@@ -107,16 +107,20 @@
 | CyberDefenders Writeups | 209 |
 | Internet Archive DFIR Datasets | 56 |
 | Cyberdefenders Public Writeups | 53 |
+| CTF-Archives China 2025-JKSN-QUALS | 45 |
 | Azr43lKn1ght DFIR Labs | 36 |
 | MALOY PCAP CTF | 30 |
+| CTF-Archives China 2025-WQB-QUALS | 25 |
 | ICS/OT Public PCAP Datasets | 25 |
 | RedHat DF CTF Lab | 25 |
 | Watchlist CTF | 24 |
 | CSCTF | 23 |
 | JerseyCTF | 23 |
 | TJCTF | 23 |
+| CTF-Archives China 2025-LONGJIANCUP-FINALS | 23 |
 | Frank Xu Digital Forensics Labs | 21 |
 | BCACTF | 20 |
+| CTF-Archives China 2024-CCB-CISCN-QUALS | 18 |
 | GreyNoise NoiseFest CTF | 18 |
 | L3akCTF | 17 |
 | P3rf3ctr00t | 17 |
@@ -127,7 +131,3 @@
 | Junior.Crypt | 15 |
 | Kashi | 15 |
 | PatriotCTF | 15 |
-| niteCTF | 15 |
-| BITSCTF | 14 |
-| BSidesSF | 14 |
-| BackdoorCTF | 14 |

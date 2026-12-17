@@ -61,6 +61,12 @@
 - DFRWS 2009 `nssal-thumb-fs.dd.bz2`：511MB FAT 磁盘解压、分区/文件扫描和小盘文件树提取成功，无错误。
 - DFRWS 2016 `southbound.pcap`：285 个数据包、287 行网络 artifact、285 行时间线，无错误。
 
+
+## CTF-Archives 国内赛事代表样本验证
+
+- 已克隆并索引 18 个 2024-2026 中国/香港公开赛事仓库（长城杯/CISCN、强网杯、陇剑杯、湾区杯、极客少年、江苏省赛、HKCERT 等），新增 111 个题目/附件单元。
+- 代表验证 5/5 无错误：`dump.zip` 递归解包/逆向扫描；陇剑杯 `7.ezLog.zip` 解出 8.7MB 日志并完成目录级取证扫描；`1.find_the_way` ELF 静态逆向扫描；极客少年 20MB `sql.pcapng` 解析 7,540 个 IP 数据包、477 个会话、390 个 HTTP 请求并导出对象递归分流；21MB `APK2.apk` 静态分析提取 5 个 import、116 条可疑字符串。
+
 ## ICS/OT 与邮件专项验证
 
 - ICS/OT：下载 25 个公开小体量数据集 319 个文件；250/250 个 PCAP/PCAPNG 一键分流无错误。115 个 case 提取 41,420 行结构化 ICS 事件：Modbus 29,395、EtherNet/IP 4,768、IEC-104 2,468、S7comm 1,710、OPC UA 1,333、GOOSE 466、PROFINET 429、BACnet 356、MQTT 21。

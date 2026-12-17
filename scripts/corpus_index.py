@@ -184,6 +184,20 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         for category in ["Digital_Forensics", "Steganography", "Reverse_Engineering", "Networking"]:
             for path in sorted((repo / category).glob("*")):
                 add("BloodCodeCTF", "", category, path)
+    elif name.startswith("ctf-archives-cn-"):
+        slug = name.removeprefix("ctf-archives-cn-").strip("-")
+        year = slug[:4] if slug[:4].isdigit() else ""
+        title = f"CTF-Archives China {slug.upper()}"
+        evidence_exts = {".zip", ".rar", ".7z", ".pcap", ".pcapng", ".cap", ".apk", ".bin", ".img", ".dd", ".e01", ".raw", ".mem", ".dmp", ".exe", ".elf", ".png", ".jpg", ".jpeg", ".wav", ".mp4", ".xlsx", ".docx", ".pdf", ".eml", ".pst", ".ost", ".db", ".sqlite"}
+        for child in sorted(repo.iterdir()):
+            if child.name in {".git", ".github"}:
+                continue
+            if child.is_dir() and child.name.lower().startswith("attachments"):
+                for file_path in sorted(child.rglob("*")):
+                    if file_path.is_file() and ".git" not in file_path.parts:
+                        rows.append((title, year, "domestic-ctf", file_path))
+            elif child.is_file() and child.suffix.lower() in evidence_exts:
+                rows.append((title, year, "domestic-ctf", child))
     elif name == "dfir-labs":
         for path in sorted(repo.glob("*")):
             if path.is_dir() and path.name not in {".git", ".github"}:
