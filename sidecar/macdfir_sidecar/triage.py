@@ -9,6 +9,7 @@ from .evidence import get_evidence
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
+from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
 from .sqlite_extract import extract_sqlite_database
 from .volatility import run_profile
@@ -29,6 +30,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type in {"ios_backup", "ios_backup_archive"}:
         category = "mobile_ios"
         add("ileapp", "iLEAPP 全量解析", "识别为 iOS 备份，优先提取通讯录、短信、照片、应用、位置和浏览记录。", "high")
+        add("mvt", "MVT iOS 入侵检测", "对 iTunes 备份执行 MVT 检查，提取备份/ manifest 元数据并支持后续 IOC 指标比对。", "medium")
         add("ioc", "IOC/flag 自动提取", "对备份文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
     elif evidence_type in {"android_extraction", "android_archive"}:
         category = "mobile_android"
@@ -95,6 +97,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             result["memory_banner"] = output["detected_banner"]
     elif category == "mobile_ios":
         attempt("ileapp", run_leapp_parser, case_path, evidence_id, "ileapp")
+        attempt("mvt_ios", run_mvt_scan, case_path, evidence_id, "ios")
     elif category == "mobile_android":
         attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
     elif category == "database":
