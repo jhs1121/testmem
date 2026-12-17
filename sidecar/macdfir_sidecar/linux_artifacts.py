@@ -26,6 +26,8 @@ LINUX_TABLES = {
     "linux_persistence.jsonl": ("linux_persistence", "Linux Persistence Entries"),
     "linux_server_indicators.jsonl": ("linux_server", "Linux Server Indicators"),
     "linux_containers.jsonl": ("linux_containers", "Linux Containers"),
+    "linux_virtualization.jsonl": ("linux_virtualization", "Linux Virtualization and LXC/PVE"),
+    "linux_openwrt.jsonl": ("linux_openwrt", "OpenWrt Router Configuration"),
     "linux_kubernetes.jsonl": ("linux_kubernetes", "Kubernetes Manifests"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
@@ -62,6 +64,12 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if "/docker/" in lowered or "/containerd/" in lowered or lowered.startswith(("/etc/kubernetes/", "/var/lib/kubelet/")):
         return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config"))
+    if lowered.startswith("/etc/config/"):
+        return True
+    if re.fullmatch(r"/var/lib/lxc/[^/]+/config", lowered):
+        return True
+    if lowered.startswith(("/etc/pve/", "/var/lib/pve/")) and lowered.endswith((".conf", ".cfg", ".dat")):
+        return True
     if lowered.endswith((".yaml", ".yml")):
         return True
     if name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env", "config.php", "database.php", "wp-config.php"}:
@@ -309,10 +317,84 @@ def parse_kubernetes_document(path: str, document: dict[str, Any], document_inde
     }
 
 
+def parse_openwrt_uci(path: str, text: str) -> list[dict[str, Any]]:
+    rows = []
+    current: dict[str, Any] | None = None
+    for line_number, raw_line in enumerate(text.splitlines(), 1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = re.match(r"config\s+(\S+)(?:\s+['\"]?([^'\"\s]+)['\"]?)?", line)
+        if match:
+            if current:
+                rows.append(current)
+            current = {"path": path, "config_type": match.group(1), "section_name": match.group(2) or "", "options": {}, "line_number": line_number}
+            continue
+        match = re.match(r"(option|list)\s+(\S+)\s+['\"]?(.*?)['\"]?\s*$", line)
+        if match and current is not None:
+            kind, key, value = match.groups()
+            if kind == "list":
+                current["options"].setdefault(key, []).append(value)
+            else:
+                current["options"][key] = value
+    if current:
+        rows.append(current)
+    for row in rows:
+        options = row.get("options") or {}
+        row["summary"] = " ".join(f"{key}={value}" for key, value in list(options.items())[:8])[:500]
+        lowered_type = str(row.get("config_type") or "").lower()
+        row["security_relevant"] = lowered_type in {"wireless", "firewall", "dropbear", "openvpn", "wireguard"} or any(key in str(options).lower() for key in ["key", "password", "secret", "ssid"])
+    return rows
+
+
+def parse_lxc_config(path: str, text: str) -> dict[str, Any]:
+    values = parse_key_value(text)
+    parts = path.strip("/").split("/")
+    name = parts[-2] if len(parts) >= 2 else ""
+    network_keys = {key: value for key, value in values.items() if key.startswith("lxc.net.")}
+    return {
+        "runtime": "lxc",
+        "name": name,
+        "path": path,
+        "rootfs": values.get("lxc.rootfs.path", values.get("lxc.rootfs", "")),
+        "arch": values.get("lxc.arch", ""),
+        "hostname": values.get("lxc.uts.name", values.get("lxc.utsname", "")),
+        "autostart": values.get("lxc.start.auto", ""),
+        "network": network_keys,
+        "idmap": [value for key, value in values.items() if key.startswith("lxc.idmap")],
+        "config": values,
+    }
+
+
+def parse_pve_config(path: str, text: str) -> dict[str, Any]:
+    values: dict[str, str] = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or ":" not in stripped:
+            continue
+        key, value = stripped.split(":", 1)
+        values[key.strip()] = value.strip()
+    parts = path.strip("/").split("/")
+    vmid = Path(parts[-1]).stem if parts else ""
+    runtime = "pve-lxc" if "/lxc/" in path else "pve-qemu"
+    return {
+        "runtime": runtime,
+        "name": values.get("hostname", values.get("name", "")),
+        "vmid": vmid,
+        "path": path,
+        "memory_mb": values.get("memory", ""),
+        "cores": values.get("cores", values.get("cpulimit", "")),
+        "rootfs": values.get("rootfs", ""),
+        "net0": values.get("net0", ""),
+        "storage": values.get("storage", ""),
+        "config": values,
+    }
+
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
-    indicators: dict[str, Any] = {"docker_files": 0, "kubernetes_files": 0, "mysql_files": 0, "nginx_configs": 0, "candidate_files": 0}
+    indicators: dict[str, Any] = {"docker_files": 0, "kubernetes_files": 0, "mysql_files": 0, "nginx_configs": 0, "openwrt_configs": 0, "virtualization_configs": 0, "candidate_files": 0}
     for path in sorted(root_path.rglob("*")):
         if not path.is_file():
             continue
@@ -340,6 +422,10 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             indicators["mysql_files"] += 1
         if lowered.startswith("etc/nginx/"):
             indicators["nginx_configs"] += 1
+        if lowered.startswith("etc/config/"):
+            indicators["openwrt_configs"] += 1
+        if lowered.startswith(("etc/pve/", "var/lib/pve/", "var/lib/lxc/")):
+            indicators["virtualization_configs"] += 1
         try:
             with path.open("rb") as handle:
                 data = handle.read(max_file_bytes + 1)
@@ -396,6 +482,17 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#"):
                     tables["linux_persistence.jsonl"].append({"type": "cron", "path": full_path, "line_number": line_number, "command": stripped, "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"])})
+        elif lowered.startswith("etc/config/"):
+            tables["linux_openwrt.jsonl"].extend(parse_openwrt_uci(full_path, text))
+        elif re.fullmatch(r"var/lib/lxc/[^/]+/config", lowered):
+            row = parse_lxc_config(full_path, text)
+            tables["linux_virtualization.jsonl"].append(row)
+            tables["linux_containers.jsonl"].append({"runtime": "lxc", "name": row.get("name", ""), "hostname": row.get("hostname", ""), "rootfs": row.get("rootfs", ""), "path": full_path})
+        elif lowered.startswith(("etc/pve/", "var/lib/pve/")) and lowered.endswith(".conf"):
+            row = parse_pve_config(full_path, text)
+            if row.get("config"):
+                tables["linux_virtualization.jsonl"].append(row)
+                tables["linux_containers.jsonl"].append({"runtime": row.get("runtime", "pve"), "name": row.get("name", ""), "vmid": row.get("vmid", ""), "rootfs": row.get("rootfs", ""), "path": full_path})
         elif name == "config.v2.json" and "/docker/containers/" in lowered:
             try:
                 config = json.loads(text)

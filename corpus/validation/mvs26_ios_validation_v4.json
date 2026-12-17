@@ -1,0 +1,252 @@
+{
+  "evidence": {
+    "id": 1,
+    "type": "ios_filesystem_archive",
+    "path": "/tmp/public-forensic-corpus/downloads/mvs26/00008110-0008196A2299401E_files_full.zip"
+  },
+  "triage": {
+    "category": "mobile_ios",
+    "errors": [],
+    "artifact_count": 371,
+    "actions": [
+      {
+        "action": "ileapp",
+        "ok": true,
+        "error": ""
+      },
+      {
+        "action": "mobile_zip_surface_scan",
+        "ok": true,
+        "error": ""
+      },
+      {
+        "action": "ioc",
+        "ok": true,
+        "error": ""
+      },
+      {
+        "action": "timeline",
+        "ok": true,
+        "error": ""
+      }
+    ]
+  },
+  "evaluation": {
+    "event": "MVS 2026",
+    "platform": "ios",
+    "questions": 16,
+    "answers_present_in_artifacts": 16,
+    "artifact_files_scanned": 371,
+    "results": [
+      {
+        "title": "Need a Challenge? (5 Points)",
+        "points": 5,
+        "question": "What Instagram handle does User ID 2278169415 belong to?",
+        "expected_answer": "@mrbeast OR mrbeast",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Mobile Archive Plist Entries",
+          "artifact_type": "plist_entries",
+          "answer_matched": "mrbeast",
+          "context": "ig-ranking-data/ig-ranking-data-ig-ranking-entity-ids-to-entities-and-additional-user-info.plist\"}\n{\"key_path\": \"$objects[225]\", \"value_type\": \"str\", \"value\": \"mrbeast\", \"bool_value\": \"\", \"number_value\": \"\", \"child_count\": \"\", \"plist_path\": \"private/var/mobile/Containers/Data/Application/5A92C2C1-E1D8-4943-B38A-D0A5DDFC4860/L"
+        }
+      },
+      {
+        "title": "So Thoughtful (5 Points)",
+        "points": 5,
+        "question": "What item does the user need to buy for Christmas?",
+        "expected_answer": "headphones",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Apple Email",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "headphones",
+          "context": "0kZ7Bo84UFxHAA3Cvgwa6VmMe4kBB1GUMOtP3xund2tl1XPDZBaqJji1m7FH8dUuo1HBs5r9wXGiBL0EN1cxlwOQ7Hj%2FABn%2FJD3RWxexJJbu%2Bw%3D%3D\\n\\nAirPods Max, blue color, over-ear headphones, aluminum ear cups, ear cushions\\n\\nAirPods Max available colors: blue, purple, midnight, starlight, orange\\n\\nAirPods Max\\n\\nGet a $75 gift card*\\n\\n$549 or $"
+        }
+      },
+      {
+        "title": "Don’t Lose your Data (5 Points)",
+        "points": 5,
+        "question": "In UTC when was the last iCloud backup? (YYYY-MM-DD HH:MM:SS)",
+        "expected_answer": "2025-12-12 18:00:10",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Backup Settings",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "2025-12-12 18:00:10",
+          "context": "ty\": \"Version\", \"Property Value\": \"2.0\"}\n{\"Property\": \"CloudBackupEnabled\", \"Property Value\": \"True\"}\n{\"Property\": \"Last Cloud Backup Date\", \"Property Value\": \"2025-12-12 18:00:10+00:00\"}\n{\"Property\": \"LastCloudBackupTZ\", \"Property Value\": \"GMT-5\"}\n"
+        }
+      },
+      {
+        "title": "Go the Distance (5 Points)",
+        "points": 5,
+        "question": "What was the farthest distance the user logged in meters? (Round to the nearest hundredth)",
+        "expected_answer": "472.01",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Health - Walking + Running Distance",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "472.01",
+          "context": "ID\": \"iPhone14,8\", \"Device Model\": \"iPhone 14 Plus\"}\n{\"Start Time\": \"2025-12-12 20:47:28+00:00\", \"End Time\": \"2025-12-12 20:54:40+00:00\", \"Distance (Meters)\": \"472.0100000000016\", \"Distance (Kilometers)\": \"0.472\", \"Distance (Miles)\": \"0.293\", \"Duration (Seconds)\": \"432.32731199264526\", \"Device ID\": \"iPhone14,8\", \"Device Mode"
+        }
+      },
+      {
+        "title": "What a caring coworker (5 Points)",
+        "points": 5,
+        "question": "How many people did the user message expressing concern about Daniel?",
+        "expected_answer": "3",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Mobile Application Specialized Records",
+          "artifact_type": "mobile_app_specialized",
+          "answer_matched": "3",
+          "context": "line 349: estimated_external_contact_count=3; row_type=session_conversation_overview"
+        }
+      },
+      {
+        "title": "Do you have any games on your phone? (10 Points)",
+        "points": 10,
+        "question": "What genre of app did the user download the most of?",
+        "expected_answer": "Social Networking",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Apps - Itunes Metadata",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "Social Networking",
+          "context": " Name\": \"Signal - Private Messenger\", \"Artist Name\": \"Signal Messenger, LLC\", \"Version Number\": \"7.88\", \"Downloaded by\": \"alexmaurie2002@icloud.com\", \"Genre\": \"Social Networking\", \"Factory Install\": \"False\", \"Source App\": \"com.apple.AppStore\", \"Sideloaded?\": \"False\", \"Variant ID\": \"1:iPhone14,8:18\", \"Source File Location\": \"private/var"
+        }
+      },
+      {
+        "title": "That would look nice in my garage (10 Points)",
+        "points": 10,
+        "question": "What is the make and model of the car that was photographed without an iPhone?",
+        "expected_answer": "McLaren Senna",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Safari Browser - History Tags",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "McLaren Senna",
+          "context": "\", \"Type\": \"1\", \"Level\": \"200\", \"Profile\": \"Default\", \"Profile Name\": \"\"}\n{\"Tag Modified\": \"2025-12-12 00:25:59\", \"Item Tagged\": \"2025-12-12 00:25:59\", \"Tag\": \"McLaren Senna\", \"Identifier\": \"Q45304944\", \"URL\": \"https://www.google.com/search?q=maclaren+senna&ie=UTF-8&oe=UTF-8&hl=en-us&client=safari\", \"Item Count\": \"2\", \"Linked Items"
+        }
+      },
+      {
+        "title": "Where are we going? (10 Points)",
+        "points": 10,
+        "question": "What airport was the phone near when it pinged off of a cell tower on 2025-12-16 22:47:24 (UTC)?",
+        "expected_answer": "Long Island MacArthur Airport",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Cache Locations",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "LongIslandMacArthurAirport",
+          "context": "uracy (Degrees)\": \"80.1810454970729\", \"Altitude (Meters)\": \"53.346099853515625\", \"Vertical Accuracy (Meters)\": \"6.0\", \"Speed Accuracy (Meters/Sec)\": \"1.0099999904632568\", \"nearest_airport_name\": \"Long Island Mac Arthur Airport\", \"nearest_airport_iata\": \"ISP\", \"nearest_airport_icao\": \"KISP\", \"nearest_airport_city\": \"New York\", \"nearest_airport_c"
+        }
+      },
+      {
+        "title": "I prefer the color blue (10 Points)",
+        "points": 10,
+        "question": "What is the name including extension of the purple tagged file?",
+        "expected_answer": "how-a-turbo-works.gif",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Files App - Files stored in iCloud Drive",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "how-a-turbo-works.gif",
+          "context": "16:50:06+00:00\", \"Modified\": \"2025-11-26 16:50:06+00:00\", \"Last opened\": \"\", \"Application Bundle ID\": \"com.apple.CloudDocs\", \"Path\": \"Documents/\", \"Filename\": \"how-a-turbo-works.gif\", \"Hidden extension\": \"No\", \"Size in bytes\": \"53359\", \"Size\": \"52.1 KB\", \"From Device Name\": \"Alex’s MacBook Pro\", \"Shared?\": \"No\", \"Visible?\": \"Yes\", \"Recentl"
+        }
+      },
+      {
+        "title": "I like your spirit (25 Points)",
+        "points": 25,
+        "question": "What secondhand item was the user searching for?",
+        "expected_answer": "fun festive sweater",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Image OCR",
+          "artifact_type": "media_analysis",
+          "answer_matched": "fun festive sweater",
+          "context": "t_2026-12-17_Thursday_231234/media/4ec9aa1c9cba56b9e4f952bec18992d1fc7ff1e3.png\", \"format\": \"PNG\", \"width\": 1284, \"height\": 2778, \"mode\": \"RGBA\", \"ocr_text\": [\"Fun festive sweater\", \"fun festive sweater\", \"Sort by\", \"Boosted M\", \"$10\", \"$30\", \"20\", \"M\", \"S\", \"Boosted\", \"$24.99\", \"$5 $19.99\", \"米米米\", \"Home\", \"Discover\", \"Sell\", \"Inbox\", \"M"
+        }
+      },
+      {
+        "title": "That’s not a Mario character (25 Points)",
+        "points": 25,
+        "question": "What is the mascot of the frozen dessert shop that the user visits a lot?",
+        "expected_answer": "“The Panda” OR “Panda”",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Apple ATX Images",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "Panda",
+          "context": "reated\": \"2024-09-05 13:44:43+00:00\", \"File Modified\": \"2024-09-05 13:44:43+00:00\", \"Image\": \"media/20d588da564a4389dc5613e3885761913fb39f4a.png\", \"Filename\": \"panda-camera.atx\", \"Width\": \"428\", \"Height\": \"428\", \"Depth\": \"1\", \"Array Layers\": \"1\", \"Mipmaps\": \"1\", \"Pixel Format\": \"Inferred ASTC 4x4 (1, 1)\", \"Texture UUID\": \"5"
+        }
+      },
+      {
+        "title": "They know their drinks! (25 Points)",
+        "points": 25,
+        "question": "What are the recorded coordinates of the place the user went to comment about a certain adult beverage?",
+        "expected_answer": "44.4758453, -73.2134094",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "LEAPP Geolocation Records",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "44.4758453, -73.2134094",
+          "context": "er.checkins.items[0].venue.location\", \"latitude\": 44.4758453, \"longitude\": -73.2134094, \"coordinate_pair\": \"44.4758453,-73.2134094\", \"coordinate_pair_spaced\": \"44.4758453, -73.2134094\", \"context\": \"{\\\"venue_id\\\": 9526, \\\"venue_name\\\": \\\"JP's Pub\\\", \\\"venue_slug\\\": \\\"jp-s-pub\\\", \\\"primary_category_en\\\": \\\"Dining and Drinking\\\", \\\"primary_cate"
+        }
+      },
+      {
+        "title": "Welcome Home (25 Points)",
+        "points": 25,
+        "question": "What port was the host directed through for a sign-in?",
+        "expected_answer": "49354",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Cache Locations",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "49354",
+          "context": "\"Timestamp\": \"2025-12-17 02:10:47.895238+00:00\", \"Latitude\": \"40.81007381142253\", \"Longitude\": \"-73.07171133083493\", \"Horizontal Accuracy (Meters)\": \"2.2858513049354032\", \"Speed (Meters/Sec)\": \"-1.0\", \"Speed (Miles/Hour)\": \"\", \"Course (Degrees)\": \"-1.0\", \"Course Accuracy (Degrees)\": \"-1.0\", \"Altitude (Meters)\": \"37.60971308"
+        }
+      },
+      {
+        "title": "Oops, all errors! (50 Points)",
+        "points": 50,
+        "question": "What word did the user misspell, then correct before sending over text on a Friday? (Format: type the misspelled word as-is)",
+        "expected_answer": "sipposed",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Biome - Keyboard Learned Tokens",
+          "artifact_type": "ios_analysis",
+          "answer_matched": "sipposed",
+          "context": ": \"1\", \"Locale\": \"en_US\", \"Filename\": \"785347902592136\", \"Offset\": \"3060\"}\n{\"Timestamp\": \"2025-12-12 19:57:35.289353+00:00\", \"SEGB State\": \"Written\", \"Token\": \"sipposed\", \"Count\": \"1\", \"Token Type\": \"Unigram\", \"Token Type (raw)\": \"1\", \"Locale\": \"en_US\", \"Filename\": \"785347902592136\", \"Offset\": \"3060\"}\n{\"Timestamp\": \"2025-12-12"
+        }
+      },
+      {
+        "title": "Lights Out (75 Points)",
+        "points": 75,
+        "question": "What is the UUID of the process that is related to an initiated shutdown?",
+        "expected_answer": "7FF3F4981C033CB5B10251CC57580B9C",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Mobile Text and Log Evidence",
+          "artifact_type": "mobile_text_evidence",
+          "answer_matched": "7FF3F498-1C03-3CB5-B102-51CC57580B9C",
+          "context": "CF-A61C-1AD62A872E36: 9614 bytes IN USE\"}\n{\"path\": \"private/var/db/diagnostics/logdata.statistics.1.txt\", \"line_number\": 1346, \"interesting\": true, \"text\": \"- 7FF3F498-1C03-3CB5-B102-51CC57580B9C: 135409788 bytes IN USE\"}\n{\"path\": \"private/var/db/diagnostics/logdata.statistics.1.txt\", \"line_number\": 1347, \"interesting\": true, \"text\": \"- 22B5E62C-2037-35F"
+        }
+      },
+      {
+        "title": "Take Your Time (100 Points)",
+        "points": 100,
+        "question": "How much time elapsed between Tom reading a phone number and sending their first message on a different platform? (Format: HH:MM:SS.sss)",
+        "expected_answer": "00:02:32.077",
+        "answer_found_in_artifacts": true,
+        "hit": {
+          "artifact": "Mobile Application Specialized Records",
+          "artifact_type": "mobile_app_specialized",
+          "answer_matched": "00:02:32.077",
+          "context": "+00:00\", \"first_signal_timestamp\": 1765500206567, \"first_signal_timestamp_utc\": \"2025-12-12T00:43:26.567000+00:00\", \"elapsed_ms\": 152077, \"elapsed_hhmmss_ms\": \"00:02:32.077\", \"x_database\": \"private/var/mobile/Containers/Shared/AppGroup/70714265-0F4D-46D1-B896-49636E57A60C/com.atebits.tweetie.databases/v1/1998824521952800768/199882"
+        }
+      }
+    ]
+  },
+  "elapsed_seconds": 614.743
+}

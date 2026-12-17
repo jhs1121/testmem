@@ -141,6 +141,40 @@ def sqlite_output_valid(path: Path) -> tuple[bool, int, str]:
         return False, 0, str(exc)[:300]
 
 
+def sqlcipher_passphrase_candidates(password: str) -> list[tuple[str, str]]:
+    """Return (passphrase, derivation) candidates.
+
+    Android WeChat EnMicroMsg.db classically uses the first seven lowercase hex
+    characters of MD5(IMEI + UIN). Accept convenient "imei:uin" input while
+    still trying the literal password first.
+    """
+    candidates = [(password, "literal")]
+    compact = re_compact = "".join(char for char in password if char.isdigit())
+    if ":" in password or "," in password or "+" in password:
+        parts = [part.strip() for part in re_split_separators(password) if part.strip()]
+        if len(parts) >= 2:
+            compact = parts[0] + parts[1]
+    if compact.isdigit() and 8 <= len(compact) <= 40:
+        digest = hashlib.md5(compact.encode()).hexdigest()
+        candidates.extend([
+            (digest[:7], "wechat-md5-imei-uin-first7"),
+            (digest[:7].upper(), "wechat-md5-imei-uin-first7-upper"),
+            (digest, "md5-imei-uin-full"),
+        ])
+    output = []
+    seen = set()
+    for value, derivation in candidates:
+        if value and value not in seen:
+            seen.add(value)
+            output.append((value, derivation))
+    return output
+
+
+def re_split_separators(value: str) -> list[str]:
+    import re
+    return re.split(r"[:,+\s]+", value)
+
+
 def sqlcipher_profile_candidates(passphrase: str, raw_key_hex: str | None = None) -> list[dict[str, Any]]:
     profiles = [
         {"name": "sqlcipher4-default", "kdf_iterations": 256000, "hmac_algorithm": "sha512", "kdf_algorithm": "sha512"},
@@ -163,23 +197,32 @@ def sqlcipher_profile_candidates(passphrase: str, raw_key_hex: str | None = None
         for profile in profiles:
             profile["passphrase"] = passphrase
             profile["raw_key"] = False
-    return profiles
+    expanded = []
+    for profile in profiles:
+        for page_size in ([4096, 1024] if profile.get("raw_key") else [4096, 1024]):
+            item = dict(profile)
+            item["page_size"] = page_size
+            item["name"] = f"{profile['name']}-p{page_size}"
+            expanded.append(item)
+    return expanded
 
 
 def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: str = "", raw_key_hex: str = "") -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     attempts = []
-    for profile in sqlcipher_profile_candidates(passphrase, raw_key_hex or None):
-        output = output_dir / f"{encrypted_path.name}.{profile['name']}.sqlite"
-        kwargs = {key: profile[key] for key in ["kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt"] if key in profile}
-        try:
-            pages, verified = decrypt_sqlcipher_db(str(encrypted_path), str(profile["passphrase"]), str(output), **kwargs)
-            valid, table_count, error = sqlite_output_valid(output) if verified else (False, 0, "no page HMACs verified")
-        except Exception as exc:
-            pages, verified, valid, table_count, error = 0, 0, False, 0, str(exc)[:300]
-        attempts.append({"profile": profile["name"], "pages": pages, "verified_hmac_pages": verified, "valid_sqlite": valid, "table_count": table_count, "error": error, "output_path": str(output) if valid else ""})
-        if valid:
-            return {"status": "decrypted", "selected": attempts[-1], "attempts": attempts}
+    passphrase_candidates = [("", "raw-key")] if raw_key_hex else sqlcipher_passphrase_candidates(passphrase)
+    for passphrase_value, derivation in passphrase_candidates:
+        for profile in sqlcipher_profile_candidates(passphrase_value, raw_key_hex or None):
+            output = output_dir / f"{encrypted_path.name}.{profile['name']}.sqlite"
+            kwargs = {key: profile[key] for key in ["page_size", "kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt"] if key in profile}
+            try:
+                pages, verified = decrypt_sqlcipher_db(str(encrypted_path), str(profile["passphrase"]), str(output), **kwargs)
+                valid, table_count, error = sqlite_output_valid(output) if verified else (False, 0, "no page HMACs verified")
+            except Exception as exc:
+                pages, verified, valid, table_count, error = 0, 0, False, 0, str(exc)[:300]
+            attempts.append({"profile": profile["name"], "passphrase_derivation": derivation, "pages": pages, "verified_hmac_pages": verified, "valid_sqlite": valid, "table_count": table_count, "error": error, "output_path": str(output) if valid else ""})
+            if valid:
+                return {"status": "decrypted", "selected": attempts[-1], "attempts": attempts}
     return {"status": "failed", "attempts": attempts, "error": "no SQLCipher profile produced an authenticated readable SQLite database"}
 
 

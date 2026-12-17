@@ -19,6 +19,13 @@ def json_value(value: Any) -> Any:
     return value
 
 
+def integer_ip_text(value: int) -> str:
+    if not 0 <= int(value) <= 0xFFFFFFFF:
+        return ""
+    number = int(value)
+    return ".".join(str((number >> shift) & 0xFF) for shift in (24, 16, 8, 0))
+
+
 def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
@@ -57,6 +64,15 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
                 with output_path.open("w", encoding="utf-8") as handle:
                     for row in cursor:
                         value = {columns[index]: json_value(row[index]) for index in range(len(columns))}
+                        semantic_values = {}
+                        for column_index, column in enumerate(columns):
+                            raw = row[column_index]
+                            lowered_column = column.lower()
+                            if isinstance(raw, int) and (lowered_column == "ip" or lowered_column.endswith("_ip") or "ipaddr" in lowered_column or "ip_int" in lowered_column):
+                                dotted = integer_ip_text(raw)
+                                if dotted:
+                                    semantic_values[f"{column}_inet_ntoa"] = dotted
+                        value.update(semantic_values)
                         handle.write(json.dumps(value, ensure_ascii=False, default=str) + "\n")
                         row_count += 1
             except sqlite3.Error as exc:

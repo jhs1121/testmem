@@ -502,6 +502,13 @@ def parse_mobile_analytics_events(carved_rows: list[dict[str, Any]]) -> list[dic
     return rows
 
 
+def integer_ip_text(value: int) -> str:
+    if not 0 <= int(value) <= 0xFFFFFFFF:
+        return ""
+    number = int(value)
+    return ".".join(str((number >> shift) & 0xFF) for shift in (24, 16, 8, 0))
+
+
 def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
     conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
     conn.row_factory = sqlite3.Row
@@ -537,6 +544,16 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
                                 decoded = decode_binary_blob(bytes(value))
                                 if any(name in decoded for name in ["text", "inflated_text", "protobuf_texts"]):
                                     decoded_blobs[key] = decoded
+                        semantic_values = {}
+                        for key, raw_value in row_dict.items():
+                            lowered_key = str(key).lower()
+                            if isinstance(raw_value, int) and (lowered_key == "ip" or lowered_key.endswith("_ip") or "ipaddr" in lowered_key or "ip_int" in lowered_key):
+                                dotted = integer_ip_text(raw_value)
+                                if dotted:
+                                    semantic_values[f"{key}_inet_ntoa"] = dotted
+                        if semantic_values:
+                            compact.update(semantic_values)
+                            row_dict.update(semantic_values)
                         record_rows.append({
                             "database": relative,
                             "table": table_name,

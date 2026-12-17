@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from macdfir_sidecar.sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
+from macdfir_sidecar.sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher, sqlcipher_passphrase_candidates
 
 FIXTURE_B64 = """
 zBOOLhXhHbBACfvovjheEW4brFq3aa+H2NJtHW2ZtqUyW+l4vLrFB+6QiIVcOSCB9SFGcBwTy6oMjGZe2xBroRhCf86HDDL3ezSW
@@ -138,8 +138,14 @@ class SQLCipherTest(unittest.TestCase):
             path = self.write_fixture(directory)
             result = decrypt_sqlcipher_auto(path, Path(directory) / "out", passphrase="secret")
             self.assertEqual(result["status"], "decrypted")
-            self.assertEqual(result["selected"]["profile"], "sqlcipher4-default")
+            self.assertEqual(result["selected"]["profile"], "sqlcipher4-default-p4096")
             self.assertGreaterEqual(result["selected"]["table_count"], 1)
+
+    def test_wechat_imei_uin_key_derivation_candidates(self):
+        values = [value for value, _ in sqlcipher_passphrase_candidates("123456789012345:987654321")]
+        derivations = [derivation for _, derivation in sqlcipher_passphrase_candidates("123456789012345:987654321")]
+        self.assertIn("wechat-md5-imei-uin-first7", derivations)
+        self.assertEqual(len(values[1]), 7)
 
 
 if __name__ == "__main__":
