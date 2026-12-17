@@ -154,6 +154,7 @@ export default function App() {
   const [resultOffset, setResultOffset] = useState(0);
   const [iocSummary, setIocSummary] = useState<any | null>(null);
   const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
+  const [caseStats, setCaseStats] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
   const [findingSummary, setFindingSummary] = useState("");
@@ -182,14 +183,16 @@ export default function App() {
   const refresh = useCallback(async () => {
     if (!caseReady) return;
     try {
-      const [ev, jobList, artifactList] = await Promise.all([
+      const [ev, jobList, artifactList, stats] = await Promise.all([
         rpc<Evidence[]>("evidence.list", { case_path: casePath }),
         rpc<Job[]>("jobs.list", { case_path: casePath }),
         rpc<Artifact[]>("artifacts.list", { case_path: casePath }),
+        rpc<any>("case.stats", { case_path: casePath }),
       ]);
       setEvidence(ev);
       setJobs(jobList);
       setArtifacts(artifactList);
+      setCaseStats(stats);
     } catch (error) {
       setLog(error instanceof Error ? error.message : String(error));
     }
@@ -224,12 +227,18 @@ export default function App() {
   }, [refresh]);
 
   const caseMetrics = useMemo(() => {
-    const evidenceBytes = evidence.reduce((sum, item) => sum + (item.size_bytes || 0), 0);
-    const artifactRows = artifacts.reduce((sum, item) => sum + (item.row_count || 0), 0);
-    const runningJobs = jobs.filter((job) => job.status === "running" || job.status === "queued").length;
-    const failedJobs = jobs.filter((job) => job.status === "failed").length;
-    return { evidenceBytes, artifactRows, runningJobs, failedJobs };
-  }, [evidence, artifacts, jobs]);
+    return {
+      evidenceCount: caseStats?.evidence_count ?? evidence.length,
+      evidenceBytes: caseStats?.evidence_bytes ?? evidence.reduce((sum, item) => sum + (item.size_bytes || 0), 0),
+      artifactCount: caseStats?.artifact_count ?? artifacts.length,
+      artifactRows: caseStats?.artifact_rows ?? artifacts.reduce((sum, item) => sum + (item.row_count || 0), 0),
+      jobCount: caseStats?.job_count ?? jobs.length,
+      runningJobs: caseStats?.running_jobs ?? jobs.filter((job) => job.status === "running" || job.status === "queued").length,
+      failedJobs: caseStats?.failed_jobs ?? jobs.filter((job) => job.status === "failed").length,
+      findingCount: caseStats?.finding_count ?? 0,
+      flagCount: caseStats?.flag_count ?? 0,
+    };
+  }, [evidence, artifacts, jobs, caseStats]);
 
   const pluginGroups = useMemo(() => {
     const groups = new Map<string, number>();
@@ -297,10 +306,10 @@ export default function App() {
       </nav>
 
       <section className="metrics-strip view-overview" aria-label="案件概览">
-        <div><strong>{evidence.length}</strong><span>证据</span><small>{(caseMetrics.evidenceBytes / 1024 / 1024).toFixed(1)} MB</small></div>
-        <div><strong>{artifacts.length}</strong><span>Artifacts</span><small>{caseMetrics.artifactRows.toLocaleString()} 行</small></div>
-        <div><strong>{jobs.length}</strong><span>任务</span><small>{caseMetrics.runningJobs} 运行中</small></div>
-        <div className={caseMetrics.failedJobs ? "metric-bad" : ""}><strong>{caseMetrics.failedJobs}</strong><span>失败任务</span><small>{caseReady ? "案件已就绪" : "等待创建案件"}</small></div>
+        <div><strong>{caseMetrics.evidenceCount}</strong><span>证据</span><small>{(caseMetrics.evidenceBytes / 1024 / 1024).toFixed(1)} MB</small></div>
+        <div><strong>{caseMetrics.artifactCount}</strong><span>Artifacts</span><small>{caseMetrics.artifactRows.toLocaleString()} 行</small></div>
+        <div><strong>{caseMetrics.jobCount}</strong><span>任务</span><small>{caseMetrics.runningJobs} 运行中</small></div>
+        <div className={caseMetrics.failedJobs ? "metric-bad" : ""}><strong>{caseMetrics.failedJobs}</strong><span>失败任务</span><small>{caseMetrics.flagCount} 个 flag · {caseMetrics.findingCount} 个发现</small></div>
       </section>
 
       <section className="grid two view-overview">

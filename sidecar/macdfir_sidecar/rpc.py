@@ -40,6 +40,35 @@ from .yara_scan import run_yara_scan
 Handler = Callable[..., Any]
 
 
+def case_stats(case_path: str) -> dict[str, Any]:
+    conn = connect(case_path)
+    evidence_row = conn.execute("SELECT COUNT(*) AS count, COALESCE(SUM(size_bytes),0) AS bytes FROM evidence").fetchone()
+    artifact_row = conn.execute("SELECT COUNT(*) AS count, COALESCE(SUM(row_count),0) AS rows FROM artifacts").fetchone()
+    job_rows = conn.execute("SELECT status, COUNT(*) AS count FROM jobs GROUP BY status").fetchall()
+    findings_count = conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0]
+    job_counts = {row["status"]: int(row["count"]) for row in job_rows}
+    flag_count = conn.execute(
+        """
+        SELECT COUNT(DISTINCT c.value)
+        FROM artifact_ioc_cache c
+        JOIN artifacts a ON a.id=c.artifact_id
+        WHERE c.ioc_type='flag'
+        """
+    ).fetchone()[0]
+    return {
+        "evidence_count": int(evidence_row["count"]),
+        "evidence_bytes": int(evidence_row["bytes"]),
+        "artifact_count": int(artifact_row["count"]),
+        "artifact_rows": int(artifact_row["rows"]),
+        "job_count": sum(job_counts.values()),
+        "running_jobs": job_counts.get("running", 0) + job_counts.get("queued", 0),
+        "failed_jobs": job_counts.get("failed", 0),
+        "completed_jobs": job_counts.get("completed", 0),
+        "finding_count": int(findings_count),
+        "flag_count": int(flag_count),
+    }
+
+
 def list_artifacts(case_path: str, evidence_id: int | None = None) -> list[dict[str, Any]]:
     conn = connect(case_path)
     if evidence_id is None:
@@ -56,6 +85,7 @@ def health() -> dict[str, Any]:
 METHODS: dict[str, Handler] = {
     "health": health,
     "case.create": create_case,
+    "case.stats": case_stats,
     "case.export": export_case,
     "case.import": import_case,
     "evidence.import": import_evidence,
