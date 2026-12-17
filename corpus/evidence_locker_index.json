@@ -1,0 +1,3391 @@
+{
+  "source": "the-evidence-locker",
+  "url": "https://theevidencelocker.github.io/",
+  "dataset_count": 171,
+  "size_bytes_estimate_total": 1680359071715,
+  "modality_counts": {
+    "windows": 65,
+    "mobile": 56,
+    "memory": 36,
+    "server_linux": 19,
+    "disk": 19,
+    "network": 13,
+    "cloud": 9,
+    "other": 8,
+    "macos_host": 5
+  },
+  "category_counts": {
+    "Mobile": 55,
+    "Computer": 36,
+    "Memory": 28,
+    "Archive": 10,
+    "Network Capture": 10,
+    "Loose Files": 9,
+    "Triage": 6,
+    "Server": 4,
+    "Memory (DMP)": 3,
+    "Memory (RAW)": 2,
+    "Triage / Memory": 1,
+    "USB Disk": 1,
+    "Triage / Network Capture": 1,
+    "Mobile / Triage": 1,
+    "Triage / Memory / Network / Cloud": 1,
+    "SD Card": 1,
+    "Network Attached Storage": 1,
+    "unknown": 1
+  },
+  "file_listing_manifest_count": 53,
+  "file_listing_manifest": [
+    {
+      "file": "00008101-0010541A1130001E_files_full-001.zip.parquet",
+      "hash": "067606649297D7ADCF6082E5ED0ACBB9 "
+    },
+    {
+      "file": "00008110-0008196A2299401E_files_full.zip.parquet",
+      "hash": "A8E9DF3FC94C5C66F8CA8824773C0332"
+    },
+    {
+      "file": "00008110-000925383620A01E_files_full.zip.parquet",
+      "hash": "56EBD62968D37B67E656AD58EEE7A985"
+    },
+    {
+      "file": "2020 CTF - Android.tar.parquet",
+      "hash": "3BB6ABB3BF6D09E3E65D20EFC7EC23B1"
+    },
+    {
+      "file": "2020 CTF - iOS.zip.parquet",
+      "hash": "8134DFB212393099573AB5C3123172F3"
+    },
+    {
+      "file": "2021 CTF - iOS.zip.parquet",
+      "hash": "DB9749679B1A4042C3B27DC1ADA69C24"
+    },
+    {
+      "file": "2022 CTF - Android-001.tar.parquet",
+      "hash": "131CF2634BD6907B53D23150D4EA24EA"
+    },
+    {
+      "file": "2022 CTF - iOS Full File System.zip.parquet",
+      "hash": "4FDC02C7104350B7086F0CEFD8937E52"
+    },
+    {
+      "file": "2025CellebriteCTF_AnneLockwood.zip.parquet",
+      "hash": "D2E42194B1B16E35FBB0F84EEF924FB5"
+    },
+    {
+      "file": "2025CellebriteCTF_DexterKing.zip.parquet",
+      "hash": "4D455F968C61EC43960AB6B66B55AC4A"
+    },
+    {
+      "file": "2025CellebriteCTF_KevinMallory.zip.parquet",
+      "hash": "3DBE94D72CB6C76F03E0995F1F20E55E"
+    },
+    {
+      "file": "3_Samsung GSM_SM-G973F_DS Galaxy S10.zip.parquet",
+      "hash": "A86049E46D1E19A961A3AECD97B78BD5"
+    },
+    {
+      "file": "Android.7z.parquet",
+      "hash": "7188177ACDC73A5EDB8F6B969E9D6881"
+    },
+    {
+      "file": "Android_10.zip.parquet",
+      "hash": "32BA185A08B7C6ABF1DAB9A06E939CAE"
+    },
+    {
+      "file": "android_11.zip.parquet",
+      "hash": "9553729D10BC6CAE84916A506CB74D98"
+    },
+    {
+      "file": "android_12.zip.parquet",
+      "hash": "B9CB5E213B765D5D649A9634E119B3AA"
+    },
+    {
+      "file": "android_13_data.tar.gz.parquet",
+      "hash": "74B97F0AFE6CC0A79E81C39F3D01F4EF"
+    },
+    {
+      "file": "Android_14_Public_Image.tar.gz.parquet",
+      "hash": "2F9578715A315C0897E51EF9C1007F2D"
+    },
+    {
+      "file": "android_7.tar.gz.parquet",
+      "hash": "96043ECCD065AA856ECEAF6D8DFAC032"
+    },
+    {
+      "file": "android_8.tar.gz.parquet",
+      "hash": "711C38792980FB8ADB3646BB8132BF29"
+    },
+    {
+      "file": "android_9.tar.gz.parquet",
+      "hash": "B5D663829FD61A4B05690C50130F3EB2"
+    },
+    {
+      "file": "Apple iOS.7z.parquet",
+      "hash": "374891EAE84E4D380C632B9B47ACBB9D"
+    },
+    {
+      "file": "backup.tar.xz.parquet",
+      "hash": "073042B2BE28C2A0033BFD5854C7B7BA"
+    },
+    {
+      "file": "BelkaCTF_6_CASE240405_D201AP.tar.parquet",
+      "hash": "874C9A9D0D274B9BA5245116AA6F2A67"
+    },
+    {
+      "file": "BelkaCTF_7_CASE250722_EXH250723-2.tar.parquet",
+      "hash": "B803E745A2A2F6547472EF1E0E649A2C"
+    },
+    {
+      "file": "BelkaDayUS_CTF_IMAGE.7z.parquet",
+      "hash": "FB77E0BCC993EB11D125213D81E63616"
+    },
+    {
+      "file": "c623fbd7e91b041e07a68f8523f53a35973e475d.zip.parquet",
+      "hash": "B5BE45480D87FD65C1F9C41FB2D4ECC1"
+    },
+    {
+      "file": "CellebriteCTF23_Abe_.zip.parquet",
+      "hash": "E6AACE42D05F400889BC9B9BE31CEB46"
+    },
+    {
+      "file": "CellebriteCTF23_Felix.zip.parquet",
+      "hash": "996A913B1301AB011CA7DD8CA93A9400"
+    },
+    {
+      "file": "CellebriteCTF23_Russell.zip.parquet",
+      "hash": "DC5C077DBD2C2DF6C644473447DE092B"
+    },
+    {
+      "file": "CellebriteCTF23_Sharon.zip.parquet",
+      "hash": "C94AB827D5AF5ED22A394FD45D676DE3"
+    },
+    {
+      "file": "CellebriteCTF24_Felix.zip.parquet",
+      "hash": "986FB9022E9AF1BF1431­26BE4E65AAAF"
+    },
+    {
+      "file": "CellebriteCTF24_Otto.zip.parquet",
+      "hash": "54E581D2209A62EB431­B06CEFD786B1A"
+    },
+    {
+      "file": "CellebriteCTF24_Russell.zip.parquet",
+      "hash": "E182FC05A9B83FCACC­9582DB92CEF6C8"
+    },
+    {
+      "file": "CellebriteCTF24_Sharon.zip.parquet",
+      "hash": "514BF12C5862B20937F9­F808932B1368"
+    },
+    {
+      "file": "HC-GH-2025-SF-0089 MOMO FRAUD.zip.parquet",
+      "hash": "4FB046B756CBDD9949143A857D2E9A23"
+    },
+    {
+      "file": "iOS 14-3 - Apple iPhone SE.tar.parquet",
+      "hash": "7E7CB4D7E6204089758BF41D5D2C5EFC"
+    },
+    {
+      "file": "ios_13_3_1.zip.parquet",
+      "hash": "6641CE1395D392661921CB0CA321E4B7"
+    },
+    {
+      "file": "ios_13_4_1.zip.parquet",
+      "hash": "4E094801BA1E3B938B2C0CC18D0E0D1D"
+    },
+    {
+      "file": "iOS_15_Public_Image.tar.gz.parquet",
+      "hash": "B1EC40D5CD835621326B821D6FA12FF5"
+    },
+    {
+      "file": "iOS_16_Public_Image.tar.gz.parquet",
+      "hash": "2DE01264A2D25C132FFC51BAC06B8BCF"
+    },
+    {
+      "file": "iOS_17_Public_Image.tar.gz.parquet",
+      "hash": "E115F051D15178FA1334489E24C9F0FD"
+    },
+    {
+      "file": "iPhone12.zip.parquet",
+      "hash": "0E1D586E89098EC0EBC4E6C12852F462"
+    },
+    {
+      "file": "iPhone14Plus.zip.parquet",
+      "hash": "23075789FE93781A9A99E1DB952F47C5"
+    },
+    {
+      "file": "mus2023 - Google Pixel 3a XL Logical Image - Data.tar.parquet",
+      "hash": "D9EE2D36A5D632C0F694C73F7DEDF878"
+    },
+    {
+      "file": "mus2024 - Google Pixel 3a XL Logical Image - Data.tar.parquet",
+      "hash": "11B304C12314D2CE35219CAB0C98569E"
+    },
+    {
+      "file": "Pixel_Image2.tar.parquet",
+      "hash": "4FD2761215B377E3BBE9E71CC9E006E8"
+    },
+    {
+      "file": "SamsungA53.zip.parquet",
+      "hash": "BEE600ECC8086325211A4AB5CBF5FF47"
+    },
+    {
+      "file": "SamsungS20.zip.parquet",
+      "hash": "2F89B1547C442B0AFC3102ED80CE477A"
+    },
+    {
+      "file": "sysdiagnose_2021.02.19_16-13-39-0500_iPhone-OS_iPhone_18C66.tar.gz.parquet",
+      "hash": "407BF15E355173AA2B5B930E9553DF9F"
+    },
+    {
+      "file": "sysdiagnose_2023.05.24_13-29-15-0700_iPhone-OS_iPhone_19H349.tar.gz.parquet",
+      "hash": "EB125E920AEF53DD79A7A4145F9CBF51"
+    },
+    {
+      "file": "sysdiagnose_2025.04.07_08-06-18-0700_iPhone-OS_iPhone_20A362.tar.gz.parquet",
+      "hash": "237CFF6B720A37A1BDC502D096437428"
+    },
+    {
+      "file": "UserB2.7z.parquet",
+      "hash": "76077DCE06C68D8EC5505173180E0A5F"
+    }
+  ],
+  "datasets": [
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Arsenal Recon",
+      "os": "Windows 10 Pro (26200)",
+      "category": "Computer",
+      "evidence_name": "TheTechHiveScenario.zip",
+      "evidence_url": "https://drive.google.com/file/d/195cj9Rlct60Pa60t6fVzjdqFyBVWSMM5/view",
+      "file_size_text": "82.6 GB",
+      "size_bytes_estimate": 82600000000,
+      "password": "",
+      "hash": "4D1C51022EF3BCCE0ED771F450D07A99",
+      "event": "The Tech Hive Scenario",
+      "info_url": "https://www.linkedin.com/posts/arsenal-recon_the-techhive-scenario-is-a-windows-on-arm-activity-7459663608600399872-Lgpl",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "Android 11",
+      "category": "Mobile",
+      "evidence_name": "Android.7z",
+      "evidence_url": "https://drive.google.com/file/d/1vnA7CmHUpMXSd6n5Q00e0ri8eKBDnCAG/view?usp=sharing",
+      "file_size_text": "5.25 GB",
+      "size_bytes_estimate": 5250000000,
+      "password": "",
+      "hash": "7188177ACDC73A5EDB8F6B969E9D6881",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "iOS 17.5.1",
+      "category": "Mobile",
+      "evidence_name": "Apple iOS.7z",
+      "evidence_url": "https://drive.google.com/file/d/1O8XHNwcuxlrI0ABerDuTHq7AW9UY-jE2/view?usp=sharing",
+      "file_size_text": "5.08 GB",
+      "size_bytes_estimate": 5080000000,
+      "password": "",
+      "hash": "374891EAE84E4D380C632B9B47ACBB9D",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "Windows 10 Pro (19045)",
+      "category": "Computer",
+      "evidence_name": "Microsoft Windows.7z",
+      "evidence_url": "https://drive.google.com/file/d/1Vkyr_z0gNVm9wJOdcz1YWPanDZGoRW_z/view?usp=sharing",
+      "file_size_text": "3.47 GB",
+      "size_bytes_estimate": 3470000000,
+      "password": "",
+      "hash": "FDDC305072321DCE24C21FB2A72FF9EE",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "Windows 10 Pro (19045)",
+      "category": "Memory",
+      "evidence_name": "RAM.7z",
+      "evidence_url": "https://drive.google.com/file/d/13ILcO-sCAs1cw-FzM_n5BxP9uvPDajck/view?usp=sharing",
+      "file_size_text": "2.32 GB",
+      "size_bytes_estimate": 2320000000,
+      "password": "",
+      "hash": "A63F8A6A4574472A9CFC7C0DC366AEF1",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "macOS 10.16",
+      "category": "Computer",
+      "evidence_name": "Apple macOS.7z",
+      "evidence_url": "https://drive.google.com/file/d/1Ovh-3of7oSM4Px-i5E9Or5Ug5CNR0_HC/view?usp=drive_link",
+      "file_size_text": "5.77 GB",
+      "size_bytes_estimate": 5770000000,
+      "password": "",
+      "hash": "5F34131D43652753DB0220B59F4A2CF1",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "macos_host"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "Linux (Ubuntu 24.04) (Mint 22)",
+      "category": "Computer",
+      "evidence_name": "Linux.7z",
+      "evidence_url": "https://drive.google.com/file/d/10Oin1kfk3duqWjIxJ68YFCqxiV_-8Li7/view?usp=sharing",
+      "file_size_text": "813 MB",
+      "size_bytes_estimate": 813000000,
+      "password": "",
+      "hash": "45A745E3D609EC9777DFEF33CAF49372",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Cody Bounds",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "Google Account.7z",
+      "evidence_url": "https://drive.google.com/file/d/1uL44p69Rwl7V8Qi9MXyh_Ys-Xy8O4izm/view?usp=sharing",
+      "file_size_text": "1.95 GB",
+      "size_bytes_estimate": 1950000000,
+      "password": "",
+      "hash": "D4C1A923046C7D78750809BD5BEC5DBE",
+      "event": "Digital Forensics Cookbook Datasets",
+      "info_url": "https://github.com/PacktPublishing/Digital-Forensics-Cookbook/blob/main/DATASETS.md",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Dielle De Noon",
+      "os": "Windows 11",
+      "category": "Loose Files",
+      "evidence_name": "Slack_Test_Data_Windows11.zip",
+      "evidence_url": "https://github.com/Gear-I/Public-Test-Data/blob/main/Test%20Data%20for%20Slack%20(Windows)/Slack_Test_Data_Windows11.zip",
+      "file_size_text": "22.9 KB",
+      "size_bytes_estimate": 22900,
+      "password": "",
+      "hash": "83E1166683BE56F1DA2C8DC8A77AF411",
+      "event": "Test Synthetic Data for Slack (Windows)",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "HackForge",
+      "os": "Windows 10 (19041)",
+      "category": "Memory",
+      "evidence_name": "verification-required.7z",
+      "evidence_url": "https://hackforge.com/downloads/challenges/forensics/verification-required.7z",
+      "file_size_text": "101 MB",
+      "size_bytes_estimate": 101000000,
+      "password": "",
+      "hash": "504E426AAF1B470AE8D72F32B7D4CB1C",
+      "event": "Verification Required",
+      "info_url": "https://hackforge.com/app/challenge/24",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "HackForge",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "exfiltration.pcapng",
+      "evidence_url": "https://hackforge.com/downloads/challenges/forensics/exfiltration.pcapng",
+      "file_size_text": "51.8 KB",
+      "size_bytes_estimate": 51800,
+      "password": "",
+      "hash": "C9C71C5451584CF691D42FBBAD1C667F",
+      "event": "Exfiltration",
+      "info_url": "https://hackforge.com/app/challenge/23",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "HackForge",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "access-denied.pcapng",
+      "evidence_url": "https://hackforge.com/downloads/challenges/forensics/access-denied.pcapng",
+      "file_size_text": "42.8 KB",
+      "size_bytes_estimate": 42800,
+      "password": "",
+      "hash": "4AFE4998489F4680FE7E17802DBB6D7E",
+      "event": "Access Denied\n",
+      "info_url": "https://hackforge.com/app/challenge/22",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "HackForge",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "packet-sniff.pcapng",
+      "evidence_url": "https://hackforge.com/downloads/challenges/forensics/packet-sniff.pcapng",
+      "file_size_text": "10.9 KB",
+      "size_bytes_estimate": 10900,
+      "password": "",
+      "hash": "43B55919D9B6518F9F0B932F4CF1EA92",
+      "event": "Packet Sniff",
+      "info_url": "https://hackforge.com/app/challenge/21",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "HackForge",
+      "os": "Windows 10 (19045)",
+      "category": "Memory",
+      "evidence_name": "unusual-process.7z",
+      "evidence_url": "https://hackforge.com/downloads/challenges/forensics/unusual-process.7z",
+      "file_size_text": "103 MB",
+      "size_bytes_estimate": 103000000,
+      "password": "",
+      "hash": "8833BDB908601A2FBBE38B679624A8A2",
+      "event": "Unusual Process",
+      "info_url": "https://hackforge.com/app/challenge/20",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "HackForge",
+      "os": "Windows 10 (19045)",
+      "category": "Memory",
+      "evidence_name": "shell-game.7z",
+      "evidence_url": "https://hackforge.com/downloads/challenges/forensics/shell-game.7z",
+      "file_size_text": "101 MB",
+      "size_bytes_estimate": 101000000,
+      "password": "",
+      "hash": "0EA6B236D77FF7BC99A077DD6D6174C4",
+      "event": "Shell Game",
+      "info_url": "https://hackforge.com/app/challenge/19",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Hal Pomeranz",
+      "os": "Linux",
+      "category": "Triage / Memory",
+      "evidence_name": "uac-vbox-linux-20260324234043.tar.gz",
+      "evidence_url": "https://deerrunassoc-my.sharepoint.com/personal/hal_deer-run_com/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fhal%5Fdeer%2Drun%5Fcom%2FDocuments%2FLinux%20Scenarios%2Fuac%2Dvbox%2Dlinux%2D20260324234043%2Etar%2Egz&parent=%2Fpersonal%2Fhal%5Fdeer%2Drun%5Fcom%2FDocuments%2FLinux%20Scenarios&ga=1",
+      "file_size_text": "5.78 GB",
+      "size_bytes_estimate": 5780000000,
+      "password": "",
+      "hash": "DDC894D978FFFD4F722539DD52DFD00F",
+      "event": "Linux Forensic Scenario - Righteous IT",
+      "info_url": "https://righteousit.com/2026/03/27/linux-forensic-scenario/",
+      "modalities": [
+        "memory",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Hexordia",
+      "os": "macOS 15.4",
+      "category": "Computer",
+      "evidence_name": "MacBookPro.zip",
+      "evidence_url": "https://mvs26.hexordiactf.com/MacBookPro.zip",
+      "file_size_text": "39.6 GB",
+      "size_bytes_estimate": 39600000000,
+      "password": "",
+      "hash": "5AC732F39B5C7E56703E40FEAB494656",
+      "event": "Magnet Virtual Summit CTF 2026",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2026-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "macos_host"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Hexordia",
+      "os": "iOS 18.0",
+      "category": "Mobile",
+      "evidence_name": "iPhone14Plus.zip",
+      "evidence_url": "https://mvs26.hexordiactf.com/iPhone14Plus.zip",
+      "file_size_text": "9.67 GB",
+      "size_bytes_estimate": 9670000000,
+      "password": "",
+      "hash": "23075789FE93781A9A99E1DB952F47C5",
+      "event": "Magnet Virtual Summit CTF 2026",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2026-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Hexordia",
+      "os": "Android 14",
+      "category": "Mobile",
+      "evidence_name": "SamsungA53.zip",
+      "evidence_url": "https://mvs26.hexordiactf.com/SamsungA53.zip",
+      "file_size_text": "20.5 GB",
+      "size_bytes_estimate": 20500000000,
+      "password": "",
+      "hash": "BEE600ECC8086325211A4AB5CBF5FF47",
+      "event": "Magnet Virtual Summit CTF 2026",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2026-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Hexordia",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "Takeout.zip",
+      "evidence_url": "https://mvs26.hexordiactf.com/Takeout.zip",
+      "file_size_text": "2.49 MB",
+      "size_bytes_estimate": 2490000,
+      "password": "",
+      "hash": "70A3E1C9A0B98ABAE155261A90D3C4EB",
+      "event": "Magnet Virtual Summit CTF 2026",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2026-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "creds.pcap",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/05-Networking-and-Packet-Analysis/creds.pcap",
+      "file_size_text": "851 B",
+      "size_bytes_estimate": 851,
+      "password": "",
+      "hash": "456ED912B9D492EBAED932EAE18B0219",
+      "event": "CTF Training - Networking and Packet Analysis",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/05-Networking-and-Packet-Analysis",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "download.pcap",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/05-Networking-and-Packet-Analysis/download.pcap",
+      "file_size_text": "744 B",
+      "size_bytes_estimate": 744,
+      "password": "",
+      "hash": "4A7CFDBE27E73F069EA83F551556EC7A",
+      "event": "CTF Training - Networking and Packet Analysis",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/05-Networking-and-Packet-Analysis",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "icmp.pcap",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/05-Networking-and-Packet-Analysis/icmp.pcap",
+      "file_size_text": "815 B",
+      "size_bytes_estimate": 815,
+      "password": "",
+      "hash": "4AE1F64FA2DF658775A1530CB0675D9D",
+      "event": "CTF Training - Networking and Packet Analysis",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/05-Networking-and-Packet-Analysis",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "packet_decode.pcap",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/05-Networking-and-Packet-Analysis/packet_decode.pcap",
+      "file_size_text": "350 B",
+      "size_bytes_estimate": 350,
+      "password": "",
+      "hash": "BBF3EB5AA44485B0288DCD5DFD777CE4",
+      "event": "CTF Training - Networking and Packet Analysis",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/05-Networking-and-Packet-Analysis",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "packet_decode2.pcap",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/05-Networking-and-Packet-Analysis/packet_decode2.pcap",
+      "file_size_text": "359 B",
+      "size_bytes_estimate": 359,
+      "password": "",
+      "hash": "F3A1612A4F6B97089378C5D148655DBB",
+      "event": "CTF Training - Networking and Packet Analysis",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/05-Networking-and-Packet-Analysis",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "USB Disk",
+      "evidence_name": "case001.dd",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/06-Forensics/case001.dd",
+      "file_size_text": "16 MB",
+      "size_bytes_estimate": 16000000,
+      "password": "",
+      "hash": "5ECEED46710BE589249B2DFDE4D63F3F",
+      "event": "CTF Training - Forensics",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/06-Forensics",
+      "modalities": [
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Josh Brunty",
+      "os": "",
+      "category": "Memory (RAW)",
+      "evidence_name": "memory.raw",
+      "evidence_url": "https://github.com/joshbrunty/CTF-training/raw/main/06-Forensics/memory.raw",
+      "file_size_text": "2 MB",
+      "size_bytes_estimate": 2000000,
+      "password": "",
+      "hash": "E1A2D26F21AB07B5722306568ADDF020",
+      "event": "CTF Training - Forensics",
+      "info_url": "https://github.com/joshbrunty/CTF-training/tree/main/06-Forensics",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "MSAB",
+      "os": "Android 13",
+      "category": "Mobile",
+      "evidence_name": "SamsungS20.zip",
+      "evidence_url": "https://msab26.hexordiactf.com/SamsungS20.zip",
+      "file_size_text": "36.6 GB",
+      "size_bytes_estimate": 36600000000,
+      "password": "",
+      "hash": "2F89B1547C442B0AFC3102ED80CE477A",
+      "event": "MSAB Mobile Forensics Digital Summit CTF 2026",
+      "info_url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "MSAB",
+      "os": "iOS 18.7",
+      "category": "Mobile",
+      "evidence_name": "iPhone12.zip",
+      "evidence_url": "https://msab26.hexordiactf.com/iPhone12.zip",
+      "file_size_text": "46.7 GB",
+      "size_bytes_estimate": 46700000000,
+      "password": "",
+      "hash": "0E1D586E89098EC0EBC4E6C12852F462",
+      "event": "MSAB Mobile Forensics Digital Summit CTF 2026",
+      "info_url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Nana Sei Anyemedu",
+      "os": "",
+      "category": "Loose Files",
+      "evidence_name": "FT-GH-2024-PT-0188.E01",
+      "evidence_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/blob/main/Petroleum%20Theft/FT-GH-2024-PT-0188.E01",
+      "file_size_text": "1.42 MB",
+      "size_bytes_estimate": 1420000,
+      "password": "",
+      "hash": "CDF3B57CABEC3B0A0A0BCBB5C1AF886C",
+      "event": "Project Liquid Leak - The Petroleum Tanker Theft Case",
+      "info_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/tree/main/Petroleum%20Theft",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Nana Sei Anyemedu",
+      "os": "Windows",
+      "category": "Triage / Network Capture",
+      "evidence_name": "Ransomware Case.zip",
+      "evidence_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/blob/main/Ransomware%20Case/Ransomware%20Case.zip",
+      "file_size_text": "1.38 MB",
+      "size_bytes_estimate": 1380000,
+      "password": "",
+      "hash": "F875B60AB2DF099805978DE9A2DA74EE",
+      "event": "Meridian Financial Services - Ransomware Incident",
+      "info_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/tree/main/Ransomware%20Case",
+      "modalities": [
+        "network",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Nana Sei Anyemedu",
+      "os": "",
+      "category": "Loose Files",
+      "evidence_name": "OC-GH-2024-DR-0312.E01",
+      "evidence_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/blob/main/Organized%20Crime/OC-GH-2024-DR-0312.E01",
+      "file_size_text": "1.88 MB",
+      "size_bytes_estimate": 1880000,
+      "password": "",
+      "hash": "3AA32254DCD187A20160B448446A5914",
+      "event": "Project Cross-Border Heavy - Organized Crime",
+      "info_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/tree/main/Organized%20Crime",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Nana Sei Anyemedu",
+      "os": "Windows",
+      "category": "Triage",
+      "evidence_name": "HC-GH-2025-FF-0047_PADDO_LAPTOP.E01",
+      "evidence_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/blob/main/Dirty%20Ledger%20-%20Financial%20Fraud%20Case/HC-GH-2025-FF-0047_PADDO_LAPTOP.E01",
+      "file_size_text": "9.43 MB",
+      "size_bytes_estimate": 9430000,
+      "password": "",
+      "hash": "7BE111E0E162C06D3F18889E3AD3C9D7",
+      "event": "Dirty Ledger - Financial Fraud Case",
+      "info_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/tree/main/Dirty%20Ledger%20-%20Financial%20Fraud%20Case",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Nana Sei Anyemedu",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "ShadowMarket.pcapng",
+      "evidence_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/blob/main/Darkweb/ShadowMarket.pcapng",
+      "file_size_text": "41.2 KB",
+      "size_bytes_estimate": 41200,
+      "password": "",
+      "hash": "D2C9595DDBA5400A5ACEF6128CB20347",
+      "event": "Operation Dark Horizon - Darkweb",
+      "info_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/tree/main/Darkweb",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Nana Sei Anyemedu",
+      "os": "Android 13",
+      "category": "Mobile / Triage",
+      "evidence_name": "HC-GH-2025-SF-0089 MOMO FRAUD.zip",
+      "evidence_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/blob/main/AnansePay/HC-GH-2025-SF-0089%20MOMO%20FRAUD.zip",
+      "file_size_text": "494 KB",
+      "size_bytes_estimate": 494000,
+      "password": "",
+      "hash": "4FB046B756CBDD9949143A857D2E9A23",
+      "event": "Operation SIM Shift - AnansePay",
+      "info_url": "https://github.com/RedHatPentester/DIGITAL-FORENSICS-CTF-LAB/tree/main/AnansePay",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Null404",
+      "os": "Windows / AWS",
+      "category": "Triage / Memory / Network / Cloud",
+      "evidence_name": "JackofAllHacks.7z",
+      "evidence_url": "https://drive.proton.me/urls/5SF4GY8HB8#T4gt9n8J87dQ",
+      "file_size_text": "7.02 GB",
+      "size_bytes_estimate": 7020000000,
+      "password": "",
+      "hash": "1477DE92B1A24C15CE2F0C2A33FF6B1B",
+      "event": "Jack of All Hacks 2026",
+      "info_url": "",
+      "modalities": [
+        "memory",
+        "network",
+        "windows",
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "Null404",
+      "os": "Windows / Linux",
+      "category": "Triage",
+      "evidence_name": "NEWYEARCTF.zip",
+      "evidence_url": "https://drive.proton.me/urls/5SF4GY8HB8#T4gt9n8J87dQ",
+      "file_size_text": "795 MB",
+      "size_bytes_estimate": 795000000,
+      "password": "",
+      "hash": "148B4DE8C2A2044E8B2EADC47A368BBE",
+      "event": "New Year CTF 2026",
+      "info_url": "",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2026,
+      "author": "kernx",
+      "os": "Linux",
+      "category": "Memory",
+      "evidence_name": "intro.mem.xz",
+      "evidence_url": "https://hackropole.fr/filer/fcsc2026-forensics-kaslr/public_filer/intro.mem.xz",
+      "file_size_text": "17.1 MB",
+      "size_bytes_estimate": 17100000,
+      "password": "",
+      "hash": "1ACBC7F1484B2BB7B4726640C379B4C4",
+      "event": "Hackropole - FCSC 2026 - Adresses du noyau - Pour commencer",
+      "info_url": "https://hackropole.fr/en/fcsc2026/",
+      "modalities": [
+        "memory",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Belkasoft",
+      "os": "Windows 10 (19041)",
+      "category": "Memory",
+      "evidence_name": "BelkaCTF_7_CASE250722_KTSOAERO.zip",
+      "evidence_url": "https://dl.ctf.do/BelkaCTF_7_CASE250722_KTSOAERO.zip",
+      "file_size_text": "1.44 GB",
+      "size_bytes_estimate": 1440000000,
+      "password": "qr9TGBXCGiVoydmccyCq",
+      "hash": "AED06B8B9340E10A5DFC1BBF1BA25971",
+      "event": "BelkaCTF 7",
+      "info_url": "https://belkasoft.com/belkactf7/info",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Belkasoft",
+      "os": "Android 15",
+      "category": "Mobile",
+      "evidence_name": "BelkaCTF_7_CASE250722_EXH250723-2.zip",
+      "evidence_url": "https://dl.ctf.do/BelkaCTF_7_CASE250722_EXH250723-2.zip",
+      "file_size_text": "5.62 GB",
+      "size_bytes_estimate": 5620000000,
+      "password": "InIFt3QNlepIPj2TixOe",
+      "hash": "B803E745A2A2F6547472EF1E0E649A2C",
+      "event": "BelkaCTF 7",
+      "info_url": "https://belkasoft.com/belkactf7/info",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Cellebrite",
+      "os": "Android 15",
+      "category": "Mobile",
+      "evidence_name": "2025CellebriteCTF_AnneLockwood.zip",
+      "evidence_url": "https://drive.google.com/file/d/1Q9HZFYiB4iZx98DkNSv6MCTIOHfra8fB/view?pli=1",
+      "file_size_text": "22.1 GB",
+      "size_bytes_estimate": 22100000000,
+      "password": "B3tty&J0di_Swe@tta_W3aTHa",
+      "hash": "D2E42194B1B16E35FBB0F84EEF924FB5",
+      "event": "Cellebrite CTF 2025",
+      "info_url": "https://cellebrite.com/en/thats-a-wrap-on-the-2025-capture-the-flag/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Cellebrite",
+      "os": "Android 15",
+      "category": "Mobile",
+      "evidence_name": "2025CellebriteCTF_KevinMallory.zip",
+      "evidence_url": "https://drive.google.com/file/d/1Qrq8q1xS4kxZBs4qGxlk90rtHHhn1ogj/view?pli=1",
+      "file_size_text": "44.9 GB",
+      "size_bytes_estimate": 44900000000,
+      "password": "B3tty&J0di_Swe@tta_W3aTHa",
+      "hash": "3DBE94D72CB6C76F03E0995F1F20E55E",
+      "event": "Cellebrite CTF 2025",
+      "info_url": "https://cellebrite.com/en/thats-a-wrap-on-the-2025-capture-the-flag/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Cellebrite",
+      "os": "iOS 18.3.2",
+      "category": "Mobile",
+      "evidence_name": "2025CellebriteCTF_DexterKing.zip",
+      "evidence_url": "https://drive.google.com/file/d/1jM5a7Qen1NKyY8ucOgNi0eJhnuj4qgxl/view?pli=1",
+      "file_size_text": "69.6 GB",
+      "size_bytes_estimate": 69600000000,
+      "password": "B3tty&J0di_Swe@tta_W3aTHa",
+      "hash": "4D455F968C61EC43960AB6B66B55AC4A",
+      "event": "Cellebrite CTF 2025",
+      "info_url": "https://cellebrite.com/en/thats-a-wrap-on-the-2025-capture-the-flag/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "EC Cybersecurity Operations Centre",
+      "os": "iOS 16.0 (Sysdiagnose)",
+      "category": "Mobile",
+      "evidence_name": "sysdiagnose_2025.04.07_08-06-18-0700_iPhone-OS_iPhone_20A362.tar.gz",
+      "evidence_url": "https://github.com/EC-DIGIT-CSIRC/sysdiagnose-testdata/blob/main/iOS16/sysdiagnose_2025.04.07_08-06-18-0700_iPhone-OS_iPhone_20A362.tar.gz",
+      "file_size_text": "186 MB",
+      "size_bytes_estimate": 186000000,
+      "password": "",
+      "hash": "237CFF6B720A37A1BDC502D096437428",
+      "event": "EC DIGIT CSIRC Sysdiagnose Test Data",
+      "info_url": "https://github.com/EC-DIGIT-CSIRC/sysdiagnose-testdata/tree/main",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "EC Cybersecurity Operations Centre\n",
+      "os": "iOS 15.7.6 (Sysdiagnose)",
+      "category": "Mobile",
+      "evidence_name": "sysdiagnose_2023.05.24_13-29-15-0700_iPhone-OS_iPhone_19H349.tar.gz",
+      "evidence_url": "https://github.com/EC-DIGIT-CSIRC/sysdiagnose-testdata/blob/main/iOS15/sysdiagnose_2023.05.24_13-29-15-0700_iPhone-OS_iPhone_19H349.tar.gz",
+      "file_size_text": "89.5 MB",
+      "size_bytes_estimate": 89500000,
+      "password": "",
+      "hash": "EB125E920AEF53DD79A7A4145F9CBF51",
+      "event": "EC DIGIT CSIRC Sysdiagnose Test Data",
+      "info_url": "https://github.com/EC-DIGIT-CSIRC/sysdiagnose-testdata/tree/main",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Hexordia",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "takeout-20241129T224833Z-001.zip",
+      "evidence_url": "https://drive.google.com/file/d/1ls4gLVNcdy6EpBPAlvTWZkaSR3zWHIAi/view?usp=drive_link",
+      "file_size_text": "2.41 MB",
+      "size_bytes_estimate": 2410000,
+      "password": "",
+      "hash": "F5324A637AC30BAB90DD5BCE5F01FAB2",
+      "event": "Magnet Virtual Summit CTF 2025",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2025-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Hexordia",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "takeout-20241214T082121Z-001.zip",
+      "evidence_url": "https://drive.google.com/file/d/1MPSdsR16qA3FAQgjkNJCo4v-E-56yL7N/view?usp=drive_link",
+      "file_size_text": "15.3 MB",
+      "size_bytes_estimate": 15300000,
+      "password": "",
+      "hash": "1219EBC7A3E663EBEB4978A020C2BFBB",
+      "event": "Magnet Virtual Summit CTF 2025",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2025-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Hexordia",
+      "os": "Android 13",
+      "category": "Mobile",
+      "evidence_name": "UserB2.7z",
+      "evidence_url": "https://drive.google.com/file/d/1Ay-T4kE8J3NX-XLh0krarFvE9j8SK_LT/view?usp=drive_link",
+      "file_size_text": "6.71 GB",
+      "size_bytes_estimate": 6710000000,
+      "password": "",
+      "hash": "76077DCE06C68D8EC5505173180E0A5F",
+      "event": "Magnet Virtual Summit CTF 2025",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2025-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Hexordia",
+      "os": "ChromeOS (16002.60.0)",
+      "category": "Computer",
+      "evidence_name": "image4.tgz",
+      "evidence_url": "https://drive.google.com/file/d/1HH_AGUkkPR8lv-_uiP0R8wkEzC-VQWqE/view?usp=drive_link",
+      "file_size_text": "1.98 GB",
+      "size_bytes_estimate": 1980000000,
+      "password": "",
+      "hash": "9D6A0BE7DE550F95569449374C73C7C0",
+      "event": "Magnet Virtual Summit CTF 2025",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2025-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Hexordia",
+      "os": "iOS 18.0",
+      "category": "Mobile",
+      "evidence_name": "00008110-0008196A2299401E_files_full.zip",
+      "evidence_url": "https://drive.google.com/drive/folders/1yaMc--Va2u2IJzQKci4yBaeftjDGRDya?usp=drive_link",
+      "file_size_text": "10.7 GB",
+      "size_bytes_estimate": 10700000000,
+      "password": "",
+      "hash": "A8E9DF3FC94C5C66F8CA8824773C0332",
+      "event": "Magnet Virtual Summit CTF 2025",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2025-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Hexordia",
+      "os": "Windows 10 Home (26100)",
+      "category": "Computer",
+      "evidence_name": "userbss.ad1",
+      "evidence_url": "https://drive.google.com/file/d/1ImeVi8BzHcuLDOV7LhAle9kRnZOMFb64/view?usp=drive_link",
+      "file_size_text": "37 GB",
+      "size_bytes_estimate": 37000000000,
+      "password": "",
+      "hash": "ACF01700E99D1FF4ABF17C74EF932F21",
+      "event": "Magnet Virtual Summit CTF 2025",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-winners-of-the-2025-magnet-virtual-summit-ctf/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Mjolnir Security",
+      "os": "Windows 10 Enterprise (19045)",
+      "category": "Memory",
+      "evidence_name": "Nov25-TH25-2-memdump.mem",
+      "evidence_url": "https://f002.backblazeb2.com/file/mjolnirtraining/TH%202025/Nov25-TH25-2-memdump.mem",
+      "file_size_text": "9.0 GB",
+      "size_bytes_estimate": 9000000000,
+      "password": "",
+      "hash": "0DCCD800639D8C14A547ACC3EA531144",
+      "event": "2025 Threat Hunting Workshop - Mjolnir Security",
+      "info_url": "https://cfreds.nist.gov/all/MjolnirSecurity/2025ThreatHuntingWorkshop",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Mjolnir Security",
+      "os": "Windows 10 Enterprise (19045)",
+      "category": "Memory",
+      "evidence_name": "Nov17memdump.7z",
+      "evidence_url": "https://f002.backblazeb2.com/file/mjolnirtraining/TH%202025/Nov17memdump.7z",
+      "file_size_text": "1.84 GB",
+      "size_bytes_estimate": 1840000000,
+      "password": "",
+      "hash": "DAE8C48C8D388B25903C6323B83D9491",
+      "event": "2025 Threat Hunting Workshop - Mjolnir Security",
+      "info_url": "https://cfreds.nist.gov/all/MjolnirSecurity/2025ThreatHuntingWorkshop",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Null404",
+      "os": "Windows",
+      "category": "Triage",
+      "evidence_name": "Triages.7z",
+      "evidence_url": "https://drive.proton.me/urls/5SF4GY8HB8#T4gt9n8J87dQ",
+      "file_size_text": "437 MB",
+      "size_bytes_estimate": 437000000,
+      "password": "",
+      "hash": "DDC2F122E856012CD5A5410EAFFC34EA",
+      "event": "Null Summer 2025 CTF",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Null404",
+      "os": "Windows",
+      "category": "Triage",
+      "evidence_name": "NULL404Q3.7z",
+      "evidence_url": "https://drive.proton.me/urls/5SF4GY8HB8#T4gt9n8J87dQ",
+      "file_size_text": "391 MB",
+      "size_bytes_estimate": 391000000,
+      "password": "",
+      "hash": "8B95167FE7E1135B5EC2988A1C16E9DE",
+      "event": "Q3 CTF 2025",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Tushar Arora",
+      "os": "Windows 10 (19041)",
+      "category": "Memory",
+      "evidence_name": "DESKTOP-4S97VHS-20251203-070525-002.7z",
+      "evidence_url": "https://github.com/SecurityNik/CTF/tree/main/Silience_of_the_RAM-Tushar",
+      "file_size_text": "2.6 GB",
+      "size_bytes_estimate": 2600000000,
+      "password": "",
+      "hash": "01030B56877A91958AD03B4F0B725F54",
+      "event": "Silence of the RAM",
+      "info_url": "https://github.com/SecurityNik/CTF/blob/main/Silience_of_the_RAM-Tushar/CTF-scenario-READ%20ME%20FIRST%20-%20PLEASE.docx",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Tushar Arora",
+      "os": "Windows 10 (19041)",
+      "category": "Loose Files",
+      "evidence_name": "Event logs.7z",
+      "evidence_url": "https://github.com/SecurityNik/CTF/blob/main/Silience_of_the_RAM-Tushar/Event%20logs.7z",
+      "file_size_text": "200 KB",
+      "size_bytes_estimate": 200000,
+      "password": "",
+      "hash": "67143E26602E9E25318CDA7D93473B16",
+      "event": "Silence of the RAM",
+      "info_url": "https://github.com/SecurityNik/CTF/blob/main/Silience_of_the_RAM-Tushar/CTF-scenario-READ%20ME%20FIRST%20-%20PLEASE.docx",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "\\E",
+      "os": "iOS 16.0 (iTunes Backup)",
+      "category": "Mobile",
+      "evidence_name": "backup.tar.xz",
+      "evidence_url": "https://hackropole.fr/filer/fcsc2025-forensics-iforensics/public_filer/backup.tar.xz",
+      "file_size_text": "31.4 MB",
+      "size_bytes_estimate": 31400000,
+      "password": "",
+      "hash": "073042B2BE28C2A0033BFD5854C7B7BA",
+      "event": "Hackropole - FCSC 2025 - iForensics",
+      "info_url": "https://hackropole.fr/en/fcsc2025/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "haxom",
+      "os": "Windows 10 (19041)",
+      "category": "Memory (DMP)",
+      "evidence_name": "analyse-memoire.tar.xz",
+      "evidence_url": "https://hackropole.fr/filer/fcsc2025-forensics-analyse-memoire/public_filer/analyse-memoire.tar.xz",
+      "file_size_text": "1.05 GB",
+      "size_bytes_estimate": 1050000000,
+      "password": "",
+      "hash": "17A6D5967C833180AD66DFFCD283BFCA",
+      "event": "Hackropole - FCSC 2025 - Analyse mémoire",
+      "info_url": "https://hackropole.fr/en/fcsc2025/",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "ribt",
+      "os": "Windows & Linux",
+      "category": "Loose Files",
+      "evidence_name": "socrate.tar.xz",
+      "evidence_url": "https://hackropole.fr/filer/fcsc2025-forensics-socrate/public_filer/socrate.tar.xz",
+      "file_size_text": "237 MB",
+      "size_bytes_estimate": 237000000,
+      "password": "",
+      "hash": "20A6952A767856B46F9C0F917E650CB9",
+      "event": "Hackropole - FCSC 2025 - SOCrate",
+      "info_url": "https://hackropole.fr/en/fcsc2025/",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2025,
+      "author": "Øyvind Brusethaug",
+      "os": "Windows 10 (19041)",
+      "category": "Memory",
+      "evidence_name": "CLIENT-02.dmp",
+      "evidence_url": "https://datasets.marimo.app/deathcon/CLIENT-02.dmp",
+      "file_size_text": "3.95 GB",
+      "size_bytes_estimate": 3950000000,
+      "password": "",
+      "hash": "41C308900EADF806657B1F2759BACBE7",
+      "event": "Deathcon 2025 Memory Analysis Workshop",
+      "info_url": "https://github.com/kyrre/deathcon-2025-memory-analysis",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Ali Hadi",
+      "os": "Windows Server 2019 Standard",
+      "category": "Server",
+      "evidence_name": "ThreatSimServer.E01",
+      "evidence_url": "https://archive.org/download/where-did-administrator-go/ThreatSimServer.E01",
+      "file_size_text": "32.8 GB",
+      "size_bytes_estimate": 32799999999,
+      "password": "",
+      "hash": "D871A05C3AED568687AECFFF2D5FA4AE",
+      "event": "Challenge #11 - Where Did Administrator Go?",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge11",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Ali Hadi",
+      "os": "",
+      "category": "Loose Files",
+      "evidence_name": "UNALLOCATED-Case1.7z",
+      "evidence_url": "https://archive.org/download/unallocated-case1.7z/UNALLOCATED-Case1.7z",
+      "file_size_text": "492 MB",
+      "size_bytes_estimate": 492000000,
+      "password": "",
+      "hash": "0C0C033FD738C8166C60E503D3FF0BF6",
+      "event": "Unallocated Disk Space #01 - Investigation Case 1",
+      "info_url": "https://www.ashemery.com/dfir.html#Unallocated01",
+      "modalities": [
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Belkasoft",
+      "os": "iOS 16.3",
+      "category": "Mobile",
+      "evidence_name": "BelkaCTF_6_CASE240405_D201AP.zip",
+      "evidence_url": "https://dl.ctf.do/BelkaCTF_6_CASE240405_D201AP.zip",
+      "file_size_text": "2.03 GB",
+      "size_bytes_estimate": 2029999999,
+      "password": "0zj6EV6NYq0LVkyiU8s8",
+      "hash": "874C9A9D0D274B9BA5245116AA6F2A67",
+      "event": "BelkaCTF 6",
+      "info_url": "https://belkasoft.com/belkactf6/info",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Belkasoft",
+      "os": "Windows 10 Pro",
+      "category": "Computer",
+      "evidence_name": "BelkaCTF_6_CASE240405_FILE2.zip",
+      "evidence_url": "https://dl.ctf.do/BelkaCTF_6_CASE240405_FILE2.zip",
+      "file_size_text": "8.45 GB",
+      "size_bytes_estimate": 8449999999,
+      "password": "RJtWAZfsB1wMCNDebVWY",
+      "hash": "D84C3AA7DF6D41689F58CE396F519F9A",
+      "event": "BelkaCTF 6",
+      "info_url": "https://belkasoft.com/belkactf6/info",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Cellebrite",
+      "os": "iOS 17.5.1",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF24_Otto.zip",
+      "evidence_url": "https://drive.google.com/file/d/1PrGE-Z6jZTZzPPzAdQoQI3SHDE3fM0ku/view",
+      "file_size_text": "40.5 GB",
+      "size_bytes_estimate": 40500000000,
+      "password": "V@nD0wnByTh3R1veR",
+      "hash": "54E581D2209A62EB431­B06CEFD786B1A",
+      "event": "Cellebrite CTF 2024",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Cellebrite",
+      "os": "iOS 17.6.1",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF24_Felix.zip",
+      "evidence_url": "https://drive.google.com/file/d/1lONcY9BZ6srfvrQX6uGe-AXdK-6K0nLz/view",
+      "file_size_text": "22.3 GB",
+      "size_bytes_estimate": 22300000000,
+      "password": "V@nD0wnByTh3R1veR",
+      "hash": "986FB9022E9AF1BF1431­26BE4E65AAAF",
+      "event": "Cellebrite CTF 2024",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Cellebrite",
+      "os": "Android 14",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF24_Russell.zip",
+      "evidence_url": "https://drive.google.com/file/d/1hY8tk69mcz_VsXiUm0MxmOlf3edLMYX0/view",
+      "file_size_text": "35.6 GB",
+      "size_bytes_estimate": 35600000000,
+      "password": "V@nD0wnByTh3R1veR",
+      "hash": "E182FC05A9B83FCACC­9582DB92CEF6C8",
+      "event": "Cellebrite CTF 2024",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Cellebrite",
+      "os": "Android 14",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF24_Sharon.zip",
+      "evidence_url": "https://drive.google.com/file/d/1lONcY9BZ6srfvrQX6uGe-AXdK-6K0nLz/view",
+      "file_size_text": "33 GB",
+      "size_bytes_estimate": 33000000000,
+      "password": "V@nD0wnByTh3R1veR",
+      "hash": "514BF12C5862B20937F9­F808932B1368",
+      "event": "Cellebrite CTF 2024",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Hexordia",
+      "os": "iOS 16.5.1",
+      "category": "Mobile",
+      "evidence_name": "00008110-000925383620A01E_files_full.zip",
+      "evidence_url": "https://drive.google.com/file/d/1OVJh0Lqk4ILnAxOz4hskkhDcH3XpAG5y/view?usp=drive_link",
+      "file_size_text": "32.4 GB",
+      "size_bytes_estimate": 32400000000,
+      "password": "",
+      "hash": "56EBD62968D37B67E656AD58EEE7A985",
+      "event": "Magnet Virtual Summit CTF 2024",
+      "info_url": "https://www.magnetforensics.com/blog/2024-magnet-virtual-summit-ctf-winners-and-another-chance-to-play/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Hexordia",
+      "os": "Android 12",
+      "category": "Mobile",
+      "evidence_name": "Google Pixel 3a XL Logical Image - Data.tar",
+      "evidence_url": "https://drive.google.com/file/d/1S6btpUWNOBqAwCkk-XTqFA8R7oNoAaSa/view?usp=drive_link",
+      "file_size_text": "25.5 GB",
+      "size_bytes_estimate": 25500000000,
+      "password": "",
+      "hash": "11B304C12314D2CE35219CAB0C98569E",
+      "event": "Magnet Virtual Summit CTF 2024",
+      "info_url": "https://www.magnetforensics.com/blog/2024-magnet-virtual-summit-ctf-winners-and-another-chance-to-play/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Hexordia",
+      "os": "Discord",
+      "category": "Archive",
+      "evidence_name": "Discord.zip",
+      "evidence_url": "https://drive.google.com/file/d/1Je4enj0ebiplhnnM05wDxksjU-V844Qk/view?usp=drive_link",
+      "file_size_text": "173 KB",
+      "size_bytes_estimate": 173000,
+      "password": "",
+      "hash": "A44036DD301A916CBBD95EB334885357",
+      "event": "Magnet Virtual Summit CTF 2024",
+      "info_url": "https://www.magnetforensics.com/blog/2024-magnet-virtual-summit-ctf-winners-and-another-chance-to-play/",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Hexordia",
+      "os": "Facebook",
+      "category": "Archive",
+      "evidence_name": "facebook-61554919820462-2024-01-06-49fzodcA.zip",
+      "evidence_url": "https://drive.google.com/file/d/1RCwRVdBYkvrFIjq23oWRFK0DhMbbWTST/view?usp=drive_link",
+      "file_size_text": "1.98 MB",
+      "size_bytes_estimate": 1980000,
+      "password": "",
+      "hash": "B370D4C888225C6418FDD1FFBD83582C",
+      "event": "Magnet Virtual Summit CTF 2024",
+      "info_url": "https://www.magnetforensics.com/blog/2024-magnet-virtual-summit-ctf-winners-and-another-chance-to-play/",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Josh Hickman",
+      "os": "Android 14",
+      "category": "Mobile",
+      "evidence_name": "Android_14_Public_Image.tar.gz",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/android_14/",
+      "file_size_text": "17.1 GB",
+      "size_bytes_estimate": 17100000000,
+      "password": "",
+      "hash": "2F9578715A315C0897E51EF9C1007F2D",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2024/09/14/triple-trouble-ios-16-android-14-and-ios-17-images-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Josh Hickman",
+      "os": "iOS 16.1.2",
+      "category": "Mobile",
+      "evidence_name": "iOS_16_Public_Image.tar.gz",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/iOS16/",
+      "file_size_text": "18.7 GB",
+      "size_bytes_estimate": 18700000000,
+      "password": "",
+      "hash": "2DE01264A2D25C132FFC51BAC06B8BCF",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2024/09/14/triple-trouble-ios-16-android-14-and-ios-17-images-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "Josh Hickman",
+      "os": "iOS 17.3",
+      "category": "Mobile",
+      "evidence_name": "iOS_17_Public_Image.tar.gz",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/iOS17/",
+      "file_size_text": "20.6 GB",
+      "size_bytes_estimate": 20600000000,
+      "password": "",
+      "hash": "E115F051D15178FA1334489E24C9F0FD",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2024/09/14/triple-trouble-ios-16-android-14-and-ios-17-images-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "MSAB & FORMOBILE",
+      "os": "iOS & Android",
+      "category": "Mobile",
+      "evidence_name": "MSAB_The Stockholm Stealers_2024-09-23.zip",
+      "evidence_url": "https://drive.google.com/file/d/1rblgS-clZ9Cg8aE6fFAUvr2xV65VsDY4/view",
+      "file_size_text": "12.9 GB",
+      "size_bytes_estimate": 12900000000,
+      "password": "",
+      "hash": "35C03F925DFC52AB795D6DDB7C880876",
+      "event": "The Stockholm Stealers",
+      "info_url": "https://cfreds.nist.gov/all/MSAB/TheStockholmStealersTestData",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2024,
+      "author": "The Open University",
+      "os": "Windows Server 2022 Standard (20348)",
+      "category": "Server",
+      "evidence_name": "26038642.zip",
+      "evidence_url": "https://ordo.open.ac.uk/ndownloader/articles/26038642/versions/1",
+      "file_size_text": "10.1 GB",
+      "size_bytes_estimate": 10100000000,
+      "password": "",
+      "hash": "D59A08766E525746C8382B12E4DB175F",
+      "event": "Compromised Windows Server 2022 (Simulation)",
+      "info_url": "https://cfreds.nist.gov/all/BenjaminDonnachie/CompromisedWindowsServer2022simulation",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Ali Hadi",
+      "os": "Windows",
+      "category": "Computer",
+      "evidence_name": "NTFS-HiddenFiles.E01",
+      "evidence_url": "https://archive.org/download/ntfs-hidden-files/NTFS-HiddenFiles.E01",
+      "file_size_text": "462 KB",
+      "size_bytes_estimate": 462000,
+      "password": "",
+      "hash": "75EC12CE695E4E781C30D750A83DC10C",
+      "event": "Challenge #8 - NTFS File System Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge8",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Ali Hadi",
+      "os": "Windows 10 Enterprise Evaluation",
+      "category": "Computer",
+      "evidence_name": "AF-Case2.E01",
+      "evidence_url": "https://archive.org/download/anti-forensics-case-2/AF-Case2.E01",
+      "file_size_text": "7.37 GB",
+      "size_bytes_estimate": 7370000000,
+      "password": "",
+      "hash": "1B96986DC4B524386CC43EEE5344F112",
+      "event": "Challenge #9 - Encrypt Them All Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge9",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Ali Hadi",
+      "os": "Windows 10 Enterprise Evaluation (17763)",
+      "category": "Computer",
+      "evidence_name": "Case4.E01",
+      "evidence_url": "https://archive.org/download/anti-forensics-case-4/Case4.E01",
+      "file_size_text": "15.2 GB",
+      "size_bytes_estimate": 15200000000,
+      "password": "",
+      "hash": "E22C2EA7822D8208FF1FC7FF65E5FF22",
+      "event": "Challenge #10 - Meeting Location Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge10",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Ali Hadi",
+      "os": "Windows 10 (17134)",
+      "category": "Memory (DMP)",
+      "evidence_name": "ransomcare-case1.dmp.7z",
+      "evidence_url": "https://archive.org/download/ransomcare-memdump1/ransomcare-case1.dmp.7z",
+      "file_size_text": "344 MB",
+      "size_bytes_estimate": 344000000,
+      "password": "",
+      "hash": "DB3A16B77845AD588B97A9FAD4BB9A0D",
+      "event": "Memory Forensics #01 - RansomCare Investigation Case 1",
+      "info_url": "https://www.ashemery.com/dfir.html#Memory01",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Ali Hadi",
+      "os": "Windows 10 (17134)",
+      "category": "Memory (RAW)",
+      "evidence_name": "ransomcare-case1.7z",
+      "evidence_url": "https://archive.org/download/ransomcare-memdump1/ransomcare-case1.7z",
+      "file_size_text": "263 MB",
+      "size_bytes_estimate": 263000000,
+      "password": "",
+      "hash": "2941FDEBDF0BCDB00E37AAC4A08664C9",
+      "event": "Memory Forensics #01 - RansomCare Investigation Case 1",
+      "info_url": "https://www.ashemery.com/dfir.html#Memory01",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Cellebrite",
+      "os": "iOS 16.5",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF23_Abe_.zip",
+      "evidence_url": "https://drive.google.com/file/d/1dn5IRU1Sa3A9NokW5v5HhJsiRud3tYHa/view",
+      "file_size_text": "24.2 GB",
+      "size_bytes_estimate": 24200000000,
+      "password": "M0@r_c0WB3L1!!",
+      "hash": "E6AACE42D05F400889BC9B9BE31CEB46",
+      "event": "Cellebrite CTF 2023",
+      "info_url": "https://cellebrite.com/en/cellebrite-capture-the-flag-september-2023/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Cellebrite",
+      "os": "iOS 16.5",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF23_Felix.zip",
+      "evidence_url": "https://drive.google.com/file/d/1zV9Eon62tTzx6LGytx32Ruzuw6H_Xs07/view",
+      "file_size_text": "9.02 GB",
+      "size_bytes_estimate": 9020000000,
+      "password": "M0@r_c0WB3L1!!",
+      "hash": "996A913B1301AB011CA7DD8CA93A9400",
+      "event": "Cellebrite CTF 2023",
+      "info_url": "https://cellebrite.com/en/cellebrite-capture-the-flag-september-2023/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Cellebrite",
+      "os": "Android 13",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF23_Russell.zip",
+      "evidence_url": "https://drive.google.com/file/d/1Ly69KLYN8H2kc4OGoJc2VgZzkxAXObpx/view",
+      "file_size_text": "23.3 GB",
+      "size_bytes_estimate": 23300000000,
+      "password": "M0@r_c0WB3L1!!",
+      "hash": "DC5C077DBD2C2DF6C644473447DE092B",
+      "event": "Cellebrite CTF 2023",
+      "info_url": "https://cellebrite.com/en/cellebrite-capture-the-flag-september-2023/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Cellebrite",
+      "os": "Android 13",
+      "category": "Mobile",
+      "evidence_name": "CellebriteCTF23_Sharon.zip",
+      "evidence_url": "https://drive.google.com/file/d/1BsTuhweokILexwh-qnTE1H7R-bS8dAOn/view",
+      "file_size_text": "16.9 GB",
+      "size_bytes_estimate": 16899999999,
+      "password": "M0@r_c0WB3L1!!",
+      "hash": "C94AB827D5AF5ED22A394FD45D676DE3",
+      "event": "Cellebrite CTF 2023",
+      "info_url": "https://cellebrite.com/en/cellebrite-capture-the-flag-september-2023/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Josh Hickman",
+      "os": "iOS 15.3.1",
+      "category": "Mobile",
+      "evidence_name": "iOS_15_Public_Image.tar.gz",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/mobile/android_13/ios_15_3_1/iOS_15_Public_Image.tar.gz",
+      "file_size_text": "15.5 GB",
+      "size_bytes_estimate": 15500000000,
+      "password": "",
+      "hash": "B1EC40D5CD835621326B821D6FA12FF5",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2023/05/24/ios-15-image-now-available-finally/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Magnet Forensics",
+      "os": "Windows 11 Home",
+      "category": "Computer",
+      "evidence_name": "PC-MUS-001.E01",
+      "evidence_url": "https://storage.googleapis.com/mvs-2023/PC-MUS-001.E01",
+      "file_size_text": "49 GB",
+      "size_bytes_estimate": 49000000000,
+      "password": "",
+      "hash": "8CF0C007391F4A72DDC12A570A115B46",
+      "event": "Magnet Virtual Summit CTF 2023",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-mvs-2023-ctf-winners-and-a-new-ctf-challenge/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Magnet Forensics",
+      "os": "Windows Server 2019 Datacenter",
+      "category": "Server",
+      "evidence_name": "GCVM-MUS-001",
+      "evidence_url": "https://storage.googleapis.com/mvs-2023/GCVM-MUS-001",
+      "file_size_text": "25.1 GB",
+      "size_bytes_estimate": 25100000000,
+      "password": "",
+      "hash": "7842C35856FF5B52919A8F878EFEA296",
+      "event": "Magnet Virtual Summit CTF 2023",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-mvs-2023-ctf-winners-and-a-new-ctf-challenge/",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Magnet Forensics",
+      "os": "iOS 16.1.1",
+      "category": "Mobile",
+      "evidence_name": "00008101-0010541A1130001E_files_full-001.zip",
+      "evidence_url": "https://storage.googleapis.com/mvs-2023/00008101-0010541A1130001E_files_full-001.zip",
+      "file_size_text": "9.95 GB",
+      "size_bytes_estimate": 9950000000,
+      "password": "",
+      "hash": "067606649297D7ADCF6082E5ED0ACBB9 ",
+      "event": "Magnet Virtual Summit CTF 2023",
+      "info_url": "https://www.magnetforensics.com/blog/announcing-the-mvs-2023-ctf-winners-and-a-new-ctf-challenge/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Magnet Forensics",
+      "os": "Android 12",
+      "category": "Mobile",
+      "evidence_name": "Google Pixel 3a XL Logical Image - Data.tar",
+      "evidence_url": "https://storage.googleapis.com/mvs-2023/Google%20Pixel%203a%20XL%20Logical%20Image%20-%20Data.tar",
+      "file_size_text": "9.10 GB",
+      "size_bytes_estimate": 9100000000,
+      "password": "",
+      "hash": "D9EE2D36A5D632C0F694C73F7DEDF878",
+      "event": "Magnet User Summit CTF 2023",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Netherlands Forensic Institute",
+      "os": "Android 10",
+      "category": "Mobile",
+      "evidence_name": "2023-NFI-forensic-rodeo.7z",
+      "evidence_url": "https://drive.google.com/file/d/1srywys9Kn9MGtUeyNGAum3rVC8Bk_DLN/view",
+      "file_size_text": "849 MB",
+      "size_bytes_estimate": 849000000,
+      "password": "m5L5T!LSH7*8dN",
+      "hash": "4FD2761215B377E3BBE9E71CC9E006E8",
+      "event": "DFRWS Europe 2023 Challenge",
+      "info_url": "https://drive.google.com/file/d/1uz5x3wwBJJXMHdQZZR9TojGBLMdAiqd7/view",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2023,
+      "author": "Recon Infosec",
+      "os": "",
+      "category": "Triage",
+      "evidence_name": "Recon_DFIR_CTF_Files.7z",
+      "evidence_url": "https://recon-cdn.s3.amazonaws.com/ctf/Recon_DFIR_CTF_Files.7z",
+      "file_size_text": "398 MB",
+      "size_bytes_estimate": 398000000,
+      "password": "r3c0n1nf053c_df1r_c7f",
+      "hash": "4CCCB93AEEE70BC1AA2B2752EB79CA31",
+      "event": "CactusCon 11",
+      "info_url": "",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Ali Hadi",
+      "os": "Windows 10 Enterprise Evaluation",
+      "category": "Computer",
+      "evidence_name": "SysInternalsCase.E01",
+      "evidence_url": "https://archive.org/download/sysinternals-case/SysInternalsCase.E01",
+      "file_size_text": "7.24 GB",
+      "size_bytes_estimate": 7240000000,
+      "password": "",
+      "hash": "BB0C8AA0EFEBB2A8DA8047E4737D4407",
+      "event": "Challenge #7 - SysInternals Case",
+      "info_url": "https://archive.org/details/sysinternals-case",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Belkasoft",
+      "os": "Linux (Ubuntu 20.04.2 LTS)",
+      "category": "Computer",
+      "evidence_name": "Belkasoft_CFT_Kidnapper_Case.7z",
+      "evidence_url": "https://dl.spbctf.com/Belkasoft_CTF_Kidnapper_Case.7z",
+      "file_size_text": "6.39 GB",
+      "size_bytes_estimate": 6390000000,
+      "password": "MJSWY23BONXWM5DDORTEAMRQGIZA====",
+      "hash": "86E6A33AB800540BDB70E87AECE187EA",
+      "event": "BelkaCTF 4",
+      "info_url": "https://belkasoft.com/ctf_march_2022/info.php",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Belkasoft",
+      "os": "Windows 10 Pro",
+      "category": "Computer",
+      "evidence_name": "BelkaCTF_PartyGirl.7z",
+      "evidence_url": "https://dl.spbctf.com/BelkaCTF_PartyGirl.7z",
+      "file_size_text": "18.5 GB",
+      "size_bytes_estimate": 18500000000,
+      "password": "1y67FBfootRYlSlj4LcBrmp5BMq5XJ",
+      "hash": "0A9F8C8ACDD38979CE16C8DCB1E7C7A5",
+      "event": "BelkaCTF 5",
+      "info_url": "https://belkasoft.com/ctf_july_2022/info.php",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Bloomsburg University",
+      "os": "Windows 10 Pro",
+      "category": "Computer",
+      "evidence_name": "ForensicsChallenge2022.7z",
+      "evidence_url": "https://drive.usercontent.google.com/download?id=17loer4Qe5gl07jGVvqZ-e6b4RJFQ-Rd1&export=download&authuser=0",
+      "file_size_text": "10.7 GB",
+      "size_bytes_estimate": 10700000000,
+      "password": "",
+      "hash": "DA08B8296B8C0C5804EFB51067F3692A",
+      "event": "BloomCON 0x06",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Josh Hickman",
+      "os": "Android 13",
+      "category": "Mobile",
+      "evidence_name": "android_13_data.tar.gz",
+      "evidence_url": "https://digitalcorpora.org/corpora/cell-phones/android-13-image/",
+      "file_size_text": "18.5 GB",
+      "size_bytes_estimate": 18500000000,
+      "password": "",
+      "hash": "74B97F0AFE6CC0A79E81C39F3D01F4EF",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2022/12/07/android-13-image-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Magnet Forensics",
+      "os": "Android 9",
+      "category": "Mobile",
+      "evidence_name": "2022 CTF - Android-001.tar",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2022%20CTF%20-%20Android-001.tar",
+      "file_size_text": "8.86 GB",
+      "size_bytes_estimate": 8860000000,
+      "password": "",
+      "hash": "131CF2634BD6907B53D23150D4EA24EA",
+      "event": "Magnet Virtual Summit CTF 2022",
+      "info_url": "https://www.magnetforensics.com/blog/update-on-magnet-summit-2022-capture-the-flag-contests/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Magnet Forensics",
+      "os": "iOS 15.0.2",
+      "category": "Mobile",
+      "evidence_name": "2022 CTF - iOS Full File System.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2022%20CTF%20-%20iOS%20Full%20File%20System.zip",
+      "file_size_text": "4.39 GB",
+      "size_bytes_estimate": 4390000000,
+      "password": "",
+      "hash": "4FDC02C7104350B7086F0CEFD8937E52",
+      "event": "Magnet User Summit CTF 2022",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Magnet Forensics",
+      "os": "Linux (Ubuntu 21.10)",
+      "category": "Computer",
+      "evidence_name": "2022 CTF - Linux.7z",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2022%20CTF%20-%20Linux.7z",
+      "file_size_text": "13.6 GB",
+      "size_bytes_estimate": 13600000000,
+      "password": "",
+      "hash": "05720D0211578C358D86AECABAD0B9CF",
+      "event": "Magnet User Summit CTF 2022",
+      "info_url": "",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Magnet Forensics",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "2022 CTF - Takeout.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2022%20CTF%20-%20Takeout.zip",
+      "file_size_text": "2.46 MB",
+      "size_bytes_estimate": 2460000,
+      "password": "",
+      "hash": "EDF13484D65D499844074AD3315D9F87",
+      "event": "Magnet Virtual Summit CTF 2022",
+      "info_url": "https://www.magnetforensics.com/blog/update-on-magnet-summit-2022-capture-the-flag-contests/",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "Magnet Forensics",
+      "os": "Windows 11 Home Insider Preview",
+      "category": "Computer",
+      "evidence_name": "2022 CTF - Windows.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2022%20CTF%20-%20Windows.zip",
+      "file_size_text": "35.1 GB",
+      "size_bytes_estimate": 35100000000,
+      "password": "",
+      "hash": "B28EE46B0CD62165D82AE41ED852D3BF",
+      "event": "Magnet Virtual Summit CTF 2022",
+      "info_url": "https://www.magnetforensics.com/blog/update-on-magnet-summit-2022-capture-the-flag-contests/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2022,
+      "author": "PassMark Software",
+      "os": "Windows 11 (22000)",
+      "category": "Memory",
+      "evidence_name": "Win11Dump.zip",
+      "evidence_url": "https://www.osforensics.com/downloads/Win11Dump.zip",
+      "file_size_text": "1.23 GB",
+      "size_bytes_estimate": 1230000000,
+      "password": "",
+      "hash": "838AFD98D5298E3260890678F45BB04A",
+      "event": "Volatility Workbench Sample Memory Dumps",
+      "info_url": "https://www.osforensics.com/tools/volatility-workbench.html",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Ali Hadi",
+      "os": "Windows 10 Enterprise Evaluation",
+      "category": "Computer",
+      "evidence_name": "BSidesAmman21.E01",
+      "evidence_url": "https://bsidesamman21.s3.us-west-002.backblazeb2.com/E01/BSidesAmman21.E01",
+      "file_size_text": "5.30 GB",
+      "size_bytes_estimate": 5300000000,
+      "password": "",
+      "hash": "1A0A748249F6B39C2AA81AF531FB7730",
+      "event": "Challenge #5 - BSides Amman 2021 2nd Edition / Windows Forensics Workshop Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge5",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Ali Hadi",
+      "os": "Windows 10 Enterprise Evaluation",
+      "category": "Computer",
+      "evidence_name": "Browser_Policy_Violation.E01",
+      "evidence_url": "https://archive.org/download/browser-policy-violation/Browser_Policy_Violation.E01",
+      "file_size_text": "5.87 GB",
+      "size_bytes_estimate": 5870000000,
+      "password": "",
+      "hash": "3834F17516AED57B217737585A975DDE",
+      "event": "Challenge #6 - Browser Policy Violation Case",
+      "info_url": "https://archive.org/details/browser-policy-violation",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Belkasoft",
+      "os": "Windows 10 Enterprise LTSC",
+      "category": "Computer",
+      "evidence_name": "BelkaDay_SUSPECT_LAPTOP.7z",
+      "evidence_url": "https://dl.spbctf.com/BelkaDay_SUSPECT_LAPTOP.7z",
+      "file_size_text": "7.03 GB",
+      "size_bytes_estimate": 7030000000,
+      "password": "vr3KapmZ1tI42H7qARF0",
+      "hash": "7ACB0358142ACB120877C10D14702D75",
+      "event": "BelkaCTF 1",
+      "info_url": "https://belkasoft.com/belkactf-mar2021-writeup",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Belkasoft",
+      "os": "Android 9",
+      "category": "Mobile",
+      "evidence_name": "BelkaDayUS_CTF_IMAGE.7z",
+      "evidence_url": "https://dl.spbctf.com/BelkaDayUS_CTF_IMAGE.7z",
+      "file_size_text": "618 MB",
+      "size_bytes_estimate": 618000000,
+      "password": "CwMglC7pLRHSkIlwoSqA",
+      "hash": "FB77E0BCC993EB11D125213D81E63616",
+      "event": "BelkaCTF 2",
+      "info_url": "https://belkasoft.com/ctf_may/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Belkasoft",
+      "os": "Linux (Ubuntu 18.04.5 LTS)",
+      "category": "Computer",
+      "evidence_name": "BelkaCTFJune_DDCASE_EXH18.7z",
+      "evidence_url": "https://dl.spbctf.com/BelkaCTFJune_DDCASE_EXH18.7z",
+      "file_size_text": "4.54 GB",
+      "size_bytes_estimate": 4540000000,
+      "password": "nNLGGPC4F9mzoJRIVe4S",
+      "hash": "58EFF2F114786C6E933B5A6B6F19A80A",
+      "event": "BelkaCTF 3",
+      "info_url": "https://belkasoft.com/ctf_june/info",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "DFRWS",
+      "os": "Linux (Raspbian)",
+      "category": "SD Card",
+      "evidence_name": "2_Raspberry_Pi_mSD.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/dfrws/challenge-2021/2_Raspberry_Pi_mSD.zip",
+      "file_size_text": "1.69 GB",
+      "size_bytes_estimate": 1690000000,
+      "password": "",
+      "hash": "BDE11A26DC1E44E50E641F401230C63E",
+      "event": "DFRWS 2021 Challenge",
+      "info_url": "https://dfrws.org/dfrws-2021-challenge/#part2",
+      "modalities": [
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "DFRWS",
+      "os": "Android 10",
+      "category": "Mobile",
+      "evidence_name": "3_Samsung GSM_SM-G973F_DS Galaxy S10.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/dfrws/challenge-2021/3_Samsung%20GSM_SM-G973F_DS%20Galaxy%20S10.zip",
+      "file_size_text": "14.2 GB",
+      "size_bytes_estimate": 14200000000,
+      "password": "",
+      "hash": "A86049E46D1E19A961A3AECD97B78BD5",
+      "event": "DFRWS 2021 Challenge",
+      "info_url": "https://dfrws.org/dfrws-2021-challenge/#part3",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "DFRWS",
+      "os": "Linux (QTS)",
+      "category": "Network Attached Storage",
+      "evidence_name": "4_QNAP_Disks.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/dfrws/challenge-2021/4_QNAP_Disks.zip",
+      "file_size_text": "21.3 GB",
+      "size_bytes_estimate": 21300000000,
+      "password": "",
+      "hash": "18DB68C164D3BF1FC8DCF6090E44C20D",
+      "event": "DFRWS 2021 Challenge",
+      "info_url": "https://dfrws.org/dfrws-2021-challenge/#part4",
+      "modalities": [
+        "network",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Josh Hickman",
+      "os": "Android 12",
+      "category": "Mobile",
+      "evidence_name": "android_12.zip",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/mobile/android_12.zip",
+      "file_size_text": "39.0 GB",
+      "size_bytes_estimate": 39000000000,
+      "password": "",
+      "hash": "B9CB5E213B765D5D649A9634E119B3AA",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2021/12/17/android-12-image-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Josh Hickman",
+      "os": "iOS 14.3",
+      "category": "Mobile",
+      "evidence_name": "iOS 14-3 - Apple iPhone SE.tar",
+      "evidence_url": "https://www.mediafire.com/file_premium/iszzhjatyjwmq8o/iOS_14-3_-_Apple_iPhone_SE.tar/file",
+      "file_size_text": "19.6 GB",
+      "size_bytes_estimate": 19600000000,
+      "password": "",
+      "hash": "7E7CB4D7E6204089758BF41D5D2C5EFC",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2021/02/20/ios-14-macos-big-sur-lots-of-images/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Josh Hickman",
+      "os": "iOS 14.3 (Sysdiagnose)",
+      "category": "Mobile",
+      "evidence_name": "sysdiagnose_2021.02.19_16-13-39-0500_iPhone-OS_iPhone_18C66.tar.gz",
+      "evidence_url": "https://www.mediafire.com/file_premium/chyn7rm7mygucft/sysdiagnose_2021.02.19_16-13-39-0500_iPhone-OS_iPhone_18C66.tar.gz/file",
+      "file_size_text": "227 MB",
+      "size_bytes_estimate": 227000000,
+      "password": "",
+      "hash": "407BF15E355173AA2B5B930E9553DF9F",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2021/02/20/ios-14-macos-big-sur-lots-of-images/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Josh Hickman",
+      "os": "iOS 14.3 (iTunes Backup)",
+      "category": "Mobile",
+      "evidence_name": "c623fbd7e91b041e07a68f8523f53a35973e475d.zip",
+      "evidence_url": "https://www.mediafire.com/file_premium/nmsegx63tyy814d/c623fbd7e91b041e07a68f8523f53a35973e475d.zip/file",
+      "file_size_text": "449 MB",
+      "size_bytes_estimate": 449000000,
+      "password": "",
+      "hash": "B5BE45480D87FD65C1F9C41FB2D4ECC1",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2021/02/20/ios-14-macos-big-sur-lots-of-images/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Josh Hickman",
+      "os": "macOS 11 (Big Sur)",
+      "category": "Computer",
+      "evidence_name": "macOS - BigSur.zip",
+      "evidence_url": "https://www.mediafire.com/folder/f8jfdsr42ix8a/iOS_13_-_iOS_14#76r803vci6dll",
+      "file_size_text": "32 GB",
+      "size_bytes_estimate": 32000000000,
+      "password": "",
+      "hash": "1047921DCC695BE98FA648AD54A111D6",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2021/02/20/ios-14-macos-big-sur-lots-of-images/",
+      "modalities": [
+        "macos_host",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Magnet Forensics",
+      "os": "iOS 14.4",
+      "category": "Mobile",
+      "evidence_name": "2021 CTF - iOS.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2021%20CTF%20-%20iOS.zip",
+      "file_size_text": "5.39 GB",
+      "size_bytes_estimate": 5390000000,
+      "password": "",
+      "hash": "DB9749679B1A4042C3B27DC1ADA69C24",
+      "event": "Magnet Virtual Summit CTF 2021",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Magnet Forensics",
+      "os": "macOS 10.16",
+      "category": "Computer",
+      "evidence_name": "2021 CTF - MacOS.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2021%20CTF%20-%20MacOS.zip",
+      "file_size_text": "75.6 GB",
+      "size_bytes_estimate": 75600000000,
+      "password": "",
+      "hash": "7E997BDAB0F3B2A07D91E384A4A8A382",
+      "event": "Magnet Virtual Summit CTF 2021",
+      "info_url": "",
+      "modalities": [
+        "macos_host"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Magnet Forensics",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "2021 CTF - Takeout.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2021%20CTF%20-%20Takeout.zip",
+      "file_size_text": "4.24 MB",
+      "size_bytes_estimate": 4240000,
+      "password": "",
+      "hash": "F9FE0182AE1145809D472767BD7D4FFC",
+      "event": "Magnet Virtual Summit CTF 2021",
+      "info_url": "",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2021,
+      "author": "Magnet Forensics",
+      "os": "ChromeOS (12239.92.0)",
+      "category": "Computer",
+      "evidence_name": "2021 CTF - Chromebook.tgz",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2021%20CTF%20-%20Chromebook.tgz",
+      "file_size_text": "390 MB",
+      "size_bytes_estimate": 390000000,
+      "password": "",
+      "hash": "1DD66704DEFD805091A827D67F60D799",
+      "event": "Magnet Virtual Summit CTF 2021",
+      "info_url": "",
+      "modalities": [
+        "other"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "",
+      "os": "Windows 7 Ultimate (7601)",
+      "category": "Computer",
+      "evidence_name": "2020JimmyWilson.E01",
+      "evidence_url": "https://drive.google.com/file/d/1Fd1pX1r4waRkD6Z2O8J5cRZyeSNU5-SY/view",
+      "file_size_text": "295 MB",
+      "size_bytes_estimate": 295000000,
+      "password": "",
+      "hash": "4193CC3BC7111DDF8BE7A00677F2A2F4",
+      "event": "",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "Windows 7 Ultimate",
+      "category": "Memory",
+      "evidence_name": "Challenge.tar.xz",
+      "evidence_url": "https://drive.google.com/file/d/1MjMGRiPzweCOdikO3DTaVfbdBK5kyynT/view",
+      "file_size_text": "90.6 MB",
+      "size_bytes_estimate": 90600000,
+      "password": "",
+      "hash": "C415176208B6578D2B0371F529362B7C",
+      "event": "MemLabs Lab 0 - Never Too Late Mister",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%200",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "MemLabs-Lab1.7z",
+      "evidence_url": "https://mega.nz/#!6l4BhKIb!l8ATZoliB_ULlvlkESwkPiXAETJEF7p91Gf9CWuQI70",
+      "file_size_text": "151 MB",
+      "size_bytes_estimate": 151000000,
+      "password": "",
+      "hash": "919A0DED944C427B7F4E5C26A6790E8D",
+      "event": "MemLabs Lab 1 - Beginner's Luck",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%201",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "MemLabs-Lab2.7z",
+      "evidence_url": "https://mega.nz/#!ChoDHaja!1XvuQd49c7-7kgJvPXIEAst-NXi8L3ggwienE1uoZTk",
+      "file_size_text": "248 MB",
+      "size_bytes_estimate": 248000000,
+      "password": "",
+      "hash": "75D2EE1FCF2BC8A25329723E6CE2BE93",
+      "event": "MemLabs Lab 2 - A New World",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%202",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "MemLabs-Lab3.7z",
+      "evidence_url": "https://mega.nz/#!2ohlTAzL!1T5iGzhUWdn88zS1yrDJA06yUouZxC-VstzXFSRuzVg",
+      "file_size_text": "242 MB",
+      "size_bytes_estimate": 242000000,
+      "password": "",
+      "hash": "C41A03BC57B6965CE3F9DBC9DF19BA10",
+      "event": "MemLabs Lab 3 - The Evil's Den",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%203",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "MemLabs-Lab4.7z",
+      "evidence_url": "https://mega.nz/#!Tx41jC5K!ifdu9DUair0sHncj5QWImJovfxixcAY-gt72mCXmYrE",
+      "file_size_text": "101 MB",
+      "size_bytes_estimate": 101000000,
+      "password": "",
+      "hash": "85418D442070AFD787ABCD7FB51EBD61",
+      "event": "MemLabs Lab 4 - Obsession\n",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%204",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "MemLabs-Lab5.7z",
+      "evidence_url": "https://mega.nz/#!Ps5ViIqZ!UQtKmUuKUcqqtt6elP_9OJtnAbpwwMD7lVKN1iWGoec",
+      "file_size_text": "177 MB",
+      "size_bytes_estimate": 177000000,
+      "password": "",
+      "hash": "D72A2141BAA6670D46C77B5F452F09F7",
+      "event": "MemLabs Lab 5 - Black Tuesday",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%205",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Abhiram Kumar",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "MemLabs-Lab6.7z",
+      "evidence_url": "https://mega.nz/#!C0pjUKxI!LnedePAfsJvFgD-Uaa4-f1Tu0kl5bFDzW6Mn2Ng6pnM",
+      "file_size_text": "338 MB",
+      "size_bytes_estimate": 338000000,
+      "password": "",
+      "hash": "E657A2AEC85A66DAFA828CDE25528116",
+      "event": "MemLabs Lab 6 - The Reckoning",
+      "info_url": "https://github.com/stuxnet999/MemLabs/tree/master/Lab%206",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "Windows 10 Enterprise Evaluation (19041)",
+      "category": "Computer",
+      "evidence_name": "DESKTOP-E01.zip",
+      "evidence_url": "https://dfirmadness.com/case001/DESKTOP-E01.zip",
+      "file_size_text": "6.37 GB",
+      "size_bytes_estimate": 6370000000,
+      "password": "",
+      "hash": "71C5C3509331F472ABCDF81EB6EFFF07",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "Windows 10 Enterprise Evaluation (19041)",
+      "category": "Memory",
+      "evidence_name": "DESKTOP-SDN1RPT-memory.zip",
+      "evidence_url": "https://dfirmadness.com/case001/DESKTOP-SDN1RPT-memory.zip",
+      "file_size_text": "766 MB",
+      "size_bytes_estimate": 766000000,
+      "password": "",
+      "hash": "CF31E2635C77811AAA1BB04A92A721E2",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "Windows Server 2012",
+      "category": "Server",
+      "evidence_name": "DC01-E01.zip",
+      "evidence_url": "https://dfirmadness.com/case001/DC01-E01.zip",
+      "file_size_text": "4.50 GB",
+      "size_bytes_estimate": 4500000000,
+      "password": "",
+      "hash": "E57FC636E833C5F1AB58DFACE873BBDE",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "Windows Server 2012",
+      "category": "Memory",
+      "evidence_name": "DC01-memory.zip",
+      "evidence_url": "https://dfirmadness.com/case001/DC01-memory.zip",
+      "file_size_text": "535 MB",
+      "size_bytes_estimate": 535000000,
+      "password": "",
+      "hash": "64A4E2CB47138084A5C2878066B2D7B1",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "memory",
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "Windows Server 2012",
+      "category": "Loose Files",
+      "evidence_name": "DC01-pagefile.zip",
+      "evidence_url": "https://dfirmadness.com/case001/DC01-pagefile.zip",
+      "file_size_text": "12.9 MB",
+      "size_bytes_estimate": 12900000,
+      "password": "",
+      "hash": "964EEAF0009D08CC101DE4A83A4E5D23",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "Windows 10 Enterprise Evaluation (19041)",
+      "category": "Loose Files",
+      "evidence_name": "Desktop-SDN1RPT-pagefile.zip",
+      "evidence_url": "https://dfirmadness.com/case001/Desktop-SDN1RPT-pagefile.zip",
+      "file_size_text": "212 MB",
+      "size_bytes_estimate": 212000000,
+      "password": "",
+      "hash": "45C096F2688A0B5DE0346FB72391B245",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "James Smith",
+      "os": "",
+      "category": "Network Capture",
+      "evidence_name": "case001-pcap.zip",
+      "evidence_url": "https://dfirmadness.com/case001/case001-pcap.zip",
+      "file_size_text": "145 MB",
+      "size_bytes_estimate": 145000000,
+      "password": "",
+      "hash": "422046B753CF8A4DF49D2C4CE892DB16",
+      "event": "The Case of the Stolen Szechuan Sauce",
+      "info_url": "https://dfirmadness.com/the-stolen-szechuan-sauce/",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Josh Hickman",
+      "os": "Android 10",
+      "category": "Mobile",
+      "evidence_name": "Android_10.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/android_10/",
+      "file_size_text": "9.76 GB",
+      "size_bytes_estimate": 9760000000,
+      "password": "",
+      "hash": "32BA185A08B7C6ABF1DAB9A06E939CAE",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2020/02/15/android-10-image-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Josh Hickman",
+      "os": "Android 11",
+      "category": "Mobile",
+      "evidence_name": "android_11.zip",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/mobile/android_11.zip",
+      "file_size_text": "10.2 GB",
+      "size_bytes_estimate": 10200000000,
+      "password": "",
+      "hash": "9553729D10BC6CAE84916A506CB74D98",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2020/10/07/new-android-image-available-this-one-goes-to-11/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Josh Hickman",
+      "os": "iOS 13.3.1",
+      "category": "Mobile",
+      "evidence_name": "ios_13_3_1.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/ios_13_3_1/",
+      "file_size_text": "8.31 GB",
+      "size_bytes_estimate": 8310000000,
+      "password": "",
+      "hash": "6641CE1395D392661921CB0CA321E4B7",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2020/04/16/ios-13-images-images-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Josh Hickman",
+      "os": "iOS 13.4.1",
+      "category": "Mobile",
+      "evidence_name": "ios_13_4_1.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/ios_13_4_1/",
+      "file_size_text": "8.97 GB",
+      "size_bytes_estimate": 8970000000,
+      "password": "",
+      "hash": "4E094801BA1E3B938B2C0CC18D0E0D1D",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2020/04/16/ios-13-images-images-now-available/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Magnet Forensics",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "2020 CTF - Takeout.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2020%20CTF%20-%20Takeout.zip",
+      "file_size_text": "340 MB",
+      "size_bytes_estimate": 340000000,
+      "password": "",
+      "hash": "E11A859F184F5D801BEE27361E0B915A",
+      "event": "Magnet User Summit CTF 2019",
+      "info_url": "",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Magnet Forensics",
+      "os": "Android 10",
+      "category": "Mobile",
+      "evidence_name": "2020 CTF - Android.tar",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2020%20CTF%20-%20Android.tar",
+      "file_size_text": "8.31 GB",
+      "size_bytes_estimate": 8310000000,
+      "password": "",
+      "hash": "3BB6ABB3BF6D09E3E65D20EFC7EC23B1",
+      "event": "Magnet Virtual Summit CTF 2020",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Magnet Forensics",
+      "os": "Windows 7 Enterprise SP1",
+      "category": "Memory",
+      "evidence_name": "2020 CTF - Windows Memory.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2020%20CTF%20-%20Windows%20Memory.zip",
+      "file_size_text": "1.22 GB",
+      "size_bytes_estimate": 1220000000,
+      "password": "",
+      "hash": "2F12C02214492603DF519D2591CFF1DE",
+      "event": "Magnet Virtual Summit CTF 2020",
+      "info_url": "",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Magnet Forensics",
+      "os": "iOS 12.4",
+      "category": "Mobile",
+      "evidence_name": "2020 CTF - iOS.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2020%20CTF%20-%20iOS.zip",
+      "file_size_text": "11.9 GB",
+      "size_bytes_estimate": 11900000000,
+      "password": "",
+      "hash": "8134DFB212393099573AB5C3123172F3",
+      "event": "Magnet Virtual Summit CTF 2020",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Magnet Forensics",
+      "os": "Windows 7 Enterprise SP1",
+      "category": "Computer",
+      "evidence_name": "2020 CTF - Windows.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2020%20CTF%20-%20Windows.zip",
+      "file_size_text": "27.3 GB",
+      "size_bytes_estimate": 27300000000,
+      "password": "",
+      "hash": "C3A9D80729935A52B81ECDDB8CDA7EF6",
+      "event": "Magnet Virtual Summit CTF 2020",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2020,
+      "author": "Richard Davis",
+      "os": "Windows 10 (17134)",
+      "category": "Memory",
+      "evidence_name": "mini_memory_ctf.zip",
+      "evidence_url": "https://cdn.13cubed.com/downloads/mini_memory_ctf.zip",
+      "file_size_text": "1.27 GB",
+      "size_bytes_estimate": 1270000000,
+      "password": "",
+      "hash": "515113E640F98261A9212FE9FAF0D713",
+      "event": "Mini Memory CTF",
+      "info_url": "https://www.youtube.com/watch?v=JuEv8UleO0U",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Champlain College DFA",
+      "os": "Windows 10 Pro",
+      "category": "Computer",
+      "evidence_name": "Adam Ferrante - Laptop-Deadbox.zip",
+      "evidence_url": "https://www.dropbox.com/scl/fo/4wi8n7fm01yfcbwv4nom5/AIO_qWCQRyjl9-QtLa70wrE?dl=0&e=1&preview=Adam+Ferrante+-+Laptop-Deadbox.zip&rlkey=4uu6og3vph3rth8lp1ap86f9c",
+      "file_size_text": "19.6 GB",
+      "size_bytes_estimate": 19600000000,
+      "password": "",
+      "hash": "5E35E01CFB14BD3762E7E3E5228CBB37",
+      "event": "Unofficial Defcon DFIR CTF",
+      "info_url": "https://www.hecfblog.com/2019/08/2019-unofficial-defcon-dfir-ctf.html",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Champlain College DFA",
+      "os": "Windows 7 Pro",
+      "category": "Memory",
+      "evidence_name": "Adam Ferrante - Triage-Memory.mem",
+      "evidence_url": "https://www.dropbox.com/scl/fo/4wi8n7fm01yfcbwv4nom5/AIO_qWCQRyjl9-QtLa70wrE?dl=0&e=1&preview=Adam+Ferrante+-+Triage-Memory.mem&rlkey=4uu6og3vph3rth8lp1ap86f9c",
+      "file_size_text": "5 GB",
+      "size_bytes_estimate": 5000000000,
+      "password": "",
+      "hash": "C0C80A06AD336A6E20D42C895A0E067F",
+      "event": "Unofficial Defcon DFIR CTF",
+      "info_url": "https://www.hecfblog.com/2019/08/2019-unofficial-defcon-dfir-ctf.html",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Champlain College DFA",
+      "os": "Windows 7 Pro",
+      "category": "Triage",
+      "evidence_name": "Adam Ferrante - Triage-VM.7z",
+      "evidence_url": "https://www.dropbox.com/scl/fo/4wi8n7fm01yfcbwv4nom5/AIO_qWCQRyjl9-QtLa70wrE?dl=0&e=1&preview=Adam+Ferrante+-+Triage-VM.7z&rlkey=4uu6og3vph3rth8lp1ap86f9c",
+      "file_size_text": "8.49 GB",
+      "size_bytes_estimate": 8490000000,
+      "password": "",
+      "hash": "BBE242E1BA3BB1DC9D67C087B3EB8517",
+      "event": "Unofficial Defcon DFIR CTF",
+      "info_url": "https://www.hecfblog.com/2019/08/2019-unofficial-defcon-dfir-ctf.html",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Digital Corpora",
+      "os": "Android 6.0.1",
+      "category": "Mobile",
+      "evidence_name": "Nexus5-Full.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/2019-owl/Nexus5-Full.zip",
+      "file_size_text": "1.79 GB",
+      "size_bytes_estimate": 1790000000,
+      "password": "",
+      "hash": "8952F8178FEF64A21A2CA0806CE2FB57",
+      "event": "Owl Scenario",
+      "info_url": "https://digitalcorpora.org/corpora/scenarios/2019-owl/",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Digital Corpora",
+      "os": "Windows 10 Pro (14393)",
+      "category": "Computer",
+      "evidence_name": "HD1.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/2019-owl/HD1.zip",
+      "file_size_text": "62.7 GB",
+      "size_bytes_estimate": 62700000000,
+      "password": "",
+      "hash": "AFDB716C812C1B1BA9BD81CEB79F496B",
+      "event": "Owl Scenario",
+      "info_url": "https://digitalcorpora.org/corpora/scenarios/2019-owl/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Josh Hickman",
+      "os": "Android 7",
+      "category": "Mobile",
+      "evidence_name": "android_7.tar.gz",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/mobile/android_7.tar.gz",
+      "file_size_text": "6.06 GB",
+      "size_bytes_estimate": 6060000000,
+      "password": "",
+      "hash": "96043ECCD065AA856ECEAF6D8DFAC032",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2019/01/31/android-7-x-image/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Josh Hickman",
+      "os": "Android 8",
+      "category": "Mobile",
+      "evidence_name": "android_8.tar.gz",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/mobile/android_8.tar.gz",
+      "file_size_text": "5.35 GB",
+      "size_bytes_estimate": 5350000000,
+      "password": "",
+      "hash": "711C38792980FB8ADB3646BB8132BF29",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2019/02/03/grab-your-glass-of-milk-android-oreo-image-now-available-8-x/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Josh Hickman",
+      "os": "Android 9",
+      "category": "Mobile",
+      "evidence_name": "android_9.tar.gz",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/mobile/android_9.tar.gz",
+      "file_size_text": "4.17 GB",
+      "size_bytes_estimate": 4170000000,
+      "password": "",
+      "hash": "B5D663829FD61A4B05690C50130F3EB2",
+      "event": "Public Images",
+      "info_url": "https://thebinaryhick.blog/2019/04/11/android-pie-9-0-image-is-available-come-get-a-piece/",
+      "modalities": [
+        "mobile",
+        "disk"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Magnet Forensics",
+      "os": "Android",
+      "category": "Mobile",
+      "evidence_name": "2019 CTF - Android.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2019%20CTF%20-%20Android.zip",
+      "file_size_text": "183 MB",
+      "size_bytes_estimate": 183000000,
+      "password": "",
+      "hash": "FF64723CD05A692E4D49D71A610945DC",
+      "event": "Magnet User Summit CTF 2019",
+      "info_url": "",
+      "modalities": [
+        "mobile"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Magnet Forensics",
+      "os": "Google Takeout",
+      "category": "Archive",
+      "evidence_name": "2019 CTF - Takeout.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2019%20CTF%20-%20Takeout.zip",
+      "file_size_text": "2.08 MB",
+      "size_bytes_estimate": 2080000,
+      "password": "",
+      "hash": "A9196A3219FED097304C597B52F1A4D0",
+      "event": "Magnet User Summit CTF 2019",
+      "info_url": "",
+      "modalities": [
+        "cloud"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2019,
+      "author": "Magnet Forensics",
+      "os": "Windows 10 Enterprise",
+      "category": "Computer",
+      "evidence_name": "2019 CTF - Windows-Desktop.zip",
+      "evidence_url": "https://digitalcorpora.s3.amazonaws.com/corpora/scenarios/magnet/2019%20CTF%20-%20Windows-Desktop.zip",
+      "file_size_text": "9.89 GB",
+      "size_bytes_estimate": 9890000000,
+      "password": "",
+      "hash": "F6A8DA3343E7C9C766C9BC520F33BEB6",
+      "event": "Magnet User Summit CTF 2019",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "David Cowen & Matt Seyer",
+      "os": "Windows 10 Enterprise",
+      "category": "Computer",
+      "evidence_name": "MaxPowersCDrive.E01",
+      "evidence_url": "https://www.dropbox.com/scl/fo/oqal4blnfi5vj4miof355/AP223ojh3w70febB3gAsKkM/MaxPowersCDrive.E01?rlkey=ogpdttfz3xzk8005r95gedgiw&e=1&dl=0",
+      "file_size_text": "29.4 GB",
+      "size_bytes_estimate": 29400000000,
+      "password": "",
+      "hash": "BED3B3DDECE20D136A56AA653F0DE608",
+      "event": "Magnet User Summit CTF 2018",
+      "info_url": "",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "David Cowen & Matt Seyer",
+      "os": "Windows 10 Enterprise",
+      "category": "Memory",
+      "evidence_name": "MaxPowersMemory.E01",
+      "evidence_url": "https://www.dropbox.com/scl/fo/oqal4blnfi5vj4miof355/AP1b9Vqt80wrsJdvmySYOso/MaxPowersMemory.E01?rlkey=ogpdttfz3xzk8005r95gedgiw&e=1&dl=0",
+      "file_size_text": "1.45 GB",
+      "size_bytes_estimate": 1450000000,
+      "password": "",
+      "hash": "C63C46A243CB93915F865AE82C1EF9B3",
+      "event": "Magnet User Summit CTF 2018",
+      "info_url": "",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "PassMark Software",
+      "os": "Windows 10 (15063)",
+      "category": "Memory",
+      "evidence_name": "WinDump.zip",
+      "evidence_url": "https://www.osforensics.com/downloads/WinDump.zip",
+      "file_size_text": "1.6 GB",
+      "size_bytes_estimate": 1600000000,
+      "password": "",
+      "hash": "7B493C1006DDAC8EE1FA6B7E6615394F",
+      "event": "Volatility Workbench Sample Memory Dumps",
+      "info_url": "https://www.osforensics.com/tools/volatility-workbench.html",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "PassMark Software",
+      "os": "macOS 10.9.3 (Maverick)",
+      "category": "Memory (DMP)",
+      "evidence_name": "MacDump.zip",
+      "evidence_url": "https://www.osforensics.com/downloads/MacDump.zip",
+      "file_size_text": "930 MB",
+      "size_bytes_estimate": 930000000,
+      "password": "",
+      "hash": "7FA4DF250661D6D424DB66B1A7FE8333",
+      "event": "Volatility Workbench Sample Memory Dumps",
+      "info_url": "https://www.osforensics.com/tools/volatility-workbench.html",
+      "modalities": [
+        "memory",
+        "macos_host"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "PassMark Software",
+      "os": "Linux (Ubuntu 16.04)",
+      "category": "Memory",
+      "evidence_name": "LinuxDump.zip",
+      "evidence_url": "https://www.osforensics.com/downloads/LinuxDump.zip",
+      "file_size_text": "256 MB",
+      "size_bytes_estimate": 256000000,
+      "password": "",
+      "hash": "8011B4DEA2A1E924AB33B1D7706F0C2B",
+      "event": "Volatility Workbench Sample Memory Dumps",
+      "info_url": "https://web.archive.org/web/20221031124442/https://www.osforensics.com/tools/volatility-workbench.html",
+      "modalities": [
+        "memory",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "Thomas Moore",
+      "os": "Windows 10 Education (16299)",
+      "category": "Computer",
+      "evidence_name": "Forensic Image Files.zip",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/scenarios/2018-lonewolf/Forensic%20Image%20Files.zip",
+      "file_size_text": "14.7 GB",
+      "size_bytes_estimate": 14700000000,
+      "password": "",
+      "hash": "09DA7F9B641BC83F0824FB69F8932884",
+      "event": "2018 Lone Wolf Scenario\n",
+      "info_url": "https://digitalcorpora.org/corpora/scenarios/2018-lone-wolf-scenario/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "Thomas Moore",
+      "os": "Windows 10 Education (16299)",
+      "category": "Memory",
+      "evidence_name": "memdump.mem",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/scenarios/2018-lonewolf/LoneWolf_Image_Files/memdump.mem",
+      "file_size_text": "16.7 GB",
+      "size_bytes_estimate": 16700000000,
+      "password": "",
+      "hash": "694D1B7C761B50FF5145E0FED4F4F411",
+      "event": "2018 Lone Wolf Scenario\n",
+      "info_url": "https://digitalcorpora.org/corpora/scenarios/2018-lone-wolf-scenario/",
+      "modalities": [
+        "memory",
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2018,
+      "author": "Thomas Moore",
+      "os": "Windows 10 Education (16299)",
+      "category": "Loose Files",
+      "evidence_name": "pagefile.sys",
+      "evidence_url": "https://downloads.digitalcorpora.org/corpora/scenarios/2018-lonewolf/LoneWolf_Image_Files/pagefile.sys",
+      "file_size_text": "2.88 GB",
+      "size_bytes_estimate": 2880000000,
+      "password": "",
+      "hash": "F2299691FC75E667C12998EAC2D2CA8C",
+      "event": "2018 Lone Wolf Scenario\n",
+      "info_url": "https://digitalcorpora.org/corpora/scenarios/2018-lone-wolf-scenario/",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2011,
+      "author": "Ali Hadi",
+      "os": "Windows Server 2008 Standard",
+      "category": "Computer",
+      "evidence_name": "s4a-challenge4.7z",
+      "evidence_url": "https://mega.co.nz/#!0FY2jC6C!IrWGIEicYrlodQnfttXLhbCFD551plWigzd097ue25s",
+      "file_size_text": "1.23 GB",
+      "size_bytes_estimate": 1230000000,
+      "password": "DFChallenge@s4a",
+      "hash": "4E23330BF72643A60B66C249E7C05EC1",
+      "event": "Challenge #1 - Web Server Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge1",
+      "modalities": [
+        "windows",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2011,
+      "author": "Ali Hadi",
+      "os": "",
+      "category": "Memory",
+      "evidence_name": "memdump.7z",
+      "evidence_url": "https://mega.co.nz/#!1UpjkTab!RP_QeooLaxA7bixLxkHLIqhWKfQ9G_0M58NSUchRn68",
+      "file_size_text": "110 MB",
+      "size_bytes_estimate": 110000000,
+      "password": "",
+      "hash": "0F792CD86B909E302BAF7138D665D20F",
+      "event": "Challenge #1 - Web Server Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge1",
+      "modalities": [
+        "memory",
+        "server_linux"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2011,
+      "author": "Ali Hadi",
+      "os": "Windows 8.1 Enterprise",
+      "category": "Computer",
+      "evidence_name": "4orensics.case2.7z",
+      "evidence_url": "https://mega.nz/file/1NR3BSSY#xXrNXsjdHYqxnbRacG7GwIaSpVk_HEHimDRucThw6OM",
+      "file_size_text": "6.17 GB",
+      "size_bytes_estimate": 6170000000,
+      "password": "",
+      "hash": "6A1E9AD06089604056C101729FA020E2",
+      "event": "Challenge #2 - User Policy Violation Case",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge2",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2011,
+      "author": "Ali Hadi",
+      "os": "Windows 8.1 Enterprise",
+      "category": "Computer",
+      "evidence_name": "Windows8.1-Challenge03.001.7z",
+      "evidence_url": "https://mega.nz/file/VEAXzYST#XQVZokcatOOciD6uU_cCVCmgUt7px3y6ljgB93kq4fk",
+      "file_size_text": "2.31 GB",
+      "size_bytes_estimate": 2310000000,
+      "password": "S4A_Challenge02",
+      "hash": "EB37EFE2A382306EA9CBBAEBE6EB5258",
+      "event": "Challenge #3 - Mystery Hacked System",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge3",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "source": "the-evidence-locker",
+      "year": 2011,
+      "author": "Ali Hadi",
+      "os": "",
+      "category": "",
+      "evidence_name": "StealthyADS.E01",
+      "evidence_url": "https://mega.nz/file/cVxUTJQa#VuAVSoAFi5-LagovNTz7F22HeThO_viP91WA-ysv6S0",
+      "file_size_text": "6.78 GB",
+      "size_bytes_estimate": 6780000000,
+      "password": "",
+      "hash": "0423037C94A68CD620EA6C6C00DD1F70",
+      "event": "Challenge #4 - Launching Attacks from Alternate Data Streams",
+      "info_url": "https://www.ashemery.com/dfir.html#Challenge4",
+      "modalities": [
+        "other"
+      ]
+    }
+  ]
+}

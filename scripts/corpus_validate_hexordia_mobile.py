@@ -71,7 +71,7 @@ def evaluate(case_path: Path, event: str, platform: str) -> dict:
                 lowered = artifact["text"].lower()
                 for candidate, candidate_lowered in lowered_candidates:
                     pos = lowered.find(candidate_lowered)
-                    if pos < 0 and "\s" not in candidate:
+                    if pos < 0 and not re.search(r"\s", candidate):
                         compact_text = re.sub(r"\s+", "", lowered)
                         compact_pos = compact_text.find(candidate_lowered)
                         if compact_pos >= 0:

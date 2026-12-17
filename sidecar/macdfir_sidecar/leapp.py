@@ -131,7 +131,14 @@ def flatten_cached_json(value: Any, source_file: str, prefix: str = "") -> tuple
 def ingest_cached_json_outputs(conn, case_id: int, evidence_id: int, job_id: int, parser: str, output_dir: Path) -> dict[str, Any]:
     value_rows: list[dict[str, Any]] = []
     location_rows: list[dict[str, Any]] = []
-    files = sorted((output_dir / "media").glob("*.json")) if (output_dir / "media").is_dir() else []
+    media_dir = output_dir / "media"
+    if not media_dir.is_dir():
+        for candidate in sorted(output_dir.glob("*_Output*")):
+            nested = candidate / "media"
+            if nested.is_dir():
+                media_dir = nested
+                break
+    files = sorted(media_dir.glob("*.json")) if media_dir.is_dir() else []
     for path in files[:2000]:
         try:
             if path.stat().st_size > 32 * 1024 * 1024:
@@ -270,6 +277,12 @@ def run_leapp_parser(case_path: str, evidence_id: int, parser: str, timeout: int
     ingestion["artifacts"].extend(cached_json["artifacts"])
     ingestion["cached_json_files"] = cached_json["artifact_count"]
     media_dir = output_dir / "media"
+    if not media_dir.is_dir():
+        for candidate in sorted(output_dir.glob("*_Output*")):
+            nested = candidate / "media"
+            if nested.is_dir():
+                media_dir = nested
+                break
     media_ocr = {"row_count": 0, "status": "skipped"}
     try:
         if media_dir.is_dir() and any(media_dir.glob("*.png")):

@@ -6,7 +6,8 @@ from pathlib import Path
 
 from macdfir_sidecar.geointel import enrich_location_row
 from macdfir_sidecar.leapp import flatten_cached_json
-from macdfir_sidecar.mobile_apps import carve_printable_text, parse_mobile_analytics_events, parse_x_dmv2_database
+from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database
+from macdfir_sidecar.mobile_zip_scan import scan_text_root
 
 
 class MobileEnrichmentTest(unittest.TestCase):
@@ -45,6 +46,44 @@ class MobileEnrichmentTest(unittest.TestCase):
         self.assertEqual(len([row for row in rows if row["record_type"] == "x_dm_message"]), 1)
         receipt = next(row for row in rows if row["record_type"] == "x_dm_read_receipt")
         self.assertEqual(receipt["message_timestamp_utc"], "2025-12-12T00:40:54.490000+00:00")
+
+    def test_text_log_scan_extracts_uuid_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            out = Path(tmp) / "out"
+            target = root / "private" / "var" / "db" / "diagnostics"
+            target.mkdir(parents=True)
+            (target / "logd_helper.0.log").write_text("2025-11-04 logd_helper[106]: Harvesting: 7FF3F498-1C03-3CB5-B102-51CC57580B9C\n", encoding="utf-8")
+            result = scan_text_root(root, out)
+            text = (out / "mobile_text_evidence.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(result["files"], 1)
+        self.assertIn("7FF3F498-1C03-3CB5-B102-51CC57580B9C", text)
+
+
+    def test_signal_log_and_cross_platform_elapsed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "org.whispersystems.signal.SignalNSE test.log"
+            log.write_text("2025/12/12 00:43:27:133  INF [MessageReceiver:198 handleRequest]: Received (-> PNI) 1765500206567 (serverTimestamp: 1765500206639) w/[data [body, profileKey]] from <ACI:xxxx> (isUrgent: true)\n", encoding="utf-8")
+            signal_rows = parse_signal_log_file(log, log.name)
+        x_rows = [{"record_type": "x_dm_read_receipt", "plain_text": "my number is +18024954197", "read_timestamp": 1765500054490}]
+        transitions = correlate_x_signal_transitions(x_rows + signal_rows)
+        self.assertTrue(any(row.get("event_type") == "data" for row in signal_rows))
+        self.assertEqual(transitions[0]["elapsed_hhmmss_ms"], "00:02:32.077")
+
+
+    def test_session_extension_cache_estimates_external_contacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = root / "private/var/mobile/Containers/Shared/AppGroup/x/extensionCache/conversations"
+            for conv, sub in [("a" * 64, "dedupe/x"), ("b" * 64, "dedupe/x"), ("c" * 64, "dedupe/x"), ("d" * 64, "dumps/x")]:
+                target = base / conv / sub
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b"x")
+            rows = parse_session_extension_cache(sorted(path for path in root.rglob("*") if path.is_file()), root)
+        overview = next(row for row in rows if row["record_type"] == "session_conversation_overview")
+        self.assertEqual(overview["conversation_count"], 4)
+        self.assertEqual(overview["estimated_external_contact_count"], 3)
+
 
 
 if __name__ == "__main__":

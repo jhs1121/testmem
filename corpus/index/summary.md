@@ -1,31 +1,32 @@
 # 公开取证题库索引摘要
 
-- 索引条目：5219
-- 题目/挑战单元：9321
-- 比赛/组织数：366
-- 附件文件数：13889
-- 附件体量：181.66 GiB
-- 仅外链附件的挑战：1542
+- 索引条目：5690
+- 题目/挑战单元：9792
+- 比赛/组织数：455
+- 附件文件数：7956527
+- 附件体量：2778.60 GiB
+- 仅外链附件的挑战：1960
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 2148 |
-| ics_ot | 1578 |
-| encrypted_archive | 1359 |
-| stego_media | 1132 |
-| other | 799 |
-| server_linux | 694 |
-| program_reverse | 623 |
-| disk | 616 |
-| memory | 501 |
-| mobile | 459 |
-| email | 446 |
-| windows | 353 |
-| database | 217 |
-| macos_host | 33 |
+| network | 2185 |
+| ics_ot | 1598 |
+| encrypted_archive | 1388 |
+| stego_media | 1212 |
+| other | 851 |
+| server_linux | 757 |
+| mobile | 684 |
+| disk | 667 |
+| program_reverse | 649 |
+| memory | 585 |
+| email | 487 |
+| windows | 468 |
+| database | 287 |
+| macos_host | 67 |
 | iot | 9 |
+| cloud | 9 |
 
 ## 年份分布
 
@@ -34,22 +35,22 @@
 | 2027 | 1 |
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
-| 2026 | 1068 |
-| 2025 | 624 |
-| 2024 | 949 |
-| 2023 | 271 |
-| 2022 | 213 |
-| 2021 | 64 |
-| 2020 | 46 |
-| 2019 | 29 |
-| 2018 | 25 |
+| 2026 | 1106 |
+| 2025 | 747 |
+| 2024 | 966 |
+| 2023 | 344 |
+| 2022 | 224 |
+| 2021 | 143 |
+| 2020 | 99 |
+| 2019 | 40 |
+| 2018 | 33 |
 | 2017 | 25 |
 | 2016 | 16 |
 | 2015 | 30 |
 | 2014 | 27 |
 | 2013 | 17 |
 | 2012 | 18 |
-| 2011 | 13 |
+| 2011 | 18 |
 | 2010 | 7 |
 | 2009 | 46 |
 | 2008 | 10 |
@@ -62,7 +63,7 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 1692 |
+|  | 1745 |
 
 ## 主要附件格式
 
@@ -111,13 +112,17 @@
 | ICS/OT Public PCAP Repository | 251 |
 | CyberDefenders Writeups | 209 |
 | Malware Traffic Analysis Exercises | 122 |
+| MVS 2025 | 100 |
 | 2022 dfjk | 91 |
 | CTF-Archives China CTF-DOCKER-TEMPLATE | 84 |
 | CTF-Archives China CTF-CHALLENGES | 75 |
 | CTF-Archives China 2025-JKSN-QUALS | 72 |
+| Cellebrite CTF 2021 | 62 |
+| Cellebrite CTF 2023 | 61 |
 | Audio Codec RTP Forensics | 60 |
 | Internet Archive DFIR Datasets | 56 |
 | Cyberdefenders Public Writeups | 53 |
+| Evidence Locker File Inventories | 53 |
 | CTF-Archives China 2025-WQB-QUALS | 50 |
 | MVS 2026 | 49 |
 | CTF-Archives China 2024-SHUXINCUP-SJAQ | 48 |
@@ -129,7 +134,3 @@
 | CTF-Archives China 2026-NCO-QUALS | 30 |
 | MALOY PCAP CTF | 30 |
 | EXIF Metadata Samples | 28 |
-| ICS/OT Public PCAP Datasets | 25 |
-| RedHat DF CTF Lab | 25 |
-| CyberTalents Digital Forensics | 24 |
-| Watchlist CTF | 24 |

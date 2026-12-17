@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 import time
+import urllib.parse
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +36,10 @@ def is_sqlite_file(path: Path) -> bool:
             return handle.read(16) == b"SQLite format 3\x00"
     except OSError:
         return False
+
+
+def sqlite_immutable_uri(path: Path) -> str:
+    return "file:" + urllib.parse.quote(str(path), safe="/") + "?mode=ro&immutable=1"
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -261,7 +266,7 @@ def iso_from_epoch_ms(value: Any) -> str:
 def parse_x_dmv2_database(path: Path, relative: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
-        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        conn = sqlite3.connect(sqlite_immutable_uri(path), uri=True)
         conn.row_factory = sqlite3.Row
         tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"dm_entry", "dm_mark_read_event"}.issubset(tables):
@@ -321,6 +326,124 @@ def embedded_json_objects(text: str, max_objects: int = 30) -> list[dict[str, An
     return rows
 
 
+SIGNAL_INCOMING_RE = re.compile(r"Received \(->\s*[^)]+\)\s+(\d{10,16})\s+\(serverTimestamp:\s*(\d{10,16})\)\s+w/\[([^\n]+?)\]\s+from\s+<ACI:([^>]+)>", re.I)
+SIGNAL_SENDING_RE = re.compile(r"Sending\s+(TSOutgoingMessage|TypingIndicatorMessage|OWSReceiptsForSenderMessage|OWSReadReceiptsForLinkedDevicesMessage),\s+timestamp:\s*(\d{10,16})", re.I)
+SIGNAL_SENT_RE = re.compile(r"Successfully sent message:\s+(TSOutgoingMessage|TypingIndicatorMessage|OWSReceiptsForSenderMessage|OWSReadReceiptsForLinkedDevicesMessage),.*?timestamp:\s*(\d{10,16})", re.I)
+PHONE_LIKE_RE = re.compile(r"(?:\+?\d[\d().\-\s]{7,20}\d)")
+
+
+def signal_log_timestamp_utc(value: Any) -> str:
+    return iso_from_epoch_ms(value)
+
+
+def parse_signal_log_file(path: Path, relative: str, max_rows: int = 5000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        handle = path.open("r", encoding="utf-8", errors="replace")
+    except OSError:
+        return rows
+    with handle:
+        for line_number, line in enumerate(handle, 1):
+            if len(rows) >= max_rows:
+                break
+            match = SIGNAL_INCOMING_RE.search(line)
+            if match:
+                timestamp, server_timestamp, payload, service_id = match.groups()
+                payload_lower = payload.lower()
+                rows.append({
+                    "record_type": "signal_message_event",
+                    "direction": "incoming",
+                    "event_type": "data" if payload_lower.startswith("data") or "data [" in payload_lower else payload.split()[0],
+                    "timestamp": int(timestamp),
+                    "timestamp_utc": signal_log_timestamp_utc(timestamp),
+                    "server_timestamp": int(server_timestamp),
+                    "server_timestamp_utc": signal_log_timestamp_utc(server_timestamp),
+                    "service_id_redacted": service_id,
+                    "payload_flags": payload[:300],
+                    "log_path": relative,
+                    "line_number": line_number,
+                    "raw_excerpt": line.strip()[:1000],
+                })
+                continue
+            match = SIGNAL_SENDING_RE.search(line)
+            if match:
+                message_type, timestamp = match.groups()
+                rows.append({
+                    "record_type": "signal_message_event",
+                    "direction": "outgoing",
+                    "event_type": "data" if message_type == "TSOutgoingMessage" else message_type,
+                    "send_state": "sending",
+                    "timestamp": int(timestamp),
+                    "timestamp_utc": signal_log_timestamp_utc(timestamp),
+                    "log_path": relative,
+                    "line_number": line_number,
+                    "raw_excerpt": line.strip()[:1000],
+                })
+                continue
+            match = SIGNAL_SENT_RE.search(line)
+            if match:
+                message_type, timestamp = match.groups()
+                rows.append({
+                    "record_type": "signal_message_event",
+                    "direction": "outgoing",
+                    "event_type": "data" if message_type == "TSOutgoingMessage" else message_type,
+                    "send_state": "sent",
+                    "timestamp": int(timestamp),
+                    "timestamp_utc": signal_log_timestamp_utc(timestamp),
+                    "log_path": relative,
+                    "line_number": line_number,
+                    "raw_excerpt": line.strip()[:1000],
+                })
+    return rows
+
+
+def format_elapsed_ms(delta_ms: int) -> str:
+    hours, remainder = divmod(max(0, int(delta_ms)), 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    seconds, milliseconds = divmod(remainder, 1000)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}.{milliseconds:03d}"
+
+
+def correlate_x_signal_transitions(specialized_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    receipts = [row for row in specialized_rows if row.get("record_type") == "x_dm_read_receipt" and PHONE_LIKE_RE.search(str(row.get("plain_text") or ""))]
+    signal_events = [row for row in specialized_rows if row.get("record_type") == "signal_message_event" and row.get("direction") == "incoming" and str(row.get("event_type") or "").lower() == "data"]
+    output: list[dict[str, Any]] = []
+    for receipt in receipts:
+        try:
+            read_ms = int(receipt.get("read_timestamp") or 0)
+        except (TypeError, ValueError):
+            continue
+        candidates = []
+        for event in signal_events:
+            try:
+                event_ms = int(event.get("timestamp") or 0)
+            except (TypeError, ValueError):
+                continue
+            if event_ms >= read_ms:
+                candidates.append((event_ms, event))
+        if not candidates:
+            continue
+        event_ms, event = min(candidates)
+        delta_ms = event_ms - read_ms
+        output.append({
+            "record_type": "cross_platform_message_transition",
+            "source_platform": "x",
+            "target_platform": "signal",
+            "phone_text": receipt.get("plain_text") or "",
+            "read_timestamp": read_ms,
+            "read_timestamp_utc": receipt.get("read_timestamp_utc") or iso_from_epoch_ms(read_ms),
+            "first_signal_timestamp": event_ms,
+            "first_signal_timestamp_utc": event.get("timestamp_utc") or iso_from_epoch_ms(event_ms),
+            "elapsed_ms": delta_ms,
+            "elapsed_hhmmss_ms": format_elapsed_ms(delta_ms),
+            "x_database": receipt.get("database") or "",
+            "signal_log_path": event.get("log_path") or "",
+            "signal_line_number": event.get("line_number") or "",
+            "interpretation": "elapsed time between an X direct-message read receipt for a phone number and the first subsequent incoming Signal data message",
+        })
+    return output
+
+
 def parse_mobile_analytics_events(carved_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     seen = set()
@@ -353,8 +476,7 @@ def parse_mobile_analytics_events(carved_rows: list[dict[str, Any]]) -> list[dic
 
 
 def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
-    uri = f"file:{path}?mode=ro"
-    conn = sqlite3.connect(uri, uri=True)
+    conn = sqlite3.connect(sqlite_immutable_uri(path), uri=True)
     conn.row_factory = sqlite3.Row
     table_count = 0
     semantic_count = 0
@@ -430,6 +552,60 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
     return {"tables": table_count, "semantic_tables": semantic_count}
 
 
+SESSION_CONVERSATION_RE = re.compile(r"extensioncache/conversations/([0-9a-f]{64})(?:/|$)", re.I)
+
+
+def parse_session_extension_cache(files: list[Path], root_path: Path) -> list[dict[str, Any]]:
+    conversations: dict[str, dict[str, Any]] = {}
+    for path in files:
+        if root_path.is_file():
+            relative = path.name
+        else:
+            try:
+                relative = path.relative_to(root_path).as_posix()
+            except ValueError:
+                continue
+        match = SESSION_CONVERSATION_RE.search(relative.lower())
+        if not match:
+            continue
+        conversation_id = match.group(1)
+        item = conversations.setdefault(conversation_id, {
+            "record_type": "session_conversation_summary",
+            "app": "session",
+            "conversation_id": conversation_id,
+            "cached_object_count": 0,
+            "dedupe_count": 0,
+            "dump_count": 0,
+            "other_cache_count": 0,
+            "example_paths": [],
+        })
+        item["cached_object_count"] += 1
+        lowered = relative.lower()
+        if "/dedupe/" in lowered:
+            item["dedupe_count"] += 1
+        elif "/dumps/" in lowered:
+            item["dump_count"] += 1
+        else:
+            item["other_cache_count"] += 1
+        if len(item["example_paths"]) < 5:
+            item["example_paths"].append(relative)
+    rows = list(conversations.values())
+    if rows:
+        probable_self = [row for row in rows if row.get("dump_count") and not row.get("dedupe_count") and sum(1 for other in rows if other.get("dedupe_count"))]
+        self_count = min(1, len(probable_self))
+        rows.append({
+            "record_type": "session_conversation_overview",
+            "app": "session",
+            "conversation_count": len(conversations),
+            "probable_self_thread_count": self_count,
+            "estimated_external_contact_count": max(0, len(conversations) - self_count),
+            "probable_self_conversation_ids": [row["conversation_id"] for row in probable_self[:3]],
+            "confidence": "heuristic" if self_count else "low",
+            "interpretation": "extensionCache conversation directories survive even when Session.sqlite is SQLCipher-encrypted; a dump-only conversation is a probable self-thread, so contacts are estimated as total conversations minus that thread",
+        })
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -456,11 +632,23 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
         except Exception as exc:
             errors.append({"database": relative, "error": str(exc)[:500]})
+    for path in files:
+        if not path.is_file():
+            continue
+        lower_name = path.name.lower()
+        if "org.whispersystems.signal" in lower_name and lower_name.endswith(".log"):
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+            try:
+                specialized_rows.extend(parse_signal_log_file(path, relative))
+            except Exception as exc:
+                errors.append({"database": relative, "error": f"signal log parse failed: {exc}"[:500]})
+    specialized_rows.extend(parse_session_extension_cache(files, root_path))
     output_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
     write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)
     write_jsonl(output_dir / "mobile_carved_text.jsonl", carved_rows)
     specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
+    specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")

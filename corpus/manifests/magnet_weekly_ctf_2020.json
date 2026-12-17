@@ -1,0 +1,455 @@
+{
+  "source": "magnet-weekly-ctf-2020",
+  "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+  "question_count": 28,
+  "platform_counts": {
+    "android": 4,
+    "linux": 8,
+    "memory": 16
+  },
+  "evidence_links": {
+    "android": [
+      {
+        "platform": "android",
+        "label": "This image came from the Magnet Virtual Summit 2020 CTF",
+        "url": "https://drive.google.com/file/d/1tVTppe4-3Hykug7NrOJrBJT4OXuNOiDO/view"
+      }
+    ],
+    "linux": [
+      {
+        "platform": "linux",
+        "label": "Linux image",
+        "url": "https://archive.org/details/Case2-HDFS"
+      }
+    ],
+    "memory": [
+      {
+        "platform": "memory",
+        "label": "this image came from the Magnet Virtual Summit",
+        "url": "https://archive.org/details/Case2-HDFS"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "android",
+      "challenge": "Challenge 1",
+      "question": "Mapping the Digits – What time was the file that maps names to IP’s recently accessed? (Please answer in this format in UTC: mm/dd/yyyy HH:MM:SS)",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "android",
+          "label": "This image came from the Magnet Virtual Summit 2020 CTF",
+          "url": "https://drive.google.com/file/d/1tVTppe4-3Hykug7NrOJrBJT4OXuNOiDO/view"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "android",
+      "challenge": "Challenge 2",
+      "question": "PIP Install – What domain was most recently viewed via an app that has picture-in-picture capability?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "android",
+          "label": "This image came from the Magnet Virtual Summit 2020 CTF",
+          "url": "https://drive.google.com/file/d/1tVTppe4-3Hykug7NrOJrBJT4OXuNOiDO/view"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "android",
+      "challenge": "Challenge 3",
+      "question": "Cargo Hold – Which exit did the device user pass by that could have been taken for Cargo?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "android",
+          "label": "This image came from the Magnet Virtual Summit 2020 CTF",
+          "url": "https://drive.google.com/file/d/1tVTppe4-3Hykug7NrOJrBJT4OXuNOiDO/view"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "android",
+      "challenge": "Challenge 4",
+      "question": "Animals That Never Forget – Chester likes to be organized with his busy schedule. Global Unique Identifiers change often, just like his schedule but sometimes Chester enjoys phishing. What was the original GUID for his phishing expedition?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "android",
+          "label": "This image came from the Magnet Virtual Summit 2020 CTF",
+          "url": "https://drive.google.com/file/d/1tVTppe4-3Hykug7NrOJrBJT4OXuNOiDO/view"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 5",
+      "question": "Had-A-Loop Around the Block – What is the original filename for block 1073741825?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 6 Part 1",
+      "question": "The Elephant in the Room – Hadoop is a complex framework from Apache used to perform distributed processing of large data sets. Like most frameworks, it relies on many dependencies to run smoothly. Fortunately, it’s designed to install all of these dependencies automatically. On the secondary nodes (not the MAIN node) your colleague recollects seeing one particular dependency failed to install correctly. Your task is to find the specific error code that led to this failed dependency installation. [Flag is numeric]",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 6 Part 2",
+      "question": "Don’t panic about the failed dependency installation. A very closely related dependency was installed successfully at some point, which should do the trick. Where did it land? In that folder, compared to its binary neighbors nearby, this particular file seems rather an ELFant. Using the error code from your first task, search for symbols beginning with the same number (HINT: leading 0’s don’t count). There are three in particular whose name share a common word between them. What is the word?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 7 Part 1",
+      "question": "Domains and Such – What is the IP address of the HDFS primary node?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 7 Part 2",
+      "question": "Is the IP address on HDFS-Primary dynamically or statically assigned?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 7 Part 3",
+      "question": "What is the interface name for the primary HDFS node?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 8 Part 1",
+      "question": "What package(s) were installed by the threat actor? *Select the most correct answer!*",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "linux",
+      "challenge": "Challenge 8 Part 2",
+      "question": "Why? *Select the most correct answer!*",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "linux",
+          "label": "Linux image",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 1",
+      "question": "The user had a conversation with themselves about changing their password. What was the password they were contemplating changing too. Provide the answer as a text string.",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 2",
+      "question": "What is the md5 hash of the file which you recovered the password from?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 3",
+      "question": "What is the birth object ID for the file which contained the password?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 4",
+      "question": "What is the name of the user and their unique identifier which you can attribute the creation of the file document to? Format: #### (Name)",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 5",
+      "question": "What is the version of software used to create the file containing the password? Format ## (Whole version number, don’t worry about decimals)",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 6",
+      "question": "What is the virtual memory address offset where the password string is located in the memory image? Format: 0x########",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 9 Part 7",
+      "question": "What is the physical memory address offset where the password string is located in the memory image? Format: 0x#######",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 10 Part 1",
+      "question": "At the time of the RAM collection (20-Apr-20 23:23:26- Imageinfo) there was an established connection to a Google Server. What was the Remote IP address and port number? format: “xxx.xxx.xx.xxx:xxx”",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 10 Part 2",
+      "question": "What was the Local IP address and port number? *same format as part 1*",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 10 Part 3",
+      "question": "What was the URL?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 10 Part 4",
+      "question": "What user was responsible for this activity based on the profile?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 10 Part 5",
+      "question": "How long was this user looking at this browser with this version of Chrome? *format: X:XX:XX.XXXXX * *Hint: down to the last second*",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 11 Part 1",
+      "question": "What is the IPv4 address that myaccount.google.com resolves to?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 11 Part 2",
+      "question": "What is the canonical name (cname) associated with Part 1?",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 12 Part 1",
+      "question": "What is the PID of the application where you might learn “how hackers hack, and how to stop them”? Format: #### Warning: Only 1 attempt allowed!",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    },
+    {
+      "source": "magnet-weekly-ctf-2020",
+      "event": "Magnet Weekly CTF 2020",
+      "platform": "memory",
+      "challenge": "Challenge 12 Part 2",
+      "question": "What is the product version of the application from Part 1? Format: XX.XX.XXXX.XXXXX",
+      "url": "https://www.magnetforensics.com/blog/magnet-weekly-ctf-2020-images-and-questions/",
+      "evidence": [
+        {
+          "platform": "memory",
+          "label": "this image came from the Magnet Virtual Summit",
+          "url": "https://archive.org/details/Case2-HDFS"
+        }
+      ]
+    }
+  ]
+}

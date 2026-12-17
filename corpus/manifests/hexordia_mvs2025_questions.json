@@ -1,0 +1,1229 @@
+{
+  "source": "hexordia-mvs-2025-writeups",
+  "question_count": 100,
+  "platform_counts": {
+    "windows": 19,
+    "android": 15,
+    "ios": 20,
+    "android_takeout": 9,
+    "chromebook": 16,
+    "chromebook_takeout": 14,
+    "ciphers": 7
+  },
+  "questions": [
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "whoami? - 5 points",
+      "points": 5,
+      "question": "What is the SID for the user \"chick\"?",
+      "answer": "",
+      "evidence_paths": [
+        "\\Windows\\System32\\config\\SOFTWARE"
+      ],
+      "explanation": "In AXIOM go to the Operating System > User Accounts - Windows parsed artifacts to see that “chick” had a SID of S-1-5-21-493923485-410185161-2094537482-1001 . Figure 1: SID info for “chick” via AXIOM You could also view this in the ProfileList key in the SOFTWARE registry hive. [root]\\Windows\\System32\\config\\SOFTWARE SOFTWARE\\Microsft\\Windows NT\\CurrentVersion\\ProfileList Figure 2: SID info for “chick” via registry",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Goodbye! - 5 points",
+      "points": 5,
+      "question": "When was the last logoff time for the user \"chick\"? (YYYY-MM-DD HH:MM:SS)",
+      "answer": "",
+      "evidence_paths": [
+        "\\Windows\\System32\\winevt\\Logs\\Security.evtx"
+      ],
+      "explanation": "In AXIOM, we can look at the Windows Event logs for User events. We then want to filter on event ID 4634 which relates to log offs. If we sort by timestamp and scroll to the last entries we can see that user “chick” logged off last at 2024-11-24 17:36:55 . Figure 3: Windows Event logs for log off events These can be parsed from the source file: [root]\\Windows\\System32\\winevt\\Logs\\Security.evtx",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "In the Zone - 5 points",
+      "points": 5,
+      "question": "What is the host URL that crow.jpg was downloaded from?",
+      "answer": "",
+      "evidence_paths": [
+        "\\Users\\chick\\Downloads\\crow.jpg"
+      ],
+      "explanation": "First we need to locate the crow.jpg file, which is the easy part. You can find the file still in the Downloads folder under the user “chick” profile at path: [root]\\Users\\chick\\Downloads\\crow.jpg The hint here is zone which is a reference to the Zone.Identifier, a small alternate data stream that will typically show the URL of where a download came from. Figure 4: crow.jpg Zone.Identifier in FTK Imager The URL was https://www.treehugger.com/thmb/EmZOvx28sGNqCtDqQQBMGv-aezM=/4288x2848/filters:fill(auto,1)/__opt__aboutcom__coeus__resources__content_migration__mnn__images__2019__10__american-crow-portrait-01-b3f0cfbdbf164de59831c9725bfdbf67.jpg.",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Sweet Find - 5 points",
+      "points": 5,
+      "question": "What popular game was installed on the computer?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "In AXIOM you can look at the Application Usage > Installed Programs artifacts and look through the list. There is only one game which is Candy Crush Saga . Figure 5: Installed Programs via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Buried Treasure - 5 points",
+      "points": 5,
+      "question": "On what social media platform did Mary look at a Burlington news account?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "A quick keyword search for “Burlington” shows hits parsed in Edge web history. If you look you can see Mary visited X sites for Burlington Free Press. Figure 6: Edge web history for “Burlington” via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Follow the Thread - 5 points",
+      "points": 5,
+      "question": "Where did Mary look for help with her coding questions?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Another quick keyword search for “coding” leads to more Edge history hits. This time Mary was navigating Reddit for help. Figure 7: Edge web history for “coding” via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Venomous Variables - 5 points",
+      "points": 5,
+      "question": "What language was Mary's first program written in?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "It seemed a bit obvious from the title but just to be sure since you only had one attempt to get it correct, we can look at Mary’s installed programs and see Python was there. Figure 8: Python via Install Programs in AXIOM We can also find a .py script in the base of the “chick” user folder called “import random.py”.",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Account Registration - 10 points",
+      "points": 10,
+      "question": "What is the creation date for Mary’s user account? (YYYY-MM-DD HH:MM:SS)",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "From Windows Event Logs we can filter down to event ID 4720. This shows that Mary’s account was created on 2024-09-24 15:11:51 . Figure 9: Windows Event log entry for account creation via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "It's History Now - 10 points",
+      "points": 10,
+      "question": "What was the name of the geocache that was completed?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Keyword searching for “geocache” leads to results in Edge web history. We can see one visit showed a cache called “ Something’s Fishy ”. Figure 10: Edge web history for “geocache” via AXIOM Here’s what the page looks like: Figure 11: Something’s Fishy geocache",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Where did it go? - 10 points",
+      "points": 10,
+      "question": "What file was an anti-forensics tool used on?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "There were plenty of clues that SDelete was present on the system. It was downloaded via Edge and subsequently had entries in Shim Cache, UserAssist as well as PowerShell History. It was in the console host history file where we saw it was utilized to delete the file “ success.txt.txt ”. Figure 12: PowerShell History logs for sdelete",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Used by only the PROs - 10 points",
+      "points": 10,
+      "question": "What email service is Mary using other than gmail?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Web history from Edge again is the helper here. We see plenty of activity using Proton Mail . Figure 13: Edge web history for Proton Mail via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "If you don't choose, I'll choose for you - 10 points",
+      "points": 10,
+      "question": "What is the default browser set as?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "You can find this easy under Operating System > Default Browser in AXIOM. This default was Edge . Figure 14: Default Browser via AXIOM You could manually pull it from the NTUSER.DAT registry file under the UserChoice key.",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "A Stamped Link - 25 points",
+      "points": 25,
+      "question": "What time was the tiktok that Mary watched posted? (YYYY-MM-DD HH:MM:SS UTC)",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "If you solved this from the iOS phone you probably got a freebie since the answer was the same (oops!). Via Edge browser history once again, you can get the TikTok URL. Figure 15: Edge history for Tiktok video via AXIOM With the URL you can utilize Unfurl and extract the timestamp for the answer, 2024-11-12 22:11:09 . Figure 16: TikTok URL in Unfurl",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Unravel the Mystery - 25 points",
+      "points": 25,
+      "question": "What was the suggestion count when Mary was going to play a popular word-based browser game?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Maybe the wording of the question confused people because most seem stumped. If we look at Edge history again we see Mary searched for Wordle using Bing. If you take the URL into Unfurl it gives a suggestion count of 12-6 . Figure 17: Edge history for world search via AXIOM Figure 18: Bing search for wordle in Unfurl",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Login Credentials Required - 25 points",
+      "points": 25,
+      "question": "What is Mary’s username on geocaching.com?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Back to you guessed it, Edge history. If we keyword filter on geocaching.com we can see an entry for when the account was getting validated. The username is in the URL which was “ geomaryr ”. Figure 19: Edge history for geocaching account via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "A Shadow of the Real Thing - 25 points",
+      "points": 25,
+      "question": "What is the hashed password for the user \"chick\"?",
+      "answer": "",
+      "evidence_paths": [
+        "\\Users\\chick\\AppData\\Local\\Packages\\KaliLinux.54290C8133FEE_ey8k8hqnwqnmg\\LocalState\\ext4.vhdx"
+      ],
+      "explanation": "Another question that was tougher than the points suggested. A lot of people tried pulling the NTML hash from the user password in Windows but that wasn’t what was needed. After you do some digging you may have noticed that Kali Linux was installed via Windows Subsystem for Linux. You can find the VHDX file of the VM at the path: [root]\\Users\\chick\\AppData\\Local\\Packages\\KaliLinux.54290C8133FEE_ey8k8hqnwqnmg\\LocalState\\ext4.vhdx If you mount the file, you can navigate through the directory to find the shadow file . We can see in clear text information for the “chick” account. Figure 20: shadow file from Kali Linux Breaking down the line So the answer should be fRlLkVPTrliLVAGhQRWjQd.kKDyvvjO4OaDd5zoJRt4.",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "I rate it 4 out of 10 - 25 points",
+      "points": 25,
+      "question": "What was the username of the person who saw the clouds coming in at 6:30 while doing a geocache?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Back to Edge history, there was a downloaded file with a GPX extension that came from www.geocaching.com. Figure 21: Edge history for geocaching download The file is just XML so if you open it with a text reader you can do a search for “clouds” and find an entry posted by user “ wandering4cache ”. Figure 22: GC365HN.gpx",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "Out of the Ordinary - 50 points",
+      "points": 50,
+      "question": "What suspicious command line tool was installed on Mary’s system?",
+      "answer": "",
+      "evidence_paths": [
+        "\\var\\log\\dpkg.log"
+      ],
+      "explanation": "As previously found, SDelete could be the command line tool on Mary’s system but it technically isn’t installed so that wasn’t correct. Remember that Kali Linux was on this system via WSL. If we go back to the VHDX we can check out the dpkg.log file (aka Debia Package Management) at path: Ext4.vhdx > [root]\\var\\log\\dpkg.log We can see that the popular tool steghide was installed. Figure 23: Steghide install via dpkg.log",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "windows",
+      "title": "DAdataTA - 75 points",
+      "points": 75,
+      "question": "What does the file sucess.txt.txt contain?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\chick\\.bash_history"
+      ],
+      "explanation": "We know SDelete was run against the file so traces leftover may be slim to none on the system. Let’s dive further into the Kali Linux VM to see what else is there. Inside the home\\chick folder is the .bash_history file that keeps track of commands used similar to how we saw with the PowerShell file. Ext4.vhdx > [root]\\home\\chick\\.bash_history We get a glimpse of how steghide was used. Figure 24: .bash_history from Kali Linux VM We see that the “crow.jpg” file from earlier may have the text file of interest embedded inside. But we don’t see a password given in the history (because it doesn’t log it). Back to scouring the file system for the password. To save you time, there was another file back in the “chick” downloads folder on Windows that was called “important.pdf”. Inside was just a plain text. Figure 25: important.pdf Yeah, that seems like that could be useful. So if we use steghide with the crow.jpg (I’m using an online decoder ) and the password of “ihateruth” we get the success.txt.txt file back. Figure 26: Online steghide decoder Inside the file is just one word, “ marywuzhere ”. Figure 27: Extracted text from crow.jpg Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-windows"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "That's a lot - 5 points",
+      "points": 5,
+      "question": "What animal was in the TikTok sent via text?",
+      "answer": "",
+      "evidence_paths": [
+        "data\\data\\com.android.providers.telephony\\databases\\mmssms.db"
+      ],
+      "explanation": "You might recognize this video from some of the other evidence items. If we filter for “tiktok” in SMS we see one text. Figure 1: SMS text with TikTok link via ALEAPP If you watch the video you see a bunch of deer . Figure 2: Deer from the shared TikTok video The source file being: data\\data\\com.android.providers.telephony\\databases\\mmssms.db",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "When you C it - 5 points",
+      "points": 5,
+      "question": "What was the name of the geocacheing app used?",
+      "answer": "",
+      "evidence_paths": [
+        "Data\\system\\packages.list"
+      ],
+      "explanation": "You could find this in multiple locations but the easiest might be the packages.list because it also gives you a potential link to the Play Store. Data\\system\\packages.list There is one entry for a bundle cgeo.geocaching with a link to https://play.google.com/store/apps/details?id=cgeo.geocaching Figure 3: Google Play LInks for Apps report via ALEAPP If you click the link it leads to c:geo . Figure 4: c:geo via the Play Store",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Finding a good book - 5 point",
+      "points": 5,
+      "question": "What location was the user looking for on 2024-11-11 at 2:46:10 PM UTC?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Since the date and time are pretty specific we can open the timeline database in ALEAPP and filter via DB Browser for SQLite. We see a handful of Chrome artifacts, including a keyword search for “ library champlain college ”. Figure 5: Timeline from ALEAPP filtered",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Get in Contact - 5 points",
+      "points": 5,
+      "question": "What is the user's TikTok username?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.zhiliaoapp.musically\\databases\\db_im_xx"
+      ],
+      "explanation": "In AXIOM we can quickly navigate to the TikTok Contacts artifacts and see the only entry was “mary.jones7358”. Figure 6: TikTok account via AXIOM The source being: \\data\\data\\com.zhiliaoapp.musically\\databases\\db_im_xx",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Highspeed Internet - 5 points",
+      "points": 5,
+      "question": "What is the SIM display name?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.google.android.apps.messaging\\shared_prefs\\sim_state_tracker.xml"
+      ],
+      "explanation": "SIM name can be found quick via ALEAPP’s Device Details tab. It was “ Ultra ”. Figure 7: SIM display name via ALEAPP This is also found in AXIOM’s Communication > Android SIM Card Information section. Figure 8: SIM info via AXIOM The source location is: \\data\\data\\com.google.android.apps.messaging\\shared_prefs\\sim_state_tracker.xml",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Some Connections - 5 points",
+      "points": 5,
+      "question": "What device did the user connect to on 2024-11-05?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\misc\\bluedroid\\bt_config.conf"
+      ],
+      "explanation": "You can filter using the ALEAPP timeline here again for the date and see a Bluetooth Connections entry where it connected a Google Pixel Watch 02N0 . Figure 9: ALEAPP timeline entry for Bluetooth Connections The source file can be found at path: \\data\\misc\\bluedroid\\bt_config.conf",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "The Era of Pop Stars - 5 points",
+      "points": 5,
+      "question": "What song was the user listening to on 2024-11-30 at 8:45:00 AM?",
+      "answer": "",
+      "evidence_paths": [
+        "data\\user\\0\\com.google.android.as\\databases\\history_db"
+      ],
+      "explanation": "One of the parsers I made and did research on was for Google’s Now Playing history. If we check out ALEAPP Now Playing report with the filter on the date/time we see one entry for Taylor Swift’s “ Fortnight ”. Figure 10: Now Playing history via ALEAPP The source path being: data\\user\\0\\com.google.android.as\\databases\\history_db",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Get Educated - 10 points",
+      "points": 10,
+      "question": "What degree does Mary have?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.google.android.gm\\files\\downloads\\d49287f2a867bab727521232c693a59c\\attachments\\d_0_0_142c08bd_50a37f8b_d0c87303_667402f4_9577393e\\marysresume.pdf"
+      ],
+      "explanation": "If you do a quick search for “resume” you can find Mary’s is available in a downloads folder at path: \\data\\data\\com.google.android.gm\\files\\downloads\\d49287f2a867bab727521232c693a59c\\attachments\\d_0_0_142c08bd_50a37f8b_d0c87303_667402f4_9577393e\\marysresume.pdf If you open it you can see her degree was an Associate of Applied Science Marketing from Champlain College. Figure 11: Mary’s resume education",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "That would look good in a Frame - 10 points",
+      "points": 10,
+      "question": "What is the name of the structure seen in the picture taken at night?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\media\\0\\DCIM\\Camera\\"
+      ],
+      "explanation": "Pictures taken on the phone typically reside in the DCIM folder at path: \\data\\media\\0\\DCIM\\Camera\\ Here we see one photo titled PXL_20241112_024249328.jpg that fits the description. Figure 12: PXL_20241112_024249328.jpg A Google Image search reveals it to be the Moran Frame . Figure 13: Moran Frame Google image search",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "I love Natur - 10 points",
+      "points": 10,
+      "question": "What language was the nature website in?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "The hint was in the title, “natur” can be used to keyword filter down to a Potential Browser Activity URL of http://photo-natur.de/licence.html . Based on the top level domain and just reading through the page you can see that it’s in German. Figure 14: photo-natur.de website",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Striking Some Keys - 10 points",
+      "points": 10,
+      "question": "Who congratulated Mary on walking 10,000 steps?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\user\\0\\com.zhiliaoapp.musically\\cache\\cachev2\\v12025gd0000crdf5evog65ml3ljflpg_bytevc1_720p_604678.mdl"
+      ],
+      "explanation": "If we head over to the TikTok Media artifacts in AXIOM, we can sort by timestamp and find the specific video in question. The cached file can be found at path: \\data\\user\\0\\com.zhiliaoapp.musically\\cache\\cachev2\\v12025gd0000crdf5evog65ml3ljflpg_bytevc1_720p_604678.mdl You may have to do some OSINT to figure out who the singer actually is by the lyrics or his looks but that is singer Teddy Swims . Figure 15: Teddy Swims in a cached TikTok video There were a handful of fitness apps installed on the device including FitBit, Nike, Strava to name some. If you search for “10,000” or even “steps” you would find an email from FitBit in Gmail congratulating here for earning a badge. Figure 16: FitBit congratulatory email",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Lets Get Famous - 25 points",
+      "points": 25,
+      "question": "How many followers does Mary have on TikTok?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.zhiliaoapp.musically\\databases\\db_im_contact"
+      ],
+      "explanation": "Since we had Mary’s username from one of the previous questions we can do a search or use commentpicker.com to find her profile. Figure 17: commentpicker.com lookup Sad to say Mary had 0 followers. You could also pull that information from the database in the evidence at path: \\data\\data\\com.zhiliaoapp.musically\\databases\\db_im_contact Figure 18: db_im_contact database",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "Would you like an extended warranty? - 25 points",
+      "points": 25,
+      "question": "How many spam numbers were created on 2024-11-27 at 02:42:52.972 UTC?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.google.android.dialer\\databases"
+      ],
+      "explanation": "Looking for spam numbers, you would want to head over to the native phone app folder at path: \\data\\data\\com.google.android.dialer\\databases Inside is a database called “normalized_spam.db”. On the “server_spam_table” we get a list of numbers that are recognized as spam. Since we are provided dates in Unix epoch in the DB we would need to convert them first then filter to that specific date/time. Figure 19: normalized_spam_db filtered We can see 32 unique phone numbers listed here.",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "YOU Watch a Lot of space Videos - 25 points",
+      "points": 25,
+      "question": "What's the numerical rating for the app with the most installs?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.google.android.as\\databases\\nasa_ps_db"
+      ],
+      "explanation": "This one was very specifically looking for a number in a database. A bunch of people were pulling the rating of the app from the Play Store but that was incorrect for this. Two hints in the title are “YOU” for YouTube and “space” which indirectly hinted at a file found at path: \\data\\data\\com.google.android.as\\databases\\nasa_ps_db NASA, space, get it? Opening in DB Browser for SQLite there is a table called “play_app” that has a list of applications. If you sort by the “installs” column you see YouTube is the highest with an average rating of 4.23982000350952 , how super specific of them. Figure 20: nasa_ps_db database",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android",
+      "title": "ICONic green bubbles - 50 points",
+      "points": 50,
+      "question": "What is the hex code for the Profile Picture with the number (802) 495-9063?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\data\\com.google.android.apps.nexuslauncher\\databases\\app_icons.db"
+      ],
+      "explanation": "The hint here is “ICON”. In ALEAPP, you can go to the Installed Apps > App Icons and filter on Messages, there are a few icons to be found. If you highlight over them it shows the associated number attached. Figure 21: Messages icons via ALEAPP If you paste the image into a color picker application we see that the hex code of that reddish color is #ee675c . Figure 22: Hex color picker These app icons are found at the path: \\data\\data\\com.google.android.apps.nexuslauncher\\databases\\app_icons.db Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-android"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Peak Performance - 5 points",
+      "points": 5,
+      "question": "What version of iOS",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\installd\\Library\\MobileInstallation\\LastBuildInfo.plist",
+        "System\\Library\\CoreServices\\SystemVersion.plist"
+      ],
+      "explanation": "The iOS version can be found in multiple places but the easiest may be from iLEAPP or AXIOM. In the Device Details on iLEAPP you can see the iOS version can be pulled from lastBuild and systemVersionPlist, both showing that the device was running iOS 18.0 . Figure 1: Device details > Device Information via iLEAPP In AXIOM it would be under the Application Usage > iOS Device Information > OS Version field. The source files being either of these: private\\var\\installd\\Library\\MobileInstallation\\LastBuildInfo.plist System\\Library\\CoreServices\\SystemVersion.plist",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Connect The Digits - 5 points",
+      "points": 5,
+      "question": "What is the device's phone number?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\wireless\\Library\\Preferences\\com.apple.commcenter.plist"
+      ],
+      "explanation": "Another one easily found in iLEAPP or AXIOM. In iLEAPP you can find it under Device Details under the Cellular category. The Reported Phone Number pulled from celWireless was 18024959063 . Figure 2: Device details > Cellular via iLEAPP In AXIOM it can be found under the Operating System > Owner Information > Device Phone Number field. The source file being: private\\var\\wireless\\Library\\Preferences\\com.apple.commcenter.plist",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "In The Name of Friendship - 5 points",
+      "points": 5,
+      "question": "What was the contact name stored on 2024-11-13 5:45:05.000 PM",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Library\\AddressBook\\AddressBook.sqlitedb"
+      ],
+      "explanation": "There was only one contact stored in the Address Book on the phone. Under the iLEAPP Contacts > Address Book report, we see one contact for Mary that was modified on 2024-11-13 17:45:02+00:00 UTC. If you convert to a 12 hour format that would be accurate for the timestamp. Figure 3: Address Book report via iLEAPP In AXIOM you can find it under the Communication > Apple Contacts - iOS field. The source file is: private\\var\\mobile\\Library\\AddressBook\\AddressBook.sqlitedb",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Call Me, Maybe - 5 points",
+      "points": 5,
+      "question": "Out of all the incoming calls, how many were answered?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Library\\CallHistoryDB\\CallHistory.storedata"
+      ],
+      "explanation": "iLEAPP parses Call History nicely. In the Answered column we can see that 0 calls were actually answered. Figure 4: Call History report via iLEAPP In AXIOM you can find it in Communication > iOS Call Logs. Source file is: private\\var\\mobile\\Library\\CallHistoryDB\\CallHistory.storedata",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Correct Me If I'm Wrong.. - 10 points",
+      "points": 10,
+      "question": "How many words typed were autocorrected?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Library\\Keyboard\\user_model_database.sqlite"
+      ],
+      "explanation": "In iLEAPP this is parsed undere the User Activity > Keyboard Usage Stats. The key of interest is “tium.totalWordsAutocorrected” with a value of 51 . Figure 5: Keyboard Usage Stats report via iLEAPP The source file for this is: private\\var\\mobile\\Library\\Keyboard\\user_model_database.sqlite",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Where Are We Meeting? - 10 points",
+      "points": 10,
+      "question": "What time did Ruth plan to meet Mary at Black Cap?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Containers\\Data\\Application\\1FA1287E-E3B0-4565-98DB-FD0E488A434D\\Library\\Caches\\com.hammerandchisel.discord\\fsCachedData\\21227280-52BC-4786-BBA5-D9C9032A8E5E",
+        "private\\var\\mobile\\Containers\\Data\\Application\\1FA1287E-E3B0-4565-98DB-FD0E488A434D\\Library\\Caches\\com.hammerandchisel.discord\\fsCachedData\\70B7CE99-8702-484B-BE16-42566F47035F"
+      ],
+      "explanation": "Communication artifacts can be found in many different apps and locations. If you do a keyword search for “Black Cap” you can see that a Discord message is parsed showing Ruth asked about meeting at 2:15 . Figure 6: Discord message report via iLEAPP Figure 7: Discord messages via AXIOM It can be found in two different cached source files: private\\var\\mobile\\Containers\\Data\\Application\\1FA1287E-E3B0-4565-98DB-FD0E488A434D\\Library\\Caches\\com.hammerandchisel.discord\\fsCachedData\\21227280-52BC-4786-BBA5-D9C9032A8E5E private\\var\\mobile\\Containers\\Data\\Application\\1FA1287E-E3B0-4565-98DB-FD0E488A434D\\Library\\Caches\\com.hammerandchisel.discord\\fsCachedData\\70B7CE99-8702-484B-BE16-42566F47035F",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "The Root of The Problem - 10 points",
+      "points": 10,
+      "question": "What color hair does Ruth's Bitmoji have?",
+      "answer": "",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Containers\\Data\\Application\\CA6618F8-E002-4DE8-91EF-2097D7407250\\Library\\SplashBoard\\Snapshots\\sceneID:com.toyopagroup.picaboo-default\\7040CA37-0D93-498A-A642-D2AE45DA13A7@3x.ktx",
+        "\\private\\var\\mobile\\Containers\\Data\\Application\\CA6618F8-E002-4DE8-91EF-2097D7407250\\Library\\SplashBoard\\Snapshots\\sceneID:com.toyopagroup.picaboo-default\\downscaled\\9ACE90D2-CC1A-48EA-A8FC-BEDA7F9D4A64@3x.ktx",
+        "\\private\\var\\mobile\\Containers\\Data\\Application\\CA6618F8-E002-4DE8-91EF-2097D7407250\\Library\\SplashBoard\\Snapshots\\sceneID:com.toyopagroup.picaboo-default\\downscaled\\45DE1AFA-C15F-484C-BB6B-C3DB79E6A2C2@3x.ktx"
+      ],
+      "explanation": "Bitmoji is commonly paired up with the app Snapchat. In iLEAPP if we go to Installed Apps > App Snapshots report and filter for the Snapchat bundle name of “com.toyopagroup.picaboo” we can see a few files are available. Figure 8: iOS Snapshots filtered in iLEAPP Three of them have the user’s Bitmoji icon in the top left of the screen showing her hair color was Blond[e] . Figure 9: Sample Snapchat snapshot In AXIOM then can be found under Media > iOS Snapshots. Source file paths are as follows: \\private\\var\\mobile\\Containers\\Data\\Application\\CA6618F8-E002-4DE8-91EF-2097D7407250\\Library\\SplashBoard\\Snapshots\\sceneID:com.toyopagroup.picaboo-default\\7040CA37-0D93-498A-A642-D2AE45DA13A7@3x.ktx \\private\\var\\mobile\\Containers\\Data\\Application\\CA6618F8-E002-4DE8-91EF-2097D7407250\\Library\\SplashBoard\\Snapshots\\sceneID:com.toyopagroup.picaboo-default\\downscaled\\9ACE90D2-CC1A-48EA-A8FC-BEDA7F9D4A64@3x.ktx \\private\\var\\mobile\\Containers\\Data\\Application\\CA6618F8-E002-4DE8-91EF-2097D7407250\\Library\\SplashBoard\\Snapshots\\sceneID:com.toyopagroup.picaboo-default\\downscaled\\45DE1AFA-C15F-484C-BB6B-C3DB79E6A2C2@3x.ktx",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Artificially Crafted Designs - 10 points",
+      "points": 10,
+      "question": "What was the first AI tool installed on the device?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "We can look at the Installed Apps > Apps - Itunes Metadata report in iLEAPP to take a look at what applications were installed on the cellphone. Scrolling through the list we can see a handful of apps that utilized AI such as ChatGPT and maybe even Adobe Express but we can see that Canva : AI Photo & Video Editor was installed before those options. Figure 10: Installed Apps > Apps - Itunes Metadata report via iLEAPP In AXIOM you can look at the Application Usage > Installed Applications report and sort by Installed date.",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Tracing The Envelope - 10 points",
+      "points": 10,
+      "question": "What was the IP address logged from Discord?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Library\\Mail\\Envelope",
+        "private\\var\\mobile\\Library\\Mail\\Protected"
+      ],
+      "explanation": "If you do a keyword search for “IP address” and “Discord” you will see that there is a hit in Apple Mail. In the summary you can see an IP address of 184.171.159.153 tried logging in. Figure 11: Apple Mail > Emails report via iLEAPP You can find your answer in AXIOM via Email & Calendar > Apple Mail or EML(X) Files. The source paths are: private\\var\\mobile\\Library\\Mail\\Envelope Index private\\var\\mobile\\Library\\Mail\\Protected Index",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Where's Nashville? - 10 points",
+      "points": 10,
+      "question": "What is the Latitude of Nashville in the Weather App? Format: xx.xxxxxxx",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Containers\\Shared\\AppGroup\\5A25F7AB-6542-44BF-BFF0-3A1B6E0EC1F1\\Library\\Preferences\\group.com.apple.weather.plist"
+      ],
+      "explanation": "The native Apple weather app is parsed via iLEAPP. If you go to the Locations > Weather App Locations report we can see that Nashville’s Latitude should be 36.1660667 . Figure 12: Locations > Weather App Locations report via iLEAPP The source file is: private\\var\\mobile\\Containers\\Shared\\AppGroup\\5A25F7AB-6542-44BF-BFF0-3A1B6E0EC1F1\\Library\\Preferences\\group.com.apple.weather.plist",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Important FACTor - 25 points",
+      "points": 25,
+      "question": "What is the answer to the second equation in notes?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Containers\\Shared\\AppGroup\\48006795-907F-4242-865D-11B66F78AC1E\\NoteStore.sqlite"
+      ],
+      "explanation": "If we look at Documents > Apple Notes in AXIOM we can see a note that does have an equation in the title but the content appears to not show the object properly. Figure 13: Apple Note via AXIOM We at least get the file path that we can further examine. If we open the NoteStore.sqlite database in DB Browser and go to the ZICCLOUDSYNCINGOBJECT table, we can scroll to the right and look for column ZADDITIONALINDEXABLETEXT column. There is one entry that has more information relevant to the note we found AXIOM. Figure 14: NoteSecure.sqlite in DB Browser for SQLite We see what we saw before with “12 x 18 = 216” but we also see the second equation of “216 x 2 = 432” with 432 being the answer. Source file being: private\\var\\mobile\\Containers\\Shared\\AppGroup\\48006795-907F-4242-865D-11B66F78AC1E\\NoteStore.sqlite",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "The Ghost That Couldn't Speak - 25 points",
+      "points": 25,
+      "question": "What app was denied permission to use Microphone?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "When we see a question on permissions on iOS, you should think about the TCC (Transparency Consent and Control) database. This is parsed in iLEAPP so we can find the App Permissions report and filter for the microphone as the service. There was only one entry and it had a bundle ID of com.toyopagroup.picaboo, commonly known as Snapchat . Figure 15: App Permissions report in iLEAPP",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "The Sale Before the Sale - 25 points",
+      "points": 25,
+      "question": "If Ruth bought an item for $40 or more, she gets her second one 40% off with what code?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Library\\SMS\\sms.db"
+      ],
+      "explanation": "With specifics like this we can do a quick keyword search for “40% off” and see some results are found via iMessage/SMS/MMS in AXIOM. Figure 16: SMS entry in AXIOM The code and flag were “ EARLYBF24 ”. Source file is: private\\var\\mobile\\Library\\SMS\\sms.db",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "TikTok on the Clock - 25 points",
+      "points": 25,
+      "question": "In YYYY-MM-DD HH:MM:SS format, when was the TikTok video posted?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "A quick keyword search for “tiktok” shows a video was shared in iMessage/SMS. The URL being “ https://www.tiktok.com/@dochristmass/video/7436518844501347616?is_from_webapp=1&sender_device=pc ”. Figure 17: TikTok URL shared via SMS One helpful tool for analyzing URLs is Unfurl . If we search this URL with it we can see a timestamp field which is the posted date/time. The answer being 2024-11-12 22:11:09 . Figure 18: TikTok URL parsed in Unfurl",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Directional Navigation - 25 points",
+      "points": 25,
+      "question": "What beach was searched for?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "A quick keyword search for “beach” led to some location based results. If we look at the Apple Maps Trips we see that there was a search for “ North Beach Park ”. Figure 19: Apple Maps Trips search in AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "SERIALously Old! - 25 points",
+      "points": 25,
+      "question": "Using format YYYY-MM, When was this device purchased?",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\root\\Library\\Caches\\locationd\\consolidated.db"
+      ],
+      "explanation": "Taking the hint in the title, we want to grab the serial number for the iPhone. iLEAPP parses that in the Device Details tab pulled from the following file: private\\var\\root\\Library\\Caches\\locationd\\consolidated.db Figure 20: Device details via iLEAPP The serial is FH49Q1TVX6 which we can then look up more info via https://checkcoverage.apple.com/ . Figure 21: check coverage from Apple We can see that the device had a purchase date of December 2022, or in the format of the flag 2022-12 .",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Artists write their names on the CANVAs - 25 points",
+      "points": 25,
+      "question": "Who is the author of the October 2023 wallpaper?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Keyword searching here helps narrow the scope greatly. Looking for “wallpaper” and “October” results in some Safari history as well as a PDF document. EXIF data from the PDF shows the author was named “ nicole vranjican ”. Figure 22: PDF documents in AXIOM Because the file was found on https://nikkivegan.com a secondary acceptable answer was “ nikkivegan ”.",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Finding Your Grounds - 50 points",
+      "points": 50,
+      "question": "What popular coffee company did Ruth get coffee from?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Back to looking for more location data, we can look at what was parsed from Apple Maps and significant locations. MapsSync showed a handful of addresses, one of which was “1220 Williston Rd South Burlington, VT 05403 United States”. If you search that in Google Maps it leads to Dunkin’ Donuts . Figure 23: MapsSync via iLEAPP Significant Locations shows Dunkin’ as an entry, the only one that would fit as a coffee shop. Figure 24: Significant Locations entry via AXIOM Apple Maps - Biome App Intents show that navigation was started to the same Dunkin’ address as well. Figure 25: Apple Maps - Biome App Intents via AXIOM",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "The SPIRITs are among us - 75 points",
+      "points": 75,
+      "question": "What link redirects you to apply for a job?",
+      "answer": "",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Media\\DCIM\\100APPLE\\IMG_0003.HEIC"
+      ],
+      "explanation": "The clue in the title has to mean something right? It may have been hard to see from a quick run through of the device but there is a single Live Photo that was taken outside of a Spirit Halloween store. \\private\\var\\mobile\\Media\\DCIM\\100APPLE\\IMG_0003.HEIC Figure 26: Spirit Halloween store image If you zoom into the left side of the image there is a QR code they used for hiring. Figure 27: QR code on the Spirit store If you scan the QR code it shows up as a link to https://delivr.com/2FSMR-QR . Figure 28: Google Lens scan of the QR code",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ios",
+      "title": "Dead Portrait Society - 75 points",
+      "points": 75,
+      "question": "When was the last written record created? (format YYYY-MM-DD HH:MM:SS)",
+      "answer": "",
+      "evidence_paths": [
+        "private\\var\\mobile\\Library\\PersonalizationPortrait\\streams\\portraitFeedback\\local\\tombstone\\749700481583195"
+      ],
+      "explanation": "Where do we start with this one (sorry I made this difficult for a reason!)?! I tried to hint in the title a bit about “dead” and “portrait”. The “portrait” refers to the personalization portrait which is utilized by Apple Photos and some other native apps to pull info from many sources together (such as photos, locations, events). The “dead” refers to the tombstone inside the streams folder (where artifacts related to Biomes come from). At the path below is the SEGB file that needs to be analyzed: private\\var\\mobile\\Library\\PersonalizationPortrait\\streams\\portraitFeedback\\local\\tombstone\\749700481583195 Opening it in an appropriate viewer or parser such as Mushy or CCL_segb , you can see that the last entry has a date of 2024-11-20 20:02:02 . Figure 29: 749700481583195 SEGB via Mushy Figure 30: 749700481583195 SEGB via CCL_segb script Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-ios"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Deadpool? - 5 points",
+      "points": 5,
+      "question": "What is this user’s email address? _____@_.",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "A keyword search across the folder for “mint mobile” leads us to MyActivity for YouTube at path: \\Takeout\\My Activity\\YouTube\\MyActivity.html The timestamp was 2024:11:06 12:01:21 EST . Figure 1: Mint Mobile video from YouTube activity Account information can be found in the subscriber information file at path: \\Takeout\\Google Account\\chickadeemary2000.SubscriberInfo.html The email address was chickadeemary2000@gmail.com . Figure 2: Subscriber information",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Best job I ever had - 5 points",
+      "points": 5,
+      "question": "When was the Senior Marketing Associate job started? YYYY-MM",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "If you keyword search for “senior marketing associate” we get some hits in email but we also get a hit on an attachment. The attachment was Mary’s resume. If we view it we see she started the position on 2023-02 . Figure 3: Mary’s resume",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Tryhard - 5 points",
+      "points": 5,
+      "question": "What was this user’s GPA?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Mary had her resume in Google Drive which can be found at path: Takeout\\Drive\\Jones_Resume2024.docx If we open it we see her GPA was 4.0 . Figure 4: Mary’s resume and GPA",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "I NEED MORE COFFEE!!! - 5 points",
+      "points": 5,
+      "question": "What are the geographical coordinates of the coffee shop searched? LAT, LON",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "In the MyActivity for Maps there was a search for “black cap” which if the link is clicked leads you to Black Cap Coffee & Bakery results that had a latitude and longitude of 44.4444824,-72.9058967 . Figure 5: black cap search in Maps Figure 6: Lat/Long for the search",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "That's not very nice of you - 5 points",
+      "points": 5,
+      "question": "What is the secret message found in an important file?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "This is a file found in Google Drive called important.docx. If you open it all it says is “ihateruth”. Figure 7: important.docx",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Getting Healthy - 5 points",
+      "points": 5,
+      "question": "What fitness membership did this user join?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "There only appeared to be one option here since there were plenty of Fitbit artifacts. Figure 8: Fitbit folder I believe some of these items wouldn’t show or wouldn’t be tracked if they didn’t have a premium membership.",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Take Cover! - 5 points",
+      "points": 5,
+      "question": "What was the closest trail to the picture of a body of water?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Google Discover is a customized feed that a user could look at. There are MyActivity reports for Discover at path: \\Takeout\\My Activity\\Discover\\MyActivity.html If we open the file we see there was a card for Hurricane Helene . Figure 9: Discover card MyActivity Google Photos can be found at the path: \\Takeout\\Google Photos\\Photos from 2024 There is one picture that features water with the file name PXL_20241112_030013300.jpg. Figure 10: PXL_20241112_030013300.jpg in Google Photos There are also associated JSON files in the same folder that contains metadata and EXIF of each photo. Figure 11: PXL_20241112_030013300.jpg.json If we go to the coordinates in Google Maps we see that it is right next to Island Line Trail . Figure 12: Coordinates in Google Maps",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Flashbang - 10 points",
+      "points": 10,
+      "question": "What is the switch on the bottom left of the \"About ______\" website for?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "In the MyActivity for Google Analytics there was a visit to a link to aboutchromebooks.com. Figure 13: MyActivity entry via AXIOM If you look at the bottom left after visiting the URL you see a button that toggles Dark Mode . Figure 14: Dark Mode toggle on aboutchromebooks.com",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "android_takeout",
+      "title": "Never miss a day - 25 points",
+      "points": 25,
+      "question": "What was the answer to the game played on 2024-11-15?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "In MyActivity there was a visited entry for the game Wordle. Figure 15: MyActivity for Wordle If you Google the answer for that day we see it was TACKY . Figure 16: Wordle answer Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-android-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "Plugging away - 5 points",
+      "points": 5,
+      "question": "What was the most recent battery level recorded by the Chromebook?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Sometimes doing a keyword search across the evidence directly can lead you quickly to the answer. If you look for “battery level” you’ll find a bunch of files with the title “fwupd” in them. The latest log shouldn’t have a number appended and should have the latest modified timestamp. Figure 1: fwupd.log These are found in the \\var\\log folder. If you open up the latest file you can see that the battery level was 86 . Figure 2: fwupd.log contents",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "Verified by professionals - 5 points",
+      "points": 5,
+      "question": "What is the vendor ID for the touchpad?",
+      "answer": "",
+      "evidence_paths": [
+        "\\var\\cache\\hardward_verifier.result"
+      ],
+      "explanation": "Another keyword searchable option here if you do “touchpad” near “vendor” there is a file at the following path: \\var\\cache\\hardward_verifier.result Inside you can see the vendor ID here is 1267 . Figure 3: Vendor ID for touchpad in hardware_verifier.result",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "Feeling: Connected - 5 points",
+      "points": 5,
+      "question": "What was the IP address of the Chromebook?",
+      "answer": "",
+      "evidence_paths": [
+        "\\var\\log\\net.*log"
+      ],
+      "explanation": "There are multiple files found at the path that could include network information: \\var\\log\\net.*log In net.1.log we can see some IPv4 address leases for IP 172.19.70.25 multiple times. Figure 4: IP info in net.1.log",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "You used to call me on my cell phone - 5 points",
+      "points": 5,
+      "question": "What number is stored in contacts? Format: +X (XXX) XXX-XXXX",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\root\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\android-data\\data\\data\\com.android.providers.contacts\\databases\\contacts2.db"
+      ],
+      "explanation": "Similar to Android, there is a contacts2.db that contains contact information for the device. It lives at path: \\home\\root\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\android-data\\data\\data\\com.android.providers.contacts\\databases\\contacts2.db In AXIOM we can see that only one number was stored, it was for Mary, and it was +1 (802) 829-2741 . Figure 5: Contacts2.db contact",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "Just five more minutes - 10 points",
+      "points": 10,
+      "question": "How was the device most commonly woken up?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "CLEAPP parses this information via the Chrome OS Event log report. If you filter notice by “Wake Source” you can see that the Power Button had the slight edge in being the more common way the device was woken over RTC Alarm. Figure 6: Wake Source from eventlog.txt report from CLEAPP grouped in Timeline Explorer Figure 7: CLEAPP Chrome OS Event Log report",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "They'll hire anyone these days - 10 points",
+      "points": 10,
+      "question": "How many months was Mary employed with her company?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\MyFiles\\Downloads\\marysresume.pdf"
+      ],
+      "explanation": "A quick search for resume leads you do Mary’s resume at the path: \\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\MyFiles\\Downloads\\marysresume.pdf If you do the math she has been at her current job for 21 or 22 months depending on if you counted the first month, we accepted both answers. Figure 8: Mary’s resume PDF",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "A dip in website traffic - 10 points",
+      "points": 10,
+      "question": "When did the user first interact with a fanfiction website? (UTC) Format: YYYY-MM-DD HH:MM:SS",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\DIPS"
+      ],
+      "explanation": "The hint here was “dip” which is for DIPS (Detect Incidental Party State), a database file part of the Chrome folder. We can find the file at path: \\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\DIPS If we open it with DB Browser for SQLite and go the the “bounces” table we see an entry for fanfiction.net. Figure 9: fanfiction.net entry in DIPS",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "I got logged out - 10 points",
+      "points": 10,
+      "question": "What string was autofilled the most?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\Web"
+      ],
+      "explanation": "Just like Android, this also has autofill information in the Web Data file located at: \\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\Web Data Opening in DB Browser for SQLite we can see that “ ruthonthego98@gmail.com ” was used the most. Figure 10: Web Data autofill table in DB Browser for SQLite",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "I definitely need new shoes - 10 points",
+      "points": 10,
+      "question": "What is the size of Ruth's advertisement in bytes?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\MyFiles\\Downloads\\New"
+      ],
+      "explanation": "If you do a keyword search for “advertisement” there is a hit on Ruth’s download folder for an image of a comfort shoe. Figure 11: Flopper ad in downloads The image was 373,228 bytes. The source path was: \\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\MyFiles\\Downloads\\New Marketing Folder\\Flopper Advertisement.jpeg",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "A for Anonymous - 10 points",
+      "points": 10,
+      "question": "What TV show does Ruth have an interest in?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\History"
+      ],
+      "explanation": "Web history can be found in the History file at: \\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\History There were multiple entries of URL visits looking for Pretty Little Liars related things. Figure 12: History file URLs in DB Browser for SQLite",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "How'd your mic get so crispy? - 10 points",
+      "points": 10,
+      "question": "What is the version of the noise suppression software?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\root\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\android-data\\data\\data\\com.discord\\files\\assetpacks\\krisp\\253018\\253018\\_metadata\\properties.dat"
+      ],
+      "explanation": "If you do a Google search for “noise suppression software” you see a top hit for Krisp. Figure 13: Google search for “noise suppression software” Nestled deep in the folder structure is an asset pack folder for Krisp which has some more subfolders leading you to a properties.dat file at path: \\home\\root\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\android-data\\data\\data\\com.discord\\files\\assetpacks\\krisp\\253018\\253018\\_metadata\\properties.dat Here we can see that the version was tagged as 253018 . Figure 14: properties.dat for Krisp",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "The start of an addiction - 25 points",
+      "points": 25,
+      "question": "What date was the game installed on the system? YYYY-MM-DD",
+      "answer": "",
+      "evidence_paths": [
+        "home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\Preferences"
+      ],
+      "explanation": "There was only one game app installed on the device and that was Clash Royale. Using CLEAPP on the ARC App List report we can see it was installed on 2024-11-16. Figure 15: ARC App List report via CLEAPP This is pulled from: home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\Preferences",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "You're so predictable - 25 points",
+      "points": 25,
+      "question": "What is the ID of the URL with the most number of hits?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\Network"
+      ],
+      "explanation": "Chrome has a database that tracks and tries to predict what you are searching for by character, collecting info on hits and misses. I wrote a blog about it some time ago. The file can be found at: \\home\\user\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\Network Action Predictor Opening in DB Browser for SQLite and navigating to the “network_action_predictor” table, we can sort the “number_of_hits” column. There was only one entry that had 2 hits, takeout.google.com, and it’s ID was 472a3434-8989-4133-b94a-5151333e6743 . Figure 16: Network Action Predictor in DB Browser for SQLite",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "IOC approved - 50 points",
+      "points": 50,
+      "question": "What is the name of the current champion of the sport Ruth was trying to learn?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Back to Chrome history, we see some activity on URLs related to speed walking. Figure 17: Speed walking related URLs from Chrome History If you do a Google search for “speed walking champion” we can see that Jiayu Yang is currently the women’s champion. Figure 18: Women’s champion in speed walking",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "The Devils are pretty good this year - 50 points",
+      "points": 50,
+      "question": "What region had the lowest latency for Discord?",
+      "answer": "",
+      "evidence_paths": [
+        "\\home\\root\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\android-data\\data\\data\\com.discord\\files\\discord-webrtc_0"
+      ],
+      "explanation": "Inside the Discord app folder if you do a keyword search for “latency” you will hit on a handful of files. The one of interest is called “discord-webrtc_0” found at path: \\home\\root\\2bf8ce8f9e4afef8b6f08991553f783299bf8747\\android-data\\data\\data\\com.discord\\files\\discord-webrtc_0 If you scroll to the bottom of the file we get latency speeds for different regions with Newark having the lowest. The clue being Devils as the New Jersey Devils are in Newark. Figure 19: discord-webrtc_0 file",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook",
+      "title": "All of my work is gone! - 75 points",
+      "points": 75,
+      "question": "How many shirts are in the ad?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Can we get any more vague for a high point question? Probably not but here we are. We know previously that there was an image advertisement in the Downloads folder but also there was an encrypted 7zip folder called “Marketing Advertisements”. Viewing metadata we see there are two files inside, one called “TypeShirt_Ad.jpeg”, guess that’s our file. Figure 20: Inside of Marketing Advertisements.7z The password actually came from the “DAdataTA” question from Windows, if you solved the steghide you had to reuse the answer as the password here, which was “marywuzhere”. After doing so you could view the image and see there were 8 shirts in this wonderful AI advertisement. Figure 21: TypeShirt_Ad.jpeg Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Taking a break - 5 points",
+      "points": 5,
+      "question": "How many emails were in the inbox at 2024-11-19, 12:21:26 PM EST?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\My"
+      ],
+      "explanation": "The thing with Takeouts are that there are a lot of files that are html files that can be opened natively. Here we want to find the MyActivity file found under Chrome at path: \\data\\Takeout\\My Activity\\Chrome\\MyActivity.html Here we get Chrome activities, including one that shows accessing mail.google.com at the date and time indicated in the question. We can see the inbox had 16 emails. Figure 1: Chrome MyActivity.html entry for inbox",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Boorrriiiinnggg - 5 points",
+      "points": 5,
+      "question": "What was searched 2024-11-12, 20:17:13 EST?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\My"
+      ],
+      "explanation": "Search activity can be found in two places, one for normal Search and one for Image Search. The only one that had an entry for that date/time was the MyActivity file at path: \\data\\Takeout\\My Activity\\Image Search\\MyActivity.html We see they searched for “ iphone aesthetic wallpaper ”. Figure 2: Image Search MyActivity.html",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Drive those ads away - 5 points",
+      "points": 5,
+      "question": "What was the model of the Kia in the advertisement?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\My"
+      ],
+      "explanation": "You could do a full keyword search across the Takeout folder for “kia” to find any hits. We see there were some in YouTube MyActivity as well as YouTube search history. Here we pulled from \\data\\Takeout\\My Activity\\YouTube\\MyActivity.html. Figure 3: YouTube MyActivity.html entry The Kia model was a Sorento .",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Friends or Foe? - 5 points",
+      "points": 5,
+      "question": "Who did this user communicate with most frequently?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\Contacts\\My"
+      ],
+      "explanation": "There was only one user in the My Contacts.vcf and that was Mary . Figure 4: My Contacts.vcf Source file at path: \\data\\Takeout\\Contacts\\My Contacts\\My Contacts.vcf",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Nice kicks - 5 points",
+      "points": 5,
+      "question": "What is the name of the shoes created?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\My"
+      ],
+      "explanation": "Another one you could keyword search to find. If you search “shoe” there is a hit in MyActivity for Gemini at path: \\data\\Takeout\\My Activity\\Gemini Apps\\MyActivity.html Opening reveals the shoe was called Floppers . Figure 5: Floppers via Gemini activity",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Your shirt your way - 5 points",
+      "points": 5,
+      "question": "What was the name of the shirt company?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "In the same Gemini MyActivity file was the shirt company name, which was TypeShirt . Figure 6: TypeShirt via Gemini activity",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Shoe will have fun with this one - 5 points",
+      "points": 5,
+      "question": "What is the shoe image named with file extension?",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\My"
+      ],
+      "explanation": "If we go into the Gemini Apps folder we see the image for the shoe was called f12cb76daad6c8d1.png . Figure 7: shoe from Gemini Path being: \\data\\Takeout\\My Activity\\Gemini Apps\\f12cb76daad6c8d1.png",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Identify yourself! - 5 points",
+      "points": 5,
+      "question": "What was the user’s birthday? YYYY-MM-DD",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\Google"
+      ],
+      "explanation": "You can find Google subscriber info in the file at path: \\data\\Takeout\\Google Account\\ruthonthego98.SubscriberInfo.html Opening the file we see Ruth’s user ID was 252838291214 . Figure 8: ruthonthego98.SubscriberInfo.html ruthonthego98.SubscriberInfo.html also had the birthday, listed as 1998-12-18 in the proper format. Figure 9: Ruth’s set birthday",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "King Town - 5 points",
+      "points": 5,
+      "question": "What was the last app installed from the Play Store?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "RLEAPP parses this (because I did the parser!) so if you sort by Install Timestamp we can see that Clash Royale was the last one. Figure 10: Google Play Store Installs report via RLEAPP",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Cat Nap - 10 points",
+      "points": 10,
+      "question": "How long is the video watched on 2024-11-17 10:04:45 PM EST? Format: MM:SS",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\YouTube"
+      ],
+      "explanation": "YouTube watch history can be found at path: \\data\\Takeout\\YouTube and YouTube Music\\history\\watch-history.html If we go to the timestamp we see a video for “The Stalking Begins” was watched. Figure 11: YouTube watch history If we click the link we see the video in question was 29:24 long. Figure 12: YouTube video watched",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "I need your approval - 10 points",
+      "points": 10,
+      "question": "Who was the user’s boss? FIRSTNAME LASTNAME",
+      "answer": "",
+      "evidence_paths": [
+        "\\data\\Takeout\\Mail\\All"
+      ],
+      "explanation": "This is more insinuated so you have to read into it a little bit. If you view the emails from the mbox we can see a few emails from Gregory Fields who appears to work with Ruth and appears upset about her work. Figure 13: Email from Mbox Source parsed from: \\data\\Takeout\\Mail\\All mail Including Spam and Trash.mbox",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Help, I don't want to work! - 10 points",
+      "points": 10,
+      "question": "What was the marketing website used after the shameless search?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "In the Chrome MyActivity we see Ruth searched for “how to cheat the system and make a marketing job easier with AI” and then visited the website pipedrive.com . Figure 14: Chrome MyActivity",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Stranger Danger - 10 points",
+      "points": 10,
+      "question": "What was the IP address attached to the sketchy email address?",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "If you look through the mailbox you may come across an email that came from the address hackergotyou@proton.me . If we read the header information for that email we see that it originated from the IP address 185.70.40.130 . Figure 15: IP header info from suspicious email",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "chromebook_takeout",
+      "title": "Wandering Around - 10 points",
+      "points": 10,
+      "question": "At the following time 2024-09-26 21:21:03 what was the geolocation of this user’s IP Address? Country, State, City",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Back to the subscriber information as it tracks IP activity for a given Google account. If we look through the list to find the date and time we see that the geolocation was US, District of Columbia, Washington . Figure 16: IP Activity from subscriber information Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-chromebook-takeout"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "Knock Knock - 10 points",
+      "points": 10,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "The cipher appears to be a series of dots and spaces, if you didn’t know you could utilize Dcode.fr’s cipher identifier to help you on your way. It recognizes it as a Tap Code Cipher. Figure 1: Dcode.fr Cipher Indentifier It doesn’t automatically fill in the tap grid so you may need to do further research. Knowing it’s a tap code you could search and find a site like Boxentriq to decode which uses the tab code table in order of the alphabet. Figure 2: Sample tap code table You can see it decoded the message as “loccedout” but understand that the C/K are interchangeable. Figure 3: Boxentriq Tap Code Tool Trying “ lockedout ” gives you the flag.",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "The Masked Singer - 10 points",
+      "points": 10,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Evidence: Puzzle.7z You are provided a zip folder that contains a bunch of pictures, which are puzzle pieces of what looks like a QR code. Figure 4: Puzzle.7z contents It’s not the easiest to figure out which orientation some pieces are but working with the corners and going from there you can put it all together to form the code that you can scan. Figure 5: Completed QR code It leads you to a Google Drive link: https://drive.google.com/file/d/1a15tT0FnhCIiLIkLVgskhb0NJSMRfVel/view?usp=sharing The singer is Rick Astley . Figure 6: You’ve been Rick Rolled",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "Capital offense - 25 points",
+      "points": 25,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Evidence: cipher We are given an extensionless file to figure out what to do next. If we open it in a hex editor we can see that the header info doesn’t appear to be any usual type of file. Figure 7: cipher file header in HxD If we go to the footer it may not be super obvious but you see GNP (PNG backwards). Figure 8: cipher file footer in HxD We need to reverse the bytes of the file to see what we get next. A simple Python script ( here’s an example ) makes quick work of it. Now knowing it’s a PNG, we can add the extension and open in a picture viewer. Figure 9: cipher file reversed If you know geography (and a little bit about the Magnet User Summit) you’d know this is an image of the state of Tennessee pointing to our flag, which is Nashville .",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "Pigs in a Blanket - 25 points",
+      "points": 25,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Evidence: Cipher.txt @:<SR@N])f@UW[f@:EYS@N])g@:<Re@:<SR@3Auf@:<Re@:E\\T@3B#f@UW[f@UW\\S@/ We get a mix of characters on this encoded message. Throwing it into Cyber Chef it auto detects it as Base85. Figure 10: Base85 decode in Cyber Chef Now we get the second layer which is a bunch of A’s and B’s. If you Google what type of cipher it is you’d come across the Bacon cipher. We can use Cryptii to try and decode: Figure 11: Cryptii Bacon cipher decode You will want to use the “Unique codes for each letter” variant to get the flag of “ delicious ”.",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "Dressing, with a dash. of 17 spices - 50 points",
+      "points": 50,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Evidence: Cipher.wav We are given a .wav audio file for this one. If you play it you will hear what appears to be Morse code (a combination of long and short sounds). There is a handy website where you can upload the audio and it will decode it for you via MorseCode.World . After letting it play out the complete audio, you are left with the following message: 4,18,24,5,22,11,10, ,18,9,22, ,18,11,11,9,18,20,11,26,13,22 The commas appear to be breaking up characters in the code. The numbers range from 4 to 26 in this which usually correlate to letters. We can use something like a Letter Numbers decoder to get to the next step. Figure 12: Rumkin Letter Numbers decoder We are left with: DRXEVKJ RIV RKKIRTKZMV We can use the cipher identifier at DCode.fr to see that this is a ROT Cipher of +17 (hence the 17 spices). The flag is “ MAGNETS ARE ATTRACTIVE ”, upper or lowercase were acceptable. Figure 13: ROT Cipher on DCode.fr",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "100x Scale! - 50 points",
+      "points": 50,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Evidence: sound.wav We are given another audio file that if played has some low and higher pitched beeps. Audacity is a nice free tool that can help with audio. Typically things are hidden in the spectrogram of audio files so if we switch the view over we start to see something of interest. Figure 14: Spectrogram view of sound.wav in Audacity Each note are at different frequencies that if mapped out will result in the following: Figure 15: List of frequencies You will want to divide each of these by 100 (based on the hint given in the title). Each number represents an ASCII interpretation of a character so we can use Cyber Chef to convert from decimal. Figure 16: From Decimal recipe in Cyber Chef We can see that the proper flag was “ illuminati ”.",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    },
+    {
+      "event": "MVS 2025",
+      "platform": "ciphers",
+      "title": "Hidden Spirits - 75 points",
+      "points": 75,
+      "question": "",
+      "answer": "",
+      "evidence_paths": [],
+      "explanation": "Evidence: mars.png You are given a photo of an astronaut that may look familiar, it’s Matt Damon playing Mark Watney from the movie The Martian. Figure 17: martian.png Viewing the image in a hex editor or extracting EXIF data gives no leads on where to go next. Usually that means there is probably something “hidden” in the image. If you do a search for “hide text in image” you may come across a few different types of steganography tools but one of particular interest is Image Hidden Text . If you upload the image to the site to decrypt you get some text content. Figure 18: Image Hidden Text from lddgo.net We are left with: ||-|---|-|----|_|-|---||---||-|-||||--||||----|-||--_||----||--||||---|||--|-|-|-||||| Now onto the next step. To keep with the space theme here (specifically Mars), some years back there was a Mars rover named Spirit that had a hidden message printed on a DVD. Some context clues may lead you back to Rumkin which we used previously. where there is a Spirit DVD code decrypter . If you input the code there you get the flag, “ DARE_MIGHTY_THINGS ”, another nod to the Mars Perseverance rover mission from 2021 . Figure 19: Spirit DVD code decrypter on Rumkin Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
+      "url": "https://www.hexordia.com/blog/ctf-ciphers"
+    }
+  ],
+  "errors": []
+}

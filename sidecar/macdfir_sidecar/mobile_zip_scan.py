@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
+import re
 import time
 import zipfile
 from pathlib import Path
@@ -21,12 +23,21 @@ MAX_DATABASES = 300
 MAX_PLISTS = 800
 MAX_PLIST_TOTAL_BYTES = 96 * 1024 * 1024
 MAX_INVENTORY_ROWS = 1_000_000
+MAX_TEXT_FILES = 260
+MAX_TEXT_TOTAL_BYTES = 256 * 1024 * 1024
+MAX_TEXT_MEMBER_BYTES = 32 * 1024 * 1024
+MAX_TRACE_FILES = 320
+MAX_TRACE_TOTAL_BYTES = 384 * 1024 * 1024
+MAX_SMALL_EVIDENCE_FILES = 1000
+MAX_SMALL_EVIDENCE_BYTES = 64 * 1024 * 1024
+MAX_SMALL_EVIDENCE_MEMBER_BYTES = 1024 * 1024
 
 HIGH_VALUE_TOKENS = (
     "sms", "message", "imessage", "callhistory", "knowledgec", "signal", "whatsapp", "telegram", "instagram", "ig-ranking", "user_bootstrap", "bootstrap", "cask", "barcelona", "threads", "facebook", "snapchat", "tiktok", "discord", "wechat", "weixin",
     "calllog", "contacts", "addressbook", "calendar", "notes", "health", "usagestats", "digital wellbeing",
     "browser", "chrome", "safari", "firefox", "brave", "mail", "gmail", "outlook", "photos", "maps",
     "location", "wallet", "bank", "pay", "password", "account", "login", "auth", "keychain", "notification",
+    "diagnostics", "logdata", "shutdown", "sysdiagnose", "crash", "panic", "analytics", "powerlog", "session", "loki-messenger", "conversation",
 )
 LOW_VALUE_TOKENS = ("cookies", "logs/", "/tmp/", "gpu", "shader")
 
@@ -68,6 +79,8 @@ def path_score(name: str) -> int:
         score += 3
     if lowered.endswith((".db", ".sqlite", ".sqlite3", ".sqlitedb")):
         score += 1
+    if "extensioncache/conversations/" in lowered:
+        score += 20
     return score
 
 
@@ -90,6 +103,9 @@ def stage_mobile_zip(zip_path: Path, output_dir: Path) -> dict[str, Any]:
     selected: list[tuple[zipfile.ZipInfo, int]] = []
     selected_names: set[str] = set()
     plist_selected: list[zipfile.ZipInfo] = []
+    text_selected: list[tuple[zipfile.ZipInfo, int]] = []
+    trace_selected: list[zipfile.ZipInfo] = []
+    small_evidence_selected: list[tuple[zipfile.ZipInfo, int]] = []
     errors: list[dict[str, str]] = []
     compressed_size = 0
     uncompressed_size = 0
@@ -124,6 +140,12 @@ def stage_mobile_zip(zip_path: Path, output_dir: Path) -> dict[str, Any]:
                     plist_candidates += 1
                 elif lowered.endswith((".log", ".txt", ".json", ".xml", ".csv")):
                     category = "text_data"
+                    score = path_score(name)
+                    if int(info.file_size or 0) <= MAX_TEXT_MEMBER_BYTES and (score >= 3 or int(info.file_size or 0) <= 1024 * 1024):
+                        text_selected.append((info, score))
+                elif lowered.endswith(".tracev3") and "/diagnostics/" in lowered:
+                    category = "unified_log"
+                    trace_selected.append(info)
                 elif lowered.endswith((".jpg", ".jpeg", ".png", ".heic", ".mp4", ".mov")):
                     category = "media"
             inventory.append({
@@ -144,12 +166,20 @@ def stage_mobile_zip(zip_path: Path, output_dir: Path) -> dict[str, Any]:
                     selected_names.add(name)
             elif not is_dir and category == "plist" and int(info.file_size or 0) <= 20 * 1024 * 1024:
                 plist_selected.append(info)
+            elif not is_dir and category == "other" and int(info.file_size or 0) <= MAX_SMALL_EVIDENCE_MEMBER_BYTES:
+                score = path_score(name)
+                if score >= 10:
+                    small_evidence_selected.append((info, score))
 
         selected.sort(key=lambda item: (-item[1], item[0].filename))
         selected = selected[:MAX_DATABASES]
         high_score_selected = sum(1 for _, score in selected if score >= 4)
         plist_selected.sort(key=lambda info: (-path_score(info.filename), info.filename))
         plist_selected = plist_selected[:MAX_PLISTS]
+        text_selected.sort(key=lambda item: (-item[1], item[0].filename))
+        text_selected = text_selected[:MAX_TEXT_FILES]
+        small_evidence_selected.sort(key=lambda item: (-item[1], item[0].filename))
+        small_evidence_selected = small_evidence_selected[:MAX_SMALL_EVIDENCE_FILES]
 
         staged_bytes = 0
         staged_databases = 0
@@ -195,6 +225,57 @@ def stage_mobile_zip(zip_path: Path, output_dir: Path) -> dict[str, Any]:
             except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
                 errors.append({"path": info.filename, "error": f"plist stage failed: {exc}"[:300]})
 
+        text_bytes = 0
+        staged_text_files = 0
+        for info, score in text_selected:
+            size = int(info.file_size or 0)
+            if text_bytes + size > MAX_TEXT_TOTAL_BYTES:
+                break
+            target = staged_root / safe_member_path(info.filename)
+            if target.exists():
+                digest = hashlib.sha1(("text:" + info.filename).encode("utf-8", "replace")).hexdigest()[:8]
+                target = target.with_name(target.name + "~" + digest)
+            try:
+                copy_member(archive, info, target)
+                text_bytes += size
+                staged_text_files += 1
+            except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+                errors.append({"path": info.filename, "error": f"text stage failed: {exc}"[:300]})
+
+        trace_bytes = 0
+        staged_trace_files = 0
+        for info in sorted(trace_selected, key=lambda item: item.filename)[:MAX_TRACE_FILES]:
+            size = int(info.file_size or 0)
+            if trace_bytes + size > MAX_TRACE_TOTAL_BYTES:
+                break
+            target = staged_root / safe_member_path(info.filename)
+            if target.exists():
+                digest = hashlib.sha1(("trace:" + info.filename).encode("utf-8", "replace")).hexdigest()[:8]
+                target = target.with_name(target.name + "~" + digest)
+            try:
+                copy_member(archive, info, target)
+                trace_bytes += size
+                staged_trace_files += 1
+            except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+                errors.append({"path": info.filename, "error": f"trace stage failed: {exc}"[:300]})
+
+        small_evidence_bytes = 0
+        staged_small_evidence_files = 0
+        for info, score in small_evidence_selected:
+            size = int(info.file_size or 0)
+            if small_evidence_bytes + size > MAX_SMALL_EVIDENCE_BYTES:
+                break
+            target = staged_root / safe_member_path(info.filename)
+            if target.exists():
+                digest = hashlib.sha1(("small:" + info.filename).encode("utf-8", "replace")).hexdigest()[:8]
+                target = target.with_name(target.name + "~" + digest)
+            try:
+                copy_member(archive, info, target)
+                small_evidence_bytes += size
+                staged_small_evidence_files += 1
+            except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+                errors.append({"path": info.filename, "error": f"small evidence stage failed: {exc}"[:300]})
+
     inventory_path = output_dir / "mobile_zip_inventory.jsonl"
     write_jsonl(inventory_path, inventory)
     summary = {
@@ -211,11 +292,119 @@ def stage_mobile_zip(zip_path: Path, output_dir: Path) -> dict[str, Any]:
         "plist_candidates": plist_candidates,
         "staged_plists": staged_plists,
         "staged_plist_bytes": plist_bytes,
+        "staged_text_files": staged_text_files,
+        "staged_text_bytes": text_bytes,
+        "staged_trace_files": staged_trace_files,
+        "staged_trace_bytes": trace_bytes,
+        "staged_small_evidence_files": staged_small_evidence_files,
+        "staged_small_evidence_bytes": small_evidence_bytes,
         "errors": len(errors),
         "staged_root": str(staged_root),
     }
     (output_dir / "mobile_zip_stage_summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
+
+
+
+TEXT_EXTENSIONS = {".log", ".txt", ".json", ".xml", ".csv"}
+TEXT_INTERESTING_RE = re.compile(
+    r"flag\{|uuid|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|shutdown|reboot|panic|harvest|password|token|secret|error|fail|https?://|email|phone|latitude|longitude|process|pid",
+    re.I,
+)
+
+
+def scan_text_root(root_path: Path, output_dir: Path, max_rows: int = 60000) -> dict[str, Any]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    files = 0
+    bytes_scanned = 0
+    errors: list[dict[str, str]] = []
+    if not root_path.exists():
+        write_jsonl(output_dir / "mobile_text_evidence.jsonl", rows)
+        return {"files": 0, "rows": 0, "bytes_scanned": 0, "errors": 0}
+    for path in sorted(item for item in root_path.rglob("*") if item.is_file() and item.suffix.lower() in TEXT_EXTENSIONS):
+        if len(rows) >= max_rows:
+            break
+        try:
+            size = path.stat().st_size
+            if size > MAX_TEXT_MEMBER_BYTES:
+                continue
+            files += 1
+            bytes_scanned += size
+            relative = path.relative_to(root_path).as_posix()
+            with path.open("r", encoding="utf-8", errors="replace") as handle:
+                for line_number, line in enumerate(handle, 1):
+                    if line_number > 20000 or len(rows) >= max_rows:
+                        break
+                    text = line.strip()
+                    if not text:
+                        continue
+                    interesting = bool(TEXT_INTERESTING_RE.search(text))
+                    if not interesting and size > 256 * 1024:
+                        continue
+                    rows.append({
+                        "path": relative,
+                        "line_number": line_number,
+                        "interesting": interesting,
+                        "text": text[:4000],
+                    })
+        except (OSError, UnicodeError) as exc:
+            errors.append({"path": str(path), "error": str(exc)[:300]})
+    write_jsonl(output_dir / "mobile_text_evidence.jsonl", rows)
+    return {"files": files, "rows": len(rows), "bytes_scanned": bytes_scanned, "errors": len(errors)}
+
+
+UNIFIED_LOG_INTERESTING_RE = re.compile(r"shutdown|reboot|panic|crash|springboard|lock|unlock|password|passcode|security|error|failed|boot", re.I)
+
+
+def parse_mobile_unified_logs(staged_root: Path, output_dir: Path, timeout: int = 600) -> dict[str, Any]:
+    diagnostics = staged_root / "private" / "var" / "db" / "diagnostics"
+    filtered_path = output_dir / "mobile_unified_log_events.jsonl"
+    if not diagnostics.is_dir() or not any(diagnostics.rglob("*.tracev3")):
+        write_jsonl(filtered_path, [])
+        return {"status": "skipped", "reason": "no diagnostic tracev3 files", "rows": 0}
+    try:
+        from .unifiedlogs import unifiedlog_executable
+        executable = unifiedlog_executable()
+    except Exception as exc:
+        write_jsonl(filtered_path, [])
+        return {"status": "skipped", "reason": str(exc)[:300], "rows": 0}
+    raw_path = output_dir / "mobile_unified_logs.full.jsonl"
+    gzip_path = output_dir / "mobile_unified_logs.full.jsonl.gz"
+    command = [str(executable), "--mode", "log-archive", "--input", str(diagnostics), "--output", str(raw_path), "--format", "jsonl"]
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    except Exception as exc:
+        write_jsonl(filtered_path, [])
+        return {"status": "failed", "error": str(exc)[:500], "rows": 0}
+    (output_dir / "mobile_unified_logs.stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
+    (output_dir / "mobile_unified_logs.stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    if completed.returncode != 0:
+        write_jsonl(filtered_path, [])
+        return {"status": "failed", "error": (completed.stderr or completed.stdout or f"rc {completed.returncode}")[-500:], "rows": 0}
+    total_rows = 0
+    filtered_rows = 0
+    with raw_path.open("r", encoding="utf-8", errors="replace") as source, filtered_path.open("w", encoding="utf-8") as filtered, gzip.open(gzip_path, "wt", encoding="utf-8") as compressed:
+        for line in source:
+            if not line.strip():
+                continue
+            total_rows += 1
+            compressed.write(line)
+            if filtered_rows < 100000 and UNIFIED_LOG_INTERESTING_RE.search(line):
+                filtered.write(line)
+                filtered_rows += 1
+    try:
+        raw_path.unlink()
+    except OSError:
+        pass
+    return {
+        "status": "completed",
+        "rows": filtered_rows,
+        "total_rows": total_rows,
+        "full_archive": str(gzip_path),
+        "elapsed_seconds": round(time.monotonic() - started, 3),
+    }
 
 
 def insert_artifacts(conn, case_id: int, evidence_id: int, job_id: int, output_dir: Path, specs: list[tuple[str, str, str, str]]) -> tuple[list[dict[str, Any]], int]:
@@ -259,6 +448,9 @@ def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800, p
         db_summary = scan_mobile_root(staged_root, output_dir)
         update_job(conn, job_id, status="running", progress=75, message="解析 plist 与写入结构化结果")
         plist_summary = scan_plist_root(staged_root, output_dir, max_files=MAX_PLISTS)
+        text_summary = scan_text_root(staged_root, output_dir)
+        update_job(conn, job_id, status="running", progress=82, message="解析 iOS Unified Logs 诊断事件")
+        unified_summary = parse_mobile_unified_logs(staged_root, output_dir)
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="手机压缩包浅层扫描失败", error=str(exc)[-2000:])
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
@@ -268,6 +460,8 @@ def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800, p
         ("mobile_app_records.jsonl", "mobile_app_records", "archive-surface-scan", f"{platform_label} Application Records"),
         ("mobile_carved_text.jsonl", "mobile_carved_text", "archive-surface-scan", f"{platform_label} Carved Compressed Text"),
         ("mobile_app_specialized.jsonl", "mobile_app_specialized", "archive-surface-scan", f"{platform_label} Application Specialized Records"),
+        ("mobile_text_evidence.jsonl", "mobile_text_evidence", "archive-surface-scan", f"{platform_label} Text and Log Evidence"),
+        ("mobile_unified_log_events.jsonl", "mobile_unified_log_events", "archive-surface-scan", f"{platform_label} Unified Log Events"),
         ("plist_entries.jsonl", "plist_entries", "archive-surface-scan", f"{platform_label} Archive Plist Entries"),
         ("plist_files.jsonl", "plist_files", "archive-surface-scan", f"{platform_label} Archive Plist Files"),
     ]
@@ -276,6 +470,8 @@ def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800, p
         **stage_summary,
         "database_scan": db_summary,
         "plist_scan": plist_summary,
+        "text_scan": text_summary,
+        "unified_log_scan": unified_summary,
         "elapsed_seconds": round(time.monotonic() - started, 3),
     }
     result = {"output_dir": str(output_dir), "summary": summary, "artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts}

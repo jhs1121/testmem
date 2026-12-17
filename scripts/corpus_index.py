@@ -879,6 +879,102 @@ def scan_remote_manifests() -> tuple[list[dict], Counter, Counter]:
                 "files": [],
                 "points": item.get("points") or 0,
             })
+    locker_path = repo_root / "corpus" / "evidence_locker_index.json"
+    if locker_path.exists():
+        try:
+            payload = json.loads(locker_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        for item in payload.get("datasets") or []:
+            modalities = item.get("modalities") or classify(" ".join(str(item.get(key) or "") for key in ["os", "category", "evidence_name", "event"]), Counter())
+            for modality in modalities:
+                modality_counts[modality] += 1
+            entries.append({
+                "source": "the-evidence-locker",
+                "event": str(item.get("event") or "Evidence Locker"),
+                "year": str(item.get("year") or ""),
+                "category": str(item.get("category") or "dataset"),
+                "challenge": str(item.get("evidence_name") or item.get("event") or "dataset"),
+                "relative_path": str(locker_path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(f"{item.get('author') or ''} {item.get('os') or ''}"),
+                "question_count": 1,
+                "attachment_count": 0,
+                "attachment_size_bytes": int(item.get("size_bytes_estimate") or 0),
+                "extensions": {},
+                "external_links": [str(item.get("evidence_url") or "")],
+                "files": [],
+                "hash": item.get("hash") or "",
+            })
+    filelist_path = repo_root / "corpus" / "evidence_locker_filelist_index.json"
+    if filelist_path.exists():
+        try:
+            payload = json.loads(filelist_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        for item in payload.get("filelists") or []:
+            modality_text = json.dumps({"extensions": item.get("extension_counts"), "notable": item.get("notable_paths", [])[:20]}, ensure_ascii=False)
+            pseudo_exts = Counter({str(ext).lstrip(".") or "no_extension": count for ext, count in (item.get("extension_counts") or {}).items()})
+            modalities = classify("file inventory " + modality_text, pseudo_exts)
+            for modality in modalities:
+                modality_counts[modality] += 1
+            entries.append({
+                "source": "the-evidence-locker-filelist",
+                "event": "Evidence Locker File Inventories",
+                "year": "",
+                "category": "remote-file-inventory",
+                "challenge": str(item.get("evidence_source") or item.get("filelist") or "filelist"),
+                "relative_path": str(filelist_path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(json.dumps({"largest_files": item.get("largest_files", [])[:3], "notable_paths": item.get("notable_paths", [])[:3]}, ensure_ascii=False)),
+                "question_count": 1,
+                "attachment_count": int(item.get("file_count") or 0),
+                "attachment_size_bytes": int(item.get("file_bytes_total") or 0),
+                "extensions": dict(pseudo_exts.most_common(30)),
+                "external_links": [],
+                "files": [],
+                "inventory_rows": item.get("rows_total") or 0,
+            })
+    question_manifest_specs = [
+        ("magnet_weekly_ctf_2020.json", "magnet-weekly-ctf-2020"),
+        ("cellebrite_ctf_questions.json", "cellebrite-ctf"),
+        ("stark4n6_cellebrite_2021.json", "stark4n6-cellebrite-2021"),
+        ("hexordia_mvs2025_questions.json", "hexordia-mvs-2025"),
+    ]
+    for filename, source_name in question_manifest_specs:
+        path = manifest_dir / filename
+        if not path.exists():
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        for item in payload.get("questions") or []:
+            platform = str(item.get("platform") or "mixed")
+            year = str(item.get("year") or "") or ("2020" if "2020" in source_name else ("2021" if "2021" in source_name else "2025"))
+            modality_text = f"{platform} {item.get('title') or ''} {item.get('question') or ''}"
+            if any(token in platform.lower() for token in ["android", "ios", "iphone"]):
+                modality_text += " mobile phone"
+            modalities = classify(modality_text, Counter())
+            for modality in modalities:
+                modality_counts[modality] += 1
+            entries.append({
+                "source": source_name,
+                "event": str(item.get("event") or source_name),
+                "year": year,
+                "category": f"{platform}-questions",
+                "challenge": str(item.get("challenge") or item.get("title") or "question"),
+                "relative_path": str(path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(f"Question: {item.get('question') or ''}\nExpected answer: {item.get('answer') or ''}"),
+                "question_count": 1,
+                "attachment_count": 0,
+                "attachment_size_bytes": 0,
+                "extensions": {},
+                "external_links": [str(item.get("url") or "")],
+                "files": [],
+                "points": item.get("points") or 0,
+            })
     zips_path = manifest_dir / "hexordia_zip_central_directories.json"
     if zips_path.exists():
         try:
