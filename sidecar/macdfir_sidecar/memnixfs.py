@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import shutil
 import subprocess
@@ -11,7 +12,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .mvtscan import rows_from_json
-from .toolchain import install_marker, load_manifests
+from .toolchain import install_marker, load_manifests, toolchain_root
 
 MAX_OUTPUT_CHARS = 2000
 
@@ -40,40 +41,41 @@ def clip_text(value: str, limit: int = MAX_OUTPUT_CHARS) -> str:
     return value if len(value) <= limit else value[:limit] + "…"
 
 
+def sanitized_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace").replace("\x00", "\\x00")
+
+
 def rows_from_export_file(path: Path, max_rows: int) -> list[dict[str, Any]]:
     suffix = path.suffix.lower()
     rows: list[dict[str, Any]] = []
+    text_data = sanitized_text(path)
     if suffix == ".json":
         try:
-            payload = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+            payload = json.loads(text_data)
             rows = rows_from_json(payload)
         except json.JSONDecodeError as exc:
-            rows = [{"parse_error": str(exc), "raw": clip_text(path.read_text(encoding="utf-8", errors="replace"))}]
+            rows = [{"parse_error": str(exc), "raw": clip_text(text_data)}]
     elif suffix == ".jsonl":
-        with path.open("r", encoding="utf-8", errors="replace") as handle:
-            for line in handle:
-                if len(rows) >= max_rows:
-                    break
-                try:
-                    value = json.loads(line)
-                    rows.append(value if isinstance(value, dict) else {"value": value})
-                except json.JSONDecodeError:
-                    rows.append({"line": clip_text(line.rstrip("\n"))})
+        for line in text_data.splitlines():
+            if len(rows) >= max_rows:
+                break
+            try:
+                value = json.loads(line)
+                rows.append(value if isinstance(value, dict) else {"value": value})
+            except json.JSONDecodeError:
+                rows.append({"line": clip_text(line)})
     elif suffix == ".csv":
-        with path.open("r", encoding="utf-8", errors="replace", newline="") as handle:
-            reader = csv.DictReader(handle)
-            for row in reader:
-                if len(rows) >= max_rows:
-                    break
-                rows.append(dict(row))
+        reader = csv.DictReader(io.StringIO(text_data, newline=""))
+        for row in reader:
+            if len(rows) >= max_rows:
+                break
+            rows.append(dict(row))
     else:
-        with path.open("r", encoding="utf-8", errors="replace") as handle:
-            for line_number, line in enumerate(handle, start=1):
-                if len(rows) >= max_rows:
-                    break
-                text = line.rstrip("\n")
-                if text:
-                    rows.append({"line_number": line_number, "line": clip_text(text)})
+        for line_number, text in enumerate(text_data.splitlines(), start=1):
+            if len(rows) >= max_rows:
+                break
+            if text:
+                rows.append({"line_number": line_number, "line": clip_text(text)})
     return rows[:max_rows]
 
 
@@ -138,7 +140,7 @@ def ingest_export_tree(conn, case_id: int, evidence_id: int, job_id: int, export
     }
 
 
-def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys,/forensic,/search", timeout: int = 3600) -> dict[str, Any]:
+def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys,/forensic", timeout: int = 3600) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
     if not evidence_path.is_file():
@@ -159,6 +161,8 @@ def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys
         clean_name = vfs_path.strip("/").replace("/", "_") or "root"
         destination = export_root / clean_name
         destination.mkdir(parents=True, exist_ok=True)
+        symbol_cache = toolchain_root() / "state" / "memnixfs" / "symbols"
+        symbol_cache.mkdir(parents=True, exist_ok=True)
         command = [
             "docker",
             "run",
@@ -167,9 +171,13 @@ def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys
             f"{evidence_path.parent}:/evidence:ro",
             "-v",
             f"{destination}:/output",
+            "-v",
+            f"{symbol_cache}:/symbols",
             image,
             "--dump",
             f"/evidence/{evidence_path.name}",
+            "--symbol-cache",
+            "/symbols",
             "export",
             vfs_path,
             "/output",
@@ -186,7 +194,11 @@ def run_memnixfs_export(case_path: str, evidence_id: int, vfs_paths: str = "/sys
             errors.append({"path": vfs_path, "error": (completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}")[-1000:]})
     (output_dir / "commands.json").write_text(json.dumps(command_logs, ensure_ascii=False, indent=2), encoding="utf-8")
     update_job(conn, job_id, status="running", progress=70, message="解析 MemNixFS 导出文件")
-    ingestion = ingest_export_tree(conn, case_id, evidence_id, job_id, export_root)
+    try:
+        ingestion = ingest_export_tree(conn, case_id, evidence_id, job_id, export_root)
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="MemNixFS 导出结果解析失败", error=str(exc)[-4000:])
+        raise
     if not ingestion["scanned_files"] and errors:
         error = "; ".join(f"{item['path']}: {item['error']}" for item in errors)
         update_job(conn, job_id, status="failed", progress=100, message="MemNixFS 执行失败", error=error[-4000:])

@@ -130,3 +130,18 @@ th { color: #9da7b3; font-weight: 600; }
 .entropy-mid { background: #f2cc60; }
 .entropy-high { background: #f85149; }
 footer { color: #9da7b3; font-size: 13px; padding: 0 4px 12px; }
+.entity-graph { border-top: 1px solid #30363d; padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.entity-graph svg { width: 100%; min-height: 260px; background: #0d1117; border: 1px solid #30363d; border-radius: 10px; }
+.graph-heading { fill: #9da7b3; font-size: 13px; font-weight: 700; }
+.graph-edge { fill: none; stroke: #38618f; stroke-width: 1.5; opacity: .68; }
+.graph-node rect { fill: #161b22; stroke: #38618f; stroke-width: 1; }
+.graph-node text { fill: #dbe7f3; font-size: 11px; pointer-events: none; }
+.graph-node .graph-type { fill: #8b949e; font-size: 10px; }
+.entity-node { cursor: pointer; }
+.entity-node:hover rect { stroke: #58a6ff; fill: #1c2633; }
+.graph-active rect { stroke: #7ee787 !important; fill: #173020 !important; }
+.artifact-node rect { fill: #102033; stroke: #1f6feb; }
+.graph-detail { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; background: #0d1117; border: 1px solid #30363d; }
+.graph-detail span, .graph-detail small { color: #9da7b3; line-height: 1.45; }
+.hero-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.language-select { width: 126px; padding: 7px 9px; font-size: 12px; }

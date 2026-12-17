@@ -78,6 +78,120 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const EN_TRANSLATIONS: Record<string, string> = {
+  "macOS 综合电子数据取证工作台": "Integrated Digital Forensics Workbench",
+  "内存、macOS 主机、手机、流量与数据库证据的一体化分析；一键工具链、插件自动发现、统一时间线、IOC 关联和报告导出。": "Unified memory, host, mobile, network and database analysis with one-click toolchains, plugin discovery, timelines, IOC correlation and reporting.",
+  "后端已连接": "Backend connected",
+  "浏览器预览": "Browser preview",
+  "案件 / 环境": "Case / Environment",
+  "内存取证": "Memory forensics",
+  "主机 / 手机": "Host / Mobile",
+  "分析 / 报告": "Analysis / Reports",
+  "全部": "All",
+  "证据": "Evidence",
+  "任务": "Jobs",
+  "失败任务": "Failed jobs",
+  "行": "rows",
+  "运行中": "running",
+  "个 flag": "flags",
+  "个发现": "findings",
+  "1. 案件": "1. Case",
+  "案件名称": "Case name",
+  "案件目录": "Case directory",
+  "选目录": "Choose directory",
+  "创建 / 打开案件": "Create / open case",
+  "导出案件包": "Export case package",
+  "导入案件包": "Import case package",
+  "2. 导入证据": "2. Import evidence",
+  "证据路径": "Evidence path",
+  "选文件": "Choose file",
+  "标签": "Label",
+  "计算哈希并登记": "Hash and register",
+  "选包": "Choose package",
+  "尚未导入证据": "No evidence imported",
+  "暂无任务": "No jobs yet",
+  "建议": "Recommend",
+  "取消": "Cancel",
+  "建全文索引": "Build full-text index",
+  "建时间线": "Build timeline",
+  "时间线摘要": "Timeline summary",
+  "生成报告": "Generate report",
+  "搜索": "Search",
+  "收起": "Collapse",
+  "标记发现": "Mark finding",
+  "手机解析": "Mobile parse",
+  "安全检测": "Security scan",
+  "上一页": "Previous",
+  "下一页": "Next",
+  "加载结果": "Load rows",
+  "查询": "Query",
+  "执行插件并点击“查看结果”后显示前 100 行。": "Run a plugin and choose View rows to display the first 100 rows.",
+  "当前筛选没有命中行。": "No rows match the current filter.",
+  "显示前": "Showing first",
+  "行；完整数据已保存在案件 artifacts 中。": "rows; complete data is stored in case artifacts.",
+  "熵分布": "Entropy profile",
+  "个块": "chunks",
+  "平均": "average",
+  "蓝色为低熵/结构化区域，黄色为高熵区域，红色通常表示压缩、加密或随机数据；横向最多抽样显示 240 个块。": "Blue indicates low entropy/structured regions, yellow high entropy, and red usually compressed, encrypted or random data; at most 240 sampled chunks are shown.",
+  "实体": "Entities",
+  "Artifact 来源": "Artifact sources",
+  "次": "occurrences",
+  "个证据": "evidence items",
+  "关联分": "correlation score",
+  "出现": "Seen",
+  "个 artifact": "artifacts",
+  "跨检材实体关系图": "Cross-evidence entity graph",
+  "环境中心": "Environment center",
+  "刷新": "Refresh",
+  "一键安装": "Install all",
+  "3. 一键工具链": "3. One-click toolchain",
+  "安装": "Install",
+  "导出离线包": "Export offline pack",
+  "导入离线包": "Import offline pack",
+  "Volatility 3 插件": "Volatility 3 plugins",
+  "自动发现": "Discover",
+  "快速分析流水线": "Quick analysis pipeline",
+  "执行插件": "Run plugin",
+  "跑流水线": "Run pipeline",
+  "参数帮助": "Parameter help",
+  "进程树": "Process tree",
+  "查看结果": "View rows",
+  "完整性校验": "Verify integrity",
+  "IOC提取": "Extract IOCs",
+  "文件雕刻": "Carve files",
+  "安全解包": "Safe extract",
+  "隐写": "Steganalysis",
+  "YARA扫描": "YARA scan",
+  "Vol2发现": "Discover Vol2",
+  "VFS列目录": "List VFS",
+  "VFS提取": "Extract VFS file",
+  "执行 Vol2 插件": "Run Vol2 plugin",
+  "手机 / macOS 取证": "Mobile / macOS forensics",
+  "解析器": "Parser",
+  "手机检材": "Mobile evidence",
+  "探测设备": "Detect devices",
+  "iOS备份": "iOS backup",
+  "Android拉取": "Android pull",
+  "MVT检测": "MVT scan",
+  "下载IOC": "Download IOCs",
+  "解密备份": "Decrypt backup",
+  "比赛工具：搜索 / 时间线 / 报告": "Competition tools: search / timeline / report",
+  "IOC摘要": "IOC summary",
+  "IOC关联": "IOC correlation",
+  "比赛线索": "CTF leads",
+  "后台一键分析并出报告": "Analyze and report in background",
+  "通用分析工具": "General analysis tools",
+  "文件路径": "File path",
+  "Hex预览": "Hex preview",
+  "字符串": "Strings",
+  "熵分析": "Entropy analysis",
+  "SQLite表": "SQLite tables",
+  "AI 取证助手": "AI forensic assistant",
+  "提问": "Ask",
+  "结构化结果预览": "Structured result preview",
+  "状态：": "Status: ",
+};
+
 function StatusBadge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "good" | "warn" | "bad" }) {
   return <span className={`badge ${tone}`}>{children}</span>;
 }
@@ -90,16 +204,16 @@ function displayValue(value: unknown): string {
   return text.length > 160 ? text.slice(0, 160) + "…" : text;
 }
 
-function ResultPreview({ rows, filter = "" }: { rows: any[]; filter?: string }) {
+function ResultPreview({ rows, filter = "", t = (text: string) => text }: { rows: any[]; filter?: string; t?: (text: string) => string }) {
   if (!rows.length) {
-    return <pre className="results">执行插件并点击“查看结果”后显示前 100 行。</pre>;
+    return <pre className="results">{t("执行插件并点击“查看结果”后显示前 100 行。")}</pre>;
   }
   const normalizedFilter = filter.trim().toLowerCase();
   const visibleRows = normalizedFilter
     ? rows.filter((row) => JSON.stringify(row).toLowerCase().includes(normalizedFilter))
     : rows;
   if (!visibleRows.length) {
-    return <pre className="results">当前筛选没有命中行。</pre>;
+    return <pre className="results">{t("当前筛选没有命中行。")}</pre>;
   }
   const objectRows = visibleRows.filter((row) => row && typeof row === "object" && !Array.isArray(row));
   if (!objectRows.length) {
@@ -119,20 +233,20 @@ function ResultPreview({ rows, filter = "" }: { rows: any[]; filter?: string }) 
           ))}
         </tbody>
       </table>
-      <small>显示前 {Math.min(30, objectRows.length)} 行；完整数据已保存在案件 artifacts 中。</small>
+      <small>{t("显示前")} {Math.min(30, objectRows.length)} {t("行；完整数据已保存在案件 artifacts 中。")}</small>
     </div>
   );
 }
 
-function EntropyProfileView({ profile, onClose }: { profile: any; onClose: () => void }) {
+function EntropyProfileView({ profile, onClose, t = (text: string) => text }: { profile: any; onClose: () => void; t?: (text: string) => string }) {
   const chunks = profile.chunks || [];
   const step = Math.max(1, Math.ceil(chunks.length / 240));
   const visible = chunks.filter((_: any, index: number) => index % step === 0);
   return (
     <div className="help-panel">
       <div className="panel-title">
-        <strong>熵分布 · {chunks.length} 个块 · 平均 {profile.average_entropy}</strong>
-        <button className="secondary small-button" onClick={onClose}>收起</button>
+        <strong>{t("熵分布")} · {chunks.length} {t("个块")} · {t("平均")} {profile.average_entropy}</strong>
+        <button className="secondary small-button" onClick={onClose}>{t("收起")}</button>
       </div>
       <div className="entropy-strip">
         {visible.map((chunk: any) => (
@@ -144,7 +258,74 @@ function EntropyProfileView({ profile, onClose }: { profile: any; onClose: () =>
           />
         ))}
       </div>
-      <small>蓝色为低熵/结构化区域，黄色为高熵区域，红色通常表示压缩、加密或随机数据；横向最多抽样显示 240 个块。</small>
+      <small>{t("蓝色为低熵/结构化区域，黄色为高熵区域，红色通常表示压缩、加密或随机数据；横向最多抽样显示 240 个块。")}</small>
+    </div>
+  );
+}
+
+function EntityRelationGraph({ data, t = (text: string) => text }: { data: any; t?: (text: string) => string }) {
+  const [selectedValue, setSelectedValue] = useState("");
+  const entities = (data?.entities || []).slice(0, 8);
+  if (!entities.length) return null;
+  const artifactNames: string[] = [...new Set<string>(entities.flatMap((entity: any) => (entity.sources || []).slice(0, 4).map((source: any) => `${source.parser}/${source.artifact}`)))].slice(0, 10);
+  const rowHeight = 58;
+  const height = Math.max(entities.length, artifactNames.length) * rowHeight + 72;
+  const entityY = (index: number) => 42 + index * rowHeight;
+  const artifactY = (index: number) => 42 + index * rowHeight;
+  const short = (value: string, length = 30) => value.length > length ? value.slice(0, length) + "…" : value;
+  const selected = entities.find((entity: any) => entity.value === selectedValue) || entities[0];
+  return (
+    <div className="entity-graph">
+      <svg viewBox={`0 0 920 ${height}`} role="img" aria-label={t("跨检材实体关系图")}>
+        <text x="30" y="24" className="graph-heading">{t("实体")}</text>
+        <text x="590" y="24" className="graph-heading">{t("Artifact 来源")}</text>
+        {entities.flatMap((entity: any, entityIndex: number) =>
+          (entity.sources || []).slice(0, 4).map((source: any) => {
+            const label = `${source.parser}/${source.artifact}`;
+            const artifactIndex = artifactNames.indexOf(label);
+            if (artifactIndex < 0) return null;
+            const y1 = entityY(entityIndex);
+            const y2 = artifactY(artifactIndex);
+            return (
+              <path
+                key={`${entity.value}-${label}`}
+                className="graph-edge"
+                d={`M 286 ${y1 + 18} C 410 ${y1 + 18}, 455 ${y2 + 18}, 590 ${y2 + 18}`}
+              />
+            );
+          })
+        )}
+        {entities.map((entity: any, index: number) => {
+          const y = entityY(index);
+          const active = selected.value === entity.value;
+          return (
+            <g key={`${entity.type}-${entity.value}`} className={`graph-node entity-node ${active ? "graph-active" : ""}`} onClick={() => setSelectedValue(entity.value)}>
+              <rect x="30" y={y} rx="8" width="256" height="38" />
+              <text x="42" y={y + 16} className="graph-type">{entity.type} · {entity.occurrences} 次</text>
+              <text x="42" y={y + 31}>{short(entity.value, 30)}</text>
+              <title>{entity.type}: {entity.value}
+出现 {entity.occurrences} 次，关联 {entity.artifact_count} 个 artifact</title>
+            </g>
+          );
+        })}
+        {artifactNames.map((name, index) => {
+          const y = artifactY(index);
+          return (
+            <g key={name} className="graph-node artifact-node">
+              <rect x="590" y={y} rx="8" width="290" height="38" />
+              <text x="602" y={y + 23}>{short(name, 38)}</text>
+              <title>{name}</title>
+            </g>
+          );
+        })}
+      </svg>
+      {selected && (
+        <div className="graph-detail">
+          <strong>{selected.type}: <span className="mono">{selected.value}</span></strong>
+          <span>出现 {selected.occurrences} 次 · {selected.artifact_count} 个 artifact · {selected.evidence_count} 个证据 · 关联分 {selected.correlation_score}</span>
+          <small>{(selected.sources || []).slice(0, 5).map((source: any) => `${source.parser}/${source.artifact}(${source.count})`).join("；")}</small>
+        </div>
+      )}
     </div>
   );
 }
@@ -192,6 +373,7 @@ export default function App() {
   const [yaraRulesPath, setYaraRulesPath] = useState("");
   const [memprocfsVfsPath, setMemprocfsVfsPath] = useState("/");
   const [memprocfsExtraArgs, setMemprocfsExtraArgs] = useState("");
+  const [memnixfsPaths, setMemnixfsPaths] = useState("/sys,/forensic");
   const [androidRemotePath, setAndroidRemotePath] = useState("/sdcard");
   const [iosBackupPassword, setIosBackupPassword] = useState("");
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
@@ -208,6 +390,8 @@ export default function App() {
   const [log, setLog] = useState("等待操作");
   const [busy, setBusy] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "all">("overview");
+  const [language, setLanguage] = useState<"zh" | "en">(() => window.localStorage.getItem("macdfir-language") === "en" ? "en" : "zh");
+  const t = (text: string) => language === "en" ? EN_TRANSLATIONS[text] || text : text;
 
   const refresh = useCallback(async () => {
     if (!caseReady) return;
@@ -226,6 +410,10 @@ export default function App() {
       setLog(error instanceof Error ? error.message : String(error));
     }
   }, [casePath, caseReady]);
+
+  useEffect(() => {
+    window.localStorage.setItem("macdfir-language", language);
+  }, [language]);
 
   useEffect(() => {
     rpc<Tool[]>("toolchain.list")
@@ -316,10 +504,16 @@ export default function App() {
       <header className="hero">
         <div>
           <p className="eyebrow">MacDFIR</p>
-          <h1>macOS 综合电子数据取证工作台</h1>
-          <p>内存、macOS 主机、手机、流量与数据库证据的一体化分析；一键工具链、插件自动发现、统一时间线、IOC 关联和报告导出。</p>
+          <h1>{t("macOS 综合电子数据取证工作台")}</h1>
+          <p>{t("内存、macOS 主机、手机、流量与数据库证据的一体化分析；一键工具链、插件自动发现、统一时间线、IOC 关联和报告导出。")}</p>
         </div>
-        <StatusBadge tone={isTauri ? "good" : "warn"}>{isTauri ? "后端已连接" : "浏览器预览"}</StatusBadge>
+        <div className="hero-actions">
+          <StatusBadge tone={isTauri ? "good" : "warn"}>{isTauri ? t("后端已连接") : t("浏览器预览")}</StatusBadge>
+          <select className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as "zh" | "en")} aria-label="Language">
+            <option value="zh">中文</option>
+            <option value="en">English</option>
+          </select>
+        </div>
       </header>
 
       <nav className="workspace-nav" aria-label="工作区">
@@ -330,27 +524,27 @@ export default function App() {
           ["analysis", "分析 / 报告"],
           ["all", "全部"],
         ] as const).map(([key, label]) => (
-          <button key={key} className={activeTab === key ? "nav-active" : ""} onClick={() => setActiveTab(key)}>{label}</button>
+          <button key={key} className={activeTab === key ? "nav-active" : ""} onClick={() => setActiveTab(key)}>{t(label)}</button>
         ))}
       </nav>
 
       <section className="metrics-strip view-overview" aria-label="案件概览">
-        <div><strong>{caseMetrics.evidenceCount}</strong><span>证据</span><small>{(caseMetrics.evidenceBytes / 1024 / 1024).toFixed(1)} MB</small></div>
-        <div><strong>{caseMetrics.artifactCount}</strong><span>Artifacts</span><small>{caseMetrics.artifactRows.toLocaleString()} 行</small></div>
-        <div><strong>{caseMetrics.jobCount}</strong><span>任务</span><small>{caseMetrics.runningJobs} 运行中</small></div>
-        <div className={caseMetrics.failedJobs ? "metric-bad" : ""}><strong>{caseMetrics.failedJobs}</strong><span>失败任务</span><small>{caseMetrics.flagCount} 个 flag · {caseMetrics.findingCount} 个发现</small></div>
+        <div><strong>{caseMetrics.evidenceCount}</strong><span>{t("证据")}</span><small>{(caseMetrics.evidenceBytes / 1024 / 1024).toFixed(1)} MB</small></div>
+        <div><strong>{caseMetrics.artifactCount}</strong><span>Artifacts</span><small>{caseMetrics.artifactRows.toLocaleString()} {t("行")}</small></div>
+        <div><strong>{caseMetrics.jobCount}</strong><span>{t("任务")}</span><small>{caseMetrics.runningJobs} {t("运行中")}</small></div>
+        <div className={caseMetrics.failedJobs ? "metric-bad" : ""}><strong>{caseMetrics.failedJobs}</strong><span>{t("失败任务")}</span><small>{caseMetrics.flagCount} {t("个 flag")} · {caseMetrics.findingCount} {t("个发现")}</small></div>
       </section>
 
       <section className="grid two view-overview">
         <div className="panel">
-          <h2>1. 案件</h2>
-          <Field label="案件名称">
+          <h2>{t("1. 案件")}</h2>
+          <Field label={t("案件名称")}>
             <input value={caseName} onChange={(e) => setCaseName(e.target.value)} />
           </Field>
-          <Field label="案件目录">
+          <Field label={t("案件目录")}>
             <div className="picker-row">
               <input value={casePath} onChange={(e) => setCasePath(e.target.value)} />
-              <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setCasePath(path)).catch(() => undefined)}>选目录</button>
+              <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setCasePath(path)).catch(() => undefined)}>{t("选目录")}</button>
             </div>
           </Field>
           <div className="actions">
@@ -358,34 +552,34 @@ export default function App() {
               const result = await rpc("case.create", { name: caseName, case_path: casePath });
               setCaseReady(true);
               setLog(`案件已创建：${result.case_id}`);
-            })}>创建 / 打开案件</button>
+            })}>{t("创建 / 打开案件")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ package_path: string; size_bytes: number }>("case.export", { case_path: casePath });
               setLog(`案件包已导出：${result.package_path}，${(result.size_bytes / 1024 / 1024).toFixed(1)} MB`);
-            })}>导出案件包</button>
+            })}>{t("导出案件包")}</button>
           </div>
           <div className="inline-fields search-row">
             <input value={importPackagePath} onChange={(e) => setImportPackagePath(e.target.value)} placeholder="导入 .dfircase 路径，可空" />
-            <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setImportPackagePath(path)).catch(() => undefined)}>选包</button>
+            <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setImportPackagePath(path)).catch(() => undefined)}>{t("选包")}</button>
             <button className="secondary" disabled={busy || !importPackagePath} onClick={() => run(async () => {
               const result = await rpc<{ case_path: string }>("case.import", { package_path: importPackagePath, destination: casePath });
               setCaseReady(true);
               setLog(`案件包已导入：${result.case_path}`);
               refresh();
-            })}>导入案件包</button>
+            })}>{t("导入案件包")}</button>
           </div>
         </div>
 
         <div className="panel">
-          <h2>2. 导入证据</h2>
-          <Field label="证据路径">
+          <h2>{t("2. 导入证据")}</h2>
+          <Field label={t("证据路径")}>
             <div className="picker-row">
               <input placeholder="/path/to/memory.raw 或备份目录" value={evidencePath} onChange={(e) => setEvidencePath(e.target.value)} />
-              <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>选文件</button>
-              <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>选目录</button>
+              <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>{t("选文件")}</button>
+              <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>{t("选目录")}</button>
             </div>
           </Field>
-          <Field label="标签">
+          <Field label={t("标签")}>
             <input placeholder="内存镜像 / 手机备份 / 磁盘镜像" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} />
           </Field>
           <button disabled={busy || !caseReady || !evidencePath} onClick={() => run(async () => {
@@ -396,25 +590,25 @@ export default function App() {
             });
             setLog(`证据已导入：${result.evidence_type}，SHA256 ${String(result.sha256).slice(0, 16)}…`);
             refresh();
-          })}>计算哈希并登记</button>
+          })}>{t("计算哈希并登记")}</button>
         </div>
       </section>
 
       <section className="grid three">
         <div className="panel view-overview">
           <div className="panel-title">
-            <h2>环境中心</h2>
+            <h2>{t("环境中心")}</h2>
             <div className="actions">
               <button className="secondary" disabled={busy} onClick={() => run(async () => {
                 setTools(await rpc<Tool[]>("toolchain.list"));
                 setLog("工具链状态已刷新");
-              })}>刷新</button>
+              })}>{t("刷新")}</button>
               <button disabled={busy} onClick={() => run(async () => {
                 setLog("正在一键安装全部可自动安装组件…");
                 const result = await rpc<{ installed: number; failed: number; skipped?: number }>("toolchain.install_all");
                 setLog(`一键环境完成：新装 ${result.installed} 个，跳过 ${result.skipped || 0} 个，失败 ${result.failed} 个`);
                 setTools(await rpc<Tool[]>("toolchain.list"));
-              })}>一键安装</button>
+              })}>{t("一键安装")}</button>
             </div>
           </div>
           <div className="tool-list">
@@ -430,7 +624,7 @@ export default function App() {
                   const result = await rpc("toolchain.install", { tool_id: tool.id });
                   setLog(result.message || `${tool.name} 安装完成`);
                   setTools(await rpc<Tool[]>("toolchain.list"));
-                })}>安装</button>
+                })}>{t("安装")}</button>
               </div>
             ))}
           </div>
@@ -445,7 +639,7 @@ export default function App() {
                   include_docker: true,
                 });
                 setLog(`离线包已导出：${result.tool_count} 个组件，${(result.size_bytes / 1024 / 1024).toFixed(1)} MB${result.errors.length ? `，${result.errors.length} 个警告` : ""}`);
-              })}>导出离线包</button>
+              })}>{t("导出离线包")}</button>
               <button className="secondary" disabled={busy} onClick={() => run(async () => {
                 setLog("正在导入离线环境包…");
                 const result = await rpc<{ tool_count: number; repaired_files: number; docker: { ok: boolean }[] }>("toolchain.import_offline", {
@@ -455,24 +649,24 @@ export default function App() {
                 });
                 setLog(`离线包导入完成：${result.tool_count} 个组件，修复 ${result.repaired_files} 个路径`);
                 setTools(await rpc<Tool[]>("toolchain.list"));
-              })}>导入离线包</button>
+              })}>{t("导入离线包")}</button>
             </div>
           </div>
         </div>
 
         <div className="panel view-memory">
           <div className="panel-title">
-            <h2>Volatility 3 插件</h2>
+            <h2>{t("Volatility 3 插件")}</h2>
             <button className="secondary" disabled={busy} onClick={() => run(async () => {
               const result = await rpc<{ plugins: Plugin[] }>("vol3.discover_plugins");
               setPlugins(result.plugins);
               setLog(`发现 ${result.plugins.length} 个插件`);
-            })}>自动发现</button>
+            })}>{t("自动发现")}</button>
           </div>
           <div className="plugin-summary">
             {pluginGroups.map(([group, count]) => <span key={group}>{group}: {count}</span>)}
           </div>
-          <Field label="快速分析流水线">
+          <Field label={t("快速分析流水线")}>
             <select value={profileName} onChange={(e) => setProfileName(e.target.value)}>
               <option value="auto">自动识别内存系统</option>
               <option value="windows_quick">Windows quick · 10 个核心插件</option>
@@ -489,7 +683,7 @@ export default function App() {
             <div className="help-panel">
               <div className="panel-title">
                 <strong>{pluginName} 参数</strong>
-                <button className="secondary small-button" onClick={() => setPluginHelp("")}>收起</button>
+                <button className="secondary small-button" onClick={() => setPluginHelp("")}>{t("收起")}</button>
               </div>
               {pluginHelpOptions.length > 0 && (
                 <div className="option-chips">
@@ -512,13 +706,15 @@ export default function App() {
               evidence_id: Number(selectedEvidence),
               plugin: pluginName,
               extra_args: pluginArgs,
-            }, "Volatility 3 插件")}>执行插件</button>
+            }, "Volatility 3 插件")}>{t("执行插件")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("vol3.run_profile", {
               evidence_id: Number(selectedEvidence),
               profile: profileName,
-            }, "内存快速流水线")}>跑流水线</button>
+            }, "内存快速流水线")}>{t("跑流水线")}</button>
+            <input value={memnixfsPaths} onChange={(e) => setMemnixfsPaths(e.target.value)} placeholder="MemNixFS 导出路径，如 /sys,/forensic,/search" />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memnixfs.export", {
               evidence_id: Number(selectedEvidence),
+              vfs_paths: memnixfsPaths,
             }, "MemNixFS Linux 内存导出")}>MemNixFS</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const item = evidence.find((entry) => entry.id === Number(selectedEvidence));
@@ -526,39 +722,39 @@ export default function App() {
               const result = await rpc<any>("file.entropy", { path: item.path, chunk_size: 1024 * 1024 });
               setEntropyProfile(result);
               setLog(`内存熵分布完成：${result.chunks.length} 个块，平均 ${result.average_entropy}`);
-            })}>熵分布</button>
+            })}>{t("熵分布")}</button>
             <button className="secondary" disabled={busy || !pluginName} onClick={() => run(async () => {
               const result = await rpc<{ help: string; options?: any[] }>("vol3.plugin_help", { plugin: pluginName });
               setPluginHelp(result.help);
               setPluginHelpOptions(result.options || []);
               setLog(`已加载 ${pluginName} 参数帮助`);
-            })}>参数帮助</button>
+            })}>{t("参数帮助")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const result = await rpc<any>("analysis.process_tree", { case_path: casePath, evidence_id: Number(selectedEvidence) });
               setProcessTree(result);
               setLog(`进程树已生成：${result.process_count} 个进程，最大深度 ${result.max_depth}`);
-            })}>进程树</button>
+            })}>{t("进程树")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const rows = await rpc<any[]>("artifacts.rows", { case_path: casePath, evidence_id: Number(selectedEvidence), limit: 100 });
               setResults(rows);
               setLog(`已加载 ${rows.length} 行结果`);
-            })}>查看结果</button>
+            })}>{t("查看结果")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const result = await rpc<any>("evidence.verify", {
                 case_path: casePath,
                 evidence_id: Number(selectedEvidence),
               });
               setLog(result.matches ? "证据完整性校验通过：SHA256 与大小均一致" : `证据完整性校验失败：${result.error || "哈希或大小不一致"}`);
-            })}>完整性校验</button>
+            })}>{t("完整性校验")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("ioc.extract", {
               evidence_id: Number(selectedEvidence),
-            }, "IOC 提取")}>IOC提取</button>
+            }, "IOC 提取")}>{t("IOC提取")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("file.carve", {
               evidence_id: Number(selectedEvidence),
-            }, "文件雕刻")}>文件雕刻</button>
+            }, "文件雕刻")}>{t("文件雕刻")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("archive.extract", {
               evidence_id: Number(selectedEvidence),
-            }, "压缩包安全解包")}>安全解包</button>
+            }, "压缩包安全解包")}>{t("安全解包")}</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("media.analyze", {
               evidence_id: Number(selectedEvidence),
               mode: "exif",
@@ -566,21 +762,21 @@ export default function App() {
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("media.analyze", {
               evidence_id: Number(selectedEvidence),
               mode: "steg",
-            }, "隐写分析")}>隐写</button>
+            }, "隐写分析")}>{t("隐写")}</button>
           </div>
           <div className="inline-fields search-row">
             <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder="YARA 规则路径；留空使用内置比赛规则" />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("yara.scan", {
               evidence_id: Number(selectedEvidence),
               rules_path: yaraRulesPath,
-            }, "YARA 扫描")}>YARA扫描</button>
+            }, "YARA 扫描")}>{t("YARA扫描")}</button>
           </div>
-          {entropyProfile && <EntropyProfileView profile={entropyProfile} onClose={() => setEntropyProfile(null)} />}
+          {entropyProfile && <EntropyProfileView profile={entropyProfile} onClose={() => setEntropyProfile(null)} t={t} />}
           {processTree && (
             <div className="help-panel">
               <div className="panel-title">
                 <strong>进程树 · {processTree.artifact_name} · {processTree.process_count} 个进程</strong>
-                <button className="secondary small-button" onClick={() => setProcessTree(null)}>收起</button>
+                <button className="secondary small-button" onClick={() => setProcessTree(null)}>{t("收起")}</button>
               </div>
               <pre>{processTree.text}</pre>
             </div>
@@ -601,7 +797,7 @@ export default function App() {
                 setVol2Plugins(result.plugins);
                 setVol2Profiles(result.profiles);
                 setLog(`Vol2 自动发现：${result.plugins.length} 个插件，${result.profiles.length} 个 profile`);
-              })}>Vol2发现</button>
+              })}>{t("Vol2发现")}</button>
             </div>
             <input value={memprocfsExtraArgs} onChange={(e) => setMemprocfsExtraArgs(e.target.value)} placeholder="MemProcFS 附加参数，可空，如 -arch x64" />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memprocfs.forensic", {
@@ -619,7 +815,7 @@ export default function App() {
                 });
                 setResults(result.entries);
                 setLog(`VFS 列目录完成：${result.entries.length} 项`);
-              })}>VFS列目录</button>
+              })}>{t("VFS列目录")}</button>
               <button className="secondary" disabled={busy || !selectedEvidence || !memprocfsVfsPath || memprocfsVfsPath.endsWith("/")} onClick={() => run(async () => {
                 const result = await rpc<{ output_file: string; size: number }>("memprocfs.vfs_extract", {
                   case_path: casePath,
@@ -629,24 +825,24 @@ export default function App() {
                 });
                 setLog(`VFS 文件已提取：${result.output_file}，${result.size} bytes`);
                 refresh();
-              })}>VFS提取</button>
+              })}>{t("VFS提取")}</button>
             </div>
             <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => startTask("vol2.run_plugin", {
               evidence_id: Number(selectedEvidence),
               plugin: vol2PluginName,
               profile: vol2Profile,
-            }, "Volatility 2 插件")}>执行 Vol2 插件</button>
+            }, "Volatility 2 插件")}>{t("执行 Vol2 插件")}</button>
           </div>
         </div>
         <div className="panel view-mobile">
-          <h2>手机 / macOS 取证</h2>
-          <Field label="解析器">
+          <h2>{t("手机 / macOS 取证")}</h2>
+          <Field label={t("解析器")}>
             <select value={parserName} onChange={(e) => setParserName(e.target.value)}>
               <option value="ileapp">iLEAPP · iOS / iPadOS</option>
               <option value="aleapp">ALEAPP · Android</option>
             </select>
           </Field>
-          <Field label="手机检材">
+          <Field label={t("手机检材")}>
             <select value={mobileEvidence} onChange={(e) => setMobileEvidence(e.target.value)}>
               <option value="">选择手机备份 / 提取包 / 文件系统</option>
               {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
@@ -656,7 +852,7 @@ export default function App() {
             <button className="secondary" disabled={busy} onClick={() => run(async () => {
               const result = await rpc<{ count: number; android: unknown[]; ios: unknown[]; errors?: string[] }>("mobile.devices");
               setLog(`设备探测：Android ${result.android.length} 台，iOS ${result.ios.length} 台${result.errors?.length ? `；${result.errors[0]}` : ""}`);
-            })}>探测设备</button>
+            })}>{t("探测设备")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ evidence_id: number }>("mobile.ios_backup", {
                 case_path: casePath,
@@ -664,7 +860,7 @@ export default function App() {
               });
               setLog(`iOS 逻辑备份完成，已登记证据 #${result.evidence_id}`);
               refresh();
-            })}>iOS备份</button>
+            })}>{t("iOS备份")}</button>
           </div>
           <div className="inline-fields search-row">
             <input type="password" value={iosBackupPassword} onChange={(e) => setIosBackupPassword(e.target.value)} placeholder="iOS 备份密码，可空" />
@@ -676,22 +872,22 @@ export default function App() {
               });
               setLog(`Android 逻辑提取完成，已登记证据 #${result.evidence_id}`);
               refresh();
-            })}>Android拉取</button>
+            })}>{t("Android拉取")}</button>
           </div>
           <div className="actions">
             <button disabled={busy || !mobileEvidence} onClick={() => startTask("leapp.run", {
               evidence_id: Number(mobileEvidence),
               parser: parserName,
-            }, "手机 LEAPP 解析")}>手机解析</button>
+            }, "手机 LEAPP 解析")}>{t("手机解析")}</button>
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("mvt.scan", {
               evidence_id: Number(mobileEvidence),
               platform_name: parserName === "ileapp" ? "ios" : "android",
-            }, "MVT 检测")}>MVT检测</button>
-            <button className="secondary" disabled={busy} onClick={() => startTask("mvt.download_iocs", {}, "下载公开 IOC")}>下载IOC</button>
+            }, "MVT 检测")}>{t("MVT检测")}</button>
+            <button className="secondary" disabled={busy} onClick={() => startTask("mvt.download_iocs", {}, "下载公开 IOC")}>{t("下载IOC")}</button>
             <button className="secondary" disabled={busy || !mobileEvidence || !iosBackupPassword} onClick={() => startTask("mvt.decrypt_backup", {
               evidence_id: Number(mobileEvidence),
               password: iosBackupPassword,
-            }, "iOS 加密备份解密")}>解密备份</button>
+            }, "iOS 加密备份解密")}>{t("解密备份")}</button>
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("macapt.run", {
               evidence_id: Number(mobileEvidence),
               plugins: "FAST",
@@ -702,14 +898,14 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("windows.scan_artifacts", {
               evidence_id: Number(mobileEvidence),
             }, "Windows artifact 扫描")}>Windows artifacts</button>
-            <button className="secondary" disabled={busy} onClick={() => startTask("detections.scan", {}, "安全检测扫描")}>安全检测</button>
+            <button className="secondary" disabled={busy} onClick={() => startTask("detections.scan", {}, "安全检测扫描")}>{t("安全检测")}</button>
           </div>
         </div>
       </section>
 
       <section className="grid two">
         <div className="panel view-overview">
-          <h2>证据</h2>
+          <h2>{t("证据")}</h2>
           <table>
             <thead><tr><th>标签</th><th>类型</th><th>大小</th><th>SHA256</th><th>分流</th></tr></thead>
             <tbody>
@@ -720,10 +916,10 @@ export default function App() {
                     const result = await rpc("triage.evidence", { case_path: casePath, evidence_id: item.id });
                     setTriagePreview(result);
                     setLog(`已生成 ${item.label} 的分流建议`);
-                  })}>建议</button></td>
+                  })}>{t("建议")}</button></td>
                 </tr>
               ))}
-              {evidence.length === 0 && <tr><td colSpan={5} className="empty">尚未导入证据</td></tr>}
+              {evidence.length === 0 && <tr><td colSpan={5} className="empty">{t("尚未导入证据")}</td></tr>}
             </tbody>
           </table>
           {triagePreview && (
@@ -741,7 +937,7 @@ export default function App() {
                   });
                   setLog(`一键分流已后台启动：任务 #${result.job_id}，pid ${result.pid}；界面会自动刷新进度`);
                   refresh();
-                })}>后台一键分析并出报告</button>
+                })}>{t("后台一键分析并出报告")}</button>
               </div>
               {(triagePreview.recommendations || []).map((item: any) => (
                 <div className="triage-row" key={item.action}>
@@ -754,7 +950,7 @@ export default function App() {
         </div>
 
         <div className="panel view-shared">
-          <h2>任务</h2>
+          <h2>{t("任务")}</h2>
           <table>
             <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>进度</th><th>信息</th><th>操作</th></tr></thead>
             <tbody>
@@ -765,10 +961,10 @@ export default function App() {
                     await rpc("tasks.cancel", { case_path: casePath, job_id: job.id });
                     setLog(`后台任务 #${job.id} 已取消`);
                     refresh();
-                  })}>取消</button>}</td>
+                  })}>{t("取消")}</button>}</td>
                 </tr>
               ))}
-              {jobs.length === 0 && <tr><td colSpan={6} className="empty">暂无任务</td></tr>}
+              {jobs.length === 0 && <tr><td colSpan={6} className="empty">{t("暂无任务")}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -776,36 +972,36 @@ export default function App() {
 
       <section className="panel view-analysis">
         <div className="panel-title">
-          <h2>比赛工具：搜索 / 时间线 / 报告</h2>
+          <h2>{t("比赛工具：搜索 / 时间线 / 报告")}</h2>
           <div className="actions">
-            <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("search.rebuild", {}, "全文索引构建")}>建全文索引</button>
-            <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("timeline.build", {}, "统一时间线构建")}>建时间线</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("search.rebuild", {}, "全文索引构建")}>{t("建全文索引")}</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("timeline.build", {}, "统一时间线构建")}>{t("建时间线")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<any>("timeline.summary", { case_path: casePath });
               setTimelineSummary(result);
               setLog(`时间线摘要完成：${result.count} 条事件，${(result.buckets || []).length} 个时间桶`);
-            })}>时间线摘要</button>
+            })}>{t("时间线摘要")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc("ioc.summary", { case_path: casePath });
               setIocSummary(result);
               setLog(`IOC 摘要完成：${result.total_unique} 个唯一值，${result.total_occurrences} 次出现`);
-            })}>IOC摘要</button>
+            })}>{t("IOC摘要")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<any>("ioc.correlations", { case_path: casePath, limit: 100 });
               setIocCorrelations(result);
               setLog(`IOC 关联完成：${result.count} 个实体，来源记录 ${result.source_rows} 条`);
-            })}>IOC关联</button>
+            })}>{t("IOC关联")}</button>
             <button disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<any>("ioc.highlights", { case_path: casePath, limit: 200 });
               setCtfHighlights(result);
               setLog(`比赛线索汇总完成：${result.count} 个高价值实体，${result.flag_count} 个 flag，${result.secret_count} 个密钥/令牌`);
-            })}>比赛线索</button>
+            })}>{t("比赛线索")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ html_path: string; pdf_path?: string; pdf_error?: string }>("report.generate", { case_path: casePath, title: caseName });
               setReportPath(result.html_path);
               setReportPdfPath(result.pdf_path || "");
               setLog(result.pdf_path ? "HTML/PDF 报告已生成" : `HTML 报告已生成${result.pdf_error ? `；PDF 跳过：${result.pdf_error}` : ""}`);
-            })}>生成报告</button>
+            })}>{t("生成报告")}</button>
           </div>
         </div>
         <div className="inline-fields search-row">
@@ -814,7 +1010,7 @@ export default function App() {
             const result = await rpc<{ count: number; matches: any[]; engine?: string; index?: { indexed_rows: number } }>("search.case", { case_path: casePath, query: searchQuery });
             setResults(result.matches);
             setLog(`搜索完成：${result.count} 条命中，引擎 ${result.engine || "未知"}${result.index?.indexed_rows ? `，新索引 ${result.index.indexed_rows} 行` : ""}`);
-          })}>搜索</button>
+          })}>{t("搜索")}</button>
         </div>
         {iocSummary && (
           <div className="ioc-summary">
@@ -838,7 +1034,7 @@ export default function App() {
           <div className="ioc-summary">
             <div className="panel-title">
               <strong>统一时间线：{timelineSummary.count} 条事件 / {(timelineSummary.buckets || []).length} 个时间桶</strong>
-              <button className="secondary small-button" onClick={() => setTimelineSummary(null)}>收起</button>
+              <button className="secondary small-button" onClick={() => setTimelineSummary(null)}>{t("收起")}</button>
             </div>
             <div className="timeline-bars">
               {(timelineSummary.buckets || []).map((bucket: any) => (
@@ -865,7 +1061,7 @@ export default function App() {
           <div className="ioc-summary">
             <div className="panel-title">
               <strong>比赛高价值线索：{ctfHighlights.flag_count} 个 flag / {ctfHighlights.secret_count} 个密钥令牌 / 共 {ctfHighlights.count} 个实体</strong>
-              <button className="secondary small-button" onClick={() => setCtfHighlights(null)}>收起</button>
+              <button className="secondary small-button" onClick={() => setCtfHighlights(null)}>{t("收起")}</button>
             </div>
             <table>
               <thead><tr><th>分数</th><th>类型</th><th>值</th><th>次数</th><th>证据</th></tr></thead>
@@ -887,8 +1083,9 @@ export default function App() {
           <div className="ioc-summary">
             <div className="panel-title">
               <strong>跨 Artifact 实体关联：{iocCorrelations.count} 个实体</strong>
-              <button className="secondary small-button" onClick={() => setIocCorrelations(null)}>收起</button>
+              <button className="secondary small-button" onClick={() => setIocCorrelations(null)}>{t("收起")}</button>
             </div>
+            <EntityRelationGraph data={iocCorrelations} t={t} />
             <table>
               <thead><tr><th>类型</th><th>值</th><th>次数</th><th>Artifact</th><th>来源</th></tr></thead>
               <tbody>
@@ -916,18 +1113,18 @@ export default function App() {
             setFindingTitle("");
             setFindingSummary("");
             setLog("已标记分析发现，生成报告时会包含");
-          })}>标记发现</button>
+          })}>{t("标记发现")}</button>
         </div>
         {reportPath && <p className="mono">HTML 报告：{reportPath}</p>}
         {reportPdfPath && <p className="mono">PDF 报告：{reportPdfPath}</p>}
       </section>
 
       <section className="panel view-analysis">
-        <h2>通用分析工具</h2>
-        <Field label="文件路径">
+        <h2>{t("通用分析工具")}</h2>
+        <Field label={t("文件路径")}>
           <div className="picker-row">
             <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder="选择/输入要查看的 SQLite、二进制或提取文件" />
-            <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setFileToolPath(path)).catch(() => undefined)}>选文件</button>
+            <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setFileToolPath(path)).catch(() => undefined)}>{t("选文件")}</button>
           </div>
         </Field>
         <div className="actions">
@@ -946,12 +1143,12 @@ export default function App() {
             setResults(result.chunks);
             setEntropyProfile(result);
             setLog(`熵分析完成：平均 ${result.average_entropy}`);
-          })}>熵分析</button>
+          })}>{t("熵分析")}</button>
           <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
             const result = await rpc<{ tables: any[] }>("sqlite.tables", { path: fileToolPath });
             setResults(result.tables);
             setLog(`SQLite 结构加载完成：${result.tables.length} 个对象`);
-          })}>SQLite表</button>
+          })}>{t("SQLite表")}</button>
         </div>
         <div className="inline-fields search-row">
           <input value={sqliteQuery} onChange={(e) => setSqliteQuery(e.target.value)} />
@@ -959,12 +1156,12 @@ export default function App() {
             const result = await rpc<{ rows: any[]; count: number }>("sqlite.query", { path: fileToolPath, query: sqliteQuery });
             setResults(result.rows);
             setLog(`SQLite 查询完成：${result.count} 行`);
-          })}>查询</button>
+          })}>{t("查询")}</button>
         </div>
       </section>
 
       <section className="panel view-analysis">
-        <h2>AI 取证助手</h2>
+        <h2>{t("AI 取证助手")}</h2>
         <div className="inline-fields search-row">
           <select value={aiProvider} onChange={(e) => setAiProvider(e.target.value)}>
             <option value="offline">离线规则摘要</option>
@@ -988,7 +1185,7 @@ export default function App() {
             });
             setAiAnswer(result.answer);
             setLog(`AI 分析完成，上下文 ${result.context_chars} 字符`);
-          })}>提问</button>
+          })}>{t("提问")}</button>
         </div>
         {aiAnswer && <pre className="results ai-answer">{aiAnswer}</pre>}
         <small className="security-note">OpenAI 兼容模式会把案件摘要和样本行发送到所填 API；API Key 仅用于本次请求，不会写入案件或磁盘。</small>
@@ -996,7 +1193,7 @@ export default function App() {
 
       <section className="panel view-analysis">
         <div className="panel-title">
-          <h2>结构化结果预览</h2>
+          <h2>{t("结构化结果预览")}</h2>
           <span className="badge">{artifacts.length} 个 artifact</span>
         </div>
         <div className="inline-fields search-row artifact-controls">
@@ -1009,15 +1206,15 @@ export default function App() {
             ))}
           </select>
           <input value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="筛选当前结果，如进程名、IP、flag" />
-          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => loadArtifactRows(0))}>加载结果</button>
-          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || resultOffset === 0} onClick={() => run(async () => loadArtifactRows(Math.max(0, resultOffset - 200)))}>上一页</button>
-          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || results.length < 200} onClick={() => run(async () => loadArtifactRows(resultOffset + 200))}>下一页</button>
+          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => loadArtifactRows(0))}>{t("加载结果")}</button>
+          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || resultOffset === 0} onClick={() => run(async () => loadArtifactRows(Math.max(0, resultOffset - 200)))}>{t("上一页")}</button>
+          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || results.length < 200} onClick={() => run(async () => loadArtifactRows(resultOffset + 200))}>{t("下一页")}</button>
         </div>
-        <ResultPreview rows={results} filter={resultFilter} />
+        <ResultPreview rows={results} filter={resultFilter} t={t} />
       </section>
 
       <footer>
-        <span>状态：{log}</span>
+        <span>{t("状态：")}{log}</span>
       </footer>
     </main>
   );

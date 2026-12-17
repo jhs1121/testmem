@@ -306,6 +306,10 @@ class SidecarTest(unittest.TestCase):
             json_path.write_text('{"results":[{"name":"test"}]}', encoding="utf-8")
             rows = rows_from_export_file(json_path, 10)
             self.assertEqual(rows[0]["name"], "test")
+            binary_csv = root / "kernel.csv"
+            binary_csv.write_bytes(b"name,note\nswapper,contains\x00nul\n")
+            rows = rows_from_export_file(binary_csv, 10)
+            self.assertEqual(rows[0]["name"], "swapper")
 
     def test_mvt_json_normalization(self):
         rows = rows_from_json({"results": [{"path": "/a"}, "value"]})

@@ -159,6 +159,8 @@ def export_toolchain_package(output_path: str = "", tool_ids: list[str] | None =
             copied_tools.append({"id": tool_id, "name": tool.get("name", tool_id), "install_type": install_type})
         if any(tool["id"] == "mvt" for tool in selected):
             copy_tree(root / "state" / "mvt" / "data" / "indicators", staging / "state" / "mvt" / "data" / "indicators")
+        if any(tool["id"] == "memnixfs" for tool in selected):
+            copy_tree(root / "state" / "memnixfs" / "symbols", staging / "state" / "memnixfs" / "symbols")
         lock_path = root / "toolchain.lock"
         if lock_path.exists():
             shutil.copy2(lock_path, staging / "toolchain.lock")
