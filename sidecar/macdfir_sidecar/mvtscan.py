@@ -9,7 +9,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
-from .toolchain import tool_python
+from .toolchain import tool_python, toolchain_root
 
 
 def mvt_command(platform_name: str, evidence: dict[str, Any]) -> tuple[Path, list[str]]:
@@ -36,6 +36,19 @@ def mvt_command(platform_name: str, evidence: dict[str, Any]) -> tuple[Path, lis
     if not executable.exists():
         raise RuntimeError(f"找不到 MVT 命令：{executable}")
     return executable, [command]
+
+
+def mvt_subprocess_env(updates: dict[str, str] | None = None) -> dict[str, str]:
+    data_dir = toolchain_root() / "state" / "mvt" / "data"
+    config_dir = toolchain_root() / "state" / "mvt" / "config"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    config_dir.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["MVT_DATA_FOLDER"] = str(data_dir)
+    env["MVT_CONFIG_FOLDER"] = str(config_dir)
+    if updates:
+        env.update(updates)
+    return env
 
 
 def rows_from_json(value: Any) -> list[dict[str, Any]]:
@@ -89,6 +102,43 @@ def ingest_json_outputs(conn, case_id: int, evidence_id: int, job_id: int, outpu
     return {"artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts[:100]}
 
 
+def run_mvt_download_iocs(case_path: str, timeout: int = 900) -> dict[str, Any]:
+    python = tool_python("mvt")
+    if not python:
+        raise RuntimeError("MVT 未安装，请先在环境中心安装")
+    executable = python.parent / "mvt"
+    if not executable.exists():
+        raise RuntimeError(f"找不到 MVT 命令：{executable}")
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "mvt:download_iocs", None)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    command = [str(executable), "download-iocs"]
+    update_job(conn, job_id, status="running", progress=10, message="下载公开 STIX2 IOC")
+    try:
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=mvt_subprocess_env())
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+    (output_dir / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    indicators_dir = toolchain_root() / "state" / "mvt" / "data" / "indicators"
+    indicator_files = sorted(indicators_dir.glob("*.stix2")) if indicators_dir.exists() else []
+    if completed.returncode != 0:
+        error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+        update_job(conn, job_id, status="failed", progress=100, message="IOC 下载失败", error=error[-4000:])
+        return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
+    result = {"indicator_files": len(indicator_files), "indicator_names": [path.name for path in indicator_files[:50]], "indicators_dir": str(indicators_dir)}
+    if not indicator_files:
+        update_job(conn, job_id, status="failed", progress=100, message="IOC 下载失败", error="下载命令完成但未生成 STIX2 指标文件")
+        return {"job_id": job_id, "status": "failed", "error": "下载命令完成但未生成 STIX2 指标文件"}
+    update_job(conn, job_id, status="completed", progress=100, message=f"已下载 {len(indicator_files)} 个 IOC 文件", result=result)
+    audit(conn, "mvt.download_iocs", {"job_id": job_id, "indicator_files": len(indicator_files)})
+    return {"job_id": job_id, "status": "completed", **result}
+
+
 def run_mvt_scan(case_path: str, evidence_id: int, platform_name: str = "ios", timeout: int = 1800) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     executable, command_args = mvt_command(platform_name, evidence)
@@ -103,7 +153,7 @@ def run_mvt_scan(case_path: str, evidence_id: int, platform_name: str = "ios", t
     command = [str(executable), *command_args, *mode_args, "-o", str(output_dir), evidence["path"]]
     (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
-        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=mvt_subprocess_env())
     except subprocess.TimeoutExpired:
         update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
         return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
@@ -153,10 +203,8 @@ def run_mvt_decrypt_backup(case_path: str, evidence_id: int, password: str = "",
     display_command.append(str(source))
     (output_dir / "command.json").write_text(json.dumps(display_command, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
-        env = dict(os.environ)
-        if password and not key_file:
-            env["MVT_IOS_BACKUP_PASSWORD"] = password
-        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=env)
+        secret_env = {"MVT_IOS_BACKUP_PASSWORD": password} if password and not key_file else None
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=mvt_subprocess_env(secret_env))
     except subprocess.TimeoutExpired:
         update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
         return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}

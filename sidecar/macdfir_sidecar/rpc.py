@@ -24,7 +24,7 @@ from .memprocfs import run_forensic as run_memprocfs_forensic
 from .memprocfs import vfs_extract as memprocfs_vfs_extract
 from .memprocfs import vfs_list as memprocfs_vfs_list
 from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
-from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
+from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
 from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .sqlite_extract import extract_sqlite_database
@@ -97,6 +97,7 @@ METHODS: dict[str, Handler] = {
     "vol2.run_plugin": run_vol2_plugin,
     "leapp.run": run_leapp_parser,
     "mvt.scan": run_mvt_scan,
+    "mvt.download_iocs": run_mvt_download_iocs,
     "mvt.decrypt_backup": run_mvt_decrypt_backup,
     "mobile.devices": list_devices,
     "mobile.ios_backup": acquire_ios_backup,

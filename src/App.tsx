@@ -651,6 +651,7 @@ export default function App() {
               evidence_id: Number(mobileEvidence),
               platform_name: parserName === "ileapp" ? "ios" : "android",
             }, "MVT 检测")}>MVT检测</button>
+            <button className="secondary" disabled={busy} onClick={() => startTask("mvt.download_iocs", {}, "下载公开 IOC")}>下载IOC</button>
             <button className="secondary" disabled={busy || !mobileEvidence || !iosBackupPassword} onClick={() => startTask("mvt.decrypt_backup", {
               evidence_id: Number(mobileEvidence),
               password: iosBackupPassword,

@@ -24,6 +24,7 @@ BACKGROUND_METHODS = {
     "macapt.run",
     "unifiedlogs.run",
     "mvt.scan",
+    "mvt.download_iocs",
     "mvt.decrypt_backup",
     "yara.scan",
     "ioc.extract",
