@@ -192,6 +192,24 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
             base = repo / category
             if base.exists():
                 add("CTF Training", "", category, base)
+    elif name == "maloy-pcap-ctf":
+        for path in sorted(repo.glob("*/*.pcap")):
+            rows.append(("MALOY PCAP CTF", "", path.parent.name, path))
+    elif name == "isaac-ctf-writeups":
+        writeups = repo / "writeups"
+        for path in sorted(writeups.rglob("*.md")):
+            rel = path.relative_to(writeups)
+            platform = rel.parts[0] if len(rel.parts) > 1 else "writeups"
+            category = rel.parts[1] if len(rel.parts) > 2 else "dfir"
+            rows.append((f"{platform.title()} Public Writeups", "", category, path))
+    elif name == "htb-sherlocks-writeups":
+        for path in sorted(repo.glob("*")):
+            if path.is_dir() and path.name not in {".git", "assets"}:
+                add("HackTheBox Sherlocks Public Writeups", "", "dfir", path)
+    elif name == "htb-writeups":
+        sherlocks = repo / "sherlocks"
+        if sherlocks.exists():
+            rows.append(("HackTheBox Sherlocks Index", "", "index", sherlocks / "README.md"))
     elif name == "tim-barc-ctf-writeups":
         writeups = repo / "writeups"
         if writeups.exists():
@@ -392,6 +410,34 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     "external_links": item.get("external_links") or [str(item.get("url") or "")],
                     "files": [],
                     "remote_files": [{"name": name} for name in evidence_names],
+                })
+            continue
+        if repo.name == "cyberdefenders" and (repo / "index.json").exists():
+            try:
+                datasets = json.loads((repo / "index.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                datasets = []
+            for item in datasets:
+                title = str(item.get("challenge") or "untitled")
+                modalities = item.get("modalities") or ["other"]
+                for modality in modalities:
+                    modality_counts[modality] += 1
+                entries.append({
+                    "source": "cyberdefenders",
+                    "event": "CyberDefenders BlueYard Labs",
+                    "year": "",
+                    "category": str(item.get("category") or "lab"),
+                    "challenge": title,
+                    "relative_path": "git/cyberdefenders/index.json",
+                    "modalities": modalities,
+                    "question_excerpt": clean_readme(str(item.get("description") or "")),
+                    "attachment_count": 0,
+                    "attachment_size_bytes": 0,
+                    "extensions": {},
+                    "external_links": [str(item.get("url") or "")],
+                    "files": [],
+                    "difficulty": item.get("difficulty") or "",
+                    "premium": bool(item.get("premium")),
                 })
             continue
         if repo.name == "cfreds-api" and (repo / "datasets.json").exists():

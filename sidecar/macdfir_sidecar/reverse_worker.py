@@ -29,7 +29,7 @@ ASCII_RE = re.compile(rb"[ -~]{4,}")
 URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 INTERESTING_TOKENS = ("http", "ftp", "flag{", "password", "passwd", "secret", "token", "apikey", "api_key", "key", "cmd", "powershell", "bash", "curl", "wget", "socket", "connect", "xor", "decrypt", "encrypt", ".dll", ".exe", "\\", "/")
-ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ""}
+ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ".ps1", ".bat", ".cmd", ".vbs", ".js", ".py", ".sh"}
 MAX_FILE_BYTES = 100 * 1024 * 1024
 MAX_XOR_BYTES = 256 * 1024
 
@@ -284,8 +284,15 @@ def xor_candidates(data: bytes, max_rows: int = 5) -> list[dict[str, Any]]:
         score += magic_bonus
         scored.append((score, key, decoded))
     output = []
+    high_confidence_tokens = (b"flag{", b"http://", b"https://", b"powershell", b"password", b"-----begin")
     for score, key, decoded in sorted(scored, reverse=True, key=lambda item: item[0])[:max_rows]:
+        lowered = decoded[:MAX_XOR_BYTES].lower()
+        meaningful = decoded.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04")) or any(token in lowered for token in high_confidence_tokens)
+        if not meaningful:
+            continue
         strings = [value for value in extract_strings(decoded, limit=80) if interesting_string(value)]
+        if not decoded.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04")) and not any(len(value) >= 12 for value in strings):
+            continue
         output.append({"xor_key": key, "xor_key_hex": hex(key), "score": round(score, 4), "decoded_preview": clean_preview(decoded[:500]), "interesting_strings": strings[:30]})
     return output
 
@@ -301,9 +308,18 @@ def target_files(input_path: Path) -> list[Path]:
     for path in sorted(input_path.rglob("*")):
         if not path.is_file() or ".git" in path.parts:
             continue
-        if path.suffix.lower() in ANALYSIS_EXTENSIONS or path.name.lower().endswith((".exe", ".dll", ".apk")):
+        suffix = path.suffix.lower()
+        include = suffix in ANALYSIS_EXTENSIONS or path.name.lower().endswith((".exe", ".dll", ".apk"))
+        if not include:
+            try:
+                with path.open("rb") as handle:
+                    first = handle.read(4)
+                    include = first.startswith(b"MZ") or first in {b"\x7fELF", b"PK\x03\x04"}
+            except OSError:
+                include = False
+        if include:
             files.append(path)
-        if len(files) >= 500:
+        if len(files) >= 300:
             break
     return files
 
@@ -322,6 +338,7 @@ def main() -> int:
     document_rows = []
     metadata_rows = []
     errors = []
+    xor_file_budget = 20
     for path in target_files(input_path):
         relative = path.name if input_path.is_file() else path.relative_to(input_path).as_posix()
         try:
@@ -363,7 +380,8 @@ def main() -> int:
         for index, value in enumerate(strings[:1000], 1):
             if interesting_string(value):
                 string_rows.append({"path": relative, "kind": kind, "string_index": index, "value": value[:1000], "urls": URL_RE.findall(value)[:5], "ips": IP_RE.findall(value)[:5]})
-        if kind in {"pe", "elf", "binary", "apk"} and size <= MAX_XOR_BYTES * 4:
+        if kind == "binary" and xor_file_budget > 0 and size <= MAX_XOR_BYTES * 4:
+            xor_file_budget -= 1
             for item in xor_candidates(data):
                 item["path"] = relative
                 xor_rows.append(item)

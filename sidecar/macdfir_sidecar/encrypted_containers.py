@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, utc_now
+from .evidence import get_evidence, import_evidence
+from .jobs import create_job, update_job
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def container_kind(path: Path) -> str:
+    try:
+        header = path.read_bytes()[:512]
+    except OSError:
+        return "unknown"
+    if header.startswith(b"LUKS\xba\xbe"):
+        return "luks"
+    if header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS":
+        return "bitlocker"
+    return "veracrypt-or-truecrypt"
+
+
+def run_sudo(command: list[str], password_input: str | None = None, timeout: int = 120) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["sudo", "-n", *command],
+        input=password_input,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def decrypt_container(
+    case_path: str,
+    evidence_id: int,
+    password: str,
+    hidden: bool = False,
+    backup_header: bool = False,
+    pim: int | None = None,
+    recursive: bool = True,
+    max_decrypted_bytes: int = 20 * 1024 * 1024 * 1024,
+) -> dict[str, Any]:
+    """Open a LUKS/BitLocker/VeraCrypt/TrueCrypt container with cryptsetup and image it read-only.
+
+    The password is passed only through stdin and is never written to job results,
+    audit rows, command lines, or artifact storage.
+    """
+    if not password:
+        raise ValueError("必须提供加密容器口令；口令只通过 stdin 传递，不会写入案件")
+    if os.name != "posix" or not shutil.which("cryptsetup"):
+        raise RuntimeError("当前环境缺少 cryptsetup；macOS 上建议安装 VeraCrypt 后使用原生挂载，Linux 一键环境使用 cryptsetup")
+    evidence = get_evidence(case_path, evidence_id)
+    source = Path(evidence["path"]).expanduser().resolve()
+    if not source.is_file():
+        raise RuntimeError("加密容器必须是单个文件")
+    if source.stat().st_size > max_decrypted_bytes:
+        raise RuntimeError(f"容器超过解密导出限额 {max_decrypted_bytes} 字节；请调整限额或分段分析")
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "encrypted:decrypt-container", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    mapper_name = f"macdfir_{job_id}"
+    mapper = f"/dev/mapper/{mapper_name}"
+    kind = container_kind(source)
+    update_job(conn, job_id, status="running", progress=10, message=f"打开 {kind} 加密容器")
+    open_command = ["cryptsetup", "open", "--readonly"]
+    if kind == "luks":
+        open_command += ["--type", "luks"]
+    elif kind == "bitlocker":
+        open_command += ["--type", "bitlk"]
+    else:
+        open_command += ["--type", "tcrypt", "--veracrypt"]
+        if hidden:
+            open_command.append("--tcrypt-hidden")
+        if backup_header:
+            open_command.append("--tcrypt-backup")
+        if pim is not None:
+            open_command += ["--veracrypt-pim", str(int(pim))]
+    open_command += [str(source), mapper_name]
+    decrypted = output_dir / "decrypted-container.raw"
+    opened = False
+    error = ""
+    try:
+        completed = run_sudo(open_command, password_input=password + "\n", timeout=180)
+        (output_dir / "cryptsetup-open.stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+        if completed.returncode != 0:
+            error = (completed.stderr or "口令错误或 cryptsetup 无法打开容器").strip()[-1200:]
+            raise RuntimeError(error)
+        opened = True
+        update_job(conn, job_id, progress=35, message="只读导出解密后的明文镜像")
+        dd_command = ["dd", f"if={mapper}", f"of={decrypted}", "bs=8M", "status=none", "conv=fsync"]
+        completed = run_sudo(dd_command, timeout=max(300, min(7200, int(source.stat().st_size / 20_000_000) + 120)))
+        (output_dir / "dd.stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+        if completed.returncode != 0 or not decrypted.exists() or decrypted.stat().st_size == 0:
+            error = (completed.stderr or "明文镜像导出失败").strip()[-1200:]
+            raise RuntimeError(error)
+        run_sudo(["chown", f"{os.getuid()}:{os.getgid()}", str(decrypted)], timeout=30)
+    finally:
+        if opened:
+            run_sudo(["cryptsetup", "close", mapper_name], timeout=60)
+    if error:
+        update_job(conn, job_id, status="failed", progress=100, message="加密容器解密失败", error=error)
+        return {"job_id": job_id, "status": "failed", "error": error}
+    update_job(conn, job_id, progress=70, message="登记明文镜像并递归分流")
+    child = import_evidence(case_path, str(decrypted), label=f"{evidence.get('label') or source.name} · 明文镜像", evidence_type_override="disk_image")
+    row = {
+        "source_path": str(source),
+        "container_kind": kind,
+        "hidden_volume": bool(hidden),
+        "backup_header": bool(backup_header),
+        "decrypted_path": str(decrypted),
+        "decrypted_size_bytes": decrypted.stat().st_size,
+        "child_evidence_id": int(child["id"]),
+        "password_supplied": True,
+    }
+    rows_path = output_dir / "encrypted_container.jsonl"
+    write_jsonl(rows_path, [row])
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (
+            case_id,
+            evidence_id,
+            job_id,
+            "encrypted_container",
+            "cryptsetup",
+            "Encrypted Container",
+            1,
+            str(rows_path),
+            utc_now(),
+            json.dumps({"container_kind": kind, "child_evidence_id": int(child["id"]), "hidden_volume": bool(hidden)}, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    artifact_id = int(cur.lastrowid)
+    triage_summary: dict[str, Any] = {}
+    if recursive:
+        try:
+            from .triage import triage_evidence
+
+            child_result = triage_evidence(case_path, int(child["id"]), execute=True, depth=1)
+            triage_summary = {
+                "category": child_result.get("category"),
+                "artifact_count": child_result.get("artifact_count"),
+                "errors": child_result.get("errors", []),
+            }
+        except Exception as exc:
+            triage_summary = {"error": str(exc)[-1000:]}
+    result = {
+        "job_id": job_id,
+        "status": "completed",
+        "artifact_id": artifact_id,
+        "container_kind": kind,
+        "child_evidence_id": int(child["id"]),
+        "decrypted_size_bytes": decrypted.stat().st_size,
+        "recursive_triage": triage_summary,
+    }
+    update_job(conn, job_id, status="completed", progress=100, message="加密容器解密与分流完成", result=result)
+    audit(conn, "encrypted_container.decrypt", {"job_id": job_id, "container_kind": kind, "child_evidence_id": int(child["id"])})
+    return result

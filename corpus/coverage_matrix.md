@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**2,057 个条目 / 5,305 个题目或挑战单元**，覆盖 **265 个比赛/组织**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**2,428 个条目 / 5,676 个题目或挑战单元**，覆盖 **272 个比赛/组织**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1990 道挑战/实验/题解单元、229 个比赛/组织、4185 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，2428 道挑战/实验/题解单元、272 个比赛/组织、4301 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -14,7 +14,7 @@
 |---:|---|---|---|---|
 | 1-3 | Linux/Deepin 主机取证、systemd 自启服务、应用配置 | systemd unit、cron、shell 启动项、账号、fstab、nginx 配置、auth.log 已可自动提取；应用业务配置仍需按题定制 | 基本覆盖 | P1 |
 | 4 | 苹果加密备份口令发现/破解 | 支持输入密码解密备份；John Jumbo `itunes_backup2john` 口令提取与字典破解已接入一键分流 | 基本覆盖 | P1 |
-| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | PDF/Office/邮件/日历文本与元数据已结构化；RAR/7z/ZIP 口令候选与 John 字典破解已实现；VeraCrypt 解密和账本语义仍缺口 | 部分覆盖 | P0 |
+| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | PDF/Office/邮件/日历文本与元数据已结构化；RAR/7z/ZIP 口令候选与 John 字典破解已实现；VeraCrypt/TrueCrypt 已知口令解密、隐藏卷和明文磁盘递归分流已用公开 NCS 样本验证；账本语义仍缺口 | 部分覆盖 | P0 |
 | 10, 14-20, 26-27, 34 | iOS 备份、账号、序列号、照片位置、微信/文件闪传/WPS | iLEAPP + MVT + IOC 已覆盖通用备份；微信/文件闪传/国产应用依赖专用解析规则 | 部分覆盖 | P0 |
 | 11-13, 21-25, 33 | U 盘/华为备份、聊天记录、转账凭证、删除文件恢复、钱包地址 | 磁盘扫描、删除条目、雕刻、IOC 已覆盖基础；删除文件内容恢复和手机中文应用语义仍需增强 | 部分覆盖 | P0 |
 | 35-39 | 通话、短信、邮箱、Safari | iLEAPP/ALEAPP 通用链路已覆盖 | 已覆盖 | P1 |
@@ -39,7 +39,7 @@
 | 流量包分析 | HTTP 统计、路由器/DNS 劫持、后台命令、反弹 shell | PCAP 基础元数据和 IOC 可用；协议对象/攻击链重构不足 |
 | APK 程序分析 | 反编译、权限、签名、网络端点、硬编码密钥、逻辑还原 | APK manifest、package/version/activity、permission、dex/native/cert、imports/字符串已静态结构化；dex 深度反编译仍不足 |
 | 二进制程序分析 | PE/ELF 反汇编、XOR、payload 恢复、算法模拟 | PE sections/imports/imphash/entropy、字符串和单字节 XOR 候选已实现；深度反汇编/动态仿真仍不足 |
-| 计算机取证 | 套娃压缩、隐写、加密容器、浏览器/系统痕迹 | 压缩、雕刻、隐写/EXIF、Windows artifact 已覆盖；加密容器和深层文档语义不足 |
+| 计算机取证 | 套娃压缩、隐写、加密容器、浏览器/系统痕迹 | 压缩、雕刻、隐写/EXIF、Windows artifact 已覆盖；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密与明文镜像递归分流已实现，隐藏卷参数已支持；深层文档语义不足 |
 | 计算机内存取证 | Windows 内存进程、注入、网络、文件、凭据、恶意代码 | Volatility 2/3、MemProcFS 已覆盖，且真实样本验证通过 |
 | 物联网设备取证 | 路由器配置、固件/文件系统、DNS/代理篡改 | 通用文件系统扫描可做；无固件自动解包/路由器语义模块 |
 | 移动终端取证 | iOS/Android 备份与应用数据 | iLEAPP/ALEAPP/MVT + Android `.ab` 解包 + SQLite/WAL 压缩数据雕刻 + plist/protobuf 解码；国产应用专用语义仍需扩展 |
@@ -49,23 +49,23 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 663 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 804 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
-| stego_media | 855 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
-| disk | 382 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；btrfs/xfs 和加密卷深挖不足 |
-| memory | 190 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 176 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 100 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 122 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
-| mobile | 158 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
-| database | 81 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
+| encrypted_archive | 759 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 940 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
+| stego_media | 928 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
+| disk | 465 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、小型磁盘自动批量文件树提取、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；btrfs/xfs 仍不足 |
+| memory | 269 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 312 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 217 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 288 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
+| mobile | 209 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
+| database | 125 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
 ## 下一步能力优先级
 
 1. **P0：Linux/服务器深度重建**：LVM、Docker/k8s 元数据关联、MySQL 数据目录/binlog、应用业务配置语义。
 2. **P0：PCAP 对象导出与业务语义**：HTTP body 文件导出、gzip/chunked 解码、攻击链阶段化报告、业务字段提取模板。
 3. **P0：移动端国产应用专用语义**：通用 plist/sqlite/protobuf/WAL 框架已具备，继续补微信、文件闪传、WPS、漫画等应用 schema/加密字段规则。
-4. **P1：加密容器深度解密**：VeraCrypt/BitLocker/LUKS 的实际解密挂载仍缺口；压缩包/Android/iTunes/BitLocker/LUKS 口令哈希提取与 John 字典破解已接入。
+4. **P1：加密容器口令恢复与 macOS 原生挂载**：VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；VeraCrypt 高效口令破解、密钥文件和 macOS 原生挂载体验仍需增强；压缩包/Android/iTunes/BitLocker/LUKS 口令哈希提取与 John 字典破解已接入。
 5. **P0：程序/APK 静态分析**：PE imports、字符串、XOR 自动尝试、payload 提取、APK 反编译/manifest/端点。
 6. **P1：媒体深度取证**：音频频谱、视频关键帧/音轨指纹、图片隐写增强。
 7. **P1：数据库业务分析**：SQL 自然语言查询、聚合题模板、跨表关联。
@@ -113,3 +113,7 @@
 - Internet Archive `GhostInjection.zip`：1.15GB Windows artifact 包全量分流无错误，解析 32,789 行 EVTX、148,211 行注册表、101,468 行 MFT、1,812 行行为摘要、14 条安全检测；真实 `$J` USN 1 秒级解析 100,000 条并支持与 MFT record 路径关联。
 - Internet Archive `Lazy.zip`：嵌套 2GB `mem.raw` 自动解压、识别为内存并递归跑 Volatility quick，全案 11 组 memory artifact/5,432 行、2,979 行时间线，无错误。
 - Ashemery `UNALLOCATED-Case1.7z`：压缩包内 26.15GB sparse unallocated 镜像超过安全提取限额，新增流式雕刻不写全量镜像，84.8 秒完成两遍 52GB 解压扫描/提取，恢复 200 个对象/167.9MB；180 个 PNG 经头结构验证有效，另恢复 ZIP/GIF/JPEG 候选。
+- Internet Archive NZCSC `Disk.ad1`：实现 AccessData AD1 logical image v4 低层解析（分段 `.ad1/.ad2`、对象树、zlib chunk、元数据属性），965MB 实案自动解包 3,577 个文件/768MB，并递归产生 22 个证据、188 个 artifact；`$MFT`/`$J` 文件名保留，无错误。
+- Internet Archive DFC Linux USB：`Linux.7z` 解出 912MB `Linux USB.E01`，E01 自动转 raw 并完成 Linux 磁盘扫描，提取 67,618 个文件系统条目、217 个 systemd unit 和 300 个 Linux artifact 候选，无错误。
+- NCS FM03 公开 VeraCrypt 样本：2MB `dir_volume` 通过高熵启发识别为加密容器，使用公开 writeup 密码 `redwings` 经 cryptsetup 只读解密导出明文镜像，自动 FAT 解析并提取 `/Flag/flag.txt`；隐藏卷/备份头/PIM 参数接口已实现。
+- 逆向扫描性能/降噪：递归目录不再把所有无扩展文件当程序扫描，PE/ELF/APK 按 magic 或扩展纳入；XOR 候选只保留解码后具备 MZ/ELF/ZIP 头或高置信 token/长字符串的结果，避免 `$I30` 等 NTFS 索引文件产生大量伪候选。

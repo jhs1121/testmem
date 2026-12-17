@@ -40,7 +40,19 @@ BACKGROUND_METHODS = {
     "detections.scan",
     "windows.behavior",
     "disk.scan",
+    "disk.extract_tree",
     "archive.extract",
+    "password.crack",
+    "encrypted.decrypt",
+    "zeek.scan",
+    "mysql.scan",
+    "linux.scan_artifacts",
+    "reverse.scan",
+    "plist.scan",
+    "mobile.scan_apps",
+    "android.extract_backup",
+    "git.scan",
+    "vol2.run_quick",
 }
 
 

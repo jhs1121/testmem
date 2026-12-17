@@ -471,6 +471,8 @@ export default function App() {
   const [androidRemotePath, setAndroidRemotePath] = useState("/sdcard");
   const [iosBackupPassword, setIosBackupPassword] = useState("");
   const [archivePassword, setArchivePassword] = useState("");
+  const [containerPassword, setContainerPassword] = useState("");
+  const [containerHidden, setContainerHidden] = useState(false);
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
   const [reportPath, setReportPath] = useState("");
   const [reportPdfPath, setReportPdfPath] = useState("");
@@ -921,6 +923,14 @@ export default function App() {
               password: archivePassword,
               timeout: 120,
             }, "John 口令破解")}>口令破解</button>
+            <input value={containerPassword} onChange={(e) => setContainerPassword(e.target.value)} placeholder={t("加密容器密码；仅内存传递不落盘")} type="password" />
+            <label className="inline-check"><input type="checkbox" checked={containerHidden} onChange={(e) => setContainerHidden(e.target.checked)} />{t("隐藏卷")}</label>
+            <button className="secondary" disabled={busy || !selectedEvidence || !containerPassword} onClick={() => startTask("encrypted.decrypt", {
+              evidence_id: Number(selectedEvidence),
+              password: containerPassword,
+              hidden: containerHidden,
+              recursive: true,
+            }, "加密容器解密")}>容器解密</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("zeek.scan", {
               evidence_id: Number(selectedEvidence),
             }, "Zeek/Bro 日志扫描")}>Zeek日志</button>

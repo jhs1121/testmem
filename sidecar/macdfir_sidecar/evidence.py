@@ -17,7 +17,7 @@ from .db import audit, connect, get_case_id, row_to_dict, utc_now
 
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
 DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".aff", ".001"}
-ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".7z", ".rar", ".z01"}
+ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".7z", ".rar", ".z01", ".ad1"}
 MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm"}
 NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
 
@@ -131,6 +131,23 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return sniffed, metadata
     suffix = path.suffix.lower()
     lowered_name = path.name.lower()
+    if suffix in {".hc", ".tc", ".vc", ".crypt", ".encrypted"} or not suffix:
+        try:
+            sample = path.read_bytes()[:1024 * 1024]
+        except OSError:
+            sample = b""
+        if len(sample) >= 292 * 1024 and len(sample) % 512 != 1:
+            counts = [0] * 256
+            for byte in sample:
+                counts[byte] += 1
+            entropy_value = 0.0
+            import math
+            for count in counts:
+                if count:
+                    probability = count / len(sample)
+                    entropy_value -= probability * math.log2(probability)
+            if entropy_value >= 7.98 and path.stat().st_size % 512 == 0:
+                return "encrypted_container", {"detection": "high-entropy-heuristic", "entropy": round(entropy_value, 4), "possible_types": ["VeraCrypt", "TrueCrypt"]}
     if re.search(r"\.(7z|zip)\.001$", lowered_name):
         return "archive", {"extension": suffix, "multipart_archive": True}
     if re.search(r"\.001$", lowered_name) and not lowered_name.endswith((".e01", ".7z.001", ".zip.001")):

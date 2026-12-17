@@ -1,27 +1,27 @@
 # 公开取证题库索引摘要
 
-- 索引条目：2057
-- 题目/挑战单元：5305
-- 比赛/组织数：265
-- 附件文件数：4185
-- 附件体量：12.03 GiB
-- 仅外链附件的挑战：518
+- 索引条目：2428
+- 题目/挑战单元：5676
+- 比赛/组织数：272
+- 附件文件数：4301
+- 附件体量：12.07 GiB
+- 仅外链附件的挑战：789
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| stego_media | 901 |
-| network | 845 |
-| encrypted_archive | 722 |
-| disk | 435 |
-| memory | 228 |
-| server_linux | 213 |
-| mobile | 197 |
-| other | 191 |
-| windows | 166 |
-| program_reverse | 139 |
-| database | 116 |
+| network | 940 |
+| stego_media | 928 |
+| encrypted_archive | 759 |
+| disk | 465 |
+| server_linux | 312 |
+| windows | 288 |
+| memory | 269 |
+| other | 251 |
+| program_reverse | 217 |
+| mobile | 209 |
+| database | 125 |
 | iot | 9 |
 
 ## 年份分布
@@ -58,30 +58,31 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 335 |
+|  | 706 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| zip | 592 |
+| zip | 595 |
 | no_extension | 543 |
 | xml | 327 |
 | png | 300 |
 | evtx | 281 |
 | pdf | 274 |
-| log | 129 |
+| md | 133 |
+| log | 130 |
 | db | 112 |
 | pcap.xz | 99 |
 | db-journal | 97 |
-| txt | 89 |
+| txt | 90 |
 | pcapng.xz | 88 |
 | pb | 88 |
 | jpg | 82 |
 | none | 74 |
-| py | 66 |
-| md | 61 |
+| py | 68 |
 | rc | 44 |
+| pcap | 43 |
 | h | 42 |
 | tar.gz | 41 |
 | wav.xz | 34 |
@@ -93,15 +94,17 @@
 | sqlite | 24 |
 | docx | 23 |
 | odex | 23 |
-| 7z | 20 |
 
 ## 挑战数最多的来源
 
 | 比赛/组织 | 挑战数 |
 |---|---:|
 | NIST CFReDS Portal | 272 |
+| CyberDefenders BlueYard Labs | 271 |
 | CyberDefenders Writeups | 209 |
 | Internet Archive DFIR Datasets | 56 |
+| Cyberdefenders Public Writeups | 53 |
+| MALOY PCAP CTF | 30 |
 | RedHat DF CTF Lab | 25 |
 | Watchlist CTF | 24 |
 | CSCTF | 23 |
@@ -126,6 +129,3 @@
 | Cybercoliseum | 14 |
 | ImaginaryCTF | 14 |
 | TCP1P | 14 |
-| Digital Corpora File Types | 14 |
-| ApoorvCTF | 13 |
-| CPCTF | 13 |

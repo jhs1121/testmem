@@ -333,6 +333,7 @@ def scan_stream_ranges(process, max_hits: int = 200, max_per_type: int = 60) -> 
         total += len(chunk)
         base += len(chunk)
         overlap = data[-4096:]
+    process.stdout.close()
     process.wait()
     starts.sort(key=lambda item: item["offset"])
     ends.sort(key=lambda item: item["offset"])
@@ -540,6 +541,10 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                                 mode = "zip-7zip-john-cracked"
                         else:
                             raise zip_error
+        elif archive_path.suffix.lower() == ".ad1":
+            from .ad1_image import extract_ad1_payload
+            mode = "ad1-logical-image"
+            extracted, skipped, extracted_bytes = extract_ad1_payload(archive_path, payload_dir, max_files, max_bytes, catalog_path=output_dir / "ad1_files.jsonl")
         elif looks_like_tar_archive(archive_path):
             mode = "tar"
             extracted, skipped, extracted_bytes, tar_truncated = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
@@ -595,7 +600,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                     extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
                     mode += "-john-cracked"
         else:
-            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz")
+            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz/ad1")
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="解包失败", error=str(exc)[-1000:])
         raise
@@ -638,6 +643,17 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             json.dumps({**metadata, "child_evidence_id": child["id"], "child_evidence_type": child["evidence_type"]}, ensure_ascii=False),
         ),
     )
+    ad1_catalog = output_dir / "ad1_files.jsonl"
+    if ad1_catalog.exists():
+        with ad1_catalog.open("r", encoding="utf-8", errors="replace") as catalog_file:
+            ad1_rows = sum(1 for line in catalog_file if line.strip())
+        conn.execute(
+            """
+            INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (case_id, evidence_id, job_id, "ad1_files", "ad1-image", "AD1 Logical Files", ad1_rows, str(ad1_catalog), utc_now(), json.dumps({"source_table": str(ad1_catalog)}, ensure_ascii=False)),
+        )
     conn.commit()
     result = {
         "artifact_id": int(cur.lastrowid),

@@ -1276,7 +1276,9 @@
         "sha256": null,
         "md5": "5f34131d43652753db0220b59f4a2cf1"
       }
-    ]
+    ],
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-android-dataset-v1",
@@ -1307,8 +1309,8 @@
         "md5": "7188177acdc73a5edb8f6b969e9d6881"
       }
     ],
-    "query": "android_dfir",
-    "relevance_score": 3
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-apple_ios-dataset-v1",
@@ -1338,7 +1340,9 @@
         "sha256": null,
         "md5": "374891eae84e4d380c632b9b47acbb9d"
       }
-    ]
+    ],
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-google_account-dataset-v1",
@@ -1369,8 +1373,8 @@
         "md5": "d4c1a923046c7d78750809bd5bec5dbe"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-hash_sets-dataset-v1",
@@ -1401,8 +1405,8 @@
         "md5": "a5bd51960ef17d05a166e3caf9485eae"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-linux-dataset-v1",
@@ -1433,8 +1437,8 @@
         "md5": "45a745e3d609ec9777dfef33caf49372"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-ram-dataset-v1",
@@ -1465,8 +1469,8 @@
         "md5": "a63f8a6a4574472a9cfc7c0dc366aef1"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-sd_card-dataset-v1",
@@ -1497,8 +1501,8 @@
         "md5": "099ccfb04e102b0577aa8c46f64828aa"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-storage_drive_os_artifacts-dataset-v1",
@@ -1529,8 +1533,8 @@
         "md5": "8315cb32889885e436625ac8332cdd47"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-storage_drive_os_artifacts-v1",
@@ -1561,8 +1565,8 @@
         "md5": "8315cb32889885e436625ac8332cdd47"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-tampering-dataset-v1",
@@ -1593,8 +1597,8 @@
         "md5": "c764def3ec8d4b7654c36a9203a219e3"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-user_file_analysis-dataset-v1",
@@ -1625,8 +1629,8 @@
         "md5": "381973b3c89a73886e216bd54a2ad083"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-verbatim_usb-dataset-v1",
@@ -1657,8 +1661,8 @@
         "md5": "e285792ddeb0dfce3187ee9b6c2f9102"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-web_browser_data-dataset-v1",
@@ -1689,8 +1693,8 @@
         "md5": "329ef776d6b6a76b46bf02c22efa9b44"
       }
     ],
-    "query": "digital_forensics",
-    "relevance_score": 2
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfc-windows-dataset-v1",
@@ -1720,7 +1724,9 @@
         "sha256": null,
         "md5": "fddc305072321dce24c21fb2a72ff9ee"
       }
-    ]
+    ],
+    "query": "digital-forensics-cookbook",
+    "relevance_score": 4
   },
   {
     "id": "dfir-case1",

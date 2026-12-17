@@ -15,6 +15,7 @@ from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .detections import scan_detections
 from .disk import extract_disk_file, extract_disk_tree, scan_disk_image
+from .encrypted_containers import decrypt_container
 from .evidence import import_evidence, list_evidence, remove_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
@@ -175,6 +176,7 @@ METHODS: dict[str, Handler] = {
     "android.extract_backup": extract_android_backup,
     "android.live_scan": run_android_live_scan,
     "password.crack": crack_password,
+    "encrypted.decrypt": decrypt_container,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,

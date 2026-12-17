@@ -1,0 +1,4027 @@
+[
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "$tealer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/tealer/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Reverse engineer advanced stealer malware, identifying PE structure, dynamic API resolution, anti-analysis techniques, and RC4 string decryption to extract C2 IOCs using IDA Pro and CAPA.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "3CX Supply Chain",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/3cx-supply-chain/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Reconstruct the 3CX supply chain attack by analyzing compromised MSI and DLL artifacts to identify TTPs and attribute the incident to a threat actor.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AbuSESer - Trufflenet",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/abuseser-trufflenet/",
+    "category": "Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate a complex Business Email Compromise attack by correlating AWS CloudTrail and Lambda logs in CloudWatch Logs Insights to reconstruct the attack timeline and attribute TTPs.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Acoustic",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/acoustic/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze SIP and RTP protocols using Wireshark and BrimSecurity to identify malicious VoIP communication patterns and artifacts.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ActiveMQ - LockBit Ransomware",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/activemq-lockbit-ransomware/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct a full-chain ransomware attack that began with a single CVE in the DMZ and ended with domain-wide compromise, data exfiltration, and encrypted file servers.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AfricanFalls",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/africanfalls/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct a suspect's digital activities and intent by analyzing browser history, system artifacts, deleted files, and credentials from a disk image using various forensic tools.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AgentTesla",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/agenttesla/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Learn to analyze and dissect Agent Tesla malware by unpacking, identifying embedded scripts, tracing data exfiltration, detecting persistence mechanisms, and understanding anti-VM evasion techniques.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Akira - Storm-1567",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/akira-storm-1567/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Learn to investigate Akira ransomware using memory forensics to identify IOCs, analyze attacker behavior, reconstruct timelines, and uncover system compromise, defense evasion, and persistence methods.",
+    "modalities": [
+      "windows",
+      "memory",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Amadey - APT-C-36",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/amadey-apt-c-36/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "30m",
+    "premium": true,
+    "description": "Reconstruct Amadey Trojan behavior by analyzing memory dumps with Volatility3 to identify malicious processes, C2 communications, payload delivery, and persistence mechanisms.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Ancientland Breach - LockBit",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ancientland-breach-lockbit/",
+    "category": "Endpoint Forensics, Network Forensics",
+    "difficulty": "hard",
+    "duration": "5h",
+    "premium": true,
+    "description": "Trace a real-world attack chain end to end — from a leaked VPN config to domain-wide ransomware. Along the way you will decode obfuscated malware, reverse-engineer a kernel exploit, crack beacon encryption, and reconstruct the attacker's every move from disk, memory, and network artifacts.",
+    "modalities": [
+      "network",
+      "windows",
+      "memory",
+      "program_reverse",
+      "encrypted_archive",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AndroidBreach",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/androidbreach/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Analyze an Android device dump and reverse engineer a malicious APK using ALEAPP and JADX-GUI to identify malware functionality, data exfiltration, and extract compromised credentials.",
+    "modalities": [
+      "windows",
+      "mobile",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Andromeda Bot - UNC4210",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/andromeda-bot-unc4210/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze memory images and event logs using MemProcFS, EvtxECmd, and Timeline Explorer to identify Andromeda bot IOCs, reconstruct its infection timeline, and attribute it to an APT group.",
+    "modalities": [
+      "windows",
+      "memory",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "APT35",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/apt35/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Perform forensic analysis on Android devices to identify, analyze, and mitigate threats from malicious applications and cyber espionage groups like Magic Hound.",
+    "modalities": [
+      "mobile",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AsyncRAT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/asyncrat/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "This lab aims to equip learners with practical skills in malware analysis by dissecting a multi-stage AsyncRAT infection. Participants will explore obfuscation techniques, payload extraction, persistence mechanisms, and steganographic methods used in real-world malware, enhancing their ability to detect, analyze, and respond to complex cyber threats.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ATMii",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/atmii/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Understand and analyze ATM-targeting malware using static analysis tools, identify malicious behaviors, and trace how malware exploits legitimate APIs like XFS to manipulate ATM hardware and perform unauthorized actions.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AWSRaid",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/awsraid/",
+    "category": "Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": true,
+    "description": "Investigate AWS CloudTrail logs using Splunk to identify unauthorized access, analyze configuration changes, and detect persistence mechanisms.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AWSWatcher",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/awswatcher/",
+    "category": "Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": true,
+    "description": "Analyze AWS GuardDuty, CloudTrail, S3, and CloudWatch logs to identify attacker actions, exploited misconfigurations, and reconstruct an AWS cloud security incident.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AzureHunt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/azurehunt/",
+    "category": "Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": true,
+    "description": "Correlate Azure AD, Activity, and Blob Storage logs in Elastic Stack to reconstruct an attack timeline, identifying initial access, lateral movement, persistence, and data exfiltration.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AzurePot",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/azurepot/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Understand real-world Linux compromise via CVE-2021-41773 by analyzing disk, memory, and system artifacts to identify attacker techniques, persistence methods, and IOCs.",
+    "modalities": [
+      "windows",
+      "memory",
+      "server_linux",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "AzureSpray",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/azurespray/",
+    "category": "Cloud Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Master the detection, investigation, and remediation of password spray attacks in Azure AD by analyzing sign-in logs with KQL queries, identifying attack patterns and compromised accounts, implementing Microsoft Sentinel analytics rules for automated detection, and applying security controls including Smart Lockout, Conditional Access policies, and incident response playbooks to protect against credential-based attacks.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Babble Loader",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/babble-loader/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": true,
+    "description": "Synthesize static and dynamic analysis findings using x64dbg and IDA Pro to deconstruct a multi-stage loader's anti-analysis techniques and identify its .NET infostealer payload.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BankingTroubles",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/bankingtroubles/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": false,
+    "description": "Evaluate a memory image using Volatility and forensic tools to reconstruct the attack chain initiated by a malicious PDF with JavaScript.",
+    "modalities": [
+      "windows",
+      "memory",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Beta Gamer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/beta-gamer/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Reconstruct an intrusion timeline by analyzing event logs, registry, file system, and network artifacts to identify attacker TTPs and data exfiltration.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Black Basta",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/black-basta/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Correlate Sysmon, Windows event logs, and PowerShell history to reconstruct a multi-stage Black Basta ransomware attack, identifying initial access, persistence, C2, exfiltration, and impact.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BlackEnergy",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/blackenergy/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Develop practical skills in Windows memory forensics using Volatility by detecting malware indicators, analyzing suspicious processes, and identifying code injection and unauthorized DLLs in a compromised system.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BlackSuit APT Breach",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/blacksuit-apt-breach/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "5h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BlackSuit Ransomware",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/blacksuit-ransomware/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct BlackSuit ransomware's attack lifecycle by analyzing PE artifacts, encrypted payloads, API calls, and network communication using Ghidra, x64dbg, and CFF Explorer.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BlindSentry",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/blindsentry/",
+    "category": "Threat Hunting",
+    "difficulty": "insane",
+    "duration": "3h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BlueSky Ransomware",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/bluesky-ransomware/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Reconstruct a BlueSky ransomware attack by analyzing network traffic, decoding PowerShell scripts, and examining persistence mechanisms to identify attacker tactics and IOCs.",
+    "modalities": [
+      "network",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "blueteam-ctf-challenges",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/",
+    "category": "",
+    "difficulty": "",
+    "duration": "",
+    "premium": false,
+    "description": "",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Boomer - Lazarus Group",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/boomer-lazarus-group/",
+    "category": "Endpoint Forensics",
+    "difficulty": "insane",
+    "duration": "8h",
+    "premium": true,
+    "description": "Correlate diverse forensic artifacts from memory, registry, browser, and NTFS logs using advanced tools like Mimikatz, Ghidra, and CyberChef to reconstruct a complex data breach and C2 infrastructure.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Boss Of The SOC v1",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/boss-of-the-soc-v1/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct multi-stage attack scenarios by analyzing Splunk logs and integrating OSINT from VirusTotal, ThreatCrowd, and WHOXY to identify TTPs and IOCs.",
+    "modalities": [
+      "mobile",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Boss Of The SOC v2",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/boss-of-the-soc-v2/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Apply Attack-Based Hunting methodology using Splunk to analyze and correlate diverse network and host logs, identifying multiple distinct cyberattack scenarios.",
+    "modalities": [
+      "mobile",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Boss Of The SOC v3",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/boss-of-the-soc-v3/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Apply Splunk search queries to extract information and answer questions from provided log data.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BPFDoor - StraitsTelecom",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/bpfdoor-straitstelecom/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate a two-host Linux intrusion using live triage collections and a network capture: analyse authentication, audit and login records, detect a backdoor that never opens a port, statically analyse a stripped ELF implant, and recover data from an encrypted command-and-control channel.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BRabbit",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/brabbit/",
+    "category": "Threat Intel",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Reconstruct a Bad Rabbit ransomware attack chain by analyzing phishing, persistence, and MBR modification using dynamic analysis and MITRE ATT&CK.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Brave",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/brave/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "45m",
+    "premium": false,
+    "description": "Investigate Windows memory images using Volatility3, PowerShell, and a hex editor to extract system artifacts, analyze processes, network connections, and reconstruct user activity.",
+    "modalities": [
+      "windows",
+      "memory",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BreakOut-Daedalus",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/breakout-daedalus/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "The hosting panel is the new front door; chase an attacker from a forged session all the way to root, breaking out of a container and burrowing into the host along the way. By correlating SIEM telemetry, host disk forensics, and network captures across the full intrusion.",
+    "modalities": [
+      "server_linux",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Brutal Tank",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/brutal-tank/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct an ICS attack chain by analyzing network traffic with Arkime and Wireshark to identify PLC compromise, I/O manipulation, and classify techniques using MITRE ATT&CK for ICS.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BumbleBee - GOLD CABIN",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/bumblebee-gold-cabin/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "4h",
+    "premium": true,
+    "description": "Correlate Windows event logs and Sysmon data across enterprise systems using ELK to reconstruct a multi-stage cyber attack from initial access to ransomware.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BYOD Breach",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/byod-breach/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h 40m",
+    "premium": true,
+    "description": "Correlate Android and Windows forensic artifacts, including logs and malware analysis, to reconstruct a multi-stage BYOD breach from initial access to persistence.",
+    "modalities": [
+      "windows",
+      "mobile",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "BYOVD - Hive0163",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/byovd-hive0163/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Correlate diverse forensic artifacts to reconstruct a multi-stage ransomware attack, synthesizing insights from BYOVD, custom packer, and anti-analysis techniques.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Cache This - ClickFix",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/cache-this-clickfix/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate a social engineering attack that leverages browser caching mechanisms to deliver and execute a multi-stage payload, trace the full attack chain from initial compromise through data exfiltration, and identify the techniques used to evade detection at each stage.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CallMeOnTheChain - EtherRAT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/callmeonthechain-etherrat/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Decrypt traffic, decompile smart contracts, and uncover how attackers turned the blockchain into a C2 channel.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ClawHavoc",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/clawhavoc/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "3h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ClickFix - VodkaStealer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/clickfix-vodkastealer/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Analyze Splunk event logs to reconstruct a multi-stage attack chain, detailing initial access, privilege escalation, lateral movement, and data exfiltration.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Code Blue - APT29",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/code-blue-apt29/",
+    "category": "Cloud Forensics",
+    "difficulty": "hard",
+    "duration": "4h",
+    "premium": true,
+    "description": "Reconstruct a multi-stage APT29 intrusion by analyzing Azure and M365 logs to trace device code phishing, OAuth token abuse, service account chaining, Silver SAML forgery, and PHI exfiltration.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CodeFreeze",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/codefreeze/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Reconstruct the complete attack timeline by analyzing browser history, event logs, registry, and Git artifacts to identify initial access, persistence, and data exfiltration mechanisms.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CodeFreeze 2",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/codefreeze-2/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct a multi-stage attack timeline by analyzing forensic artifacts from browser, VSCode, WSL, registry, and application logs.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ConfluenceRCE",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/confluencerce/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate a real-world cyberattack, identify compromise indicators, trace attacker activities, and apply forensic and threat intelligence techniques.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ConsentStorm",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/consentstorm/",
+    "category": "Cloud Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Investigate a cloud OAuth intrusion by identifying malicious consent grants (Q1-Q4), tracing service-account pivots and Azure enumeration (Q5-Q11), validating persistence through app secrets, TAP abuse, and group changes (Q12-Q17), analyzing file access and exfiltration (Q18-Q19), and mapping tradecraft to ATT&CK and Entra mitigations (Q20-Q25).",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ContainerBreak - Rootkit Trail",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/containerbreak-rootkit-trail/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CorporateSecrets",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/corporatesecrets/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Evaluate a Windows disk image by correlating registry, event log, browser, and MFT artifacts to reconstruct evidence of corporate secret exfiltration.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CredSnare - Angry Likho APT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/credsnare-angry-likho-apt/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "3h",
+    "premium": true,
+    "description": "Correlate Splunk logs and filesystem artifacts from a workstation and domain controller to reconstruct an attack chain involving Kerberos delegation and credential theft.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Crossed Signals",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/crossed-signals/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "A routine security audit. A trusted messaging app. By the time the victim realized something was wrong, the damage was already done. Can you trace what happened? Investigate a Windows compromise through browser, registry, event-log and file-system artifacts, then recover encrypted Signal messages using DPAPI and SQLCipher.",
+    "modalities": [
+      "windows",
+      "database",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CryptLoad",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/cryptload/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "2h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "CursorJack",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/cursorjack/",
+    "category": "Endpoint Forensics, Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "2h",
+    "premium": true,
+    "description": "A developer's workstation is the new perimeter — trace an MCP-based intrusion from the first malicious deeplink through to a multi-region cloud compromise and follow the money on-chain.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DanaBot",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/danabot/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze network traffic using Wireshark to identify DanaBot initial access, deobfuscate malicious JavaScript, and extract IOCs like IPs, file hashes, and execution processes.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DarkCrystal",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/darkcrystal/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Reconstruct a multi-stage malware attack chain by analyzing Windows event logs with EvtxECmd and memory dumps with Volatility to identify LOLBins and C2 communications.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DeadDrop - Hollow",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/deaddrop-hollow/",
+    "category": "Threat Hunting, Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Investigate a hybrid cloud + on-prem intrusion using Splunk, triage disk and memory images across three hosts: trace a phished finance workstation through DLL side-loading, Kerberoasting and in-memory shellcode, follow lateral movement over WinRM to a Domain-Controller-impersonating AD CS certificate, and uncover a covert Microsoft Graph calendar dead-drop C2 that leaves no network signature.",
+    "modalities": [
+      "windows",
+      "memory",
+      "stego_media",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DeepDive",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/deepdive/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze a memory dump with Volatility to uncover hidden Emotet malware, investigate its code injection, and reconstruct kernel-level evasion tactics like DKOM.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DetectLog4j",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/detectlog4j/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Synthesize forensic artifacts across registry, logs, and binaries to reconstruct a Log4Shell exploitation attack chain, identifying C2, persistence, and ransomware behavior.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DumpMe",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/dumpme/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze memory dumps using Volatility 2 to identify Meterpreter malware and extract Indicators of Compromise.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "DynamicEscalate",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/dynamicescalate/",
+    "category": "Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Reconstruct a Microsoft Entra ID privilege escalation chain by correlating Exchange message traces, Azure AD telemetry, and unified audit logs using KQL.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "EcomBreach",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ecombreach/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Develop skills in forensic analysis, attack chain reconstruction, and threat detection following a web server compromise using Linux forensic techniques.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ElasticCase",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/elasticcase/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Investigate a simulated multi-stage attack to identify compromise and attacker activity using Elastic SIEM.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Eli",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/eli/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Learn to perform Chromebook forensic analysis using tools like DB Browser and Notepad++, focusing on user artifacts, browser data, downloads, and Google Takeout for digital investigations.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ELPACO-team",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/elpaco-team/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Correlate Sysmon, MFT, and application logs to reconstruct a ransomware attack timeline, identifying persistence, defense evasion, and data exfiltration TTPs.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Emprisa Maldoc",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/emprisa-maldoc/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct fragmented shellcode from a malicious RTF document and emulate its execution using `rtfdump.py` and `scdbg` to identify CVE-2017-11882 payload delivery.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "EscapeRoom",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/escaperoom/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct a multi-stage attack by analyzing network traffic, cracking credentials, and reverse engineering malware using Wireshark, John the Ripper, and IDA Pro to identify persistence and C2 commands.",
+    "modalities": [
+      "network",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Exfiltrated",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/exfiltrated/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct a Linux intrusion by analyzing forensic images, system logs, and custom scripts to identify brute-force, privilege escalation, persistence, and exfiltrated data.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "FakeGPT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/fakegpt/",
+    "category": "Malware Analysis",
+    "difficulty": "easy",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze a malicious Chrome extension's code and behavior to identify data theft mechanisms, covert exfiltration via `<img>` tags, and anti-analysis techniques.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "FalconEye",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/falconeye/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Learn to use Splunk for detecting, analyzing, and investigating cybersecurity threats through log analysis, threat hunting, privilege escalation, lateral movement, and advanced attack techniques.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Famous Chollima",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/famous-chollima/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Synthesize forensic artifacts and Python source code from a disk image to reconstruct a credential theft attack, identifying persistence methods and C2 communications.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 1",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-1/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Determine hidden flags and program logic by reverse engineering unknown binaries using static and dynamic analysis tools.",
+    "modalities": [
+      "memory",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 2",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-2/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Reverse engineer multi-stage malicious binaries using IDA Pro and debuggers to uncover hidden functionality and extract embedded flags.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 3",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-3/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze and reverse engineer complex malicious challenges using static and dynamic analysis tools to uncover hidden functionality and extract IOCs.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 4",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-4/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": false,
+    "description": "Integrate diverse reverse engineering tools and techniques to synthesize solutions for advanced, multi-platform malware analysis challenges.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 5",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-5/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Synthesize advanced reverse engineering techniques to analyze complex malicious binaries and extract hidden flags using IDA Pro, debuggers, and specialized tools.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 6",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-6/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Reverse engineer diverse, obfuscated malware samples using static and dynamic analysis tools to identify functionality and extract embedded artifacts.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Flareon 7",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/flareon-7/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Synthesize advanced static and dynamic analysis techniques using IDA Pro and debuggers to solve complex reverse engineering challenges.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Fog Ransomware - Fluttering Scorpius",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/fog-ransomware-fluttering-scorpius/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct the Fog ransomware attack chain by analyzing browser, registry, event logs, and MFT artifacts to identify initial access, persistence, BYOVD privilege escalation, and IOCs.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Fork Bomb - TeamPCP",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/fork-bomb-teampcp/",
+    "category": "Endpoint Forensics, Threat Intel",
+    "difficulty": "easy",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate a real-world supply chain attack from first alert to threat actor attribution — and find out how a single Python package nearly handed over the keys to an entire cloud environment.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Formbook",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/formbook/",
+    "category": "Endpoint Forensics, Malware Analysis",
+    "difficulty": "hard",
+    "duration": "4h",
+    "premium": true,
+    "description": "Trace the attack chain from phishing delivery through obfuscated JavaScript, PowerShell loaders, and final payload execution.",
+    "modalities": [
+      "windows",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GateBreak",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/gatebreak/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Reconstruct a macOS attack timeline by correlating Unified Logs, FSEvents, and browser artifacts using macMRU.py and unifiedlog_iterator to identify initial access, Gatekeeper bypass, and persistence.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GetPDF",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/getpdf/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Reconstruct a multi-stage PDF malware attack by analyzing network traffic, dissecting PDF objects, deobfuscating JavaScript, and emulating shellcode to identify payloads and exploited CVEs.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Gh0stNet Intrusion",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/gh0stnet-intrusion/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Synthesize forensic evidence from disk images, PCAP, and Splunk logs to reconstruct a Gh0stNet intrusion, identifying C2, persistence, and data exfiltration via DNS tunneling.",
+    "modalities": [
+      "network",
+      "stego_media",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GhostConnect - TA583",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ghostconnect-ta583/",
+    "category": "Threat Hunting",
+    "difficulty": "easy",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Hunt Sysmon process trees, Chrome browsing artifacts, and Mark-of-the-Web streams to rebuild a the full kill chain from phishing delivery through AD enumeration to HTTPS exfiltration.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GhostDetect",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ghostdetect/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Investigate a multi-stage phishing attack by analyzing LNK files, de-obfuscating scripts, identifying C2, decrypting payloads, and attributing the TTPs to the UAC-0057 APT group.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GhostHeir",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ghostheir/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate a hybrid identity attack spanning Active Directory and Azure/Entra ID by analyzing Windows Security, Sysmon, Entra ID, Graph API, Key Vault, and Blob Storage logs in Splunk to trace the attacker’s full cloud-to-on-prem-to-cloud kill chain.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GhostTunnel",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ghosttunnel/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate a Linux payments server caught streaming encrypted traffic to an unknown host, and prove exactly what data the attacker stole before the connection went dark.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GitTheGate",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/gitthegate/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Investigate network attack artifacts by analyzing logs in Kibana to identify compromised systems and incident timelines.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GlassHeap - PHP2Shell 1",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/glassheap-php2shell-1/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate a PHP2Shell attack in this hands-on network forensics lab. Analyze IDS alerts, network traffic and web server logs to reconstruct the attack timeline, trace post-exploitation activity and distinguish attacker behavior from incident-response activity.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GlassHeap - PHP2Shell 2",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/glassheap-php2shell-2/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Analyze the disk artifacts, container configuration files, runtime security logs, memory dumps, and Windows event logs to reconstruct the full attack chain -- from the initial PHP zero-day exploitation through container escape, credential harvesting, and domain-wide credential extraction via DCSync.",
+    "modalities": [
+      "windows",
+      "memory",
+      "server_linux",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GoldenSpray",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/goldenspray/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct a multi-stage intrusion timeline by analyzing Windows and Sysmon event logs within Elastic SIEM to identify key attack tactics, techniques, and procedures.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GoogleCloudHunt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/googlecloudhunt/",
+    "category": "Cloud Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Learn cloud forensics by analyzing Google Cloud logs with JQ to identify compromised accounts, data exfiltration, and attacker persistence methods in a simulated breach scenario.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "GrabThePhisher",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/grabthephisher/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Analyze a cryptocurrency phishing kit to identify exfiltration methods, extract critical IOCs, and gather threat actor intelligence using local logs and Telegram APIs.",
+    "modalities": [
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Hacked",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/hacked/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct initial access, system modifications, and persistence on a compromised Linux server by analyzing disk images and cracking passwords.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Hafnium APT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/hafnium-apt/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Correlate Windows Defender, Sysmon, and Security logs in Elastic Stack to reconstruct HafinumAPT's initial access, persistence, and lateral movement TTPs.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Hammered",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/hammered/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "45m",
+    "premium": false,
+    "description": "Analyze various Linux system logs using grep, awk, and sed to identify attacker TTPs, persistence, and reconstruct the attack timeline.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "HawkEye",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/hawkeye/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct a HawkEye Keylogger data exfiltration incident by analyzing network traffic with Wireshark and CyberChef, identifying IoCs and stolen credentials.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "HireMe",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/hireme/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "45m",
+    "premium": false,
+    "description": "Analyze a disk image to investigate multiple forensic cases by examining registry, event logs, and email artifacts using specified forensic tools.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "HoneyBOT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/honeybot/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct a network intrusion by analyzing PCAP traffic with Wireshark, identifying a CVE-2003-0533 exploit, extracting malware, and performing shellcode analysis with scdbg to uncover attacker techniques and IOCs.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Hunter",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/hunter/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Evaluate forensic artifacts from a disk image to confirm unauthorized port scanning and assess user intent for installing illegal applications.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "IcedID",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/icedid/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Investigate IcedID malware using VirusTotal and threat intelligence platforms to identify IOCs, associated threat actors, and execution mechanisms.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "IcedID 2 - GOLD CABIN",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/icedid-2-gold-cabin/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze memory artifacts and trace a ransomware attack's origin, execution, and persistence using forensic tools like Volatility 3 and MemProcFS.",
+    "modalities": [
+      "windows",
+      "memory",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Ignoble Scorpius APT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ignoble-scorpius-apt/",
+    "category": "Threat Hunting",
+    "difficulty": "insane",
+    "duration": "10h",
+    "premium": true,
+    "description": "Apply Attack-Based Hunting principles to Splunk logs, correlating Windows and Sysmon data to identify and reconstruct a multi-stage ransomware attack.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "IMDSv1",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/imdsv1/",
+    "category": "Cloud Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze network traffic and AWS CloudTrail logs using Wireshark and JQ to reconstruct an IMDSv1 SSRF exploitation and subsequent data exfiltration attack.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Injector",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/injector/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Determine the web server compromise method and attacker actions by analyzing disk images, memory dumps, and registry artifacts using Autopsy, Volatility, and Registry Explorer.",
+    "modalities": [
+      "windows",
+      "memory",
+      "server_linux",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Insider",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/insider/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Analyze Linux disk image artifacts, including logs and Bash history, using FTK Imager to investigate insider threat activities and reconstruct user actions.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Intel101",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/intel101/",
+    "category": "Threat Intel",
+    "difficulty": "medium",
+    "duration": "30m",
+    "premium": false,
+    "description": "Apply open-source intelligence (OSINT) techniques using Whois, Wayback Machine, and Google Lens to investigate digital footprints and extract specific information.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Jailbroken",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/jailbroken/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze a jailbroken iOS device's system files, SQLite databases, and application data using forensic tools to reconstruct user activity and identify installed applications.",
+    "modalities": [
+      "windows",
+      "mobile",
+      "database"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "JetBrains",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/jetbrains/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze network traffic using Wireshark to identify web server exploitation, extract attacker IOCs and persistence mechanisms, and map attack techniques to MITRE ATT&CK.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Job Trap - OilRig",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/job-trap-oilrig/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h 40m",
+    "premium": true,
+    "description": "Analyze PowerShell and Sysmon logs to investigate macro-based malware, identify persistence via scheduled tasks, and extract C2 indicators and keylogger behavior using FTK Imager and olevba.",
+    "modalities": [
+      "windows",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Kerberoasted",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/kerberoasted/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Detect, analyze, and respond to Kerberoasting attacks by investigating Kerberos logs, identifying compromised accounts, and uncovering attacker persistence methods.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "KioskExpo7",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/kioskexpo7/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "windows",
+      "mobile"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "KrakenKeylogger",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/krakenkeylogger/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Analyze Windows 10 notification artifacts, installed applications, LNK files, and Applications logs to uncover malicious activity and enhance forensic investigation capabilities.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "l337 S4uc3",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/l337-s4uc3/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze network traffic and memory dumps using Wireshark, Zui, and Volatility to investigate a targeted attack, identify Zeus malware, and reconstruct attacker actions.",
+    "modalities": [
+      "network",
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Latrodectus – LunarSpider",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/latrodectus-lunarspider/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "5h",
+    "premium": true,
+    "description": "Correlate Splunk Sysmon logs and disk forensic artifacts across multiple hosts to reconstruct a multi-stage Latrodectus malware intrusion from initial access to data exfiltration.",
+    "modalities": [
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Lespion",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lespion/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Investigate an insider threat by analyzing GitHub repositories for exposed credentials, using OSINT tools to correlate online accounts, and performing image analysis to identify locations.",
+    "modalities": [
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "LFI Escalation",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lfi-escalation/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "LGDroid",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lgdroid/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Analyze Android disk images using SQLite, Python, and log analysis to reconstruct user activity and extract key forensic artifacts.",
+    "modalities": [
+      "windows",
+      "mobile",
+      "database",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "LNKTrap",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lnktrap/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct a targeted cyber attack's timeline by analyzing Splunk event logs, process, and network data to identify initial access, persistence, privilege escalation, and C2.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "LockBit",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lockbit/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct a multi-system LockBit ransomware attack chain by correlating Windows event logs, registry artifacts, and PowerShell activity to identify TTPs.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Lockdown",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lockdown/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": false,
+    "description": "Reconstruct a multi-stage intrusion by analyzing network traffic, memory, and malware artifacts using Wireshark, Volatility, and VirusTotal, mapping findings to MITRE ATT&CK.",
+    "modalities": [
+      "network",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "LTE Fallen Wall",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lte-fallen-wall/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct a Diameter signaling attack on an LTE core network using Kibana to identify 2FA bypass and unauthorized transactions.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "LummaStealer - Angry Likho",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/lummastealer-angry-likho/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze multi-stage malware behavior, decode obfuscated scripts, trace execution flow, and identify evasion, persistence, and exfiltration tactics using forensic tools.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MacLock",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/maclock/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Investigate macOS authentication artifacts, decrypt `kcpassword`, and extract secure notes from `login.keychain-db` using `Chainbreaker` to reconstruct user activity.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MalaCrypt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malacrypt/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Develop skills in basic and advanced malware analysis, including static, dynamic, and code analysis, to identify, understand, and investigate malicious binaries.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MalDoc101",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/maldoc101/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h 10m",
+    "premium": false,
+    "description": "Analyze obfuscated scripts to identify malicious infrastructure, specifically extracting the first FQDN used to download a trojan, enhancing skills in threat hunting and incident response.",
+    "modalities": [
+      "program_reverse",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malicious PyPi",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malicious-pypi/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Perform forensic analysis on a compromised Windows system to identify malware, trace attacker activity, and understand persistence mechanisms.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malware Traffic Analysis 1",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malware-traffic-analysis-1/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze network traffic using Wireshark to identify an infected host, trace an exploit kit infection chain, and extract malicious URLs and file hashes.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malware Traffic Analysis 2",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malware-traffic-analysis-2/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct an exploit kit attack chain from network traffic, identifying the infected host, extracting malware, and determining the exploited CVE using Wireshark and forensic tools.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malware Traffic Analysis 3",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malware-traffic-analysis-3/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Synthesize network, binary, and threat intelligence artifacts to reconstruct an exploit kit attack chain, identifying components, deobfuscating payloads, and analyzing binary protections.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malware Traffic Analysis 4",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malware-traffic-analysis-4/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct a malware infection timeline by analyzing network traffic, identifying exploit kit activity, and extracting indicators of compromise using Wireshark and NetworkMiner.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malware Traffic Analysis 5",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malware-traffic-analysis-5/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Investigate network traffic using Wireshark, NetworkMiner, and Suricata to identify the specific malicious email responsible for system compromise.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Malware Traffic Analysis 6",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/malware-traffic-analysis-6/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate email, document, and network traffic using VirusTotal, oledump, and Wireshark to identify ransomware delivery mechanisms and C2 communications.",
+    "modalities": [
+      "network",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Maranhao",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/maranhao/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate a trojanized game installer by analyzing browser history, logs, registry hives, and filesystem artifacts to map the full attack chain and extract IOCs.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MarkShell - TA577",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/markshell-ta577/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Investigate a multi-stage phishing intrusion from initial access through domain compromise, persistence, and C2 deployment.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Maromafix Falldown - RansomHub",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/maromafix-falldown-ransomhub/",
+    "category": "Threat Hunting, Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "6h",
+    "premium": true,
+    "description": "Reconstruct a multi-stage ransomware attack by correlating Windows event logs, disk artifacts, and malware analysis using Elastic, MFTECmd, RegRipper, and DNSpy.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Maromalix Nightmare",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/maromalix-nightmare/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "A deal was stolen before it was ever signed. Someone got in, found exactly what they needed, and vanished. Your job is to prove it.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MBuchus",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/mbuchus/",
+    "category": "Threat Intel",
+    "difficulty": "medium",
+    "duration": "45m",
+    "premium": true,
+    "description": "Utilize OSINT, VirusTotal, and crt.sh to analyze a multi-stage malvertising campaign, identifying initial access, malware payloads, and attacker infrastructure.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MeteorHit - Indra",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/meteorhit-indra/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct a wiper malware attack by analyzing registry, event logs, and USN journal artifacts using Registry Explorer, Event Log Explorer, and VirusTotal.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Midnight RDP",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/midnight-rdp/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct a sophisticated intrusion's timeline by correlating Windows Event, Sysmon, and PowerShell logs in Splunk, identifying RDP-based initial access, persistence, privilege escalation, and C2.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MinerHunt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/minerhunt/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Correlate Windows Event Logs and Sysmon artifacts to reconstruct a SQL Server attack, identifying initial access, multiple persistence techniques, and the attacker's cryptomining objective.",
+    "modalities": [
+      "windows",
+      "database"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MiniFast - UNC1549",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/minifast-unc1549/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "An aviation contractor's developer installed a database tool from the top search result. Reconstruct the full intrusion from a single capture, from the lure domain through the implant's tasking to the second stage pulled down in cleartext.",
+    "modalities": [
+      "network",
+      "database"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MrGamer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/mrgamer/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Develop investigative skills by reconstructing user behavior, tracing digital footprints, and answering contextual questions based on evidence from a compromised system.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MrRobot",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/mrrobot/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct a multi-stage attack chain using Volatility Framework to analyze memory dumps, identifying malware, persistence, credential theft, lateral movement, and C2 communications across compromised systems.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "MSI",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/msi/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze a malicious MSI installer by deconstructing its components, extracting embedded scripts, identifying C2 communication, and attributing the malware family.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "NerisBot",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/nerisbot/",
+    "category": "Threat Hunting",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": true,
+    "description": "Reconstruct the attack timeline by correlating Suricata and Zeek logs in Splunk to identify malicious IPs, C2 domains, targeted hosts, and file hashes.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "NetSupport RAT - TA569",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/netsupport-rat-ta569/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "3h",
+    "premium": true,
+    "description": "Reconstruct a sophisticated attack timeline by analyzing Windows logs, network traffic, and disk artifacts to identify initial access, persistence, and data exfiltration using Splunk and forensic tools.",
+    "modalities": [
+      "windows",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "NetX-Support - TA569",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/netx-support-ta569/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Analyze browser, filesystem, and event artifacts to reconstruct the attack chain, identify the malicious download source, extract second-stage and C2 indicators, and determine persistence, account creation, and lateral movement.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Nexara -  ExtensionImplant",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/nexara-extensionimplant/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Correlate disk, memory, network, and log artifacts to reconstruct a multi-stage intrusion, attributing advanced attacker techniques and decrypting custom C2 traffic.",
+    "modalities": [
+      "windows",
+      "memory",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "NintendoHunt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/nintendohunt/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "1h",
+    "premium": false,
+    "description": "Analyze a Windows memory dump using Volatility to identify malicious processes, extract hidden data, investigate registry artifacts, and uncover user activity and persistence mechanisms.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Nitrogen - Blackcat Ransomware",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/nitrogen-blackcat-ransomware/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "3h",
+    "premium": true,
+    "description": "Reconstruct multi-stage ransomware attack by correlating Splunk telemetry, disk forensics, and registry artifacts to identify persistence mechanisms, credential dumping, and lateral movement.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "NukeTheBrowser",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/nukethebrowser/",
+    "category": "Network Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze network traffic, deobfuscate JavaScript, and examine shellcode to reconstruct a drive-by download attack chain, identifying malware, exploits, and attack methodology using Wireshark and forensic tools.",
+    "modalities": [
+      "network",
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Obfuscated",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/obfuscated/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Deobfuscate multi-stage VBA and JavaScript malware from a Word document, extracting IOCs and reconstructing execution flow with Oledump, CyberChef, and WSH.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "OceanLotus",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/oceanlotus/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Analyze a memory dump using forensic techniques to identify artifacts from a spear-phishing attack and trace its origin.",
+    "modalities": [
+      "memory",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "OpenCTI 101 - APT29",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/opencti-101-apt29/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Identify threat actor TTPs and IOCs for APT29 by navigating and querying the OpenCTI threat intelligence platform.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Openfire",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/openfire/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": true,
+    "description": "Reconstruct an Openfire server attack timeline by analyzing PCAP files with Wireshark to identify login attempts, plugin uploads, command execution, and the exploited CVE-2023-32315 vulnerability.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "OpenWire",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/openwire/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Investigate a Java deserialization vulnerability in Apache ActiveMQ that enables remote code execution through insecure class loading.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Operation Cronos - Lockbit",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/operation-cronos-lockbit/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Follow the trail from a single file hash through one of the most destructive ransomware operations in history — and the international law enforcement effort that brought it down.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Operation QUICSILVER",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/operation-quicsilver/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate a targeted espionage intrusion from delivery through to command-and-control: unpack a disguised container, rebuild the payload hidden inside it, reverse the Go implant it drops, and turn the operator's leftovers into attribution.",
+    "modalities": [
+      "server_linux",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Oski",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/oski/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze a sandbox report using Any.Run to identify Stealc malware behavior, extract configuration details, and map observed tactics to MITRE ATT&CK.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PacketDetective",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/packetdetective/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "50m",
+    "premium": true,
+    "description": "Analyze network traffic in PCAP files using Wireshark to extract IOCs and reconstruct attacker tactics like authentication and remote execution.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PacketMaze",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/packetmaze/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "45m",
+    "premium": false,
+    "description": "Analyze network traffic using Wireshark to identify suspicious activity, extract IOCs, and uncover authentication details, file transfers, and server information across multiple protocols.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PaloAltoRCE - UTA0218",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/paloaltorce-uta0218/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct a Palo Alto RCE attack timeline by analyzing firewall logs in ELK, identifying initial access, reverse shell, persistence, and data exfiltration artifacts.",
+    "modalities": [
+      "program_reverse",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Patrick",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/patrick/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": false,
+    "description": "Investigate iOS device artifacts using iLEAPP and SQLite Browser to identify anomalous user behavior and potential illicit activity.",
+    "modalities": [
+      "windows",
+      "mobile",
+      "database"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Penumbra",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/penumbra/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Synthesize diverse forensic artifacts including $MFT, USN journal, and registry hives to reconstruct an anti-forensic intrusion timeline from initial access to exfiltration.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Perfect Survey",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/perfect-survey/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Phantom Installer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/phantom-installer/",
+    "category": "Malware Analysis",
+    "difficulty": "easy",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "One installer looked just like the rest. By the time the damage was done, there was almost nothing left to investigate. Almost.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PhishStrike",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/phishstrike/",
+    "category": "Threat Intel",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Analyze email headers and threat intelligence to identify phishing indicators, malware persistence, and C2 channels, extracting actionable IOCs.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Phishy",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/phishy/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct an end-to-end phishing attack chain by analyzing disk image, registry, application, and browser artifacts using various forensic tools.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Phobos",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/phobos/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze the Phobos ransomware executable to identify its core behavior, encryption methods, and extract actionable indicators of compromise (IOCs).",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Poisoned Pipeline",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/poisoned-pipeline/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Investigate a multi-stage supply-chain intrusion that landed via a poisoned npm dependency and pivoted through CI/CD into production and AWS by pivoting across Splunk, disk images, and git history.",
+    "modalities": [
+      "server_linux",
+      "stego_media",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Poisoned PyTorch",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/poisoned-pytorch/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate a software supply-chain compromise that escalates into a ransomware attack, with emphasis on identifying pre-encryption operations.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PoisonedCredentials",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/poisonedcredentials/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": true,
+    "description": "Analyze network traffic for LLMNR/NBT-NS poisoning attacks using Wireshark to identify the rogue machine, compromised accounts, and affected systems.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ProPDF",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/propdf/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "4h 30m",
+    "premium": true,
+    "description": "Reconstruct a malicious PDF attack chain by analyzing embedded JavaScript, extracting the PE payload, identifying Windows API calls, and uncovering the C2 server and downloaded file.",
+    "modalities": [
+      "windows",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ProxyLogon - HAFNIUM",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/proxylogon-hafnium/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Investigate SIEM logs using GrayLog to identify indicators of compromise associated with the ProxyLogon vulnerability (CVE-2021-26855).",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ProxyShell",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/proxyshell/",
+    "category": "Network Forensics",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Analyze network traffic to identify exploitation attempts targeting the ProxyShell vulnerability and extract relevant indicators of compromise.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PsExec Hunt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/psexec-hunt/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze SMB traffic in a PCAP file using Wireshark to identify PsExec lateral movement, compromised systems, user credentials, and administrative shares.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "PwnedDC - FIN7",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/pwneddc-fin7/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Learn to investigate a domain controller compromise by analyzing logs, memory, and artifacts to uncover attacker tactics, persistence methods, and the full intrusion timeline.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "QBot",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/qbot/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Reconstruct the QBot malware infection timeline by analyzing memory dumps, identifying malicious processes, files, and network communications using Volatility3 and VirusTotal.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Qradar101",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/qradar101/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Analyze diverse log sources in QRadar SIEM to identify compromised systems, detect malicious tools, and reconstruct the sequence of attack events.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RaaS Unfold - RansomHub",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/raas-unfold-ransomhub/",
+    "category": "Threat Intel",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "A ransomware empire built on the ashes of its predecessors — trace its origins, expose its operators, and unfold its playbook.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Raining Dinosaurs - Storm-2603",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/raining-dinosaurs-storm-2603/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "3h",
+    "premium": true,
+    "description": "Hunt through Splunk logs to uncover how attackers exploited a DMZ server, pivoted to the internal network, and deployed ransomware after exfiltrating sensitive data.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Ramnit",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ramnit/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze a memory dump using Volatility to identify a malicious process, extract network IOCs, file hash, and compilation timestamp, correlating with external threat intelligence.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Ransomed",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ransomed/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": false,
+    "description": "Reconstruct advanced malware execution by performing dynamic analysis and memory forensics to diagnose process hollowing, dynamic API resolution, and string obfuscation.",
+    "modalities": [
+      "memory",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RansomedTrust - Lynx",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ransomedtrust-lynx/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Investigate a multi-stage LYNX ransomware intrusion across two trusted Active Directory forests in Splunk, then statically analyze the recovered binary to surface developer artifacts and the embedded victim-contact infrastructure.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RansomHub",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ransomhub/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "4h",
+    "premium": true,
+    "description": "Reconstruct RansomHub ransomware attack chain by correlating Splunk logs and disk artifacts to identify password spray, lateral movement, data exfiltration, and ransomware deployment tactics.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "disk",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RARCVE",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rarcve/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze, decrypt, and trace a multi-stage malware infection, uncovering obfuscation techniques, payload delivery methods, and network communication indicators.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RCEMiner",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rceminer/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Correlate network traffic, RCE exploits, and C2 communications using Wireshark to reconstruct a multi-stage web server compromise, cryptomining, and lateral movement.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RE101",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/re101/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze diverse file types including binaries, obfuscated scripts, and corrupted archives using tools like Cutter, hex editors, and debuggers to extract hidden flags and reverse custom encryption.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Recruiter - Hanoi Op",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/recruiter-hanoi-op/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "4h",
+    "premium": true,
+    "description": "When a \"candidate\" submits a resume that’s more than it seems, it’s up to you to hunt through the artifacts, reconstruct the infection chain, and stop a data breach in its tracks.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Red Stealer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/red-stealer/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Analyze a suspicious executable using VirusTotal and MalwareBazaar to extract IOCs, identify C2 infrastructure, MITRE ATT&CK techniques, and privilege escalation mechanisms.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RediShell - Kinsing",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/redishell-kinsing/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "The packet capture was killed mid-attack. Race against incomplete evidence to reconstruct how attackers breached Jenkins, pivoted through containers, and escaped to the host",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RedLine",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/redline/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Employ Volatility to analyze a memory dump, identifying suspicious processes, network IOCs, memory protections, and attacker's command-and-control infrastructure.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RepoReaper - Water Curse",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/reporeaper-water-curse/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Investigate a disk image to uncover a UAC bypass and process hollowing and trace the attack back to a compromised software repository.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ResourcePacks",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/resourcepacks/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Reconstruct an attack timeline by analyzing forensic artifacts to identify a UAC bypass, WMI persistence, and backdoor user creation techniques.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RetailBreach",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/retailbreach/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": true,
+    "description": "Investigate network traffic with Wireshark to identify attacker TTPs, extract XSS payloads and session tokens, and determine exploited web application vulnerabilities.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Reveal",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/reveal/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Reconstruct a multi-stage attack by analyzing Windows memory dumps using Volatility 3, identifying malicious processes, command lines, and correlating findings with threat intelligence.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RevengeHotels APT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/revengehotels-apt/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct multi-stage APT attack chain by correlating email, browser, Sysmon logs, and registry artifacts to identify persistence mechanisms and data exfiltration techniques.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "REvil - GOLD SOUTHFIELD",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/revil-gold-southfield/",
+    "category": "Threat Hunting",
+    "difficulty": "easy",
+    "duration": "1h 15m",
+    "premium": true,
+    "description": "Analyze Sysmon logs in Elastic SIEM to investigate REvil ransomware attack behaviors, decode recovery sabotage commands, and identify IOCs including the C2 onion domain.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Rhadamanthys",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rhadamanthys/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Hunt mail caches, MFT records, and Prefetch to unmask the initial dropper and rebuild the attack timeline.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Rhysida - Vice Society",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rhysida-vice-society/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "3h",
+    "premium": true,
+    "description": "Reconstruct the Rhysida ransomware attack chain, identifying initial access, persistence, C2, and impact using Splunk and CyberChef.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Rilide",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rilide/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct Rilide browser extension attack mechanisms by deobfuscating JavaScript, analyzing Chrome extension artifacts, and leveraging OSINT to identify persistence, C2, and exfiltration IOCs.",
+    "modalities": [
+      "windows",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RoastToRoot",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/roasttoroot/",
+    "category": "Network Forensics",
+    "difficulty": "hard",
+    "duration": "3h",
+    "premium": true,
+    "description": "Analyze network traffic to reconstruct a complete domain compromise attack chain, from AS-REP Roasting and Kerberoasting through privilege escalation, lateral movement, and data exfiltration using rclone.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Rogue Azure",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rogue-azure/",
+    "category": "Cloud Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Reconstruct a multi-stage Azure attack timeline by analyzing Entra ID, Audit, and Storage Blob logs using Kusto Query Language to identify initial access, persistence, privilege escalation, and data exfiltration.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "RotaJakiro",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/rotajakiro/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": false,
+    "description": "Reverse engineer and analyze RotaJakiro Linux malware using Ghidra, strace, and Wireshark to identify persistence, anti-analysis, and C2 mechanisms.",
+    "modalities": [
+      "network",
+      "server_linux",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "S3CredentialsHunt",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/s3credentialshunt/",
+    "category": "Cloud Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Analyze AWS CloudTrail logs with `jq` to reconstruct attacker TTPs, identify privilege escalation, and detect persistence mechanisms within a compromised cloud environment.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Satisfaction",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/satisfaction/",
+    "category": "Malware Analysis, Network Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "A disgruntled customer, a compromised survey, and a trail of evidence hiding in plain sight — can you trace the attack from the first click to the final payload?",
+    "modalities": [
+      "network",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Seized",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/seized/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Using Volatility to investigate a Linux compromise, uncovering attacker techniques like persistence, rootkits, and network backdoors, while reinforcing skills in threat hunting and incident response.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Shadow Token Symphony - APT29",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/shadow-token-symphony-apt29/",
+    "category": "Cloud Forensics",
+    "difficulty": "medium",
+    "duration": "2h 30m",
+    "premium": true,
+    "description": "Synthesize KQL findings across Windows events and Azure logs to reconstruct an APT29 multi-stage cloud attack, identifying persistence mechanisms and data exfiltration.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "ShadowRoast",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/shadowroast/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate and analyze malicious activity in an Active Directory environment using log analysis and Splunk queries to identify initial access, persistence, lateral movement, and data exfiltration techniques.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Sigma 101",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/sigma-101/",
+    "category": "Detection Engineering",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze suspicious logs to author custom Sigma rules that detect lateral movement techniques within a SIEM environment.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "SigmaPredator",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/sigmapredator/",
+    "category": "Detection Engineering",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": true,
+    "description": "Design and validate Sigma rules to detect event log clearing techniques across CLI, WMI, and PowerShell execution artifacts.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Silent Breach",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/silent-breach/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze a forensic image to extract communication artifacts, identify malware behavior, and decrypt encrypted files using FTK Imager, string analysis, and PowerShell scripting.",
+    "modalities": [
+      "windows",
+      "encrypted_archive",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "SolarDisruption",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/solardisruption/",
+    "category": "Network Forensics",
+    "difficulty": "hard",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate PLC network traffic and system logs to identify insider manipulation attempts and determine the cause of the solar panel disruption at AetherCore Technologies.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Spooler - APT28",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/spooler-apt28/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Hunt browser downloads, MFT records, and Prefetch to unmask the initial dropper and rebuild the attack timeline.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Spotlight",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/spotlight/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Investigate macOS disk images using Autopsy, mac_apt, and SQLite to identify and extract hidden data potentially concealed with steganography.",
+    "modalities": [
+      "windows",
+      "database",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "SpottedInTheWild",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/spottedinthewild/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct an attack timeline by analyzing disk images, event logs, and malicious scripts to identify initial access, persistence, and data exfiltration techniques.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "StarkTech Incident - APT41",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/starktech-incident-apt41/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "2h 40m",
+    "premium": true,
+    "description": "Reconstruct a multi-stage attack timeline by analyzing Sysmon and Windows event logs in Splunk to identify attacker tactics from initial access to data exfiltration.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Stealthy Ascent",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/stealthy-ascent/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": true,
+    "description": "Reconstruct a Linux system's unauthorized access and ransomware incident by analyzing logs, browser, and email artifacts, decrypting payloads, and identifying persistence.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Stolen Time - HiddenTear",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/stolen-time-hiddentear/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "3h",
+    "premium": true,
+    "description": "Synthesize and correlate diverse forensic artifacts from multiple systems to reconstruct the complete HiddenTear attack chain and attribute threat actor TTPs.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Sysinternals",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/sysinternals/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": false,
+    "description": "Conduct endpoint forensic analysis to detect, analyze, and understand malware infections using disk images, registry artifacts, and threat intelligence.",
+    "modalities": [
+      "windows",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Szechuan Sauce",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/szechuan-sauce/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": false,
+    "description": "Reconstruct a data exfiltration incident by correlating memory, disk, network, and log artifacts using a suite of forensic tools.",
+    "modalities": [
+      "windows",
+      "memory",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1059-007",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1059-007/",
+    "category": "Malware Analysis",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Analyze malware file system activity with ProcMon, identify scheduled task persistence using AutoRuns, and configure PowerShell logging for script execution.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1110-003",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1110003/",
+    "category": "Threat Hunting",
+    "difficulty": "easy",
+    "duration": "",
+    "premium": true,
+    "description": "",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1197",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1197/",
+    "category": "Threat Hunting",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze Windows event logs in Splunk to identify T1197 BITS abuse, LOLBAS usage, attacker IP, and persistence mechanisms.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1547",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1547/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Investigate fileless malware by analyzing registry artifacts, decrypting in-memory payloads, and identifying malware families using forensic tools and reverse engineering techniques.",
+    "modalities": [
+      "windows",
+      "memory",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1583.002",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1583002/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "",
+    "premium": true,
+    "description": "Analyze a malware campaign using MISP to identify communication patterns and extract key indicators of compromise (IOCs), including malware family and file hashes.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1584.004",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1584004/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "1h 15m",
+    "premium": true,
+    "description": "Apply MISP to manage security events, create attributes, and integrate threat intelligence from data feeds.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1595",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1595/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": true,
+    "description": "Analyze the PCAP file to identify malicious activity, using tools like Wireshark to detect threats, IP origins, and attacker techniques.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "T1598.002 - Dragonfly",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/t1598002-dragonfly/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "1h 15m",
+    "premium": true,
+    "description": "Analyze a spearphishing email to identify social engineering techniques and extract indicators of compromise from its headers and malicious attachment.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Tax Day - BYOVD",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/tax-day-byovd/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Correlate forensic artifacts from event logs, browser history, and prefetch with static analysis using IDA Pro to reconstruct a BYOVD attack chain and defense evasion tactics.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "TeamCity Exploit - APT29",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/teamcity-exploit-apt29/",
+    "category": "Threat Hunting",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": true,
+    "description": "Correlate Splunk logs and host forensic artifacts from triage images to reconstruct a multi-stage TeamCity compromise and identify attacker TTPs.",
+    "modalities": [
+      "stego_media",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "TeamSpy",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/teamspy/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "1h 13m",
+    "premium": false,
+    "description": "Reconstruct the attack timeline by analyzing memory dumps and suspicious document files using Volatility, OfficeMalScanner, and VirusTotal.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "TeleStealer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/telestealer/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze packed malware behavior, detect persistence mechanisms, and investigate data exfiltration through dynamic analysis, traffic interception, and reverse engineering techniques.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "The Crime",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/the-crime/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "1h",
+    "premium": false,
+    "description": "Utilize ALEAPP to analyze Android device artifacts, reconstructing a victim's financial details, movements, and communication patterns.",
+    "modalities": [
+      "windows",
+      "mobile"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "The Last One In - NemesIIS",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/the-last-one-in-nemesiis/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Correlate web server logs and host artifacts to reconstruct an intrusion, from initial access through privilege escalation, persistence, and post-compromise activity.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "TheTruth",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/thetruth/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct an Android attack timeline using forensic artifacts to identify RatMilad malware, extract its C2, and attribute a fraudulent transaction.",
+    "modalities": [
+      "windows",
+      "mobile"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "TOCTOU - OilRig",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/toctou-oilrig/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "3h",
+    "premium": true,
+    "description": "Correlate memory, registry, and filesystem artifacts using Volatility 3, MemProcFS, and Timeline Explorer to reconstruct a multi-stage attack timeline and map attacker TTPs to MITRE ATT&CK.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Tomcat Takeover",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/tomcat-takeover/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze network traffic using Wireshark's custom columns, filters, and statistics to identify suspicious web server administration access and potential compromise.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "TomCracked",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/tomcracked/",
+    "category": "Network Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Analyze a web server compromise by analyzing network traffic to trace a Java deserialization exploit and the subsequent deployment of a Cobalt Strike beacon.",
+    "modalities": [
+      "network",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Trickbot - WIZARD SPIDER",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/trickbot-wizard-spider/",
+    "category": "Threat Intel",
+    "difficulty": "medium",
+    "duration": "45m",
+    "premium": true,
+    "description": "Develop threat intelligence skills by analyzing malware behavior, identifying attack techniques, and uncovering command-and-control infrastructure.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Trident",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/trident/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "",
+    "premium": true,
+    "description": "Synthesize network, document, and malware forensics findings to reconstruct a multi-stage phishing attack, identifying exploit chains and C2 communication.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Trigona Ransomware - Water Ungaw",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/trigona-ransomware-water-ungaw/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Learn to investigate ransomware attacks by analyzing logs, registry entries, and artifacts to trace attacker actions, tools used, and identify indicators of compromise.",
+    "modalities": [
+      "windows",
+      "program_reverse",
+      "encrypted_archive"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Tusk Infostealer",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/tusk-infostealer/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze threat intelligence and malware configuration to identify TTPs, extract IOCs, and track cryptocurrency flow of the Tusk Infostealer campaign.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Ulysses",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/ulysses/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Analyze Linux system artifacts, including memory dumps and logs, with Volatility and FTK Imager to reconstruct an attack and identify IOCs.",
+    "modalities": [
+      "windows",
+      "memory",
+      "server_linux",
+      "stego_media"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "UnPackMe",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/unpackme/",
+    "category": "Malware Analysis",
+    "difficulty": "insane",
+    "duration": "",
+    "premium": false,
+    "description": "Analyze packed ShadowSteal malware using dynamic and static reverse engineering to extract the RC4 key, mutex, and self-deletion command.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "VaultBreak",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/vaultbreak/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct a multi-stage attack by analyzing Sysmon, WMI, and Prefetch logs to identify initial infection, advanced persistence, and C2 communications.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Velociraptor Hunt - Rewind",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/velociraptor-hunt-rewind/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Investigate a multi-stage intrusion across six workstations using Velociraptor, correlating artifacts to uncover how the attacker moved, escalated, and stole data before anyone noticed.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Volatility Traces",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/volatility-traces/",
+    "category": "Endpoint Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": true,
+    "description": "Analyze a memory dump using Volatility to identify malicious processes, persistence mechanisms, defense evasion techniques, and map them to MITRE ATT&CK.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Voldemort - APT41",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/voldemort-apt41/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Synthesize disparate forensic artifacts across email, network, and host logs to reconstruct a multi-stage phishing, malware, and C2 attack, attributing it to a known campaign.",
+    "modalities": [
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Web Investigation",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/web-investigation/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": false,
+    "description": "Examine network traffic with Wireshark to investigate web server compromise, identify SQL injection, extract attacker credentials, and detect uploaded malware.",
+    "modalities": [
+      "network",
+      "server_linux",
+      "database"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "WebLogic",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/weblogic/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Reconstruct a WebLogic server attack timeline by analyzing memory dumps MemProcFS output to identify initial access, persistence, C2, and data exfiltration IOCs.",
+    "modalities": [
+      "windows",
+      "memory"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "WebStrike",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/webstrike/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": true,
+    "description": "Analyze network traffic using Wireshark to investigate a web server compromise, identify web shell deployment, reverse shell communication, and data exfiltration.",
+    "modalities": [
+      "network",
+      "server_linux",
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "WireDive",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/wiredive/",
+    "category": "Network Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Analyze diverse network traffic using Wireshark to decrypt HTTPS, identify protocol misconfigurations, and extract critical network and system forensic artifacts.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "WorkFromHome",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/workfromhome/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze forensic artifacts to trace an attacker's progression from initial social engineering and remote access to a \"Sticky Keys\" privilege escalation.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "XLM Macros",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/xlm-macros/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "2h",
+    "premium": false,
+    "description": "Analyze Excel 4.0 macros using XLMDeobfuscator and OLEDUMP to identify anti-analysis techniques and subsequent stage download attempts.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "XLMRat",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/xlmrat/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze network traffic to identify malware delivery, deobfuscate scripts, and map attacker techniques using MITRE ATT&CK, focusing on stealthy execution and reflective code loading.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "XMRig",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/xmrig/",
+    "category": "Endpoint Forensics",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": true,
+    "description": "Reconstruct attacker methods on a Linux system by analyzing a disk image, recovering deleted files with Photorec, and correlating logs, command history, and configuration files.",
+    "modalities": [
+      "windows",
+      "server_linux",
+      "stego_media",
+      "disk"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "XWorm",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/xworm/",
+    "category": "Malware Analysis",
+    "difficulty": "medium",
+    "duration": "1h 30m",
+    "premium": false,
+    "description": "Analyze malware behavior to identify persistence methods, evasion techniques, and C2 infrastructure by extracting artifacts and configuration data from static and dynamic analysis.",
+    "modalities": [
+      "program_reverse"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "XXE Infiltration",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/xxe-infiltration/",
+    "category": "Network Forensics",
+    "difficulty": "easy",
+    "duration": "45m",
+    "premium": true,
+    "description": "Analyze PCAP data using Wireshark to identify XXE vulnerabilities, extract compromised credentials, and detect web shell uploads for persistence.",
+    "modalities": [
+      "network"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "XZBackDoor",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/xzbackdoor/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "2h",
+    "premium": true,
+    "description": "Investigate a Linux server compromise by analyzing the XZ backdoor, web shell, log data, and OSINT to uncover attacker TTPs and extract critical IOCs.",
+    "modalities": [
+      "windows",
+      "server_linux"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "YARA Trap",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/yara-trap/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "3h",
+    "premium": true,
+    "description": "Investigate attacker behavior by analyzing Windows artifacts to identify persistence, privilege escalation, and lateral movement using MFTECmd, PECmd, BitsParser, and registry analysis tools.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Yara Wizards",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/yara-wizards/",
+    "category": "Detection Engineering",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze malware behavior and develop YARA rules for proactive detection by identifying packing methods, entropy levels, and execution patterns.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Yara101",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/yara101/",
+    "category": "Detection Engineering",
+    "difficulty": "medium",
+    "duration": "1h",
+    "premium": true,
+    "description": "Analyze malware samples, extract IOCs, and create effective YARA rules to detect and classify threats using static analysis techniques.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Yellow RAT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/yellow-rat/",
+    "category": "Threat Intel",
+    "difficulty": "easy",
+    "duration": "30m",
+    "premium": false,
+    "description": "Analyze malware artifacts using threat intelligence platforms like VirusTotal to identify IOCs, C2 servers, and understand adversary tactics.",
+    "modalities": [
+      "other"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Zerologon",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/zerologon/",
+    "category": "Endpoint Forensics",
+    "difficulty": "hard",
+    "duration": "",
+    "premium": true,
+    "description": "Reconstruct a multi-stage attack by analyzing Windows event logs, USN Journal, and registry artifacts to identify TTPs, C2, and persistence mechanisms.",
+    "modalities": [
+      "windows"
+    ]
+  },
+  {
+    "source": "cyberdefenders",
+    "event": "CyberDefenders BlueYard Labs",
+    "challenge": "Zoom Incident - Ignoble Scorpius APT",
+    "url": "https://cyberdefenders.org/blueteam-ctf-challenges/zoom-incident-ignoble-scorpius-apt/",
+    "category": "Threat Hunting",
+    "difficulty": "hard",
+    "duration": "3h",
+    "premium": true,
+    "description": "Correlate Sysmon events and forensic artifacts across multiple hosts using Splunk to reconstruct a full ransomware kill chain, from initial compromise to domain-wide impact.",
+    "modalities": [
+      "program_reverse",
+      "encrypted_archive",
+      "server_linux"
+    ]
+  }
+]

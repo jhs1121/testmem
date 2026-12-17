@@ -171,6 +171,11 @@ class SidecarTest(unittest.TestCase):
             luks = root / "luks.bin"
             luks.write_bytes(b"LUKS\xba\xbe" + b"\x00" * 128)
             self.assertEqual(detect_evidence_type(luks)[0], "encrypted_container")
+            veracrypt_candidate = root / "dir_volume"
+            veracrypt_candidate.write_bytes(os.urandom(292 * 1024))
+            detected, metadata = detect_evidence_type(veracrypt_candidate)
+            self.assertEqual(detected, "encrypted_container")
+            self.assertEqual(metadata["detection"], "high-entropy-heuristic")
             first = root / "SCHARDT.001"
             first.write_bytes(b"part-one-")
             (root / "SCHARDT.002").write_bytes(b"part-two")
@@ -1063,6 +1068,55 @@ r/r 14:	readme.txt
             self.assertTrue((Path(result["content_root"]) / "first.txt").exists())
 
 
+
+
+    def test_ad1_logical_image_extraction(self):
+        def build_ad1(root: Path, split: int | None = None):
+            name = b"hello.txt"
+            content = b"flag{ad1-logical-image}" + b"x" * 100
+            compressed = zlib.compress(content)
+            child_rel = 0x100
+            name_end = child_rel + 0x30 + len(name)
+            desc_rel = (name_end + 7) // 8 * 8
+            chunk_rel = desc_rel + 16
+            body = bytearray(chunk_rel + len(compressed))
+            body[0x0E:0x0E] = b""
+            # Logical-image header lives at the start of the post-0x200 body.
+            body[0:14] = b"ADLOGICALIMAGE"
+            struct.pack_into("<I", body, 0x18, 0x10000)
+            struct.pack_into("<I", body, 0x24, child_rel)
+            struct.pack_into("<I", body, 0x2C, 4)
+            body[0x5C:0x60] = b"root"
+            struct.pack_into("<5Q", body, child_rel, 0, 0, 0, desc_rel, len(content))
+            struct.pack_into("<I", body, child_rel + 0x2C, len(name))
+            body[child_rel + 0x30:child_rel + 0x30 + len(name)] = name
+            struct.pack_into("<Q", body, desc_rel, 1)
+            struct.pack_into("<Q", body, desc_rel + 8, chunk_rel)
+            body[chunk_rel:chunk_rel + len(compressed)] = compressed
+            parts = [bytes(body)] if not split else [bytes(body[:split]), bytes(body[split:])]
+            for index, part in enumerate(parts, 1):
+                header = bytearray(0x200)
+                header[:15] = b"ADSEGMENTEDFILE"
+                struct.pack_into("<Q", header, 0x28, 0x200)
+                (root / f"sample.ad{index}").write_bytes(bytes(header) + part)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_ad1(root, split=180)
+            case_path = root / "case"
+            create_case(case_path, "ad1")
+            evidence = import_evidence(str(case_path), str(root / "sample.ad1"), "ad1")
+            self.assertEqual(evidence["evidence_type"], "archive")
+            result = extract_archive(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["extracted_files"], 1)
+            content_root = Path(result["content_root"])
+            extracted = [content_root] if content_root.is_file() else list(content_root.rglob("hello.txt"))
+            self.assertEqual(len(extracted), 1)
+            self.assertEqual(extracted[0].name, "hello.txt")
+            self.assertTrue(extracted[0].read_bytes().startswith(b"flag{ad1-logical-image}"))
+            catalog = Path(case_path) / "artifacts" / "job_1" / "ad1_files.jsonl"
+            self.assertTrue(catalog.exists())
 
     def test_linux_kubernetes_manifests_extract_nested_resources(self):
         with tempfile.TemporaryDirectory() as tmp:

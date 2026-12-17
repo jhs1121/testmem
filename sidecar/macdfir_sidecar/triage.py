@@ -12,6 +12,7 @@ from .android_live import run_android_live_scan
 from .db import connect
 from .detections import scan_detections
 from .disk import extract_disk_tree, scan_disk_image
+from .encrypted_containers import decrypt_container
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
 from .git_forensics import run_git_forensics
@@ -82,6 +83,11 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
+    elif evidence_type == "encrypted_container":
+        category = "encrypted_container"
+        add("encrypted_decrypt", "加密容器解密与明文镜像分流", "识别为 LUKS/BitLocker 或高熵 VeraCrypt/TrueCrypt 候选；提供口令后使用 cryptsetup 只读解密、导出明文镜像并递归磁盘解析。", "high")
+        add("password_crack", "加密容器口令提取/破解", "LUKS/BitLocker 可提取哈希跑 John；VeraCrypt/TrueCrypt 需已知口令、内存残留或其他检材线索。", "medium")
+        add("ioc", "容器外部元数据/残留线索扫描", "对容器外部可见字节、同目录文件和内存检材搜索密码提示、密钥文件和 flag。", "medium")
     elif evidence_type == "media_file":
         category = "media"
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
@@ -124,7 +130,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     return category, recommendations
 
 
-def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "auto", depth: int = 0) -> dict[str, Any]:
+def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "auto", depth: int = 0, container_password: str | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     category, recommendations = recommendations_for(evidence)
     result: dict[str, Any] = {
@@ -276,6 +282,16 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                     nested_results.append({"path": str(nested), "error": str(exc)[-500:]})
             if nested_results:
                 result["results"].append({"action": "nested_evidence_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"nested_evidence": nested_results}})
+    elif category == "encrypted_container":
+        if container_password:
+            decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, container_password, False, False, None, False)
+            child_id = ((decryption or {}).get("output") or {}).get("child_evidence_id")
+            if child_id and depth < 2:
+                child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                result["results"].append({"action": "decrypted_container_triage", "ok": not child_result.get("errors"), "output": {"child_evidence_id": int(child_id), "child_category": child_result.get("category"), "child_artifact_count": child_result.get("artifact_count"), "child_errors": child_result.get("errors", [])}})
+        else:
+            result["results"].append({"action": "encrypted_decrypt", "ok": False, "error": "需要用户输入加密容器口令；为保护证据，不会自动尝试大字典暴力破解 VeraCrypt/TrueCrypt"})
+            result["errors"].append({"action": "encrypted_decrypt", "error": "缺少加密容器口令"})
     elif category == "media":
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
     elif category == "database":
@@ -289,8 +305,10 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             evidence_name = str(evidence.get("label") or evidence.get("path") or "").lower()
             disk_output = (disk_result or {}).get("output") or {}
             deleted_file_count = int(disk_output.get("deleted_file_count") or 0)
+            file_count = int(disk_output.get("file_count") or 0)
             android_disk = any(token in evidence_name for token in ("android", "data.img", "userdata", "system.img"))
-            if (android_disk or 0 < deleted_file_count <= 200) and depth < 2:
+            small_disk = int(evidence.get("size_bytes") or 0) <= 100 * 1024 * 1024 and 0 < file_count <= 1200
+            if (android_disk or small_disk or 0 < deleted_file_count <= 200) and depth < 2:
                 extraction = attempt(
                     "disk_extract_tree",
                     extract_disk_tree,
