@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "policy": {
+    "commit_binaries": false,
+    "default_min_free_gb": 15,
+    "notes": "Large evidence files stay in corpus/data and are ignored by git. The manifest, indexes, coverage reports, and validation summaries are committed."
+  },
+  "question_sources": [
+    {
+      "id": "shuzheng-2026-practical",
+      "title": "2026 数证杯主赛道实操题公开练习",
+      "url": "https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical",
+      "kind": "question-index",
+      "questions": 68,
+      "topics": ["computer", "mobile", "storage", "reverse", "network", "server"]
+    },
+    {
+      "id": "shuzheng-2025-preliminary-writeup",
+      "title": "第二届数证杯初赛公开题解",
+      "url": "https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/",
+      "kind": "writeup",
+      "topics": ["server", "network", "apk", "binary", "computer", "memory", "iot", "mobile", "data-analysis"]
+    }
+  ],
+  "sources": [
+    {
+      "id": "ctf-archives-forensics",
+      "title": "sajjadium/ctf-archives forensic/dfir sparse checkout",
+      "kind": "ctf_archive_sparse",
+      "url": "https://github.com/sajjadium/ctf-archives",
+      "license": "MIT",
+      "patterns": ["/ctfs/*/*/forensic/**", "/ctfs/*/*/forensics/**", "/ctfs/*/*/dfir/**"],
+      "topics": ["network", "memory", "disk", "mobile", "stego", "windows", "linux", "database", "reverse", "mixed"]
+    },
+    {
+      "id": "memlabs-lab0",
+      "title": "MemLabs Lab 0 Never Too Late Mister",
+      "kind": "google_drive",
+      "url": "https://drive.google.com/uc?export=download&id=1MjMGRiPzweCOdikO3DTaVfbdBK5kyynT",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "memlabs-lab1",
+      "title": "MemLabs Lab 1 Beginner's Luck",
+      "kind": "mega",
+      "url": "https://mega.nz/#!6l4BhKIb!l8ATZoliB_ULlvlkESwkPiXAETJEF7p91Gf9CWuQI70",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "memlabs-lab2",
+      "title": "MemLabs Lab 2 A New World",
+      "kind": "mega",
+      "url": "https://mega.nz/#!ChoDHaja!1XvuQd49c7-7kgJvPXIEAst-NXi8L3ggwienE1uoZTk",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "memlabs-lab3",
+      "title": "MemLabs Lab 3 The Evil's Den",
+      "kind": "mega",
+      "url": "https://mega.nz/#!2ohlTAzL!1T5iGzhUWdn88zS1yrDJA06yUouZxC-VstzXFSRuzVg",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "memlabs-lab4",
+      "title": "MemLabs Lab 4 Obsession",
+      "kind": "mega",
+      "url": "https://mega.nz/#!Tx41jC5K!ifdu9DUair0sHncj5QWImJovfxixcAY-gt72mCXmYrE",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "memlabs-lab5",
+      "title": "MemLabs Lab 5 Black Tuesday",
+      "kind": "mega",
+      "url": "https://mega.nz/#!Ps5ViIqZ!UQtKmUuKUcqqtt6elP_9OJtnAbpwwMD7lVKN1iWGoec",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "memlabs-lab6",
+      "title": "MemLabs Lab 6 The Reckoning",
+      "kind": "mega",
+      "url": "https://mega.nz/#!C0pjUKxI!LnedePAfsJvFgD-Uaa4-f1Tu0kl5bFDzW6Mn2Ng6pnM",
+      "license": "MIT",
+      "topics": ["memory", "windows"]
+    },
+    {
+      "id": "maloy-pcap-ctf",
+      "title": "MALOY PCAP CTF Archive: 30 synthetic network forensics challenges",
+      "kind": "git_clone",
+      "url": "https://github.com/Maloyroyorko/MALOY-PCAP-CTF-Archive.git",
+      "license": "MIT",
+      "topics": ["network", "pcap"]
+    },
+    {
+      "id": "eribertomota-forensics-samples",
+      "title": "Filesystem test images with deleted files",
+      "kind": "git_clone",
+      "url": "https://github.com/eribertomota/forensics-samples.git",
+      "topics": ["disk", "deleted-files", "filesystem"]
+    },
+    {
+      "id": "msuhanov-ntfs-samples",
+      "title": "NTFS filesystem edge-case test images",
+      "kind": "git_clone",
+      "url": "https://github.com/msuhanov/ntfs-samples.git",
+      "license": "CC0-1.0",
+      "topics": ["disk", "ntfs", "filesystem"]
+    },
+    {
+      "id": "honeynet-forensic-challenges",
+      "title": "Honeynet forensic challenges",
+      "kind": "git_clone",
+      "url": "https://github.com/honeynet/forensic_challenges.git",
+      "lfs": true,
+      "topics": ["mixed", "network", "disk", "memory", "malware"]
+    },
+    {
+      "id": "mta-2025-01-22-pcap",
+      "title": "Malware-Traffic-Analysis 2025-01-22 exercise",
+      "kind": "direct",
+      "url": "https://malware-traffic-analysis.net/2025/01/22/2025-01-22-traffic-analysis-exercise.pcap.zip",
+      "archive_password": "infected_20250122",
+      "topics": ["network", "malware-traffic"]
+    },
+    {
+      "id": "digitalcorpora-ios15",
+      "title": "Josh Hickman iOS 15 public image",
+      "kind": "manual_large",
+      "url": "https://thebinaryhick.blog/2023/05/24/ios-15-image-now-available-finally/",
+      "enabled": false,
+      "topics": ["mobile", "ios", "encrypted-backup", "sysdiagnose"]
+    },
+    {
+      "id": "digitalcorpora-android12",
+      "title": "Josh Hickman Android 12 public image",
+      "kind": "manual_large",
+      "url": "https://thebinaryhick.blog/2021/12/17/android-12-image-now-available/",
+      "enabled": false,
+      "topics": ["mobile", "android", "takeout"]
+    }
+  ]
+}

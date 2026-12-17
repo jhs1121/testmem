@@ -1,0 +1,69 @@
+# 数证杯与国际公开赛题能力覆盖矩阵
+
+本矩阵来自两类来源：
+
+- [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
+- [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料：截至本次索引，1278 道挑战、192 个比赛/组织、2805 个本地附件，详见 `index/summary.md`。
+
+## 2026 数证杯公开题目映射
+
+| 题号 | 题型/考点 | 当前能力 | 状态 | 优先级 |
+|---:|---|---|---|---|
+| 1-3 | Linux/Deepin 主机取证、systemd 自启服务、应用配置 | 磁盘镜像可列文件；尚无 Linux 主机语义解析器 | 部分覆盖 | P0 |
+| 4 | 苹果加密备份口令发现/破解 | 支持输入密码解密备份；尚无口令候选提取/爆破工作流 | 部分覆盖 | P0 |
+| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | 文件/压缩包/文档通用扫描；无 VeraCrypt/RAR 密码工作流和文档语义提取 | 缺口 | P0 |
+| 10, 14-20, 26-27, 34 | iOS 备份、账号、序列号、照片位置、微信/文件闪传/WPS | iLEAPP + MVT + IOC 已覆盖通用备份；微信/文件闪传/国产应用依赖专用解析规则 | 部分覆盖 | P0 |
+| 11-13, 21-25, 33 | U 盘/华为备份、聊天记录、转账凭证、删除文件恢复、钱包地址 | 磁盘扫描、删除条目、雕刻、IOC 已覆盖基础；删除文件内容恢复和手机中文应用语义仍需增强 | 部分覆盖 | P0 |
+| 35-39 | 通话、短信、邮箱、Safari | iLEAPP/ALEAPP 通用链路已覆盖 | 已覆盖 | P1 |
+| 40-44 | 漫阅/漫画平台、登录凭据、内容源 | 无该应用专用解析器；需按 SQLite/plist/protobuf 定制 | 缺口 | P0 |
+| 45-48 | Duolingo plist/FeatureFlags 统计 | 无通用 plist 浏览/统计 artifact | 缺口 | P0 |
+| 49-52 | PE 静态/逆向、DLL import、XOR、内嵌 payload、加密逻辑仿真 | 当前无二进制逆向模块 | 缺口 | P0 |
+| 53-58 | HTTP 爆破、后台账号、任意文件读取、Redis 配置/写公钥、业务数据 | PCAP 基础解析已覆盖；HTTP 对象重组、表单/响应、攻击阶段提取不足 | 部分覆盖 | P0 |
+| 59 | 视频画面/配音相似比对 | 有媒体基础信息，无视频指纹/音轨比对 | 缺口 | P1 |
+| 60-62 | Web 工作台账号、分享链接、下载时间 | 通用日志/数据库可用，但无服务器应用语义重建 | 缺口 | P0 |
+| 63 | 服务器删除文件恢复与授权编号提取 | Sleuth Kit + 雕刻基础已覆盖；删除内容恢复工作流需加强 | 部分覆盖 | P0 |
+| 64 | Git 目录历史回滚/工单号 | 无 Git 仓库取证恢复模块 | 缺口 | P0 |
+| 65 | LVM/fstab/UUID/逻辑卷 | 无 Linux 磁盘结构语义解析 | 缺口 | P0 |
+| 66 | nginx server_name | 可通过文件内容搜索人工完成；无自动 artifact | 部分覆盖 | P0 |
+| 67 | MySQL 出库单篡改还原 | 无 MySQL 数据目录/binlog/undo 解析 | 缺口 | P0 |
+| 68 | SSH 密码登录成功次数 | 无 auth.log 语义解析 | 缺口 | P0 |
+
+## 2025 公开题解映射
+
+| 题目部分 | 典型考点 | 当前状态 |
+|---|---|---|
+| 服务器取证 | 多 E01、k8s、Docker OverlayFS、NFS、MySQL/Redis、服务重建 | 磁盘文件枚举可做静态线索；无 k8s/Docker/数据库重建自动化 |
+| 流量包分析 | HTTP 统计、路由器/DNS 劫持、后台命令、反弹 shell | PCAP 基础元数据和 IOC 可用；协议对象/攻击链重构不足 |
+| APK 程序分析 | 反编译、权限、签名、网络端点、硬编码密钥、逻辑还原 | 只能作为文件扫描 IOC；无 jadx/apktool/MobSF 类流水线 |
+| 二进制程序分析 | PE/ELF 反汇编、XOR、payload 恢复、算法模拟 | 无二进制逆向模块 |
+| 计算机取证 | 套娃压缩、隐写、加密容器、浏览器/系统痕迹 | 压缩、雕刻、隐写/EXIF、Windows artifact 已覆盖；加密容器和深层文档语义不足 |
+| 计算机内存取证 | Windows 内存进程、注入、网络、文件、凭据、恶意代码 | Volatility 2/3、MemProcFS 已覆盖，且真实样本验证通过 |
+| 物联网设备取证 | 路由器配置、固件/文件系统、DNS/代理篡改 | 通用文件系统扫描可做；无固件自动解包/路由器语义模块 |
+| 移动终端取证 | iOS/Android 备份与应用数据 | iLEAPP/ALEAPP/MVT 已覆盖通用题型；国产应用和个案应用需定制规则 |
+| 数据分析 | SQL 表、案件串并、金额/次数统计、LLM 辅助查询 | SQLite 提取、全文索引、AI 助手可用；尚无自然语言转 SQL/业务表分析工作台 |
+
+## 国际公开题库索引覆盖
+
+| 题型 | 已索引挑战数 | 产品当前覆盖 |
+|---|---:|---|
+| encrypted_archive | 463 | zip/tar/gz/xz/7z 解包；rar/加密压缩和口令工作流不足 |
+| network | 449 | PCAP/pcapng 基础解析、会话、DNS/HTTP、IOC；HTTP 对象重组不足 |
+| stego_media | 420 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
+| disk | 181 | 分区/文件枚举、删除标记、inode 提取、雕刻；加密卷/文件系统元数据深挖不足 |
+| memory | 115 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 83 | 通用文件/日志扫描；systemd/nginx/auth/MySQL/Docker/k8s 语义缺失 |
+| program_reverse | 57 | 当前缺口最大之一，无二进制逆向流水线 |
+| windows | 46 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
+| mobile | 35 | iOS/Android 通用解析已覆盖；应用专用解析仍需扩展 |
+| database | 12 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
+
+## 下一步能力优先级
+
+1. **P0：Linux/服务器取证语义层**：systemd、cron、fstab/LVM、auth.log、nginx、Docker/k8s、MySQL 文件与 binlog。
+2. **P0：PCAP HTTP/TCP 流重组**：请求/响应配对、表单、文件导出、攻击阶段标注、暴力破解统计。
+3. **P0：移动端应用专用解析框架**：plist/sqlite/protobuf 浏览器，优先微信、文件闪传、WPS、漫画/Duolingo 类型题。
+4. **P0：加密容器与口令工作流**：VeraCrypt/BitLocker/LUKS/加密 RAR/加密备份的口令候选、字典、解密、子证据登记。
+5. **P0：程序/APK 静态分析**：PE imports、字符串、XOR 自动尝试、payload 提取、APK 反编译/manifest/端点。
+6. **P1：媒体深度取证**：音频频谱、视频关键帧/音轨指纹、图片隐写增强。
+7. **P1：数据库业务分析**：SQL 自然语言查询、聚合题模板、跨表关联。

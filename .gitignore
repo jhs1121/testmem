@@ -10,3 +10,6 @@ runtime/python/cpython-*/
 runtime/bundle/
 
 src-tauri/gen/
+corpus/data/
+corpus/validation-work/
+corpus/downloads/

@@ -1,7 +1,9 @@
 import json
+import lzma
 import os
 import sqlite3
 import stat
+import subprocess
 import tempfile
 import time
 import unittest
@@ -406,6 +408,22 @@ r/r 14:	readme.txt
             limited = extract_archive(str(case_path), evidence["id"], max_bytes=10)
             self.assertEqual(limited["extracted_files"], 0)
             self.assertTrue(limited["limits_reached"])
+            xz_path = root / "capture.pcap.xz"
+            xz_path.write_bytes(lzma.compress(b"pcap-data"))
+            xz_evidence = import_evidence(str(case_path), str(xz_path), "xz evidence")
+            xz_result = extract_archive(str(case_path), xz_evidence["id"])
+            self.assertEqual(xz_result["extracted_files"], 1)
+            self.assertEqual(xz_result["child_evidence_type"], "network_capture")
+            if subprocess.run(["sh", "-c", "command -v zip"], capture_output=True).returncode == 0:
+                secret_file = root / "secret.txt"
+                secret_file.write_text("flag{encrypted-archive}", encoding="utf-8")
+                (root / "README.md").write_text("password: archive-secret", encoding="utf-8")
+                protected_zip = root / "protected.zip"
+                subprocess.run(["zip", "-q", "-j", "-P", "archive-secret", str(protected_zip), str(secret_file)], check=True)
+                protected_evidence = import_evidence(str(case_path), str(protected_zip), "encrypted zip")
+                protected_result = extract_archive(str(case_path), protected_evidence["id"])
+                self.assertEqual(protected_result["extracted_files"], 1)
+                self.assertTrue(protected_result["password_used"])
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")
