@@ -550,55 +550,30 @@ export default function App() {
               });
               setLog(result.matches ? "证据完整性校验通过：SHA256 与大小均一致" : `证据完整性校验失败：${result.error || "哈希或大小不一致"}`);
             })}>完整性校验</button>
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("ioc.extract", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-              });
-              setLog(`IOC 提取完成：${result.row_count} 个唯一值`);
-              refresh();
-            })}>IOC提取</button>
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("file.carve", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-              });
-              setLog(`文件雕刻完成：提取 ${result.row_count} 个对象`);
-              refresh();
-            })}>文件雕刻</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("ioc.extract", {
+              evidence_id: Number(selectedEvidence),
+            }, "IOC 提取")}>IOC提取</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("file.carve", {
+              evidence_id: Number(selectedEvidence),
+            }, "文件雕刻")}>文件雕刻</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("archive.extract", {
               evidence_id: Number(selectedEvidence),
             }, "压缩包安全解包")}>安全解包</button>
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("media.analyze", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                mode: "exif",
-              });
-              setLog(`EXIF 分析完成：${result.row_count} 行`);
-              refresh();
-            })}>EXIF</button>
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("media.analyze", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                mode: "steg",
-              });
-              setLog(`隐写分析完成：${result.row_count} 行`);
-              refresh();
-            })}>隐写</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("media.analyze", {
+              evidence_id: Number(selectedEvidence),
+              mode: "exif",
+            }, "EXIF 分析")}>EXIF</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("media.analyze", {
+              evidence_id: Number(selectedEvidence),
+              mode: "steg",
+            }, "隐写分析")}>隐写</button>
           </div>
           <div className="inline-fields search-row">
             <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder="YARA 规则路径；留空使用内置比赛规则" />
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("yara.scan", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                rules_path: yaraRulesPath,
-              });
-              setLog(`YARA 扫描完成：${result.row_count} 条命中`);
-              refresh();
-            })}>YARA扫描</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("yara.scan", {
+              evidence_id: Number(selectedEvidence),
+              rules_path: yaraRulesPath,
+            }, "YARA 扫描")}>YARA扫描</button>
           </div>
           {entropyProfile && <EntropyProfileView profile={entropyProfile} onClose={() => setEntropyProfile(null)} />}
           {processTree && (
@@ -800,12 +775,7 @@ export default function App() {
           <h2>比赛工具：搜索 / 时间线 / 报告</h2>
           <div className="actions">
             <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("search.rebuild", {}, "全文索引构建")}>建全文索引</button>
-            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("timeline.build", { case_path: casePath });
-              setTimelineSummary(await rpc<any>("timeline.summary", { case_path: casePath }));
-              setLog(`统一时间线完成：${result.row_count} 条事件`);
-              refresh();
-            })}>建时间线</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("timeline.build", {}, "统一时间线构建")}>建时间线</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<any>("timeline.summary", { case_path: casePath });
               setTimelineSummary(result);

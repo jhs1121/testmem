@@ -31,6 +31,7 @@ BACKGROUND_METHODS = {
     "yara.scan",
     "ioc.extract",
     "search.rebuild",
+    "timeline.build",
     "media.analyze",
     "file.carve",
     "network.analyze",
