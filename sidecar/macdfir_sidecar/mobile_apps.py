@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import sqlite3
+import tempfile
 import time
 import urllib.parse
 import zlib
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -38,8 +41,31 @@ def is_sqlite_file(path: Path) -> bool:
         return False
 
 
-def sqlite_immutable_uri(path: Path) -> str:
-    return "file:" + urllib.parse.quote(str(path), safe="/") + "?mode=ro&immutable=1"
+def sqlite_readonly_uri(path: Path) -> str:
+    return "file:" + urllib.parse.quote(str(path), safe="/") + "?mode=ro"
+
+
+@contextmanager
+def sqlite_wal_work_copy(path: Path):
+    """Open WAL-mode evidence without touching the source database files.
+
+    SQLite's immutable mode deliberately ignores WAL files, which hides exactly
+    the recent messages most relevant to mobile cases. Copy db/wal/shm into a
+    temporary work directory and open that copy read-only; SQLite may replay or
+    checkpoint the temporary WAL, while source evidence remains untouched.
+    """
+    wal = Path(str(path) + "-wal")
+    shm = Path(str(path) + "-shm")
+    if not wal.exists():
+        yield path
+        return
+    with tempfile.TemporaryDirectory(prefix="macdfir-sqlite-wal-") as temp_dir:
+        work = Path(temp_dir) / path.name
+        shutil.copy2(path, work)
+        shutil.copy2(wal, Path(str(work) + "-wal"))
+        if shm.exists():
+            shutil.copy2(shm, Path(str(work) + "-shm"))
+        yield work
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -266,7 +292,7 @@ def iso_from_epoch_ms(value: Any) -> str:
 def parse_x_dmv2_database(path: Path, relative: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
-        conn = sqlite3.connect(sqlite_immutable_uri(path), uri=True)
+        conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
         conn.row_factory = sqlite3.Row
         tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"dm_entry", "dm_mark_read_event"}.issubset(tables):
@@ -476,7 +502,7 @@ def parse_mobile_analytics_events(carved_rows: list[dict[str, Any]]) -> list[dic
 
 
 def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
-    conn = sqlite3.connect(sqlite_immutable_uri(path), uri=True)
+    conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
     conn.row_factory = sqlite3.Row
     table_count = 0
     semantic_count = 0

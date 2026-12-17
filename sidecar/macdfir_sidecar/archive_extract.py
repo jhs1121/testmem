@@ -18,6 +18,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
 from .toolchain import toolchain_root
+from .zip_names import zip_member_display_name
 
 
 def zip_password_candidates(archive_path: Path, password: str | None = None, limit: int = 200) -> list[str]:
@@ -115,7 +116,7 @@ def safe_extract_zip(archive_path: Path, destination: Path, max_files: int, max_
             password_used = zip_password is not None
         pwd = zip_password.encode("utf-8") if zip_password else None
         for member in archive.infolist():
-            name = member.filename
+            name = zip_member_display_name(member.filename)
             target = (destination / name).resolve()
             if not target.is_relative_to(base) or target == base:
                 skipped += 1

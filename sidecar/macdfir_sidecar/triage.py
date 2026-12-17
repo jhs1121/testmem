@@ -113,6 +113,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "media_file":
         category = "media"
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
+        add("media_ai_forensics", "AI 鉴伪/内容溯源元数据分析", "识别扩展名魔数冲突、ContentProducer/C2PA/JUMBF、PNG 文本块、ComfyUI/Stable Diffusion seed/workflow、EXIF 注入异常和厂商拍摄链。", "high")
         add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
     elif evidence_type == "sqlite_database":
         category = "database"
@@ -300,6 +301,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
+        attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics", 900, 500)
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
@@ -346,6 +348,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
     elif category == "media":
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
+        attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics")
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":

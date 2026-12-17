@@ -141,12 +141,22 @@
 
 ## 2025/2026 真实移动赛题深化验证
 
-- Evidence Locker：索引 171 个公开数据集（估算约 1.68TB），并解析 53 份 parquet 文件清单，登记 11,354,340 行文件元数据、7,942,638 个文件、约 1.008TiB 文件内容索引；全量总索引扩展到 5,690 条目/9,792 题目单元/455 个比赛组织/约 2.71TiB 附件与远程文件清单。
+- Evidence Locker：索引 171 个公开数据集（估算约 1.68TB），并解析 53 份 parquet 文件清单，登记 11,354,340 行文件元数据、7,942,638 个文件、约 1.008TiB 文件内容索引；全量总索引扩展到 5,718 条目/9,820 题目单元/455 个比赛组织/约 2.71TiB 附件与远程文件清单。
 - Hexordia MVS 2025/2026、MSAB 2026、Magnet Weekly 2020、Cellebrite 官方与 Stark4n6 题解共新增 333 道结构化问答 manifest，其中 MVS 2025 100 题、MVS 2026 86 题、Magnet Weekly 28 题、Cellebrite 70 题、Stark4n6 49 题。
 - Hexordia MVS 2026 iPhone 14 Plus 19.65GB full filesystem ZIP：479,943 个 stored ZIP 成员完成全量 inventory；iLEAPP 提取 359 artifact/54,494 行，ZIP 浅层扫描 578,321 行。离线机场库、iLEAPP cached JSON flatten 和 geolocation 提取后，16 个 iOS 问题中 13 个答案可在 artifact 中精确命中。
 - iOS SplashBoard `AAPL/ATX` 应用快照可经 iLEAPP 既有解码器导出 PNG；media OCR 新增嵌套 `iLEAPP_Output_*` 媒体目录发现，180 张图片/快照完成 OCR 入库。
-- X/Twitter `-dmv2.db`：不可变 SQLite/WAL 读取修复后提取私信与已读回执，恢复手机号消息 `yeah signal would be good my number is +18024954197` 及已读时间 `2025-12-12T00:40:54.490Z`；不再因普通只读连接 checkpoint 删除取证 WAL。
+- X/Twitter `-dmv2.db`：WAL-aware SQLite 只读读取修复后提取私信与已读回执，恢复手机号消息 `yeah signal would be good my number is +18024954197` 及已读时间 `2025-12-12T00:40:54.490Z`；不再因普通只读连接 checkpoint 删除取证 WAL。
 - Signal iOS：新增应用/NSE 日志结构化解析，恢复 incoming/outgoing data、typing、receipt 事件的毫秒时间戳。第一条 incoming data message 为 `2025-12-12T00:43:26.567Z`；跨平台关联自动计算 X 已读回执到第一条 Signal data message 的间隔 `00:02:32.077`，精确对应官方 `Take Your Time` 答案。
 - Session iOS：`Session.sqlite` 识别为 SQLCipher 加密数据库，消息明文仍依赖 keychain/keybag 解密；但 `extensionCache/conversations` 缓存目录可在无密钥条件下恢复会话结构。真实样本发现 4 个会话，其中 1 个 dump-only 高置信自会话，自动估计外部联系人/同事数 `3`，与官方 `What a caring coworker` 答案一致；该结果标记为 heuristic，不伪装成明文消息解析。
 - iOS 诊断日志：新增 `/private/var/db/diagnostics/*.tracev3` 自动提取和 macos-UnifiedLogs 批量解析。真实样本 137 个 tracev3/73.7MB 可解析出 1,879,947 行 unified log，保留 gzip 全量并生成高价值 filtered artifact；`shutdown initiated` 事件可定位到 `2025-12-22T15:42:54.382529280Z`。高价值 `.log/.txt/.json/.xml/.csv` 同步自动 staging，`logd_helper` 中的 shutdown harvest UUID `7FF3F498-1C03-3CB5-B102-51CC57580B9C` 可直接入库，覆盖官方 `Lights Out` 证据路径。
 - 小型高价值应用缓存文件（尤其 Session extensionCache）现按路径优先级限量 staging，避免被海量 AppGroup 小文件挤出 1000 文件预算。
+
+## 2026 数证杯 AI 图像鉴伪真实样本验证
+
+- 新增公开样本/题解索引：`smallmushrooms7/shuzheng-cup` 2026 数证杯初赛 AI 图像鉴伪，生成 10 题结构化 manifest `corpus/manifests/shuzheng_cup_2026_ai_forgeries.json`，包含公开 writeup 答案、检材路径和公开 evidence ZIP URL。
+- 国内 GBK/GB18030 ZIP 文件名兼容：Python `zipfile` 按 CP437 错解中文文件名时自动还原 legacy bytes 并按 GB18030/UTF-8/Big5/Shift-JIS 尝试恢复；真实 `人工智能检材.zip` 28 个文件全部以正确中文目录名解出。
+- 新增 `media:aiforensics` 媒体鉴伪/溯源 artifact：文件扩展名-vs-magic 冲突、JPEG EOI 后动态照片尾随段、PNG tEXt/zTXt/iTXt 解析、ComfyUI workflow/seed、Stable Diffusion parameters/seed/steps/sampler/model/denoising strength、raw `ContentProducer`/C2PA/JUMBF/XMP/IPTC/厂商私有影像链字节扫描、EXIF 日期格式注入异常、扫描仪 DPI 异常、ELA 图、8x8 局部纹理/熵异常网格、感知重复区域候选和 byte-identical copy-move 候选。
+- 真实样本端到端结果：`IMG_2159.png` 自动识别 `.png` 扩展名与实际 JPEG magic 冲突；`gen_012.png` 自动提取 ComfyUI seed `873421`；`res17.png` 自动提取 Stable Diffusion seed `2585072283`/steps/sampler/model/denoising strength；`IMG_20261117_0002.jpg` 自动识别 slash 分隔 EXIF 日期注入异常；`MVIMG_20260811_184823.jpg` 自动识别小米私有影像链和 JPEG EOI 后动态照片尾随段，避免把厂商动态照片误判为拼接伪造。
+- `ContentProducer` 多文件选项自动按自然文件名 A-J 编号聚合，真实样本直接生成精确序列 `ACDFH`；单文件溯源、生成参数、异常 EXIF 和视觉复审证据统一进入 `AI Media Forensics` artifact，并纳入一键分流。
+- 视觉真伪题（克隆/AI 消除/五官细节）当前输出 ELA、局部异常网格和重复区域候选供复审，尚不能仅凭元数据给出全自动化高置信判决；这是下一阶段 AI 视觉模型/规则增强重点。
+

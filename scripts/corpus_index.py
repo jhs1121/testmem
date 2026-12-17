@@ -401,6 +401,40 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
             ("NIST CFReDS Data Leakage", "2015", "disk", repo / "data_leakage" / "rm2" / "cfreds_2015_data_leakage_rm2.7z"),
             ("NIST CFTT Mobile", "", "mobile", repo / "mobile" / "nokia6101"),
         ])
+    elif name == "htb-sherlocks-writeups-roglicm":
+        for track_name in ("DFIR", "SOC"):
+            track = repo / track_name
+            for path in sorted(track.glob("*")):
+                if path.is_dir():
+                    add("HackTheBox Sherlocks Community Writeups", "", track_name.lower(), path)
+    elif name == "memory-forensics-writeups":
+        for category_dir in sorted(repo.glob("*")):
+            if not category_dir.is_dir() or category_dir.name.startswith("."):
+                continue
+            children = [child for child in sorted(category_dir.glob("*")) if child.is_dir()]
+            if children:
+                for path in children:
+                    add("Memory Forensics Public Writeups", "", f"memory-{category_dir.name.lower().replace(' ', '_')}", path)
+            elif any(category_dir.iterdir()):
+                add("Memory Forensics Public Writeups", "", "memory", category_dir)
+    elif name == "forensics-ctf-writeups-n3ddih":
+        for category_dir in sorted(repo.glob("*")):
+            if not category_dir.is_dir() or category_dir.name.startswith("."):
+                continue
+            for path in sorted(category_dir.glob("*")):
+                if path.is_dir():
+                    add("Public Forensics CTF Technique Writeups", "", category_dir.name.lower(), path)
+    elif name == "forensics-ctf-writeups-cn":
+        pdf = repo / "Forensics CTF Writeup - StillConsider.pdf"
+        if pdf.exists():
+            rows.append(("Chinese Forensics CTF Writeups", "", "mixed", pdf))
+    elif name == "shuzheng-cup-writeups":
+        evidence = repo / "检材" / "人工智能检材.zip"
+        if evidence.exists():
+            rows.append(("数证杯 2026 初赛 AI 鉴伪", "2026", "ai_forgeries", evidence))
+        writeup = repo / "WP_2026数证杯初赛AI鉴伪.md"
+        if writeup.exists():
+            rows.append(("数证杯 2026 初赛 AI 鉴伪", "2026", "writeup", writeup))
     elif name in {"computerforensics-ctfs", "justuswhyte-digital-forensics", "imperial-memory-forensics", "volatility3-memory-lab", "incident-responder-letsdefend"}:
         add(name, "", "training", repo)
     else:

@@ -1,0 +1,218 @@
+{
+  "source": "smallmushrooms7/shuzheng-cup",
+  "event": "数证杯 2026 初赛 AI 图像鉴伪",
+  "description": "Public community writeup and evidence archive for the 2026 Shuzheng Cup preliminary AI image forgery track; answers are writeup author answers, not official answer key.",
+  "question_count": 10,
+  "questions": [
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 1 题",
+      "number": 1,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "对",
+      "answer_note": "对（伪造）",
+      "evidence_name": "DVR_2026-11-17_20-13-03_Front.mp4_20261118_105315.497.png",
+      "evidence_paths": [
+        "人工智能检材/1/DVR_2026-11-17_20-13-03_Front.mp4_20261118_105315.497.png"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 2 题",
+      "number": 2,
+      "points": 10,
+      "category": "扩展名与格式核验",
+      "question": "请观察并检验图像，请给出扩展名与实际格式不符的文件的文件名。（答案格式：文件名，如 abc.jpg）",
+      "answer": "IMG_2159.png",
+      "answer_note": "`IMG_2159.png`",
+      "evidence_name": "2.zip",
+      "evidence_paths": [
+        "人工智能检材/2/"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 3 题",
+      "number": 3,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "错",
+      "answer_note": "错（非伪造）",
+      "evidence_name": "MVIMG_20260811_184823.jpg",
+      "evidence_paths": [
+        "人工智能检材/3/MVIMG_20260811_184823.jpg"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 4 题",
+      "number": 4,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "对",
+      "answer_note": "对（伪造）",
+      "evidence_name": "IMG_20261117_0002.jpg",
+      "evidence_paths": [
+        "人工智能检材/4/IMG_20261117_0002.jpg"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 5 题",
+      "number": 5,
+      "points": 10,
+      "category": "`ContentProducer` 排查",
+      "question": "请给出存在 ContentProducer 标识的图像（），按照顺序填写对应的选项，如 ABCD（A 1.mp4 B 2.jpg C 3.mp4 D 4.mp4 E 5.jpg F 6.mp4 G 7.webp H 8.png I 9.png J 10.mp4）",
+      "answer": "ACDFH",
+      "answer_note": "`ACDFH`",
+      "evidence_name": "5.zip",
+      "evidence_paths": [
+        "人工智能检材/5/"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 6 题",
+      "number": 6,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "错",
+      "answer_note": "错（非伪造）",
+      "evidence_name": "Camera_XHS_...uhdr_...[1].jpg",
+      "evidence_paths": [
+        "人工智能检材/6/Camera_XHS_...uhdr_...[1].jpg"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 7 题",
+      "number": 7,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "对",
+      "answer_note": "对（伪造）",
+      "evidence_name": "007.jpg",
+      "evidence_paths": [
+        "人工智能检材/7/007.jpg"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 8 题",
+      "number": 8,
+      "points": 10,
+      "category": "seed 参数提取",
+      "question": "请给出文件 gen_012.png 的 seed 值（答案格式：阿拉伯数字，如 123）",
+      "answer": "873421",
+      "answer_note": "`873421`",
+      "evidence_name": "gen_012.png",
+      "evidence_paths": [
+        "人工智能检材/8/gen_012.png"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 9 题",
+      "number": 9,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "对",
+      "answer_note": "对（伪造）",
+      "evidence_name": "res17.png",
+      "evidence_paths": [
+        "人工智能检材/9/res17.png"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    },
+    {
+      "event": "数证杯 2026 初赛",
+      "platform": "ai_forgeries",
+      "title": "AI 鉴伪第 10 题",
+      "number": 10,
+      "points": 10,
+      "category": "图像真伪鉴别",
+      "question": "请观察并检验图像，判断图片是否为伪造图片？（是伪造请选择对，非伪造请选择错）",
+      "answer": "对",
+      "answer_note": "对（伪造）",
+      "evidence_name": "Camera_XHS_...notes_...[1].jpg",
+      "evidence_paths": [
+        "人工智能检材/10/Camera_XHS_...notes_...[1].jpg"
+      ],
+      "writeup_source": "https://github.com/smallmushrooms7/shuzheng-cup/blob/main/WP_2026数证杯初赛AI鉴伪.md",
+      "evidence_url": "https://github.com/smallmushrooms7/shuzheng-cup/raw/main/%E6%A3%80%E6%9D%90/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E6%A3%80%E6%9D%90.zip",
+      "modalities": [
+        "stego_media",
+        "ai_forgeries"
+      ]
+    }
+  ]
+}

@@ -55,6 +55,55 @@ def artifact_texts(case_path: Path) -> list[dict[str, str]]:
     return out
 
 
+def structured_small_numeric_hit(case_path: Path, answer: str) -> dict | None:
+    """Match tiny numeric answers only against structured count-like JSON fields.
+
+    A raw substring search for answers such as "3" is meaningless in forensic
+    output, so the generic matcher intentionally ignores them. JSONL artifacts,
+    however, can carry exact semantics like estimated_external_contact_count=3;
+    use those fields instead of allowing false-positive substring hits.
+    """
+    if not re.fullmatch(r"\d{1,2}", answer or ""):
+        return None
+    wanted = int(answer)
+    conn = connect(case_path)
+    rows = conn.execute("SELECT id,name,artifact_type,storage_path FROM artifacts ORDER BY id").fetchall()
+    for artifact_id, name, artifact_type, storage in rows:
+        if str(artifact_type) != "mobile_app_specialized":
+            continue
+        path = Path(storage or "")
+        if not path.exists() or not path.is_file() or path.suffix != ".jsonl" or path.stat().st_size > 128 * 1024 * 1024:
+            continue
+        try:
+            handle = path.open("r", encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        with handle:
+            for line_number, line in enumerate(handle, 1):
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                for key, value in row.items():
+                    lowered_key = str(key).lower()
+                    if lowered_key not in {"estimated_external_contact_count", "external_contact_count", "contact_count"}:
+                        continue
+                    try:
+                        numeric = int(value)
+                    except (TypeError, ValueError):
+                        continue
+                    if numeric == wanted:
+                        return {
+                            "artifact": str(name),
+                            "artifact_type": str(artifact_type),
+                            "answer_matched": answer,
+                            "context": f"line {line_number}: {key}={value}; row_type={row.get('record_type', '')}",
+                        }
+    return None
+
+
 def evaluate(case_path: Path, event: str, platform: str) -> dict:
     manifest = json.loads((REPO / "corpus" / "manifests" / "hexordia_ctf_questions.json").read_text(encoding="utf-8"))
     questions = [q for q in manifest.get("questions", []) if q.get("event") == event and q.get("platform") == platform]
@@ -65,7 +114,10 @@ def evaluate(case_path: Path, event: str, platform: str) -> dict:
         answer = str(question.get("answer") or "")
         candidates = alternatives(answer)
         found = []
-        if candidates:
+        small_numeric = structured_small_numeric_hit(case_path, answer)
+        if small_numeric:
+            found.append(small_numeric)
+        if not found and candidates:
             lowered_candidates = [(candidate, candidate.lower()) for candidate in candidates]
             for artifact in texts:
                 lowered = artifact["text"].lower()
