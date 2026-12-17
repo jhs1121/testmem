@@ -223,6 +223,14 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
+  const caseMetrics = useMemo(() => {
+    const evidenceBytes = evidence.reduce((sum, item) => sum + (item.size_bytes || 0), 0);
+    const artifactRows = artifacts.reduce((sum, item) => sum + (item.row_count || 0), 0);
+    const runningJobs = jobs.filter((job) => job.status === "running" || job.status === "queued").length;
+    const failedJobs = jobs.filter((job) => job.status === "failed").length;
+    return { evidenceBytes, artifactRows, runningJobs, failedJobs };
+  }, [evidence, artifacts, jobs]);
+
   const pluginGroups = useMemo(() => {
     const groups = new Map<string, number>();
     for (const plugin of plugins) {
@@ -269,9 +277,9 @@ export default function App() {
     <main data-view={activeTab}>
       <header className="hero">
         <div>
-          <p className="eyebrow">MacDFIR MVP</p>
+          <p className="eyebrow">MacDFIR</p>
           <h1>macOS 综合电子数据取证工作台</h1>
-          <p>案件证据管理、一键工具链、Volatility 插件执行、手机检材解析和统一结果入库的垂直切片。</p>
+          <p>内存、macOS 主机、手机、流量与数据库证据的一体化分析；一键工具链、插件自动发现、统一时间线、IOC 关联和报告导出。</p>
         </div>
         <StatusBadge tone={isTauri ? "good" : "warn"}>{isTauri ? "后端已连接" : "浏览器预览"}</StatusBadge>
       </header>
@@ -287,6 +295,13 @@ export default function App() {
           <button key={key} className={activeTab === key ? "nav-active" : ""} onClick={() => setActiveTab(key)}>{label}</button>
         ))}
       </nav>
+
+      <section className="metrics-strip view-overview" aria-label="案件概览">
+        <div><strong>{evidence.length}</strong><span>证据</span><small>{(caseMetrics.evidenceBytes / 1024 / 1024).toFixed(1)} MB</small></div>
+        <div><strong>{artifacts.length}</strong><span>Artifacts</span><small>{caseMetrics.artifactRows.toLocaleString()} 行</small></div>
+        <div><strong>{jobs.length}</strong><span>任务</span><small>{caseMetrics.runningJobs} 运行中</small></div>
+        <div className={caseMetrics.failedJobs ? "metric-bad" : ""}><strong>{caseMetrics.failedJobs}</strong><span>失败任务</span><small>{caseReady ? "案件已就绪" : "等待创建案件"}</small></div>
+      </section>
 
       <section className="grid two view-overview">
         <div className="panel">

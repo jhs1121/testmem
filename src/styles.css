@@ -44,6 +44,17 @@ main[data-view="mobile"] .view-analysis,
 main[data-view="analysis"] .view-overview,
 main[data-view="analysis"] .view-memory,
 main[data-view="analysis"] .view-mobile { display: none !important; }
+.metrics-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+}
+.metrics-strip > div {
+  border: 1px solid #30363d; border-radius: 14px; padding: 14px 16px;
+  background: rgba(22, 27, 34, .88); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline;
+}
+.metrics-strip strong { font-size: 24px; color: #7ee787; }
+.metrics-strip span { color: #c9d1d9; font-weight: 650; }
+.metrics-strip small { grid-column: 1 / -1; color: #8b949e; }
+.metrics-strip .metric-bad strong, .metrics-strip .metric-bad span { color: #ffa198; }
 .panel {
   border: 1px solid #30363d; border-radius: 16px; padding: 18px;
   background: rgba(22, 27, 34, .92); display: flex; flex-direction: column; gap: 14px;
