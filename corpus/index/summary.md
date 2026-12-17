@@ -1,29 +1,29 @@
 # 公开取证题库索引摘要
 
-- 索引条目：5938
-- 题目/挑战单元：10040
-- 比赛/组织数：470
+- 索引条目：7021
+- 题目/挑战单元：11123
+- 比赛/组织数：482
 - 附件文件数：7957036
 - 附件体量：2778.80 GiB
-- 仅外链附件的挑战：2135
+- 仅外链附件的挑战：3218
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 2216 |
-| ics_ot | 1611 |
-| encrypted_archive | 1441 |
-| stego_media | 1265 |
-| other | 927 |
-| server_linux | 816 |
-| disk | 717 |
-| mobile | 714 |
-| program_reverse | 665 |
-| memory | 615 |
-| email | 499 |
-| windows | 481 |
-| database | 311 |
+| network | 2278 |
+| encrypted_archive | 1636 |
+| ics_ot | 1612 |
+| other | 1409 |
+| stego_media | 1308 |
+| server_linux | 978 |
+| mobile | 799 |
+| disk | 781 |
+| program_reverse | 715 |
+| memory | 641 |
+| email | 530 |
+| windows | 485 |
+| database | 379 |
 | macos_host | 67 |
 | iot | 9 |
 | cloud | 9 |
@@ -36,7 +36,7 @@
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
 | 2026 | 1108 |
-| 2025 | 892 |
+| 2025 | 1975 |
 | 2024 | 966 |
 | 2023 | 344 |
 | 2022 | 224 |
@@ -111,12 +111,21 @@
 | CyberDefenders BlueYard Labs | 271 |
 | ICS/OT Public PCAP Repository | 251 |
 | CyberDefenders Writeups | 209 |
+| 盘古石杯 2026 初赛 | 185 |
+| 数证杯 2025 决赛 | 182 |
 | Malware Traffic Analysis Exercises | 122 |
+| 能力验证 2025 培训 | 120 |
+| 盘古石杯 2025 决赛 | 104 |
 | MVS 2025 | 100 |
+| 数证杯 2025 初赛 | 100 |
 | 2022 dfjk | 91 |
+| FIC 2025 决赛 | 90 |
 | CTF-Archives China CTF-DOCKER-TEMPLATE | 84 |
 | CTF-Archives China CTF-CHALLENGES | 75 |
 | CTF-Archives China 2025-JKSN-QUALS | 72 |
+| 平航杯 2026 | 71 |
+| 广西职业技能大赛 2026 决赛 | 65 |
+| 美亚杯 2025 | 63 |
 | Cellebrite CTF 2021 | 62 |
 | Cellebrite CTF 2023 | 61 |
 | Audio Codec RTP Forensics | 60 |
@@ -125,12 +134,3 @@
 | Cyberdefenders Public Writeups | 53 |
 | Evidence Locker File Inventories | 53 |
 | 长安杯 2021 | 53 |
-| CTF-Archives China 2025-WQB-QUALS | 50 |
-| MVS 2026 | 49 |
-| CTF-Archives China 2024-SHUXINCUP-SJAQ | 48 |
-| CTF-Archives China 2025-LONGJIANCUP-FINALS | 46 |
-| 蓝帽杯 2023 初赛 | 43 |
-| 2023 ciscn | 42 |
-| MSAB 2026 | 42 |
-| CTF-Archives China 2024-CCB-CISCN-QUALS | 36 |
-| Azr43lKn1ght DFIR Labs | 36 |

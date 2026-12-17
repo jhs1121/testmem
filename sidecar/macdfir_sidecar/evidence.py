@@ -124,6 +124,9 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "androidqf_acquisition", {"layout": "androidqf"}
         if any(name.startswith("data/data/") or name == "data/data" for name in names):
             return "android_extraction", {"layout": "filesystem"}
+        lowered_relative = {name.lower() for name in names}
+        if any(name.endswith("/.info.json") or name == ".info.json" or "/data/storage/el2/" in name or "/haps/" in name for name in lowered_relative):
+            return "harmonyos_backup", {"layout": "harmonyos_backup"}
         if "System/Library" in names or "private/var" in names:
             return "macos_filesystem", {"layout": "filesystem"}
         if path.suffix.lower() == ".logarchive" or {"Info.plist", "timesync", "dsc"}.issubset(names):
@@ -163,6 +166,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "android_backup", {"extension": suffix}
     if suffix == ".apk":
         return "android_apk", {"extension": suffix}
+    if suffix in {".app", ".hap"} and zipfile.is_zipfile(path):
+        return "harmonyos_app", {"extension": suffix}
     if suffix == ".ufd":
         return "cellebrite_ufd_metadata", {"extension": suffix}
     if suffix in {".xry", ".xrycase"}:
@@ -199,7 +204,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "email_archive", {"extension": suffix}
     if suffix in MEDIA_EXTENSIONS:
         return "media_file", {"extension": suffix}
-    zip_container_suffixes = {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".jar", ".apk"}
+    zip_container_suffixes = {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".jar", ".apk", ".app", ".hap"}
     zip_magic_container = suffix not in zip_container_suffixes and zipfile.is_zipfile(path)
     if suffix in ARCHIVE_EXTENSIONS or zip_magic_container:
         names = archive_names(path)

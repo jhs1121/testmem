@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**5,938 个条目 / 10,040 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**7,021 个条目 / 11,123 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，5938 道挑战/实验/题解/数据集单元、10,040 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7021 道挑战/实验/题解/数据集单元、11,123 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -168,6 +168,12 @@
 - 视觉真伪题（克隆/AI 消除/五官细节）当前输出 ELA、局部异常网格和重复区域候选供复审，尚不能仅凭元数据给出全自动化高置信判决；这是下一阶段 AI 视觉模型/规则增强重点。
 
 
+
+
+## ForensicsKB 国内题库深挖
+
+- `YANGnh/ForensicsKB` 已成功镜像并用机器提取 15 篇高价值国内 Writeup 的 **1,083 个编号题目**，其中 293 题在正文中有显式答案；覆盖 2024-2026 数证杯、FIC、平航杯、盘古石杯、美亚杯、龙信杯、广西/山东/陕西联赛等。manifest `corpus/manifests/forensicskb_domestic_writeups.json`。
+- 2026 平航杯暴露的 HarmonyOS 题型已落地：`.info.json` 版本元数据、kvdb/rdb 结构统计、`vault_prefs` password_hash 提取、ROT16 密码候选和 `.tb` XOR 加密文件自动解密；合成样本端到端验证通过。
 
 ## 国内长安杯/蓝帽杯结构化题库
 

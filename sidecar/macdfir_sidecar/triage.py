@@ -17,6 +17,7 @@ from .encrypted_containers import decrypt_container
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
 from .git_forensics import run_git_forensics
+from .harmonyos import run_harmonyos_scan
 from .email_forensics import run_email_forensics
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
@@ -116,6 +117,13 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
         add("media_ai_forensics", "AI 鉴伪/内容溯源元数据分析", "识别扩展名魔数冲突、ContentProducer/C2PA/JUMBF、PNG 文本块、ComfyUI/Stable Diffusion seed/workflow、EXIF 注入异常和厂商拍摄链。", "high")
         add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
+    elif evidence_type == "harmonyos_backup":
+        category = "mobile_harmonyos"
+        add("harmonyos_scan", "HarmonyOS 备份/vault 解析", "解析 .info.json、kvdb/rdb 目录规模、vault_prefs password_hash，并按已知 .tb XOR 算法尝试恢复加密文件；SQLite 数据库继续由移动应用扫描递归处理。", "high")
+        add("mobile_app_scan", "移动应用数据库深度扫描", "递归解析 kvdb/rdb/SQLite、WAL、protobuf/JSON blob 和应用业务记录。", "high")
+    elif evidence_type == "harmonyos_app":
+        category = "mobile_harmonyos_app"
+        add("reverse_scan", "HarmonyOS APP/HAP 静态分析", "解析压缩包内 pack.info/module.json/hap 结构、字符串、权限和 Native 线索；复杂 ArkTS/Native 加密需结合逆向结果。", "high")
     elif evidence_type == "sqlite_database":
         category = "database"
         add("sqlite_extract", "SQLite 全表提取", "识别为 SQLite 数据库，自动枚举用户表并导出结构化 JSONL，便于搜索、时间线和报告。", "high")
@@ -240,6 +248,12 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
         elif analysis_path.suffix.lower() == ".zip":
             attempt("mobile_zip_surface_scan", run_mobile_zip_scan, case_path, analysis_evidence_id)
+    elif category == "mobile_harmonyos":
+        attempt("harmonyos_scan", run_harmonyos_scan, case_path, evidence_id)
+        attempt("mobile_app_scan", run_mobile_app_scan, case_path, evidence_id)
+    elif category == "mobile_harmonyos_app":
+        attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
+        attempt("yara_builtin", run_yara_scan, case_path, evidence_id)
     elif category == "mobile_apk":
         attempt("apk_static", run_apk_analysis, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)

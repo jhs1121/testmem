@@ -20,6 +20,7 @@ from .evidence import import_evidence, list_evidence, remove_evidence, verify_ev
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
 from .git_forensics import run_git_forensics
+from .harmonyos import run_harmonyos_scan
 from .ioc import competition_highlights, entity_correlations, extract_iocs
 from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
@@ -181,6 +182,7 @@ METHODS: dict[str, Handler] = {
     "encrypted.decrypt": decrypt_container,
     "sqlcipher.decrypt": run_sqlcipher_decrypt,
     "sqldump.parse": run_sqldump_parse,
+    "harmonyos.scan": run_harmonyos_scan,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,
