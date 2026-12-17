@@ -115,6 +115,14 @@ def migrate(conn: sqlite3.Connection) -> None:
             action TEXT NOT NULL,
             details_json TEXT NOT NULL DEFAULT '{}'
         );
+        CREATE TABLE IF NOT EXISTS artifact_ioc_cache (
+            artifact_id INTEGER NOT NULL,
+            ioc_type TEXT NOT NULL,
+            value TEXT NOT NULL,
+            count INTEGER NOT NULL,
+            scanned_at TEXT NOT NULL,
+            PRIMARY KEY(artifact_id, ioc_type, value)
+        );
         CREATE VIRTUAL TABLE IF NOT EXISTS artifact_fts USING fts5(
             artifact_id UNINDEXED,
             row_index UNINDEXED,

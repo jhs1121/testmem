@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterator
 
+from .analysis import artifacts, iter_json_rows
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
@@ -19,9 +20,22 @@ PATTERNS: dict[str, bytes] = {
     "sha1": rb"\b[a-fA-F0-9]{40}\b",
     "sha256": rb"\b[a-fA-F0-9]{64}\b",
     "btc_address": rb"\b(?:bc1[a-zA-HJ-NP-Z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b",
+    "phone_cn": rb"\b1[3-9][0-9]{9}\b",
+    "id_card_cn": rb"\b[1-9][0-9]{5}(?:18|19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx]\b",
+    "jwt": rb"\beyJ[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\b",
+    "private_key": rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY-----",
     "flag": rb"(?:flag|FLAG|ctf|CTF)\{[^\r\n}]{1,160}\}",
 }
 COMPILED = {name: re.compile(pattern) for name, pattern in PATTERNS.items()}
+
+
+def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
+    found: Counter[tuple[str, str]] = Counter()
+    for name, pattern in COMPILED.items():
+        for match in pattern.finditer(data):
+            value = match.group(0).decode("utf-8", "replace")
+            found[(name, value)] += 1
+    return found
 
 
 def iter_scan_files(path: Path, max_file_bytes: int = 512 * 1024 * 1024) -> Iterator[Path]:
@@ -47,18 +61,12 @@ def scan_file(path: Path, chunk_size: int = 4 * 1024 * 1024, overlap: int = 512)
             if not chunk:
                 break
             data = previous + chunk
-            for name, pattern in COMPILED.items():
-                for match in pattern.finditer(data):
-                    try:
-                        value = match.group(0).decode("utf-8", "replace")
-                    except UnicodeDecodeError:
-                        continue
-                    found[(name, value)] += 1
+            found.update(scan_bytes(data))
             previous = data[-overlap:]
     return found
 
 
-def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1024 * 1024) -> dict[str, Any]:
+def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1024 * 1024, include_artifacts: bool = True) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     conn = connect(case_path)
     case_id = get_case_id(conn)
@@ -75,6 +83,48 @@ def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1
         scanned_files += 1
         for key, count in scan_file(file_path).items():
             total_found[key] += count
+    scanned_artifacts = 0
+    scanned_artifact_rows = 0
+    if include_artifacts:
+        update_job(conn, job_id, status="running", progress=55, message="扫描结构化 artifact 中的 IOC/flag")
+        cached_artifact_ids = {
+            int(row[0])
+            for row in conn.execute("SELECT DISTINCT artifact_id FROM artifact_ioc_cache").fetchall()
+        }
+        for artifact in artifacts(case_path, evidence_id):
+            artifact_id = int(artifact["id"])
+            if artifact.get("artifact_type") == "timeline":
+                continue
+            if artifact.get("parser") == "builtin" and artifact.get("name") == "IOC Extractor":
+                continue
+            if artifact_id in cached_artifact_ids:
+                for cached in conn.execute(
+                    "SELECT ioc_type,value,count FROM artifact_ioc_cache WHERE artifact_id=?",
+                    (artifact_id,),
+                ).fetchall():
+                    if cached["ioc_type"] == "__empty__":
+                        continue
+                    total_found[(cached["ioc_type"], cached["value"])] += int(cached["count"])
+                continue
+            scanned_artifacts += 1
+            artifact_found: Counter[tuple[str, str]] = Counter()
+            for row in iter_json_rows(Path(artifact["storage_path"])):
+                scanned_artifact_rows += 1
+                serialized = json.dumps(row, ensure_ascii=False, default=str)
+                artifact_found.update(scan_bytes(serialized.encode("utf-8", "replace")))
+            for key, count in artifact_found.items():
+                total_found[key] += count
+            conn.execute("DELETE FROM artifact_ioc_cache WHERE artifact_id=?", (artifact_id,))
+            conn.executemany(
+                "INSERT INTO artifact_ioc_cache(artifact_id,ioc_type,value,count,scanned_at) VALUES(?,?,?,?,?)",
+                [(artifact_id, ioc_type, value, count, utc_now()) for (ioc_type, value), count in artifact_found.items()],
+            )
+            if not artifact_found:
+                conn.execute(
+                    "INSERT INTO artifact_ioc_cache(artifact_id,ioc_type,value,count,scanned_at) VALUES(?,?,?,?,?)",
+                    (artifact_id, "__empty__", "", 0, utc_now()),
+                )
+        conn.commit()
     with rows_path.open("w", encoding="utf-8") as handle:
         for (ioc_type, value), count in sorted(total_found.items()):
             handle.write(json.dumps({"type": ioc_type, "value": value, "count": count}, ensure_ascii=False) + "\n")
@@ -94,11 +144,17 @@ def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1
             row_count,
             str(rows_path),
             utc_now(),
-            json.dumps({"scanned_files": scanned_files}, ensure_ascii=False),
+            json.dumps({"scanned_files": scanned_files, "scanned_artifacts": scanned_artifacts, "scanned_artifact_rows": scanned_artifact_rows}, ensure_ascii=False),
         ),
     )
     conn.commit()
-    result = {"artifact_id": int(cur.lastrowid), "row_count": row_count, "scanned_files": scanned_files}
+    result = {
+        "artifact_id": int(cur.lastrowid),
+        "row_count": row_count,
+        "scanned_files": scanned_files,
+        "scanned_artifacts": scanned_artifacts,
+        "scanned_artifact_rows": scanned_artifact_rows,
+    }
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{row_count} 个唯一 IOC", result=result)
     audit(conn, "ioc.extract", {"job_id": job_id, "rows": row_count, "scanned_files": scanned_files})
     return {"job_id": job_id, "status": "completed", **result}

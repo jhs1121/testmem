@@ -110,12 +110,27 @@ class SidecarTest(unittest.TestCase):
             sample = root / "sample.bin"
             sample.write_bytes(b"contact admin@example.com or visit https://evil.example.com flag{test}")
             evidence = import_evidence(str(case_path), str(sample), "样本")
+            structured = root / "structured.jsonl"
+            structured.write_text('{"message":"decoded flag{only-in-artifact}","phone":"13800138000"}\n', encoding="utf-8")
+            conn = connect(case_path)
+            conn.execute(
+                "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (1, evidence["id"], None, "test", "test", "structured", 1, str(structured), utc_now(), "{}"),
+            )
+            conn.commit()
             result = extract_iocs(str(case_path), evidence["id"])
             self.assertEqual(result["status"], "completed")
             rows = artifact_rows(str(case_path), evidence["id"])
-            values = {(row["type"], row["value"]) for row in rows}
+            values = {(row["type"], row["value"]) for row in rows if "type" in row and "value" in row}
             self.assertIn(("email", "admin@example.com"), values)
             self.assertIn(("flag", "flag{test}"), values)
+            self.assertIn(("flag", "flag{only-in-artifact}"), values)
+            self.assertIn(("phone_cn", "13800138000"), values)
+            repeat = extract_iocs(str(case_path), evidence["id"])
+            self.assertEqual(repeat["scanned_artifacts"], 0)
+            repeat_rows = artifact_rows(str(case_path), artifact_id=repeat["artifact_id"])
+            repeat_values = {(row["type"], row["value"]) for row in repeat_rows if "type" in row and "value" in row}
+            self.assertIn(("flag", "flag{only-in-artifact}"), repeat_values)
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")
