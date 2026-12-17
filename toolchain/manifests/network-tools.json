@@ -1,0 +1,15 @@
+{
+  "id": "network-tools",
+  "name": "Network Forensics Tools",
+  "purpose": "PCAP/PCAPNG 数据包解析、会话统计、DNS/HTTP 元数据提取",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["scapy"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import scapy; print('scapy import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

@@ -27,6 +27,7 @@ BACKGROUND_METHODS = {
     "search.rebuild",
     "media.analyze",
     "file.carve",
+    "network.analyze",
 }
 
 

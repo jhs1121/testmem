@@ -24,6 +24,7 @@ from .memprocfs import vfs_extract as memprocfs_vfs_extract
 from .memprocfs import vfs_list as memprocfs_vfs_list
 from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
 from .mvtscan import run_mvt_scan
+from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
@@ -103,6 +104,7 @@ METHODS: dict[str, Handler] = {
     "ioc.extract": extract_iocs,
     "ioc.summary": summarize_iocs,
     "analysis.process_tree": process_tree,
+    "network.analyze": run_network_analysis,
     "triage.evidence": triage_evidence,
     "triage.run_report": triage_and_report,
     "ai.ask": ask_ai,

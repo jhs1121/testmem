@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import fcntl
 import html
 import json
 import re
@@ -103,6 +104,18 @@ def extract_timestamps(row: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def build_search_index(case_path: str, batch_size: int = 500, max_cell_chars: int = 20000) -> dict[str, Any]:
+    root = Path(case_path).expanduser().resolve()
+    lock_dir = root / "locks"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    with (lock_dir / "search-index.lock").open("w") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            return _build_search_index_unlocked(case_path, batch_size, max_cell_chars)
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+def _build_search_index_unlocked(case_path: str, batch_size: int = 500, max_cell_chars: int = 20000) -> dict[str, Any]:
     conn = connect(case_path)
     completed_ids = {
         int(row["key"].removeprefix("fts_artifact_"))
@@ -398,6 +411,16 @@ def markdown_to_html(markdown: str) -> str:
                 in_list = False
             index += 1
             continue
+        if stripped.startswith("```"):
+            index += 1
+            code_lines = []
+            while index < len(lines) and not lines[index].strip().startswith("```"):
+                code_lines.append(lines[index])
+                index += 1
+            if index < len(lines):
+                index += 1
+            output.append("<pre>" + html.escape("\n".join(code_lines)) + "</pre>")
+            continue
         if stripped.startswith("|") and index + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-+", lines[index + 1]):
             headers = split_md_table_row(stripped)
             index += 2
@@ -579,6 +602,19 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
     for item in artifact_rows:
         lines.append(f"| {item['name']} | {item['parser']} | {item['artifact_type']} | {item['row_count']} |")
 
+    try:
+        tree = process_tree(case_path)
+    except Exception:
+        tree = None
+    if tree:
+        tree_lines = str(tree["text"]).splitlines()
+        truncated = len(tree_lines) > 90
+        lines.extend(["", "## 内存进程树", "", f"- 来源 artifact：{tree['artifact_name']}", f"- 进程数：{tree['process_count']}，最大深度：{tree['max_depth']}", "", "```text"])
+        lines.extend(tree_lines[:90])
+        if truncated:
+            lines.append(f"…… 进程树过长，报告中省略剩余 {len(tree_lines) - 90} 行；完整树请在界面查看。")
+        lines.append("```")
+
     ioc_summary = summarize_iocs(case_path)
     if ioc_summary["total_unique"]:
         lines.extend(["", "## IOC 实体摘要", "", "| 类型 | 唯一值 | 出现次数 | 高频样本 |", "|---|---:|---:|---|"])
@@ -619,6 +655,7 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
         "h1{border-bottom:3px solid #1f6feb;padding-bottom:12px}h2{margin-top:32px;border-bottom:1px solid #d9e2ec;padding-bottom:6px}"
         "table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13px}th{background:#eef4fb;text-align:left}th,td{border:1px solid #d9e2ec;padding:7px;vertical-align:top}"
         "code{background:#eef2f6;border-radius:4px;padding:2px 4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:90%}"
+        "pre{background:#0d1117;color:#d6e2ee;border-radius:8px;padding:14px;overflow:auto;font-size:12px;line-height:1.45}"
         "</style>"
         f"<article>{body}</article>",
         encoding="utf-8",

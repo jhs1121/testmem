@@ -58,6 +58,14 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(evidence_type, "ios_backup")
             self.assertEqual(metadata["layout"], "itunes_backup")
 
+    def test_network_capture_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            capture = Path(tmp) / "capture.pcap"
+            capture.write_bytes(b"pcap")
+            evidence_type, metadata = detect_evidence_type(capture)
+            self.assertEqual(evidence_type, "network_capture")
+            self.assertEqual(metadata["extension"], ".pcap")
+
     def test_toolchain_manifests_load(self):
         tools = list_tools()
         ids = {tool["id"] for tool in tools}

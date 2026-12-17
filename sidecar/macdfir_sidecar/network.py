@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, utc_now
+from .evidence import get_evidence
+from .jobs import create_job, update_job
+from .toolchain import tool_python
+
+OUTPUT_TABLES = {
+    "network_packets.jsonl": "network_packets",
+    "network_conversations.jsonl": "network_conversations",
+    "network_dns_http.jsonl": "network_dns_http",
+}
+
+
+def network_python() -> Path:
+    python = tool_python("network-tools")
+    if not python:
+        raise RuntimeError("Network Forensics Tools 未安装，请先在环境中心安装 network-tools")
+    return python
+
+
+def ingest_network_outputs(conn, case_id: int, evidence_id: int, job_id: int, output_dir: Path) -> dict[str, Any]:
+    artifacts = []
+    total_rows = 0
+    for filename, name in OUTPUT_TABLES.items():
+        table_path = output_dir / filename
+        if not table_path.exists():
+            continue
+        row_count = sum(1 for line in table_path.open("r", encoding="utf-8", errors="replace") if line.strip())
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                case_id,
+                evidence_id,
+                job_id,
+                "network_analysis",
+                "scapy",
+                name,
+                row_count,
+                str(table_path),
+                utc_now(),
+                json.dumps({"source_table": str(table_path)}, ensure_ascii=False),
+            ),
+        )
+        artifacts.append({"artifact_id": int(cur.lastrowid), "name": name, "row_count": row_count})
+        total_rows += row_count
+    conn.commit()
+    return {"artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts}
+
+
+def run_network_analysis(case_path: str, evidence_id: int, timeout: int = 1800) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"])
+    if not evidence_path.is_file():
+        raise ValueError("网络流量分析需要 pcap/pcapng 文件证据")
+    python = network_python()
+    worker = Path(__file__).with_name("network_worker.py")
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "network:pcap", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    command = [str(python), str(worker), str(evidence_path), str(output_dir)]
+    (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
+    update_job(conn, job_id, status="running", progress=10, message="解析 PCAP/PCAPNG 数据包")
+    try:
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+    (output_dir / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    if completed.returncode != 0:
+        error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+        update_job(conn, job_id, status="failed", progress=100, message="网络流量解析失败", error=error[-4000:])
+        return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
+    ingestion = ingest_network_outputs(conn, case_id, evidence_id, job_id, output_dir)
+    summary = json.loads((output_dir / "summary.json").read_text(encoding="utf-8")) if (output_dir / "summary.json").exists() else {}
+    result = {"output_dir": str(output_dir), "summary": summary, **ingestion}
+    update_job(
+        conn,
+        job_id,
+        status="completed",
+        progress=100,
+        message=f"完成，{summary.get('packets', 0)} 个数据包，{summary.get('conversations', 0)} 个会话",
+        result=result,
+    )
+    audit(conn, "network.analyze", {"job_id": job_id, "packets": summary.get("packets", 0)})
+    return {"job_id": job_id, "status": "completed", **result}

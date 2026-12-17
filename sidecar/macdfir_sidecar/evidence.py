@@ -13,6 +13,7 @@ from .db import audit, connect, get_case_id, row_to_dict, utc_now
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
 DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".001"}
 ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz"}
+NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
 
 
 def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
@@ -73,6 +74,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "directory", {"layout": "generic"}
 
     suffix = path.suffix.lower()
+    if suffix in NETWORK_EXTENSIONS:
+        return "network_capture", {"extension": suffix}
     if suffix in MEMORY_EXTENSIONS:
         return "memory_image", {"extension": suffix}
     if suffix in DISK_EXTENSIONS:
