@@ -22,6 +22,7 @@ from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import competition_highlights, entity_correlations, extract_iocs, scan_bytes, valid_btc_address, valid_cn_id_card
 from macdfir_sidecar.jobs import list_jobs
+from macdfir_sidecar.jobs import create_job, update_job
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mvtscan import rows_from_json
@@ -63,6 +64,20 @@ class SidecarTest(unittest.TestCase):
             sample.write_bytes(b"changed")
             verification = verify_evidence(str(root / "case"), evidence["id"])
             self.assertFalse(verification["matches"])
+
+    def test_job_detail_and_audit_rpc_methods(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "case"
+            create_case(case_path, "审计测试")
+            conn = connect(case_path)
+            case_id = get_case_id(conn)
+            job_id = create_job(conn, case_id, "test:job", None)
+            update_job(conn, job_id, status="completed", progress=100, message="done", result={"rows": 3})
+            detail = handle({"method": "jobs.detail", "params": {"case_path": str(case_path), "job_id": job_id}})["result"]
+            self.assertEqual(detail["result"]["rows"], 3)
+            audit_rows = handle({"method": "audit.list", "params": {"case_path": str(case_path), "limit": 10}})["result"]
+            self.assertTrue(any(row["action"] == "case.create" for row in audit_rows))
+
 
     def test_ios_backup_detection(self):
         with tempfile.TemporaryDirectory() as tmp:

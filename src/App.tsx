@@ -112,6 +112,8 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "暂无任务": "No jobs yet",
   "建议": "Recommend",
   "取消": "Cancel",
+  "详情": "Details",
+  "审计日志": "Audit log",
   "建全文索引": "Build full-text index",
   "建时间线": "Build timeline",
   "时间线摘要": "Timeline summary",
@@ -125,6 +127,8 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "上一页": "Previous",
   "下一页": "Next",
   "加载结果": "Load rows",
+  "常用筛选": "Quick filters",
+  "清除筛选": "Clear filter",
   "导出CSV": "Export CSV",
   "导出JSONL": "Export JSONL",
   "查询": "Query",
@@ -355,7 +359,7 @@ export default function App() {
   const [vol2Plugins, setVol2Plugins] = useState<Plugin[]>([]);
   const [vol2Profiles, setVol2Profiles] = useState<Plugin[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [selectedEvidence, setSelectedEvidence] = useState("");
+  const [selectedEvidence, setSelectedEvidence] = useState(() => window.localStorage.getItem("macdfir-selected-evidence") || "");
   const [mobileEvidence, setMobileEvidence] = useState("");
   const [parserName, setParserName] = useState("ileapp");
   const [pluginName, setPluginName] = useState("windows.pslist.PsList");
@@ -369,9 +373,9 @@ export default function App() {
   const [results, setResults] = useState<any[]>([]);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [triagePreview, setTriagePreview] = useState<any | null>(null);
-  const [selectedArtifact, setSelectedArtifact] = useState("");
-  const [resultFilter, setResultFilter] = useState("");
-  const [resultOffset, setResultOffset] = useState(0);
+  const [selectedArtifact, setSelectedArtifact] = useState(() => window.localStorage.getItem("macdfir-selected-artifact") || "");
+  const [resultFilter, setResultFilter] = useState(() => window.localStorage.getItem("macdfir-result-filter") || "");
+  const [resultOffset, setResultOffset] = useState(() => Number(window.localStorage.getItem("macdfir-result-offset") || 0));
   const [iocSummary, setIocSummary] = useState<any | null>(null);
   const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
   const [ctfHighlights, setCtfHighlights] = useState<any | null>(null);
@@ -379,6 +383,8 @@ export default function App() {
   const [entropyProfile, setEntropyProfile] = useState<any | null>(null);
   const [caseStats, setCaseStats] = useState<any | null>(null);
   const [doctorInfo, setDoctorInfo] = useState<any | null>(null);
+  const [jobDetail, setJobDetail] = useState<any | null>(null);
+  const [auditEntries, setAuditEntries] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
   const [findingSummary, setFindingSummary] = useState("");
@@ -405,7 +411,7 @@ export default function App() {
   const [aiAnswer, setAiAnswer] = useState("");
   const [log, setLog] = useState("等待操作");
   const [busy, setBusy] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "all">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "all">(() => (window.localStorage.getItem("macdfir-active-tab") as any) || "overview");
   const [language, setLanguage] = useState<"zh" | "en">(() => window.localStorage.getItem("macdfir-language") === "en" ? "en" : "zh");
   const t = (text: string) => language === "en" ? EN_TRANSLATIONS[text] || text : text;
 
@@ -430,6 +436,23 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem("macdfir-language", language);
   }, [language]);
+
+  useEffect(() => {
+    if (artifacts.length > 0 && selectedArtifact && !artifacts.some((artifact) => String(artifact.id) === selectedArtifact)) {
+      setSelectedArtifact("");
+    }
+    if (evidence.length > 0 && selectedEvidence && !evidence.some((item) => String(item.id) === selectedEvidence)) {
+      setSelectedEvidence("");
+    }
+  }, [artifacts, evidence, selectedArtifact, selectedEvidence]);
+
+  useEffect(() => {
+    window.localStorage.setItem("macdfir-active-tab", activeTab);
+    window.localStorage.setItem("macdfir-selected-evidence", selectedEvidence);
+    window.localStorage.setItem("macdfir-selected-artifact", selectedArtifact);
+    window.localStorage.setItem("macdfir-result-filter", resultFilter);
+    window.localStorage.setItem("macdfir-result-offset", String(resultOffset));
+  }, [activeTab, selectedEvidence, selectedArtifact, resultFilter, resultOffset]);
 
   useEffect(() => {
     Promise.all([rpc<Tool[]>("toolchain.list"), rpc<any>("toolchain.doctor")])
@@ -1022,16 +1045,32 @@ export default function App() {
               {jobs.map((job) => (
                 <tr key={job.id}>
                   <td>{job.id}</td><td>{job.job_type}</td><td>{job.status}</td><td>{Math.round(job.progress)}%</td><td>{job.message}</td>
-                  <td>{job.job_type.startsWith("background:") && job.status === "running" && <button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
-                    await rpc("tasks.cancel", { case_path: casePath, job_id: job.id });
-                    setLog(`后台任务 #${job.id} 已取消`);
-                    refresh();
-                  })}>{t("取消")}</button>}</td>
+                  <td>
+                    <button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
+                      const result = await rpc<any>("jobs.detail", { case_path: casePath, job_id: job.id });
+                      setJobDetail(result);
+                      setLog(`任务 #${job.id} 详情已加载`);
+                    })}>{t("详情")}</button>
+                    {job.job_type.startsWith("background:") && job.status === "running" && <button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
+                      await rpc("tasks.cancel", { case_path: casePath, job_id: job.id });
+                      setLog(`后台任务 #${job.id} 已取消`);
+                      refresh();
+                    })}>{t("取消")}</button>}
+                  </td>
                 </tr>
               ))}
               {jobs.length === 0 && <tr><td colSpan={6} className="empty">{t("暂无任务")}</td></tr>}
             </tbody>
           </table>
+          {jobDetail && (
+            <div className="help-panel">
+              <div className="panel-title">
+                <strong>#{jobDetail.id} {jobDetail.job_type} · {jobDetail.status}</strong>
+                <button className="secondary small-button" onClick={() => setJobDetail(null)}>{t("收起")}</button>
+              </div>
+              <pre>{JSON.stringify({ message: jobDetail.message, error: jobDetail.error, result: jobDetail.result, created_at: jobDetail.created_at, started_at: jobDetail.started_at, finished_at: jobDetail.finished_at }, null, 2)}</pre>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1061,6 +1100,11 @@ export default function App() {
               setCtfHighlights(result);
               setLog(`比赛线索汇总完成：${result.count} 个高价值实体，${result.flag_count} 个 flag，${result.secret_count} 个密钥/令牌`);
             })}>{t("比赛线索")}</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<any[]>("audit.list", { case_path: casePath, limit: 80 });
+              setAuditEntries(result);
+              setLog(`审计日志已加载：${result.length} 条`);
+            })}>{t("审计日志")}</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ html_path: string; pdf_path?: string; pdf_error?: string }>("report.generate", { case_path: casePath, title: caseName });
               setReportPath(result.html_path);
@@ -1182,6 +1226,15 @@ export default function App() {
         </div>
         {reportPath && <p className="mono">HTML 报告：{reportPath}</p>}
         {reportPdfPath && <p className="mono">PDF 报告：{reportPdfPath}</p>}
+        {auditEntries.length > 0 && (
+          <div className="help-panel">
+            <div className="panel-title">
+              <strong>{t("审计日志")} · {auditEntries.length}</strong>
+              <button className="secondary small-button" onClick={() => setAuditEntries([])}>{t("收起")}</button>
+            </div>
+            <pre>{auditEntries.map((entry) => `${entry.ts}  ${entry.action}  ${JSON.stringify(entry.details)}`).join("\n")}</pre>
+          </div>
+        )}
       </section>
 
       <section className="panel view-analysis">
@@ -1285,6 +1338,13 @@ export default function App() {
           ))}
           <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || resultOffset === 0} onClick={() => run(async () => loadArtifactRows(Math.max(0, resultOffset - 200)))}>{t("上一页")}</button>
           <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || results.length < 200} onClick={() => run(async () => loadArtifactRows(resultOffset + 200))}>{t("下一页")}</button>
+        </div>
+        <div className="filter-chips">
+          <small>{t("常用筛选")}</small>
+          {["flag{", "http", ".exe", "powershell", "password", "token"].map((value) => (
+            <button key={value} className="secondary small-button" onClick={() => setResultFilter(value)}>{value}</button>
+          ))}
+          <button className="secondary small-button" onClick={() => setResultFilter("")}>{t("清除筛选")}</button>
         </div>
         <ResultPreview rows={results} filter={resultFilter} t={t} />
       </section>

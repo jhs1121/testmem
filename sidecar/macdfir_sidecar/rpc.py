@@ -86,6 +86,33 @@ def list_artifacts(case_path: str, evidence_id: int | None = None) -> list[dict[
     return [row_to_dict(row) for row in rows]
 
 
+def job_detail(case_path: str, job_id: int) -> dict[str, Any]:
+    conn = connect(case_path)
+    row = conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+    if not row:
+        raise ValueError(f"任务 #{job_id} 不存在")
+    result = row_to_dict(row)
+    try:
+        result["result"] = json.loads(result.pop("result_json") or "{}")
+    except (TypeError, ValueError):
+        result["result"] = {}
+    return result
+
+
+def list_audit(case_path: str, limit: int = 100) -> list[dict[str, Any]]:
+    conn = connect(case_path)
+    rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (min(limit, 500),)).fetchall()
+    output = []
+    for row in rows:
+        item = row_to_dict(row)
+        try:
+            item["details"] = json.loads(item.pop("details_json") or "{}")
+        except (TypeError, ValueError):
+            item["details"] = {}
+        output.append(item)
+    return output
+
+
 def health() -> dict[str, Any]:
     return {"ok": True, "service": "macdfir-sidecar", "version": "0.1.0"}
 
@@ -100,6 +127,8 @@ METHODS: dict[str, Handler] = {
     "evidence.list": list_evidence,
     "evidence.verify": verify_evidence,
     "jobs.list": list_jobs,
+    "jobs.detail": job_detail,
+    "audit.list": list_audit,
     "tasks.start": start_background_task,
     "tasks.cancel": cancel_background_task,
     "artifacts.rows": artifact_rows,
