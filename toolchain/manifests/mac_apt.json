@@ -1,0 +1,21 @@
+{
+  "id": "mac_apt",
+  "name": "mac_apt / ios_apt",
+  "purpose": "macOS 与 iOS 文件系统 artifact 解析",
+  "risk": "低",
+  "install": {
+    "type": "python-git",
+    "repositories": [
+      {
+        "name": "mac_apt",
+        "url": "https://github.com/ydkhatri/mac_apt.git",
+        "requirements": "requirements.txt"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{python}", "{repo0}/mac_apt.py", "-h"],
+    "expect_exit": 0,
+    "timeout": 90
+  }
+}

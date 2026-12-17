@@ -1,0 +1,563 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+type Json = Record<string, any>;
+
+type Tool = {
+  id: string;
+  name: string;
+  purpose: string;
+  install_type: string;
+  risk: string;
+  installed?: boolean;
+  status?: string;
+};
+
+type Plugin = {
+  name: string;
+  target?: string;
+  description?: string;
+};
+
+type Job = {
+  id: number;
+  job_type: string;
+  status: string;
+  progress: number;
+  message?: string;
+  created_at: string;
+};
+
+type Evidence = {
+  id: number;
+  label: string;
+  evidence_type: string;
+  sha256: string;
+  size_bytes: number;
+};
+
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+async function rpc<T = any>(method: string, params: Json = {}): Promise<T> {
+  if (!isTauri) {
+    throw new Error("浏览器预览模式：需要通过 Tauri 桌面端运行才能调用分析后端");
+  }
+  const response = await invoke<{ ok: boolean; result?: T; error?: string }>("sidecar_request", {
+    method,
+    params,
+  });
+  if (!response.ok) throw new Error(response.error || "后端调用失败");
+  return response.result as T;
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function StatusBadge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "good" | "warn" | "bad" }) {
+  return <span className={`badge ${tone}`}>{children}</span>;
+}
+
+export default function App() {
+  const [caseName, setCaseName] = useState("数证杯测试案件");
+  const [casePath, setCasePath] = useState("/tmp/macdfir-case");
+  const [caseReady, setCaseReady] = useState(false);
+  const [evidencePath, setEvidencePath] = useState("");
+  const [evidenceLabel, setEvidenceLabel] = useState("");
+  const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const [tools, setTools] = useState<Tool[]>([]);
+  const [plugins, setPlugins] = useState<Plugin[]>([]);
+  const [vol2Plugins, setVol2Plugins] = useState<Plugin[]>([]);
+  const [vol2Profiles, setVol2Profiles] = useState<Plugin[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [selectedEvidence, setSelectedEvidence] = useState("");
+  const [mobileEvidence, setMobileEvidence] = useState("");
+  const [parserName, setParserName] = useState("ileapp");
+  const [pluginName, setPluginName] = useState("windows.pslist.PsList");
+  const [pluginArgs, setPluginArgs] = useState("");
+  const [vol2PluginName, setVol2PluginName] = useState("pslist");
+  const [vol2Profile, setVol2Profile] = useState("");
+  const [profileName, setProfileName] = useState("windows_quick");
+  const [results, setResults] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [findingTitle, setFindingTitle] = useState("");
+  const [findingSummary, setFindingSummary] = useState("");
+  const [findingSeverity, setFindingSeverity] = useState("medium");
+  const [fileToolPath, setFileToolPath] = useState("");
+  const [yaraRulesPath, setYaraRulesPath] = useState("");
+  const [androidRemotePath, setAndroidRemotePath] = useState("/sdcard");
+  const [iosBackupPassword, setIosBackupPassword] = useState("");
+  const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
+  const [reportPath, setReportPath] = useState("");
+  const [log, setLog] = useState("等待操作");
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!caseReady) return;
+    try {
+      const [ev, jobList] = await Promise.all([
+        rpc<Evidence[]>("evidence.list", { case_path: casePath }),
+        rpc<Job[]>("jobs.list", { case_path: casePath }),
+      ]);
+      setEvidence(ev);
+      setJobs(jobList);
+    } catch (error) {
+      setLog(error instanceof Error ? error.message : String(error));
+    }
+  }, [casePath, caseReady]);
+
+  useEffect(() => {
+    rpc<Tool[]>("toolchain.list")
+      .then(setTools)
+      .catch((error) => setLog(error instanceof Error ? error.message : String(error)));
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(refresh, 2500);
+    refresh();
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  const pluginGroups = useMemo(() => {
+    const groups = new Map<string, number>();
+    for (const plugin of plugins) {
+      const key = plugin.name.split(".")[0] || "other";
+      groups.set(key, (groups.get(key) || 0) + 1);
+    }
+    return [...groups.entries()].sort();
+  }, [plugins]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      setLog(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main>
+      <header className="hero">
+        <div>
+          <p className="eyebrow">MacDFIR MVP</p>
+          <h1>macOS 综合电子数据取证工作台</h1>
+          <p>案件证据管理、一键工具链、Volatility 插件执行、手机检材解析和统一结果入库的垂直切片。</p>
+        </div>
+        <StatusBadge tone={isTauri ? "good" : "warn"}>{isTauri ? "后端已连接" : "浏览器预览"}</StatusBadge>
+      </header>
+
+      <section className="grid two">
+        <div className="panel">
+          <h2>1. 案件</h2>
+          <Field label="案件名称">
+            <input value={caseName} onChange={(e) => setCaseName(e.target.value)} />
+          </Field>
+          <Field label="案件目录">
+            <input value={casePath} onChange={(e) => setCasePath(e.target.value)} />
+          </Field>
+          <button disabled={busy} onClick={() => run(async () => {
+            const result = await rpc("case.create", { name: caseName, case_path: casePath });
+            setCaseReady(true);
+            setLog(`案件已创建：${result.case_id}`);
+          })}>创建 / 打开案件</button>
+        </div>
+
+        <div className="panel">
+          <h2>2. 导入证据</h2>
+          <Field label="证据路径">
+            <input placeholder="/path/to/memory.raw 或备份目录" value={evidencePath} onChange={(e) => setEvidencePath(e.target.value)} />
+          </Field>
+          <Field label="标签">
+            <input placeholder="内存镜像 / 手机备份 / 磁盘镜像" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} />
+          </Field>
+          <button disabled={busy || !caseReady || !evidencePath} onClick={() => run(async () => {
+            const result = await rpc("evidence.import", {
+              case_path: casePath,
+              source_path: evidencePath,
+              label: evidenceLabel || evidencePath.split("/").pop(),
+            });
+            setLog(`证据已导入：${result.evidence_type}，SHA256 ${String(result.sha256).slice(0, 16)}…`);
+            refresh();
+          })}>计算哈希并登记</button>
+        </div>
+      </section>
+
+      <section className="grid three">
+        <div className="panel">
+          <div className="panel-title">
+            <h2>环境中心</h2>
+            <div className="actions">
+              <button className="secondary" disabled={busy} onClick={() => run(async () => {
+                setTools(await rpc<Tool[]>("toolchain.list"));
+                setLog("工具链状态已刷新");
+              })}>刷新</button>
+              <button disabled={busy} onClick={() => run(async () => {
+                setLog("正在一键安装全部可自动安装组件…");
+                const result = await rpc<{ installed: number; failed: number; skipped?: number }>("toolchain.install_all");
+                setLog(`一键环境完成：新装 ${result.installed} 个，跳过 ${result.skipped || 0} 个，失败 ${result.failed} 个`);
+                setTools(await rpc<Tool[]>("toolchain.list"));
+              })}>一键安装</button>
+            </div>
+          </div>
+          <div className="tool-list">
+            {tools.map((tool) => (
+              <div className="tool-row" key={tool.id}>
+                <div>
+                  <strong>{tool.name}</strong>
+                  <small>{tool.purpose}</small>
+                </div>
+                <StatusBadge tone={tool.installed ? "good" : tool.risk === "高" ? "warn" : "neutral"}>{tool.status || "未安装"}</StatusBadge>
+                <button disabled={busy || tool.installed} onClick={() => run(async () => {
+                  setLog(`正在安装 ${tool.name}…`);
+                  const result = await rpc("toolchain.install", { tool_id: tool.id });
+                  setLog(result.message || `${tool.name} 安装完成`);
+                  setTools(await rpc<Tool[]>("toolchain.list"));
+                })}>安装</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-title">
+            <h2>Volatility 3 插件</h2>
+            <button className="secondary" disabled={busy} onClick={() => run(async () => {
+              const result = await rpc<{ plugins: Plugin[] }>("vol3.discover_plugins");
+              setPlugins(result.plugins);
+              setLog(`发现 ${result.plugins.length} 个插件`);
+            })}>自动发现</button>
+          </div>
+          <div className="plugin-summary">
+            {pluginGroups.map(([group, count]) => <span key={group}>{group}: {count}</span>)}
+          </div>
+          <Field label="快速分析流水线">
+            <select value={profileName} onChange={(e) => setProfileName(e.target.value)}>
+              <option value="windows_quick">Windows quick · 10 个核心插件</option>
+              <option value="linux_quick">Linux quick · 8 个核心插件</option>
+              <option value="mac_quick">macOS quick · 8 个核心插件</option>
+            </select>
+          </Field>
+          <input list="vol3-plugins" value={pluginName} onChange={(e) => setPluginName(e.target.value)} placeholder="输入或选择插件，如 windows.pslist.PsList" />
+          <datalist id="vol3-plugins">
+            {plugins.map((plugin) => <option key={plugin.name} value={plugin.name}>{plugin.description || plugin.name}</option>)}
+          </datalist>
+          <input value={pluginArgs} onChange={(e) => setPluginArgs(e.target.value)} placeholder="插件参数，如 --pid 1234，可空" />
+          <select value={selectedEvidence} onChange={(e) => setSelectedEvidence(e.target.value)}>
+            <option value="">选择内存证据</option>
+            {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
+          </select>
+          <div className="actions">
+            <button disabled={busy || !selectedEvidence || !pluginName} onClick={() => run(async () => {
+              const result = await rpc("vol3.run_plugin", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                plugin: pluginName,
+                extra_args: pluginArgs,
+              });
+              setLog(`插件任务完成：${result.row_count} 行`);
+              refresh();
+            })}>执行插件</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ completed: number; failed: number; total: number }>("vol3.run_profile", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                profile: profileName,
+              });
+              setLog(`流水线完成：${result.completed}/${result.total} 成功，${result.failed} 失败`);
+              refresh();
+            })}>跑流水线</button>
+            <button className="secondary" disabled={busy || !pluginName} onClick={() => run(async () => {
+              const result = await rpc<{ help: string }>("vol3.plugin_help", { plugin: pluginName });
+              setResults([{ help: result.help }]);
+              setLog(`已加载 ${pluginName} 参数帮助`);
+            })}>参数帮助</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const rows = await rpc<any[]>("artifacts.rows", { case_path: casePath, evidence_id: Number(selectedEvidence), limit: 100 });
+              setResults(rows);
+              setLog(`已加载 ${rows.length} 行结果`);
+            })}>查看结果</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("ioc.extract", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+              });
+              setLog(`IOC 提取完成：${result.row_count} 个唯一值`);
+              refresh();
+            })}>IOC提取</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("file.carve", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+              });
+              setLog(`文件雕刻完成：提取 ${result.row_count} 个对象`);
+              refresh();
+            })}>文件雕刻</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("media.analyze", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                mode: "exif",
+              });
+              setLog(`EXIF 分析完成：${result.row_count} 行`);
+              refresh();
+            })}>EXIF</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("media.analyze", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                mode: "steg",
+              });
+              setLog(`隐写分析完成：${result.row_count} 行`);
+              refresh();
+            })}>隐写</button>
+          </div>
+          <div className="inline-fields search-row">
+            <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder="YARA 规则文件路径，如 rules.yar" />
+            <button className="secondary" disabled={busy || !selectedEvidence || !yaraRulesPath} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("yara.scan", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                rules_path: yaraRulesPath,
+              });
+              setLog(`YARA 扫描完成：${result.row_count} 条命中`);
+              refresh();
+            })}>YARA扫描</button>
+          </div>
+          <div className="vol2-box">
+            <small>Volatility 2 legacy（Docker 隔离 Python 2，profile 可留空自动识别）</small>
+            <div className="inline-fields">
+              <input list="vol2-plugins" value={vol2PluginName} onChange={(e) => setVol2PluginName(e.target.value)} placeholder="pslist" />
+              <datalist id="vol2-plugins">
+                {vol2Plugins.map((plugin) => <option key={plugin.name} value={plugin.name}>{plugin.description || plugin.name}</option>)}
+              </datalist>
+              <input list="vol2-profiles" value={vol2Profile} onChange={(e) => setVol2Profile(e.target.value)} placeholder="Win7SP1x64，可空" />
+              <datalist id="vol2-profiles">
+                {vol2Profiles.map((profile) => <option key={profile.name} value={profile.name}>{profile.description || profile.name}</option>)}
+              </datalist>
+              <button className="secondary" disabled={busy} onClick={() => run(async () => {
+                const result = await rpc<{ plugins: Plugin[]; profiles: Plugin[] }>("vol2.discover_plugins");
+                setVol2Plugins(result.plugins);
+                setVol2Profiles(result.profiles);
+                setLog(`Vol2 自动发现：${result.plugins.length} 个插件，${result.profiles.length} 个 profile`);
+              })}>Vol2发现</button>
+            </div>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ artifact_count: number; total_rows: number }>("memprocfs.forensic", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+              });
+              setLog(`MemProcFS 完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
+              refresh();
+            })}>MemProcFS forensic</button>
+            <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => run(async () => {
+              const result = await rpc("vol2.run_plugin", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+                plugin: vol2PluginName,
+                profile: vol2Profile,
+              });
+              setLog(`Volatility 2 完成：${result.row_count} 行`);
+              refresh();
+            })}>执行 Vol2 插件</button>
+          </div>
+        </div>
+        <div className="panel">
+          <h2>手机 / macOS 取证</h2>
+          <Field label="解析器">
+            <select value={parserName} onChange={(e) => setParserName(e.target.value)}>
+              <option value="ileapp">iLEAPP · iOS / iPadOS</option>
+              <option value="aleapp">ALEAPP · Android</option>
+            </select>
+          </Field>
+          <Field label="手机检材">
+            <select value={mobileEvidence} onChange={(e) => setMobileEvidence(e.target.value)}>
+              <option value="">选择手机备份 / 提取包 / 文件系统</option>
+              {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
+            </select>
+          </Field>
+          <div className="actions">
+            <button className="secondary" disabled={busy} onClick={() => run(async () => {
+              const result = await rpc<{ count: number; android: unknown[]; ios: unknown[]; errors?: string[] }>("mobile.devices");
+              setLog(`设备探测：Android ${result.android.length} 台，iOS ${result.ios.length} 台${result.errors?.length ? `；${result.errors[0]}` : ""}`);
+            })}>探测设备</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<{ evidence_id: number }>("mobile.ios_backup", {
+                case_path: casePath,
+                password: iosBackupPassword,
+              });
+              setLog(`iOS 逻辑备份完成，已登记证据 #${result.evidence_id}`);
+              refresh();
+            })}>iOS备份</button>
+          </div>
+          <div className="inline-fields search-row">
+            <input type="password" value={iosBackupPassword} onChange={(e) => setIosBackupPassword(e.target.value)} placeholder="iOS 备份密码，可空" />
+            <input value={androidRemotePath} onChange={(e) => setAndroidRemotePath(e.target.value)} placeholder="Android 拉取路径 /sdcard" />
+            <button className="secondary" disabled={busy || !caseReady || !androidRemotePath} onClick={() => run(async () => {
+              const result = await rpc<{ evidence_id: number }>("mobile.android_pull", {
+                case_path: casePath,
+                remote_path: androidRemotePath,
+              });
+              setLog(`Android 逻辑提取完成，已登记证据 #${result.evidence_id}`);
+              refresh();
+            })}>Android拉取</button>
+          </div>
+          <div className="actions">
+            <button disabled={busy || !mobileEvidence} onClick={() => run(async () => {
+              const result = await rpc("leapp.run", {
+                case_path: casePath,
+                evidence_id: Number(mobileEvidence),
+                parser: parserName,
+              });
+              setLog(`手机解析完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
+              refresh();
+            })}>手机解析</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => run(async () => {
+              const result = await rpc<{ artifact_count: number; total_rows: number }>("mvt.scan", {
+                case_path: casePath,
+                evidence_id: Number(mobileEvidence),
+                platform_name: parserName === "ileapp" ? "ios" : "android",
+              });
+              setLog(`MVT 检测完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
+              refresh();
+            })}>MVT检测</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => run(async () => {
+              const result = await rpc("macapt.run", {
+                case_path: casePath,
+                evidence_id: Number(mobileEvidence),
+                plugins: "FAST",
+              });
+              setLog(`macOS 解析完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
+              refresh();
+            })}>macOS FAST</button>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid two">
+        <div className="panel">
+          <h2>证据</h2>
+          <table>
+            <thead><tr><th>标签</th><th>类型</th><th>大小</th><th>SHA256</th></tr></thead>
+            <tbody>
+              {evidence.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.label}</td><td>{item.evidence_type}</td><td>{(item.size_bytes / 1024 / 1024).toFixed(1)} MB</td><td className="mono">{item.sha256.slice(0, 20)}…</td>
+                </tr>
+              ))}
+              {evidence.length === 0 && <tr><td colSpan={4} className="empty">尚未导入证据</td></tr>}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="panel">
+          <h2>任务</h2>
+          <table>
+            <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>进度</th><th>信息</th></tr></thead>
+            <tbody>
+              {jobs.map((job) => (
+                <tr key={job.id}>
+                  <td>{job.id}</td><td>{job.job_type}</td><td>{job.status}</td><td>{Math.round(job.progress)}%</td><td>{job.message}</td>
+                </tr>
+              ))}
+              {jobs.length === 0 && <tr><td colSpan={5} className="empty">暂无任务</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-title">
+          <h2>比赛工具：搜索 / 时间线 / 报告</h2>
+          <div className="actions">
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<{ row_count: number }>("timeline.build", { case_path: casePath });
+              setLog(`统一时间线完成：${result.row_count} 条事件`);
+              refresh();
+            })}>建时间线</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<{ html_path: string }>("report.generate", { case_path: casePath, title: caseName });
+              setReportPath(result.html_path);
+              setLog("报告已生成");
+            })}>生成报告</button>
+          </div>
+        </div>
+        <div className="inline-fields search-row">
+          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="跨 artifact 全文搜索：IP、邮箱、flag、进程名…" />
+          <button disabled={busy || !caseReady || !searchQuery} onClick={() => run(async () => {
+            const result = await rpc<{ count: number; matches: any[] }>("search.case", { case_path: casePath, query: searchQuery });
+            setResults(result.matches);
+            setLog(`搜索完成：${result.count} 条命中`);
+          })}>搜索</button>
+        </div>
+        <div className="inline-fields search-row">
+          <input value={findingTitle} onChange={(e) => setFindingTitle(e.target.value)} placeholder="发现标题，如可疑进程连接C2" />
+          <input value={findingSummary} onChange={(e) => setFindingSummary(e.target.value)} placeholder="证据摘要 / 答案 / 推理过程" />
+          <select value={findingSeverity} onChange={(e) => setFindingSeverity(e.target.value)}>
+            <option value="low">低</option><option value="medium">中</option><option value="high">高</option><option value="critical">严重</option>
+          </select>
+          <button className="secondary" disabled={busy || !caseReady || !findingTitle} onClick={() => run(async () => {
+            await rpc("finding.add", { case_path: casePath, title: findingTitle, summary: findingSummary, severity: findingSeverity });
+            setFindingTitle("");
+            setFindingSummary("");
+            setLog("已标记分析发现，生成报告时会包含");
+          })}>标记发现</button>
+        </div>
+        {reportPath && <p className="mono">报告：{reportPath}</p>}
+      </section>
+
+      <section className="panel">
+        <h2>通用分析工具</h2>
+        <Field label="文件路径">
+          <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder="选择/输入要查看的 SQLite、二进制或提取文件" />
+        </Field>
+        <div className="actions">
+          <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
+            const result = await rpc<{ rows: any[] }>("file.hex", { path: fileToolPath, length: 2048 });
+            setResults(result.rows);
+            setLog(`Hex 预览完成：${result.rows.length} 行`);
+          })}>Hex</button>
+          <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
+            const result = await rpc<{ strings: any[]; count: number }>("file.strings", { path: fileToolPath });
+            setResults(result.strings);
+            setLog(`字符串提取完成：${result.count} 条`);
+          })}>Strings</button>
+          <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
+            const result = await rpc<{ chunks: any[]; average_entropy: number }>("file.entropy", { path: fileToolPath });
+            setResults(result.chunks);
+            setLog(`熵分析完成：平均 ${result.average_entropy}`);
+          })}>熵分析</button>
+          <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
+            const result = await rpc<{ tables: any[] }>("sqlite.tables", { path: fileToolPath });
+            setResults(result.tables);
+            setLog(`SQLite 结构加载完成：${result.tables.length} 个对象`);
+          })}>SQLite表</button>
+        </div>
+        <div className="inline-fields search-row">
+          <input value={sqliteQuery} onChange={(e) => setSqliteQuery(e.target.value)} />
+          <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {
+            const result = await rpc<{ rows: any[]; count: number }>("sqlite.query", { path: fileToolPath, query: sqliteQuery });
+            setResults(result.rows);
+            setLog(`SQLite 查询完成：${result.count} 行`);
+          })}>查询</button>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>结构化结果预览</h2>
+        <pre className="results">{results.length ? JSON.stringify(results.slice(0, 12), null, 2) : "执行插件并点击“查看结果”后显示前 100 行。"}</pre>
+      </section>
+
+      <footer>
+        <span>状态：{log}</span>
+      </footer>
+    </main>
+  );
+}

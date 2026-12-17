@@ -1,0 +1,21 @@
+{
+  "id": "aleapp",
+  "name": "ALEAPP",
+  "purpose": "Android 文件系统、ADB 提取包和镜像解析",
+  "risk": "低",
+  "install": {
+    "type": "python-git",
+    "repositories": [
+      {
+        "name": "ALEAPP",
+        "url": "https://github.com/abrignoni/ALEAPP.git",
+        "requirements": "requirements.txt"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{python}", "{repo0}/aleapp.py", "-h"],
+    "expect_exit": 0,
+    "timeout": 90
+  }
+}

@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tarfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, row_to_dict, utc_now
+
+MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
+DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".001"}
+ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz"}
+
+
+def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(chunk_size):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_directory(path: Path) -> str:
+    digest = hashlib.sha256()
+    for file_path in sorted(p for p in path.rglob("*") if p.is_file()):
+        rel = file_path.relative_to(path).as_posix()
+        digest.update(rel.encode("utf-8", "surrogateescape"))
+        digest.update(b"\0")
+        digest.update(sha256_file(file_path).encode("ascii"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def path_size(path: Path) -> int:
+    if path.is_file():
+        return path.stat().st_size
+    total = 0
+    for child in path.rglob("*"):
+        if child.is_file():
+            try:
+                total += child.stat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def archive_names(path: Path, limit: int = 500) -> list[str]:
+    try:
+        if zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path) as archive:
+                return archive.namelist()[:limit]
+        if tarfile.is_tarfile(path):
+            with tarfile.open(path) as archive:
+                return archive.getnames()[:limit]
+    except (OSError, tarfile.TarError, zipfile.BadZipFile):
+        return []
+    return []
+
+
+def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
+    metadata: dict[str, Any] = {}
+    if path.is_dir():
+        names = {p.relative_to(path).as_posix() for p in list(path.rglob("*"))[:2000]}
+        if "Manifest.db" in names or "Manifest.plist" in names:
+            return "ios_backup", {"layout": "itunes_backup"}
+        if any(name.startswith("data/data/") or name == "data/data" for name in names):
+            return "android_extraction", {"layout": "filesystem"}
+        if "System/Library" in names or "private/var" in names:
+            return "macos_filesystem", {"layout": "filesystem"}
+        return "directory", {"layout": "generic"}
+
+    suffix = path.suffix.lower()
+    if suffix in MEMORY_EXTENSIONS:
+        return "memory_image", {"extension": suffix}
+    if suffix in DISK_EXTENSIONS:
+        return "disk_image", {"extension": suffix}
+    if suffix in ARCHIVE_EXTENSIONS:
+        names = archive_names(path)
+        metadata["archive_entries_preview"] = names[:100]
+        lowered = [name.lower() for name in names]
+        if any(name.endswith("manifest.db") for name in lowered):
+            return "ios_backup_archive", metadata
+        if any("data/data/" in name or name.endswith("build.prop") for name in lowered):
+            return "android_archive", metadata
+        return "archive", metadata
+    return "file", {"extension": suffix}
+
+
+def import_evidence(case_path: str, source_path: str, label: str | None = None) -> dict[str, Any]:
+    source = Path(source_path).expanduser().resolve()
+    if not source.exists():
+        raise FileNotFoundError(f"证据路径不存在：{source}")
+    evidence_type, metadata = detect_evidence_type(source)
+    size = path_size(source)
+    digest = sha256_file(source) if source.is_file() else sha256_directory(source)
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    cur = conn.execute(
+        """
+        INSERT INTO evidence(case_id, label, path, evidence_type, size_bytes, sha256, imported_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?)
+        """,
+        (
+            case_id,
+            label or source.name,
+            str(source),
+            evidence_type,
+            size,
+            digest,
+            utc_now(),
+            json.dumps(metadata, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    evidence_id = int(cur.lastrowid)
+    audit(conn, "evidence.import", {"evidence_id": evidence_id, "type": evidence_type, "sha256": digest})
+    row = conn.execute("SELECT * FROM evidence WHERE id=?", (evidence_id,)).fetchone()
+    result = row_to_dict(row)
+    result["metadata"] = json.loads(result.pop("metadata_json"))
+    return result
+
+
+def list_evidence(case_path: str) -> list[dict[str, Any]]:
+    conn = connect(case_path)
+    rows = conn.execute("SELECT * FROM evidence ORDER BY id DESC").fetchall()
+    return [row_to_dict(row) for row in rows]
+
+
+def get_evidence(case_path: str, evidence_id: int) -> dict[str, Any]:
+    conn = connect(case_path)
+    row = conn.execute("SELECT * FROM evidence WHERE id=?", (evidence_id,)).fetchone()
+    if not row:
+        raise ValueError(f"证据不存在：{evidence_id}")
+    return row_to_dict(row)

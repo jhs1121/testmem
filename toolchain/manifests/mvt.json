@@ -1,0 +1,15 @@
+{
+  "id": "mvt",
+  "name": "Mobile Verification Toolkit",
+  "purpose": "iOS / Android 入侵和间谍软件指标检测",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["mvt"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import mvt; print('mvt import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

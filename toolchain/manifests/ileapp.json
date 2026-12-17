@@ -1,0 +1,21 @@
+{
+  "id": "ileapp",
+  "name": "iLEAPP",
+  "purpose": "iOS / iPadOS 备份和文件系统检材解析",
+  "risk": "低",
+  "install": {
+    "type": "python-git",
+    "repositories": [
+      {
+        "name": "iLEAPP",
+        "url": "https://github.com/abrignoni/iLEAPP.git",
+        "requirements": "requirements.txt"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{python}", "{repo0}/ileapp.py", "-h"],
+    "expect_exit": 0,
+    "timeout": 90
+  }
+}

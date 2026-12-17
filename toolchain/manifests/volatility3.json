@@ -1,0 +1,16 @@
+{
+  "id": "volatility3",
+  "name": "Volatility 3",
+  "purpose": "Windows / Linux / macOS 内存分析主力",
+  "risk": "低",
+  "version": "floating-until-lock",
+  "install": {
+    "type": "python-venv",
+    "packages": ["volatility3"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import volatility3; print('volatility3 import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

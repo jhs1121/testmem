@@ -1,0 +1,15 @@
+{
+  "id": "pymobiledevice3",
+  "name": "pymobiledevice3",
+  "purpose": "iOS 设备连接、诊断和逻辑采集基础",
+  "risk": "中",
+  "install": {
+    "type": "python-venv",
+    "packages": ["pymobiledevice3"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import pymobiledevice3; print('pymobiledevice3 import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "volatility2",
+  "name": "Volatility 2 legacy",
+  "purpose": "老 Windows / Linux / macOS 内存镜像和旧 profile 兼容（Docker 隔离 Python 2）",
+  "risk": "高",
+  "install": {
+    "type": "docker-build",
+    "image": "macdfir/volatility2:2.6",
+    "dockerfile": "toolchain/docker/volatility2.Dockerfile",
+    "context": "toolchain/docker",
+    "version": "2.6"
+  }
+}

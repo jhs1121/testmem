@@ -1,0 +1,15 @@
+{
+  "id": "yara",
+  "name": "YARA",
+  "purpose": "内存、磁盘和提取文件的规则匹配扫描",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["yara-python"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import yara; print('yara import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

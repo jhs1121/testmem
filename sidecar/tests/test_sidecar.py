@@ -1,0 +1,122 @@
+import json
+import os
+import stat
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from macdfir_sidecar.db import create_case
+from macdfir_sidecar.evidence import detect_evidence_type, import_evidence
+from macdfir_sidecar.ioc import extract_iocs
+from macdfir_sidecar.leapp import input_type_for_evidence
+from macdfir_sidecar.mvtscan import rows_from_json
+from macdfir_sidecar.rpc import handle
+from macdfir_sidecar.toolchain import list_tools
+from macdfir_sidecar.volatility import artifact_rows, discover_plugins, run_plugin
+
+
+HELP_OUTPUT = """
+usage: vol [options] PLUGIN
+
+Plugins:
+  PLUGIN
+    banners.Banners     Attempts to identify banners
+    windows.pslist.PsList  Lists processes
+    mac.pslist.PsList      Lists mac processes
+"""
+
+
+class SidecarTest(unittest.TestCase):
+    def test_case_and_evidence_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case = create_case(root / "case", "测试案件")
+            self.assertEqual(case["name"], "测试案件")
+            sample = root / "memory.raw"
+            sample.write_bytes(b"memory")
+            evidence = import_evidence(str(root / "case"), str(sample), "样本内存")
+            self.assertEqual(evidence["evidence_type"], "memory_image")
+            self.assertEqual(len(evidence["sha256"]), 64)
+
+    def test_ios_backup_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            backup = Path(tmp) / "backup"
+            backup.mkdir()
+            (backup / "Manifest.db").write_bytes(b"sqlite")
+            evidence_type, metadata = detect_evidence_type(backup)
+            self.assertEqual(evidence_type, "ios_backup")
+            self.assertEqual(metadata["layout"], "itunes_backup")
+
+    def test_toolchain_manifests_load(self):
+        tools = list_tools()
+        ids = {tool["id"] for tool in tools}
+        self.assertIn("volatility3", ids)
+        self.assertIn("memprocfs", ids)
+
+    def test_rpc_health(self):
+        response = handle({"id": 1, "method": "health", "params": {}})
+        self.assertTrue(response["ok"])
+        self.assertEqual(response["result"]["service"], "macdfir-sidecar")
+
+    def test_ioc_extraction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "IOC测试")
+            sample = root / "sample.bin"
+            sample.write_bytes(b"contact admin@example.com or visit https://evil.example.com flag{test}")
+            evidence = import_evidence(str(case_path), str(sample), "样本")
+            result = extract_iocs(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            rows = artifact_rows(str(case_path), evidence["id"])
+            values = {(row["type"], row["value"]) for row in rows}
+            self.assertIn(("email", "admin@example.com"), values)
+            self.assertIn(("flag", "flag{test}"), values)
+
+    def test_leapp_input_type_mapping(self):
+        self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")
+        self.assertEqual(input_type_for_evidence({"path": "/tmp/x.img", "evidence_type": "disk_image"}, "aleapp"), "raw")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(input_type_for_evidence({"path": tmp, "evidence_type": "ios_backup"}, "ileapp"), "itunes")
+
+    def test_mvt_json_normalization(self):
+        rows = rows_from_json({"results": [{"path": "/a"}, "value"]})
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["path"], "/a")
+        self.assertEqual(rows[1]["value"], "value")
+
+    def test_vol3_discovery_and_run_with_fake_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake = root / "vol"
+            fake.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "if '--help' in sys.argv:\n"
+                f"    print({HELP_OUTPUT!r})\n"
+                "else:\n"
+                "    print('{\"PID\": 4, \"ImageFileName\": \"System\"}')\n",
+                encoding="utf-8",
+            )
+            fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+            with patch.dict(os.environ, {"PATH": f"{root}:{os.environ.get('PATH', '')}"}), patch("macdfir_sidecar.volatility.tool_python", return_value=None):
+                discovered = discover_plugins()
+                names = {item["name"] for item in discovered["plugins"]}
+                self.assertIn("windows.pslist.PsList", names)
+                self.assertIn("mac.pslist.PsList", names)
+
+                case_path = root / "case"
+                create_case(case_path, "测试案件")
+                memory = root / "memory.raw"
+                memory.write_bytes(b"memory")
+                evidence = import_evidence(str(case_path), str(memory), "内存")
+                result = run_plugin(str(case_path), evidence["id"], "windows.pslist.PsList")
+                self.assertEqual(result["status"], "completed")
+                self.assertEqual(result["row_count"], 1)
+                rows = artifact_rows(str(case_path), evidence["id"])
+                self.assertEqual(rows[0]["PID"], 4)
+
+
+if __name__ == "__main__":
+    unittest.main()

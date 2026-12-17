@@ -1,0 +1,286 @@
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, utc_now
+from .evidence import get_evidence
+from .jobs import create_job, update_job
+from .toolchain import tool_python
+
+PLUGIN_LINE = re.compile(r"^    ([A-Za-z][\w]*(?:\.[\w]+)+)(?:\s{2,}(.*))?$")
+PLUGIN_NAME = re.compile(r"^[A-Za-z][\w]*(?:\.[\w]+)+$")
+
+PROFILES = {
+    "windows_quick": [
+        "windows.info.Info",
+        "windows.pslist.PsList",
+        "windows.pstree.PsTree",
+        "windows.cmdline.CmdLine",
+        "windows.dlllist.DllList",
+        "windows.netscan.NetScan",
+        "windows.netstat.NetStat",
+        "windows.svcscan.SvcScan",
+        "windows.ldrmodules.LdrModules",
+        "windows.malfind.Malfind",
+    ],
+    "linux_quick": [
+        "linux.pslist.PsList",
+        "linux.pstree.PsTree",
+        "linux.lsof.Lsof",
+        "linux.sockstat.Sockstat",
+        "linux.lsmod.Lsmod",
+        "linux.bash.Bash",
+        "linux.envars.Envars",
+        "linux.kmsg.Kmsg",
+    ],
+    "mac_quick": [
+        "mac.pslist.PsList",
+        "mac.pstree.PsTree",
+        "mac.netstat.Netstat",
+        "mac.lsof.Lsof",
+        "mac.lsmod.Lsmod",
+        "mac.bash.Bash",
+        "mac.dmesg.Dmesg",
+        "mac.malfind.Malfind",
+    ],
+}
+
+
+def vol3_executable() -> str:
+    python = tool_python("volatility3")
+    if python:
+        candidate = python.parent / "vol"
+        if candidate.exists():
+            return str(candidate)
+    system = shutil.which("vol")
+    if system:
+        return system
+    raise RuntimeError("未找到 Volatility 3，请先在环境中心安装 volatility3")
+
+
+def discover_plugins(case_path: str | None = None) -> dict[str, Any]:
+    executable = vol3_executable()
+    completed = subprocess.run([executable, "--help"], text=True, capture_output=True, timeout=120)
+    if completed.returncode != 0:
+        raise RuntimeError(completed.stderr.strip() or "vol --help 执行失败")
+    plugins: list[dict[str, Any]] = []
+    seen = set()
+    current: dict[str, Any] | None = None
+
+    def finish_current() -> None:
+        if current is not None and current["name"] not in seen:
+            seen.add(current["name"])
+            plugins.append(dict(current))
+
+    for line in completed.stdout.splitlines():
+        match = PLUGIN_LINE.match(line)
+        if match:
+            finish_current()
+            name, description = match.groups()
+            target = name.split(".", 1)[0] if "." in name else "general"
+            current = {"name": name, "target": target, "description": (description or "").strip()}
+            continue
+        if current is not None and line.startswith("                        "):
+            continuation = line.strip()
+            if continuation:
+                current["description"] = f"{current['description']} {continuation}".strip()
+    finish_current()
+    plugins.sort(key=lambda item: item["name"])
+
+    if case_path:
+        conn = connect(case_path)
+        for plugin in plugins:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO plugin_registry(tool, plugin, target_os, description, enabled, metadata_json)
+                VALUES(?,?,?,?,1,?)
+                """,
+                (
+                    "volatility3",
+                    plugin["name"],
+                    plugin["target"],
+                    plugin["description"],
+                    json.dumps({"source": "vol --help"}, ensure_ascii=False),
+                ),
+            )
+        conn.commit()
+        audit(conn, "vol3.discover_plugins", {"count": len(plugins)})
+    return {"count": len(plugins), "plugins": plugins, "executable": executable}
+
+
+def plugin_help(plugin: str) -> dict[str, str]:
+    if not PLUGIN_NAME.fullmatch(plugin):
+        raise ValueError(f"插件名不合法：{plugin}")
+    executable = vol3_executable()
+    completed = subprocess.run([executable, plugin, "--help"], text=True, capture_output=True, timeout=60)
+    if completed.returncode != 0:
+        raise RuntimeError(completed.stderr.strip() or completed.stdout.strip() or "插件帮助获取失败")
+    return {"plugin": plugin, "help": completed.stdout}
+
+
+def parse_jsonl(stdout: str) -> tuple[list[dict[str, Any]], list[str]]:
+    rows: list[dict[str, Any]] = []
+    bad_lines: list[str] = []
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            bad_lines.append(line)
+            continue
+        if isinstance(value, dict):
+            rows.append(value)
+        else:
+            rows.append({"value": value})
+    return rows, bad_lines
+
+
+def read_rows(path: Path, offset: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8", errors="replace") as handle:
+        for index, line in enumerate(handle):
+            if index < offset:
+                continue
+            if len(rows) >= limit:
+                break
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                rows.append({"raw": line.rstrip("\n")})
+    return rows
+
+
+def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | list[str] | None = None, timeout: int = 600) -> dict[str, Any]:
+    if not PLUGIN_NAME.fullmatch(plugin):
+        raise ValueError(f"插件名不合法：{plugin}")
+    evidence = get_evidence(case_path, evidence_id)
+    executable = vol3_executable()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, f"vol3:{plugin}", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir = root / "tmp" / "volatility3-cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=5, message="启动 Volatility 3")
+
+    command = [
+        executable,
+        "-q",
+        "-f",
+        evidence["path"],
+        "-r",
+        "jsonl",
+        "-o",
+        str(output_dir),
+        "--cache-path",
+        str(root / "tmp" / "volatility3-cache"),
+        plugin,
+    ]
+    if isinstance(extra_args, str):
+        command.extend(shlex.split(extra_args))
+    elif isinstance(extra_args, list):
+        command.extend(str(item) for item in extra_args)
+    (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+
+    (output_dir / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    if completed.returncode != 0:
+        error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+        update_job(conn, job_id, status="failed", progress=100, message="插件执行失败", error=error[-4000:])
+        return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
+
+    rows, bad_lines = parse_jsonl(completed.stdout)
+    rows_path = output_dir / "rows.jsonl"
+    with rows_path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    metadata = {
+        "plugin": plugin,
+        "executable": executable,
+        "bad_line_count": len(bad_lines),
+        "output_dir": str(output_dir),
+    }
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (
+            case_id,
+            evidence_id,
+            job_id,
+            "memory_analysis",
+            "volatility3",
+            plugin,
+            len(rows),
+            str(rows_path),
+            utc_now(),
+            json.dumps(metadata, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    artifact_id = int(cur.lastrowid)
+    result = {"artifact_id": artifact_id, "row_count": len(rows), "storage_path": str(rows_path)}
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(rows)} 行", result=result)
+    audit(conn, "vol3.run_plugin", {"job_id": job_id, "plugin": plugin, "rows": len(rows)})
+    return {"job_id": job_id, "status": "completed", **result}
+
+
+def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plugin: int = 300) -> dict[str, Any]:
+    if profile not in PROFILES:
+        raise ValueError(f"未知分析 profile：{profile}")
+    results = []
+    for plugin in PROFILES[profile]:
+        result = run_plugin(case_path, evidence_id, plugin, timeout=timeout_per_plugin)
+        results.append({"plugin": plugin, **result})
+    completed = sum(1 for item in results if item.get("status") == "completed")
+    failed = len(results) - completed
+    return {
+        "profile": profile,
+        "total": len(results),
+        "completed": completed,
+        "failed": failed,
+        "results": results,
+    }
+
+
+def artifact_rows(case_path: str, evidence_id: int, limit: int = 100, artifact_id: int | None = None) -> list[dict[str, Any]]:
+    conn = connect(case_path)
+    if artifact_id:
+        rows = conn.execute(
+            "SELECT * FROM artifacts WHERE id=? AND evidence_id=? ORDER BY id DESC",
+            (artifact_id, evidence_id),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM artifacts WHERE evidence_id=? ORDER BY id DESC LIMIT 10",
+            (evidence_id,),
+        ).fetchall()
+    output: list[dict[str, Any]] = []
+    for artifact in rows:
+        remaining = max(0, limit - len(output))
+        if remaining == 0:
+            break
+        path = Path(artifact["storage_path"])
+        if not path.exists():
+            continue
+        for row in read_rows(path, limit=remaining):
+            row["_artifact"] = artifact["name"]
+            row["_artifact_id"] = artifact["id"]
+            output.append(row)
+    return output

@@ -1,0 +1,15 @@
+{
+  "id": "media-tools",
+  "name": "Media Analysis Tools",
+  "purpose": "图片 EXIF、位平面、LSB 和基础隐写分析",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["Pillow"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "from PIL import Image; print('Pillow import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import json
+import sys
+import traceback
+from typing import Any, Callable
+
+from .analysis import artifacts as list_artifacts
+from .analysis import build_timeline, generate_report, search_case
+from .db import connect, create_case, row_to_dict
+from .evidence import import_evidence, list_evidence
+from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
+from .findings import add_finding, delete_finding, list_findings
+from .ioc import extract_iocs
+from .jobs import list_jobs
+from .leapp import run_leapp_parser
+from .macapt import run_macapt
+from .media_analysis import run_media_analysis
+from .memprocfs import run_forensic as run_memprocfs_forensic
+from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
+from .mvtscan import run_mvt_scan
+from .toolchain import doctor as toolchain_doctor
+from .toolchain import install_all, install_tool, list_tools
+from .volatility import artifact_rows, discover_plugins, plugin_help, run_plugin, run_profile
+from .volatility2 import discover as discover_vol2_plugins
+from .volatility2 import run_plugin as run_vol2_plugin
+from .yara_scan import run_yara_scan
+
+Handler = Callable[..., Any]
+
+
+def list_artifacts(case_path: str, evidence_id: int | None = None) -> list[dict[str, Any]]:
+    conn = connect(case_path)
+    if evidence_id is None:
+        rows = conn.execute("SELECT * FROM artifacts ORDER BY id DESC LIMIT 200").fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM artifacts WHERE evidence_id=? ORDER BY id DESC LIMIT 200", (evidence_id,)).fetchall()
+    return [row_to_dict(row) for row in rows]
+
+
+def health() -> dict[str, Any]:
+    return {"ok": True, "service": "macdfir-sidecar", "version": "0.1.0"}
+
+
+METHODS: dict[str, Handler] = {
+    "health": health,
+    "case.create": create_case,
+    "evidence.import": import_evidence,
+    "evidence.list": list_evidence,
+    "jobs.list": list_jobs,
+    "artifacts.rows": artifact_rows,
+    "artifacts.list": list_artifacts,
+    "search.case": search_case,
+    "timeline.build": build_timeline,
+    "report.generate": generate_report,
+    "finding.add": add_finding,
+    "finding.list": list_findings,
+    "finding.delete": delete_finding,
+    "file.hex": read_hex,
+    "file.strings": extract_strings,
+    "file.entropy": file_entropy,
+    "file.carve": carve_evidence,
+    "media.analyze": run_media_analysis,
+    "sqlite.tables": sqlite_tables,
+    "sqlite.query": sqlite_query,
+    "toolchain.list": list_tools,
+    "toolchain.doctor": toolchain_doctor,
+    "toolchain.install": install_tool,
+    "toolchain.install_all": install_all,
+    "vol3.discover_plugins": discover_plugins,
+    "vol3.plugin_help": plugin_help,
+    "vol3.run_plugin": run_plugin,
+    "vol3.run_profile": run_profile,
+    "vol2.discover_plugins": discover_vol2_plugins,
+    "vol2.run_plugin": run_vol2_plugin,
+    "leapp.run": run_leapp_parser,
+    "mvt.scan": run_mvt_scan,
+    "mobile.devices": list_devices,
+    "mobile.ios_backup": acquire_ios_backup,
+    "mobile.android_pull": acquire_android_pull,
+    "macapt.run": run_macapt,
+    "memprocfs.forensic": run_memprocfs_forensic,
+    "yara.scan": run_yara_scan,
+    "ioc.extract": extract_iocs,
+}
+
+
+def handle(request: dict[str, Any]) -> dict[str, Any]:
+    request_id = request.get("id")
+    method = request.get("method")
+    params = request.get("params") or {}
+    if method not in METHODS:
+        return {"id": request_id, "ok": False, "error": f"未知方法：{method}"}
+    try:
+        result = METHODS[method](**params)
+        return {"id": request_id, "ok": True, "result": result}
+    except TypeError as exc:
+        return {"id": request_id, "ok": False, "error": f"参数错误：{exc}"}
+    except Exception as exc:
+        traceback.print_exc(file=sys.stderr)
+        return {"id": request_id, "ok": False, "error": str(exc)}
+
+
+def serve() -> None:
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            request = json.loads(line)
+        except json.JSONDecodeError:
+            response = {"id": None, "ok": False, "error": "请求不是合法 JSON"}
+        else:
+            response = handle(request)
+        sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
+        sys.stdout.flush()

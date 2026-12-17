@@ -1,0 +1,26 @@
+{
+  "id": "android-platform-tools",
+  "name": "Android Platform Tools",
+  "purpose": "ADB / fastboot 设备连接和 Android 逻辑提取基础",
+  "risk": "中",
+  "install": {
+    "type": "download",
+    "version": "36.0.2",
+    "executable": "platform-tools/adb",
+    "downloads": {
+      "darwin": {
+        "url": "https://dl.google.com/android/repository/platform-tools_r36.0.2-darwin.zip",
+        "sha256": "106a5d31fad8c1c0c5a180d06f5779767d129d7d5edbe629005c11a85eec5b4b"
+      },
+      "linux": {
+        "url": "https://dl.google.com/android/repository/platform-tools_r36.0.2-linux.zip",
+        "sha256": "3afdea91441815ab41254193df0343d92c1b1c0d0237165c3a345c8af8891c31"
+      }
+    }
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/android-platform-tools/platform-tools/adb", "--version"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

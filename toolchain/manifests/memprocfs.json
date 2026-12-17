@@ -1,0 +1,26 @@
+{
+  "id": "memprocfs",
+  "name": "MemProcFS",
+  "purpose": "Windows 内存文件系统化分析（只分析 Windows 镜像）",
+  "risk": "中",
+  "install": {
+    "type": "download",
+    "version": "5.19.6",
+    "executable": "memprocfs",
+    "downloads": {
+      "darwin": {
+        "url": "https://github.com/ufrisk/MemProcFS/releases/download/v5.19/MemProcFS_files_and_binaries_v5.19.6-macOS-20261213.zip",
+        "sha256": "e3c6861ba50062928e7208788ba0f65a3eccaef8b884abfc2b682deca9c7ffa2"
+      },
+      "linux": {
+        "url": "https://github.com/ufrisk/MemProcFS/releases/download/v5.19/MemProcFS_files_and_binaries_v5.19.6-linux_x64-20261213.tar.gz",
+        "sha256": "d8ee83075dd357bceb796d46ec63898a81181a6f1183e06267fd6255b50b4525"
+      }
+    }
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/memprocfs/memprocfs", "-h"],
+    "expect_exit": 1,
+    "timeout": 30
+  }
+}

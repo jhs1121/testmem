@@ -1,0 +1,442 @@
+from __future__ import annotations
+
+import json
+import os
+import platform
+import shutil
+import subprocess
+import tarfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from .db import utc_now
+from .runtime import download as download_file
+from .runtime import managed_python, sha256_file
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_MANIFEST_DIR = PROJECT_ROOT / "toolchain" / "manifests"
+AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "docker-build"}
+
+
+def toolchain_root() -> Path:
+    return Path(os.environ.get("MACDFIR_TOOLCHAIN_ROOT", Path.home() / ".macdfir" / "toolchain")).expanduser().resolve()
+
+
+def manifest_dir() -> Path:
+    return Path(os.environ.get("MACDFIR_MANIFEST_DIR", DEFAULT_MANIFEST_DIR)).expanduser().resolve()
+
+
+def load_manifests() -> dict[str, dict[str, Any]]:
+    manifests: dict[str, dict[str, Any]] = {}
+    directory = manifest_dir()
+    if directory.exists():
+        for path in sorted(directory.glob("*.json")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            manifests[data["id"]] = data
+    return manifests
+
+
+def venv_python(tool_id: str) -> Path:
+    root = toolchain_root() / "venvs" / tool_id
+    if os.name == "nt":
+        return root / "Scripts" / "python.exe"
+    return root / "bin" / "python"
+
+
+def install_marker(tool_id: str) -> Path:
+    return toolchain_root() / "state" / f"{tool_id}.json"
+
+
+def repo_name(repo: dict[str, Any]) -> str:
+    if repo.get("name"):
+        return str(repo["name"])
+    return str(repo["url"]).rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+
+
+def repo_path(tool_id: str, repo: dict[str, Any]) -> Path:
+    return toolchain_root() / "src" / tool_id / repo_name(repo)
+
+
+def template_vars(tool: dict[str, Any]) -> dict[str, str]:
+    values = {
+        "python": str(venv_python(tool["id"])),
+        "toolchain_root": str(toolchain_root()),
+        "src_root": str(toolchain_root() / "src" / tool["id"]),
+    }
+    for index, repo in enumerate(tool.get("install", {}).get("repositories", [])):
+        values[f"repo{index}"] = str(repo_path(tool["id"], repo))
+    return values
+
+
+def supported_on_host(tool: dict[str, Any]) -> bool:
+    install = tool.get("install", {})
+    install_type = install.get("type", "external")
+    if install_type == "download":
+        return platform.system().lower() in install.get("downloads", {})
+    return True
+
+
+def installation_state(tool: dict[str, Any]) -> dict[str, Any]:
+    marker = install_marker(tool["id"])
+    if marker.exists():
+        data = json.loads(marker.read_text(encoding="utf-8"))
+        return {"installed": True, "status": "已安装", "state": data}
+    install_type = tool.get("install", {}).get("type", "external")
+    if not supported_on_host(tool):
+        status = "当前系统不支持自动安装"
+    elif install_type in AUTO_INSTALL_TYPES:
+        status = "可一键安装"
+    else:
+        status = "需要外部组件"
+    return {"installed": False, "status": status, "state": {}}
+
+
+def list_tools() -> list[dict[str, Any]]:
+    result = []
+    for tool in load_manifests().values():
+        state = installation_state(tool)
+        result.append(
+            {
+                "id": tool["id"],
+                "name": tool["name"],
+                "purpose": tool.get("purpose", ""),
+                "risk": tool.get("risk", "低"),
+                "install_type": tool.get("install", {}).get("type", "external"),
+                "auto_install": tool.get("install", {}).get("type", "external") in AUTO_INSTALL_TYPES and supported_on_host(tool),
+                **state,
+            }
+        )
+    return result
+
+
+def build_env() -> dict[str, str]:
+    env = os.environ.copy()
+    if not shutil.which("clang") and shutil.which("gcc"):
+        env.setdefault("CC", "gcc")
+    if not shutil.which("clang++") and shutil.which("g++"):
+        env.setdefault("CXX", "g++")
+    return env
+
+
+def run_checked(command: list[str], cwd: Path | None = None, timeout: int = 900, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    completed = subprocess.run(command, cwd=str(cwd) if cwd else None, text=True, capture_output=True, timeout=timeout, env=env)
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+        raise RuntimeError(f"命令失败：{' '.join(command[:4])}\n{detail[-3000:]}")
+    return completed
+
+
+def smoke_test(tool: dict[str, Any]) -> tuple[bool, str]:
+    smoke = tool.get("smoke") or {}
+    command = smoke.get("command")
+    if not command:
+        return True, "无 smoke test"
+    try:
+        rendered = [part.format(**template_vars(tool)) for part in command]
+    except KeyError as exc:
+        return False, f"smoke test 模板变量缺失：{exc}"
+    executable = shutil.which(rendered[0]) if not Path(rendered[0]).exists() else rendered[0]
+    if not executable:
+        return False, f"找不到命令：{rendered[0]}"
+    try:
+        completed = subprocess.run(
+            [executable, *rendered[1:]],
+            text=True,
+            capture_output=True,
+            timeout=int(smoke.get("timeout", 60)),
+        )
+    except Exception as exc:
+        return False, str(exc)
+    expected = int(smoke.get("expect_exit", 0))
+    if completed.returncode != expected:
+        return False, completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+    return True, completed.stdout.strip()[-500:] or "smoke test 通过"
+
+
+def ensure_venv(tool_id: str) -> Path:
+    target = toolchain_root() / "venvs" / tool_id
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not venv_python(tool_id).exists():
+        runtime = managed_python(toolchain_root())
+        run_checked([str(runtime), "-m", "venv", str(target)], timeout=300)
+    return venv_python(tool_id)
+
+
+def freeze_packages(python: Path) -> str:
+    return run_checked([str(python), "-m", "pip", "freeze"], timeout=120).stdout.strip()
+
+
+def infer_version(packages: list[str], frozen: str, fallback: str) -> str:
+    if not packages:
+        return fallback
+    first_package = packages[0].split("==", 1)[0].lower().replace("_", "-")
+    for line in frozen.splitlines():
+        name, sep, version = line.partition("==")
+        if sep and name.lower().replace("_", "-") == first_package:
+            return version
+    return fallback
+
+
+def write_install_state(tool: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
+    tool_id = tool["id"]
+    state_dir = toolchain_root() / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    data = {
+        "tool_id": tool_id,
+        "version": extra.pop("version", tool.get("version", "manifest-pinned")),
+        "install_path": str(toolchain_root() / "venvs" / tool_id),
+        "status": "installed",
+        "installed_at": utc_now(),
+        "python": str(venv_python(tool_id)),
+        **extra,
+    }
+    install_marker(tool_id).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    lock_path = toolchain_root() / "toolchain.lock"
+    existing = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.exists() else {"tools": {}}
+    existing["tools"][tool_id] = {
+        "version": data["version"],
+        "installed_at": data["installed_at"],
+        "python": data["python"],
+        "pip_freeze": data.get("pip_freeze", ""),
+        "source_commits": data.get("source_commits", {}),
+    }
+    lock_path.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
+    return data
+
+
+def install_python_venv(tool: dict[str, Any]) -> dict[str, Any]:
+    python = ensure_venv(tool["id"])
+    packages = tool.get("install", {}).get("packages", [])
+    if packages:
+        run_checked([str(python), "-m", "pip", "install", "--upgrade", "pip"], timeout=300, env=build_env())
+        run_checked([str(python), "-m", "pip", "install", *packages], timeout=1800, env=build_env())
+    ok, message = smoke_test(tool)
+    if not ok:
+        raise RuntimeError(f"{tool['name']} 安装后 smoke test 失败：{message}")
+    frozen = freeze_packages(python) if packages else ""
+    version = infer_version(packages, frozen, tool.get("version", "manifest-pinned"))
+    return write_install_state(tool, {"version": version, "smoke": message, "pip_freeze": frozen})
+
+
+def clone_or_reuse_repo(tool_id: str, repo: dict[str, Any]) -> dict[str, str]:
+    destination = repo_path(tool_id, repo)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not destination.exists():
+        command = ["git", "clone", "--depth", "1"]
+        if repo.get("ref"):
+            command.extend(["--branch", str(repo["ref"])])
+        command.extend([str(repo["url"]), str(destination)])
+        run_checked(command, timeout=1200)
+    commit = run_checked(["git", "rev-parse", "HEAD"], cwd=destination, timeout=30).stdout.strip()
+    return {"path": str(destination), "commit": commit, "name": repo_name(repo)}
+
+
+def install_python_git(tool: dict[str, Any]) -> dict[str, Any]:
+    python = ensure_venv(tool["id"])
+    install = tool.get("install", {})
+    repositories = install.get("repositories", [])
+    if not repositories:
+        raise RuntimeError(f"{tool['name']} manifest 没有 repositories")
+    run_checked([str(python), "-m", "pip", "install", "--upgrade", "pip"], timeout=300)
+    commits: dict[str, str] = {}
+    for repo in repositories:
+        cloned = clone_or_reuse_repo(tool["id"], repo)
+        commits[cloned["name"]] = cloned["commit"]
+        requirements = repo.get("requirements", "requirements.txt")
+        requirements_path = Path(cloned["path"]) / requirements
+        if requirements_path.exists():
+            run_checked([str(python), "-m", "pip", "install", "-r", str(requirements_path)], cwd=Path(cloned["path"]), timeout=2400, env=build_env())
+    packages = install.get("packages", [])
+    if packages:
+        run_checked([str(python), "-m", "pip", "install", *packages], timeout=1800, env=build_env())
+    ok, message = smoke_test(tool)
+    if not ok:
+        raise RuntimeError(f"{tool['name']} 安装后 smoke test 失败：{message}")
+    frozen = freeze_packages(python)
+    return write_install_state(
+        tool,
+        {"version": next(iter(commits.values()), "git"), "smoke": message, "pip_freeze": frozen, "source_commits": commits},
+    )
+
+
+def safe_extract_zip(archive: Path, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
+    base = destination.resolve()
+    with zipfile.ZipFile(archive) as zip_file:
+        for member in zip_file.infolist():
+            normalized = member.filename.replace("\\", "/")
+            target = (destination / normalized).resolve()
+            if not str(target).startswith(str(base)):
+                raise RuntimeError(f"压缩包包含不安全路径：{member.filename}")
+            if member.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zip_file.open(member) as source, target.open("wb") as output:
+                shutil.copyfileobj(source, output)
+
+
+def safe_extract_tar(archive: Path, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=True)
+    base = destination.resolve()
+    with tarfile.open(archive, "r:*") as tar:
+        for member in tar.getmembers():
+            target = (destination / member.name).resolve()
+            if not str(target).startswith(str(base)):
+                raise RuntimeError(f"压缩包包含不安全路径：{member.name}")
+        tar.extractall(destination)
+
+
+def install_download(tool: dict[str, Any]) -> dict[str, Any]:
+    install = tool.get("install", {})
+    downloads = install.get("downloads", {})
+    system = platform.system().lower()
+    if system not in downloads:
+        raise RuntimeError(f"{tool['name']} 暂不支持当前系统自动下载：{platform.system()} {platform.machine()}")
+    spec = downloads[system]
+    url = spec["url"]
+    target = toolchain_root() / "binaries" / tool["id"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    archive_dir = toolchain_root() / "downloads"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    archive = archive_dir / Path(url.split("?")[0]).name
+    if not archive.exists():
+        download_file(url, archive)
+    expected_sha256 = spec.get("sha256")
+    if expected_sha256:
+        actual = sha256_file(archive)
+        if actual.lower() != expected_sha256.lower():
+            raise RuntimeError(f"{tool['name']} SHA256 校验失败：expected {expected_sha256}, got {actual}")
+    if target.exists():
+        shutil.rmtree(target)
+    lower_name = archive.name.lower()
+    if lower_name.endswith(".zip"):
+        safe_extract_zip(archive, target)
+    elif lower_name.endswith((".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tar")):
+        safe_extract_tar(archive, target)
+    else:
+        raise RuntimeError(f"暂不支持的下载包格式：{archive.name}")
+    executable = target / install.get("executable", "")
+    if executable and executable.exists():
+        executable.chmod(executable.stat().st_mode | 0o111)
+    ok, message = smoke_test(tool)
+    if not ok and system == "darwin":
+        raise RuntimeError(f"{tool['name']} 安装后 smoke test 失败：{message}")
+    if not ok:
+        message = f"已下载但当前平台无法执行 smoke test：{message}"
+    return write_install_state(
+        tool,
+        {
+            "version": install.get("version", tool.get("version", "download")),
+            "smoke": message,
+            "install_path": str(target),
+            "archive_sha256": sha256_file(archive),
+        },
+    )
+
+
+def install_docker_build(tool: dict[str, Any]) -> dict[str, Any]:
+    install = tool.get("install", {})
+    if not shutil.which("docker"):
+        raise RuntimeError("未找到 Docker CLI；macOS 请先安装 Docker Desktop 或兼容容器运行时")
+    image = install.get("image")
+    dockerfile = PROJECT_ROOT / install.get("dockerfile", "")
+    context = PROJECT_ROOT / install.get("context", ".")
+    if not image or not dockerfile.exists():
+        raise RuntimeError(f"{tool['name']} manifest 缺少 image 或 dockerfile")
+    run_checked(["docker", "build", "-f", str(dockerfile), "-t", image, str(context)], timeout=3600)
+    inspected = run_checked(["docker", "image", "inspect", image, "--format", "{{.Id}}"], timeout=60).stdout.strip()
+    return write_install_state(
+        tool,
+        {
+            "version": install.get("version", tool.get("version", "docker")),
+            "smoke": f"docker image ready: {inspected[:19]}",
+            "install_path": image,
+            "python": "",
+            "image": image,
+            "image_id": inspected,
+        },
+    )
+
+
+def install_tool(tool_id: str, force: bool = False) -> dict[str, Any]:
+    manifests = load_manifests()
+    if tool_id not in manifests:
+        raise ValueError(f"未知工具：{tool_id}")
+    tool = manifests[tool_id]
+    marker = install_marker(tool_id)
+    if marker.exists() and not force:
+        state = json.loads(marker.read_text(encoding="utf-8"))
+        return {"ok": True, "message": f"{tool['name']} 已安装，跳过重复安装", "installation": state, "skipped": True}
+    install_type = tool.get("install", {}).get("type", "external")
+    if install_type == "python-venv":
+        data = install_python_venv(tool)
+    elif install_type == "python-git":
+        data = install_python_git(tool)
+    elif install_type == "download":
+        data = install_download(tool)
+    elif install_type == "docker-build":
+        data = install_docker_build(tool)
+    else:
+        return {
+            "ok": False,
+            "message": f"{tool['name']} 当前需要外部安装或下载器适配，已在设计中预留：{install_type}",
+        }
+    return {"ok": True, "message": f"{tool['name']} 安装完成", "installation": data}
+
+
+def doctor() -> dict[str, Any]:
+    root = toolchain_root()
+    root.mkdir(parents=True, exist_ok=True)
+    writable = os.access(root, os.W_OK)
+    tools = list_tools()
+    return {
+        "system": platform.system(),
+        "release": platform.release(),
+        "machine": platform.machine(),
+        "python": platform.python_version(),
+        "toolchain_root": str(root),
+        "root_writable": writable,
+        "docker": bool(shutil.which("docker")),
+        "installed": sum(1 for tool in tools if tool.get("installed")),
+        "auto_installable": sum(1 for tool in tools if tool.get("auto_install")),
+        "tools": tools,
+    }
+
+
+def install_all() -> dict[str, Any]:
+    results = []
+    for tool in load_manifests().values():
+        if tool.get("install", {}).get("type") not in AUTO_INSTALL_TYPES or not supported_on_host(tool):
+            continue
+        try:
+            result = install_tool(tool["id"], force=False)
+        except Exception as exc:
+            result = {"ok": False, "message": str(exc), "tool_id": tool["id"]}
+        result["tool_id"] = tool["id"]
+        result["name"] = tool["name"]
+        results.append(result)
+    return {
+        "ok": all(item.get("ok") for item in results),
+        "installed": sum(1 for item in results if item.get("ok") and not item.get("skipped")),
+        "skipped": sum(1 for item in results if item.get("ok") and item.get("skipped")),
+        "failed": sum(1 for item in results if not item.get("ok")),
+        "results": results,
+    }
+
+
+def tool_python(tool_id: str) -> Path | None:
+    python = venv_python(tool_id)
+    return python if python.exists() else None
+
+
+def tool_source(tool_id: str, index: int = 0) -> Path | None:
+    tool = load_manifests().get(tool_id)
+    if not tool:
+        return None
+    repositories = tool.get("install", {}).get("repositories", [])
+    if index >= len(repositories):
+        return None
+    path = repo_path(tool_id, repositories[index])
+    return path if path.exists() else None
