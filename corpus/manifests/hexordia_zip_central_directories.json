@@ -1,0 +1,319 @@
+{
+  "source": "hexordia-remote-zip-central-directories",
+  "archives": {
+    "mvs26_android": {
+      "url": "https://mvs26.hexordiactf.com/SamsungA53.zip",
+      "archive_size_bytes": 21961744435,
+      "central_directory_entries": 3,
+      "central_directory_bytes": 369,
+      "central_directory_offset": 21961743968,
+      "markers": {
+        "ios_private_var_mobile": 0,
+        "ios_manifest_db": 0,
+        "macos_dslocal": 0,
+        "macos_users": 0,
+        "android_data_data": 0,
+        "system_library": 0
+      },
+      "largest_files": [
+        {
+          "path": "R5CW32F0PQH_files_full.zip",
+          "size_bytes": 39190116980,
+          "compressed_size_bytes": 21961729743,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "R5CW32F0PQH_android_keystore.zip",
+          "size_bytes": 65536,
+          "compressed_size_bytes": 13974,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "R5CW32F0PQH_files_full.zip.sha256",
+          "size_bytes": 64,
+          "compressed_size_bytes": 50,
+          "method": 8,
+          "utf8": false
+        }
+      ],
+      "top_extensions": [
+        [
+          ".zip",
+          2
+        ],
+        [
+          ".sha256",
+          1
+        ]
+      ],
+      "sample_paths": [
+        "R5CW32F0PQH_android_keystore.zip",
+        "R5CW32F0PQH_files_full.zip",
+        "R5CW32F0PQH_files_full.zip.sha256"
+      ]
+    },
+    "mvs26_ios": {
+      "url": "https://mvs26.hexordiactf.com/iPhone14Plus.zip",
+      "archive_size_bytes": 10380604948,
+      "central_directory_entries": 3,
+      "central_directory_bytes": 397,
+      "central_directory_offset": 10380604453,
+      "markers": {
+        "ios_private_var_mobile": 0,
+        "ios_manifest_db": 0,
+        "macos_dslocal": 0,
+        "macos_users": 0,
+        "android_data_data": 0,
+        "system_library": 0
+      },
+      "largest_files": [
+        {
+          "path": "00008110-0008196A2299401E_files_full.zip",
+          "size_bytes": 19647723154,
+          "compressed_size_bytes": 10380080662,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "00008110-0008196A2299401E_keychain.plist",
+          "size_bytes": 1860442,
+          "compressed_size_bytes": 522833,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "iPhone14Plus-FFS-Hashes.txt",
+          "size_bytes": 2300,
+          "compressed_size_bytes": 741,
+          "method": 8,
+          "utf8": false
+        }
+      ],
+      "top_extensions": [
+        [
+          ".zip",
+          1
+        ],
+        [
+          ".plist",
+          1
+        ],
+        [
+          ".txt",
+          1
+        ]
+      ],
+      "sample_paths": [
+        "00008110-0008196A2299401E_files_full.zip",
+        "00008110-0008196A2299401E_keychain.plist",
+        "iPhone14Plus-FFS-Hashes.txt"
+      ]
+    },
+    "mvs26_macos": {
+      "url": "https://mvs26.hexordiactf.com/MacBookPro.zip",
+      "archive_size_bytes": 42500645763,
+      "central_directory_entries": 2,
+      "central_directory_bytes": 275,
+      "central_directory_offset": 42500645390,
+      "markers": {
+        "ios_private_var_mobile": 0,
+        "ios_manifest_db": 0,
+        "macos_dslocal": 0,
+        "macos_users": 0,
+        "android_data_data": 0,
+        "system_library": 0
+      },
+      "largest_files": [
+        {
+          "path": "MacBookPro-20251225-205024-files.zip",
+          "size_bytes": 88021920097,
+          "compressed_size_bytes": 42500645180,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "MacBookPro-20251225-205024-files.zip.sha256",
+          "size_bytes": 64,
+          "compressed_size_bytes": 51,
+          "method": 8,
+          "utf8": false
+        }
+      ],
+      "top_extensions": [
+        [
+          ".zip",
+          1
+        ],
+        [
+          ".sha256",
+          1
+        ]
+      ],
+      "sample_paths": [
+        "MacBookPro-20251225-205024-files.zip",
+        "MacBookPro-20251225-205024-files.zip.sha256"
+      ]
+    },
+    "msab26_android": {
+      "url": "https://msab26.hexordiactf.com/SamsungS20.zip",
+      "archive_size_bytes": 39388924460,
+      "central_directory_entries": 6,
+      "central_directory_bytes": 652,
+      "central_directory_offset": 39388923710,
+      "markers": {
+        "ios_private_var_mobile": 0,
+        "ios_manifest_db": 0,
+        "macos_dslocal": 0,
+        "macos_users": 0,
+        "android_data_data": 0,
+        "system_library": 0
+      },
+      "largest_files": [
+        {
+          "path": "FFS.xry",
+          "size_bytes": 23837057861,
+          "compressed_size_bytes": 23837057861,
+          "method": 0,
+          "utf8": false
+        },
+        {
+          "path": "Data.bin",
+          "size_bytes": 12884901888,
+          "compressed_size_bytes": 3340467040,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "SamsungS20FFS.zip",
+          "size_bytes": 9028821727,
+          "compressed_size_bytes": 8937860954,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "RAM.xry",
+          "size_bytes": 3273511759,
+          "compressed_size_bytes": 3273511759,
+          "method": 0,
+          "utf8": false
+        },
+        {
+          "path": "EncryptionKeys.json",
+          "size_bytes": 27301,
+          "compressed_size_bytes": 6977,
+          "method": 8,
+          "utf8": false
+        },
+        {
+          "path": "SamsungS20.xrycase",
+          "size_bytes": 18897,
+          "compressed_size_bytes": 18803,
+          "method": 8,
+          "utf8": false
+        }
+      ],
+      "top_extensions": [
+        [
+          ".xry",
+          2
+        ],
+        [
+          ".bin",
+          1
+        ],
+        [
+          ".json",
+          1
+        ],
+        [
+          ".xrycase",
+          1
+        ],
+        [
+          ".zip",
+          1
+        ]
+      ],
+      "sample_paths": [
+        "Data.bin",
+        "EncryptionKeys.json",
+        "FFS.xry",
+        "RAM.xry",
+        "SamsungS20.xrycase",
+        "SamsungS20FFS.zip"
+      ]
+    },
+    "msab26_ios": {
+      "url": "https://msab26.hexordiactf.com/iPhone12.zip",
+      "archive_size_bytes": 50132833455,
+      "central_directory_entries": 4,
+      "central_directory_bytes": 446,
+      "central_directory_offset": 50132832911,
+      "markers": {
+        "ios_private_var_mobile": 0,
+        "ios_manifest_db": 0,
+        "macos_dslocal": 0,
+        "macos_users": 0,
+        "android_data_data": 0,
+        "system_library": 0
+      },
+      "largest_files": [
+        {
+          "path": "iPhone12FFS.xry",
+          "size_bytes": 26409257415,
+          "compressed_size_bytes": 26409257415,
+          "method": 0,
+          "utf8": false
+        },
+        {
+          "path": "iPhone12FFS.zip",
+          "size_bytes": 23722098810,
+          "compressed_size_bytes": 23722098810,
+          "method": 0,
+          "utf8": false
+        },
+        {
+          "path": "converted_keychain.plist",
+          "size_bytes": 1464417,
+          "compressed_size_bytes": 1464417,
+          "method": 0,
+          "utf8": false
+        },
+        {
+          "path": "iPhone12.xrycase",
+          "size_bytes": 12039,
+          "compressed_size_bytes": 12039,
+          "method": 0,
+          "utf8": false
+        }
+      ],
+      "top_extensions": [
+        [
+          ".plist",
+          1
+        ],
+        [
+          ".xrycase",
+          1
+        ],
+        [
+          ".xry",
+          1
+        ],
+        [
+          ".zip",
+          1
+        ]
+      ],
+      "sample_paths": [
+        "converted_keychain.plist",
+        "iPhone12.xrycase",
+        "iPhone12FFS.xry",
+        "iPhone12FFS.zip"
+      ]
+    }
+  },
+  "errors": []
+}

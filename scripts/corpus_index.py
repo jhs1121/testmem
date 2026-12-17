@@ -879,6 +879,37 @@ def scan_remote_manifests() -> tuple[list[dict], Counter, Counter]:
                 "files": [],
                 "points": item.get("points") or 0,
             })
+    zips_path = manifest_dir / "hexordia_zip_central_directories.json"
+    if zips_path.exists():
+        try:
+            payload = json.loads(zips_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        for key, item in (payload.get("archives") or {}).items():
+            event = "MVS 2026" if key.startswith("mvs") else "MSAB 2026"
+            platform = "macos" if "macos" in key else ("ios" if "ios" in key else "android")
+            modality_text = f"{platform} mobile phone full filesystem acquisition zip xry" if platform != "macos" else "macos host full filesystem apfs zip"
+            modalities = classify(modality_text, Counter())
+            for modality in modalities:
+                modality_counts[modality] += 1
+            pseudo_exts = Counter({"zip": len(item.get("sample_paths") or [])})
+            entries.append({
+                "source": "hexordia-remote-zip-inventory",
+                "event": event,
+                "year": "2026",
+                "category": f"{platform}-acquisition",
+                "challenge": key,
+                "relative_path": str(zips_path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(json.dumps({"markers": item.get("markers"), "largest_files": item.get("largest_files", [])[:3]}, ensure_ascii=False)),
+                "question_count": 1,
+                "attachment_count": 0,
+                "attachment_size_bytes": int(item.get("archive_size_bytes") or 0),
+                "extensions": dict(pseudo_exts.most_common()),
+                "external_links": [str(item.get("url") or "")],
+                "files": [],
+                "central_directory_entries": item.get("central_directory_entries") or 0,
+            })
     return entries, modality_counts, extension_counts
 
 
