@@ -16,7 +16,7 @@ from .runtime import managed_python, sha256_file
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST_DIR = PROJECT_ROOT / "toolchain" / "manifests"
-AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "docker-build", "vol3-symbols"}
+AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "docker-build", "vol3-symbols", "memnixfs-docker"}
 
 
 def toolchain_root() -> Path:
@@ -380,6 +380,47 @@ def install_download(tool: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def install_memnixfs_docker(tool: dict[str, Any]) -> dict[str, Any]:
+    install = tool.get("install", {})
+    if not shutil.which("docker"):
+        raise RuntimeError("未找到 Docker CLI；macOS 请先安装 Docker Desktop 或兼容容器运行时")
+    base_image = str(install.get("base_image") or "")
+    rootfs_url = str(install.get("base_rootfs_url") or "")
+    expected_sha256 = str(install.get("base_rootfs_sha256") or "")
+    image = str(install.get("image") or "")
+    dockerfile = PROJECT_ROOT / install.get("dockerfile", "")
+    context = PROJECT_ROOT / install.get("context", ".")
+    if not base_image or not rootfs_url or not image or not dockerfile.exists():
+        raise RuntimeError(f"{tool['name']} manifest 缺少 base_image/image/dockerfile")
+    inspect = subprocess.run(["docker", "image", "inspect", base_image], text=True, capture_output=True, timeout=30)
+    base_imported = inspect.returncode == 0
+    if not base_imported:
+        archive_dir = toolchain_root() / "downloads"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        archive = archive_dir / Path(rootfs_url.split("?")[0]).name
+        if not archive.exists():
+            download_file(rootfs_url, archive)
+        actual = sha256_file(archive)
+        if expected_sha256 and actual.lower() != expected_sha256.lower():
+            raise RuntimeError(f"Ubuntu rootfs SHA256 校验失败：expected {expected_sha256}, got {actual}")
+        run_checked(["docker", "import", str(archive), base_image], timeout=1200)
+    run_checked(["docker", "build", "-f", str(dockerfile), "-t", image, str(context)], timeout=3600)
+    inspected = run_checked(["docker", "image", "inspect", image, "--format", "{{.Id}}"], timeout=60).stdout.strip()
+    return write_install_state(
+        tool,
+        {
+            "version": install.get("version", tool.get("version", "docker")),
+            "smoke": f"docker image ready: {inspected[:19]}",
+            "install_path": image,
+            "python": "",
+            "image": image,
+            "image_id": inspected,
+            "base_image": base_image,
+            "base_imported": not base_imported,
+        },
+    )
+
+
 def install_vol3_symbols(tool: dict[str, Any]) -> dict[str, Any]:
     install = tool.get("install", {})
     url = str(install.get("url") or "")
@@ -442,7 +483,11 @@ def install_docker_build(tool: dict[str, Any]) -> dict[str, Any]:
     context = PROJECT_ROOT / install.get("context", ".")
     if not image or not dockerfile.exists():
         raise RuntimeError(f"{tool['name']} manifest 缺少 image 或 dockerfile")
-    run_checked(["docker", "build", "-f", str(dockerfile), "-t", image, str(context)], timeout=3600)
+    command = ["docker", "build"]
+    if install.get("platform"):
+        command.extend(["--platform", str(install["platform"])])
+    command.extend(["-f", str(dockerfile), "-t", image, str(context)])
+    run_checked(command, timeout=3600)
     inspected = run_checked(["docker", "image", "inspect", image, "--format", "{{.Id}}"], timeout=60).stdout.strip()
     return write_install_state(
         tool,
@@ -477,6 +522,8 @@ def install_tool(tool_id: str, force: bool = False) -> dict[str, Any]:
         data = install_docker_build(tool)
     elif install_type == "vol3-symbols":
         data = install_vol3_symbols(tool)
+    elif install_type == "memnixfs-docker":
+        data = install_memnixfs_docker(tool)
     else:
         return {
             "ok": False,

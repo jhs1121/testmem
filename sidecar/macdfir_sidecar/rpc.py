@@ -19,6 +19,7 @@ from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
 from .media_analysis import run_media_analysis
+from .memnixfs import run_memnixfs_export
 from .memprocfs import run_forensic as run_memprocfs_forensic
 from .memprocfs import vfs_extract as memprocfs_vfs_extract
 from .memprocfs import vfs_list as memprocfs_vfs_list
@@ -102,6 +103,7 @@ METHODS: dict[str, Handler] = {
     "macapt.run": run_macapt,
     "unifiedlogs.run": run_unifiedlogs,
     "memprocfs.forensic": run_memprocfs_forensic,
+    "memnixfs.export": run_memnixfs_export,
     "memprocfs.vfs_list": memprocfs_vfs_list,
     "memprocfs.vfs_extract": memprocfs_vfs_extract,
     "yara.scan": run_yara_scan,

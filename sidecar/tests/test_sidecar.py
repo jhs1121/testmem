@@ -21,6 +21,7 @@ from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import entity_correlations, extract_iocs
 from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.leapp import input_type_for_evidence
+from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.rpc import handle
@@ -115,6 +116,7 @@ class SidecarTest(unittest.TestCase):
         self.assertIn("memprocfs", ids)
         self.assertIn("volatility3-linux-symbols", ids)
         self.assertIn("volatility3-mac-symbols", ids)
+        self.assertIn("memnixfs", ids)
 
     def test_rpc_health(self):
         response = handle({"id": 1, "method": "health", "params": {}})
@@ -183,6 +185,22 @@ class SidecarTest(unittest.TestCase):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.img", "evidence_type": "disk_image"}, "aleapp"), "raw")
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(input_type_for_evidence({"path": tmp, "evidence_type": "ios_backup"}, "ileapp"), "itunes")
+
+    def test_memnixfs_export_file_parsers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            csv_path = root / "timeline.csv"
+            csv_path.write_text("time,event\n2026-01-01,boot\n", encoding="utf-8")
+            rows = rows_from_export_file(csv_path, 10)
+            self.assertEqual(rows[0]["event"], "boot")
+            text_path = root / "findevil.txt"
+            text_path.write_text("suspicious process\n", encoding="utf-8")
+            rows = rows_from_export_file(text_path, 10)
+            self.assertEqual(rows[0]["line"], "suspicious process")
+            json_path = root / "snapshot.json"
+            json_path.write_text('{"results":[{"name":"test"}]}', encoding="utf-8")
+            rows = rows_from_export_file(json_path, 10)
+            self.assertEqual(rows[0]["name"], "test")
 
     def test_mvt_json_normalization(self):
         rows = rows_from_json({"results": [{"path": "/a"}, "value"]})

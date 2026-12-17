@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from .analysis import build_timeline, generate_report
@@ -10,6 +11,7 @@ from .evidence import get_evidence
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
+from .memnixfs import run_memnixfs_export
 from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
 from .sqlite_extract import extract_sqlite_database
@@ -29,6 +31,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "memory"
         add("memory_quick", "内存快速画像", "优先运行 Volatility 3 快速插件组，提取进程、命令行、网络和可疑注入。", "high")
         add("memprocfs", "MemProcFS 深度取证", "Windows 内存建议运行 forensic 模式，覆盖进程、注册表、文件、网络和时间线。", "high")
+        add("memnixfs", "MemNixFS Linux 深度取证", "Linux 内存建议导出 /sys、/forensic、/search，覆盖进程、文件、内核对象、时间线和 IOC。", "high")
         add("vol2", "Volatility 2 legacy 分析", "老版本 Windows/Linux/macOS 镜像或 Vol3 符号缺失时使用对应 profile。", "medium")
     elif evidence_type in {"ios_backup", "ios_backup_archive"}:
         category = "mobile_ios"
@@ -110,6 +113,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             result["memory_profile"] = output["profile"]
         if output.get("detected_banner"):
             result["memory_banner"] = output["detected_banner"]
+        suffix = Path(str(evidence.get("path") or "")).suffix.lower()
+        if str(result.get("memory_profile") or "").startswith("linux") or suffix in {".lime", ".avml"}:
+            attempt("memnixfs_export", run_memnixfs_export, case_path, evidence_id)
     elif category == "mobile_ios":
         analysis_evidence_id = evidence_id
         if evidence.get("evidence_type") == "ios_backup_archive":

@@ -19,6 +19,7 @@ BACKGROUND_METHODS = {
     "vol3.run_plugin",
     "vol2.run_plugin",
     "memprocfs.forensic",
+    "memnixfs.export",
     "leapp.run",
     "macapt.run",
     "unifiedlogs.run",

@@ -147,7 +147,7 @@ def export_toolchain_package(output_path: str = "", tool_ids: list[str] | None =
             state_target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(marker, state_target)
             install_type = tool.get("install", {}).get("type")
-            if install_type == "docker-build" and include_docker:
+            if install_type in {"docker-build", "memnixfs-docker"} and include_docker:
                 image = tool.get("install", {}).get("image")
                 if image and shutil.which("docker"):
                     try:

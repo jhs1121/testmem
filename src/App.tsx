@@ -464,6 +464,9 @@ export default function App() {
               evidence_id: Number(selectedEvidence),
               profile: profileName,
             }, "内存快速流水线")}>跑流水线</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memnixfs.export", {
+              evidence_id: Number(selectedEvidence),
+            }, "MemNixFS Linux 内存导出")}>MemNixFS</button>
             <button className="secondary" disabled={busy || !pluginName} onClick={() => run(async () => {
               const result = await rpc<{ help: string; options?: any[] }>("vol3.plugin_help", { plugin: pluginName });
               setPluginHelp(result.help);

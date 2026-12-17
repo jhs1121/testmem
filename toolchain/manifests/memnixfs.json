@@ -1,0 +1,14 @@
+{
+  "id": "memnixfs",
+  "name": "MemNixFS",
+  "purpose": "Linux AVML/LiME/raw/kdump 内存镜像文件系统化取证、进程/文件/时间线/IOC 导出",
+  "risk": "中",
+  "install": {
+    "type": "docker-build",
+    "dockerfile": "toolchain/docker/memnixfs.Dockerfile",
+    "context": ".",
+    "image": "macdfir/memnixfs:1.2",
+    "version": "1.2",
+    "platform": "linux/amd64"
+  }
+}
