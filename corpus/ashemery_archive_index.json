@@ -1,0 +1,1013 @@
+[
+  {
+    "id": "dfir-case1",
+    "url": "https://archive.org/details/dfir-case1",
+    "metadata": {
+      "identifier": "dfir-case1",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "description": "<p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\"><b>Challenge #1 - Web Server Investigation Case (Windows)</b></p><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">A company\u2019s web server has been breached through their website. Our team arrived just in time to take a forensic image of the running system and its memory for further analysis. All the files can be found in this library.</p>",
+      "info": "https://www.ashemery.com/dfir.html",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "DFIR",
+        "Challenges",
+        "Investigations",
+        "Windows"
+      ],
+      "title": "Challenge #1 - Web Server Case",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2020-02-13 16:52:57",
+      "addeddate": "2020-02-13 16:52:57",
+      "curation": "[curator]validator@archive.org[/curator][date]20200213165307[/date][comment]checked for malware[/comment]",
+      "backup_location": "ia907104_27"
+    },
+    "files": [
+      {
+        "name": "Case1-Webserver.E01",
+        "size": 3124542874,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "dd19d88de593ea88b5ba24518e19bac3"
+      },
+      {
+        "name": "Case1-Webserver.E01.txt",
+        "size": 1275,
+        "format": "Text",
+        "sha256": null,
+        "md5": "eea511fdea5a8caf5f943cea8a0c253e"
+      },
+      {
+        "name": "Password-Challenge1.txt",
+        "size": 72,
+        "format": "Text",
+        "sha256": null,
+        "md5": "c13a2042ce02bf6d62ab0916a2c93bec"
+      },
+      {
+        "name": "dfir-case1_archive.torrent",
+        "size": 48483,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "4fbcf67d0908908047d71c5c651a20a0"
+      },
+      {
+        "name": "dfir-case1_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "abe7e1502b80fcad57fd85f1fd68f1da"
+      },
+      {
+        "name": "dfir-case1_meta.sqlite",
+        "size": 19456,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "98675ee8eeee0872a3ec805b372a1f0a"
+      },
+      {
+        "name": "dfir-case1_meta.xml",
+        "size": 1340,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "b029900bbcb042f8b58d1988432f8d5c"
+      },
+      {
+        "name": "hashes.txt",
+        "size": 994,
+        "format": "Text",
+        "sha256": null,
+        "md5": "41fefc845c2f1a325b96032356e672eb"
+      },
+      {
+        "name": "memdump.7z",
+        "size": 115415411,
+        "format": "7z",
+        "sha256": null,
+        "md5": "0f792cd86b909e302baf7138d665d20f"
+      },
+      {
+        "name": "s4a-challenge4.7z",
+        "size": 1523072181,
+        "format": "7z",
+        "sha256": null,
+        "md5": "b95bf7924515c022b16932b3f574a636"
+      }
+    ]
+  },
+  {
+    "id": "4orensics.case2.7z",
+    "url": "https://archive.org/details/4orensics.case2.7z",
+    "metadata": {
+      "identifier": "4orensics.case2.7z",
+      "mediatype": "data",
+      "collection": [
+        "manuals_various",
+        "manuals"
+      ],
+      "creator": "Ali Hadi",
+      "date": "2020-03-05",
+      "description": "<ul style=\"margin:0px 0px 20px 20px;padding:0px;color:rgb(51,51,51);font-family:Georgia, 'Times New Roman', serif;font-size:12.16px;background-color:rgb(255,255,255);\"><li style=\"margin:0px;padding:0px 0px 5px;\"><h3 style=\"margin:0px 0px 8px;padding:0px;color:rgb(27,27,27);font-family:Georgia, serif;font-size:1.6em;font-weight:400;\"><a style=\"margin:0px;padding:0px;color:rgb(68,60,181);\" rel=\"ugc nofollow\">Challenge #2</a>\u00a0- User Policy Violation Case</h3></li></ul><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">This is another digital forensics image that was prepared to cover a full Windows Forensics course.\u00a0<span style=\"font-size:12.16px;\">Hashes:</span><span style=\"font-size:12.16px;\">\u00a0</span><a href=\"https://ia601402.us.archive.org/32/items/4orensics.case2.7z/README.txt\" style=\"font-size:12.16px;margin:0px;padding:0px;color:rgb(68,60,181);\" rel=\"ugc nofollow\">here</a></p>You can use the image to learn the following:<ol style=\"margin:0px 0px 20px 20px;padding:0px;\"><li style=\"margin:0px;padding:0px 0px 5px;\">File Carving, Custom Carving, and Keyword Searching</li><li style=\"margin:0px;padding:0px 0px 5px;\">File System Forensics - NTFS</li><li style=\"margin:0px;padding:0px 0px 5px;\">Deep Windows Registry Forensics: System and User Hives</li></ol><ul style=\"margin:0px 0px 20px 20px;padding:0px;\"><li style=\"margin:0px;padding:0px 0px 5px;\">SYSTEM</li><li style=\"margin:0px;padding:0px 0px 5px;\">SOFTWARE</li><li style=\"margin:0px;padding:0px 0px 5px;\">SAM</li><li style=\"margin:0px;padding:0px 0px 5px;\">NTUSER.DAT</li><li style=\"margin:0px;padding:0px 0px 5px;\">USRCLASS.DAT</li></ul>Other Windows Files: LNK, Jump Lists, Libraries, etcApplication Compatibility Cache (ShimCache)Analyzing Windows Search (Search Charm)Analyzing Thumb CachesAnalyzing Prefetch FilesAnalyzing Recycle Bin(s)USB ForensicsEvents AnalysisEmail Forensics: Web and OutlookBrowser Forensics: Internet Explorer and Google ChromeSkype Forensics<p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">This image covers most if not all of the recent system artifacts that you might encounter. Let me know if you need any help or if you are an instructor and want the answers to each part of the case. I will only send the answers to verified instructors.</p><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">Due to lots of requests, I have decided to compile a manual or a book for the second image with Q&As to help you go through the challenge and solve every part of it. URLs and further explanations will be provided very soon.\u00a0<b style=\"margin:0px;padding:0px;\">Stay tuned my friends and happy hunting ;)</b></p><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">End of Case.</p>",
+      "info": "https://www.ashemery.com/dfir.html",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "digital forensics",
+        "windows",
+        "challenges",
+        "case"
+      ],
+      "title": "Challenge #2 - User Policy Violation Case",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2020-03-06 04:56:17",
+      "addeddate": "2020-03-06 04:56:17",
+      "curation": "[curator]validator@archive.org[/curator][date]20200306054815[/date][comment]checked for malware[/comment]",
+      "year": "2020",
+      "backup_location": "ia907106_34"
+    },
+    "files": [
+      {
+        "name": "4orensics.case2.7z",
+        "size": 6628963519,
+        "format": "7z",
+        "sha256": null,
+        "md5": "6a1e9ad06089604056c101729fa020e2"
+      },
+      {
+        "name": "4orensics.case2.7z_archive.torrent",
+        "size": 33743,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "a36aead4ae5d54da2bf02ced2a3439d7"
+      },
+      {
+        "name": "4orensics.case2.7z_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "d56f65e289f7a93510ec20b6b6c5b3a1"
+      },
+      {
+        "name": "4orensics.case2.7z_meta.sqlite",
+        "size": 26624,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "6e516a5bb37a352246831956e50539da"
+      },
+      {
+        "name": "4orensics.case2.7z_meta.xml",
+        "size": 3947,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "03d9168e8109ea3bc310aefbcedec219"
+      },
+      {
+        "name": "README.txt",
+        "size": 156,
+        "format": "Text",
+        "sha256": null,
+        "md5": "598589933dc6e87e7917593d838c8076"
+      }
+    ]
+  },
+  {
+    "id": "windows8.1challenge3.001.7z",
+    "url": "https://archive.org/details/windows8.1challenge3.001.7z",
+    "metadata": {
+      "identifier": "windows8.1challenge3.001.7z",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "date": "2020-03-08",
+      "description": "<ul style=\"margin:0px 0px 20px 20px;padding:0px;color:rgb(51,51,51);font-family:Georgia, 'Times New Roman', serif;font-size:12.16px;background-color:rgb(255,255,255);\"><li style=\"margin:0px;padding:0px 0px 5px;\"><h3 style=\"margin:0px 0px 8px;padding:0px;color:rgb(27,27,27);font-family:Georgia, serif;font-size:1.6em;font-weight:400;\"><a style=\"margin:0px;padding:0px;color:rgb(68,60,181);\" rel=\"ugc nofollow\">Challenge #3</a>\u00a0- Mystery Hacked System</h3></li></ul><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">This is another digital forensics image that was prepared to for a Windows and File System Forensics course. This is a little of a mystery, so I won't be giving out too much clues about what you can learn in this case, but I assure you, you can learn a lot ;)</p><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">One day an IT dept. guy/gal came to work to find the message below written in a file on his/her system! He/Her immediately reported that to you. Now you must:\u00a0<img border=\"0\" src=\"//web.archive.org/web/2im_/https://www.ashemery.com/images/catchme.png\" class=\"center\" style=\"margin:0px auto;padding:0px;\" alt=\"catchme.png\" /></p>How was this system hacked? (What is your hypothesis)What evidence did you find that proves your hypothesis?How did you approach and solve the case? (write a report)Anything you would like to add?<p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\"></p><p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">End of Case.</p>",
+      "info": "https://www.ashemery.com/dfir.html",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "dfir",
+        "digital forensics",
+        "windows",
+        "forensics",
+        "challenge",
+        "investigation"
+      ],
+      "title": "Challenge #3 - Mystery Hacked System",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2020-03-08 08:31:24",
+      "addeddate": "2020-03-08 08:31:24",
+      "curation": "[curator]validator@archive.org[/curator][date]20200308083153[/date][comment]checked for malware[/comment]",
+      "backup_location": "ia907107_7"
+    },
+    "files": [
+      {
+        "name": "README.txt",
+        "size": 214,
+        "format": "Text",
+        "sha256": null,
+        "md5": "3d84c5b2f3b7eb0e52660eec04e3875d"
+      },
+      {
+        "name": "Windows8.1-Challenge3.001.7z",
+        "size": 2452964356,
+        "format": "7z",
+        "sha256": null,
+        "md5": "f67e6d3b146213a00d7ed24ab8887ded"
+      },
+      {
+        "name": "windows8.1challenge3.001.7z_archive.torrent",
+        "size": 25610,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "9a7bb9bf8330eb50ac08a22d5479ce83"
+      },
+      {
+        "name": "windows8.1challenge3.001.7z_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "2117c66b65353be2c51e3cde8210472a"
+      },
+      {
+        "name": "windows8.1challenge3.001.7z_meta.sqlite",
+        "size": 22528,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "db8afb180ccc60edad5d65bf277eae5b"
+      },
+      {
+        "name": "windows8.1challenge3.001.7z_meta.xml",
+        "size": 2628,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "3ec7b5b9d1e0c1d387c1b696aa7e4856"
+      }
+    ]
+  },
+  {
+    "id": "StealthyADS",
+    "url": "https://archive.org/details/StealthyADS",
+    "metadata": {
+      "identifier": "StealthyADS",
+      "mediatype": "texts",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "date": "2019-05-25",
+      "description": "Forensic Image. More details could be found here:\u00a0<div><a href=\"https://www.binary-zone.com/2019/05/26/creating-a-hidden-prefetch-file-to-bypass-normal-forensic-analysis/\" rel=\"ugc nofollow\">https://www.binary-zone.com/2019/05/26/creating-a-hidden-prefetch-file-to-bypass-normal-forensic-analysis/</a></div>",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "alternate data streams",
+        "digital forensics",
+        "image"
+      ],
+      "title": "Stealthy ADS",
+      "publicdate": "2019-05-26 22:43:13",
+      "uploader": "ali@ashemery.com",
+      "addeddate": "2019-05-26 22:43:13",
+      "curation": "[curator]validator@archive.org[/curator][date]20190526224339[/date][comment]checked for malware[/comment]",
+      "language": "Nauru",
+      "identifier-access": "http://archive.org/details/StealthyADS",
+      "identifier-ark": "ark:/13960/t46q9m90w",
+      "backup_location": "ia906904_23"
+    },
+    "files": [
+      {
+        "name": "StealthyADS.E01",
+        "size": 7277449570,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "0423037c94a68cd620ea6c6c00dd1f70"
+      },
+      {
+        "name": "StealthyADS.E01.csv",
+        "size": 147748802,
+        "format": "Comma-Separated Values",
+        "sha256": null,
+        "md5": "fdae7b3db065e84255c15c252f251de8"
+      },
+      {
+        "name": "StealthyADS.E01.txt",
+        "size": 1239,
+        "format": "Text",
+        "sha256": null,
+        "md5": "f2f719e277d2007e38602b983d090cde"
+      },
+      {
+        "name": "StealthyADS_archive.torrent",
+        "size": 37740,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "abd837c7b24ac76f7708dff85c1118a7"
+      },
+      {
+        "name": "StealthyADS_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "468aea529cc8c6b1e78858a1b5460969"
+      },
+      {
+        "name": "StealthyADS_meta.sqlite",
+        "size": 16384,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "01f9155041442579c1712147cd1f528e"
+      },
+      {
+        "name": "StealthyADS_meta.xml",
+        "size": 1305,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "627559e2e6e53c4485fc6048ab8a3a6f"
+      }
+    ]
+  },
+  {
+    "id": "BSidesAmman21.E01",
+    "url": "https://archive.org/details/BSidesAmman21.E01",
+    "metadata": {
+      "identifier": "BSidesAmman21.E01",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "contact": "https://twitter.com/binaryz0ne",
+      "creator": "Ali Hadi",
+      "date": "2021-07-04",
+      "description": "<div>Windows Forensics Workshop files used for BSides Amman 2021</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "Digital Forensics",
+        "DFIR",
+        "Windows Forensics",
+        "Forensic Images"
+      ],
+      "title": "BSides Amman 21 Windows Forensics Workshop",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2021-07-05 16:27:41",
+      "addeddate": "2021-07-05 16:27:41",
+      "curation": "[curator]validator@archive.org[/curator][date]20210705163403[/date][comment]checked for malware[/comment]",
+      "year": "2021"
+    },
+    "files": [
+      {
+        "name": "BSidesAmman21.E01.7z.001",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "4568850c7d0916bc0e4f6dfeff3686fd"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.002",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "858ba1be56b46ac3504891eef45fcd06"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.003",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "164b48d90bb1b4e5c55151941d6c6814"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.004",
+        "size": 1073741824,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "8a76425eebd77c044b5a7b1d38904412"
+      },
+      {
+        "name": "BSidesAmman21.E01.7z.005",
+        "size": 1018783290,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "826426567dc87e192c53548673a67598"
+      },
+      {
+        "name": "BSidesAmman21.E01_archive.torrent",
+        "size": 53532,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "e9c7e6e657ef8132d1eef74a6b6cc4d5"
+      },
+      {
+        "name": "BSidesAmman21.E01_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "b4d003f3edef967fbbdd1174f1fc6965"
+      },
+      {
+        "name": "BSidesAmman21.E01_meta.sqlite",
+        "size": 32768,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "19bcb1257139443eadd05ec18309971b"
+      },
+      {
+        "name": "BSidesAmman21.E01_meta.xml",
+        "size": 1006,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "94790904f43dee481a489b90110ae549"
+      },
+      {
+        "name": "README.rtf",
+        "size": 8228,
+        "format": "Rich Text Format",
+        "sha256": null,
+        "md5": "c70f3ad0144d09562d362e517f416e63"
+      }
+    ]
+  },
+  {
+    "id": "browser-policy-violation",
+    "url": "https://archive.org/details/browser-policy-violation",
+    "metadata": {
+      "identifier": "browser-policy-violation",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "description": "<span style=\"color:rgb(45,59,69);font-family:'Lato Extended', Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:18.6667px;background-color:rgb(255,255,255);\">You have been asked to perform an internal investigation related to an employee policy violation. HR believes that the employee is violating the company's acceptable use policy (AUP) of company resources. They believe that the employee is using a web browser that does not comply with their policy.</span>",
+      "info": "www.ashemery.com/dfir.html",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.6.4",
+      "subject": [
+        "DFIR",
+        "investigations",
+        "browsers",
+        "policy violation",
+        "digital forensics",
+        "chrome investigations",
+        "IE investigations",
+        "windows forensics"
+      ],
+      "title": "Browser Policy Violation",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2021-09-14 15:56:43",
+      "addeddate": "2021-09-14 15:56:43",
+      "curation": "[curator]validator@archive.org[/curator][date]20210914160310[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "Browser_Policy_Violation.E01",
+        "size": 6308012554,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "3834f17516aed57b217737585a975dde"
+      },
+      {
+        "name": "Browser_Policy_Violation.txt",
+        "size": 1171,
+        "format": "Text",
+        "sha256": null,
+        "md5": "ba0819f343b3a1fab31bbf55f811a9d6"
+      },
+      {
+        "name": "browser-policy-violation_archive.torrent",
+        "size": 32285,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "c22eba9c9f4aaacae640560f6aca3fd0"
+      },
+      {
+        "name": "browser-policy-violation_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "6a956908d239ca977a84ac6085191454"
+      },
+      {
+        "name": "browser-policy-violation_meta.sqlite",
+        "size": 28672,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "2b8121c7b309f66d9aaa526b0fb4ea24"
+      },
+      {
+        "name": "browser-policy-violation_meta.xml",
+        "size": 1494,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "c3dab926b7eddc520c54196206d1f487"
+      }
+    ]
+  },
+  {
+    "id": "sysinternals-case",
+    "url": "https://archive.org/details/sysinternals-case",
+    "metadata": {
+      "identifier": "sysinternals-case",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "description": "<p style=\"margin:0px 0px 18px;padding:0px;line-height:1.6em;\">The user downloaded what they thought was the SysInternals tool suite, double-clicked it, but the tools did not open and were not accessible. Since that time, the user has noticed that the system has \"slowed down\" and become less and less responsive.</p>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "SysInternals",
+        "Investigation",
+        "DFIR"
+      ],
+      "title": "SysInternals Case",
+      "twitter": "https://twitter.com/binaryz0ne",
+      "website": "https://www.ashemery.com/",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2022-11-19 18:30:23",
+      "addeddate": "2022-11-19 18:30:23",
+      "curation": "[curator]validator@archive.org[/curator][date]20221119183543[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "SysInternalsCase.E01",
+        "size": 7777754345,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "bb0c8aa0efebb2a8da8047e4737d4407"
+      },
+      {
+        "name": "SysInternalsCase.E01.txt",
+        "size": 1073,
+        "format": "Text",
+        "sha256": null,
+        "md5": "5df86c869c641741af162ec1529fa7d6"
+      },
+      {
+        "name": "sysinternals-case_archive.torrent",
+        "size": 39231,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "cdc090a5ff4a6276855e2dc7bea0ae30"
+      },
+      {
+        "name": "sysinternals-case_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "1980048d86c1f8d3e626105630a984b4"
+      },
+      {
+        "name": "sysinternals-case_meta.sqlite",
+        "size": 28672,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "b5f5b72ccfad41358129fcedab15dc5a"
+      },
+      {
+        "name": "sysinternals-case_meta.xml",
+        "size": 1182,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "d70122e343092a506d95b1d104525a7e"
+      }
+    ]
+  },
+  {
+    "id": "ntfs-hidden-files",
+    "url": "https://archive.org/details/ntfs-hidden-files",
+    "metadata": {
+      "identifier": "ntfs-hidden-files",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "AHMK",
+      "description": "NTFS File System Case (ADS and Friends)",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "ntfs",
+        "file system",
+        "ads",
+        "hidden",
+        "files",
+        "investigation",
+        "dfir"
+      ],
+      "title": "NTFS Hidden Files",
+      "twitter": [
+        "https://twitter.com/binaryz0ne",
+        "https://twitter.com/maryst33d"
+      ],
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2023-03-21 02:31:28",
+      "addeddate": "2023-03-21 02:31:28",
+      "curation": "[curator]validator@archive.org[/curator][date]20230321023642[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "NTFS-HiddenFiles.E01",
+        "size": 473520,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "75ec12ce695e4e781c30d750a83dc10c"
+      },
+      {
+        "name": "NTFS-HiddenFiles.E01.txt",
+        "size": 1139,
+        "format": "Text",
+        "sha256": null,
+        "md5": "368ee4f7eda11a882dac6913f3fe0190"
+      },
+      {
+        "name": "ntfs-hidden-files_archive.torrent",
+        "size": 1847,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "f9fa70972f298bce4dc8f9a6dcbdada1"
+      },
+      {
+        "name": "ntfs-hidden-files_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "aeab83ff51e986ec1f8cea77c01584db"
+      },
+      {
+        "name": "ntfs-hidden-files_meta.sqlite",
+        "size": 28672,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "b115efffa30fdb3f42c47cea70cb8420"
+      },
+      {
+        "name": "ntfs-hidden-files_meta.xml",
+        "size": 1054,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "d071feef89be5f568ce15f44e14248e5"
+      }
+    ]
+  },
+  {
+    "id": "anti-forensics-case-2",
+    "url": "https://archive.org/details/anti-forensics-case-2",
+    "metadata": {
+      "identifier": "anti-forensics-case-2",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "AHMK",
+      "description": "<span></span><h2 dir=\"ltr\" style=\"line-height:1.38;margin-top:18pt;margin-bottom:6pt;\"><span style=\"font-size:16pt;font-family:Arial;vertical-align:baseline;white-space:pre-wrap;\">#1: Lost in Space</span></h2><p dir=\"ltr\" style=\"line-height:1.38;text-align:justify;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:12pt;font-family:Arial;vertical-align:baseline;white-space:pre-wrap;\">We noticed that the whole communication started with a README file within the users documents directory. Unfortunately, this file seems to be encrypted with AES and we do not have the password to decrypt it. You would either need to search the cache for the communication or try to recover the file before it was encrypted. It seems this file leads to the solution of our next requirement.</span></p><br /><h2 dir=\"ltr\" style=\"line-height:1.38;margin-top:18pt;margin-bottom:6pt;\"><span style=\"font-size:16pt;font-family:Arial;vertical-align:baseline;white-space:pre-wrap;\">#2: Do Not Be Deceived!</span></h2><p dir=\"ltr\" style=\"line-height:1.62;text-align:justify;background-color:#ffffff;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:12pt;font-family:Arial;background-color:transparent;vertical-align:baseline;white-space:pre-wrap;\">It seems Jane has been using a volume with full disk encryption (Bitlocker). It has been applied to a volume named R2D2. You are required to decrypt this volume and find what was hidden within it.</span></p><p dir=\"ltr\" style=\"line-height:1.62;text-align:justify;background-color:#ffffff;margin-top:0pt;margin-bottom:0pt;\"><br /></p><h2 dir=\"ltr\" style=\"line-height:1.38;margin-top:18pt;margin-bottom:6pt;\"><span style=\"font-size:16pt;font-family:Arial;vertical-align:baseline;white-space:pre-wrap;\">#3: \u201cYour Focus Determines Your Reality.\u201d</span></h2><p dir=\"ltr\" style=\"line-height:1.38;text-align:justify;background-color:#ffffff;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:12pt;font-family:Arial;background-color:transparent;vertical-align:baseline;white-space:pre-wrap;\">One of the messages sent to the unknown part seemed to be using asymmetric encryption with a Public/Private key. Since we were able to acquire an image of Jane\u2019s system, you should be able to extract these keys and use them to decrypt the message. The message which has been shared with our unknown third party, is within the keys file within the user\u2019s download directory. You need to decrypt this file in order to get the secret message. Do you know what this was used for?</span></p><div><span style=\"font-size:12pt;font-family:Arial;background-color:transparent;vertical-align:baseline;white-space:pre-wrap;\"><br /></span></div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "bitlocker",
+        "gpg",
+        "AES",
+        "encryption",
+        "communication",
+        "anti-forensics",
+        "investigation",
+        "dfir"
+      ],
+      "title": "AF Case #2",
+      "twitter": [
+        "https://twitter.com/binaryz0ne",
+        "https://twitter.com/maryst33d"
+      ],
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2023-03-24 08:02:29",
+      "addeddate": "2023-03-24 08:02:29",
+      "curation": "[curator]validator@archive.org[/curator][date]20230324080647[/date][comment]checked for malware[/comment]",
+      "filesxml": "Fri Apr 3 4:37:34 UTC 2026"
+    },
+    "files": [
+      {
+        "name": "AF-Case2.E01",
+        "size": 7912229414,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "1b96986dc4b524386cc43eee5344f112"
+      },
+      {
+        "name": "anti-forensics-case-2_archive.torrent",
+        "size": 39643,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "947f2a70e581aecafd09a3914900da9a"
+      },
+      {
+        "name": "anti-forensics-case-2_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "77be05a42ce54f98a25c92e95a568568"
+      },
+      {
+        "name": "anti-forensics-case-2_meta.sqlite",
+        "size": 28672,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "96e4447a2340ce95221823367af7a6dc"
+      },
+      {
+        "name": "anti-forensics-case-2_meta.xml",
+        "size": 3984,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "8f622e6a0377c565acc1c2daa5795cbc"
+      }
+    ]
+  },
+  {
+    "id": "anti-forensics-case-4",
+    "url": "https://archive.org/details/anti-forensics-case-4",
+    "metadata": {
+      "identifier": "anti-forensics-case-4",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi and Mariam Khader",
+      "description": "<div>Our suspect Max, seems to be part of a foreign intelligence group and our intelligence team has been tracking him for months now. It seems Max has agreed to meet with an unknown party at some location. After Max left his apartment, we were able to acquire an image of his system. Unfortunately, when we did our investigation, we did not find anything. We are sure that Max has no other system and this is the only system he uses. We need your help with this investigation. The faster you are able to retrieve the info, the quicker we will be able to stop their next operations.</div><div><br /></div><div><div><b>Deliverable #1: Where is the Evidence?</b></div><div>You need to find answers with explanations to the following\u00a0</div><div><ul><li>What is Max using to hide his activity?</li><li>Find and restore the methods/tools/techniques/etc that he is using. Note: This might require data recovery/carving</li></ul></div><div><br /></div><div><b>Deliverable #2: Where are they Meeting?</b></div><div>After you have found the methods that Max has been using to hide his tracks, you are required to:</div><div><ul><li>Find out what Max was searching for based on analyzing the browser history.</li><li>We believe that Max received the information about the meeting location in an encrypted file. Search for that file and after decrypting the file (if needed), determine the meeting location.</li><li>What was the name of the file that has the meeting location?</li><li>From where did Max get the meeting location (URL, chat, email, etc)?\u00a0</li></ul></div></div><div><div><b>Deliverable #3: Reflection</b></div><div>Reflect on what you learned from this case.</div></div><div><br /></div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "dfir",
+        "investigations",
+        "file carving",
+        "data hiding",
+        "anti-forensics",
+        "encryption"
+      ],
+      "title": "AF Case #4",
+      "twitter": [
+        "https://twitter.com/binaryz0ne",
+        "https://twitter.com/maryst33d"
+      ],
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2023-04-11 05:43:15",
+      "addeddate": "2023-04-11 05:43:15",
+      "curation": "[curator]validator@archive.org[/curator][date]20230411060242[/date][comment]checked for malware[/comment]",
+      "filesxml": "Fri Apr 3 4:37:35 UTC 2026"
+    },
+    "files": [
+      {
+        "name": "Case4.E01",
+        "size": 16272730481,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "e22c2ea7822d8208ff1fc7ff65e5ff22"
+      },
+      {
+        "name": "anti-forensics-case-4_archive.torrent",
+        "size": 79500,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "7e7e0047d593c87ab922204916421f9c"
+      },
+      {
+        "name": "anti-forensics-case-4_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "9d3a52c1f2473bda7d9e9995d2b6ed2d"
+      },
+      {
+        "name": "anti-forensics-case-4_meta.sqlite",
+        "size": 28672,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "29fd1be5fc07c3756fbf8be8bbc60eab"
+      },
+      {
+        "name": "anti-forensics-case-4_meta.xml",
+        "size": 3089,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "e0f240e99efe538218348e2194b0d8ea"
+      }
+    ]
+  },
+  {
+    "id": "where-did-administrator-go",
+    "url": "https://archive.org/details/where-did-administrator-go",
+    "metadata": {
+      "identifier": "where-did-administrator-go",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "creator": "Ali Hadi",
+      "description": "The ThreatSim domain administrator's files are gone and we do not know what happened or how!",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "DFIR",
+        "Investigations",
+        "Digital Forensics",
+        "Threat Simulation"
+      ],
+      "title": "Where Did Administrator Go?",
+      "twitter": "https://twitter.com/binaryz0ne",
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2024-07-27 19:00:54",
+      "addeddate": "2024-07-27 19:00:54",
+      "curation": "[curator]validator@archive.org[/curator][date]20240727193422[/date][comment]checked for malware[/comment]",
+      "filesxml": "Sun Apr 5 17:49:42 UTC 2026"
+    },
+    "files": [
+      {
+        "name": "ThreatSimServer.E01",
+        "size": 35200628447,
+        "format": "Unknown",
+        "sha256": null,
+        "md5": "d871a05c3aed568687aecfff2d5fa4ae"
+      },
+      {
+        "name": "where-did-administrator-go_archive.torrent",
+        "size": 169847,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "453d23dc7cdecde6b5c5771ef2d03c0f"
+      },
+      {
+        "name": "where-did-administrator-go_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "9275070a91eaa3e4fd6660d1815a9d15"
+      },
+      {
+        "name": "where-did-administrator-go_meta.sqlite",
+        "size": 20480,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "6188027ad2ff90095a9d595f09f04a02"
+      },
+      {
+        "name": "where-did-administrator-go_meta.xml",
+        "size": 1030,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "bcf436f8d1ec4ba24ca49688cb362c73"
+      }
+    ]
+  },
+  {
+    "id": "ransomcare-memdump1",
+    "url": "https://archive.org/details/ransomcare-memdump1",
+    "metadata": {
+      "identifier": "ransomcare-memdump1",
+      "mediatype": "data",
+      "collection": [
+        "opensource_media",
+        "community"
+      ],
+      "creator": "Ali Hadi",
+      "description": "A memory dump of a Windows 10 system hit by RansomCare. You are required to find the ransomware code, dump it, and explain what happened on the victim's system.<div><br /></div><div>Reach out if you have further questions...</div>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "RansomCare",
+        "DFIR",
+        "Ransomware",
+        "Investigations",
+        "Memory Forensics",
+        "Memory Dump",
+        "Dump"
+      ],
+      "title": "RansomCare Memory Dump 1",
+      "twitter": "https://twitter.com/binaryz0ne",
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2023-05-21 16:23:49",
+      "addeddate": "2023-05-21 16:23:49",
+      "curation": "[curator]validator@archive.org[/curator][date]20230521162443[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "ransomcare-case1.7z",
+        "size": 275919074,
+        "format": "7z",
+        "sha256": null,
+        "md5": "2941fdebdf0bcdb00e37aac4a08664c9"
+      },
+      {
+        "name": "ransomcare-case1.dmp.7z",
+        "size": 360735001,
+        "format": "7z",
+        "sha256": null,
+        "md5": "db3a16b77845ad588b97a9fad4bb9a0d"
+      },
+      {
+        "name": "ransomcare-memdump1_archive.torrent",
+        "size": 26184,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "2044231be5af9622172f003c4dbcd311"
+      },
+      {
+        "name": "ransomcare-memdump1_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "9120d17671bde1794c2f1e90ab378573"
+      },
+      {
+        "name": "ransomcare-memdump1_meta.sqlite",
+        "size": 20480,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "39744879b116e409af1cf2323459d910"
+      },
+      {
+        "name": "ransomcare-memdump1_meta.xml",
+        "size": 1260,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "6c30171521e307b55a530e2063698366"
+      }
+    ]
+  },
+  {
+    "id": "unallocated-case1.7z",
+    "url": "https://archive.org/details/unallocated-case1.7z",
+    "metadata": {
+      "identifier": "unallocated-case1.7z",
+      "mediatype": "data",
+      "collection": "opensource_media",
+      "creator": "Ali Hadi",
+      "description": "<p style=\"margin:12px 0px;line-height:1.35;color:rgb(45,59,69);font-family:'Lato Extended', Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:17.44px;background-color:rgb(255,255,255);\">We have a system that has been compromised by a malware and the only evidence we have is the system's Unallocated disk space!<br /></p>",
+      "language": "eng",
+      "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+      "subject": [
+        "UNALLOCATED Space",
+        "DFIR",
+        "Investigation",
+        "Digital Forensics"
+      ],
+      "title": "UNALLOCATED-Case1",
+      "twitter": "https://twitter.com/binaryz0ne",
+      "website": "https://www.ashemery.com/dfir.html",
+      "uploader": "ali@ashemery.com",
+      "publicdate": "2024-07-03 06:46:43",
+      "addeddate": "2024-07-03 06:46:43",
+      "curation": "[curator]validator@archive.org[/curator][date]20240703064729[/date][comment]checked for malware[/comment]"
+    },
+    "files": [
+      {
+        "name": "UNALLOCATED-Case1.7z",
+        "size": 516255812,
+        "format": "7z",
+        "sha256": null,
+        "md5": "0c0c033fd738c8166c60e503d3ff0bf6"
+      },
+      {
+        "name": "unallocated-case1.7z_archive.torrent",
+        "size": 21413,
+        "format": "Archive BitTorrent",
+        "sha256": null,
+        "md5": "d23a3c64507092872bea5e5cfbac8280"
+      },
+      {
+        "name": "unallocated-case1.7z_files.xml",
+        "size": 0,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "f017707272cf8ed8e123378fad7f17f1"
+      },
+      {
+        "name": "unallocated-case1.7z_meta.sqlite",
+        "size": 20480,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "aa395fb8502ff262ed11adf35bc08c9f"
+      },
+      {
+        "name": "unallocated-case1.7z_meta.xml",
+        "size": 1225,
+        "format": "Metadata",
+        "sha256": null,
+        "md5": "109f3e501aee403877f8bd5b34b0c9b8"
+      }
+    ]
+  }
+]

@@ -299,6 +299,10 @@ Offset Sector: 0
 """)
         self.assertEqual(len(gpt), 1)
         self.assertEqual(gpt[0]["offset_sectors"], 2048)
+
+        ads_rows = parse_fls("d/d 169-128-4: Documents/Photos:flag1.jpg\n", 0, 10)
+        self.assertEqual(ads_rows[0]["entry_type"], "file")
+        self.assertEqual(ads_rows[0]["inode_detail"], "169-128-4")
         rows = parse_fls("""d/d 11:	lost+found
 r/r * 13-128-2:	docs/deleted.txt
 r/r 14:	readme.txt

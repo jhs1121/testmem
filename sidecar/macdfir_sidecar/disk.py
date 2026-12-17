@@ -87,9 +87,13 @@ def parse_fls(output: str, partition_offset: int, max_rows: int) -> list[dict[st
         name = path.strip()
         if name in {".", ".."}:
             continue
+        type_parts = inode.split("-")
+        parsed_entry_type = "directory" if entry_type.startswith("d/") else "file" if entry_type.startswith("r/") else entry_type
+        if ":" in name and len(type_parts) >= 3 and type_parts[-2] == "128":
+            parsed_entry_type = "file"
         rows.append({
             "partition_offset": partition_offset,
-            "entry_type": "directory" if entry_type.startswith("d/") else "file" if entry_type.startswith("r/") else entry_type,
+            "entry_type": parsed_entry_type,
             "inode": inode.split("-", 1)[0],
             "inode_detail": inode,
             "deleted": bool(deleted_marker),
@@ -472,8 +476,8 @@ def extract_disk_file(case_path: str, evidence_id: int, inode: str, partition_of
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
     is_apfs_inode = str(inode).startswith("apfs-")
-    if not is_apfs_inode and not re.fullmatch(r"\d+", str(inode)):
-        raise ValueError("inode 必须是数字")
+    if not is_apfs_inode and not re.fullmatch(r"\d+(?:-\d+)*", str(inode)):
+        raise ValueError("inode 必须是数字或 inode-attribute 形式")
     analysis_path, conversion = analysis_image_path(case_path, evidence_path, evidence_id, timeout=timeout)
     root = Path(case_path).expanduser().resolve()
     export_dir = root / "exports" / "disk"
@@ -565,7 +569,7 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
             continue
         safe_rel = "/".join(part.replace("\\", "_") for part in parts)
         container_target = "/out/filesystem-tree/" + root_prefix + safe_rel
-        inode = str(row.get("inode") or "")
+        inode = str(row.get("inode_detail") or row.get("inode") or "")
         if apfs_mode:
             inode_parts = inode.split("-")
             if len(inode_parts) != 3:
@@ -574,7 +578,7 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
             apfs_entries.append({"volume_index": inode_parts[1], "identifier": inode_parts[2], "target": str(host_target)})
             manifest_rows.append({"path": rel, "target": (root_prefix + safe_rel), "inode": inode, "partition_offset": 0})
             continue
-        if not inode.isdigit():
+        if not re.fullmatch(r"\d+(?:-\d+)*", inode):
             continue
         offset = int(row.get("partition_offset") or 0)
         script_lines.append("mkdir -p " + shlex.quote(str(Path(container_target).parent)))
