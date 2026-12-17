@@ -126,11 +126,13 @@ export default function App() {
   const [fileToolPath, setFileToolPath] = useState("");
   const [yaraRulesPath, setYaraRulesPath] = useState("");
   const [memprocfsVfsPath, setMemprocfsVfsPath] = useState("/");
+  const [memprocfsExtraArgs, setMemprocfsExtraArgs] = useState("");
   const [androidRemotePath, setAndroidRemotePath] = useState("/sdcard");
   const [iosBackupPassword, setIosBackupPassword] = useState("");
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
   const [reportPath, setReportPath] = useState("");
   const [importPackagePath, setImportPackagePath] = useState("");
+  const [offlinePackPath, setOfflinePackPath] = useState("~/.macdfir/toolchain/macdfir-toolchain.dfirpack");
   const [aiProvider, setAiProvider] = useState("offline");
   const [aiModel, setAiModel] = useState("");
   const [aiBaseUrl, setAiBaseUrl] = useState("");
@@ -295,6 +297,30 @@ export default function App() {
               </div>
             ))}
           </div>
+          <div className="vol2-box">
+            <small>离线环境包用于无外网比赛机器；请在相同 macOS 架构上导出/导入，完整包可能达到数百 MB。</small>
+            <input value={offlinePackPath} onChange={(e) => setOfflinePackPath(e.target.value)} placeholder=".dfirpack 路径" />
+            <div className="actions">
+              <button className="secondary" disabled={busy} onClick={() => run(async () => {
+                setLog("正在导出离线环境包，完整工具链可能需要几分钟…");
+                const result = await rpc<{ package_path: string; size_bytes: number; tool_count: number; errors: string[] }>("toolchain.export_offline", {
+                  output_path: offlinePackPath,
+                  include_docker: true,
+                });
+                setLog(`离线包已导出：${result.tool_count} 个组件，${(result.size_bytes / 1024 / 1024).toFixed(1)} MB${result.errors.length ? `，${result.errors.length} 个警告` : ""}`);
+              })}>导出离线包</button>
+              <button className="secondary" disabled={busy} onClick={() => run(async () => {
+                setLog("正在导入离线环境包…");
+                const result = await rpc<{ tool_count: number; repaired_files: number; docker: { ok: boolean }[] }>("toolchain.import_offline", {
+                  package_path: offlinePackPath,
+                  force: true,
+                  load_docker: true,
+                });
+                setLog(`离线包导入完成：${result.tool_count} 个组件，修复 ${result.repaired_files} 个路径`);
+                setTools(await rpc<Tool[]>("toolchain.list"));
+              })}>导入离线包</button>
+            </div>
+          </div>
         </div>
 
         <div className="panel view-memory">
@@ -420,10 +446,12 @@ export default function App() {
                 setLog(`Vol2 自动发现：${result.plugins.length} 个插件，${result.profiles.length} 个 profile`);
               })}>Vol2发现</button>
             </div>
+            <input value={memprocfsExtraArgs} onChange={(e) => setMemprocfsExtraArgs(e.target.value)} placeholder="MemProcFS 附加参数，可空，如 -arch x64" />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const result = await rpc<{ artifact_count: number; total_rows: number }>("memprocfs.forensic", {
                 case_path: casePath,
                 evidence_id: Number(selectedEvidence),
+                extra_args: memprocfsExtraArgs,
               });
               setLog(`MemProcFS 完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
               refresh();
@@ -435,6 +463,7 @@ export default function App() {
                   case_path: casePath,
                   evidence_id: Number(selectedEvidence),
                   vfs_path: memprocfsVfsPath,
+                  extra_args: memprocfsExtraArgs,
                 });
                 setResults(result.entries);
                 setLog(`VFS 列目录完成：${result.entries.length} 项`);
@@ -444,6 +473,7 @@ export default function App() {
                   case_path: casePath,
                   evidence_id: Number(selectedEvidence),
                   vfs_path: memprocfsVfsPath,
+                  extra_args: memprocfsExtraArgs,
                 });
                 setLog(`VFS 文件已提取：${result.output_file}，${result.size} bytes`);
                 refresh();

@@ -23,6 +23,7 @@ from .memprocfs import vfs_extract as memprocfs_vfs_extract
 from .memprocfs import vfs_list as memprocfs_vfs_list
 from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
 from .mvtscan import run_mvt_scan
+from .offlinepack import export_toolchain_package, import_toolchain_package
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
 from .unifiedlogs import run_unifiedlogs
@@ -74,6 +75,8 @@ METHODS: dict[str, Handler] = {
     "toolchain.doctor": toolchain_doctor,
     "toolchain.install": install_tool,
     "toolchain.install_all": install_all,
+    "toolchain.export_offline": export_toolchain_package,
+    "toolchain.import_offline": import_toolchain_package,
     "vol3.discover_plugins": discover_plugins,
     "vol3.plugin_help": plugin_help,
     "vol3.run_plugin": run_plugin,

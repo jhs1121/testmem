@@ -49,6 +49,14 @@ jobs:
             '{"id":2,"method":"toolchain.list","params":{}}' \
             | PYTHONPATH=$PWD/sidecar python -m macdfir_sidecar
 
-      - name: Check Tauri Rust crate
-        working-directory: src-tauri
-        run: cargo check --locked
+      - name: Build macOS app and DMG
+        run: npm run build:desktop
+
+      - name: Upload macOS bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: macdfir-macos-bundle
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/macos/*.app
+          if-no-files-found: warn

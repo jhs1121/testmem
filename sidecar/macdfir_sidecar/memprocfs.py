@@ -4,6 +4,7 @@ import csv
 import json
 import os
 import platform
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -27,13 +28,15 @@ output_dir = __OUTPUT_DIR__
 evidence_path = __EVIDENCE_PATH__
 timeout = int(__TIMEOUT__)
 yara_rules = __YARA_RULES__
+extra_args = __EXTRA_ARGS__
 
 sys.path.insert(0, binary_dir)
 import memprocfs
 
 result = {"ok": False, "files": [], "error": ""}
 try:
-    args = ["-device", evidence_path, "-forensic", "1"]
+    # Python API 进程内再启用内嵌 Python 插件会二次初始化 CPython，Linux/macOS 上可能段错误。
+    args = ["-device", evidence_path, "-disable-python", *extra_args, "-forensic", "1"]
     if yara_rules:
         args.extend(["-forensic-yara-rules", yara_rules])
     vmm = memprocfs.Vmm(args)
@@ -153,7 +156,15 @@ def ingest_csv_outputs(conn, case_id: int, evidence_id: int, job_id: int, output
     return {"artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts[:100]}
 
 
-def run_forensic(case_path: str, evidence_id: int, timeout: int = 1800, yara_rules: str = "") -> dict[str, Any]:
+def normalize_extra_args(extra_args: str | list[str] | None) -> list[str]:
+    if not extra_args:
+        return []
+    if isinstance(extra_args, str):
+        return shlex.split(extra_args)
+    return [str(item) for item in extra_args]
+
+
+def run_forensic(case_path: str, evidence_id: int, timeout: int = 1800, yara_rules: str = "", extra_args: str | list[str] | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
     if not evidence_path.is_file():
@@ -176,6 +187,7 @@ def run_forensic(case_path: str, evidence_id: int, timeout: int = 1800, yara_rul
         .replace("__EVIDENCE_PATH__", repr(str(evidence_path)))
         .replace("__TIMEOUT__", repr(max(60, int(timeout) - 60)))
         .replace("__YARA_RULES__", repr(yara_rules or None))
+        .replace("__EXTRA_ARGS__", repr(normalize_extra_args(extra_args)))
     )
     runner.write_text(runner_source, encoding="utf-8")
     env = os.environ.copy()
@@ -219,13 +231,14 @@ vfs_path = __VFS_PATH__
 operation = __OPERATION__
 output_file = __OUTPUT_FILE__
 max_bytes = int(__MAX_BYTES__)
+extra_args = __EXTRA_ARGS__
 
 sys.path.insert(0, binary_dir)
 import memprocfs
 
 result = {"ok": False, "operation": operation, "vfs_path": vfs_path, "entries": [], "error": ""}
 try:
-    vmm = memprocfs.Vmm(["-device", evidence_path])
+    vmm = memprocfs.Vmm(["-device", evidence_path, "-disable-python", *extra_args])
     try:
         vmm.initialize_plugins()
     except Exception:
@@ -273,7 +286,7 @@ print(json.dumps(result, ensure_ascii=False))
 '''
 
 
-def run_browse_operation(case_path: str, evidence_id: int, vfs_path: str, operation: str, timeout: int = 300, max_bytes: int = 512 * 1024 * 1024) -> dict[str, Any]:
+def run_browse_operation(case_path: str, evidence_id: int, vfs_path: str, operation: str, timeout: int = 300, max_bytes: int = 512 * 1024 * 1024, extra_args: str | list[str] | None = None) -> dict[str, Any]:
     if operation not in {"list", "extract"}:
         raise ValueError("operation 必须是 list 或 extract")
     if not vfs_path.startswith("/"):
@@ -301,6 +314,7 @@ def run_browse_operation(case_path: str, evidence_id: int, vfs_path: str, operat
         .replace("__OPERATION__", repr(operation))
         .replace("__OUTPUT_FILE__", repr(str(output_file)))
         .replace("__MAX_BYTES__", repr(int(max_bytes)))
+        .replace("__EXTRA_ARGS__", repr(normalize_extra_args(extra_args)))
     )
     runner.write_text(source, encoding="utf-8")
     env = os.environ.copy()
@@ -359,9 +373,9 @@ def run_browse_operation(case_path: str, evidence_id: int, vfs_path: str, operat
     return result
 
 
-def vfs_list(case_path: str, evidence_id: int, vfs_path: str = "/", timeout: int = 300) -> dict[str, Any]:
-    return run_browse_operation(case_path, evidence_id, vfs_path, "list", timeout=timeout)
+def vfs_list(case_path: str, evidence_id: int, vfs_path: str = "/", timeout: int = 300, extra_args: str | list[str] | None = None) -> dict[str, Any]:
+    return run_browse_operation(case_path, evidence_id, vfs_path, "list", timeout=timeout, extra_args=extra_args)
 
 
-def vfs_extract(case_path: str, evidence_id: int, vfs_path: str, timeout: int = 600, max_bytes: int = 512 * 1024 * 1024) -> dict[str, Any]:
-    return run_browse_operation(case_path, evidence_id, vfs_path, "extract", timeout=timeout, max_bytes=max_bytes)
+def vfs_extract(case_path: str, evidence_id: int, vfs_path: str, timeout: int = 600, max_bytes: int = 512 * 1024 * 1024, extra_args: str | list[str] | None = None) -> dict[str, Any]:
+    return run_browse_operation(case_path, evidence_id, vfs_path, "extract", timeout=timeout, max_bytes=max_bytes, extra_args=extra_args)

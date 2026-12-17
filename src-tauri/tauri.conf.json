@@ -27,6 +27,25 @@
   "bundle": {
     "active": true,
     "targets": ["dmg", "app"],
-    "icon": []
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Utility",
+    "shortDescription": "macOS forensic workbench",
+    "longDescription": "MacDFIR is a macOS-native forensic workbench for memory, mobile and host artifact analysis.",
+    "copyright": "Copyright © 2026 MacDFIR contributors",
+    "resources": {
+      "../sidecar": "sidecar",
+      "../toolchain": "toolchain",
+      "../runtime/python": "python"
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "hardenedRuntime": true
+    }
   }
 }

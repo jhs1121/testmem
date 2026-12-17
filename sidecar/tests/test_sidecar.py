@@ -16,6 +16,7 @@ from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import extract_iocs
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.mvtscan import rows_from_json
+from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.rpc import handle
 from macdfir_sidecar.toolchain import list_tools
 from macdfir_sidecar.volatility import artifact_rows, discover_plugins, run_plugin
@@ -153,6 +154,48 @@ class SidecarTest(unittest.TestCase):
             markdown = Path(result["markdown_path"]).read_text(encoding="utf-8")
             self.assertIn("测试发现", markdown)
             self.assertIn("flag{report-test}", markdown)
+
+    def test_offline_toolchain_pack_repairs_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            export_root = root / "export-toolchain"
+            import_root = root / "import-toolchain"
+            manifests = root / "manifests"
+            manifests.mkdir()
+            (manifests / "mini.json").write_text(json.dumps({
+                "id": "mini",
+                "name": "Mini",
+                "install": {"type": "python-venv", "packages": []},
+            }), encoding="utf-8")
+            venv_bin = export_root / "venvs" / "mini" / "bin"
+            runtime_bin = export_root / "python" / "runtime" / "bin"
+            venv_bin.mkdir(parents=True)
+            runtime_bin.mkdir(parents=True)
+            runtime_python = runtime_bin / "python"
+            runtime_python.write_text("#!/bin/sh\n", encoding="utf-8")
+            os.symlink(str(runtime_python), venv_bin / "python")
+            script = venv_bin / "mini"
+            script.write_text(f"#!{venv_bin}/python\nprint('ok')\n", encoding="utf-8")
+            (export_root / "venvs" / "mini" / "pyvenv.cfg").write_text(f"home = {runtime_bin}\n", encoding="utf-8")
+            state_dir = export_root / "state"
+            state_dir.mkdir()
+            (state_dir / "mini.json").write_text(json.dumps({"tool_id": "mini", "python": str(venv_bin / "python")}), encoding="utf-8")
+            package = root / "mini.dfirpack"
+            env = {
+                "MACDFIR_TOOLCHAIN_ROOT": str(export_root),
+                "MACDFIR_MANIFEST_DIR": str(manifests),
+            }
+            with patch.dict(os.environ, env):
+                exported = export_toolchain_package(str(package), ["mini"], include_docker=False)
+            self.assertTrue(package.exists())
+            self.assertEqual(exported["tool_count"], 1)
+            with patch.dict(os.environ, {"MACDFIR_TOOLCHAIN_ROOT": str(import_root), "MACDFIR_MANIFEST_DIR": str(manifests)}):
+                imported = import_toolchain_package(str(package), force=True, load_docker=False)
+            self.assertEqual(imported["tool_count"], 1)
+            self.assertGreater(imported["repaired_files"], 0)
+            self.assertEqual(os.readlink(import_root / "venvs" / "mini" / "bin" / "python"), str(import_root / "python" / "runtime" / "bin" / "python"))
+            self.assertIn(str(import_root), (import_root / "venvs" / "mini" / "bin" / "mini").read_text(encoding="utf-8"))
+            self.assertIn(str(import_root), (import_root / "state" / "mini.json").read_text(encoding="utf-8"))
 
     def test_offline_ai_answer_and_failed_openai_job(self):
         with tempfile.TemporaryDirectory() as tmp:

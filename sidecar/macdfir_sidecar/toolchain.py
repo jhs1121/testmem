@@ -172,11 +172,29 @@ def smoke_test(tool: dict[str, Any]) -> tuple[bool, str]:
     return True, completed.stdout.strip()[-500:] or "smoke test 通过"
 
 
+def python_version_string(python: Path) -> str:
+    completed = subprocess.run(
+        [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}')"],
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    if completed.returncode != 0:
+        return ""
+    return completed.stdout.strip()
+
+
 def ensure_venv(tool_id: str) -> Path:
     target = toolchain_root() / "venvs" / tool_id
     target.parent.mkdir(parents=True, exist_ok=True)
+    runtime = managed_python(toolchain_root())
+    expected_version = python_version_string(runtime)
+    existing_python = venv_python(tool_id)
+    if existing_python.exists():
+        existing_version = python_version_string(existing_python)
+        if existing_version != expected_version:
+            shutil.rmtree(target)
     if not venv_python(tool_id).exists():
-        runtime = managed_python(toolchain_root())
         run_checked([str(runtime), "-m", "venv", str(target)], timeout=300)
     return venv_python(tool_id)
 

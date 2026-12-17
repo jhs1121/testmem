@@ -34,6 +34,10 @@ fn find_sidecar_root() -> Result<PathBuf, String> {
     }
     if let Ok(exe) = env::current_exe() {
         if let Some(parent) = exe.parent() {
+            let resources = parent.join("..").join("Resources");
+            if let Some(candidate) = has_sidecar(&resources) {
+                return candidate.canonicalize().map_err(|error| error.to_string());
+            }
             roots.push(parent.to_path_buf());
         }
     }
@@ -57,6 +61,55 @@ fn pythonpath_with_sidecar(sidecar_root: &Path) -> String {
     }
 }
 
+fn python_in_tree(root: &Path) -> Option<PathBuf> {
+    for name in ["python3", "python3.12", "python"] {
+        let direct = root.join("bin").join(name);
+        if direct.exists() {
+            return Some(direct);
+        }
+    }
+    if let Ok(entries) = std::fs::read_dir(root) {
+        let mut directories: Vec<PathBuf> = entries
+            .filter_map(|entry| entry.ok().map(|item| item.path()))
+            .filter(|path| path.is_dir() && path.file_name().and_then(|name| name.to_str()).is_some_and(|name| name.starts_with("cpython-")))
+            .collect();
+        directories.sort();
+        for directory in directories {
+            for name in ["python3", "python3.12", "python"] {
+                let candidate = directory.join("bin").join(name);
+                if candidate.exists() {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn find_python_executable() -> PathBuf {
+    if let Ok(configured) = env::var("MACDFIR_PYTHON") {
+        let path = PathBuf::from(configured);
+        if path.exists() {
+            return path;
+        }
+    }
+    if let Ok(exe) = env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let bundled = parent.join("..").join("Resources").join("python");
+            if let Some(python) = python_in_tree(&bundled) {
+                return python;
+            }
+        }
+    }
+    if let Ok(home) = env::var("HOME") {
+        let managed = PathBuf::from(home).join(".macdfir").join("toolchain").join("python");
+        if let Some(python) = python_in_tree(&managed) {
+            return python;
+        }
+    }
+    PathBuf::from("python3")
+}
+
 fn sidecar_request_blocking(method: String, params: Value) -> Result<Value, String> {
     let sidecar_root = find_sidecar_root()?;
     let request = json!({
@@ -64,7 +117,8 @@ fn sidecar_request_blocking(method: String, params: Value) -> Result<Value, Stri
         "method": method,
         "params": params,
     });
-    let mut child = Command::new("python3")
+    let python = find_python_executable();
+    let mut child = Command::new(python)
         .arg("-m")
         .arg("macdfir_sidecar")
         .env("PYTHONPATH", pythonpath_with_sidecar(&sidecar_root))

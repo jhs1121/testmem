@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 *.log
 .macdfir-case/
+runtime/python/cpython-*/
+
+src-tauri/gen/
