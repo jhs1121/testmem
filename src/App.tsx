@@ -487,8 +487,8 @@ export default function App() {
             })}>隐写</button>
           </div>
           <div className="inline-fields search-row">
-            <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder="YARA 规则文件路径，如 rules.yar" />
-            <button className="secondary" disabled={busy || !selectedEvidence || !yaraRulesPath} onClick={() => run(async () => {
+            <input value={yaraRulesPath} onChange={(e) => setYaraRulesPath(e.target.value)} placeholder="YARA 规则路径；留空使用内置比赛规则" />
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const result = await rpc<{ row_count: number }>("yara.scan", {
                 case_path: casePath,
                 evidence_id: Number(selectedEvidence),

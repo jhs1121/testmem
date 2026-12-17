@@ -97,10 +97,13 @@ print(json.dumps(result, ensure_ascii=False))
 '''
 
 
-def run_yara_scan(case_path: str, evidence_id: int, rules_path: str, timeout: int = 1800, max_file_bytes: int = 1024 * 1024 * 1024) -> dict[str, Any]:
+def run_yara_scan(case_path: str, evidence_id: int, rules_path: str = "", timeout: int = 1800, max_file_bytes: int = 1024 * 1024 * 1024) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     target_path = Path(evidence["path"]).expanduser().resolve()
-    rules = Path(rules_path).expanduser().resolve()
+    if rules_path.strip():
+        rules = Path(rules_path).expanduser().resolve()
+    else:
+        rules = Path(__file__).resolve().parents[1] / "rules" / "default.yar"
     if not rules.is_file():
         raise ValueError(f"YARA 规则文件不存在：{rules}")
     python = tool_python("yara")

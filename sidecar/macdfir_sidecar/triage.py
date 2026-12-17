@@ -13,6 +13,7 @@ from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
 from .sqlite_extract import extract_sqlite_database
 from .volatility import run_profile
+from .yara_scan import run_yara_scan
 
 
 def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, str]]]:
@@ -55,6 +56,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     else:
         category = "generic"
         add("ioc", "IOC/flag 自动提取", "通用文件/目录先扫描 URL、IP、邮箱、哈希、密钥和 flag。", "high")
+        add("yara", "内置 YARA 比赛规则", "使用内置 flag、私钥、PowerShell 和 webshell 指标扫描未知文件。", "high")
         add("strings", "字符串提取", "未知二进制或文本证据适合提取可读字符串并搜索关键词。", "medium")
     add("timeline", "统一时间线", "结构化 artifact 生成后合并跨工具时间线，寻找攻击链和活动时间窗。", "medium")
     add("report", "自动生成报告", "分析结束后生成包含证据哈希、artifact、任务审计和人工发现的报告。", "medium")
@@ -108,6 +110,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("macapt", run_macapt, case_path, evidence_id)
     elif category == "disk_image":
         attempt("macapt", run_macapt, case_path, evidence_id)
+    elif category == "generic":
+        attempt("yara_builtin", run_yara_scan, case_path, evidence_id)
 
     attempt("ioc", extract_iocs, case_path, evidence_id)
 

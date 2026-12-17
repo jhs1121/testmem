@@ -625,6 +625,18 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
         for item in ioc_summary["top_values"]:
             lines.append(f"| {item['type']} | `{md_cell(item['value'], 110)}` | {item['count']} |")
 
+    try:
+        from .ioc import entity_correlations
+
+        correlations = entity_correlations(case_path, limit=15)
+    except Exception:
+        correlations = {"entities": []}
+    if correlations.get("entities"):
+        lines.extend(["", "## 跨 Artifact 实体关联 Top 15", "", "| 类型 | 值 | 次数 | Artifact 数 | 主要来源 |", "|---|---|---:|---:|---|"])
+        for item in correlations["entities"]:
+            sources = "；".join(f"{source['parser']}/{source['artifact']}" for source in item.get("sources", [])[:3])
+            lines.append(f"| {item['type']} | `{md_cell(item['value'], 90)}` | {item['occurrences']} | {item['artifact_count']} | {md_cell(sources, 110)} |")
+
     timeline_items = [item for item in artifact_rows if item.get("artifact_type") == "timeline"]
     if timeline_items:
         timeline = timeline_items[0]
