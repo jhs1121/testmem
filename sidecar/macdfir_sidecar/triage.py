@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from .analysis import build_timeline, generate_report
+from .db import connect
+from .evidence import get_evidence
+from .ioc import extract_iocs
+from .leapp import run_leapp_parser
+from .macapt import run_macapt
+from .volatility import run_profile
+
+
+def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, str]]]:
+    evidence_type = str(evidence.get("evidence_type") or "")
+    recommendations: list[dict[str, str]] = []
+
+    def add(action: str, title: str, reason: str, priority: str = "medium") -> None:
+        recommendations.append({"action": action, "title": title, "reason": reason, "priority": priority})
+
+    if evidence_type == "memory_image":
+        category = "memory"
+        add("memory_quick", "内存快速画像", "优先运行 Volatility 3 快速插件组，提取进程、命令行、网络和可疑注入。", "high")
+        add("memprocfs", "MemProcFS 深度取证", "Windows 内存建议运行 forensic 模式，覆盖进程、注册表、文件、网络和时间线。", "high")
+        add("vol2", "Volatility 2 legacy 分析", "老版本 Windows/Linux/macOS 镜像或 Vol3 符号缺失时使用对应 profile。", "medium")
+    elif evidence_type in {"ios_backup", "ios_backup_archive"}:
+        category = "mobile_ios"
+        add("ileapp", "iLEAPP 全量解析", "识别为 iOS 备份，优先提取通讯录、短信、照片、应用、位置和浏览记录。", "high")
+        add("ioc", "IOC/flag 自动提取", "对备份文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+    elif evidence_type in {"android_extraction", "android_archive"}:
+        category = "mobile_android"
+        add("aleapp", "ALEAPP 全量解析", "识别为 Android 提取包，优先提取应用、账号、消息、浏览器和位置数据。", "high")
+        add("ioc", "IOC/flag 自动提取", "对提取文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+    elif evidence_type == "macos_filesystem":
+        category = "macos_host"
+        add("macapt", "mac_apt 主机取证", "识别为 macOS 文件系统，提取系统、用户、浏览器、安装、持久化和使用痕迹。", "high")
+        add("unifiedlogs", "Unified Logs", "如果目录包含 logarchive 或 Unified Log 文件，应单独解析统一日志。", "medium")
+    elif evidence_type == "disk_image":
+        category = "disk"
+        add("macapt", "mac_apt 镜像解析", "磁盘镜像可尝试按 macOS 镜像解析；Windows/Linux 镜像建议先挂载或转换后导入。", "medium")
+        add("carve", "文件雕刻", "镜像或未知二进制可按 magic header 雕刻常见文件。", "medium")
+    else:
+        category = "generic"
+        add("ioc", "IOC/flag 自动提取", "通用文件/目录先扫描 URL、IP、邮箱、哈希、密钥和 flag。", "high")
+        add("strings", "字符串提取", "未知二进制或文本证据适合提取可读字符串并搜索关键词。", "medium")
+    add("timeline", "统一时间线", "结构化 artifact 生成后合并跨工具时间线，寻找攻击链和活动时间窗。", "medium")
+    add("report", "自动生成报告", "分析结束后生成包含证据哈希、artifact、任务审计和人工发现的报告。", "medium")
+    return category, recommendations
+
+
+def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "windows_quick") -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    category, recommendations = recommendations_for(evidence)
+    result: dict[str, Any] = {
+        "evidence_id": evidence_id,
+        "evidence_type": evidence.get("evidence_type"),
+        "label": evidence.get("label"),
+        "category": category,
+        "recommendations": recommendations,
+        "executed": execute,
+        "results": [],
+        "errors": [],
+    }
+    if not execute:
+        return result
+
+    def attempt(name: str, func, *args, **kwargs) -> None:
+        try:
+            output = func(*args, **kwargs)
+            result["results"].append({"action": name, "ok": True, "output": output})
+        except Exception as exc:
+            result["errors"].append({"action": name, "error": str(exc)[-1000:]})
+            result["results"].append({"action": name, "ok": False, "error": str(exc)[-1000:]})
+
+    if category == "memory":
+        attempt("volatility3_quick", run_profile, case_path, evidence_id, memory_profile, 120)
+    elif category == "mobile_ios":
+        attempt("ileapp", run_leapp_parser, case_path, evidence_id, "ileapp")
+    elif category == "mobile_android":
+        attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
+    elif category == "macos_host":
+        attempt("macapt", run_macapt, case_path, evidence_id)
+    elif category == "disk_image":
+        attempt("macapt", run_macapt, case_path, evidence_id)
+
+    attempt("ioc", extract_iocs, case_path, evidence_id)
+
+    conn = connect(case_path)
+    artifact_count = conn.execute("SELECT COUNT(*) FROM artifacts WHERE evidence_id=?", (evidence_id,)).fetchone()[0]
+    if artifact_count:
+        attempt("timeline", build_timeline, case_path, evidence_id)
+    artifact_count = conn.execute("SELECT COUNT(*) FROM artifacts WHERE evidence_id=?", (evidence_id,)).fetchone()[0]
+    result["artifact_count"] = artifact_count
+    result["summary"] = json.dumps(
+        {
+            "category": category,
+            "completed_actions": sum(1 for item in result["results"] if item.get("ok")),
+            "failed_actions": len(result["errors"]),
+            "artifact_count": artifact_count,
+        },
+        ensure_ascii=False,
+    )
+    return result
+
+
+def triage_and_report(case_path: str, evidence_id: int, memory_profile: str = "windows_quick") -> dict[str, Any]:
+    result = triage_evidence(case_path, evidence_id, execute=True, memory_profile=memory_profile)
+    report = generate_report(case_path, title="比赛快速分流分析报告")
+    result["report"] = report
+    return result

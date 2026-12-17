@@ -246,7 +246,10 @@ def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plug
         raise ValueError(f"未知分析 profile：{profile}")
     results = []
     for plugin in PROFILES[profile]:
-        result = run_plugin(case_path, evidence_id, plugin, timeout=timeout_per_plugin)
+        try:
+            result = run_plugin(case_path, evidence_id, plugin, timeout=timeout_per_plugin)
+        except Exception as exc:
+            result = {"status": "failed", "error": str(exc)[-1000:]}
         results.append({"plugin": plugin, **result})
     completed = sum(1 for item in results if item.get("status") == "completed")
     failed = len(results) - completed
@@ -259,17 +262,21 @@ def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plug
     }
 
 
-def artifact_rows(case_path: str, evidence_id: int, limit: int = 100, artifact_id: int | None = None) -> list[dict[str, Any]]:
+def artifact_rows(case_path: str, evidence_id: int | None = None, limit: int = 100, artifact_id: int | None = None) -> list[dict[str, Any]]:
     conn = connect(case_path)
     if artifact_id:
         rows = conn.execute(
-            "SELECT * FROM artifacts WHERE id=? AND evidence_id=? ORDER BY id DESC",
-            (artifact_id, evidence_id),
+            "SELECT * FROM artifacts WHERE id=? ORDER BY id DESC",
+            (artifact_id,),
         ).fetchall()
-    else:
+    elif evidence_id:
         rows = conn.execute(
             "SELECT * FROM artifacts WHERE evidence_id=? ORDER BY id DESC LIMIT 10",
             (evidence_id,),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM artifacts ORDER BY id DESC LIMIT 10",
         ).fetchall()
     output: list[dict[str, Any]] = []
     for artifact in rows:

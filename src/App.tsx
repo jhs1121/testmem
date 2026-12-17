@@ -36,6 +36,17 @@ type Evidence = {
   size_bytes: number;
 };
 
+type Artifact = {
+  id: number;
+  evidence_id?: number;
+  job_id?: number;
+  artifact_type: string;
+  parser: string;
+  name: string;
+  row_count: number;
+  created_at: string;
+};
+
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 async function rpc<T = any>(method: string, params: Json = {}): Promise<T> {
@@ -71,17 +82,24 @@ function displayValue(value: unknown): string {
   return text.length > 160 ? text.slice(0, 160) + "…" : text;
 }
 
-function ResultPreview({ rows }: { rows: any[] }) {
+function ResultPreview({ rows, filter = "" }: { rows: any[]; filter?: string }) {
   if (!rows.length) {
     return <pre className="results">执行插件并点击“查看结果”后显示前 100 行。</pre>;
   }
-  const objectRows = rows.filter((row) => row && typeof row === "object" && !Array.isArray(row));
+  const normalizedFilter = filter.trim().toLowerCase();
+  const visibleRows = normalizedFilter
+    ? rows.filter((row) => JSON.stringify(row).toLowerCase().includes(normalizedFilter))
+    : rows;
+  if (!visibleRows.length) {
+    return <pre className="results">当前筛选没有命中行。</pre>;
+  }
+  const objectRows = visibleRows.filter((row) => row && typeof row === "object" && !Array.isArray(row));
   if (!objectRows.length) {
-    return <pre className="results">{JSON.stringify(rows.slice(0, 12), null, 2)}</pre>;
+    return <pre className="results">{JSON.stringify(visibleRows.slice(0, 12), null, 2)}</pre>;
   }
   const keys = [...new Set(objectRows.slice(0, 30).flatMap((row) => Object.keys(row)))].slice(0, 8);
   if (!keys.length || keys.length > 7 && keys.includes("row")) {
-    return <pre className="results">{JSON.stringify(rows.slice(0, 12), null, 2)}</pre>;
+    return <pre className="results">{JSON.stringify(visibleRows.slice(0, 12), null, 2)}</pre>;
   }
   return (
     <div className="result-table-wrap">
@@ -119,6 +137,10 @@ export default function App() {
   const [vol2Profile, setVol2Profile] = useState("");
   const [profileName, setProfileName] = useState("windows_quick");
   const [results, setResults] = useState<any[]>([]);
+  const [artifacts, setArtifacts] = useState<Artifact[]>([]);
+  const [triagePreview, setTriagePreview] = useState<any | null>(null);
+  const [selectedArtifact, setSelectedArtifact] = useState("");
+  const [resultFilter, setResultFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
   const [findingSummary, setFindingSummary] = useState("");
@@ -146,12 +168,14 @@ export default function App() {
   const refresh = useCallback(async () => {
     if (!caseReady) return;
     try {
-      const [ev, jobList] = await Promise.all([
+      const [ev, jobList, artifactList] = await Promise.all([
         rpc<Evidence[]>("evidence.list", { case_path: casePath }),
         rpc<Job[]>("jobs.list", { case_path: casePath }),
+        rpc<Artifact[]>("artifacts.list", { case_path: casePath }),
       ]);
       setEvidence(ev);
       setJobs(jobList);
+      setArtifacts(artifactList);
     } catch (error) {
       setLog(error instanceof Error ? error.message : String(error));
     }
@@ -575,16 +599,45 @@ export default function App() {
         <div className="panel view-overview">
           <h2>证据</h2>
           <table>
-            <thead><tr><th>标签</th><th>类型</th><th>大小</th><th>SHA256</th></tr></thead>
+            <thead><tr><th>标签</th><th>类型</th><th>大小</th><th>SHA256</th><th>分流</th></tr></thead>
             <tbody>
               {evidence.map((item) => (
                 <tr key={item.id}>
                   <td>{item.label}</td><td>{item.evidence_type}</td><td>{(item.size_bytes / 1024 / 1024).toFixed(1)} MB</td><td className="mono">{item.sha256.slice(0, 20)}…</td>
+                  <td><button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
+                    const result = await rpc("triage.evidence", { case_path: casePath, evidence_id: item.id });
+                    setTriagePreview(result);
+                    setLog(`已生成 ${item.label} 的分流建议`);
+                  })}>建议</button></td>
                 </tr>
               ))}
-              {evidence.length === 0 && <tr><td colSpan={4} className="empty">尚未导入证据</td></tr>}
+              {evidence.length === 0 && <tr><td colSpan={5} className="empty">尚未导入证据</td></tr>}
             </tbody>
           </table>
+          {triagePreview && (
+            <div className="triage-box">
+              <div className="panel-title">
+                <strong>{triagePreview.label} · {triagePreview.category}</strong>
+                <button disabled={busy} onClick={() => run(async () => {
+                  setLog("正在执行一键分流分析，内存/手机检材可能需要数分钟…");
+                  const result = await rpc<{ artifact_count: number; errors: any[]; report?: { html_path: string } }>("triage.run_report", {
+                    case_path: casePath,
+                    evidence_id: Number(triagePreview.evidence_id),
+                    memory_profile: profileName,
+                  });
+                  if (result.report?.html_path) setReportPath(result.report.html_path);
+                  setLog(`一键分流完成：${result.artifact_count} 个 artifact，${result.errors.length} 个失败动作`);
+                  refresh();
+                })}>一键分析并出报告</button>
+              </div>
+              {(triagePreview.recommendations || []).map((item: any) => (
+                <div className="triage-row" key={item.action}>
+                  <StatusBadge tone={item.priority === "high" ? "good" : "neutral"}>{item.priority}</StatusBadge>
+                  <div><strong>{item.title}</strong><small>{item.reason}</small></div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="panel view-shared">
@@ -712,8 +765,30 @@ export default function App() {
       </section>
 
       <section className="panel view-analysis">
-        <h2>结构化结果预览</h2>
-        <ResultPreview rows={results} />
+        <div className="panel-title">
+          <h2>结构化结果预览</h2>
+          <span className="badge">{artifacts.length} 个 artifact</span>
+        </div>
+        <div className="inline-fields search-row artifact-controls">
+          <select value={selectedArtifact} onChange={(e) => setSelectedArtifact(e.target.value)}>
+            <option value="">当前证据最近结果</option>
+            {artifacts.map((artifact) => (
+              <option key={artifact.id} value={artifact.id}>
+                #{artifact.id} {artifact.parser}/{artifact.name} · {artifact.row_count} 行
+              </option>
+            ))}
+          </select>
+          <input value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="筛选当前结果，如进程名、IP、flag" />
+          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+            const params: Json = { case_path: casePath, limit: 200 };
+            if (selectedArtifact) params.artifact_id = Number(selectedArtifact);
+            else if (selectedEvidence) params.evidence_id = Number(selectedEvidence);
+            const rows = await rpc<any[]>("artifacts.rows", params);
+            setResults(rows);
+            setLog(`结果加载完成：${rows.length} 行`);
+          })}>加载结果</button>
+        </div>
+        <ResultPreview rows={results} filter={resultFilter} />
       </section>
 
       <footer>

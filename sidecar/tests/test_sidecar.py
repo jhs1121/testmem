@@ -19,6 +19,7 @@ from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.rpc import handle
 from macdfir_sidecar.toolchain import list_tools
+from macdfir_sidecar.triage import triage_evidence
 from macdfir_sidecar.volatility import artifact_rows, discover_plugins, run_plugin
 
 
@@ -154,6 +155,40 @@ class SidecarTest(unittest.TestCase):
             markdown = Path(result["markdown_path"]).read_text(encoding="utf-8")
             self.assertIn("测试发现", markdown)
             self.assertIn("flag{report-test}", markdown)
+
+    def test_auto_triage_generic_file_extracts_iocs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            source = root / "note.txt"
+            source.write_text("contact test@example.com or visit https://example.invalid flag{triage}", encoding="utf-8")
+            create_case(case_path, "triage测试")
+            evidence = import_evidence(case_path, str(source), "note")
+            preview = triage_evidence(str(case_path), evidence["id"])
+            self.assertEqual(preview["category"], "generic")
+            result = triage_evidence(str(case_path), evidence["id"], execute=True)
+            actions = [item["action"] for item in result["results"]]
+            self.assertIn("ioc", actions)
+            self.assertTrue(any(item["action"] == "ioc" and item["ok"] for item in result["results"]))
+            self.assertIn("timeline", actions)
+            self.assertGreaterEqual(result["artifact_count"], 2)
+
+    def test_artifact_rows_can_load_single_artifact_without_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            create_case(case_path, "artifact测试")
+            rows_path = root / "rows.jsonl"
+            rows_path.write_text('{"name":"test"}\n', encoding="utf-8")
+            conn = connect(case_path)
+            cur = conn.execute(
+                "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (1, None, None, "test", "test", "single", 1, str(rows_path), utc_now(), "{}"),
+            )
+            conn.commit()
+            rows = artifact_rows(str(case_path), artifact_id=int(cur.lastrowid))
+            self.assertEqual(rows[0]["name"], "test")
+            self.assertEqual(rows[0]["_artifact"], "single")
 
     def test_offline_toolchain_pack_repairs_paths(self):
         with tempfile.TemporaryDirectory() as tmp:

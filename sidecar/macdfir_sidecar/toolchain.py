@@ -445,13 +445,13 @@ def doctor() -> dict[str, Any]:
     }
 
 
-def install_all() -> dict[str, Any]:
+def install_all(force: bool = False) -> dict[str, Any]:
     results = []
     for tool in load_manifests().values():
         if tool.get("install", {}).get("type") not in AUTO_INSTALL_TYPES or not supported_on_host(tool):
             continue
         try:
-            result = install_tool(tool["id"], force=False)
+            result = install_tool(tool["id"], force=force)
         except Exception as exc:
             result = {"ok": False, "message": str(exc), "tool_id": tool["id"]}
         result["tool_id"] = tool["id"]

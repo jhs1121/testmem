@@ -15,7 +15,7 @@ from .runtime import sha256_file
 from .toolchain import install_marker, load_manifests, toolchain_root
 
 FORMAT_VERSION = 1
-IGNORE_PATTERNS = shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules")
+IGNORE_PATTERNS = shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", ".github", "admin")
 
 
 def copy_tree(source: Path, destination: Path) -> None:
@@ -179,7 +179,7 @@ def export_toolchain_package(output_path: str = "", tool_ids: list[str] | None =
         (staging / "manifest.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
         if archive_path.exists():
             archive_path.unlink()
-        with tarfile.open(archive_path, "w:gz") as tar:
+        with tarfile.open(archive_path, "w:gz", compresslevel=1) as tar:
             for item in sorted(staging.iterdir()):
                 tar.add(item, arcname=item.name, recursive=True)
     return {

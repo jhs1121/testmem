@@ -78,6 +78,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .vol2-box small { color: #8b949e; }
 .inline-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .search-row { grid-template-columns: 1fr auto; align-items: center; }
+.artifact-controls { grid-template-columns: minmax(260px, 1.2fr) minmax(220px, 1fr) auto; }
+.small-button { padding: 4px 8px; font-size: 12px; }
+.triage-box { border-top: 1px solid #30363d; margin-top: 12px; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.triage-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.triage-row strong { display: block; font-size: 13px; }
+.triage-row small { color: #8b949e; display: block; margin-top: 2px; line-height: 1.35; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; border-bottom: 1px solid #30363d; padding: 8px; vertical-align: top; }
 th { color: #9da7b3; font-weight: 600; }

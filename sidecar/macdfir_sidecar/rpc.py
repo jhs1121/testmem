@@ -26,6 +26,7 @@ from .mvtscan import run_mvt_scan
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
+from .triage import triage_and_report, triage_evidence
 from .unifiedlogs import run_unifiedlogs
 from .volatility import artifact_rows, discover_plugins, plugin_help, run_plugin, run_profile
 from .volatility2 import discover as discover_vol2_plugins
@@ -95,6 +96,8 @@ METHODS: dict[str, Handler] = {
     "memprocfs.vfs_extract": memprocfs_vfs_extract,
     "yara.scan": run_yara_scan,
     "ioc.extract": extract_iocs,
+    "triage.evidence": triage_evidence,
+    "triage.run_report": triage_and_report,
     "ai.ask": ask_ai,
 }
 
