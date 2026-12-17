@@ -279,6 +279,41 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
     if not git_root.exists():
         return entries, modality_counts, extension_counts
     for repo in sorted(path for path in git_root.iterdir() if path.is_dir()):
+        if repo.name == "cfreds-api" and (repo / "datasets.json").exists():
+            try:
+                datasets = json.loads((repo / "datasets.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                datasets = []
+            for item in datasets:
+                title = str(item.get("title") or "untitled")
+                year = str(item.get("created") or "")
+                tags = str(item.get("tags") or "")
+                location = str(item.get("location") or "")
+                links = external_links(location)
+                pseudo_exts = Counter()
+                for link in links:
+                    ext = Path(urlparse(link).path).suffix.lower().lstrip(".")
+                    if ext:
+                        pseudo_exts[ext] += 1
+                modalities = classify(" ".join([title, tags, location]), pseudo_exts)
+                for modality in modalities:
+                    modality_counts[modality] += 1
+                entries.append({
+                    "source": "cfreds-api",
+                    "event": "NIST CFReDS Portal",
+                    "year": year,
+                    "category": tags.strip("[]'") or "dataset",
+                    "challenge": title,
+                    "relative_path": "git/cfreds-api/datasets.json",
+                    "modalities": modalities,
+                    "question_excerpt": clean_readme(str(item.get("shortDescription") or "")),
+                    "attachment_count": 0,
+                    "attachment_size_bytes": 0,
+                    "extensions": dict(pseudo_exts.most_common()),
+                    "external_links": links,
+                    "files": [],
+                })
+            continue
         for event, year, category, challenge_dir in generic_challenge_dirs(repo):
             if challenge_dir.is_file():
                 files, exts, total_size = inventory_files(challenge_dir.parent, hash_small_files, max_files=20)

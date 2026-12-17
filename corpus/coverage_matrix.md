@@ -4,7 +4,7 @@
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1663 道挑战/实验/题解单元、223 个比赛/组织、4168 个本地附件，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1935 道挑战/实验/题解单元、224 个比赛/组织、4168 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -47,16 +47,16 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 536 | zip/tar/gz/xz/7z/rar/多卷压缩解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 524 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
-| stego_media | 712 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
-| disk | 247 | 分区/文件枚举、删除标记、inode 提取、E01/EWF 自动转 raw、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与单文件提取、雕刻；btrfs 和加密卷深挖不足 |
-| memory | 153 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 123 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 90 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 83 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
-| mobile | 50 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
-| database | 27 | SQLite 全表提取已覆盖；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
+| encrypted_archive | 623 | zip/tar/gz/xz/7z/rar/多卷压缩解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 795 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
+| stego_media | 837 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
+| disk | 352 | 分区/文件枚举、删除标记、inode 提取、E01/EWF 自动转 raw、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与单文件提取、雕刻；btrfs 和加密卷深挖不足 |
+| memory | 182 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 155 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 97 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 110 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
+| mobile | 153 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
+| database | 65 | SQLite 全表提取已覆盖；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
 ## 下一步能力优先级
 
@@ -92,4 +92,4 @@
 
 - Digital Corpora TSK 2024 exFAT：修正新版 `mmls` GPT 表格解析后，`exfat1.E01` 自动转换并扫描 138 个文件系统条目。
 - Digital Corpora TSK 2024 APFS：新增 libfsapfs 后端，`apfs_pool.E01` 自动转换后识别 3 个 APFS 卷、23 个文件/目录条目，并成功提取 `/test2.txt` 内容 `testtest`。
-- Digital Corpora Android 6 physical image：`data.img`（12.35GB）扫描 8,000 个文件系统条目，批量重建 1,000 个文件/55MB 到 `data/data` 结构，供 ALEAPP/移动应用扫描使用。
+- Digital Corpora Android 6 physical image：`data.img`（12.35GB）扫描 8,000 个文件系统条目，批量重建 1,000 个文件/55MB 到 `data/data` 结构；ALEAPP 在重建树上提取 13 个 artifact/160 行（Google 账号、密码管理器、Chromium Cookie、FCM、安装应用等），移动应用 SQLite 扫描 74 个数据库/420 张表/1,176 行语义记录；同时修复 WAL raw-deflate 扫描在大镜像上的无界耗时，扫描降到约 13 秒。

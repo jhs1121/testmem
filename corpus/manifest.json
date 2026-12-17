@@ -475,6 +475,14 @@
       "kind": "s3-index",
       "status": "partial-downloaded",
       "notes": "已下载 NPS HFS journal test images 和 Sleuth Kit 2024 APFS/exFAT/btrfs/ext4/FAT/HFS/NTFS/UFS/XFS 测试镜像；远程索引中另有 DFTT、CIRCL wiped disk、NPS patents memory images。"
+    },
+    {
+      "id": "cfreds-api",
+      "name": "NIST CFReDS Portal datasets API",
+      "url": "https://cfreds.nist.gov/api/datasets",
+      "kind": "api-index",
+      "status": "indexed-remote",
+      "notes": "已索引 272 个公开 CFReDS/Digital Corpora/Magnet/MVS/MSAB/Cellebrite/IoT/网络数据集元数据和远程下载链接；大文件按需下载，不进入 git。"
     }
   ]
 }

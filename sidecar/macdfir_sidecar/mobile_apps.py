@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 import zlib
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,8 @@ from .jobs import create_job, update_job
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
 MAX_DBS = 300
+CARVE_SOURCE_BYTES = 512 * 1024
+CARVE_TIME_BUDGET_SECONDS = 12.0
 SAMPLE_ROWS_PER_TABLE = 200
 SEMANTIC_FIELDS = {
     "message", "content", "text", "body", "title", "sender", "receiver", "from", "to", "account", "username", "nickname",
@@ -176,11 +179,13 @@ def decode_binary_blob(value: bytes) -> dict[str, Any]:
     return result
 
 
-def carve_deflate_text(data: bytes, max_hits: int = 200) -> list[dict[str, Any]]:
-    if len(data) > 8 * 1024 * 1024:
-        data = data[:8 * 1024 * 1024]
+def carve_deflate_text(data: bytes, max_hits: int = 200, deadline: float | None = None) -> list[dict[str, Any]]:
+    if len(data) > CARVE_SOURCE_BYTES:
+        data = data[:CARVE_SOURCE_BYTES]
     candidates: list[tuple[int, bytes]] = []
     for offset in range(max(0, len(data) - 6)):
+        if deadline is not None and offset % 4096 == 0 and time.monotonic() > deadline:
+            break
         decompressor = zlib.decompressobj(-15)
         try:
             output = decompressor.decompress(data[offset:])
@@ -204,7 +209,7 @@ def carve_deflate_text(data: bytes, max_hits: int = 200) -> list[dict[str, Any]]
             break
     return [{"offset": offset, "encoding": "raw-deflate", "text": output.decode("utf-8", "replace"), "length": len(output)} for offset, output in sorted(kept)]
 
-def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE) -> dict[str, Any]:
+def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
     uri = f"file:{path}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     conn.row_factory = sqlite3.Row
@@ -271,7 +276,7 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
                 raw = source_path.read_bytes()
             except OSError:
                 continue
-            for hit in carve_deflate_text(raw):
+            for hit in carve_deflate_text(raw, deadline=carve_deadline):
                 hit["database"] = relative
                 hit["source"] = label
                 carved_rows.append(hit)
@@ -286,6 +291,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     carved_rows: list[dict[str, Any]] = []
     errors = []
     scanned = 0
+    carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
     for path in files:
         if scanned >= MAX_DBS:
             break
@@ -297,7 +303,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         scanned += 1
         relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
         try:
-            scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows)
+            scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
         except Exception as exc:
             errors.append({"database": relative, "error": str(exc)[:500]})
     output_dir.mkdir(parents=True, exist_ok=True)
