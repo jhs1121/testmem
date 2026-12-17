@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 
 type Json = Record<string, any>;
 
@@ -48,6 +49,11 @@ type Artifact = {
 };
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+async function pickPath(directory = false): Promise<string | null> {
+  const selected = await openDialog({ directory, multiple: false });
+  return typeof selected === "string" ? selected : null;
+}
 
 async function rpc<T = any>(method: string, params: Json = {}): Promise<T> {
   if (!isTauri) {
@@ -259,7 +265,10 @@ export default function App() {
             <input value={caseName} onChange={(e) => setCaseName(e.target.value)} />
           </Field>
           <Field label="案件目录">
-            <input value={casePath} onChange={(e) => setCasePath(e.target.value)} />
+            <div className="picker-row">
+              <input value={casePath} onChange={(e) => setCasePath(e.target.value)} />
+              <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setCasePath(path)).catch(() => undefined)}>选目录</button>
+            </div>
           </Field>
           <div className="actions">
             <button disabled={busy} onClick={() => run(async () => {
@@ -274,6 +283,7 @@ export default function App() {
           </div>
           <div className="inline-fields search-row">
             <input value={importPackagePath} onChange={(e) => setImportPackagePath(e.target.value)} placeholder="导入 .dfircase 路径，可空" />
+            <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setImportPackagePath(path)).catch(() => undefined)}>选包</button>
             <button className="secondary" disabled={busy || !importPackagePath} onClick={() => run(async () => {
               const result = await rpc<{ case_path: string }>("case.import", { package_path: importPackagePath, destination: casePath });
               setCaseReady(true);
@@ -286,7 +296,11 @@ export default function App() {
         <div className="panel">
           <h2>2. 导入证据</h2>
           <Field label="证据路径">
-            <input placeholder="/path/to/memory.raw 或备份目录" value={evidencePath} onChange={(e) => setEvidencePath(e.target.value)} />
+            <div className="picker-row">
+              <input placeholder="/path/to/memory.raw 或备份目录" value={evidencePath} onChange={(e) => setEvidencePath(e.target.value)} />
+              <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>选文件</button>
+              <button type="button" className="secondary small-button" onClick={() => pickPath(true).then((path) => path && setEvidencePath(path)).catch(() => undefined)}>选目录</button>
+            </div>
           </Field>
           <Field label="标签">
             <input placeholder="内存镜像 / 手机备份 / 磁盘镜像" value={evidenceLabel} onChange={(e) => setEvidenceLabel(e.target.value)} />
@@ -739,7 +753,10 @@ export default function App() {
       <section className="panel view-analysis">
         <h2>通用分析工具</h2>
         <Field label="文件路径">
-          <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder="选择/输入要查看的 SQLite、二进制或提取文件" />
+          <div className="picker-row">
+            <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder="选择/输入要查看的 SQLite、二进制或提取文件" />
+            <button type="button" className="secondary small-button" onClick={() => pickPath(false).then((path) => path && setFileToolPath(path)).catch(() => undefined)}>选文件</button>
+          </div>
         </Field>
         <div className="actions">
           <button className="secondary" disabled={busy || !fileToolPath} onClick={() => run(async () => {

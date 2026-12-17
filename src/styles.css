@@ -88,6 +88,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .help-panel { border: 1px solid #30363d; border-radius: 8px; padding: 10px; margin: 8px 0; background: #0d1117; }
 .help-panel pre { white-space: pre-wrap; max-height: 260px; overflow: auto; margin: 8px 0 0; color: #c9d1d9; font-size: 12px; line-height: 1.45; }
 .option-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.picker-row { display: flex; gap: 6px; align-items: center; width: 100%; }
+.picker-row input { flex: 1; min-width: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; border-bottom: 1px solid #30363d; padding: 8px; vertical-align: top; }
 th { color: #9da7b3; font-weight: 600; }

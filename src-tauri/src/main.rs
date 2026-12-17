@@ -159,6 +159,7 @@ async fn sidecar_request(method: String, params: Value) -> Result<Value, String>
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![sidecar_request])
         .run(tauri::generate_context!())
         .expect("error while running MacDFIR");
