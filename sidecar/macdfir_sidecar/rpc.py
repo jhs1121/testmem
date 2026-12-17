@@ -31,6 +31,7 @@ from .memprocfs import vfs_list as memprocfs_vfs_list
 from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
 from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
+from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .password_crack import crack_password
@@ -48,6 +49,7 @@ from .volatility2 import run_plugin as run_vol2_plugin
 from .volatility2 import run_quick as run_vol2_quick
 from .windows_artifacts import run_windows_artifact_scan
 from .windows_behavior import build_windows_behavior
+from .zeek import run_zeek_scan
 from .xor_recovery import recover_xor_pair, scan_xor_pairs
 from .yara_scan import run_yara_scan
 
@@ -171,6 +173,8 @@ METHODS: dict[str, Handler] = {
     "mobile.scan_apps": run_mobile_app_scan,
     "android.extract_backup": extract_android_backup,
     "password.crack": crack_password,
+    "zeek.scan": run_zeek_scan,
+    "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,
     "disk.scan": scan_disk_image,
     "disk.extract_file": extract_disk_file,

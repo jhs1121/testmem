@@ -1,14 +1,21 @@
 {
   "id": "media-tools",
   "name": "Media Analysis Tools",
-  "purpose": "图片 EXIF、位平面、LSB 和基础隐写分析",
+  "purpose": "图片 EXIF、位平面、LSB、音频频谱、视频关键帧/音视频指纹分析",
   "risk": "低",
   "install": {
     "type": "python-venv",
-    "packages": ["Pillow"]
+    "packages": [
+      "Pillow",
+      "numpy"
+    ]
   },
   "smoke": {
-    "command": ["{python}", "-c", "from PIL import Image; print('Pillow import ok')"],
+    "command": [
+      "{python}",
+      "-c",
+      "from PIL import Image; import numpy; print('media deps ok')"
+    ],
     "expect_exit": 0,
     "timeout": 60
   }

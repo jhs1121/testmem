@@ -18,9 +18,11 @@ from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .linux_artifacts import run_linux_artifact_scan
 from .macapt import run_macapt
+from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
 from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
+from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
 from .password_crack import crack_password
 from .plist_scan import run_plist_scan
@@ -31,6 +33,7 @@ from .volatility import run_profile
 from .windows_artifacts import run_windows_artifact_scan
 from .windows_behavior import build_windows_behavior
 from .xor_recovery import scan_xor_pairs
+from .zeek import run_zeek_scan
 from .yara_scan import run_yara_scan
 
 
@@ -78,6 +81,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
+    elif evidence_type == "media_file":
+        category = "media"
+        add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
+        add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
     elif evidence_type == "sqlite_database":
         category = "database"
         add("sqlite_extract", "SQLite 全表提取", "识别为 SQLite 数据库，自动枚举用户表并导出结构化 JSONL，便于搜索、时间线和报告。", "high")
@@ -199,6 +206,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "windows_host_artifact" or category == "directory":
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
+        attempt("zeek_scan", run_zeek_scan, case_path, evidence_id)
+        attempt("mysql_forensics", run_mysql_forensics, case_path, evidence_id)
         attempt("plist_scan", run_plist_scan, case_path, evidence_id)
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
@@ -215,7 +224,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                     if not candidate.is_file() or candidate.stat().st_size > 500 * 1024 * 1024:
                         continue
                     lowered_name = candidate.name.lower()
-                    if candidate.suffix.lower() in ARCHIVE_EXTENSIONS or re.search(r"\.(7z|zip)\.001$", lowered_name):
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx"}
+                    if candidate.suffix.lower() in ARCHIVE_EXTENSIONS or candidate.suffix.lower() in evidence_extensions or re.search(r"\.(7z|zip)\.001$", lowered_name):
                         nested_archives.append(candidate)
             nested_results = []
             for nested in nested_archives[:20]:
@@ -226,7 +236,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 except Exception as exc:
                     nested_results.append({"path": str(nested), "error": str(exc)[-500:]})
             if nested_results:
-                result["results"].append({"action": "nested_archive_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"archives": nested_results}})
+                result["results"].append({"action": "nested_evidence_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"nested_evidence": nested_results}})
+    elif category == "media":
+        attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":

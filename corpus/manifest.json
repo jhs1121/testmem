@@ -443,6 +443,30 @@
       "kind": "s3-index",
       "status": "indexed-small-downloaded",
       "notes": "已生成 corpus/digitalcorpora_remote_index.json，索引 114 个公开移动/磁盘数据集共约 308GB；本地仅下载小样本和题解文档。"
+    },
+    {
+      "id": "evtx-attack-samples",
+      "name": "EVTX Attack Samples",
+      "url": "https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES",
+      "kind": "git",
+      "status": "cloned",
+      "notes": "Windows EVTX 攻击样本，按 MITRE/攻击阶段分类。"
+    },
+    {
+      "id": "linuxforensics-ashemery",
+      "name": "Linux Forensics Workshops",
+      "url": "https://github.com/ashemery/LinuxForensics",
+      "kind": "git",
+      "status": "cloned",
+      "notes": "DFRWS/SAFCSP/OSDFCon Linux forensic workshop manuals and cases."
+    },
+    {
+      "id": "security-datasets",
+      "name": "OTRF Security Datasets",
+      "url": "https://github.com/OTRF/Security-Datasets",
+      "kind": "git",
+      "status": "cloned",
+      "notes": "APT/Atomic Red Team host/network telemetry, pcaps, Zeek 和日志数据集。"
     }
   ]
 }

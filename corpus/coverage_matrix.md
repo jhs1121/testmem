@@ -4,7 +4,7 @@
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1607 道挑战/实验/题解单元、约 200+ 个比赛/组织、3200+ 个本地附件，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1656 道挑战/实验/题解单元、约 200+ 个比赛/组织、3200+ 个本地附件，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -26,14 +26,14 @@
 | 64 | Git 目录历史回滚/工单号 | commit/reflog/patch、unreachable/dangling blob 内容提取已实现，可直接恢复历史删除文本 | 已覆盖 | P2 |
 | 65 | LVM/fstab/UUID/逻辑卷 | fstab/挂载点/文件系统类型自动提取；LVM 物理卷/卷组结构仍缺口 | 部分覆盖 | P0 |
 | 66 | nginx server_name | nginx server_name/listen/root/proxy_pass 自动结构化提取 | 已覆盖 | P2 |
-| 67 | MySQL 出库单篡改还原 | 无 MySQL 数据目录/binlog/undo 解析 | 缺口 | P0 |
+| 67 | MySQL 出库单篡改还原 | MySQL binlog 事件、QUERY SQL、表映射和行事件可见字符串已解析；`.ibd`/undo 页级恢复仍缺口 | 部分覆盖 | P0 |
 | 68 | SSH 密码登录成功次数 | auth.log/secure 中 Accepted/Failed password/publickey 已结构化，可直接聚合统计 | 已覆盖 | P2 |
 
 ## 2025 公开题解映射
 
 | 题目部分 | 典型考点 | 当前状态 |
 |---|---|---|
-| 服务器取证 | 多 E01、k8s、Docker OverlayFS、NFS、MySQL/Redis、服务重建 | systemd/nginx/账号/持久化 + Docker container/compose/应用配置/MySQL 配置提取已实现；OverlayFS 合并、数据库内容重建仍不足 |
+| 服务器取证 | 多 E01、k8s、Docker OverlayFS、NFS、MySQL/Redis、服务重建 | systemd/nginx/账号/持久化 + Docker container/compose/应用配置/MySQL 配置提取已实现；binlog SQL/事件可解析，OverlayFS 合并和 InnoDB 页级恢复仍不足 |
 | 流量包分析 | HTTP 统计、路由器/DNS 劫持、后台命令、反弹 shell | PCAP 基础元数据和 IOC 可用；协议对象/攻击链重构不足 |
 | APK 程序分析 | 反编译、权限、签名、网络端点、硬编码密钥、逻辑还原 | APK manifest、package/version/activity、permission、dex/native/cert、imports/字符串已静态结构化；dex 深度反编译仍不足 |
 | 二进制程序分析 | PE/ELF 反汇编、XOR、payload 恢复、算法模拟 | PE sections/imports/imphash/entropy、字符串和单字节 XOR 候选已实现；深度反汇编/动态仿真仍不足 |
@@ -47,16 +47,16 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 507 | zip/tar/gz/xz/7z/rar/多卷压缩解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 499 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
-| stego_media | 696 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
-| disk | 232 | 分区/文件枚举、删除标记、inode 提取、E01/EWF 自动转 raw、分段 raw `.001-.999` 合并、雕刻；加密卷/文件系统元数据深挖不足 |
-| memory | 136 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 103 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 83 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 56 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
-| mobile | 43 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
-| database | 22 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
+| encrypted_archive | 535 | zip/tar/gz/xz/7z/rar/多卷压缩解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 524 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
+| stego_media | 709 | EXIF、LSB/位平面、字符串/雕刻、音频频谱图、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
+| disk | 241 | 分区/文件枚举、删除标记、inode 提取、E01/EWF 自动转 raw、分段 raw `.001-.999` 合并、雕刻；加密卷/文件系统元数据深挖不足 |
+| memory | 153 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 123 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 90 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 83 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
+| mobile | 49 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
+| database | 26 | SQLite 全表提取已覆盖；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
 ## 下一步能力优先级
 
@@ -82,6 +82,10 @@
 
 - Honeynet `fc01.zip`：README 中 64 位 SHA256 口令自动提取并成功解包；子证据 `.gz` 自动递归进入下一轮分流。
 - Digital Corpora legacy Android malware pack：外层 ZIP 解包后自动识别并递归处理嵌套恶意 APK ZIP（`infected` 类常见密码候选），生成 8 个子证据和 27 个 artifact。
+- BackdoorCTF 2023 `Sonic_Hide_and_Seek`：`.wav` 自动识别为媒体证据，一键分流生成音频频谱图、RMS/峰值和 32 频带指纹。
+- OTRF Security Datasets `apt29/NASHUA.zip`：外层 ZIP → checksum+pcap 目录 → 自动识别嵌套 PCAP，生成 7,284 个 packet、460 个 conversation、52 个 TCP stream、20 个 HTTP transaction；`combined_zeek.log` JSON-lines 解析 2,140 行 Zeek conn 事件。
+- 真实 MariaDB binlog：本地启动 MariaDB 写入 insert/update/delete 后，binlog parser 完整解析 17 个事件并恢复 5 条 QUERY SQL（含 UPDATE/DELETE）。
+- EVTX Attack Samples `privesc_unquoted_svc_sysmon_1_11.evtx`：Windows artifact parser 0.09 秒解析 87 条 Sysmon 事件。
 - NIST CFReDS Basic Memory Images：XP legacy 样本自动识别 `WinXPSP2x86/WinXPSP3x86`，Volatility 2 `pslist` 成功输出 47 行进程。
 - DFRWS 2005 Rhino Hunt：`RHINOUSB.dd` 直接完成 FAT 文件系统扫描，识别 USB 根目录条目。
 - CFReDS Data Leakage RM#1：74.5MB E01 自动转换为 4GB raw 缓存并完成文件系统扫描（26 个条目）；RM#2 4GB FAT32 raw 镜像扫描 51 个条目。

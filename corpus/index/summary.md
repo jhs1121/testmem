@@ -1,26 +1,26 @@
 # 公开取证题库索引摘要
 
-- 挑战数：1607
-- 比赛/组织数：213
-- 附件文件数：3422
-- 附件体量：6.60 GiB
+- 挑战数：1656
+- 比赛/组织数：220
+- 附件文件数：4151
+- 附件体量：7.31 GiB
 - 仅外链附件的挑战：156
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| stego_media | 696 |
-| encrypted_archive | 507 |
-| network | 499 |
-| disk | 232 |
+| stego_media | 709 |
+| encrypted_archive | 535 |
+| network | 524 |
+| disk | 241 |
 | other | 191 |
-| memory | 136 |
-| server_linux | 103 |
-| program_reverse | 83 |
-| windows | 56 |
-| mobile | 43 |
-| database | 22 |
+| memory | 153 |
+| server_linux | 123 |
+| program_reverse | 90 |
+| windows | 83 |
+| mobile | 49 |
+| database | 26 |
 
 ## 年份分布
 
@@ -34,43 +34,44 @@
 | 2023 | 97 |
 | 2022 | 5 |
 | 2015 | 2 |
+| 2011 | 1 |
 | 2005 | 1 |
-|  | 287 |
+|  | 335 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| no_extension | 539 |
-| zip | 355 |
+| zip | 573 |
+| no_extension | 543 |
 | xml | 325 |
-| png | 296 |
-| pdf | 258 |
+| png | 300 |
+| evtx | 281 |
+| pdf | 274 |
+| log | 129 |
 | db | 111 |
 | pcap.xz | 99 |
 | db-journal | 96 |
+| txt | 89 |
 | pcapng.xz | 88 |
 | pb | 88 |
-| txt | 84 |
 | jpg | 82 |
 | none | 74 |
-| py | 60 |
-| md | 48 |
+| py | 66 |
+| md | 61 |
+| rc | 44 |
 | h | 42 |
+| tar.gz | 41 |
 | wav.xz | 34 |
-| tar.gz | 32 |
+| json | 33 |
+| yml | 32 |
 | bin | 31 |
-| yml | 31 |
-| json | 30 |
-| log | 27 |
 | apk | 27 |
 | txt.gz | 26 |
 | sqlite | 24 |
+| docx | 23 |
 | odex | 23 |
 | 7z | 20 |
-| rar | 19 |
-| docx | 19 |
-| log.xz | 18 |
 
 ## 挑战数最多的来源
 

@@ -917,6 +917,12 @@ export default function App() {
               password: archivePassword,
               timeout: 120,
             }, "John 口令破解")}>口令破解</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("zeek.scan", {
+              evidence_id: Number(selectedEvidence),
+            }, "Zeek/Bro 日志扫描")}>Zeek日志</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("mysql.scan", {
+              evidence_id: Number(selectedEvidence),
+            }, "MySQL binlog 解析")}>MySQL日志</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("media.analyze", {
               evidence_id: Number(selectedEvidence),
               mode: "exif",

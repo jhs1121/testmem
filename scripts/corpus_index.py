@@ -218,6 +218,27 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name == "honeynet-forensic-challenges":
         for path in sorted((repo / "zip_files" / "challenges").glob("*.zip")):
             rows.append(("Honeynet Forensic Challenge", "", "mixed", path))
+    elif name == "evtx-attack-samples":
+        for path in sorted(repo.glob("*")):
+            if path.is_dir() and path.name not in {".git", ".github"}:
+                add("EVTX Attack Samples", "", "windows", path)
+    elif name == "linuxforensics-ashemery":
+        workshops = repo / "Workshops"
+        for path in sorted(workshops.glob("*")):
+            if path.is_dir():
+                add("Linux Forensics Workshops", "", "server_linux", path)
+    elif name == "security-datasets":
+        compound = repo / "datasets" / "compound"
+        for path in sorted(compound.glob("*")):
+            if path.is_dir() and not path.name.startswith("_"):
+                add("OTRF Security Datasets Compound", "", "attack_scenario", path)
+        atomic = repo / "datasets" / "atomic"
+        for platform in sorted(atomic.glob("*")):
+            if not platform.is_dir() or platform.name.startswith("_"):
+                continue
+            for tactic in sorted(platform.glob("*")):
+                if tactic.is_dir():
+                    add("OTRF Security Datasets Atomic", "", f"{platform.name}-{tactic.name}", tactic)
     elif name == "digitalcorpora-mobile":
         rows.extend([
             ("Digital Corpora Mobile", "", "mobile", repo / "legacy"),

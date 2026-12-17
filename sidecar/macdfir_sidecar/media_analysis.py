@@ -11,9 +11,11 @@ from .jobs import create_job, update_job
 from .toolchain import tool_python
 
 RUNNER_TEMPLATE = r'''
+import glob
 import json
 import os
 import string
+import subprocess
 import traceback
 
 target_path = __TARGET_PATH__
@@ -31,7 +33,8 @@ try:
 
     def image_paths():
         if os.path.isfile(target_path):
-            yield target_path
+            if target_path.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp")):
+                yield target_path
             return
         for root, _, files in os.walk(target_path):
             for name in files:
@@ -50,6 +53,99 @@ try:
         if gps:
             row["gps_raw"] = {str(k): repr(v) for k, v in gps.items()}
         rows.append(row)
+
+    def ffprobe_info(path):
+        try:
+            completed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,sample_rate,channels", "-of", "json", path], capture_output=True, text=True, timeout=20)
+            return json.loads(completed.stdout or "{}") if completed.returncode == 0 else {}
+        except Exception:
+            return {}
+
+    def decode_pcm(path, seconds=60, rate=22050):
+        command = ["ffmpeg", "-v", "error", "-t", str(seconds), "-i", path, "-vn", "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"]
+        completed = subprocess.run(command, capture_output=True, timeout=45)
+        return completed.stdout if completed.returncode == 0 else b""
+
+    def audio_features(path):
+        import numpy as np
+        pcm = decode_pcm(path)
+        row = {"file": path, "media_kind": "audio", **ffprobe_info(path)}
+        if len(pcm) < 2048:
+            row["error"] = row.get("error") or "无法解码足够音频样本"
+            return row
+        samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        row["decoded_samples"] = int(len(samples))
+        row["rms_energy"] = round(float(np.sqrt(np.mean(samples * samples))), 8)
+        row["peak_amplitude"] = round(float(np.max(np.abs(samples))), 8)
+        frame = 1024
+        hop = 512
+        usable = (len(samples) - frame) // hop * hop + frame
+        if usable > frame:
+            frames = np.lib.stride_tricks.sliding_window_view(samples[:usable], frame)[::hop]
+            spectrum = np.abs(np.fft.rfft(frames * np.hanning(frame), axis=1))
+            power = np.log10(spectrum + 1e-8)
+            power = (power - power.min()) / max(1e-8, float(power.max() - power.min()))
+            power = np.flipud((power.T * 255).astype(np.uint8))
+            spec_path = os.path.join(output_dir, f"spectrogram_{os.path.basename(path)}.png".replace("/", "_"))
+            Image.fromarray(power, "L").resize((min(1600, power.shape[1] * 2), 513)).save(spec_path)
+            row["spectrogram_path"] = spec_path
+            bands = np.array_split(np.mean(spectrum, axis=0), 32)
+            band_means = np.array([float(np.mean(part)) for part in bands])
+            band_hash = ''.join('1' if value >= float(np.mean(band_means)) else '0' for value in band_means)
+            row["audio_band_hash"] = band_hash
+        return row
+
+    def video_features(path):
+        row = {"file": path, "media_kind": "video", **ffprobe_info(path)}
+        base = os.path.basename(path).replace("/", "_")
+        frame_pattern = os.path.join(output_dir, f"scene_{base}_%02d.jpg")
+        try:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-vf", "select='gt(scene,0.30)',scale=320:-1", "-fps_mode", "vfr", "-frames:v", "8", frame_pattern], capture_output=True, timeout=45)
+        except Exception as exc:
+            row["scene_extract_error"] = str(exc)
+        frames = [PathFrame for PathFrame in sorted(glob.glob(os.path.join(output_dir, f"scene_{base}_*.jpg")))]
+        if not frames:
+            fallback = os.path.join(output_dir, f"scene_{base}_01.jpg")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-frames:v", "1", "-vf", "scale=320:-1", fallback], capture_output=True, timeout=20)
+            frames = [fallback] if os.path.exists(fallback) else []
+        row["scene_frames"] = [str(frame) for frame in frames[:8]]
+        if frames:
+            try:
+                with Image.open(frames[0]) as frame_image:
+                    thumb = frame_image.convert("L").resize((16, 16))
+                    pixels = list(thumb.getdata())
+                    avg = sum(pixels) / len(pixels)
+                    row["first_scene_ahash"] = ''.join('1' if pixel >= avg else '0' for pixel in pixels)
+            except Exception:
+                pass
+        audio_row = audio_features(path)
+        for key in ["rms_energy", "peak_amplitude", "audio_band_hash", "decoded_samples", "spectrogram_path"]:
+            if key in audio_row:
+                row[key] = audio_row[key]
+        return row
+
+    def media_paths():
+        if os.path.isfile(target_path) and target_path.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+            yield target_path
+            return
+        if os.path.isdir(target_path):
+            for root, _, files in os.walk(target_path):
+                for name in files:
+                    if name.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+                        yield os.path.join(root, name)
+
+    def analyze_av(max_av_files=80):
+        seen_av = 0
+        for path in media_paths():
+            if seen_av >= max_av_files:
+                break
+            try:
+                is_video = path.lower().endswith((".mp4", ".mov", ".avi", ".mkv", ".webm"))
+                rows.append(video_features(path) if is_video else audio_features(path))
+                seen_av += 1
+            except Exception as exc:
+                rows.append({"file": path, "error": str(exc)})
+        return seen_av
 
     def analyze_lsb(path, image):
         rgb = image.convert("RGB")
@@ -82,6 +178,9 @@ try:
         row["red_lsb_printable_ratio"] = round(printable_count / len(extracted), 6) if extracted else 0
         rows.append(row)
 
+    av_seen = 0
+    if mode == "steg":
+        av_seen = analyze_av()
     for path in image_paths():
         if seen >= max_files:
             break
@@ -97,7 +196,7 @@ try:
     with open(rows_output, "w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    result["files"] = seen
+    result["files"] = seen + av_seen
     result["rows"] = len(rows)
     result["ok"] = True
 except Exception as exc:

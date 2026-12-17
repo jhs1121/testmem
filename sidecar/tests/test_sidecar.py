@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+import struct
 import tarfile
 import zlib
 import zipfile
@@ -33,6 +34,9 @@ from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.jobs import create_job, update_job
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.linux_artifacts import run_linux_artifact_scan
+from macdfir_sidecar.media_analysis import run_media_analysis
+from macdfir_sidecar.mysql_forensics import parse_binlog, run_mysql_forensics
+from macdfir_sidecar.zeek import parse_zeek_log, run_zeek_scan
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mobile_apps import run_mobile_app_scan
 from macdfir_sidecar.mvtscan import rows_from_json
@@ -623,6 +627,66 @@ r/r 14:	readme.txt
                 result7z = extract_archive(str(case_path), evidence7z["id"])
                 self.assertEqual(result7z["extracted_files"], 1)
                 self.assertTrue(result7z["password_used"])
+
+
+    def test_media_audio_video_spectrogram_and_video_features(self):
+        media_python = Path.home() / ".macdfir/toolchain/venvs/media-tools/bin/python"
+        ffmpeg = subprocess.run(["sh", "-c", "command -v ffmpeg"], capture_output=True)
+        if not media_python.exists() or ffmpeg.returncode != 0:
+            self.skipTest("media-tools 或 ffmpeg 未安装")
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            pass
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            evidence_dir = root / "media"
+            evidence_dir.mkdir()
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=1000:duration=1", str(evidence_dir / "tone.wav")], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=1:size=128x96:rate=8", "-f", "lavfi", "-i", "sine=frequency=800:duration=1", "-shortest", str(evidence_dir / "clip.mp4")], check=True)
+            case_path = root / "media-case"
+            create_case(str(case_path), "media")
+            evidence = import_evidence(str(case_path), str(evidence_dir), "media evidence")
+            result = run_media_analysis(str(case_path), evidence["id"], mode="steg")
+            self.assertEqual(result["status"], "completed")
+            rows_path = case_path / "artifacts" / f"job_{result['job_id']}" / "rows.jsonl"
+            rows = [json.loads(line) for line in rows_path.read_text(encoding="utf-8").splitlines()]
+            self.assertTrue(any(row.get("media_kind") == "audio" and row.get("spectrogram_path") for row in rows))
+            self.assertTrue(any(row.get("media_kind") == "video" and row.get("audio_band_hash") for row in rows))
+
+
+    def test_mysql_binlog_and_zeek_jsonlines_parsing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def event(event_type, payload, timestamp=1700000000):
+                size = 19 + len(payload)
+                return struct.pack("<IBIIIH", timestamp, event_type, 7, size, 0, 0) + payload
+
+            schema = b"shop"
+            query = b"UPDATE orders SET amount=950 WHERE id=2"
+            payload = struct.pack("<IIBHH", 42, 0, len(schema), 0, 0) + schema + b"\x00" + query + b"\x00\x00\x00\x00"
+            binlog = root / "binlog.000001"
+            binlog.write_bytes(b"\xfebin" + event(2, payload))
+            rows, metadata = parse_binlog(binlog)
+            self.assertEqual(metadata["events"], 1)
+            self.assertEqual(rows[0]["query"], "UPDATE orders SET amount=950 WHERE id=2")
+            case_path = root / "mysql-case"
+            create_case(str(case_path), "mysql")
+            evidence = import_evidence(str(case_path), str(binlog), "binlog")
+            scan = run_mysql_forensics(str(case_path), evidence["id"])
+            self.assertEqual(scan["query_count"], 1)
+
+            zeek_log = root / "combined_zeek.log"
+            zeek_log.write_text('{"@stream":"conn","ts":1700000000.1,"id_orig_h":"10.0.0.1","id_resp_h":"10.0.0.2","service":"dns"}\n', encoding="utf-8")
+            zeek_rows, zeek_meta = parse_zeek_log(zeek_log)
+            self.assertEqual(zeek_rows[0]["_zeek_stream"], "conn")
+            self.assertEqual(zeek_meta["stream_counts"]["conn"], 1)
+            zeek_case = root / "zeek-case"
+            create_case(str(zeek_case), "zeek")
+            zeek_evidence = import_evidence(str(zeek_case), str(zeek_log), "zeek")
+            zeek_scan = run_zeek_scan(str(zeek_case), zeek_evidence["id"])
+            self.assertEqual(zeek_scan["row_count"], 1)
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")
