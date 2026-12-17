@@ -155,6 +155,7 @@ export default function App() {
   const [iocSummary, setIocSummary] = useState<any | null>(null);
   const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
   const [ctfHighlights, setCtfHighlights] = useState<any | null>(null);
+  const [timelineSummary, setTimelineSummary] = useState<any | null>(null);
   const [caseStats, setCaseStats] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
@@ -766,9 +767,15 @@ export default function App() {
             <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("search.rebuild", {}, "全文索引构建")}>建全文索引</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ row_count: number }>("timeline.build", { case_path: casePath });
+              setTimelineSummary(await rpc<any>("timeline.summary", { case_path: casePath }));
               setLog(`统一时间线完成：${result.row_count} 条事件`);
               refresh();
             })}>建时间线</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<any>("timeline.summary", { case_path: casePath });
+              setTimelineSummary(result);
+              setLog(`时间线摘要完成：${result.count} 条事件，${(result.buckets || []).length} 个时间桶`);
+            })}>时间线摘要</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc("ioc.summary", { case_path: casePath });
               setIocSummary(result);
@@ -814,6 +821,33 @@ export default function App() {
                     <td>{(item.examples || []).slice(0, 3).map((example: any) => `${example.value} (${example.count})`).join("；")}</td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {timelineSummary && (
+          <div className="ioc-summary">
+            <div className="panel-title">
+              <strong>统一时间线：{timelineSummary.count} 条事件 / {(timelineSummary.buckets || []).length} 个时间桶</strong>
+              <button className="secondary small-button" onClick={() => setTimelineSummary(null)}>收起</button>
+            </div>
+            <div className="timeline-bars">
+              {(timelineSummary.buckets || []).map((bucket: any) => (
+                <div key={bucket.time} className="timeline-bar" title={`${bucket.time} · ${bucket.count} 条`}>
+                  <span style={{ height: `${Math.max(5, Math.round((bucket.count / Math.max(1, timelineSummary.max_bucket_count || 1)) * 72))}px` }} />
+                  <small>{bucket.time.slice(5, 13)}</small>
+                </div>
+              ))}
+            </div>
+            <table>
+              <thead><tr><th>主要来源</th><th>事件数</th><th>最早</th><th>最晚</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>{(timelineSummary.top_artifacts || []).slice(0, 4).map((item: any) => `${item.name} (${item.count})`).join("；")}</td>
+                  <td>{timelineSummary.count}</td>
+                  <td className="mono">{(timelineSummary.first_events || [])[0]?.timestamp || ""}</td>
+                  <td className="mono">{(timelineSummary.last_events || []).slice(-1)[0]?.timestamp || ""}</td>
+                </tr>
               </tbody>
             </table>
           </div>

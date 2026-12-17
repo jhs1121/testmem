@@ -7,6 +7,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -348,6 +349,61 @@ def build_timeline(case_path: str, evidence_id: int | None = None, max_rows: int
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{count} 条时间线事件", result=result)
     audit(conn, "timeline.build", {"job_id": job_id, "rows": count})
     return {"job_id": job_id, "status": "completed", **result}
+
+
+def timeline_summary(case_path: str, max_buckets: int = 48) -> dict[str, Any]:
+    conn = connect(case_path)
+    artifact = conn.execute(
+        "SELECT * FROM artifacts WHERE artifact_type='timeline' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    if not artifact:
+        return {"count": 0, "buckets": [], "top_artifacts": [], "first_events": [], "last_events": []}
+    artifact = row_to_dict(artifact)
+    buckets: Counter[str] = Counter()
+    artifact_counts: Counter[str] = Counter()
+    parser_counts: Counter[str] = Counter()
+    count = 0
+    first_events: list[dict[str, Any]] = []
+    last_events: list[dict[str, Any]] = []
+    for row in iter_json_rows(Path(artifact["storage_path"])):
+        count += 1
+        timestamp = str(row.get("timestamp") or "")
+        artifact_name = str(row.get("artifact") or "unknown")
+        artifact_counts[artifact_name] += 1
+        parser_counts[str(row.get("parser") or "unknown")] += 1
+        if len(timestamp) >= 13:
+            buckets[timestamp[:13] + ":00"] += 1
+        compact = {
+            "timestamp": timestamp,
+            "artifact": artifact_name,
+            "field": row.get("field"),
+            "row_index": row.get("row_index"),
+        }
+        if len(first_events) < 5:
+            first_events.append(compact)
+        last_events.append(compact)
+        if len(last_events) > 5:
+            last_events.pop(0)
+    bucket_items = sorted(({"time": key, "count": value} for key, value in buckets.items()), key=lambda item: item["time"])
+    if len(bucket_items) > max_buckets:
+        step = max(1, len(bucket_items) // max_buckets + 1)
+        merged: dict[str, int] = {}
+        for index, item in enumerate(bucket_items):
+            group_index = index // step
+            group_time = bucket_items[min(group_index * step, len(bucket_items) - 1)]["time"]
+            merged[group_time] = merged.get(group_time, 0) + item["count"]
+        bucket_items = sorted(({"time": key, "count": value} for key, value in merged.items()), key=lambda item: item["time"])
+    max_count = max((item["count"] for item in bucket_items), default=0)
+    return {
+        "artifact_id": artifact["id"],
+        "count": count,
+        "buckets": bucket_items,
+        "max_bucket_count": max_count,
+        "top_artifacts": [{"name": name, "count": value} for name, value in artifact_counts.most_common(8)],
+        "top_parsers": [{"name": name, "count": value} for name, value in parser_counts.most_common(8)],
+        "first_events": first_events,
+        "last_events": last_events,
+    }
 
 
 def summarize_iocs(case_path: str, evidence_id: int | None = None, top: int = 15) -> dict[str, Any]:

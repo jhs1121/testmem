@@ -120,4 +120,8 @@ th { color: #9da7b3; font-weight: 600; }
 .result-table td { max-width: 320px; overflow-wrap: anywhere; color: #c9d1d9; }
 .result-table-wrap small { display: block; padding: 8px 10px; color: #8b949e; }
 .security-note { color: #f2cc60; line-height: 1.45; }
+.timeline-bars { display: flex; align-items: end; gap: 4px; min-height: 96px; overflow-x: auto; padding: 8px 2px 4px; }
+.timeline-bar { min-width: 34px; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 4px; }
+.timeline-bar span { width: 22px; min-height: 5px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #58a6ff, #1f6feb); }
+.timeline-bar small { color: #8b949e; font-size: 10px; writing-mode: vertical-rl; max-height: 52px; }
 footer { color: #9da7b3; font-size: 13px; padding: 0 4px 12px; }

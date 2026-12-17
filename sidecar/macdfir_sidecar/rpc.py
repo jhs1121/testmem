@@ -8,7 +8,7 @@ from typing import Any, Callable
 from .ai_agent import ask_ai
 from .archive_extract import extract_archive
 from .background import cancel_background_task, start_background_task
-from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs
+from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs, timeline_summary
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .evidence import import_evidence, list_evidence, verify_evidence
@@ -103,6 +103,7 @@ METHODS: dict[str, Handler] = {
     "search.case": search_case,
     "search.rebuild": build_search_index,
     "timeline.build": build_timeline,
+    "timeline.summary": timeline_summary,
     "report.generate": generate_report,
     "finding.add": add_finding,
     "finding.list": list_findings,

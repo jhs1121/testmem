@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
-from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, process_tree, search_case
+from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, process_tree, search_case, timeline_summary
 from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
@@ -261,6 +261,10 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(result["row_count"], 2)
             self.assertIn("older", lines[0])
             self.assertIn("newer", lines[1])
+            summary = timeline_summary(str(case_path))
+            self.assertEqual(summary["count"], 2)
+            self.assertEqual(summary["top_artifacts"][0]["name"], "rows")
+            self.assertEqual(len(summary["buckets"]), 1)
 
     def test_case_export_import_package(self):
         with tempfile.TemporaryDirectory() as tmp:
