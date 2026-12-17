@@ -23,12 +23,12 @@ MAX_PLIST_TOTAL_BYTES = 96 * 1024 * 1024
 MAX_INVENTORY_ROWS = 1_000_000
 
 HIGH_VALUE_TOKENS = (
-    "sms", "message", "imessage", "callhistory", "knowledgec", "signal", "whatsapp", "telegram", "instagram", "discord", "wechat", "weixin",
+    "sms", "message", "imessage", "callhistory", "knowledgec", "signal", "whatsapp", "telegram", "instagram", "ig-ranking", "user_bootstrap", "bootstrap", "cask", "barcelona", "threads", "facebook", "snapchat", "tiktok", "discord", "wechat", "weixin",
     "calllog", "contacts", "addressbook", "calendar", "notes", "health", "usagestats", "digital wellbeing",
     "browser", "chrome", "safari", "firefox", "brave", "mail", "gmail", "outlook", "photos", "maps",
     "location", "wallet", "bank", "pay", "password", "account", "login", "auth", "keychain", "notification",
 )
-LOW_VALUE_TOKENS = ("cache/", "/cache", "cookies", "logs/", "/tmp/", "webkit", "gpu", "shader")
+LOW_VALUE_TOKENS = ("cookies", "logs/", "/tmp/", "gpu", "shader")
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -58,8 +58,12 @@ def path_score(name: str) -> int:
             score -= 2
     if "private/var/mobile/library" in lowered:
         score += 3
-    if "containers/data/application" in lowered:
-        score += 3
+    if "containers/data/application" in lowered or "containers/shared/appgroup" in lowered:
+        score += 8
+    if "/system/library/" in lowered or "/containers/bundle/application/" in lowered or "/staged_system_apps/" in lowered:
+        score -= 6
+    if lowered.endswith("info.plist") and "/containers/bundle/application/" in lowered:
+        score += 2
     if "/data/data/" in lowered or "/user/0/" in lowered or "userdata" in lowered:
         score += 3
     if lowered.endswith((".db", ".sqlite", ".sqlite3", ".sqlitedb")):
@@ -263,6 +267,7 @@ def run_mobile_zip_scan(case_path: str, evidence_id: int, timeout: int = 1800, p
         ("mobile_db_tables.jsonl", "mobile_db_tables", "archive-surface-scan", f"{platform_label} Database Tables"),
         ("mobile_app_records.jsonl", "mobile_app_records", "archive-surface-scan", f"{platform_label} Application Records"),
         ("mobile_carved_text.jsonl", "mobile_carved_text", "archive-surface-scan", f"{platform_label} Carved Compressed Text"),
+        ("mobile_app_specialized.jsonl", "mobile_app_specialized", "archive-surface-scan", f"{platform_label} Application Specialized Records"),
         ("plist_entries.jsonl", "plist_entries", "archive-surface-scan", f"{platform_label} Archive Plist Entries"),
         ("plist_files.jsonl", "plist_files", "archive-surface-scan", f"{platform_label} Archive Plist Files"),
     ]

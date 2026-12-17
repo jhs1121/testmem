@@ -8,7 +8,9 @@
       "title": "Anything open this time of night? (5 Points)",
       "points": 5,
       "question": "What is the name of the establishment the user took a screenshot of?",
-      "answer": "99",
+      "answer": "99 Restaurant",
+      "evidence_paths": [],
+      "explanation": "In Axiom, just clicking the pictures artifact page yields too many results, so adding a search query for “DCIM/Screenshots/” filters for screenshots saved in the default directory. This narrows the results down to two images, which happen to be identical.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -18,6 +20,10 @@
       "points": 5,
       "question": "What was the last time in UTC Clash Of Clans was closed? (Format: YYYY-MM-DD HH:MM:SS)",
       "answer": "2025-12-15 18:07:05",
+      "evidence_paths": [
+        "\\data\\data\\com.samsung.android.forest\\databases\\dwbCommon.db"
+      ],
+      "explanation": "Axiom parses the Samsung Digital Wellbeing database, which tracks application launches, closes, and background/foreground events. Filter by the app ID of Clash of Clans (com.supercell.clashofclans) and reverse sort by date. The file for this database lives at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -26,7 +32,9 @@
       "title": "Long Distance Call (5 Points)",
       "points": 5,
       "question": "What country was the other party from for a rejected/declined call?",
-      "answer": "Saudi",
+      "answer": "Saudi Arabia",
+      "evidence_paths": [],
+      "explanation": "Axiom parses the call log into a table using the database located at (\\data\\data\\com.samsung.android.providers.contacts\\databases\\calllog.db), in this table you can sort by “Call Action” to put together every Declined call. The only entries from foreign countries are from Saudi Arabia.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -36,6 +44,8 @@
       "points": 10,
       "question": "What is the Ingress rating of the security camera that supports night vision?",
       "answer": "IP67",
+      "evidence_paths": [],
+      "explanation": "The Chrome History, located at \\data\\data\\ com.android.chrome \\app_chrome\\Default\\History has URLs from an online store for CCTV cameras, one of which supports night vision Visit the site and check the info about the camera. “Ingress Rating” is a rating about resistance to water/dust.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -45,6 +55,8 @@
       "points": 10,
       "question": "What was the answer to the first Wordle puzzle solved?",
       "answer": "COLIC",
+      "evidence_paths": [],
+      "explanation": "The NYT Games app has Wordle in it. Use a global filter for com.nytimes.crossword to see related artifacts. In the Samsung Digital Wellbeing DB artifact(\\data\\data\\com.samsung.android.forest\\databases\\dwbCommon.db), We can see that the user spent time on the app on 2025-11-28 and 2025-12-04. Focusing on the earlier date, we can look up the Wordle answer for that day.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -53,7 +65,11 @@
       "title": "Secure Attachment (10 Points)",
       "points": 10,
       "question": "What is the name of the client the user was most recently working on?",
-      "answer": "Hidden",
+      "answer": "Hidden Gems",
+      "evidence_paths": [
+        "\\data\\data\\com.google.android.apps.docs\\app_cello\\ djones.iss.secure@gmail.com \\cello.db"
+      ],
+      "explanation": "Inside the app folder for Google Drive, within the folder for the work account of the user, there is a database called cello.db that tracks content within the user’s Drive. The items table has an entry for every item in the drive, both files and folders, as well as timestamps, including modified date. Focus on the most recent non-folder item. There is a protobuf that contains the ID of the parent folder. We can see that id in entry 2 “Hidden Gems” in the id column. The screenshot below has reordered the columns showing both the protobuf from entry 1 “CLIENT Security Recommendation” and the corresponding entry in the “id” column of entry 2. “Hidden Gems” is in the “Clients” folder.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -63,6 +79,10 @@
       "points": 10,
       "question": "What was the reason the Nike app was last exited?",
       "answer": "13 (OTHER KILLS BY SYSTEM)",
+      "evidence_paths": [
+        "\\data\\data\\com.nike.plusgps\\cache\\newrelic\\applicationExitInfo\\aei-556.dat"
+      ],
+      "explanation": "Navigate to the Nike app’s folder, and locate a subfolder called applicationExitInfo: Select the most recent .dat file, which is located at: There is a “reason” key-value pair. The value is the flag.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -72,6 +92,10 @@
       "points": 25,
       "question": "What class had the most badges?",
       "answer": "com.ss.android.ugc.aweme.splash.SplashActivity",
+      "evidence_paths": [
+        "\\data\\data\\com.sec.android.provider.badge\\databases\\badge.db"
+      ],
+      "explanation": "Badges are the small icons (usually red or orange circles with a number) that appear on the corner of app icons to notify you of unread messages, missed calls, or pending alerts. On Samsung phones this is done with the Samsung Badge Provider. The package name for this is com.sec.android.providers.badge. Get to the folder and locate the only database, at: In the database, there is a table called ‘apps’, which can be sorted by ‘badgecount’. The class that is associated with the highest badgecount is the answer.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -81,6 +105,8 @@
       "points": 25,
       "question": "What was the second guess on the first Wordle the user played?",
       "answer": "MOCKS",
+      "evidence_paths": [],
+      "explanation": "This question does not show up until you complete its precursor, The MVS Times . We can’t see the user guesses online, so you’ll have to take a different approach. Navigate to the folder for the NYT Games app, and extract the Local Storage LDB from the app_webview folder: This can be analyzed in Mushy by navigating and selecting any of the .ldb files. Scroll down far enough and you can eventually see an entry containing the state of the wordle puzzle as the user was playing, containing the guesses, timestamp, status, and more.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -90,6 +116,8 @@
       "points": 25,
       "question": "How many emails were automatically labeled as notifications?",
       "answer": "83",
+      "evidence_paths": [],
+      "explanation": "The “automatically labeled” in this question is a hint to Gmail’s Smart Label feature. There are two Gmail accounts on the device, so there are two bigTopDataDB files, we will have to look at both. We can see the stats we are looking for in the label_counts table. We can see 10 total in the first DB, and 73 in the second DB. Add those together to get the flag.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -99,6 +127,8 @@
       "points": 25,
       "question": "What is the hex code of the content color for the entry that expires on 2025-12-01 15:06:45?",
       "answer": "#262626",
+      "evidence_paths": [],
+      "explanation": "This one is a bit tricky to find, but it is easier if you use ALEAPP to view FCM-Dump LDB databases. For the app “com.bd.nproject” (Lemon8) we can see there is an expire_time inside a large JSON object every few rows. By searching for the Unix Seconds format of the timestamp in the question, we can see the hex code for “content_color_s”.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -108,6 +138,8 @@
       "points": 50,
       "question": "What was the PID of the app that was in focus at 2025-12-15 17:48:09?",
       "answer": "5254",
+      "evidence_paths": [],
+      "explanation": "This is a multi-step question needing two artifacts, one of which is not supported. First, search the Digital Wellbeing DB to find the app that is in focus at that time. Above you can see that Clash of Clans was in focus. It does briefly show “ACTIVITY_PAUSED” due to a permissions pop-up, but the app is still in the foreground. Second, use the CPUSTAT table in the \\data\\data\\com.sec.android.sdhms\\databases\\thermal_log database in the com.sec.android.sdhms package to find the PID of the app there at that time. The capitalization of the question name includes SDHMS in that order alluding to com.sec.android.sdhms, and STAT is capitalized in the last word alluding to the CPUSTAT table.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -117,6 +149,8 @@
       "points": 50,
       "question": "When in UTC was the timezone set? (YYYY-MM-DD HH:MM:SS)",
       "answer": "2025-11-10 18:11:26 OR 2025-11-10 18:11:25",
+      "evidence_paths": [],
+      "explanation": "The purpose of this question is to get people looking at unsupported artifacts. In this case, Samsung Digital Wellbeing seems like something to skip over as it has parsers as of now, but not all the tables within this database are parsed properly, there are still some outliers. One of which is this “Logging” table. The logging table has timestamped records of changes to the active timezone. Two entries show up here that represent changes to the timezone, one second apart. Both of them are valid flags.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -125,7 +159,11 @@
       "title": "Out of Bounds (75 Points)",
       "points": 75,
       "question": "What was the top package name in a splitscreen shortcut?",
-      "answer": "com.google.android.youtube FLAG com.google.android.youtube",
+      "answer": "com.google.android.youtube",
+      "evidence_paths": [
+        "\\data\\data\\com.sec.android.app.launcher\\shared_prefs\\apps_edge_sa_status_pref.xml"
+      ],
+      "explanation": "Samsung has an edge panel that can be used by swiping inwards from the right edge about ¾ the way up the screen. In here, there is a quick drawer for launching apps that can be customized by the user. One of the interesting features of this is that it also supports making splitscreen shortcuts, where clicking on an icon opens two apps in a saved layout. While we don’t know of any public research around this artifact, we are excited to share this with you from our testing The shortcuts placed here are tracked in a file located at: There is a <string> element within the XML file which contains a list of the app’s package names in this panel, and each of the entries/shortcuts are separated by a “/”. You may notice that one entry has two package names, separated by an “&”. This is the splitscreen shortcut. The first package name is the top app. This is what it looks like on a test phone, if you are curious: Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-android-questions"
     },
     {
@@ -134,7 +172,12 @@
       "title": "Need a Challenge? (5 Points)",
       "points": 5,
       "question": "What Instagram handle does User ID 2278169415 belong to?",
-      "answer": "@mrbeast",
+      "answer": "@mrbeast OR mrbeast",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Containers\\Shared\\AppGroup\\7E82ADBC-6B3B-4CC9-8A8C-293F2126B5CE\\79726424276\\user_bootstrap\\shared_bootstraps.plist",
+        "\\private\\var\\mobile\\Containers\\Data\\Application\\5A92C2C1-E1D8-4943-B38A-D0A5DDFC4860\\Library\\Preferences\\com.burbn.instagram.plist"
+      ],
+      "explanation": "Axiom has a section that lists Instagram profiles found in evidence, along with the User ID. You can also find this information in the following two plists:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -144,6 +187,10 @@
       "points": 5,
       "question": "What item does the user need to buy for Christmas?",
       "answer": "headphones",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Library\\Calendar\\Calendar.sqlitedb"
+      ],
+      "explanation": "Axiom has a section that records all the calendar events found in the evidence. Most of the events are default US Holidays and can be ignored. By sorting by the calendar group, the relevant event should float to the top. This data can also be found in a database located at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -153,6 +200,10 @@
       "points": 5,
       "question": "In UTC when was the last iCloud backup? (YYYY-MM-DD HH:MM:SS)",
       "answer": "2025-12-12 18:00:10",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Library\\Preferences\\com.apple.mobile.ldbackup.plist"
+      ],
+      "explanation": "Axiom records the last backup timestamp in the case dashboard. This data can also be found in:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -162,6 +213,10 @@
       "points": 5,
       "question": "What was the farthest distance the user logged in meters? (Round to the nearest hundredth)",
       "answer": "472.01",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Library\\Health\\healthdb_secure.sqlite"
+      ],
+      "explanation": "Axiom tracks the distance moved in each session based on Apple Health information found in the evidence. Sorting by distance makes the answer float to the top. This can also be found in a database located at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -170,7 +225,11 @@
       "title": "What a caring coworker (5 Points)",
       "points": 5,
       "question": "How many people did the user message expressing concern about Daniel?",
-      "answer": "",
+      "answer": "3",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Containers\\Shared\\AppGroup\\20FC1D56-1FC2-4A04-AADD-D62F8903D093\\database\\Session.sqlite"
+      ],
+      "explanation": "Axiom parses messages sent over Session that are found in evidence. In the Session Messages tab, there are three other contacts that the user chats with. Conversations are highlighted in different colors below. This data can also be found in a database located at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -179,7 +238,9 @@
       "title": "Do you have any games on your phone? (10 Points)",
       "points": 10,
       "question": "What genre of app did the user download the most of?",
-      "answer": "Social",
+      "answer": "Social Networking",
+      "evidence_paths": [],
+      "explanation": "iLEAPP extracts the app genre based on the iTunesMetadata.plist file that accompanies every app. In iLEAPP, this shows up in the “Apps – Itunes Metadata” section. Sort by the Genre column, and count the amount of apps for each Genre.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -188,7 +249,9 @@
       "title": "That would look nice in my garage (10 Points)",
       "points": 10,
       "question": "What is the make and model of the car that was photographed without an iPhone?",
-      "answer": "",
+      "answer": "McLaren Senna",
+      "evidence_paths": [],
+      "explanation": "Axiom has a section for Photos Media Information, look in there and you can see a photograph of a car. There are a few locations that this picture turns up, but none of them have metadata or EXIF info that suggests that it was taken on an iPhone. If you don’t recognize the car, a reverse image search will quickly get the answer.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -197,7 +260,9 @@
       "title": "Where are we going? (10 Points)",
       "points": 10,
       "question": "What airport was the phone near when it pinged off of a cell tower on 2025-12-16 22:47:24 (UTC)?",
-      "answer": "Long",
+      "answer": "Long Island MacArthur Airport",
+      "evidence_paths": [],
+      "explanation": "iOS logs the current location when it connects to a cell tower in a database located at \\private\\var\\root\\Library\\Caches\\locationd\\cache_encryptedB.db. The Timestamp column is in Apple time, which after converting, leaves a row with one set of coordinates. Plugging these coordinates into Google Maps or an equivalent tool shows that the nearest airport to this location is Long Island MacArthur Airport.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -206,7 +271,9 @@
       "title": "I prefer the color blue (10 Points)",
       "points": 10,
       "question": "What is the name including extension of the purple tagged file?",
-      "answer": "",
+      "answer": "how-a-turbo-works.gif",
+      "evidence_paths": [],
+      "explanation": "iLEAPP tracks properties of each file visible in the Files app, including the tagged color assigned to the file using the database at \\private\\var\\mobile\\Library\\Application Support\\CloudDocs\\session\\db\\client.db. In Axiom, this artifact is found under iCloud Local Files, but you must click on the source database to see the tag.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -216,6 +283,8 @@
       "points": 25,
       "question": "What secondhand item was the user searching for?",
       "answer": "fun festive sweater",
+      "evidence_paths": [],
+      "explanation": "This question requires searching through the data of an unsupported app . The main hint here is that since we are looking for secondhand items, checking for apps dedicated to this purpose is key. With this reasoning, Depop stands out as it is an app for buying/selling items, mainly clothes. After filtering by the app, selecting one of the app snapshots (.ktx) will allow you to see what was on the user’s screen at some point. Here, the search made by the user is visible.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -224,7 +293,9 @@
       "title": "That’s not a Mario character (25 Points)",
       "points": 25,
       "question": "What is the mascot of the frozen dessert shop that the user visits a lot?",
-      "answer": "FLAG",
+      "answer": "“The Panda” OR “Panda”",
+      "evidence_paths": [],
+      "explanation": "A location that is visited a lot should be a clear hint to check for Significant Locations, which is a specific iOS feature that gets tracked by Axiom as its own artifact. Here, we can see “Shy Guy Gelato” as a commonly visited location. Searching “Shy Guy Gelato Mascot” online will return results for the mascot.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -234,6 +305,8 @@
       "points": 25,
       "question": "What are the recorded coordinates of the place the user went to comment about a certain adult beverage?",
       "answer": "44.4758453, -73.2134094",
+      "evidence_paths": [],
+      "explanation": "This question requires searching through an unparsed application’s files. After looking through the installed apps, Untappd should stand out when it comes to commenting about adult beverages. After locating the folder for the app, browsing through the cached data will reveal a file with JSON data, which contains the review the user left on a Budweiser.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -242,7 +315,9 @@
       "title": "Welcome Home (25 Points)",
       "points": 25,
       "question": "What port was the host directed through for a sign-in?",
-      "answer": "FLAG",
+      "answer": "49354",
+      "evidence_paths": [],
+      "explanation": "Looking for sign-ins on the browser will lead to seeing some URLs recorded in Safari History related to Google sign in pages. Using Unfurl to pull the URL apart reveals more details about the parameters:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -251,7 +326,11 @@
       "title": "Oops, all errors! (50 Points)",
       "points": 50,
       "question": "What word did the user misspell, then correct before sending over text on a Friday? (Format: type the misspelled word as-is)",
-      "answer": "",
+      "answer": "sipposed",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Library\\Biome\\streams\\restricted\\Keyboard.TokenFrequency\\local\\785347902592136"
+      ],
+      "explanation": "The purpose of this question is to parse an iOS Biome that is not automatically done by any tool. The text of the question gives the hint that the user corrected their mistake before sending, so you won’t see the mistake saved in any of the messaging apps on the phone. Instead, a better place to look is any artifacts related to the keyboard. A standout here is the Biome located at: This is a SEGB file, which can be extracted and opened with a tool like Mushy. Each entry here contains some of the raw words that the user has typed on their keyboard, before auto-capitalization and auto-correction. This biome has entries for 2025-12-12, which is on a Friday, and across all these entries, only one word recorded is misspelled: The entry also has the corrected word, which shows up further down in the entry: As a source of confirmation that the misspelled word was not sent, we can find message that the user was typing at that time in an app snapshot of Zangi, a messaging app: The timestamp matches up and the corrected word is underlined:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -260,7 +339,11 @@
       "title": "Lights Out (75 Points)",
       "points": 75,
       "question": "What is the UUID of the process that is related to an initiated shutdown?",
-      "answer": "",
+      "answer": "7FF3F4981C033CB5B10251CC57580B9C",
+      "evidence_paths": [
+        "\\private\\var\\db\\diagnostics\\Persist"
+      ],
+      "explanation": "First, extract Unified Logs. These are located at: Next, parse these files with a suitable tool. Mandiant’s UnifiedLog Iterator is a great option for this. It is also included in EvanoleVM, making the process of running the tool extremely straightforward. Save the file as a .json so it is easier to read once opened. This is quite a large text file, so open with a capable text editor such as Notepad++. Once the file is open, Search for “shutdown initiated”. You will see the process UUID next to the log message.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -269,7 +352,11 @@
       "title": "Take Your Time (100 Points)",
       "points": 100,
       "question": "How much time elapsed between Tom reading a phone number and sending their first message on a different platform? (Format: HH:MM:SS.sss)",
-      "answer": "",
+      "answer": "00:02:32.077",
+      "evidence_paths": [
+        "\\private\\var\\mobile\\Containers\\Shared\\AppGroup\\32CBC3BF-F5D1-4693-9A9E-593C5DB532B4\\grdb\\signal.sqlite"
+      ],
+      "explanation": "To solve this question, manual parsing of the DM’s on X is required. First, you must locate the database responsible for storing these messages. It is stored at \\private\\var\\mobile\\Containers\\Shared\\AppGroup\\70714265-0F4D-46D1-B896-49636E57A60C\\com.atebits.tweetie.databases\\v1\\1998824521952800768\\1998824521952800768-dmv2.db. Next, you will have to associate each read receipt with its corresponding message. This is possible using the following SQL query which joins the dm_entry and dm_mark_read_event tables: SELECT dm_entry.sender_id,dm_entry.sequence_number,dm_entry.plain_text,dm_mark_read_event.timestamp AS read_timestamp FROM dm_entry LEFT JOIN dm_mark_read_event ON dm_entry.sequence_number = dm_mark_read_event.seen_until_sequence_number ORDER BY dm_entry.timestamp The last read receipt here is associated with the message containing the phone number sent by Alex. The timestamp translates to 2025-12-12 00:40:54.490 UTC. Next step is to compare that timestamp with the first message sent over Signal by that user, this database is parsed, but for manual reference it is located at: When we compare the two timestamps, 2025-12-12 00:40:54.490 and 2025-12-12 00:43:26.567, we can see that they are 00:02:32.077 apart from each other. Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-ios-questions"
     },
     {
@@ -279,6 +366,10 @@
       "points": 5,
       "question": "What is the password hashing algorithm for the \"alexmaurie\" user?",
       "answer": "SALTED-SHA512-PBKDF2",
+      "evidence_paths": [
+        "/private/var/db/dslocal/nodes/Default/users/alexmaurie.plist"
+      ],
+      "explanation": "In Axiom Examine, under the \"Operating System\" and \"User Accounts - macOS\" artifact filter, you can find the password hashing algorithm in the details section of the Alex Maurie account. This info can be found in the filesystem at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -288,6 +379,10 @@
       "points": 5,
       "question": "At what time did the user last access a URL using Siri in UTC? (Format: YYYY-MM-DD HH:MM:SS)",
       "answer": "2025-12-10 18:53:49 OR 2025-12-10 18:53:50 (round or chop off decimals)",
+      "evidence_paths": [
+        "/Users/alexmaurie/Library/Biome/streams/restricted/App.Intent/local/785352905299642"
+      ],
+      "explanation": "In Axiom Examine, under the \"Operating System\" and \"Siri - Biome App Intents\" artifact filter, a query for \" x.com \" can be found. This data can be found in the filesystem at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -297,6 +392,10 @@
       "points": 5,
       "question": "What was the lowest battery level the device reached?",
       "answer": "39.0 OR 39",
+      "evidence_paths": [
+        "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL"
+      ],
+      "explanation": "In Axiom Examine, under the \"Operating System\" and \"Powerlog Battery Level\" artifact filter, sort by \"Battery Level\" ascending. This data can be found in the filesystem at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -305,7 +404,9 @@
       "title": "Pedal to the Metadata (5 Points)",
       "points": 5,
       "question": "What was the name of the racing game the user installed?",
-      "answer": "Asphalt 9 OR Asphalt Legends:",
+      "answer": "Asphalt 9 OR Asphalt Legends: Racing Game OR Asphalt Legends",
+      "evidence_paths": [],
+      "explanation": "In Axiom Examine, under the \"Application Usage\" and \"Installed Applications - macOS\" artifact filter, a package named \"com.gameloft.asphalt9mac\" can be found. This data can be found in the filesystem at: /Library/Receipts/InstallHistory.plist Convert this bundle ID to the real name by visiting “ https://itunes.apple.com/lookup?bundleId=com.gameloft.asphalt9mac ”, and ope the 1.txt file you will receive, the trackViewUrl is the app store URL. Using that, you can get the name of the game on the App store.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -315,6 +416,10 @@
       "points": 5,
       "question": "How many tasks did the user have on 2025-12-10?",
       "answer": "4",
+      "evidence_paths": [
+        "Users/alexmaurie/Library/Group Containers/ group.com.apple .notes/NoteStore.sqlite"
+      ],
+      "explanation": "In Axiom Examine, parsed under the \"Documents\" and \"Apple Notes\" artifact filter is a user-written note containing a list of tasks that the user wants to do. The note is named \"Tasks for today\". You can view this raw data in the filesystem at:",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -324,6 +429,8 @@
       "points": 10,
       "question": "What is the IMEI of the connected iPhone?",
       "answer": "351906515098518",
+      "evidence_paths": [],
+      "explanation": "In Axiom Examine, navigate to \\Users\\alexmaurie\\Library\\Application Support\\ com.apple .akd\\devicelist.db. Examine \"additional_info\" column within the \"device_list\" table the database.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -333,6 +440,8 @@
       "points": 10,
       "question": "What is the UUID of the ZSH terminal session restored on 2025-11-20 19:31:51 (UTC)?",
       "answer": "68DC219D-1135-49E2-8D1C-542BEBAC903A",
+      "evidence_paths": [],
+      "explanation": "In the \".zsh_sessions\" directory under the user’s home folder, find the \".session\" file with an echo message stating that a session was restored at the time \"1763667111\". The UUID is contained within the filename.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -342,6 +451,8 @@
       "points": 10,
       "question": "What date did Alex become eligible to work at ISS? (Format: YYYY-MM-DD)",
       "answer": "2025-12-01",
+      "evidence_paths": [],
+      "explanation": "Browsing through the user’s files, you may find some working papers. Open the pdf file titled \"i-9_template\" to find the \"Today's Date\" section of the document.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -351,6 +462,8 @@
       "points": 10,
       "question": "What version of Python did the user have installed?",
       "answer": "3.9.6",
+      "evidence_paths": [],
+      "explanation": "Python is installed in a specific location on Mac, the installed versions are located at: \\Library\\Developer\\CommandLineTools\\Library\\Frameworks\\Python3.framework\\Version\\, here you can find a subfolder for each version, in this case the user has Python 3.9. You can go further to see the precise version inside this “3.9” folder, under Resources/version.plist. Blue's Clues (10 Points) What is the Bluetooth address of Alex's iPhone? Using an SQLite database viewer, open the \" com.apple .MobileBluetooth.ledevices.paired.db\" database, and under the \"PairedDevices\" table, retrieve the \"Address\" field of \"Alex's iPhone\". Also appears within converted unified logs. 04:BC:6D:D2:0D:90",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -360,6 +473,8 @@
       "points": 25,
       "question": "What's the MAC address of the router that the user was leased on 2025-12-24 09:48:49 (UTC)?",
       "answer": "C4:04:15:8B:A5:8F",
+      "evidence_paths": [],
+      "explanation": "The plist located at “private\\var\\db\\dhcpclient\\leases\\en0.plist” contains information about a DHCP lease, in which a routers MAC address can be found.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -369,6 +484,8 @@
       "points": 25,
       "question": "How many seconds did it take for the system to totally install a 3rd-party cloud storage app? (Format: xx.xx)",
       "answer": "10.32",
+      "evidence_paths": [],
+      "explanation": "Find the 3rd-party cloud storage app, Google Drive for Mac, and then go to the install log located at “private\\var\\log\\install.log”. It has a summary of how long an install took. Take the \"-total-\" number and use it as the flag.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -378,6 +495,8 @@
       "points": 25,
       "question": "What was the logical size of the second most recent backup?",
       "answer": "7506837257 OR 9251250272",
+      "evidence_paths": [],
+      "explanation": "You can find the backups taken inside the \\Volumes\\.timemachine\\3607D748-7F65-4AB0-A842-1D9C98C1D72D\\ Inside the most recent one, there is a file called backup_manifest.plist that contains a history of previous backups. We accept both the Propagated and Changed logical sizes as valid answers.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -387,6 +506,8 @@
       "points": 50,
       "question": "What was the value associated with the most recent iCloud operation?",
       "answer": "52733820-0C3F-4E07-934B-E31167E9490A",
+      "evidence_paths": [],
+      "explanation": "Open the \"cache.db\" SQLite database located at Users\\alexmaurie\\Library\\Caches\\ com.apple .CloudTelemetry\\XPCService\\ com.apple .cloudd\\eventcache\\cache.db and select the \"clientid\" table. The \"value\" column associated with the only \"Operation\" event type is the flag.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -396,6 +517,8 @@
       "points": 50,
       "question": "How many total knight moves were played?",
       "answer": "6",
+      "evidence_paths": [],
+      "explanation": "A plist of a recorded game of chess is cached inside the user’s cloud storage, located at: \\Users\\alexmaurie\\Library\\Mobile Documents\\com~apple~CloudDocs\\Documents\\i am terrible at chess.game There is an entry for all the moves played. You can play out this game on a real chess board, or paste the values into Chess.com ’s analysis board to see it played out. https://www.chess.com/analysis Count up all the times a Knight was moved.",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -405,6 +528,8 @@
       "points": 50,
       "question": "What is the exec_cdhash of the event that occurred at 2025-12-01 09:23:52 PM?",
       "answer": "b399473d58a8d601369be898a30ada8b000248d7",
+      "evidence_paths": [],
+      "explanation": "In the XProtect SQLite database file, there is a table of events that get triggered by the antivirus, only one of the events has a date/time stamp at the provided time. You can find this database here: \\private\\var\\protected\\xprotect\\db",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -413,7 +538,12 @@
       "title": "Absolute-ly Caffeinated (75 Points)",
       "points": 75,
       "question": "At what time (UTC 24hr time, format HH:MM) did the user join the network of a cafe on the first day of the month?",
-      "answer": "",
+      "answer": "20:45",
+      "evidence_paths": [
+        "\\Users\\alexmaurie\\Library\\Biome\\streams\\restricted\\Device.Wireless.WiFi\\local\\785865828566727",
+        "\\private\\var\\db\\biome\\streams\\restricted\\_ DKEvent.App .InFocus\\local"
+      ],
+      "explanation": "You will need to look up the connected wifi names and identify which one belongs to a cafe. You can do this in a Biome located at: Out of the networks connected, only two, 'PANERA', and 'uncommonqbryguest' could be considered cafes. (you can confirm for the second one by searching \"uncommon qbry\", separating the words.) Open this file with Mushy or some other SEGB viewer. We can see events on the first of December here, but to confirm that this is an actual connection event, we can put it in context with the AppInFocus Biome, located at: At right around that time, the CaptiveNetworkAssistant app comes in focus so that the user can accept the terms for the network. Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
       "url": "https://www.hexordia.com/blog/magnet-virtual-summit-2026-ctf-mac-questions"
     },
     {
@@ -422,7 +552,9 @@
       "title": "Where am I? (5 Points)",
       "points": 5,
       "question": "What is the CSC Country Specific Product Code associated with the device?",
-      "answer": "FLAG BTU",
+      "answer": "BTU",
+      "evidence_paths": [],
+      "explanation": "The CSC is located in /userdata/system_ce/0/usagestats/version. It is the three letter code. It is also visible on the main page of the report in ALEAPP:",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -432,6 +564,8 @@
       "points": 5,
       "question": "What \"dangerous\" substance was the user curious about?",
       "answer": "isoamyl acetate",
+      "evidence_paths": [],
+      "explanation": "The “dangerous” substance the user searched for was done through Brave, which was in the secure folder. (the app shows up in /userdata/user/150/ rather than /userdata/data/) These searches are also visible in ALEAPP.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -441,6 +575,8 @@
       "points": 5,
       "question": "What code will help Emily save money on her antiques hobby?",
       "answer": "WELCOMEVC",
+      "evidence_paths": [],
+      "explanation": "Looking though the apps installed on Emily’s phone, there is one called “Vestiare Collective” which is for reselling pre-owned fashion (including antiques). In ALEAPP you can view the Firebase Cloud Messages for the app, and filter for “code”, where you will see the “WELCOMEVC” code is offered to the user through a notification.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -450,6 +586,8 @@
       "points": 5,
       "question": "What code appears in the first message from a Seattle-based company?",
       "answer": "135649",
+      "evidence_paths": [],
+      "explanation": "Look through the SMS messages category in XAMN, and sort by time. A quick google search against the first four companies to send codes to the user, Boost Mobile, Instagram, Microsoft, and Amazon shows that only Amazon is headquartered in the city of Seattle (Microsoft is Redmond-based, which is near but not in Seattle).",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -458,7 +596,9 @@
       "title": "Flawless OPSEC (5 Points)",
       "points": 5,
       "question": "What personal information was used as the secure folder's unlock code?",
-      "answer": "",
+      "answer": "Birthday OR Emily’s Birthday",
+      "evidence_paths": [],
+      "explanation": "XRY brute forces the code to the phone at acquisition time, you can see this info in the extraction log: We have the default user’s (0) pin as ‘111111’ and user 150 (which is the secure folder) as ‘471996’. This looks like a date, and we get a pretty good hint that this is the user’s birthday if you search the calendar for “birthday”. Throughout the phone there are many accounts that have “96” appended to the username, which is common with birthdays. At this point you can probably guess the answer is the user’s birthday, but the real smoking gun is inside the notes application’s database, at /userdata/data/ com.notes.todolist.notebook.checklist.notepad.android/databases/notes_db : This is a ROT13 cipher, when decoded it results in “password is my 6 digit birthday”",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -467,7 +607,9 @@
       "title": "Fake of Bake (10 Points)",
       "points": 10,
       "question": "What AI should be credited for making a picture of a cupcake?",
-      "answer": "Google",
+      "answer": "Google AI OR Gemini",
+      "evidence_paths": [],
+      "explanation": "Find the image of the cupcake inside the user’s pictures folder at /userdata/media/0/Pictures/1763340071368.jpg (it’s actually a PNG), and extract it. Alexis Brignoni’s AI Provenance Scanner tool is really useful here, where you can pass the image along to the tool and it will determine that it was edited with “Google AI”, which is also known as Gemini.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -477,6 +619,8 @@
       "points": 10,
       "question": "What house number was copied?",
       "answer": "985",
+      "evidence_paths": [],
+      "explanation": "Look inside the honeyboard’s clipboard storage folder located at /userdata/data/ com.samsung.android .honeyboard/clipboard/. There is a subfolder with a timestamp as its name, with a file inside with no extension, called “clip” Open the image in the pop-out view, and zoom in. You will find the house number.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -485,7 +629,9 @@
       "title": "Focus on Me (10 Points)",
       "points": 10,
       "question": "What is the MD5 hash of the original photo of Emily taken with a f/2.2 aperture?",
-      "answer": "",
+      "answer": "acbab2fd05198f0d1a15d2c745f0bcfd",
+      "evidence_paths": [],
+      "explanation": "There are a couple places where there are pictures of Emily, but an original photo taken on the phone would be inside the [user id]/DCIM/Camera/ directory. If we find other copies, the hash may be different as lots of data tends to get removed when the phone saves copies in other places and the resolution changes, so it’s crucial to find the original one. Inside this directory on the phone, there are two images. One has a picture of Emily and one is a logo for Chromatic Confections. Scroll down to see the metadata for this image. We can confirm that the picture was taken on this same model of phone, and the aperture matches the one in the question. Scroll down a little further and you will find that XAMN has already stored the hashes for this image.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -494,7 +640,9 @@
       "title": "Comin straight from the underground (25 Points)",
       "points": 25,
       "question": "Which city is correlated with the musical reference in Emily's secret instagram account?",
-      "answer": "",
+      "answer": "Compton OR Compton, CA",
+      "evidence_paths": [],
+      "explanation": "Find the Instagram app’s direct.db at /userdata/data/ com.instagram.android/databases/direct.db to locate the DM for each account: Open in DB Browser to see the blob information, and head to the threads table where you can see information about each conversation. The username for her alternate account is easy_e_money96 This is a reference to Eazy-E, who helped make the song Straight Outta Compton as part of N.W.A. image source: wikipedia",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -503,7 +651,9 @@
       "title": "Bilingual (not really) (25 Points)",
       "points": 25,
       "question": "Other than the en-US, what locale was configured?",
-      "answer": "",
+      "answer": "en-GB",
+      "evidence_paths": [],
+      "explanation": "This can be found in a few locations: In the apps themselves, most commonly in an XML file in their shared_prefs folder: The SwiftKey app has the locale in its database The settings_global.xml file at /userdata/system/users/0/settings_global.xml also has the other locale.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -512,7 +662,9 @@
       "title": "Let me IN! (25 Points)",
       "points": 25,
       "question": "What was the account login password for the user's password manager?",
-      "answer": "",
+      "answer": "last-minute-potato77!",
+      "evidence_paths": [],
+      "explanation": "This is a RAM question. Looking through the installed apps, the only password manager is Codebook, with the package ID of net.zetetic.strip. If you search for the product, you can find that there is a Codebook Cloud account for the emmin.online@gmail.com account, with a user ID of fc8f2889-1cb1-4e14-83af-d70e53649e64. From here, I would recommend making a strings file, I used the strings64 utility from Sysinternals: I used regex from here to find the password, luckily this was intact inside a JSON object:",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -521,7 +673,9 @@
       "title": "Keys to the city (25 Points)",
       "points": 25,
       "question": "What is the master password for the user's password manager?",
-      "answer": "",
+      "answer": "Press-start-togo92!",
+      "evidence_paths": [],
+      "explanation": "This is much easier to solve if you have finished the last question. If we search for this password string, there are a lot of hits that start with “buildPrediction:e=SWIFTKEY”. This is actually the RAM data from the com.samsung.android .honeyboard app. Fortunately, it has timestamps that mark the time the user typed the characters: Just scroll a little further down, and you can see the user typing another password right after, this is the master password for the password manager that the user has to type after logging in. There is an exclamation mark after the string, and it doesn’t get combined with the rest of the text in the honeyboard application. If we search it without the exclamation mark, we can find it alongside it in other locations.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -531,6 +685,8 @@
       "points": 25,
       "question": "What property of a key chemical did the user search for in private browsing/incognito?",
       "answer": "freezing point",
+      "evidence_paths": [],
+      "explanation": "In the FFS image, you can find that the user looks up the flash point of Isoamyl Acetate, but in private browsing this would not show up in a typical FFS image. Looking for these properties that didn’t show up in XAMN or ALEAPP, you can search for “ https://search.” to find all searches (Google, Brave, Yahoo, and many other search engines all use search.[website].com format):",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -539,7 +695,9 @@
       "title": "Flash Dance (50 Points)",
       "points": 50,
       "question": "What is the important temperature in Emily's SECRET plan? (degrees Fahrenheit)",
-      "answer": "",
+      "answer": "77",
+      "evidence_paths": [],
+      "explanation": "It’s useful to get a timeline of events here. Emily sends a message from her easy_e_money account to galactic.gateaux talking about a Nebula Funnel cake and how it looks “great” and “super original”. Just before, there is some activity in a 3rd-party notes app. Looking at the database for that app ( com.notes.todoist.notebook.checklist.notepad.android ), at /userdata/data/ com.notes.todolist.notebook.checklist.notepad.android/databases/notes_db , we can see a note saying that the “galactic” account made a funnel cake nearly exactly the same as hers (rainbow funnel cake) just one day after. Afterwards, there is a note about important information being in the “Other folder” This is a reference to the secure folder. But before that happens, she orders one of the cakes for herself. Then, once she tries it, she notes her reaction in the secure folder’s notes app. Afterwards, she makes searches about Banana oil, and later Isoamyl Acetate (commonly used artificial banana flavoring) in Brave inside the secure folder. She makes a plan for revenge, a photo inside the secure folder can be found at: /userdata/media/150/DCIM/Camera/20251205_104002.jpg. She writes her plan down, and a critical temperature can be found, the flash point. The day after, she requests Blaise to make banana flavored baked goods, and to practice making them, presumably so that he would reasonably have a bunch of banana flavoring in his house already.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -548,7 +706,9 @@
       "title": "A high hurdle (50 Points)",
       "points": 50,
       "question": "A wide receiver was viewed on a social media app jumping; when was the original photo taken? (Format: YYYY-MM-DD)",
-      "answer": "",
+      "answer": "2025-11-27",
+      "evidence_paths": [],
+      "explanation": "You’ll have to look through the social media apps to make a shortlist, and filter to only see pictures: It also helps to use XAMN’s recognized content features to sort for images containing people: Note: There are many false positives here as XAMN tries to capture everything. Eventually, you can find a cached picture of a football player jumping. You can reverse image search to find who this is (George Pickens), confirm his position (wide receiver), and find the date of the game (Cowboys vs Chiefs, Thanksgiving Day).",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -558,6 +718,8 @@
       "points": 50,
       "question": "What size is the display that was near the device? (diagonal, inches)",
       "answer": "49”",
+      "evidence_paths": [],
+      "explanation": "Create a wordlist of technologies that might be found in fancier monitors. Then, search the dump for each of these words until you come across a monitor. If you search for the string “OLED ” (with the space) you should come across it pretty quickly. The reason this shows up in RAM is because it renders for the user when inside the Android settings app, when scanning for advertising Bluetooth devices.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -566,7 +728,9 @@
       "title": "Spot if I can answer (75 Points)",
       "points": 75,
       "question": "What is the title of the playlist that the user was listening to on the day they first used their hidden notetaking app?",
-      "answer": "",
+      "answer": "Madison Beer Mix",
+      "evidence_paths": [],
+      "explanation": "Hidden notetaking app refers to the Samsung Notes app in the secure folder. You can find the day it was first opened by checking the FirebaseHeartBeat….xml file, and finding the earliest date: /userdata/user/150/ com.samsung.android.app .notes/shared_prefs/FirebaseHeartBeatW0RFRkFVTFRd+MTo2NjA2NTY2Mjk0MTM6YW5kcm9pZDplZjllYmIzMmExNGI4NmZm.xml Focusing on events that happened on 2025-11-26, search Spotify’s http cache, located at: /userdata/data/ com.spotify.music/cache/http-cache/ In here, you will find multiple files with that date as the modified date, showing the user browsed to this specific playlist: Immediately after this file, playback starts: You can see the title of the playlist by copying the ID into a Spotify URL.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -576,6 +740,8 @@
       "points": 75,
       "question": "What list of banana themed product ideas did the user jot down, then replace?",
       "answer": "Banana bread, banana laffy taffy, banana runts candy, banana coffee syrup",
+      "evidence_paths": [],
+      "explanation": "In the FFS image we can see that the user has a note with the text “Banana pudding” inside the Samsung Notes app in the secure folder. But the question asks specifically for what was deleted from here. If we look for “Banana ” (with the space), we can find references to both this Banana pudding and a list of other goods that aren’t found in the FFS image. Without context of what data belongs to what app, this can be pretty tricky.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -584,7 +750,9 @@
       "title": "Managing my plants (75 Points)",
       "points": 75,
       "question": "Find the seed phrase that was copied and saved.",
-      "answer": "",
+      "answer": "situate have confirm option shed ordinary boy hub dirt lawn slush clever",
+      "evidence_paths": [],
+      "explanation": "There are a few seed phrases you can find in ALEAPP, but as you only get one chance for this challenge, you need to find the one that was actually saved. Here’s the easiest way to do this: First, we want to make sure that we have captured a list of all the potential seed phrases in the RAM image. To do this, first download the Bitcoin BIP-39 wordlist for seed phrases. It is 2048 words long. Create an awk script to take this and your strings file to filter for potential seed phrases. Now run this against the strings file, and direct output to a separate, new file. We can confirm from this smaller file, that we are left with 3 possible seed phrases: 1. situate have confirm option shed ordinary boy hub dirt lawn slush clever 2. story drop control sad motor finish region chicken clump exercise camera before 3. artefact dismiss paper sick bright exhibit obey ghost offer almost swallow clap However, we can see that one of the seed phrases has a timestamp attached. Looking at the question again, if the seed phrase was saved, it was likely saved to the password manager. If we investigate the DB for the Codebook Password Manager app, we can see that the strip.db is encrypted, but was last modified at the exact time that is associated with the seed phrase. Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-android-questions"
     },
     {
@@ -593,7 +761,9 @@
       "title": "Boss makes a dollar, I make a dime (5 Points)",
       "points": 5,
       "question": "What hourly rate was communicated to Blaise in USD? (Format: nonlabeled integer)",
-      "answer": "",
+      "answer": "25 OR $25",
+      "evidence_paths": [],
+      "explanation": "Check Blaise’s emails to find info on a pay stub. The pay rate is mentioned directly in the email.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -603,6 +773,8 @@
       "points": 5,
       "question": "What is the minimum age requirement (in years) for the new job offering?",
       "answer": "22",
+      "evidence_paths": [],
+      "explanation": "Check Blaise’s texts to find a message from “Layla from the Glassdoor hiring team”. The end of the message says that the person must be 22 years old.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -611,7 +783,9 @@
       "title": "Put your elbow into it (5 Points)",
       "points": 5,
       "question": "What baking action is the first step in making Rainbow Funnel Cakes?",
-      "answer": "whisk",
+      "answer": "whisk OR whisking",
+      "evidence_paths": [],
+      "explanation": "Look through Blaise’s Signal messages to find a recipe he sent to Emily. After the Ingredients section, the first step involves whisking some of the ingredients together. We accept pretty much any answer that involves “whisk”",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -621,6 +795,8 @@
       "points": 5,
       "question": "During the step sample with the highest step count, what was the duration of that sample in seconds (rounded to the nearest whole second)?",
       "answer": "582",
+      "evidence_paths": [],
+      "explanation": "Use iLEAPP to open the Health Steps report and sort by steps to get the Duration. Round to the nearest whole number.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -629,7 +805,9 @@
       "title": "National Geod-Graphic (10 Points)",
       "points": 10,
       "question": "What music entertainment location appears in the final cached map tile entry on the device?",
-      "answer": "Boston",
+      "answer": "Boston Bel Canto Opera",
+      "evidence_paths": [],
+      "explanation": "Use iLEAPP to sift through the Map Tile Cache, and find the final one. The one location here that could be considered “Music Entertainment” is the Boston Bel Canto Opera.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -639,6 +817,8 @@
       "points": 10,
       "question": "What are the pixel dimensions (format: 123x456) of the Rainbow funnel cake mock-up that was sent?",
       "answer": "1170x1463 OR 1463x1170",
+      "evidence_paths": [],
+      "explanation": "Look through Blaise’s Signal chats until you see a message with an attachment referred to as a mock-up. Click on the attached image in related artifacts. Use the resolution from the metadata at the bottom.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -648,6 +828,8 @@
       "points": 10,
       "question": "What is the chronologically first confirmation code in an email that was \"read\" by Blaise?",
       "answer": "45792",
+      "evidence_paths": [],
+      "explanation": "Search code and filter for emails. In Apple Mail in XAMN there is a “Status” field that shows as “Read” for read emails.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -657,6 +839,8 @@
       "points": 10,
       "question": "What serial number is Blaise's Macbook?",
       "answer": "P6DY23L4R0",
+      "evidence_paths": [],
+      "explanation": "This can be found in iLEAPP’s Trusted Peers Report.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -665,7 +849,9 @@
       "title": "Splash Zone (10 Points)",
       "points": 10,
       "question": "What is Blaise's favorite coffee shop?",
-      "answer": "Blue",
+      "answer": "Blue Bottle Coffee",
+      "evidence_paths": [],
+      "explanation": "This may take some searching, but the easiest place to find this is in app snapshots. Filter the file name for the pattern */SplashBoard/Snapshots/* to get only these. Scroll until you find what looks like a review for a coffee shop. Then click on the expand image button for the entry and look at the review text.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -674,7 +860,9 @@
       "title": "Coffee and dysentery (10 Points)",
       "points": 10,
       "question": "What historical event does the picture of the banana relate to?",
-      "answer": "",
+      "answer": "Oregon Trail OR The Oregon Trail",
+      "evidence_paths": [],
+      "explanation": "The first step here is to locate the picture of the banana(s). Luckily, they show up on top after sorting by time. Looking at the picture itself, nothing really stands out. However, one thing you may notice is that the GPS time seems much more sensible than the other timestamps, being in 2038 or 1841. This often happens when the timestamp for photos is manipulated in the Apple Photos app. As this is a question about a historical event, the May 1841 date should stand out. Additionally, there is an address that points to Salem, Oregon. After doing research and connecting with the challenge name, Coffee and Dysentery, you will see that this connects to the time the Bidwell-Bartleson party left Missouri to be one of the first groups to travel the Oregon Trail.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -683,7 +871,9 @@
       "title": "Bilingual (actually) (10 Points)",
       "points": 10,
       "question": "What languages does Blaise reference when he apologizes to Dorian? (Format: _ and _)",
-      "answer": "French and",
+      "answer": "French and Spanish OR Spanish and French",
+      "evidence_paths": [],
+      "explanation": "XAMN has a section for displaying identified languages in the main case window. As you search through you will find some false positives, but only one has an actual apology sent to Dorian. Once you identify this message, you can select the text for the artifact, and if you have the language packs installed, translate inside XAMN. In this message, it references French and Spanish.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -692,7 +882,9 @@
       "title": "Dial-A-Song (25 Points)",
       "points": 25,
       "question": "What band plays as a result of Blaise's second-longest phone call?",
-      "answer": "",
+      "answer": "They Might Be Giants",
+      "evidence_paths": [],
+      "explanation": "XAMN has a category for Calls artifacts, click it and scroll through. The second longest phone call is 1:55 and is to (844) 387-6962. You can either call this number yourself and use a service like Shazam to identify the song, or look up the number itself, where the info about it can be found",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -702,6 +894,8 @@
       "points": 25,
       "question": "What is the address of the fashion event Blaise researched? (Format: local address, city, state, zip)",
       "answer": "29 Trefoil Drive, Trumbull, Connecticut, 06611",
+      "evidence_paths": [],
+      "explanation": "Use XAMN to filter for Safari and History, and scroll through the results. You should see one that talks about a sneaker convention. Take a look at the website to find the address:",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -711,6 +905,8 @@
       "points": 25,
       "question": "On what date was Blaise's version of Fishbrain released? (Format: YYYY-MM-DD)",
       "answer": "2025-11-24",
+      "evidence_paths": [],
+      "explanation": "Look up Fishbrain in the text filter, and filter for only Application Install artifacts. This should yield a result that states the version of Fishbrain. If you visit the app store on a computer, you can find the release date of a specific version if you click on “What’s new”.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -720,6 +916,8 @@
       "points": 25,
       "question": "Validate a user's recorded complaint about grocery prices by identifying the per-item cost mentioned in the relevant artifact (in USD)",
       "answer": "$8.21 OR 8.21",
+      "evidence_paths": [],
+      "explanation": "Text Searching around with normal tools for this question can really throw you for a loop as the event that is referred to in the question is not written down anywhere. The hint for this in the question name is “recorded”, pointing that there is some sort of audio or video recording of the complaint. Searching through Apple Voice Memos, XAMN displays the transcription of each one. There is one that mentions that bananas are $8.21 each where they are.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -728,7 +926,9 @@
       "title": "Paint a Scene (25 Points)",
       "points": 25,
       "question": "Which composer is shown in \"Doc 1\"?",
-      "answer": "Claude",
+      "answer": "Claude Debussy",
+      "evidence_paths": [],
+      "explanation": "Doc 1 can be quickly pinned down by searching for “Doc 1” and selecting the documents category. Save this document and open it in an external program. Save the image as a picture and reverse image search to identify the person.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -737,7 +937,9 @@
       "title": "Toasty phone (50 Points)",
       "points": 50,
       "question": "What was the next battery temperature reading after the end of Blaise's first call to Dorian in degrees Fahrenheit? (round to nearest whole number)",
-      "answer": "",
+      "answer": "73",
+      "evidence_paths": [],
+      "explanation": "Looking at the calls, we can see three go through Apple’s default dialer app and two go through the Wire app. Find the timestamp for the first call: Now, find the log that tracks battery temperature. The one for this timespan is /private/var/db/Battery/BDC/BDC_SBC_version2.9_2025-12-01_16:47:01.csv. From here, it’s easiest to open in a tool like DB Browser for SQLite and import the CSV. Make sure to check “Column names in first line” Then, change the table so that Temperature is of “REAL” type so decimals can be preserved in the next step. Then, in the browse data section, edit the display format for Temperature to convert it to Fahrenheit. Then, scroll to the closest timestamp after the call.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -746,7 +948,9 @@
       "title": "Hear no evil, see no evil (50 Points)",
       "points": 50,
       "question": "At what time UTC did Blaise first provide an alternative communication app from the one that was denied both visual and audio input? (Format YYYY-MM-DD HH:MM:SS)",
-      "answer": "",
+      "answer": "2025-12-01 19:36:12",
+      "evidence_paths": [],
+      "explanation": "There is a database at \\private\\var\\mobile\\Library\\TCC\\TCC.db that holds the permission states for each service. It can be viewed in iLEAPP: As Instagram is the app with Camera and Microphone permissions set to “Not Allowed”, we can refine our search in XAMN to look for the instance where an alternative app is suggested, filtering for artifacts only in that app. You can see that there is a message to Emily with the link to the Signal app on the Play Store. The DB containing these messages can be found at: /private/var/mobile/Containers/Data/Application/93DFCB37-23A8-46FE-96CB-51C169040E4C/Library/Application Support/DirectSQLiteDatabase/78563694174.db",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -755,7 +959,9 @@
       "title": "Moving on! (50 Points)",
       "points": 50,
       "question": "How much time elapsed between the creation of the user’s first Notion note and the first recorded use of Obsidian? (Format: HH:MM:SS)",
-      "answer": "",
+      "answer": "00:06:27",
+      "evidence_paths": [],
+      "explanation": "Identify the timestamp of the user’s first Notion note by locating and examining the Notion database. Navigate to /private/var/mobile/Containers/Data/Application/BAF8790C-04BB-4B01-A8B9-2FB63401D9E2/Library/LocalDatabase/notion.db Open notion.db and identify the earliest user-created note creation timestamp as 2025-12-20 22:20:47 (UTC). The “block” table contains all the relevant info. Next, locate Apple Activities Biome data to determine when Obsidian was first used. Navigate to /private/var/mobile/Library/Biome/streams/restricted/App.InFocus/ Then, filter application activity events for bundle ID md.obsidian and identify the earliest App.InFocus event associated with Obsidian. Record the first Obsidian interaction time as 2025-12-20 22:27:14 (UTC). Calculate the time difference between the Notion note creation and the first Obsidian interaction.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -764,7 +970,9 @@
       "title": "Mr. Worldwide (75 Points)",
       "points": 75,
       "question": "While looking for outdoor activities on their phone, what city was the user's Public IP based out of?",
-      "answer": "",
+      "answer": "Mexico City",
+      "evidence_paths": [],
+      "explanation": "This question requires quite a few artifacts to cross reference to be sure of the answer. First, determine what searches to outdoor activities were made (these were all related to camping) Some searches were made on 12/11 for winter camping and ice fishing. On 12/20 there were searches for campsites. The second step is to separate the synced ones from the ones on the phone (some searches were made from the Mac at an earlier data and synced over safari) Shown above is the iLEAPP Safari Report, in the raw TSV format for clarity. It shows that the ice fishing and winter camping searches were synced from another device. From the question “Peer Review”, it’s hinted that these searches were coming from his MacBook. However, the searches on 12/20 were made from the Local Device, meaning that they came from the Phone. So we should look for artifacts generally around 12/20 at 18:00. The third step is to pin down the city for the public IP. The user has a VPN app installed, ProtonVPN, so look through its files for any logs. You will eventually find a WireGuard.log and a plist of recent connections under the app’s shared container folder, located at: /private/var/mobile/Containers/Shared/AppGroup/4878D959-D11A-496C-BBAC-95AD1D29C044/ In the WireGuard.log located at: /private/var/mobile/Containers/Shared/AppGroup/4878D959-D11A-496C-BBAC-95AD1D29C044/WireGuard.log, we can’t see the connection initializing, it’s mostly just keepalive packets until the end of the file, where the connection gets closed. Above we can see the tunnel closing around 12/20 at 22:32:52. There also seems to be a peer ID in a shortened form. Next, open the plist file at: /private/var/mobile/Containers/Shared/AppGroup/4878D959-D11A-496C-BBAC-95AD1D29C044/Library/Preferences/group.ch.protonmail.vpn.plist, you can use any Plist Editor, I just use Xplist to auto-convert any raw data into ASCII automatically. There is a key called “LastWireGuardConnection”, and when translated to ASCII reveals that same peer ID as seen in the log, just in its expanded form.",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     },
     {
@@ -773,7 +981,9 @@
       "title": "NO Docxing. Docxing Suxx (75 Points)",
       "points": 75,
       "question": "A minion is hiding something...what is it? (Format: string)",
-      "answer": "",
+      "answer": "PQWHT2347342883NFWSNSF",
+      "evidence_paths": [],
+      "explanation": "There are a lot of minion pictures on the phone, so this task may seem very cumbersome at first. The question text hints at being a steganography question, so the most important thing is to weed out junk data using this knowledge. If we sort the pictures by time, we can see that they all have a timestamp of around 2025-12-20 at 22:00 UTC, with most of them being slightly before: Looking at safari history from around that time, we can see that there were visits to an online clipboard, so the origin of these Minions is probably from somewhere else, and there isn’t much information that would point to a steganography tool accessed via the phone. Steganography often adds to the file size if it is encoding a lot of information within the image. We can sort all the images by size to see if any of them stand out. Most of the images are about 43 KB, but notably one shows up as 450 KB, over 10x larger. This discrepancy signals to focus on this one. Looking again at the challenge name, we see references to “Suxx” and “Docx”. If we take the URL of the online clipboard link found earlier, and paste into Unfurl, we see a reference to “Doc4.docx”. If we search for this, we can find that document, and an image of a minion inside. Using the “Suxx” hint, we can look up “suxx steganography” and find that there is a tool online to do this. If we pass this image into the tool though, the flag we get does not work. The question title is “ No Docxing” though, so this is not the right file. But we’re on the right track! Going back to that 450 KB picture, it appears to be slightly different in size to this one. Uploading it to the tool results in this: This is the flag! Home About Events Services Press Book Jessica Blog Contact Follow Us On X: © Hexordia | Photos from unsplash.com and canva.com | Website Design by Groove Street Creative",
       "url": "https://www.hexordia.com/blog/2026-msab-ctf-ios-questions"
     }
   ],

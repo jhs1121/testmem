@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +17,7 @@ DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"
 MAX_DB_BYTES = 1024 * 1024 * 1024
 MAX_DBS = 300
 CARVE_SOURCE_BYTES = 512 * 1024
-CARVE_TIME_BUDGET_SECONDS = 12.0
+CARVE_TIME_BUDGET_SECONDS = 25.0
 SAMPLE_ROWS_PER_TABLE = 200
 SEMANTIC_FIELDS = {
     "message", "content", "text", "body", "title", "sender", "receiver", "from", "to", "account", "username", "nickname",
@@ -209,6 +211,147 @@ def carve_deflate_text(data: bytes, max_hits: int = 200, deadline: float | None 
             break
     return [{"offset": offset, "encoding": "raw-deflate", "text": output.decode("utf-8", "replace"), "length": len(output)} for offset, output in sorted(kept)]
 
+RAW_PRINTABLE_RE = re.compile(rb"[\x20-\x7e]{16,}")
+RAW_TEXT_TOKENS = (
+    "http", "flag{", "query", "search", "message", "user", "account", "token", "password", "latitude", "longitude",
+    "eventtime", "timestamp", "url", "title", "body", "email", "phone", "location", "lat\",", "lng\",",
+)
+
+
+def carve_printable_text(data: bytes, max_hits: int = 120, deadline: float | None = None, max_source_bytes: int = 16 * 1024 * 1024) -> list[dict[str, Any]]:
+    if len(data) > max_source_bytes:
+        data = data[:max_source_bytes]
+    rows = []
+    seen = set()
+    for match in RAW_PRINTABLE_RE.finditer(data):
+        if deadline is not None and match.start() % 65536 == 0 and time.monotonic() > deadline:
+            break
+        raw = match.group()
+        lowered = raw.lower()
+        interesting = raw.startswith((b"{", b"[")) or any(token.encode() in lowered for token in RAW_TEXT_TOKENS)
+        if not interesting and len(raw) < 120:
+            continue
+        text = raw[:4000].decode("utf-8", "replace")
+        key = text[:500]
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append({"offset": match.start(), "encoding": "printable-ascii", "text": text, "length": len(raw)})
+        if len(rows) >= max_hits:
+            break
+    return rows
+
+
+
+def iso_from_epoch_ms(value: Any) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if number > 10_000_000_000_000:
+        number /= 1_000_000
+    elif number > 10_000_000_000:
+        number /= 1_000
+    try:
+        return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    except (OSError, OverflowError, ValueError):
+        return ""
+
+
+def parse_x_dmv2_database(path: Path, relative: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"dm_entry", "dm_mark_read_event"}.issubset(tables):
+            conn.close()
+            return rows
+        entries = {}
+        for row in conn.execute("""
+            SELECT entry_id, conversation_id, sequence_number, timestamp, entry_type, sender_id, plain_text, message_status
+            FROM dm_entry ORDER BY timestamp
+        """):
+            item = dict(row)
+            entries[item.get("sequence_number")] = item
+            rows.append({
+                "record_type": "x_dm_message",
+                "database": relative,
+                **item,
+                "timestamp_utc": iso_from_epoch_ms(item.get("timestamp")),
+            })
+        for row in conn.execute("""
+            SELECT dm_entry.sender_id, dm_entry.sequence_number, dm_entry.plain_text,
+                   dm_entry.timestamp AS message_timestamp,
+                   dm_mark_read_event.timestamp AS read_timestamp,
+                   dm_mark_read_event.conversation_id,
+                   dm_mark_read_event.seen_until_sequence_number
+            FROM dm_entry
+            LEFT JOIN dm_mark_read_event
+              ON dm_entry.sequence_number = dm_mark_read_event.seen_until_sequence_number
+            ORDER BY dm_entry.timestamp
+        """):
+            item = dict(row)
+            if item.get("read_timestamp") is None:
+                continue
+            rows.append({
+                "record_type": "x_dm_read_receipt",
+                "database": relative,
+                **item,
+                "message_timestamp_utc": iso_from_epoch_ms(item.get("message_timestamp")),
+                "read_timestamp_utc": iso_from_epoch_ms(item.get("read_timestamp")),
+            })
+        conn.close()
+    except Exception as exc:
+        rows.append({"record_type": "x_dm_error", "database": relative, "error": str(exc)[:500]})
+    return rows
+
+
+def embedded_json_objects(text: str, max_objects: int = 30) -> list[dict[str, Any]]:
+    rows = []
+    for match in re.finditer(r"\{[^{}]{20,5000}\}", text):
+        try:
+            value = json.loads(match.group())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            rows.append((match.start(), value))
+        if len(rows) >= max_objects:
+            break
+    return rows
+
+
+def parse_mobile_analytics_events(carved_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen = set()
+    interesting_keys = {"query", "title", "eventtime", "eventtype", "userid", "url", "latitude", "longitude", "lat", "lng", "message", "body", "search"}
+    for carved in carved_rows:
+        text = str(carved.get("text") or "")
+        for offset, value in embedded_json_objects(text):
+            lowered = {str(key).lower() for key in value}
+            if not lowered.intersection(interesting_keys):
+                continue
+            key = (carved.get("database"), carved.get("offset"), offset, json.dumps(value, sort_keys=True, ensure_ascii=False)[:500])
+            if key in seen:
+                continue
+            seen.add(key)
+            row = {
+                "record_type": "mobile_analytics_event",
+                "database": carved.get("database"),
+                "source": carved.get("source"),
+                "carved_offset": carved.get("offset"),
+                "json_offset": offset,
+                "event": value,
+            }
+            for field in ["query", "title", "eventType", "eventTime", "userId", "url", "message", "body"]:
+                if field in value:
+                    row[field.lower()] = value[field]
+            rows.append(row)
+            if len(rows) >= 2000:
+                return rows
+    return rows
+
+
 def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
     uri = f"file:{path}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
@@ -276,6 +419,10 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
                 raw = source_path.read_bytes()
             except OSError:
                 continue
+            for hit in carve_printable_text(raw, deadline=carve_deadline):
+                hit["database"] = relative
+                hit["source"] = label
+                carved_rows.append(hit)
             for hit in carve_deflate_text(raw, deadline=carve_deadline):
                 hit["database"] = relative
                 hit["source"] = label
@@ -289,6 +436,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     db_rows: list[dict[str, Any]] = []
     record_rows: list[dict[str, Any]] = []
     carved_rows: list[dict[str, Any]] = []
+    specialized_rows: list[dict[str, Any]] = []
     errors = []
     scanned = 0
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
@@ -304,13 +452,17 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
         try:
             scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
+            if path.name.endswith("-dmv2.db") or "com.atebits.tweetie.databases" in relative:
+                specialized_rows.extend(parse_x_dmv2_database(path, relative))
         except Exception as exc:
             errors.append({"database": relative, "error": str(exc)[:500]})
     output_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
     write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)
     write_jsonl(output_dir / "mobile_carved_text.jsonl", carved_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "errors": len(errors)}
+    specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
+    write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
@@ -331,7 +483,7 @@ def run_mobile_app_scan(case_path: str, evidence_id: int, timeout: int = 1200) -
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
     artifacts = []
     total_rows = 0
-    for filename, artifact_type, name in [("mobile_db_tables.jsonl", "mobile_db_tables", "Mobile Database Tables"), ("mobile_app_records.jsonl", "mobile_app_records", "Mobile App Records"), ("mobile_carved_text.jsonl", "mobile_carved_text", "Mobile Carved Compressed Text")]:
+    for filename, artifact_type, name in [("mobile_db_tables.jsonl", "mobile_db_tables", "Mobile Database Tables"), ("mobile_app_records.jsonl", "mobile_app_records", "Mobile App Records"), ("mobile_carved_text.jsonl", "mobile_carved_text", "Mobile Carved Compressed Text"), ("mobile_app_specialized.jsonl", "mobile_app_specialized", "Mobile App Specialized Records")]:
         table_path = output_dir / filename
         with table_path.open("r", encoding="utf-8", errors="replace") as handle:
             row_count = sum(1 for line in handle if line.strip())

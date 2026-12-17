@@ -36,10 +36,17 @@ try:
             if target_path.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp")):
                 yield target_path
             return
+        paths = []
         for root, _, files in os.walk(target_path):
             for name in files:
                 if name.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp")):
-                    yield os.path.join(root, name)
+                    paths.append(os.path.join(root, name))
+        try:
+            paths.sort(key=lambda value: os.path.getsize(value), reverse=True)
+        except OSError:
+            paths.sort(reverse=True)
+        for path in paths:
+            yield path
 
     def add_exif(path, image):
         exif = image.getexif()
@@ -153,7 +160,113 @@ try:
         tone_rows = tone_nibble_candidates(samples, 22050)
         if tone_rows:
             row["tone_nibble_candidates"] = tone_rows
+        try:
+            sstv_rows = decode_sstv_images(path)
+            if sstv_rows:
+                row["sstv_images"] = sstv_rows
+        except Exception as exc:
+            row["sstv_error"] = str(exc)[:300]
+        try:
+            bitplane_rows = analyze_audio_bitplanes(path)
+            if bitplane_rows:
+                row["audio_bitplane_candidates"] = bitplane_rows
+        except Exception as exc:
+            row["audio_bitplane_error"] = str(exc)[:300]
         return row
+
+    def decode_sstv_images(path):
+        if not path.lower().endswith(".wav"):
+            return []
+        try:
+            import sstv
+        except Exception:
+            return []
+        decoded = []
+        for index, image in enumerate(sstv.decode_from_wav(path) or []):
+            if index >= 8:
+                break
+            output = os.path.join(output_dir, f"sstv_{os.path.basename(path)}_{index}.png".replace("/", "_"))
+            image.save(output)
+            row = {"path": output, "width": image.width, "height": image.height}
+            try:
+                texts = analyze_ocr(output, image)
+                if texts:
+                    row["ocr_text"] = texts
+            except Exception:
+                pass
+            decoded.append(row)
+        return decoded
+
+    def wav_pcm_channels(path):
+        if not path.lower().endswith(".wav"):
+            return []
+        try:
+            import wave
+            import numpy as np
+            with wave.open(path, "rb") as handle:
+                if handle.getsampwidth() != 2 or handle.getcomptype() != "NONE":
+                    return []
+                channels = handle.getnchannels()
+                frames = handle.readframes(handle.getnframes())
+            data = np.frombuffer(frames, dtype="<i2")
+            if channels <= 0 or len(data) % channels:
+                return []
+            data = data.reshape(-1, channels)
+            if channels == 1:
+                return [("mono", data[:, 0])]
+            return [(f"channel_{index}", data[:, index]) for index in range(channels)] + [("interleaved", data.reshape(-1))]
+        except Exception:
+            return []
+
+    def analyze_audio_bitplanes(path):
+        import numpy as np
+        candidates = []
+        signatures = [
+            (b"PK\x03\x04", "zip"), (b"7z\xbc\xaf", "7z"), (b"Rar!\x1a\x07", "rar"),
+            (b"\x1f\x8b\x08", "gzip"), (b"\xfd7zXZ", "xz"), (b"%PDF-", "pdf"),
+            (b"\x89PNG\r\n", "png"), (b"SQLite format 3", "sqlite"), (b"flag{", "flag"), (b"CTF{", "flag"),
+        ]
+        for channel_name, samples in wav_pcm_channels(path):
+            unsigned = samples.astype(np.int32) & 0xffff
+            for depth in [1, 2]:
+                values = (unsigned & ((1 << depth) - 1)).astype(np.uint8)
+                for order in (["msb"] if depth == 1 else ["msb", "lsb"]):
+                    sample_limit = min(len(values), 2_000_000)
+                    reduced = values[:sample_limit, None].astype(np.uint16)
+                    shifts = list(range(depth - 1, -1, -1)) if order == "msb" else list(range(depth))
+                    bits = np.concatenate([((reduced >> np.uint16(shift)) & 1).astype(np.uint8) for shift in shifts], axis=1).reshape(-1)
+                    bits = bits[:len(bits) // 8 * 8]
+                    if len(bits) < 64:
+                        continue
+                    payload = np.packbits(bits).tobytes()
+                    prefix = payload[:4096]
+                    printable_ratio = sum(byte in printable for byte in prefix) / max(1, len(prefix))
+                    hits = []
+                    lower = payload.lower()
+                    for signature, kind in signatures:
+                        needle = signature.lower() if kind == "flag" else signature
+                        index = lower.find(needle)
+                        if index >= 0:
+                            hits.append({"kind": kind, "offset": index, "preview": payload[index:index + 160].decode("utf-8", "replace")})
+                    if printable_ratio >= 0.78 or hits:
+                        row = {"channel": channel_name, "bit_depth": depth, "bit_order": order, "bytes": len(payload), "printable_ratio": round(printable_ratio, 4)}
+                        if hits:
+                            row["signature_hits"] = hits[:8]
+                        preview = payload[:160].decode("utf-8", "replace")
+                        row["preview"] = preview
+                        decoded = recursive_text_candidates(payload[: min(len(payload), 1024 * 1024)])
+                        if decoded:
+                            row["decoded_candidates"] = decoded[:8]
+                        if printable_ratio >= 0.9 or hits:
+                            safe = os.path.basename(path).replace("/", "_")
+                            output = os.path.join(output_dir, f"audio_bits_{safe}_{channel_name}_{depth}_{order}.bin")
+                            with open(output, "wb") as handle:
+                                handle.write(payload)
+                            row["payload_path"] = output
+                        candidates.append(row)
+                    if len(candidates) >= 12:
+                        return candidates
+        return candidates
 
     def video_features(path):
         row = {"file": path, "media_kind": "video", **ffprobe_info(path)}
@@ -266,11 +379,40 @@ try:
                 unique.append(text)
         return unique[:12]
 
+    ocr_engine = {"value": None, "failed": False}
+
+    def analyze_ocr(path, image):
+        if image.width * image.height > 12_000_000 or min(image.width, image.height) < 12:
+            return []
+        if ocr_engine["failed"]:
+            return []
+        try:
+            if ocr_engine["value"] is None:
+                from rapidocr_onnxruntime import RapidOCR
+                ocr_engine["value"] = RapidOCR()
+            ocr_result, _elapsed = ocr_engine["value"](path)
+            texts = []
+            for item in ocr_result or []:
+                if len(item) >= 3 and float(item[2] or 0) >= 0.45:
+                    text = str(item[1]).strip()
+                    if text and text not in texts:
+                        texts.append(text)
+                if len(texts) >= 30:
+                    break
+            return texts
+        except Exception:
+            ocr_engine["failed"] = True
+            return []
+
     def analyze_lsb(path, image):
         rgb = image.convert("RGB")
         pixels = list(rgb.getdata())
         channels = list(zip(*pixels))
         row = {"file": path, "format": image.format, "width": image.width, "height": image.height, "pixel_count": len(pixels)}
+        ocr_texts = analyze_ocr(path, image)
+        if ocr_texts:
+            row["ocr_text"] = ocr_texts
+            row["ocr_text_joined"] = "\n".join(ocr_texts)[:4000]
         bits = []
         for channel_name, values in zip(["red", "green", "blue"], channels):
             lsb = [value & 1 for value in values]
@@ -320,6 +462,21 @@ try:
                     break
         rows.append(row)
 
+    def analyze_ocr_rows(path, image):
+        row = {"file": path, "format": image.format, "width": image.width, "height": image.height, "mode": image.mode}
+        exif = image.getexif()
+        for tag_id, value in exif.items():
+            if tag_id in {271, 272, 306, 36867, 36868}:
+                try:
+                    row[f"exif_{tag_id}"] = value if isinstance(value, (str, int, float)) else repr(value)
+                except Exception:
+                    pass
+        texts = analyze_ocr(path, image)
+        if texts:
+            row["ocr_text"] = texts
+            row["ocr_text_joined"] = "\n".join(texts)[:4000]
+        rows.append(row)
+
     av_seen = 0
     if mode == "steg":
         av_seen = analyze_av()
@@ -330,6 +487,8 @@ try:
             with Image.open(path) as image:
                 if mode == "exif":
                     add_exif(path, image)
+                elif mode == "ocr":
+                    analyze_ocr_rows(path, image)
                 else:
                     analyze_lsb(path, image)
                 seen += 1
@@ -348,11 +507,11 @@ print(json.dumps(result, ensure_ascii=False))
 '''
 
 
-def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", timeout: int = 1200, max_files: int = 1000) -> dict[str, Any]:
-    if mode not in {"exif", "steg"}:
-        raise ValueError("mode 必须是 exif 或 steg")
+def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", timeout: int = 1200, max_files: int = 1000, target_path: str = "") -> dict[str, Any]:
+    if mode not in {"exif", "steg", "ocr"}:
+        raise ValueError("mode 必须是 exif、ocr 或 steg")
     evidence = get_evidence(case_path, evidence_id)
-    target = Path(evidence["path"]).expanduser().resolve()
+    target = Path(target_path).expanduser().resolve() if target_path else Path(evidence["path"]).expanduser().resolve()
     python = tool_python("media-tools")
     if not python:
         raise RuntimeError("Media Analysis Tools 未安装，请先在环境中心安装")
@@ -403,11 +562,11 @@ def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", tim
             job_id,
             "media_analysis",
             "media-tools",
-            "EXIF" if mode == "exif" else "LSB Steganography",
+            {"exif": "EXIF", "ocr": "Image OCR", "steg": "LSB Steganography"}[mode],
             row_count,
             str(rows_path),
             utc_now(),
-            json.dumps({"mode": mode, "files": runner_result.get("files", 0)}, ensure_ascii=False),
+            json.dumps({"mode": mode, "files": runner_result.get("files", 0), "target_path": str(target)}, ensure_ascii=False),
         ),
     )
     conn.commit()

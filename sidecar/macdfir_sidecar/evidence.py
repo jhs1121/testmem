@@ -197,8 +197,11 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "email_archive", {"extension": suffix}
     if suffix in MEDIA_EXTENSIONS:
         return "media_file", {"extension": suffix}
-    if suffix in ARCHIVE_EXTENSIONS:
+    zip_container_suffixes = {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".jar", ".apk"}
+    zip_magic_container = suffix not in zip_container_suffixes and zipfile.is_zipfile(path)
+    if suffix in ARCHIVE_EXTENSIONS or zip_magic_container:
         names = archive_names(path)
+        metadata["disguised_zip_extension"] = bool(zip_magic_container and suffix not in ARCHIVE_EXTENSIONS)
         metadata["archive_entries_preview"] = names[:100]
         lowered = [name.lower() for name in names]
         if any(name.endswith("manifest.db") for name in lowered):

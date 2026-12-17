@@ -18,32 +18,49 @@ def scrape(event, platform, url):
     html = urllib.request.urlopen(url, timeout=30).read().decode("utf-8", "replace")
     soup = BeautifulSoup(html, "html.parser")
     rows = []
-    for heading in soup.find_all("h4"):
-        title = clean(heading.get_text(" ", strip=True))
-        if not re.search(r"\(\d+\s+Points\)", title, re.I):
+    current = None
+    expect_answer = False
+    for tag in soup.find_all(["h4", "p"]):
+        text = clean(tag.get_text(" ", strip=True))
+        if tag.name == "h4":
+            if current:
+                rows.append(current)
+            title = text
+            if re.search(r"\(\d+\s+Points\)", title, re.I):
+                points_match = re.search(r"\((\d+)\s+Points\)", title, re.I)
+                current = {
+                    "event": event,
+                    "platform": platform,
+                    "title": title,
+                    "points": int(points_match.group(1)) if points_match else 0,
+                    "question": "",
+                    "answer": "",
+                    "evidence_paths": [],
+                    "explanation": "",
+                    "url": url,
+                }
+            else:
+                current = None
+            expect_answer = False
             continue
-        question = ""
-        sibling = heading.find_next_sibling()
-        while sibling and sibling.name != "h4":
-            if sibling.name == "p":
-                question = clean(sibling.get_text(" ", strip=True))
-                break
-            sibling = sibling.find_next_sibling()
-        following = clean(" ".join(x.get_text(" ", strip=True) for x in heading.find_all_next(limit=35)))
-        answer = ""
-        flag_match = re.search(r"FLAG\s+(.{1,180}?)(?=\s+[A-Z][A-Za-z’' -]{2,80}\s+\(\d+\s+Points\)|$)", following)
-        if flag_match:
-            answer = clean(flag_match.group(1))
-        points_match = re.search(r"\((\d+)\s+Points\)", title, re.I)
-        rows.append({
-            "event": event,
-            "platform": platform,
-            "title": title,
-            "points": int(points_match.group(1)) if points_match else 0,
-            "question": question,
-            "answer": answer,
-            "url": url,
-        })
+        if not current or not text:
+            continue
+        if text.upper() == "FLAG":
+            expect_answer = True
+            continue
+        if expect_answer and not current["answer"]:
+            current["answer"] = text
+            expect_answer = False
+            continue
+        if not current["question"]:
+            current["question"] = text
+            continue
+        if re.match(r"^(?:[\\/]?(?:private|data|users|system|var)[\\/]|/(?:private|data|users|system|var)/)", text, re.I):
+            current["evidence_paths"].append(text)
+        elif len(current["explanation"]) < 2000:
+            current["explanation"] = clean((current["explanation"] + " " + text).strip())
+    if current:
+        rows.append(current)
     return rows
 
 def main():

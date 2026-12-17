@@ -12,3 +12,6 @@ dependencies = []
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+macdfir_sidecar = ["data/*.gz"]

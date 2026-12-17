@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -126,6 +127,26 @@ def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, t
                         output.write(chunk)
                         copied += len(chunk)
         return target, {"converted": True, "multipart_raw": True, "segments": len(segments), "cache_path": str(target), "cached": False, "size_bytes": copied}
+    if evidence_path.suffix.lower() in {".vhd", ".vhdx", ".vmdk", ".qcow2"}:
+        cache_dir = root / "cache" / "virtual-disk"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        target = cache_dir / f"evidence-{evidence_id}.raw"
+        if target.exists() and target.stat().st_size > 0:
+            return target, {"converted": True, "virtual_disk": True, "cache_path": str(target), "cached": True, "size_bytes": target.stat().st_size}
+        qemu = shutil.which("qemu-img")
+        if qemu:
+            completed = subprocess.run([qemu, "convert", "-O", "raw", str(evidence_path), str(target)], capture_output=True, text=True, timeout=timeout)
+        else:
+            completed = subprocess.run([
+                "docker", "run", "--rm",
+                "-v", f"{evidence_path.parent}:/evidence:ro",
+                "-v", f"{cache_dir}:/out",
+                sleuthkit_image(),
+                "qemu-img", "convert", "-O", "raw", f"/evidence/{evidence_path.name}", f"/out/{target.name}",
+            ], capture_output=True, text=True, timeout=timeout)
+        if completed.returncode != 0 or not target.exists() or target.stat().st_size == 0:
+            raise RuntimeError((completed.stderr or completed.stdout or "虚拟磁盘转换失败").strip()[-1000:])
+        return target, {"converted": True, "virtual_disk": True, "cache_path": str(target), "cached": False, "size_bytes": target.stat().st_size}
     if evidence_path.suffix.lower() not in {".e01", ".ex01", ".l01", ".lx01"}:
         return evidence_path, {"converted": False}
     cache_dir = root / "cache" / "ewf"

@@ -71,6 +71,8 @@ def start_background_task(case_path: str, method: str, params: dict[str, Any] | 
     stdout_path = log_dir / "stdout.log"
     stderr_path = log_dir / "stderr.log"
     env = dict(os.environ)
+    package_root = str(Path(__file__).resolve().parent.parent)
+    env["PYTHONPATH"] = package_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     command = [
         sys.executable,
         "-m",

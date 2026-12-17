@@ -7,7 +7,9 @@
     "type": "python-venv",
     "packages": [
       "Pillow",
-      "numpy"
+      "numpy",
+      "rapidocr-onnxruntime",
+      "sstv"
     ]
   },
   "smoke": {

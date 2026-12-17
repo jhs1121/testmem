@@ -20,12 +20,22 @@ from macdfir_sidecar.triage import triage_evidence
 def alternatives(answer: str) -> list[str]:
     values = []
     for part in re.split(r"\s+OR\s+", answer or "", flags=re.I):
-        part = part.strip()
+        part = part.strip().strip("'‘’\"“”")
         if not part:
             continue
-        values.append(part)
-        if part.startswith("$"):
-            values.append(part[1:])
+        variants = [part]
+        compact_space = re.sub(r"\s+", "", part)
+        if len(compact_space) >= 5 and compact_space != part:
+            variants.append(compact_space)
+        if re.fullmatch(r"[0-9A-Fa-f]{32}", part):
+            variants.append("-".join([part[0:8], part[8:12], part[12:16], part[16:20], part[20:32]]))
+        if re.fullmatch(r"[-+]?\d+\.\d+,\s*[-+]?\d+\.\d+", part):
+            variants.append(part.replace(", ", ","))
+            variants.append(part.replace(",", ", "))
+        for value in variants:
+            value = value.strip()
+            if len(value) >= 3:
+                values.append(value)
     return list(dict.fromkeys(values))
 
 
@@ -61,6 +71,11 @@ def evaluate(case_path: Path, event: str, platform: str) -> dict:
                 lowered = artifact["text"].lower()
                 for candidate, candidate_lowered in lowered_candidates:
                     pos = lowered.find(candidate_lowered)
+                    if pos < 0 and "\s" not in candidate:
+                        compact_text = re.sub(r"\s+", "", lowered)
+                        compact_pos = compact_text.find(candidate_lowered)
+                        if compact_pos >= 0:
+                            pos = max(0, min(len(artifact["text"]) - 1, compact_pos))
                     if pos < 0:
                         continue
                     found.append({
