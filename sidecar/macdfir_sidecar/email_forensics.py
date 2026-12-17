@@ -1,0 +1,261 @@
+from __future__ import annotations
+
+import json
+import mailbox
+import shutil
+import subprocess
+from email import policy
+from email.parser import BytesParser
+from email.utils import parseaddr
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, utc_now
+from .evidence import get_evidence
+from .jobs import create_job, update_job
+
+EMAIL_EXTENSIONS = {".eml", ".mbox", ".pst", ".ost"}
+MAX_EMAIL_BYTES = 1024 * 1024 * 1024
+MAX_FILES = 1000
+MAX_MESSAGES = 20000
+BODY_PREVIEW = 4000
+
+
+def safe_text(value: Any, limit: int = 1000) -> str:
+    if value is None:
+        return ""
+    return str(value)[:limit]
+
+
+def message_body_preview(message) -> str:
+    plain_parts: list[str] = []
+    html_parts: list[str] = []
+    try:
+        if message.is_multipart():
+            parts = message.walk()
+        else:
+            parts = [message]
+        for part in parts:
+            content_type = part.get_content_type()
+            disposition = str(part.get_content_disposition() or "")
+            if disposition == "attachment" or content_type not in {"text/plain", "text/html"}:
+                continue
+            try:
+                payload = part.get_content()
+            except Exception:
+                try:
+                    raw = part.get_payload(decode=True) or b""
+                    payload = raw.decode(part.get_content_charset() or "utf-8", "replace")
+                except Exception:
+                    continue
+            if not isinstance(payload, str):
+                payload = str(payload)
+            if content_type == "text/plain":
+                plain_parts.append(payload)
+            else:
+                html_parts.append(payload)
+    except Exception:
+        return ""
+    text = "\n".join(plain_parts or html_parts)
+    return text[:BODY_PREVIEW]
+
+
+def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence: int = 0) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    message = BytesParser(policy=policy.default).parsebytes(raw)
+    attachments = []
+    for part in message.walk() if message.is_multipart() else []:
+        filename = part.get_filename()
+        disposition = str(part.get_content_disposition() or "")
+        if not filename and disposition != "attachment":
+            continue
+        try:
+            payload = part.get_payload(decode=True) or b""
+            size = len(payload)
+        except Exception:
+            size = 0
+        attachments.append({
+            "source_path": source_path,
+            "message_id": safe_text(message.get("message-id"), 300),
+            "subject": safe_text(message.get("subject"), 500),
+            "file_name": filename or "",
+            "content_type": part.get_content_type(),
+            "disposition": disposition,
+            "size_bytes": size,
+        })
+    sender_name, sender_addr = parseaddr(safe_text(message.get("from"), 500))
+    row = {
+        "source_path": source_path,
+        "folder": folder,
+        "sequence": sequence,
+        "message_id": safe_text(message.get("message-id"), 300),
+        "subject": safe_text(message.get("subject"), 500),
+        "from": safe_text(message.get("from"), 500),
+        "from_address": sender_addr,
+        "sender_name": sender_name,
+        "to": safe_text(message.get("to"), 1000),
+        "cc": safe_text(message.get("cc"), 1000),
+        "bcc": safe_text(message.get("bcc"), 1000),
+        "date": safe_text(message.get("date"), 200),
+        "received": safe_text(message.get("received"), 500),
+        "content_type": message.get_content_type(),
+        "attachment_count": len(attachments),
+        "attachment_names": [item["file_name"] for item in attachments if item.get("file_name")][:50],
+        "body_preview": message_body_preview(message),
+        "x_originating_ip": safe_text(message.get("x-originating-ip"), 200),
+        "return_path": safe_text(message.get("return-path"), 300),
+    }
+    return row, attachments
+
+
+def parse_eml_file(path: Path, relative: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    raw = path.read_bytes()
+    row, attachments = parse_email_message(raw, relative)
+    return [row], attachments
+
+
+def parse_mbox_file(path: Path, relative: str, max_messages: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows = []
+    attachments = []
+    box = mailbox.mbox(path)
+    for index, message in enumerate(box):
+        if len(rows) >= max_messages:
+            break
+        raw = message.as_bytes()
+        row, message_attachments = parse_email_message(raw, relative, folder=path.stem, sequence=index)
+        rows.append(row)
+        attachments.extend(message_attachments)
+    try:
+        box.close()
+    except Exception:
+        pass
+    return rows, attachments
+
+
+def docker_available(image: str) -> bool:
+    if not shutil.which("docker"):
+        return False
+    return subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def convert_pst_with_docker(path: Path, output_dir: Path, timeout: int) -> tuple[list[Path], str]:
+    image = "macdfir/email-tools:0.6.76"
+    if not docker_available(image):
+        return [], "email-tools Docker 镜像未安装；运行一键环境安装后可解析 PST/OST"
+    converted_dir = output_dir / "converted_mail"
+    converted_dir.mkdir(parents=True, exist_ok=True)
+    command = [
+        "docker", "run", "--rm",
+        "-v", f"{path.parent}:/input:ro",
+        "-v", f"{converted_dir}:/output",
+        image,
+        "readpst", "-r", "-o", "/output", f"/input/{path.name}",
+    ]
+    completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    if completed.returncode != 0:
+        return [], (completed.stderr or completed.stdout or "readpst failed")[-1000:]
+    return sorted(p for p in converted_dir.rglob("*") if p.is_file() and (p.suffix.lower() in {".eml", ".mbox"} or p.name.lower() == "mbox")), ""
+
+
+def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_files: int = MAX_FILES, max_messages: int = MAX_MESSAGES) -> dict[str, Any]:
+    root_path = root_path.expanduser().resolve()
+    rows: list[dict[str, Any]] = []
+    attachments: list[dict[str, Any]] = []
+    summaries: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+    scanned = 0
+    conversion_errors = 0
+    candidates = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
+    for original in candidates:
+        if scanned >= max_files or len(rows) >= max_messages:
+            break
+        try:
+            if original.suffix.lower() not in EMAIL_EXTENSIONS or original.stat().st_size > MAX_EMAIL_BYTES:
+                continue
+        except OSError:
+            continue
+        scanned += 1
+        relative = original.name if root_path.is_file() else original.relative_to(root_path).as_posix()
+        parse_targets: list[tuple[Path, str]] = []
+        conversion_error = ""
+        if original.suffix.lower() in {".pst", ".ost"}:
+            converted, conversion_error = convert_pst_with_docker(original, output_dir, timeout)
+            if conversion_error:
+                conversion_errors += 1
+                errors.append({"path": relative, "error": conversion_error})
+            parse_targets.extend((path, f"{relative}!{path.name}") for path in converted)
+        else:
+            parse_targets.append((original, relative))
+        file_rows_before = len(rows)
+        file_attachments_before = len(attachments)
+        for path, source_label in parse_targets:
+            try:
+                if path.suffix.lower() == ".eml":
+                    new_rows, new_attachments = parse_eml_file(path, source_label)
+                elif path.suffix.lower() == ".mbox" or path.name.lower() == "mbox":
+                    new_rows, new_attachments = parse_mbox_file(path, source_label, max_messages - len(rows))
+                else:
+                    continue
+                rows.extend(new_rows[:max_messages - len(rows)])
+                attachments.extend(new_attachments)
+            except Exception as exc:
+                errors.append({"path": source_label, "error": str(exc)[:500]})
+        summaries.append({
+            "path": relative,
+            "size_bytes": original.stat().st_size,
+            "format": original.suffix.lower().lstrip("."),
+            "messages": len(rows) - file_rows_before,
+            "attachments": len(attachments) - file_attachments_before,
+            "conversion_error": conversion_error,
+        })
+    output_dir.mkdir(parents=True, exist_ok=True)
+    messages_path = output_dir / "email_messages.jsonl"
+    attachments_path = output_dir / "email_attachments.jsonl"
+    files_path = output_dir / "email_files.jsonl"
+    for target, values in [(messages_path, rows), (attachments_path, attachments), (files_path, summaries)]:
+        with target.open("w", encoding="utf-8") as handle:
+            for row in values:
+                handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+    summary = {"status": "completed", "email_files": len(summaries), "messages": len(rows), "attachments": len(attachments), "errors": len(errors), "conversion_errors": conversion_errors}
+    (output_dir / "summary.json").write_text(json.dumps({**summary, "parse_errors": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
+def run_email_forensics(case_path: str, evidence_id: int, timeout: int = 900) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "email:scan", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=20, message="解析邮件证据")
+    try:
+        summary = scan_email_root(evidence_path, output_dir, timeout=timeout)
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="邮件解析失败", error=str(exc)[-2000:])
+        return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
+    artifacts = []
+    total_rows = 0
+    for filename, artifact_type, name in [
+        ("email_messages.jsonl", "email_messages", "Email Messages"),
+        ("email_attachments.jsonl", "email_attachments", "Email Attachments"),
+        ("email_files.jsonl", "email_files", "Email File Summaries"),
+    ]:
+        table_path = output_dir / filename
+        with table_path.open("r", encoding="utf-8", errors="replace") as handle:
+            row_count = sum(1 for line in handle if line.strip())
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (case_id, evidence_id, job_id, artifact_type, "email-forensics", name, row_count, str(table_path), utc_now(), json.dumps({"source_table": str(table_path)}, ensure_ascii=False)),
+        )
+        artifacts.append({"artifact_id": int(cur.lastrowid), "name": name, "row_count": row_count})
+        total_rows += row_count
+    conn.commit()
+    result = {"output_dir": str(output_dir), "summary": summary, "artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts}
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，{summary.get('messages', 0)} 封邮件", result=result)
+    audit(conn, "email.scan", {"job_id": job_id, "rows": total_rows, "messages": summary.get("messages", 0)})
+    return {"job_id": job_id, "status": "completed", **result}

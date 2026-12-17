@@ -21,6 +21,8 @@ from macdfir_sidecar.ai_agent import ask_ai
 from macdfir_sidecar.analysis import build_search_index, build_timeline, export_artifact, generate_report, parse_timestamp, process_tree, reset_analysis, search_case, timeline_summary
 from macdfir_sidecar.android_backup import extract_android_backup
 from macdfir_sidecar.android_live import run_android_live_scan
+from macdfir_sidecar.network import run_network_analysis
+from macdfir_sidecar.email_forensics import run_email_forensics
 from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
@@ -155,6 +157,49 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(evidence_type, "network_capture")
             self.assertEqual(metadata["extension"], ".pcap")
 
+    def test_ics_protocol_metadata_extraction(self):
+        network_python = Path.home() / ".macdfir/toolchain/venvs/network-tools/bin/python"
+        if not network_python.exists():
+            self.skipTest("network-tools 未安装")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            capture = root / "ics.pcap"
+            generator = r'''
+import sys
+from scapy.all import IP, TCP, UDP, Raw, wrpcap
+out=sys.argv[1]
+topic=b"iot/valve"
+payload=b"OPEN"
+body=len(topic).to_bytes(2,"big")+topic+payload
+mqtt=bytes([0x30,len(body)])+body
+modbus=(1).to_bytes(2,"big")+b"\x00\x00"+(6).to_bytes(2,"big")+b"\x01\x05\x00\x02\xff\x00"
+opc=b"HELF"+(8+24).to_bytes(4,"little")+b"opc.tcp://plc.local:4840\x00"
+s7=b"\x03\x00\x00\x16\x11\xe0\x00\x00\x00\x01\x00\xc1\x02\x01\x00\xc2\x02\x01\x02\xc0\x01\x0a\x32\x01\x00\x00\x00\x01\x00\x08\x00\x00"
+dnp=b"\x05\x64\x08\xc4\x04\x00\x02\x00\x00\x00\xe1\x01"
+packets=[
+ IP(src="10.0.0.2",dst="10.0.0.10")/TCP(sport=40000,dport=1883,seq=1)/Raw(mqtt),
+ IP(src="10.0.0.2",dst="10.0.0.11")/TCP(sport=40001,dport=502,seq=1)/Raw(modbus),
+ IP(src="10.0.0.2",dst="10.0.0.12")/TCP(sport=40002,dport=4840,seq=1)/Raw(opc),
+ IP(src="10.0.0.2",dst="10.0.0.13")/TCP(sport=40003,dport=102,seq=1)/Raw(s7),
+ IP(src="10.0.0.2",dst="10.0.0.14")/UDP(sport=40004,dport=10201)/Raw(dnp),
+]
+wrpcap(out,packets)
+'''
+            subprocess.run([str(network_python), "-c", generator, str(capture)], check=True)
+            case_path = root / "ics-case"
+            create_case(str(case_path), "ics")
+            evidence = import_evidence(str(case_path), str(capture), "ics pcap")
+            result = run_network_analysis(str(case_path), evidence["id"])
+            self.assertEqual(result["summary"]["ics_protocol_events"], 5)
+            artifact_id = next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "network_ics_protocols")
+            rows = artifact_rows(str(case_path), artifact_id=artifact_id, limit=20)
+            protocols = {row["protocol"] for row in rows}
+            self.assertEqual(protocols, {"mqtt", "modbus_tcp", "opcua", "s7comm", "dnp3"})
+            mqtt_row = next(row for row in rows if row["protocol"] == "mqtt")
+            self.assertEqual(mqtt_row["topic"], "iot/valve")
+            modbus_row = next(row for row in rows if row["protocol"] == "modbus_tcp")
+            self.assertEqual(modbus_row["function"], "write_single_coil")
+
     def test_disk_and_encrypted_container_magic_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -225,6 +270,28 @@ class SidecarTest(unittest.TestCase):
             self.assertEqual(rows[0]["body"], "sqlite flag{db-test}")
             preview = triage_evidence(str(case_path), evidence["id"])
             self.assertEqual(preview["category"], "database")
+
+    def test_email_eml_and_timeline_parsing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            eml = root / "sample.eml"
+            eml.write_bytes(
+                b"From: Alice <alice@example.com>\r\nTo: bob@example.com\r\nSubject: Secret transfer\r\nDate: Tue, 21 Jun 2016 13:22:17 -0400\r\nMessage-ID: <m1@example.com>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nflag{email-test} meet at 10\r\n"
+            )
+            self.assertEqual(detect_evidence_type(eml)[0], "email_evidence")
+            case_path = root / "email-case"
+            create_case(str(case_path), "email")
+            evidence = import_evidence(str(case_path), str(eml), "eml")
+            result = run_email_forensics(str(case_path), evidence["id"])
+            self.assertEqual(result["summary"]["messages"], 1)
+            artifact_id = next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "Email Messages")
+            rows = artifact_rows(str(case_path), artifact_id=artifact_id, limit=5)
+            self.assertEqual(rows[0]["subject"], "Secret transfer")
+            self.assertEqual(rows[0]["from_address"], "alice@example.com")
+            self.assertIn("flag{email-test}", rows[0]["body_preview"])
+            timeline = build_timeline(str(case_path))
+            self.assertEqual(timeline["row_count"], 1)
+            self.assertEqual(parse_timestamp(rows[0]["date"]), "2016-06-21T17:22:17+00:00")
 
     def test_toolchain_manifests_load(self):
         tools = list_tools()

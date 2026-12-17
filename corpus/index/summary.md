@@ -1,27 +1,29 @@
 # 公开取证题库索引摘要
 
-- 索引条目：2442
-- 题目/挑战单元：5690
-- 比赛/组织数：285
-- 附件文件数：5672
-- 附件体量：13.66 GiB
-- 仅外链附件的挑战：789
+- 索引条目：2873
+- 题目/挑战单元：6975
+- 比赛/组织数：290
+- 附件文件数：7564
+- 附件体量：15.21 GiB
+- 仅外链附件的挑战：795
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 949 |
-| stego_media | 938 |
-| encrypted_archive | 769 |
-| disk | 473 |
-| server_linux | 318 |
-| windows | 289 |
-| memory | 279 |
-| other | 251 |
-| program_reverse | 219 |
-| mobile | 214 |
-| database | 127 |
+| network | 1348 |
+| stego_media | 960 |
+| encrypted_archive | 802 |
+| ics_ot | 796 |
+| disk | 500 |
+| server_linux | 422 |
+| memory | 373 |
+| email | 347 |
+| windows | 310 |
+| mobile | 266 |
+| program_reverse | 239 |
+| other | 199 |
+| database | 136 |
 | iot | 9 |
 
 ## 年份分布
@@ -33,7 +35,7 @@
 | 2026 | 513 |
 | 2025 | 367 |
 | 2024 | 413 |
-| 2023 | 130 |
+| 2023 | 148 |
 | 2022 | 27 |
 | 2021 | 52 |
 | 2020 | 27 |
@@ -58,59 +60,64 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 706 |
+|  | 1119 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| no_extension | 648 |
-| zip | 616 |
-| html | 598 |
-| png | 369 |
-| xml | 332 |
-| pdf | 306 |
+| jpg | 1123 |
+| no_extension | 663 |
+| zip | 642 |
+| html | 613 |
+| png | 377 |
+| xml | 341 |
+| pdf | 328 |
+| pcap | 312 |
 | evtx | 281 |
-| gif | 177 |
-| txt | 153 |
-| md | 140 |
-| log | 135 |
-| jpg | 119 |
-| db | 117 |
-| py | 101 |
-| pcap.xz | 99 |
+| txt | 212 |
+| gif | 179 |
+| py | 166 |
+| md | 161 |
+| log | 142 |
+| pptx | 126 |
+| db | 120 |
+| pcap.xz | 104 |
 | db-journal | 98 |
 | pcapng.xz | 88 |
 | pb | 88 |
 | none | 74 |
 | h | 71 |
+| json | 69 |
 | tar.gz | 52 |
-| pcap | 47 |
 | rc | 47 |
-| bin | 45 |
+| bin | 46 |
+| csv | 40 |
 | cpp | 39 |
 | wav.xz | 34 |
-| json | 34 |
-| yml | 32 |
-| css | 28 |
-| apk | 27 |
+| docx | 33 |
 
 ## 挑战数最多的来源
 
 | 比赛/组织 | 挑战数 |
 |---|---:|
+| ICS/OT PCAP Challenges | 331 |
 | NIST CFReDS Portal | 272 |
 | CyberDefenders BlueYard Labs | 271 |
 | CyberDefenders Writeups | 209 |
 | Internet Archive DFIR Datasets | 56 |
 | Cyberdefenders Public Writeups | 53 |
+| Azr43lKn1ght DFIR Labs | 36 |
 | MALOY PCAP CTF | 30 |
+| ICS/OT Public PCAP Datasets | 25 |
 | RedHat DF CTF Lab | 25 |
 | Watchlist CTF | 24 |
 | CSCTF | 23 |
 | JerseyCTF | 23 |
 | TJCTF | 23 |
+| Frank Xu Digital Forensics Labs | 21 |
 | BCACTF | 20 |
+| GreyNoise NoiseFest CTF | 18 |
 | L3akCTF | 17 |
 | P3rf3ctr00t | 17 |
 | TexSAW | 17 |
@@ -124,8 +131,3 @@
 | BITSCTF | 14 |
 | BSidesSF | 14 |
 | BackdoorCTF | 14 |
-| BrunnerCTF | 14 |
-| BuckeyeCTF | 14 |
-| Cybercoliseum | 14 |
-| ImaginaryCTF | 14 |
-| TCP1P | 14 |

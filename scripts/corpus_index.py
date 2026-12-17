@@ -12,6 +12,8 @@ from urllib.parse import urlparse
 MODALITY_RULES = [
     ("memory", {"raw", "mem", "dmp", "vmem", "lime", "avml", "aff4", "vmss"}, ["memory", "ram", "volatility", "dump"]),
     ("network", {"pcap", "pcapng", "cap"}, ["pcap", "wireshark", "packet", "traffic", "dns", "http", "ftp", "network"]),
+    ("email", {"eml", "mbox", "pst", "ost", "msg"}, ["email", "e-mail", "邮件", "outlook", "pst", "ost", "inbox", "mailbox"]),
+    ("ics_ot", set(), ["modbus", "iec104", "iec-104", "iec 104", "opc ua", "opcua", "mqtt", "scada", "ics", "industrial control", "goose", "bacnet", "profinet", "s7comm", "dnp3", "ethernet/ip"]),
     ("mobile", {"ab", "apk", "dex", "odex"}, ["android", "iphone", "ios", "mobile", "backup", "sms", "contacts", "manifest.db"]),
     ("disk", {"img", "dd", "e01", "ex01", "vmdk", "vhd", "vhdx", "qcow2", "001", "ext4", "ntfs", "vfat"}, ["disk", "partition", "filesystem", "deleted", "usb", "ntfs", "ext4", "fat32", "image"]),
     ("windows", {"evtx", "dat", "lnk", "pf", "pfm", "hve"}, ["registry", "evtx", "windows", "ntuser", "prefetch", "event log"]),
@@ -182,6 +184,21 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         for category in ["Digital_Forensics", "Steganography", "Reverse_Engineering", "Networking"]:
             for path in sorted((repo / category).glob("*")):
                 add("BloodCodeCTF", "", category, path)
+    elif name == "dfir-labs":
+        for path in sorted(repo.glob("*")):
+            if path.is_dir() and path.name not in {".git", ".github"}:
+                add("Azr43lKn1ght DFIR Labs", "", "dfir", path)
+    elif name == "noisefest-ctf-2023":
+        for path in sorted((repo / "PCAP").glob("*.pcap")):
+            rows.append(("GreyNoise NoiseFest CTF", "2023", "network-forensics", path))
+    elif name == "ics-datasets-downloaded":
+        for path in sorted(repo.glob("*")):
+            if path.is_dir():
+                add("ICS/OT Public PCAP Datasets", "", "ics-ot-network", path)
+    elif name == "frankwxu-digital-forensics-lab":
+        for path in sorted(repo.glob("*")):
+            if path.is_dir() and path.name not in {".git", ".github"}:
+                add("Frank Xu Digital Forensics Labs", "", "digital-forensics", path)
     elif name == "vonderchild-digital-forensics-lab":
         for path in sorted(repo.glob("Lab *")):
             add("FAST NUCES DF Lab", "2023", "digital-forensics", path)
@@ -354,6 +371,39 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     "external_links": [str(item.get("url") or "")],
                     "files": [],
                     "remote_files": files,
+                })
+            continue
+        if repo.name == "ics-pcap-challenges" and (repo / "catalog" / "challenges.json").exists():
+            try:
+                datasets = json.loads((repo / "catalog" / "challenges.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                datasets = []
+            for item in datasets:
+                title = str(item.get("title") or item.get("id") or "untitled")
+                tags = item.get("tags") or []
+                question = clean_readme(" ".join([str(item.get("scenario") or ""), " ".join(item.get("objectives") or [])]))
+                pseudo_exts = Counter({"pcap": 1})
+                modalities = classify(" ".join([title, str(item.get("category") or ""), " ".join(tags), question]), pseudo_exts)
+                for modality in modalities:
+                    modality_counts[modality] += 1
+                entries.append({
+                    "source": "ics-pcap-challenges",
+                    "event": "ICS/OT PCAP Challenges",
+                    "year": "",
+                    "category": str(item.get("category") or "network-forensics"),
+                    "challenge": title,
+                    "relative_path": "git/ics-pcap-challenges/catalog/challenges.json",
+                    "modalities": modalities,
+                    "question_excerpt": question,
+                    "question_count": len(item.get("objectives") or []) or 1,
+                    "attachment_count": 0,
+                    "attachment_size_bytes": 0,
+                    "extensions": dict(pseudo_exts.most_common()),
+                    "external_links": [],
+                    "files": [],
+                    "difficulty": item.get("difficulty") or "",
+                    "dataset_path": str(item.get("path") or ""),
+                    "tags": tags,
                 })
             continue
         if repo.name == "archive-expanded" and (repo / "index.json").exists():

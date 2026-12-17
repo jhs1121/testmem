@@ -180,6 +180,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
                 metadata["ewf_segment_count"] = len(segments)
                 metadata["ewf_total_segment_bytes"] = sum(item["size_bytes"] for item in segments)
         return "disk_image", {"extension": suffix, **metadata}
+    if suffix in {".eml", ".mbox"}:
+        return "email_evidence", {"extension": suffix}
+    if suffix in {".pst", ".ost"}:
+        return "email_archive", {"extension": suffix}
     if suffix in MEDIA_EXTENSIONS:
         return "media_file", {"extension": suffix}
     if suffix in ARCHIVE_EXTENSIONS:

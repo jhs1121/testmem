@@ -16,6 +16,7 @@ from .encrypted_containers import decrypt_container
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
 from .git_forensics import run_git_forensics
+from .email_forensics import run_email_forensics
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .linux_artifacts import run_linux_artifact_scan
@@ -88,6 +89,8 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("encrypted_decrypt", "加密容器解密与明文镜像分流", "识别为 LUKS/BitLocker 或高熵 VeraCrypt/TrueCrypt 候选；提供口令后使用 cryptsetup 只读解密、导出明文镜像并递归磁盘解析。", "high")
         add("password_crack", "加密容器口令提取/破解", "LUKS/BitLocker 可提取哈希跑 John；VeraCrypt/TrueCrypt 需已知口令、内存残留或其他检材线索。", "medium")
         add("ioc", "容器外部元数据/残留线索扫描", "对容器外部可见字节、同目录文件和内存检材搜索密码提示、密钥文件和 flag。", "medium")
+    elif evidence_type in {"email_evidence", "email_archive"}:
+        category = "email"
     elif evidence_type == "media_file":
         category = "media"
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
@@ -252,6 +255,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
+        attempt("email_scan", run_email_forensics, case_path, evidence_id)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
@@ -266,7 +270,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".pst", ".ost"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 3 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:
@@ -293,6 +297,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         else:
             result["results"].append({"action": "encrypted_decrypt", "ok": False, "error": "需要用户输入加密容器口令；为保护证据，不会自动尝试大字典暴力破解 VeraCrypt/TrueCrypt"})
             result["errors"].append({"action": "encrypted_decrypt", "error": "缺少加密容器口令"})
+    elif category == "email":
+        attempt("email_scan", run_email_forensics, case_path, evidence_id)
     elif category == "media":
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
     elif category == "database":

@@ -1,0 +1,19 @@
+{
+  "id": "email-tools",
+  "name": "Email Forensics Tools",
+  "purpose": "PST/OST 邮件归档转换、EML/MBOX 结构化邮件解析",
+  "risk": "中",
+  "install": {
+    "type": "docker-build",
+    "dockerfile": "toolchain/docker/email-tools.Dockerfile",
+    "context": "toolchain/docker",
+    "image": "macdfir/email-tools:0.6.76",
+    "version": "0.6.76",
+    "platform": "linux/amd64"
+  },
+  "smoke": {
+    "command": ["docker", "run", "--rm", "macdfir/email-tools:0.6.76", "readpst", "-V"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

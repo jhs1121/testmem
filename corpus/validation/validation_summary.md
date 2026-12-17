@@ -60,3 +60,11 @@
 - DFRWS 2009 `nssal-capture-1.pcap.bz2`：bzip2 单文件解压、递归网络分析成功，无错误。
 - DFRWS 2009 `nssal-thumb-fs.dd.bz2`：511MB FAT 磁盘解压、分区/文件扫描和小盘文件树提取成功，无错误。
 - DFRWS 2016 `southbound.pcap`：285 个数据包、287 行网络 artifact、285 行时间线，无错误。
+
+## ICS/OT 与邮件专项验证
+
+- ICS/OT：下载 25 个公开小体量数据集 319 个文件；250/250 个 PCAP/PCAPNG 一键分流无错误。115 个 case 提取 41,420 行结构化 ICS 事件：Modbus 29,395、EtherNet/IP 4,768、IEC-104 2,468、S7comm 1,710、OPC UA 1,333、GOOSE 466、PROFINET 429、BACnet 356、MQTT 21。
+- GreyNoise NoiseFest 2023：18/18 个公开 PCAP 端到端无错误。
+- DFC 2026：Storage Drive OS Artifacts、User File Analysis、SD Card、Tampering、Verbatim USB、Hash Sets 六个已下载数据集端到端无错误；Verbatim USB E01 自动转换 8GB raw，识别 3 个分区/167 行文件条目。
+- DFRWS 2023：split-ZIP `.z01-.z08+.zip` 自动解出 2GB 内存并递归分析，10 个 memory artifact/6,592 行，无错误。
+- Frank Xu `informant.ost`：readpst Docker 自动转换，结构化提取 10 封邮件/3 个附件，RFC2822 日期进入统一时间线，无错误。

@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**2,442 个条目 / 5,690 个题目或挑战单元**，覆盖 **285 个比赛/组织**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**2,873 个条目 / 6,975 个题目或挑战单元**，覆盖 **290 个比赛/组织**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，2442 道挑战/实验/题解单元、285 个比赛/组织、5672 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，2873 道挑战/实验/题解单元、290 个比赛/组织、7564 个本地附件；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -49,16 +49,18 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 769 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 949 | PCAP/pcapng、ICMP payload、IPv4 分片重组、TCP/UDP 流重组、HTTP 对象/响应头/Content-Range 重建、DNS TXT 索引块重组、hex/base64/base32/base85/quoted-printable/UTF-16/gzip/zlib/XOR 递归解码、ZIP/TAR 成员递归提取、跨协议 XOR share/parity 恢复、manifest 驱动的 AES-GCM 解密、攻击指标和 IOC；MALOY 30 个合成 PCAP 全部端到端恢复精确 flag |
-| stego_media | 938 | EXIF、RGB 交错 LSB 长度前缀 payload 提取、zlib/base32/base64/hex 递归解码、位平面、音频频谱、400-1900Hz 十六进制音调 nibble 解码、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
-| disk | 473 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、小型磁盘自动批量文件树提取、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；btrfs/xfs 仍不足 |
-| memory | 269 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 318 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 219 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 289 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
-| mobile | 214 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
-| database | 127 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
+| encrypted_archive | 802 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 1348 | PCAP/pcapng、ICMP payload、IPv4 分片重组、TCP/UDP 流重组、HTTP 对象/响应头/Content-Range 重建、DNS TXT 索引块重组、hex/base64/base32/base85/quoted-printable/UTF-16/gzip/zlib/XOR 递归解码、ZIP/TAR 成员递归提取、跨协议 XOR share/parity 恢复、manifest 驱动的 AES-GCM 解密、攻击指标和 IOC；MALOY 30 个合成 PCAP 全部端到端恢复精确 flag；250 个公开 ICS/OT PCAP 端到端无错误并提取 41,420 行 Modbus/TCP、EtherNet/IP、IEC-104、S7comm、OPC UA、GOOSE、PROFINET、BACnet、MQTT/DNP3 结构化事件 |
+| stego_media | 960 | EXIF、RGB 交错 LSB 长度前缀 payload 提取、zlib/base32/base64/hex 递归解码、位平面、音频频谱、400-1900Hz 十六进制音调 nibble 解码、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
+| disk | 500 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、小型磁盘自动批量文件树提取、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；btrfs/xfs 仍不足 |
+| ics_ot | 796 | Modbus/TCP function/unit/address/value、MQTT topic/publish/subscribe、OPC UA HEL/secure channel、S7comm PDU、DNP3 link/application、EtherNet/IP encapsulation command/session、IEC-104 ASDU/type/COT、BACnet BVLL、GOOSE/Sampled Values/PROFINET/LLDP 二层识别和控制写入指标已实现 |
+| email | 347 | EML/MBOX 标准库结构化解析，PST/OST 经 readpst Docker 转换为 folder mbox，提取主题、收发件人、日期、Message-ID、正文预览、附件清单并进入 IOC/时间线；真实 16MB informant.ost 端到端恢复 10 封邮件/3 个附件 |
+| memory | 373 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 422 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 239 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 310 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
+| mobile | 266 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
+| database | 136 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
 ## 下一步能力优先级
 
@@ -75,6 +77,11 @@
 - MALOY PCAP benchmark：30/30 个 synthetic PCAP 端到端分流后在案件 artifact 中恢复精确 flag，覆盖 ICMP/UDP/TCP/HTTP/DNS、gzip/zlib/base64/base32/base85/hex/UTF-16/quoted-printable、HTTP ZIP/PNG/WAV、Content-Range、IPv4 分片、XOR key/share/parity、AES-256-GCM、PNG RGB LSB 和 WAV tone nibble；结果登记在 `corpus/validation/maloy30_results.json`。
 - DFRWS 2009：`nssal-capture-1.pcap.bz2` 单文件 bzip2 自动解包并递归解析网络流量；`nssal-thumb-fs.dd.bz2` 自动解包 511MB FAT 磁盘并完成分区/文件扫描与小盘文件树提取，全链路无错误。
 - DFRWS 2016：`southbound.pcap` 一键分流解析 285 个数据包并生成 287 行网络 artifact、285 行时间线，无错误。
+- DFRWS 2023：9 卷 split ZIP final volume `.z01-.z08+.zip` 自动识别并由 7-Zip 解出 2GB Windows 内存，递归分流完成内存分析，10 个 memory artifact / 6,592 行，无错误；修复了 Python `zipfile` 不识别 split-ZIP final volume 导致的格式分流失败。
+- Digital Forensics Challenge 2026 已下载数据集：Storage Drive OS Artifacts、User File Analysis、SD Card、Tampering、Verbatim USB、Hash Sets 六个 7z/E01/artifact 数据集均端到端无错误；Verbatim USB E01 自动转换出 8GB raw，识别 3 个分区/167 行文件条目。
+- GreyNoise NoiseFest 2023：18/18 个公开 PCAP 端到端无错误。
+- ICS/OT 小规模公开数据集：下载 25 个数据集 319 个文件后，对其中 250 个 PCAP/PCAPNG 全部执行一键分流，250/250 无错误；115 个 case 产生 ICS 结构化事件，共 41,420 行，协议分布为 Modbus 29,395、EtherNet/IP 4,768、IEC-104 2,468、S7comm 1,710、OPC UA 1,333、GOOSE 466、PROFINET 429、BACnet 356、MQTT 21。
+- Frank Xu Digital Forensics Lab：真实 16MB `informant.ost` 通过 readpst Docker 自动转换并结构化解析 10 封邮件/3 个附件，RFC2822 日期进入统一时间线，无错误。
 - MemLabs Lab1：Volatility 2 `imageinfo` 自动识别 `Win7SP1x64`，`pslist` 自动选择 profile 并成功输出 48 行进程。
 - JerseyCTF 2025 `linux_live_response`：Linux/服务器模块提取 774 个候选文件，生成 584 行 systemd unit、594 行持久化入口、105 行账号和配置 artifact。
 - UofTCTF 2025 `poof.pcapng`：544 个数据包重组出 26 个 TCP stream、9 条 HTTP transaction，请求/响应可配对。

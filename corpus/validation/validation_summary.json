@@ -4546,5 +4546,37 @@
     "total": 30,
     "results_file": "corpus/validation/maloy30_results.json",
     "validated_at": "2026-12-17T20:03:27Z"
+  },
+  "ics_ot_validation": {
+    "pcap_total": 250,
+    "pcap_success": 250,
+    "cases_with_ics_events": 115,
+    "structured_events": 41420,
+    "protocols": {
+      "modbus_tcp": 29395,
+      "ethernet_ip": 4768,
+      "iec104": 2468,
+      "s7comm": 1710,
+      "opcua": 1333,
+      "goose": 466,
+      "profinet": 429,
+      "bacnet": 356,
+      "mqtt": 21
+    }
+  },
+  "email_validation": {
+    "informant_ost_messages": 10,
+    "informant_ost_attachments": 3,
+    "timeline_rows": 10,
+    "errors": 0
+  },
+  "dfc_2026": {
+    "validated_datasets": 6,
+    "errors": 0
+  },
+  "dfrws2023_split_zip_memory": {
+    "memory_rows": 6592,
+    "memory_artifacts": 10,
+    "errors": 0
   }
 }

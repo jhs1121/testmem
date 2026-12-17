@@ -18,6 +18,7 @@ OUTPUT_TABLES = {
     "network_http_objects.jsonl": "network_http_objects",
     "network_decoded_payloads.jsonl": "network_decoded_payloads",
     "network_attack_indicators.jsonl": "network_attack_indicators",
+    "network_ics_protocols.jsonl": "network_ics_protocols",
 }
 
 
@@ -35,7 +36,8 @@ def ingest_network_outputs(conn, case_id: int, evidence_id: int, job_id: int, ou
         table_path = output_dir / filename
         if not table_path.exists():
             continue
-        row_count = sum(1 for line in table_path.open("r", encoding="utf-8", errors="replace") if line.strip())
+        with table_path.open("r", encoding="utf-8", errors="replace") as table_file:
+            row_count = sum(1 for line in table_file if line.strip())
         cur = conn.execute(
             """
             INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)

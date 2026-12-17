@@ -644,6 +644,344 @@ def dns_resource_records(packet) -> list[dict[str, Any]]:
     return records
 
 
+MODBUS_FUNCTION_NAMES = {
+    1: "read_coils", 2: "read_discrete_inputs", 3: "read_holding_registers", 4: "read_input_registers",
+    5: "write_single_coil", 6: "write_single_register", 15: "write_multiple_coils", 16: "write_multiple_registers",
+    17: "report_server_id", 20: "read_file_record", 21: "write_file_record", 22: "mask_write_register", 23: "read_write_multiple_registers", 43: "encapsulated_interface",
+}
+MQTT_PACKET_NAMES = {1: "connect", 2: "connack", 3: "publish", 4: "puback", 5: "pubrec", 6: "pubrel", 7: "pubcomp", 8: "subscribe", 9: "suback", 10: "unsubscribe", 11: "unsuback", 12: "pingreq", 13: "pingresp", 14: "disconnect", 15: "auth"}
+OPCUA_MESSAGE_NAMES = {"HEL": "hello", "ACK": "acknowledge", "OPN": "open_secure_channel", "MSG": "message", "CLO": "close_secure_channel", "ERR": "error"}
+
+
+def mqtt_remaining_length(data: bytes, offset: int) -> tuple[int, int] | None:
+    multiplier = 1
+    value = 0
+    for index in range(offset, min(offset + 4, len(data))):
+        byte = data[index]
+        value += (byte & 0x7F) * multiplier
+        if not byte & 0x80:
+            return value, index + 1
+        multiplier *= 128
+    return None
+
+
+def mqtt_utf8(data: bytes, offset: int) -> tuple[str, int] | None:
+    if offset + 2 > len(data):
+        return None
+    size = int.from_bytes(data[offset:offset + 2], "big")
+    if size > 4096 or offset + 2 + size > len(data):
+        return None
+    return data[offset + 2:offset + 2 + size].decode("utf-8", "replace"), offset + 2 + size
+
+
+def parse_modbus_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    offset = 0
+    while offset + 8 <= len(data) and len(rows) < 200:
+        start = -1
+        scan_limit = min(len(data) - 8, offset + 64)
+        for candidate in range(offset, scan_limit + 1):
+            protocol = int.from_bytes(data[candidate + 2:candidate + 4], "big")
+            length = int.from_bytes(data[candidate + 4:candidate + 6], "big")
+            if protocol == 0 and 2 <= length <= 253 and candidate + 6 + length <= len(data):
+                start = candidate
+                break
+        if start < 0:
+            break
+        transaction_id = int.from_bytes(data[start:start + 2], "big")
+        length = int.from_bytes(data[start + 4:start + 6], "big")
+        unit_id = data[start + 6]
+        function = data[start + 7]
+        pdu = data[start + 8:start + 6 + length]
+        row = {"offset": start, "transaction_id": transaction_id, "unit_id": unit_id, "function_code": function, "function": MODBUS_FUNCTION_NAMES.get(function, f"function_{function}"), "exception": bool(function & 0x80), "pdu_preview": pdu[:160].hex()}
+        base_function = function & 0x7F if function & 0x80 else function
+        if len(pdu) >= 4 and base_function in {1, 2, 3, 4, 5, 6, 15, 16, 23}:
+            row["reference_address"] = int.from_bytes(pdu[:2], "big")
+            row["quantity_or_value"] = int.from_bytes(pdu[2:4], "big")
+        elif len(pdu) >= 1 and base_function in {1, 2, 3, 4}:
+            row["byte_count"] = pdu[0]
+            row["value_preview"] = pdu[1:1 + min(len(pdu) - 1, 80)].hex()
+        rows.append(row)
+        offset = start + 6 + length
+    return rows
+
+
+def parse_mqtt_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    offset = 0
+    while offset + 2 <= len(data) and len(rows) < 300:
+        parsed_length = mqtt_remaining_length(data, offset + 1)
+        if parsed_length is None:
+            break
+        remaining, body_start = parsed_length
+        packet_type = data[offset] >> 4
+        end = body_start + remaining
+        if packet_type < 1 or packet_type > 15 or end > len(data) or remaining > 256 * 1024:
+            next_header = data.find(bytes([data[offset] & 0xF0]), offset + 1, min(len(data), offset + 64))
+            if next_header < 0:
+                break
+            offset = next_header
+            continue
+        body = data[body_start:end]
+        row = {"offset": offset, "packet_type": MQTT_PACKET_NAMES.get(packet_type, str(packet_type)), "packet_type_id": packet_type, "flags": data[offset] & 0x0F, "remaining_length": remaining}
+        cursor = body_start
+        if packet_type == 1:
+            proto = mqtt_utf8(data, cursor)
+            if proto:
+                protocol_name, cursor = proto
+                row["protocol_name"] = protocol_name
+                if cursor + 4 <= end:
+                    row["protocol_level"] = data[cursor]
+                    row["connect_flags"] = data[cursor + 1]
+                    row["keepalive"] = int.from_bytes(data[cursor + 2:cursor + 4], "big")
+                    cursor += 4
+                client = mqtt_utf8(data, cursor)
+                if client:
+                    row["client_id"] = client[0]
+        elif packet_type == 3:
+            topic = mqtt_utf8(data, cursor)
+            if topic:
+                topic_name, payload_offset = topic
+                if row["flags"] & 0x06:
+                    payload_offset += 2
+                row["topic"] = topic_name
+                row["qos"] = (row["flags"] >> 1) & 3
+                row["payload_preview"] = clean_text(data[payload_offset:end], 300) if payload_offset < end else ""
+        elif packet_type in {8, 10}:
+            cursor += 2
+            topics = []
+            while cursor < end and len(topics) < 20:
+                topic = mqtt_utf8(data, cursor)
+                if not topic:
+                    break
+                topics.append(topic[0])
+                cursor = topic[1] + (1 if packet_type == 8 else 0)
+            if topics:
+                row["topics"] = topics
+        elif packet_type == 2 and len(body) >= 2:
+            row["return_code"] = body[1]
+        rows.append(row)
+        offset = end
+    return rows
+
+
+def parse_opcua_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    offset = 0
+    while offset + 8 <= len(data) and len(rows) < 300:
+        marker = data[offset:offset + 3].decode("ascii", "ignore")
+        chunk_type = chr(data[offset + 3]) if offset + 3 < len(data) else ""
+        size = int.from_bytes(data[offset + 4:offset + 8], "little") if offset + 8 <= len(data) else 0
+        if marker not in OPCUA_MESSAGE_NAMES or size < 8 or size > 1024 * 1024 or offset + size > len(data):
+            candidates = [pos for pos in [data.find(name.encode(), offset + 1, min(len(data), offset + 512)) for name in OPCUA_MESSAGE_NAMES] if pos >= 0]
+            if not candidates:
+                break
+            offset = min(candidates)
+            continue
+        body = data[offset + 8:offset + size]
+        row = {"offset": offset, "message_type": OPCUA_MESSAGE_NAMES[marker], "message_marker": marker, "chunk_type": chunk_type, "message_size": size}
+        if marker == "HEL":
+            row["endpoint_url"] = clean_text(body, 500).strip("\x00.")
+        elif len(body) >= 4:
+            row["secure_channel_id"] = int.from_bytes(body[:4], "little")
+        rows.append(row)
+        offset += size
+    return rows
+
+
+def parse_s7_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    seen = set()
+    for match in re.finditer(rb"\x32[\x01\x02\x03\x07]", data[:MAX_STREAM_BYTES]):
+        start = match.start()
+        if start in seen or start + 10 > len(data) or len(rows) >= 200:
+            continue
+        seen.add(start)
+        rosctr = data[start + 1]
+        pdu_reference = int.from_bytes(data[start + 4:start + 6], "big")
+        parameter_length = int.from_bytes(data[start + 6:start + 8], "big")
+        data_length = int.from_bytes(data[start + 8:start + 10], "big")
+        if parameter_length > 4096 or data_length > 65535:
+            continue
+        parameter_offset = start + 12 if rosctr in {2, 3} else start + 10
+        rows.append({"offset": start, "rosctr": rosctr, "message_type": {1: "job", 2: "ack", 3: "ack_data", 7: "userdata"}.get(rosctr, str(rosctr)), "pdu_reference": pdu_reference, "parameter_length": parameter_length, "data_length": data_length, "parameter_preview": data[parameter_offset:parameter_offset + min(parameter_length, 96)].hex()})
+    return rows
+
+
+def parse_dnp3_datagram(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    for match in re.finditer(rb"\x05\x64", data[:262144]):
+        start = match.start()
+        if start + 10 > len(data) or len(rows) >= 200:
+            continue
+        length = data[start + 2]
+        control = data[start + 3]
+        destination = int.from_bytes(data[start + 4:start + 6], "little")
+        source = int.from_bytes(data[start + 6:start + 8], "little")
+        end = min(len(data), start + 10 + max(length - 5, 0))
+        app = data[start + 10:end]
+        rows.append({"offset": start, "link_length": length, "control": control, "destination": destination, "source": source, "application_function": app[1] if len(app) > 1 else "", "application_preview": app[:120].hex()})
+    return rows
+
+
+ENIP_COMMAND_NAMES = {0x0004: "list_services", 0x0063: "list_identity", 0x0064: "list_interfaces", 0x0065: "register_session", 0x0066: "unregister_session", 0x006F: "send_rr_data", 0x0070: "send_unit_data", 0x0072: "indicate_status", 0x0073: "cancel"}
+IEC104_TYPE_NAMES = {1: "single_point_information", 3: "double_point_information", 5: "step_position_information", 7: "bitstring_32", 9: "measured_value_normalized", 11: "measured_value_scaled", 13: "measured_value_short_float", 30: "single_point_with_time", 31: "double_point_with_time", 34: "measured_value_normalized_with_time", 35: "measured_value_scaled_with_time", 36: "measured_value_short_float_with_time", 45: "single_command", 46: "double_command", 47: "regulating_step_command", 48: "setpoint_normalized", 49: "setpoint_scaled", 50: "setpoint_short_float", 70: "end_of_initialization", 100: "interrogation_command", 101: "counter_interrogation_command", 103: "clock_sync_command", 104: "test_command", 105: "reset_process_command"}
+
+
+def parse_enip_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    offset = 0
+    while offset + 24 <= len(data) and len(rows) < 300:
+        start = -1
+        for candidate in range(offset, min(len(data) - 24, offset + 256) + 1):
+            command = int.from_bytes(data[candidate: candidate + 2], "little")
+            length = int.from_bytes(data[candidate + 2:candidate + 4], "little")
+            if command in ENIP_COMMAND_NAMES and length <= 65511 and candidate + 24 + length <= len(data):
+                start = candidate
+                break
+        if start < 0:
+            break
+        command = int.from_bytes(data[start:start + 2], "little")
+        length = int.from_bytes(data[start + 2:start + 4], "little")
+        body = data[start + 24:start + 24 + length]
+        row = {"offset": start, "command_code": command, "command": ENIP_COMMAND_NAMES[command], "session_handle": int.from_bytes(data[start + 4:start + 8], "little"), "status": int.from_bytes(data[start + 8:start + 12], "little"), "data_length": length, "payload_preview": body[:120].hex()}
+        if command in {0x006F, 0x0070} and len(body) >= 10:
+            row["cpf_item_count"] = int.from_bytes(body[6:8], "little") if len(body) >= 8 else 0
+            printable = re.findall(rb"[ -~]{4,80}", body)
+            if printable:
+                row["text_preview"] = printable[0].decode("ascii", "replace")
+        rows.append(row)
+        offset = start + 24 + length
+    return rows
+
+
+def parse_iec104_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    seen = set()
+    for match in re.finditer(rb"\x68[\x04-\xfd]", data[:MAX_STREAM_BYTES]):
+        start = match.start()
+        if start in seen or start + 6 > len(data) or len(rows) >= 500:
+            continue
+        length = data[start + 1]
+        end = start + 2 + length
+        if length < 4 or end > len(data):
+            continue
+        seen.add(start)
+        control = data[start + 2:start + 6]
+        row = {"offset": start, "apdu_length": length, "control_hex": control.hex()}
+        if not control[0] & 1:
+            row["format"] = "i_format"
+            row["send_sequence"] = int.from_bytes(control[:2], "little") >> 1
+            row["receive_sequence"] = int.from_bytes(control[2:4], "little") >> 1
+            if start + 12 <= end:
+                type_id = data[start + 6]
+                row["type_id"] = type_id
+                row["type"] = IEC104_TYPE_NAMES.get(type_id, f"type_{type_id}")
+                row["vsq"] = data[start + 7]
+                row["cot"] = int.from_bytes(data[start + 8:start + 10], "little")
+                row["asdu_address"] = int.from_bytes(data[start + 10:start + 12], "little")
+                row["information_preview"] = data[start + 12:end][:120].hex()
+        elif control[0] & 3 == 1:
+            row["format"] = "s_format"
+            row["receive_sequence"] = int.from_bytes(control[2:4], "little") >> 1
+        else:
+            row["format"] = "u_format"
+            row["u_function"] = control[0] & 0xFC
+        rows.append(row)
+    return rows
+
+
+def parse_layer2_ics_frame(frame: bytes) -> dict[str, Any] | None:
+    if len(frame) < 14:
+        return None
+    dst = ":".join(f"{byte:02x}" for byte in frame[:6])
+    src = ":".join(f"{byte:02x}" for byte in frame[6:12])
+    ethertype = int.from_bytes(frame[12:14], "big")
+    offset = 14
+    vlan = ""
+    if ethertype in {0x8100, 0x88A8} and len(frame) >= 18:
+        vlan = str(int.from_bytes(frame[14:16], "big") & 0x0FFF)
+        ethertype = int.from_bytes(frame[16:18], "big")
+        offset = 18
+    names = {0x88B8: "goose", 0x88BA: "iec61850_sampled_values", 0x8892: "profinet", 0x88CC: "lldp"}
+    protocol = names.get(ethertype)
+    if not protocol:
+        return None
+    payload = frame[offset:]
+    row = {"src_mac": src, "dst_mac": dst, "protocol": protocol, "ethertype": ethertype, "vlan": vlan, "payload_length": len(payload), "payload_preview": payload[:160].hex()}
+    strings = [item.decode("ascii", "replace") for item in re.findall(rb"[ -~]{4,100}", payload[:2048])]
+    if strings:
+        row["strings"] = strings[:12]
+    if protocol == "goose" and len(payload) >= 4:
+        row["goose_pdu_tag"] = payload[0]
+        if len(payload) > 2:
+            row["goose_pdu_length"] = payload[1]
+    return row
+
+
+def analyze_ics_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    ics_indicators: list[dict[str, Any]] = []
+    def base_row(direction: tuple[Any, ...], timestamp: str, protocol: str, detail: dict[str, Any]) -> dict[str, Any]:
+        src, sport, dst, dport = direction
+        return {"timestamp": timestamp, "src": src, "sport": sport, "dst": dst, "dport": dport, "protocol": protocol, **detail}
+    for key, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            if not data:
+                continue
+            src, sport, dst, dport = direction
+            ports = {int(sport), int(dport)}
+            timestamp = segments[0].get("timestamp", "")
+            parsed: list[tuple[str, list[dict[str, Any]]]] = []
+            if 502 in ports:
+                parsed.append(("modbus_tcp", parse_modbus_stream(data)))
+            if ports & {1883, 8883}:
+                parsed.append(("mqtt", parse_mqtt_stream(data)))
+            if ports & {4840, 4841, 4843}:
+                parsed.append(("opcua", parse_opcua_stream(data)))
+            if 102 in ports:
+                parsed.append(("s7comm", parse_s7_stream(data)))
+            if 10201 in ports:
+                parsed.append(("dnp3", parse_dnp3_datagram(data)))
+            if ports & {44818, 2222}:
+                parsed.append(("ethernet_ip", parse_enip_stream(data)))
+            if 2404 in ports:
+                parsed.append(("iec104", parse_iec104_stream(data)))
+            for protocol, items in parsed:
+                for item in items:
+                    rows.append(base_row(direction, timestamp, protocol, item))
+                    function = str(item.get("function") or "")
+                    if function.startswith("write") or item.get("packet_type") in {"subscribe", "unsubscribe"}:
+                        ics_indicators.append({"timestamp": timestamp, "type": f"ics_control_activity:{protocol}", "severity": "medium", "src": src, "dst": dst, "evidence": json.dumps(item, ensure_ascii=False)[:500]})
+            if len(rows) >= 5000:
+                return rows, ics_indicators
+    for key, directions in udp_streams.items():
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            if not data:
+                continue
+            src, sport, dst, dport = direction
+            ports = {int(sport), int(dport)}
+            timestamp = segments[0].get("timestamp", "")
+            parsed: list[tuple[str, list[dict[str, Any]]]] = []
+            if 1883 in ports:
+                parsed.append(("mqtt_udp", parse_mqtt_stream(data)))
+            if 10201 in ports or data.startswith(b"\x05\x64"):
+                parsed.append(("dnp3", parse_dnp3_datagram(data)))
+            if ports & {44818, 2222}:
+                parsed.append(("ethernet_ip", parse_enip_stream(data)))
+            if 47808 in ports or data.startswith(b"\x81"):
+                if len(data) >= 4:
+                    parsed.append(("bacnet", [{"offset": 0, "bvll_type": data[0], "bvll_function": data[1], "bvll_length": int.from_bytes(data[2:4], "big"), "payload_preview": data[4:160].hex()}]))
+            for protocol, items in parsed:
+                for item in items:
+                    rows.append(base_row(direction, timestamp, protocol, item))
+            if len(rows) >= 5000:
+                return rows, ics_indicators
+    return rows, ics_indicators
+
+
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
@@ -808,6 +1146,7 @@ def main() -> int:
     dns_answer_sources: list[dict[str, Any]] = []
     icmp_payloads: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
+    layer2_ics_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
 
     with PcapReader(str(input_path)) as reader:
@@ -816,6 +1155,12 @@ def main() -> int:
             ip = packet.getlayer(IP) or packet.getlayer(IPv6)
             if not ip:
                 counts["non_ip"] += 1
+                layer2_row = parse_layer2_ics_frame(bytes(packet))
+                if layer2_row:
+                    layer2_row["timestamp"] = utc_iso(float(packet.time))
+                    layer2_row["packet_index"] = index
+                    layer2_ics_rows.append(layer2_row)
+                    counts["layer2_ics"] += 1
                 continue
             src = str(ip.src)
             dst = str(ip.dst)
@@ -973,6 +1318,11 @@ def main() -> int:
                 fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
                 counts["reassembled_ipv4_fragments"] += len(fragments)
     transactions, indicators, stream_stats = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    ics_rows, ics_indicators = analyze_ics_streams(tcp_streams, udp_streams)
+    ics_rows.extend(layer2_ics_rows)
+    if len(layer2_ics_rows) >= 100 and any(row.get("protocol") == "goose" for row in layer2_ics_rows):
+        indicators.append({"timestamp": layer2_ics_rows[0].get("timestamp", ""), "type": "possible_goose_storm_or_injection", "severity": "high", "evidence": f"{len(layer2_ics_rows)} layer2 ICS frames"})
+    indicators.extend(ics_indicators)
     dns_by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in dns_http:
         if row.get("type") == "dns_query":
@@ -1051,6 +1401,7 @@ def main() -> int:
     decoded_sources.extend(dns_answer_sources)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
+    stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["decoded_exported_objects"] = decoded_exports
     packet_path = output_dir / "network_packets.jsonl"
@@ -1064,6 +1415,7 @@ def main() -> int:
     write_jsonl(dns_http_path, dns_http)
     write_jsonl(transactions_path, transactions)
     write_jsonl(indicators_path, indicators)
+    write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
     summary = {
         "status": "completed",
         "packets": len(packets),

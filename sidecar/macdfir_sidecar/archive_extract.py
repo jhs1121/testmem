@@ -274,6 +274,22 @@ def safe_extract_tar(archive_path: Path, destination: Path, max_files: int, max_
     return extracted, skipped, extracted_bytes, truncated
 
 
+def looks_like_zip_archive(archive_path: Path) -> bool:
+    if zipfile.is_zipfile(archive_path):
+        return True
+    if archive_path.suffix.lower() != ".zip":
+        return False
+    if archive_path.with_suffix(".z01").exists():
+        return True
+    try:
+        with archive_path.open("rb") as handle:
+            handle.seek(max(0, archive_path.stat().st_size - 128 * 1024))
+            tail = handle.read()
+        return b"PK\x05\x06" in tail or b"PK\x01\x02" in tail
+    except OSError:
+        return False
+
+
 def looks_like_tar_archive(archive_path: Path) -> bool:
     try:
         return bool(tarfile.is_tarfile(archive_path))
@@ -500,7 +516,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
     password_used = False
     mode = ""
     try:
-        if zipfile.is_zipfile(archive_path):
+        if looks_like_zip_archive(archive_path):
             mode = "zip"
             aes_zip = False
             try:

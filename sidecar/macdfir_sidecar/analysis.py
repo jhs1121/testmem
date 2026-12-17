@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 from collections import Counter
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -83,13 +84,17 @@ def parse_timestamp(value: Any) -> str | None:
             return None
     if isinstance(value, str):
         match = ISO_DATE.search(value)
-        if not match:
-            return None
-        candidate = match.group(0).replace("Z", "+00:00")
-        try:
-            parsed = datetime.fromisoformat(candidate)
-        except ValueError:
-            return None
+        if match:
+            candidate = match.group(0).replace("Z", "+00:00")
+            try:
+                parsed = datetime.fromisoformat(candidate)
+            except ValueError:
+                return None
+        else:
+            try:
+                parsed = parsedate_to_datetime(value)
+            except (TypeError, ValueError):
+                return None
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
         return parsed.astimezone(timezone.utc).isoformat()
