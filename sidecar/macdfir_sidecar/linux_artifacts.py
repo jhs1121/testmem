@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shlex
@@ -25,6 +26,7 @@ LINUX_TABLES = {
     "linux_persistence.jsonl": ("linux_persistence", "Linux Persistence Entries"),
     "linux_server_indicators.jsonl": ("linux_server", "Linux Server Indicators"),
     "linux_containers.jsonl": ("linux_containers", "Linux Containers"),
+    "linux_kubernetes.jsonl": ("linux_kubernetes", "Kubernetes Manifests"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -60,6 +62,8 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if "/docker/" in lowered or "/containerd/" in lowered or lowered.startswith(("/etc/kubernetes/", "/var/lib/kubelet/")):
         return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config"))
+    if lowered.endswith((".yaml", ".yml")):
+        return True
     if name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env", "config.php", "database.php", "wp-config.php"}:
         return True
     if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
@@ -158,6 +162,151 @@ def parse_auth_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
                 "line_number": line_number,
             })
     return rows
+
+
+def load_yaml_documents(text: str) -> list[dict[str, Any]]:
+    try:
+        import yaml  # type: ignore
+    except Exception:
+        yaml = None
+    documents: list[dict[str, Any]] = []
+    if yaml is not None:
+        try:
+            for document in yaml.safe_load_all(text):
+                if isinstance(document, dict):
+                    documents.append(document)
+            if documents:
+                return documents
+        except Exception:
+            pass
+    for chunk in re.split(r"^---\s*$", text, flags=re.MULTILINE):
+        if "apiVersion" not in chunk and "kind" not in chunk:
+            continue
+        document: dict[str, Any] = {"metadata": {}, "spec": {}}
+        section = ""
+        for line in chunk.splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            indent = len(line) - len(line.lstrip())
+            stripped = line.strip()
+            if indent == 0 and stripped.endswith(":"):
+                section = stripped[:-1]
+                continue
+            match = re.match(r"([A-Za-z0-9_.-]+):\s*(.*)$", stripped)
+            if not match:
+                continue
+            key, value = match.groups()
+            value = value.strip().strip('"').strip("'")
+            if indent == 0:
+                document[key] = value
+            elif section in {"metadata", "spec"} and key not in {"containers", "volumes", "ports", "env"}:
+                document.setdefault(section, {})[key] = value
+        if document.get("kind") or document.get("apiVersion"):
+            documents.append(document)
+    return documents
+
+
+def find_yaml_values(value: Any, key: str) -> list[Any]:
+    found = []
+    if isinstance(value, dict):
+        for current_key, current_value in value.items():
+            if current_key == key:
+                found.append(current_value)
+            found.extend(find_yaml_values(current_value, key))
+    elif isinstance(value, list):
+        for item in value:
+            found.extend(find_yaml_values(item, key))
+    return found
+
+
+def parse_kubernetes_document(path: str, document: dict[str, Any], document_index: int) -> dict[str, Any] | None:
+    kind = str(document.get("kind") or "")
+    api_version = str(document.get("apiVersion") or "")
+    if not kind or not api_version:
+        return None
+    metadata = document.get("metadata") if isinstance(document.get("metadata"), dict) else {}
+    spec = document.get("spec") if isinstance(document.get("spec"), dict) else {}
+    data = document.get("data") if isinstance(document.get("data"), dict) else {}
+    string_data = document.get("stringData") if isinstance(document.get("stringData"), dict) else {}
+    containers = []
+    for item in find_yaml_values(spec, "containers"):
+        if isinstance(item, list):
+            containers.extend(container for container in item if isinstance(container, dict))
+    images = sorted({str(container.get("image")) for container in containers if container.get("image")})
+    container_names = sorted({str(container.get("name")) for container in containers if container.get("name")})
+    env_values = []
+    for container in containers:
+        env = container.get("env")
+        if isinstance(env, list):
+            for item in env:
+                if isinstance(item, dict) and item.get("name"):
+                    env_values.append({"container": container.get("name", ""), "name": item.get("name"), "value": item.get("value", ""), "value_from": item.get("valueFrom", "")})
+    ports = []
+    for container in containers:
+        value = container.get("ports")
+        if isinstance(value, list):
+            ports.extend(item for item in value if isinstance(item, dict))
+    service_ports = spec.get("ports") if isinstance(spec.get("ports"), list) else []
+    volumes = []
+    for item in find_yaml_values(spec, "volumes"):
+        if isinstance(item, list):
+            volumes.extend(volume for volume in item if isinstance(volume, dict))
+    volume_summaries = []
+    nfs_sources = []
+    host_paths = []
+    for volume in volumes:
+        if not isinstance(volume, dict):
+            continue
+        summary = {"name": volume.get("name", "")}
+        nfs = volume.get("nfs") if isinstance(volume.get("nfs"), dict) else None
+        host_path = volume.get("hostPath") if isinstance(volume.get("hostPath"), dict) else None
+        if nfs:
+            summary["nfs"] = nfs
+            nfs_sources.append({"server": nfs.get("server", ""), "path": nfs.get("path", "")})
+        if host_path:
+            summary["hostPath"] = host_path
+            host_paths.append(host_path.get("path", ""))
+        volume_summaries.append(summary)
+    secret_values = []
+    if kind.lower() == "secret":
+        for source, encoded in ((data, True), (string_data, False)):
+            for key, value in source.items():
+                text_value = str(value)
+                decoded = ""
+                if encoded:
+                    try:
+                        decoded = base64.b64decode(text_value, validate=True).decode("utf-8", "replace")
+                    except Exception:
+                        decoded = ""
+                secret_values.append({"key": key, "value": decoded or text_value, "base64_encoded": encoded})
+    return {
+        "path": path,
+        "document_index": document_index,
+        "api_version": api_version,
+        "kind": kind,
+        "name": metadata.get("name", ""),
+        "namespace": metadata.get("namespace", ""),
+        "labels": metadata.get("labels", {}),
+        "annotations": metadata.get("annotations", {}),
+        "container_names": container_names,
+        "images": images,
+        "env": env_values,
+        "container_ports": ports,
+        "service_type": spec.get("type", ""),
+        "cluster_ip": spec.get("clusterIP", ""),
+        "selector": spec.get("selector", {}),
+        "service_ports": service_ports,
+        "volume_name": spec.get("volumeName", ""),
+        "storage_class": spec.get("storageClassName", ""),
+        "access_modes": spec.get("accessModes", []),
+        "capacity": (spec.get("capacity") or {}).get("storage", "") if isinstance(spec.get("capacity"), dict) else "",
+        "volumes": volume_summaries,
+        "nfs_sources": nfs_sources,
+        "host_paths": host_paths,
+        "data_keys": sorted(str(key) for key in data),
+        "string_data_keys": sorted(str(key) for key in string_data),
+        "secret_values": secret_values,
+    }
 
 
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
@@ -273,6 +422,14 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 })
             except json.JSONDecodeError:
                 pass
+        elif lowered.endswith((".yaml", ".yml")) and name not in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"} and "apiversion" in text[:2000].lower():
+            for document_index, document in enumerate(load_yaml_documents(text), 1):
+                row = parse_kubernetes_document(full_path, document, document_index)
+                if row:
+                    tables["linux_kubernetes.jsonl"].append(row)
+                    if row.get("images"):
+                        for image in row["images"]:
+                            tables["linux_containers.jsonl"].append({"runtime": "kubernetes", "name": row.get("name", ""), "namespace": row.get("namespace", ""), "kind": row.get("kind", ""), "image": image, "path": full_path})
         elif name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"}:
             current_service = ""
             for line_number, line in enumerate(text.splitlines(), 1):

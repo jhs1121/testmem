@@ -34,7 +34,7 @@ from macdfir_sidecar.ioc import competition_highlights, entity_correlations, ext
 from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.jobs import create_job, update_job
 from macdfir_sidecar.leapp import input_type_for_evidence
-from macdfir_sidecar.linux_artifacts import run_linux_artifact_scan
+from macdfir_sidecar.linux_artifacts import run_linux_artifact_scan, scan_linux_root
 from macdfir_sidecar.media_analysis import run_media_analysis
 from macdfir_sidecar.mysql_forensics import parse_binlog, run_mysql_forensics
 from macdfir_sidecar.zeek import parse_zeek_log, run_zeek_scan
@@ -1062,6 +1062,51 @@ r/r 14:	readme.txt
             self.assertGreaterEqual(result["extracted_files"], 1)
             self.assertTrue((Path(result["content_root"]) / "first.txt").exists())
 
+
+
+    def test_linux_kubernetes_manifests_extract_nested_resources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "rootfs"
+            output = Path(tmp) / "out"
+            root.mkdir()
+            (root / "mysql-80-pvc.yaml").write_text(
+                """apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+  namespace: default
+data:
+  password: c2VjcmV0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dujiaoka
+spec:
+  template:
+    spec:
+      containers:
+      - name: web
+        image: webdevops/php-nginx:7.4
+        env:
+        - name: DB_HOST
+          value: mysql
+      volumes:
+      - name: data
+        nfs:
+          server: 192.168.50.83
+          path: /data/k8s_data/default/dujiaoka
+""",
+                encoding="utf-8",
+            )
+            summary = scan_linux_root(root, output)
+            self.assertEqual(summary["linux_kubernetes"], 2)
+            rows = [json.loads(line) for line in (output / "linux_kubernetes.jsonl").read_text().splitlines()]
+            deployment = next(row for row in rows if row["kind"] == "Deployment")
+            secret = next(row for row in rows if row["kind"] == "Secret")
+            self.assertEqual(deployment["images"], ["webdevops/php-nginx:7.4"])
+            self.assertEqual(deployment["nfs_sources"][0]["path"], "/data/k8s_data/default/dujiaoka")
+            self.assertEqual(secret["secret_values"][0]["value"], "secret")
 
     def test_oversized_7z_stream_carving_recovers_embedded_file(self):
         sevenzip = Path.home() / ".macdfir" / "toolchain" / "binaries" / "sevenzip" / "7zz"

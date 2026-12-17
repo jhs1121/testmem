@@ -360,6 +360,40 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     "remote_files": files,
                 })
             continue
+        if repo.name == "domestic-writeups" and (repo / "index.json").exists():
+            try:
+                datasets = json.loads((repo / "index.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                datasets = []
+            for item in datasets:
+                title = str(item.get("challenge") or item.get("event") or "untitled").removesuffix("¶").strip()
+                modalities = item.get("modalities") or ["other"]
+                for modality in modalities:
+                    modality_counts[modality] += 1
+                evidence_names = item.get("evidence_names") or []
+                pseudo_exts = Counter()
+                for name in evidence_names:
+                    ext = Path(str(name)).suffix.lower().lstrip(".")
+                    if ext:
+                        pseudo_exts[ext] += 1
+                entries.append({
+                    "source": "xd-forensics-wiki",
+                    "event": title,
+                    "year": str(item.get("year") or ""),
+                    "category": "国内公开赛事题解",
+                    "challenge": title,
+                    "relative_path": "git/domestic-writeups/index.json",
+                    "modalities": modalities,
+                    "question_excerpt": " | ".join(item.get("question_examples") or []),
+                    "question_count": int(item.get("question_count") or 1),
+                    "attachment_count": 0,
+                    "attachment_size_bytes": 0,
+                    "extensions": dict(pseudo_exts.most_common()),
+                    "external_links": item.get("external_links") or [str(item.get("url") or "")],
+                    "files": [],
+                    "remote_files": [{"name": name} for name in evidence_names],
+                })
+            continue
         if repo.name == "cfreds-api" and (repo / "datasets.json").exists():
             try:
                 datasets = json.loads((repo / "datasets.json").read_text(encoding="utf-8"))
@@ -447,7 +481,8 @@ def write_summary(entries: list[dict], modality_counts: Counter, extension_count
     lines = [
         "# 公开取证题库索引摘要",
         "",
-        f"- 挑战数：{len(entries)}",
+        f"- 索引条目：{len(entries)}",
+        f"- 题目/挑战单元：{sum(int(entry.get('question_count') or 1) for entry in entries)}",
         f"- 比赛/组织数：{len(events)}",
         f"- 附件文件数：{sum(entry['attachment_count'] for entry in entries)}",
         f"- 附件体量：{total_size / (1024**3):.2f} GiB",
@@ -493,7 +528,7 @@ def main() -> int:
         for entry in entries:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
     write_summary(entries, modality_counts, extension_counts, output_dir / "summary.md")
-    print(json.dumps({"challenges": len(entries), "modalities": dict(modality_counts), "output_dir": str(output_dir)}, ensure_ascii=False))
+    print(json.dumps({"entries": len(entries), "question_units": sum(int(entry.get("question_count") or 1) for entry in entries), "modalities": dict(modality_counts), "output_dir": str(output_dir)}, ensure_ascii=False))
     return 0
 
 

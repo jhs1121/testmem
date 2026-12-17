@@ -1,26 +1,28 @@
 # 公开取证题库索引摘要
 
-- 挑战数：1990
-- 比赛/组织数：229
+- 索引条目：2057
+- 题目/挑战单元：5305
+- 比赛/组织数：265
 - 附件文件数：4185
 - 附件体量：12.03 GiB
-- 仅外链附件的挑战：451
+- 仅外链附件的挑战：518
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| stego_media | 855 |
-| network | 804 |
-| encrypted_archive | 663 |
-| disk | 382 |
+| stego_media | 901 |
+| network | 845 |
+| encrypted_archive | 722 |
+| disk | 435 |
+| memory | 228 |
+| server_linux | 213 |
+| mobile | 197 |
 | other | 191 |
-| memory | 190 |
-| server_linux | 176 |
-| mobile | 158 |
-| windows | 122 |
-| program_reverse | 100 |
-| database | 81 |
+| windows | 166 |
+| program_reverse | 139 |
+| database | 116 |
+| iot | 9 |
 
 ## 年份分布
 
@@ -28,20 +30,20 @@
 |---|---:|
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
-| 2026 | 494 |
-| 2025 | 354 |
-| 2024 | 405 |
-| 2023 | 118 |
-| 2022 | 23 |
-| 2021 | 46 |
-| 2020 | 22 |
-| 2019 | 15 |
+| 2026 | 513 |
+| 2025 | 367 |
+| 2024 | 413 |
+| 2023 | 129 |
+| 2022 | 27 |
+| 2021 | 51 |
+| 2020 | 27 |
+| 2019 | 16 |
 | 2018 | 10 |
 | 2017 | 9 |
 | 2016 | 2 |
 | 2015 | 6 |
 | 2014 | 21 |
-| 2013 | 16 |
+| 2013 | 17 |
 | 2012 | 18 |
 | 2011 | 12 |
 | 2010 | 5 |
@@ -99,7 +101,7 @@
 |---|---:|
 | NIST CFReDS Portal | 272 |
 | CyberDefenders Writeups | 209 |
-| Internet Archive DFIR Datasets | 25 |
+| Internet Archive DFIR Datasets | 56 |
 | RedHat DF CTF Lab | 25 |
 | Watchlist CTF | 24 |
 | CSCTF | 23 |

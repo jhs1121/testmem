@@ -1,5 +1,7 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
+> 最新索引规模：**2,057 个条目 / 5,305 个题目或挑战单元**，覆盖 **265 个比赛/组织**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
