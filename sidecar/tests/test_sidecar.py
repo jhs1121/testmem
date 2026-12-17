@@ -15,7 +15,7 @@ from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
-from macdfir_sidecar.evidence import detect_evidence_type, import_evidence
+from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import entity_correlations, extract_iocs
@@ -52,6 +52,11 @@ class SidecarTest(unittest.TestCase):
             evidence = import_evidence(str(root / "case"), str(sample), "样本内存")
             self.assertEqual(evidence["evidence_type"], "memory_image")
             self.assertEqual(len(evidence["sha256"]), 64)
+            verification = verify_evidence(str(root / "case"), evidence["id"])
+            self.assertTrue(verification["matches"])
+            sample.write_bytes(b"changed")
+            verification = verify_evidence(str(root / "case"), evidence["id"])
+            self.assertFalse(verification["matches"])
 
     def test_ios_backup_detection(self):
         with tempfile.TemporaryDirectory() as tmp:

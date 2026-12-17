@@ -5,6 +5,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,7 @@ BACKGROUND_METHODS = {
     "file.carve",
     "network.analyze",
     "sqlite.extract",
+    "archive.extract",
 }
 
 
@@ -97,6 +99,17 @@ def cancel_background_task(case_path: str, job_id: int) -> dict[str, Any]:
         pass
     except PermissionError as exc:
         raise RuntimeError(f"没有权限停止进程 {pid}") from exc
+    for _ in range(10):
+        try:
+            os.killpg(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
     update_job(conn, job_id, status="cancelled", progress=100, message="后台任务已取消", error="用户取消")
     audit(conn, "task.cancel_background", {"job_id": job_id, "pid": pid})
     return {"job_id": job_id, "status": "cancelled", "cancelled": True, "pid": pid}

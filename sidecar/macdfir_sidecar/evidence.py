@@ -155,6 +155,36 @@ def import_evidence(case_path: str, source_path: str, label: str | None = None, 
     return result
 
 
+def verify_evidence(case_path: str, evidence_id: int) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    source = Path(evidence["path"]).expanduser().resolve()
+    if not source.exists():
+        result = {
+            "evidence_id": evidence_id,
+            "exists": False,
+            "matches": False,
+            "expected_sha256": evidence["sha256"],
+            "error": f"证据路径不存在：{source}",
+        }
+    else:
+        actual = sha256_file(source) if source.is_file() else sha256_directory(source)
+        size = path_size(source)
+        result = {
+            "evidence_id": evidence_id,
+            "exists": True,
+            "matches": actual == evidence["sha256"] and size == int(evidence["size_bytes"]),
+            "hash_matches": actual == evidence["sha256"],
+            "size_matches": size == int(evidence["size_bytes"]),
+            "expected_sha256": evidence["sha256"],
+            "actual_sha256": actual,
+            "expected_size_bytes": int(evidence["size_bytes"]),
+            "actual_size_bytes": size,
+        }
+    conn = connect(case_path)
+    audit(conn, "evidence.verify", result)
+    return result
+
+
 def list_evidence(case_path: str) -> list[dict[str, Any]]:
     conn = connect(case_path)
     rows = conn.execute("SELECT * FROM evidence ORDER BY id DESC").fetchall()

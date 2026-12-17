@@ -165,6 +165,7 @@ export default function App() {
   const [iosBackupPassword, setIosBackupPassword] = useState("");
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
   const [reportPath, setReportPath] = useState("");
+  const [reportPdfPath, setReportPdfPath] = useState("");
   const [importPackagePath, setImportPackagePath] = useState("");
   const [offlinePackPath, setOfflinePackPath] = useState("~/.macdfir/toolchain/macdfir-toolchain.dfirpack");
   const [aiProvider, setAiProvider] = useState("offline");
@@ -469,6 +470,13 @@ export default function App() {
               setLog(`已加载 ${rows.length} 行结果`);
             })}>查看结果</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
+              const result = await rpc<any>("evidence.verify", {
+                case_path: casePath,
+                evidence_id: Number(selectedEvidence),
+              });
+              setLog(result.matches ? "证据完整性校验通过：SHA256 与大小均一致" : `证据完整性校验失败：${result.error || "哈希或大小不一致"}`);
+            })}>完整性校验</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const result = await rpc<{ row_count: number }>("ioc.extract", {
                 case_path: casePath,
                 evidence_id: Number(selectedEvidence),
@@ -728,9 +736,10 @@ export default function App() {
               setLog(`IOC 关联完成：${result.count} 个实体，来源记录 ${result.source_rows} 条`);
             })}>IOC关联</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
-              const result = await rpc<{ html_path: string }>("report.generate", { case_path: casePath, title: caseName });
+              const result = await rpc<{ html_path: string; pdf_path?: string; pdf_error?: string }>("report.generate", { case_path: casePath, title: caseName });
               setReportPath(result.html_path);
-              setLog("报告已生成");
+              setReportPdfPath(result.pdf_path || "");
+              setLog(result.pdf_path ? "HTML/PDF 报告已生成" : `HTML 报告已生成${result.pdf_error ? `；PDF 跳过：${result.pdf_error}` : ""}`);
             })}>生成报告</button>
           </div>
         </div>
@@ -795,7 +804,8 @@ export default function App() {
             setLog("已标记分析发现，生成报告时会包含");
           })}>标记发现</button>
         </div>
-        {reportPath && <p className="mono">报告：{reportPath}</p>}
+        {reportPath && <p className="mono">HTML 报告：{reportPath}</p>}
+        {reportPdfPath && <p className="mono">PDF 报告：{reportPdfPath}</p>}
       </section>
 
       <section className="panel view-analysis">

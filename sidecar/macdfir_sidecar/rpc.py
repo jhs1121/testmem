@@ -11,7 +11,7 @@ from .background import cancel_background_task, start_background_task
 from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
-from .evidence import import_evidence, list_evidence
+from .evidence import import_evidence, list_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
 from .ioc import entity_correlations, extract_iocs
@@ -59,6 +59,7 @@ METHODS: dict[str, Handler] = {
     "case.import": import_case,
     "evidence.import": import_evidence,
     "evidence.list": list_evidence,
+    "evidence.verify": verify_evidence,
     "jobs.list": list_jobs,
     "tasks.start": start_background_task,
     "tasks.cancel": cancel_background_task,

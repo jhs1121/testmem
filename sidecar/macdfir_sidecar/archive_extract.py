@@ -104,6 +104,8 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800) -> di
         "content_root": str(content_root),
     }
     (output_dir / "extract-summary.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    rows_path = output_dir / "rows.jsonl"
+    rows_path.write_text(json.dumps({**metadata, "archive": str(archive_path)}, ensure_ascii=False) + "\n", encoding="utf-8")
     child = import_evidence(
         case_path,
         str(content_root),
@@ -122,7 +124,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800) -> di
             "builtin",
             "Archive Extraction",
             1,
-            str(output_dir / "extract-summary.json"),
+            str(rows_path),
             utc_now(),
             json.dumps({**metadata, "child_evidence_id": child["id"], "child_evidence_type": child["evidence_type"]}, ensure_ascii=False),
         ),
