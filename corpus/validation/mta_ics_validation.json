@@ -133,5 +133,28 @@
     ],
     "success_cases": 5,
     "note": "Five representative PCAPs validated end-to-end after cloning large public archives"
+  },
+  "ics_extended_protocol_validation": {
+    "iec61850_circuit_pcap": {
+      "errors": 0,
+      "iec61850_mms_rows": 597,
+      "false_s7comm_rows": 0
+    },
+    "lontalk_pcap": {
+      "errors": 0,
+      "lontalk_rows": 1,
+      "packets": 12028
+    },
+    "added_protocol_recognition": [
+      "iec61850_mms",
+      "lontalk",
+      "amqp",
+      "coap",
+      "omron_fins",
+      "hart_ip",
+      "rtps_dds",
+      "ethercat",
+      "powerlink_epl"
+    ]
   }
 }

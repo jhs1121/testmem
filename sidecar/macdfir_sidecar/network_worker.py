@@ -826,22 +826,63 @@ def parse_opcua_stream(data: bytes) -> list[dict[str, Any]]:
     return rows
 
 
+COTP_PDU_NAMES = {0xE0: "connection_request", 0xD0: "connection_confirm", 0x80: "disconnect_request", 0xC0: "disconnect_confirm", 0xF0: "data", 0x70: "expedited_data", 0x50: "reject"}
+
+
+def parse_iso_tsap_stream(data: bytes) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    last_end = -1
+    for match in re.finditer(rb"(?=\x03\x00)", data[:MAX_STREAM_BYTES]):
+        start = match.start()
+        if start < last_end or start + 7 > len(data) or len(rows) >= 300:
+            continue
+        length = int.from_bytes(data[start + 2:start + 4], "big")
+        end = start + length
+        if length < 7 or length > 65535 or end > len(data):
+            continue
+        cotp_offset = start + 4
+        cotp_length = data[cotp_offset]
+        if cotp_offset + 1 + cotp_length > end:
+            continue
+        cotp_type = data[cotp_offset + 1] & 0xF0 if cotp_length else 0
+        payload_offset = cotp_offset + 1 + cotp_length
+        payload = data[payload_offset:end]
+        if len(payload) < 2:
+            continue
+        hint = "s7comm" if payload.startswith(b"\x32") else "iec61850_mms_or_iso"
+        strings = [item.decode("ascii", "replace") for item in re.findall(rb"[ -~]{4,100}", payload[:4096])]
+        row = {"offset": start, "tpkt_length": length, "cotp_length": cotp_length, "cotp_pdu_type": COTP_PDU_NAMES.get(cotp_type, hex(cotp_type)), "application_hint": hint, "payload_length": len(payload), "payload_preview": payload[:120].hex()}
+        if strings:
+            row["strings"] = strings[:12]
+        rows.append(row)
+        last_end = max(last_end, end)
+    return rows
+
+
+def passive_ot_stream_row(data: bytes, protocol: str) -> list[dict[str, Any]]:
+    strings = [item.decode("ascii", "replace") for item in re.findall(rb"[ -~]{4,100}", data[:8192])]
+    row: dict[str, Any] = {"offset": 0, "identification": "port_or_ethertype", "payload_length": len(data), "payload_preview": data[:160].hex()}
+    if strings:
+        row["strings"] = strings[:12]
+    return [row]
+
+
 def parse_s7_stream(data: bytes) -> list[dict[str, Any]]:
     rows = []
-    seen = set()
-    for match in re.finditer(rb"\x32[\x01\x02\x03\x07]", data[:MAX_STREAM_BYTES]):
-        start = match.start()
-        if start in seen or start + 10 > len(data) or len(rows) >= 200:
+    for tpkt in parse_iso_tsap_stream(data):
+        start = int(tpkt.get("offset", 0)) + 4 + 1 + int(tpkt.get("cotp_length", 0))
+        end = int(tpkt.get("offset", 0)) + int(tpkt.get("tpkt_length", 0))
+        payload = data[start:end]
+        if len(payload) < 10 or not payload.startswith(b"\x32") or len(rows) >= 200:
             continue
-        seen.add(start)
-        rosctr = data[start + 1]
-        pdu_reference = int.from_bytes(data[start + 4:start + 6], "big")
-        parameter_length = int.from_bytes(data[start + 6:start + 8], "big")
-        data_length = int.from_bytes(data[start + 8:start + 10], "big")
+        rosctr = payload[1]
+        pdu_reference = int.from_bytes(payload[4:6], "big")
+        parameter_length = int.from_bytes(payload[6:8], "big")
+        data_length = int.from_bytes(payload[8:10], "big")
         if parameter_length > 4096 or data_length > 65535:
             continue
-        parameter_offset = start + 12 if rosctr in {2, 3} else start + 10
-        rows.append({"offset": start, "rosctr": rosctr, "message_type": {1: "job", 2: "ack", 3: "ack_data", 7: "userdata"}.get(rosctr, str(rosctr)), "pdu_reference": pdu_reference, "parameter_length": parameter_length, "data_length": data_length, "parameter_preview": data[parameter_offset:parameter_offset + min(parameter_length, 96)].hex()})
+        parameter_offset = 12 if rosctr in {2, 3} else 10
+        rows.append({"offset": int(tpkt.get("offset", 0)), "rosctr": rosctr, "message_type": {1: "job", 2: "ack", 3: "ack_data", 7: "userdata"}.get(rosctr, str(rosctr)), "pdu_reference": pdu_reference, "parameter_length": parameter_length, "data_length": data_length, "parameter_preview": payload[parameter_offset:parameter_offset + min(parameter_length, 96)].hex()})
     return rows
 
 
@@ -1033,7 +1074,7 @@ def parse_layer2_ics_frame(frame: bytes) -> dict[str, Any] | None:
         vlan = str(int.from_bytes(frame[14:16], "big") & 0x0FFF)
         ethertype = int.from_bytes(frame[16:18], "big")
         offset = 18
-    names = {0x88B8: "goose", 0x88BA: "iec61850_sampled_values", 0x8892: "profinet", 0x88CC: "lldp"}
+    names = {0x88B8: "goose", 0x88BA: "iec61850_sampled_values", 0x8892: "profinet", 0x88CC: "lldp", 0x88A4: "ethercat", 0x88AB: "powerlink_epl"}
     protocol = names.get(ethertype)
     if not protocol:
         return None
@@ -1078,6 +1119,17 @@ def analyze_ics_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...],
                 parsed.append(("ethernet_ip", parse_enip_stream(data)))
             if 2404 in ports:
                 parsed.append(("iec104", parse_iec104_stream(data)))
+            if 102 in ports:
+                iso_rows = [row for row in parse_iso_tsap_stream(data) if row.get("application_hint") != "s7comm"]
+                parsed.append(("iec61850_mms", iso_rows))
+            if ports & {5671, 5672}:
+                parsed.append(("amqp", passive_ot_stream_row(data, "amqp")))
+            if 9600 in ports:
+                parsed.append(("omron_fins", passive_ot_stream_row(data, "omron_fins")))
+            if 5094 in ports:
+                parsed.append(("hart_ip", passive_ot_stream_row(data, "hart_ip")))
+            if ports & {7400, 7401, 7402, 7403, 7404, 7405, 7410}:
+                parsed.append(("rtps_dds", passive_ot_stream_row(data, "rtps_dds")))
             for protocol, items in parsed:
                 for item in items:
                     rows.append(base_row(direction, timestamp, protocol, item))
@@ -1101,6 +1153,18 @@ def analyze_ics_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...],
                 parsed.append(("dnp3", parse_dnp3_datagram(data)))
             if ports & {44818, 2222}:
                 parsed.append(("ethernet_ip", parse_enip_stream(data)))
+            if ports & {1628, 1629}:
+                parsed.append(("lontalk", passive_ot_stream_row(data, "lontalk")))
+            if ports & {5683, 5684}:
+                parsed.append(("coap", passive_ot_stream_row(data, "coap")))
+            if ports & {5671, 5672}:
+                parsed.append(("amqp", passive_ot_stream_row(data, "amqp")))
+            if 9600 in ports:
+                parsed.append(("omron_fins", passive_ot_stream_row(data, "omron_fins")))
+            if 5094 in ports:
+                parsed.append(("hart_ip", passive_ot_stream_row(data, "hart_ip")))
+            if ports & {7400, 7401, 7402, 7403, 7404, 7405, 7410}:
+                parsed.append(("rtps_dds", passive_ot_stream_row(data, "rtps_dds")))
             if 47808 in ports or data.startswith(b"\x81"):
                 if len(data) >= 4:
                     parsed.append(("bacnet", [{"offset": 0, "bvll_type": data[0], "bvll_function": data[1], "bvll_length": int.from_bytes(data[2:4], "big"), "payload_preview": data[4:160].hex()}]))

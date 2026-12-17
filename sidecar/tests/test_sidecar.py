@@ -174,7 +174,11 @@ body=len(topic).to_bytes(2,"big")+topic+payload
 mqtt=bytes([0x30,len(body)])+body
 modbus=(1).to_bytes(2,"big")+b"\x00\x00"+(6).to_bytes(2,"big")+b"\x01\x05\x00\x02\xff\x00"
 opc=b"HELF"+(8+24).to_bytes(4,"little")+b"opc.tcp://plc.local:4840\x00"
-s7=b"\x03\x00\x00\x16\x11\xe0\x00\x00\x00\x01\x00\xc1\x02\x01\x00\xc2\x02\x01\x02\xc0\x01\x0a\x32\x01\x00\x00\x00\x01\x00\x08\x00\x00"
+s7_header=b"\x32\x01\x00\x00\x00\x01\x00\x08\x00\x00"
+s7_data=b"\x03\x00"+(4+3+len(s7_header)).to_bytes(2,"big")+b"\x02\xf0\x80"+s7_header
+mms_payload=b"\xa1\x0a\x80\x08IED_H10LD0"
+mms_data=b"\x03\x00"+(4+3+len(mms_payload)).to_bytes(2,"big")+b"\x02\xf0\x80"+mms_payload
+s7=b"\x03\x00\x00\x16\x11\xe0\x00\x00\x00\x01\x00\xc1\x02\x01\x00\xc2\x02\x01\x02\xc0\x01\x0a"+s7_data+mms_data
 dnp=b"\x05\x64\x08\xc4\x04\x00\x02\x00\x00\x00\xe1\x01"
 packets=[
  IP(src="10.0.0.2",dst="10.0.0.10")/TCP(sport=40000,dport=1883,seq=1)/Raw(mqtt),
@@ -190,15 +194,17 @@ wrpcap(out,packets)
             create_case(str(case_path), "ics")
             evidence = import_evidence(str(case_path), str(capture), "ics pcap")
             result = run_network_analysis(str(case_path), evidence["id"])
-            self.assertEqual(result["summary"]["ics_protocol_events"], 5)
+            self.assertEqual(result["summary"]["ics_protocol_events"], 6)
             artifact_id = next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "network_ics_protocols")
             rows = artifact_rows(str(case_path), artifact_id=artifact_id, limit=20)
             protocols = {row["protocol"] for row in rows}
-            self.assertEqual(protocols, {"mqtt", "modbus_tcp", "opcua", "s7comm", "dnp3"})
+            self.assertEqual(protocols, {"mqtt", "modbus_tcp", "opcua", "s7comm", "iec61850_mms", "dnp3"})
             mqtt_row = next(row for row in rows if row["protocol"] == "mqtt")
             self.assertEqual(mqtt_row["topic"], "iot/valve")
             modbus_row = next(row for row in rows if row["protocol"] == "modbus_tcp")
             self.assertEqual(modbus_row["function"], "write_single_coil")
+            mms_row = next(row for row in rows if row["protocol"] == "iec61850_mms")
+            self.assertIn("IED_H10LD0", mms_row.get("strings", []))
 
     def test_usb_hid_keyboard_recovery(self):
         network_python = Path.home() / ".macdfir/toolchain/venvs/network-tools/bin/python"
