@@ -692,6 +692,9 @@ def export_artifact(case_path: str, artifact_id: int, output_format: str = "csv"
 def reset_analysis(case_path: str) -> dict[str, Any]:
     root = Path(case_path).expanduser().resolve()
     conn = connect(root)
+    active_jobs = conn.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('queued','running')").fetchone()[0]
+    if active_jobs:
+        raise RuntimeError(f"仍有 {active_jobs} 个任务在运行；请先取消或等待完成后再重置分析结果")
     counts = {
         "artifacts": conn.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0],
         "jobs": conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
