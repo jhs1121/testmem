@@ -241,7 +241,29 @@ def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | 
     return {"job_id": job_id, "status": "completed", **result}
 
 
+def detect_memory_profile(case_path: str, evidence_id: int) -> dict[str, str]:
+    try:
+        scan = run_plugin(case_path, evidence_id, "banners.Banners", timeout=120)
+        rows = artifact_rows(case_path, artifact_id=scan["artifact_id"], limit=20)
+        banners = " ".join(str(row.get("Banner") or row.get("banner") or "") for row in rows)
+    except Exception:
+        banners = ""
+    lowered = banners.lower()
+    if "darwin kernel" in lowered or "xnu" in lowered:
+        profile = "mac_quick"
+    elif "linux version" in lowered or ("linux" in lowered and ".pdb" not in lowered):
+        profile = "linux_quick"
+    else:
+        profile = "windows_quick"
+    return {"profile": profile, "banner": banners[:500]}
+
+
 def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plugin: int = 300) -> dict[str, Any]:
+    detected_banner = ""
+    if profile == "auto":
+        detected = detect_memory_profile(case_path, evidence_id)
+        profile = detected["profile"]
+        detected_banner = detected["banner"]
     if profile not in PROFILES:
         raise ValueError(f"未知分析 profile：{profile}")
     results = []
@@ -255,6 +277,7 @@ def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plug
     failed = len(results) - completed
     return {
         "profile": profile,
+        "detected_banner": detected_banner,
         "total": len(results),
         "completed": completed,
         "failed": failed,

@@ -144,7 +144,7 @@ def acquire_android_pull(case_path: str, remote_path: str = "/sdcard", serial: s
         error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
         update_job(conn, job_id, status="failed", progress=100, message="Android 拉取失败", error=error[-4000:])
         return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
-    evidence = import_evidence(case_path, str(content_dir), label=f"Android提取-{remote_path.strip('/').replace('/', '_') or 'root'}")
+    evidence = import_evidence(case_path, str(content_dir), label=f"Android提取-{remote_path.strip('/').replace('/', '_') or 'root'}", evidence_type_override="android_extraction")
     result = {"evidence_id": evidence["id"], "output_path": str(content_dir), "acquisition_log_path": str(target_root)}
     update_job(conn, job_id, status="completed", progress=100, message="Android 拉取完成并已登记证据", result=result)
     return {"job_id": job_id, "status": "completed", **result}

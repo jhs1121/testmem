@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 from .ai_agent import ask_ai
 from .analysis import artifacts as list_artifacts
+from .background import cancel_background_task, start_background_task
 from .analysis import build_timeline, generate_report, search_case
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
@@ -14,7 +15,7 @@ from .evidence import import_evidence, list_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
 from .ioc import extract_iocs
-from .jobs import list_jobs
+from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
 from .media_analysis import run_media_analysis
@@ -28,7 +29,7 @@ from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
 from .triage import triage_and_report, triage_evidence
 from .unifiedlogs import run_unifiedlogs
-from .volatility import artifact_rows, discover_plugins, plugin_help, run_plugin, run_profile
+from .volatility import artifact_rows, detect_memory_profile, discover_plugins, plugin_help, run_plugin, run_profile
 from .volatility2 import discover as discover_vol2_plugins
 from .volatility2 import run_plugin as run_vol2_plugin
 from .yara_scan import run_yara_scan
@@ -57,6 +58,8 @@ METHODS: dict[str, Handler] = {
     "evidence.import": import_evidence,
     "evidence.list": list_evidence,
     "jobs.list": list_jobs,
+    "tasks.start": start_background_task,
+    "tasks.cancel": cancel_background_task,
     "artifacts.rows": artifact_rows,
     "artifacts.list": list_artifacts,
     "search.case": search_case,
@@ -80,6 +83,7 @@ METHODS: dict[str, Handler] = {
     "toolchain.import_offline": import_toolchain_package,
     "vol3.discover_plugins": discover_plugins,
     "vol3.plugin_help": plugin_help,
+    "vol3.detect_memory_profile": detect_memory_profile,
     "vol3.run_plugin": run_plugin,
     "vol3.run_profile": run_profile,
     "vol2.discover_plugins": discover_vol2_plugins,
@@ -116,6 +120,36 @@ def handle(request: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:
         traceback.print_exc(file=sys.stderr)
         return {"id": request_id, "ok": False, "error": str(exc)}
+
+
+def execute_job(job_id: int, method: str, payload: str) -> int:
+    params = json.loads(payload)
+    case_path = params.get("case_path")
+    if not case_path:
+        print("后台任务缺少 case_path", file=sys.stderr)
+        return 2
+    conn = connect(case_path)
+    try:
+        update_job(conn, job_id, status="running", progress=20, message=f"正在执行 {method}")
+        if method not in METHODS:
+            raise ValueError(f"未知方法：{method}")
+        result = METHODS[method](**params)
+        serialized = json.dumps(result, ensure_ascii=False, default=str)
+        print(serialized)
+        stored: dict[str, Any]
+        if len(serialized) > 12000:
+            stored = {"result_chars": len(serialized), "summary": serialized[:12000] + "…"}
+        else:
+            stored = result if isinstance(result, dict) else {"result": result}
+        update_job(conn, job_id, status="completed", progress=100, message="后台任务完成", result=stored)
+        return 0
+    except Exception as exc:
+        traceback.print_exc(file=sys.stderr)
+        try:
+            update_job(conn, job_id, status="failed", progress=100, message="后台任务失败", error=str(exc)[-4000:])
+        except Exception:
+            pass
+        return 1
 
 
 def serve() -> None:

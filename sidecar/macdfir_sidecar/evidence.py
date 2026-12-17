@@ -89,11 +89,14 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
     return "file", {"extension": suffix}
 
 
-def import_evidence(case_path: str, source_path: str, label: str | None = None) -> dict[str, Any]:
+def import_evidence(case_path: str, source_path: str, label: str | None = None, evidence_type_override: str = "") -> dict[str, Any]:
     source = Path(source_path).expanduser().resolve()
     if not source.exists():
         raise FileNotFoundError(f"证据路径不存在：{source}")
     evidence_type, metadata = detect_evidence_type(source)
+    if evidence_type_override:
+        evidence_type = evidence_type_override
+        metadata["evidence_type_override"] = True
     size = path_size(source)
     digest = sha256_file(source) if source.is_file() else sha256_directory(source)
     conn = connect(case_path)

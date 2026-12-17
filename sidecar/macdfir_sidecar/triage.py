@@ -49,7 +49,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     return category, recommendations
 
 
-def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "windows_quick") -> dict[str, Any]:
+def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "auto") -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     category, recommendations = recommendations_for(evidence)
     result: dict[str, Any] = {
@@ -74,7 +74,15 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             result["results"].append({"action": name, "ok": False, "error": str(exc)[-1000:]})
 
     if category == "memory":
-        attempt("volatility3_quick", run_profile, case_path, evidence_id, memory_profile, 120)
+        selected_profile = memory_profile or "auto"
+        result["memory_profile"] = selected_profile
+        attempt("volatility3_quick", run_profile, case_path, evidence_id, selected_profile, 120)
+        quick = next((item for item in result["results"] if item["action"] == "volatility3_quick"), None)
+        output = (quick or {}).get("output") or {}
+        if output.get("profile"):
+            result["memory_profile"] = output["profile"]
+        if output.get("detected_banner"):
+            result["memory_banner"] = output["detected_banner"]
     elif category == "mobile_ios":
         attempt("ileapp", run_leapp_parser, case_path, evidence_id, "ileapp")
     elif category == "mobile_android":
@@ -104,7 +112,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     return result
 
 
-def triage_and_report(case_path: str, evidence_id: int, memory_profile: str = "windows_quick") -> dict[str, Any]:
+def triage_and_report(case_path: str, evidence_id: int, memory_profile: str = "auto") -> dict[str, Any]:
     result = triage_evidence(case_path, evidence_id, execute=True, memory_profile=memory_profile)
     report = generate_report(case_path, title="比赛快速分流分析报告")
     result["report"] = report

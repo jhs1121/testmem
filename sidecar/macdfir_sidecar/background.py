@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id
+from .jobs import create_job, update_job
+
+BACKGROUND_METHODS = {
+    "triage.run_report",
+    "triage.evidence",
+    "vol3.run_profile",
+    "vol3.run_plugin",
+    "vol2.run_plugin",
+    "memprocfs.forensic",
+    "leapp.run",
+    "macapt.run",
+    "unifiedlogs.run",
+    "mvt.scan",
+    "yara.scan",
+    "ioc.extract",
+    "media.analyze",
+    "file.carve",
+}
+
+
+def start_background_task(case_path: str, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    if method not in BACKGROUND_METHODS:
+        raise ValueError(f"方法不允许后台执行：{method}")
+    params = dict(params or {})
+    params["case_path"] = case_path
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, f"background:{method}", params.get("evidence_id"))
+    root = Path(case_path).expanduser().resolve()
+    log_dir = root / "background" / f"task_{job_id}"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(params, ensure_ascii=False)
+    stdout_path = log_dir / "stdout.log"
+    stderr_path = log_dir / "stderr.log"
+    env = dict(os.environ)
+    command = [
+        sys.executable,
+        "-m",
+        "macdfir_sidecar",
+        "--execute-job",
+        str(job_id),
+        method,
+        payload,
+    ]
+    with stdout_path.open("w", encoding="utf-8") as stdout, stderr_path.open("w", encoding="utf-8") as stderr:
+        process = subprocess.Popen(
+            command,
+            stdout=stdout,
+            stderr=stderr,
+            stdin=subprocess.DEVNULL,
+            env=env,
+            start_new_session=True,
+        )
+    result = {
+        "job_id": job_id,
+        "pid": process.pid,
+        "method": method,
+        "stdout_path": str(stdout_path),
+        "stderr_path": str(stderr_path),
+    }
+    update_job(conn, job_id, status="running", progress=5, message=f"后台进程已启动 pid {process.pid}", result=result)
+    audit(conn, "task.start_background", {"job_id": job_id, "method": method, "pid": process.pid})
+    return result
+
+
+def cancel_background_task(case_path: str, job_id: int) -> dict[str, Any]:
+    conn = connect(case_path)
+    row = conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+    if not row:
+        raise ValueError(f"任务不存在：{job_id}")
+    if row["status"] not in {"queued", "running"}:
+        return {"job_id": job_id, "status": row["status"], "cancelled": False, "message": "任务已结束"}
+    try:
+        data = json.loads(row["result_json"] or "{}")
+    except json.JSONDecodeError:
+        data = {}
+    pid = int(data.get("pid") or 0)
+    if pid <= 0:
+        raise ValueError("任务没有可取消的后台 pid")
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    except PermissionError as exc:
+        raise RuntimeError(f"没有权限停止进程 {pid}") from exc
+    update_job(conn, job_id, status="cancelled", progress=100, message="后台任务已取消", error="用户取消")
+    audit(conn, "task.cancel_background", {"job_id": job_id, "pid": pid})
+    return {"job_id": job_id, "status": "cancelled", "cancelled": True, "pid": pid}

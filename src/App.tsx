@@ -135,7 +135,7 @@ export default function App() {
   const [pluginArgs, setPluginArgs] = useState("");
   const [vol2PluginName, setVol2PluginName] = useState("pslist");
   const [vol2Profile, setVol2Profile] = useState("");
-  const [profileName, setProfileName] = useState("windows_quick");
+  const [profileName, setProfileName] = useState("auto");
   const [results, setResults] = useState<any[]>([]);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [triagePreview, setTriagePreview] = useState<any | null>(null);
@@ -211,6 +211,18 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function startTask(method: string, params: Json, label: string) {
+    return run(async () => {
+      const result = await rpc<{ job_id: number; pid: number }>("tasks.start", {
+        case_path: casePath,
+        method,
+        params,
+      });
+      setLog(`${label}已后台启动：任务 #${result.job_id}，pid ${result.pid}；界面会自动刷新进度`);
+      refresh();
+    });
   }
 
   return (
@@ -361,6 +373,7 @@ export default function App() {
           </div>
           <Field label="快速分析流水线">
             <select value={profileName} onChange={(e) => setProfileName(e.target.value)}>
+              <option value="auto">自动识别内存系统</option>
               <option value="windows_quick">Windows quick · 10 个核心插件</option>
               <option value="linux_quick">Linux quick · 8 个核心插件</option>
               <option value="mac_quick">macOS quick · 8 个核心插件</option>
@@ -376,25 +389,15 @@ export default function App() {
             {evidence.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.evidence_type}</option>)}
           </select>
           <div className="actions">
-            <button disabled={busy || !selectedEvidence || !pluginName} onClick={() => run(async () => {
-              const result = await rpc("vol3.run_plugin", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                plugin: pluginName,
-                extra_args: pluginArgs,
-              });
-              setLog(`插件任务完成：${result.row_count} 行`);
-              refresh();
-            })}>执行插件</button>
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ completed: number; failed: number; total: number }>("vol3.run_profile", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                profile: profileName,
-              });
-              setLog(`流水线完成：${result.completed}/${result.total} 成功，${result.failed} 失败`);
-              refresh();
-            })}>跑流水线</button>
+            <button disabled={busy || !selectedEvidence || !pluginName} onClick={() => startTask("vol3.run_plugin", {
+              evidence_id: Number(selectedEvidence),
+              plugin: pluginName,
+              extra_args: pluginArgs,
+            }, "Volatility 3 插件")}>执行插件</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("vol3.run_profile", {
+              evidence_id: Number(selectedEvidence),
+              profile: profileName,
+            }, "内存快速流水线")}>跑流水线</button>
             <button className="secondary" disabled={busy || !pluginName} onClick={() => run(async () => {
               const result = await rpc<{ help: string }>("vol3.plugin_help", { plugin: pluginName });
               setResults([{ help: result.help }]);
@@ -471,15 +474,10 @@ export default function App() {
               })}>Vol2发现</button>
             </div>
             <input value={memprocfsExtraArgs} onChange={(e) => setMemprocfsExtraArgs(e.target.value)} placeholder="MemProcFS 附加参数，可空，如 -arch x64" />
-            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ artifact_count: number; total_rows: number }>("memprocfs.forensic", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                extra_args: memprocfsExtraArgs,
-              });
-              setLog(`MemProcFS 完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
-              refresh();
-            })}>MemProcFS forensic</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("memprocfs.forensic", {
+              evidence_id: Number(selectedEvidence),
+              extra_args: memprocfsExtraArgs,
+            }, "MemProcFS forensic")}>MemProcFS forensic</button>
             <div className="inline-fields">
               <input value={memprocfsVfsPath} onChange={(e) => setMemprocfsVfsPath(e.target.value)} placeholder="VFS 路径，如 / 或 /pid/4/files/handles/x" />
               <button className="secondary" disabled={busy || !selectedEvidence || !memprocfsVfsPath} onClick={() => run(async () => {
@@ -503,16 +501,11 @@ export default function App() {
                 refresh();
               })}>VFS提取</button>
             </div>
-            <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => run(async () => {
-              const result = await rpc("vol2.run_plugin", {
-                case_path: casePath,
-                evidence_id: Number(selectedEvidence),
-                plugin: vol2PluginName,
-                profile: vol2Profile,
-              });
-              setLog(`Volatility 2 完成：${result.row_count} 行`);
-              refresh();
-            })}>执行 Vol2 插件</button>
+            <button className="secondary" disabled={busy || !selectedEvidence || !vol2PluginName} onClick={() => startTask("vol2.run_plugin", {
+              evidence_id: Number(selectedEvidence),
+              plugin: vol2PluginName,
+              profile: vol2Profile,
+            }, "Volatility 2 插件")}>执行 Vol2 插件</button>
           </div>
         </div>
         <div className="panel view-mobile">
@@ -556,41 +549,21 @@ export default function App() {
             })}>Android拉取</button>
           </div>
           <div className="actions">
-            <button disabled={busy || !mobileEvidence} onClick={() => run(async () => {
-              const result = await rpc("leapp.run", {
-                case_path: casePath,
-                evidence_id: Number(mobileEvidence),
-                parser: parserName,
-              });
-              setLog(`手机解析完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
-              refresh();
-            })}>手机解析</button>
-            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ artifact_count: number; total_rows: number }>("mvt.scan", {
-                case_path: casePath,
-                evidence_id: Number(mobileEvidence),
-                platform_name: parserName === "ileapp" ? "ios" : "android",
-              });
-              setLog(`MVT 检测完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
-              refresh();
-            })}>MVT检测</button>
-            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => run(async () => {
-              const result = await rpc("macapt.run", {
-                case_path: casePath,
-                evidence_id: Number(mobileEvidence),
-                plugins: "FAST",
-              });
-              setLog(`macOS 解析完成：${result.artifact_count} 个 artifact，${result.total_rows} 行`);
-              refresh();
-            })}>macOS FAST</button>
-            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => run(async () => {
-              const result = await rpc<{ row_count: number }>("unifiedlogs.run", {
-                case_path: casePath,
-                evidence_id: Number(mobileEvidence),
-              });
-              setLog(`Unified Logs 完成：${result.row_count} 行`);
-              refresh();
-            })}>Unified Logs</button>
+            <button disabled={busy || !mobileEvidence} onClick={() => startTask("leapp.run", {
+              evidence_id: Number(mobileEvidence),
+              parser: parserName,
+            }, "手机 LEAPP 解析")}>手机解析</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("mvt.scan", {
+              evidence_id: Number(mobileEvidence),
+              platform_name: parserName === "ileapp" ? "ios" : "android",
+            }, "MVT 检测")}>MVT检测</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("macapt.run", {
+              evidence_id: Number(mobileEvidence),
+              plugins: "FAST",
+            }, "macOS FAST 解析")}>macOS FAST</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("unifiedlogs.run", {
+              evidence_id: Number(mobileEvidence),
+            }, "Unified Logs 解析")}>Unified Logs</button>
           </div>
         </div>
       </section>
@@ -619,16 +592,17 @@ export default function App() {
               <div className="panel-title">
                 <strong>{triagePreview.label} · {triagePreview.category}</strong>
                 <button disabled={busy} onClick={() => run(async () => {
-                  setLog("正在执行一键分流分析，内存/手机检材可能需要数分钟…");
-                  const result = await rpc<{ artifact_count: number; errors: any[]; report?: { html_path: string } }>("triage.run_report", {
+                  const result = await rpc<{ job_id: number; pid: number }>("tasks.start", {
                     case_path: casePath,
-                    evidence_id: Number(triagePreview.evidence_id),
-                    memory_profile: profileName,
+                    method: "triage.run_report",
+                    params: {
+                      evidence_id: Number(triagePreview.evidence_id),
+                      memory_profile: profileName,
+                    },
                   });
-                  if (result.report?.html_path) setReportPath(result.report.html_path);
-                  setLog(`一键分流完成：${result.artifact_count} 个 artifact，${result.errors.length} 个失败动作`);
+                  setLog(`一键分流已后台启动：任务 #${result.job_id}，pid ${result.pid}；界面会自动刷新进度`);
                   refresh();
-                })}>一键分析并出报告</button>
+                })}>后台一键分析并出报告</button>
               </div>
               {(triagePreview.recommendations || []).map((item: any) => (
                 <div className="triage-row" key={item.action}>
@@ -643,14 +617,19 @@ export default function App() {
         <div className="panel view-shared">
           <h2>任务</h2>
           <table>
-            <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>进度</th><th>信息</th></tr></thead>
+            <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>进度</th><th>信息</th><th>操作</th></tr></thead>
             <tbody>
               {jobs.map((job) => (
                 <tr key={job.id}>
                   <td>{job.id}</td><td>{job.job_type}</td><td>{job.status}</td><td>{Math.round(job.progress)}%</td><td>{job.message}</td>
+                  <td>{job.job_type.startsWith("background:") && job.status === "running" && <button className="secondary small-button" disabled={busy} onClick={() => run(async () => {
+                    await rpc("tasks.cancel", { case_path: casePath, job_id: job.id });
+                    setLog(`后台任务 #${job.id} 已取消`);
+                    refresh();
+                  })}>取消</button>}</td>
                 </tr>
               ))}
-              {jobs.length === 0 && <tr><td colSpan={5} className="empty">暂无任务</td></tr>}
+              {jobs.length === 0 && <tr><td colSpan={6} className="empty">暂无任务</td></tr>}
             </tbody>
           </table>
         </div>

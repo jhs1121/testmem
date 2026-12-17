@@ -2,18 +2,21 @@ import json
 import os
 import stat
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
 from macdfir_sidecar.analysis import build_timeline, generate_report, parse_timestamp
+from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
 from macdfir_sidecar.ioc import extract_iocs
+from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
@@ -172,6 +175,25 @@ class SidecarTest(unittest.TestCase):
             self.assertTrue(any(item["action"] == "ioc" and item["ok"] for item in result["results"]))
             self.assertIn("timeline", actions)
             self.assertGreaterEqual(result["artifact_count"], 2)
+
+    def test_background_task_updates_parent_job(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            source = root / "note.txt"
+            source.write_text("mail background@example.com", encoding="utf-8")
+            create_case(case_path, "后台测试")
+            evidence = import_evidence(case_path, str(source), "note")
+            started = start_background_task(str(case_path), "ioc.extract", {"evidence_id": evidence["id"]})
+            status = ""
+            for _ in range(100):
+                job = next(item for item in list_jobs(str(case_path)) if item["id"] == started["job_id"])
+                status = job["status"]
+                if status in {"completed", "failed"}:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(status, "completed")
+            self.assertTrue(Path(started["stdout_path"]).exists())
 
     def test_artifact_rows_can_load_single_artifact_without_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
