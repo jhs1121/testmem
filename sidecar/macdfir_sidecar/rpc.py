@@ -40,6 +40,7 @@ from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
+from .sqlcipher import run_sqlcipher_decrypt
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
 from .triage import triage_and_report, triage_evidence
@@ -177,6 +178,7 @@ METHODS: dict[str, Handler] = {
     "android.live_scan": run_android_live_scan,
     "password.crack": crack_password,
     "encrypted.decrypt": decrypt_container,
+    "sqlcipher.decrypt": run_sqlcipher_decrypt,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,

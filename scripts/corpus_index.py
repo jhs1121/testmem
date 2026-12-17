@@ -435,6 +435,36 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         writeup = repo / "WP_2026数证杯初赛AI鉴伪.md"
         if writeup.exists():
             rows.append(("数证杯 2026 初赛 AI 鉴伪", "2026", "writeup", writeup))
+    elif name == "2025-longjiancup-finals":
+        for path in sorted((repo / "attachments").glob("*")):
+            if path.is_file():
+                rows.append(("陇剑杯 2025 决赛", "2025", "domestic-ctf", path))
+    elif name == "where-is-evidence":
+        for path in sorted(repo.glob("*.md")) + sorted(repo.glob("*.xlsx")) + sorted(repo.glob("*.pdf")):
+            rows.append(("长安杯公开题解与取证资料", "", "domestic-writeup", path))
+    elif name == "autoforensicai_data":
+        for path in sorted((repo / "cases").glob("*")):
+            if path.is_dir():
+                add("AutoForensicAI 国内电子取证案例", "", "domestic-forensics", path)
+    elif name == "ctfwriteup":
+        forensic = repo / "forensic"
+        if forensic.exists():
+            rows.append(("国内 CTF 取证刷题笔记", "", "forensics", forensic))
+        for category in ("buuctf", "ctfhub", "nssctf", "xctf", "2024春秋杯冬季赛", "2024西湖论剑"):
+            base = repo / category
+            if not base.exists():
+                continue
+            for path in sorted(base.glob("*/*")):
+                if path.is_dir() and any(token in path.name.lower() for token in ("forensic", "misc", "取证")):
+                    add("国内 CTF 真题刷题笔记", "", category.lower(), path)
+    elif name in {"digital-forensics-writeups", "dfir-writeups"}:
+        for path in sorted(repo.glob("*")):
+            if path.is_dir() and not path.name.startswith("."):
+                add("Public Digital Forensics Writeups", "", "dfir", path)
+    elif name == "htb-dfir-ctf-writeups":
+        for path in sorted((repo / "Sherlocks").glob("*")):
+            if path.is_dir():
+                add("HackTheBox DFIR Sherlock Writeups", "", "dfir", path)
     elif name in {"computerforensics-ctfs", "justuswhyte-digital-forensics", "imperial-memory-forensics", "volatility3-memory-lab", "incident-responder-letsdefend"}:
         add(name, "", "training", repo)
     else:

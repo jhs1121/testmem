@@ -141,7 +141,7 @@
 
 ## 2025/2026 真实移动赛题深化验证
 
-- Evidence Locker：索引 171 个公开数据集（估算约 1.68TB），并解析 53 份 parquet 文件清单，登记 11,354,340 行文件元数据、7,942,638 个文件、约 1.008TiB 文件内容索引；全量总索引扩展到 5,718 条目/9,820 题目单元/455 个比赛组织/约 2.71TiB 附件与远程文件清单。
+- Evidence Locker：索引 171 个公开数据集（估算约 1.68TB），并解析 53 份 parquet 文件清单，登记 11,354,340 行文件元数据、7,942,638 个文件、约 1.008TiB 文件内容索引；全量总索引扩展到 5,763 条目/9,865 题目单元/455 个比赛组织/约 2.71TiB 附件与远程文件清单。
 - Hexordia MVS 2025/2026、MSAB 2026、Magnet Weekly 2020、Cellebrite 官方与 Stark4n6 题解共新增 333 道结构化问答 manifest，其中 MVS 2025 100 题、MVS 2026 86 题、Magnet Weekly 28 题、Cellebrite 70 题、Stark4n6 49 题。
 - Hexordia MVS 2026 iPhone 14 Plus 19.65GB full filesystem ZIP：479,943 个 stored ZIP 成员完成全量 inventory；iLEAPP 提取 359 artifact/54,494 行，ZIP 浅层扫描 578,321 行。离线机场库、iLEAPP cached JSON flatten 和 geolocation 提取后，16 个 iOS 问题中 13 个答案可在 artifact 中精确命中。
 - iOS SplashBoard `AAPL/ATX` 应用快照可经 iLEAPP 既有解码器导出 PNG；media OCR 新增嵌套 `iLEAPP_Output_*` 媒体目录发现，180 张图片/快照完成 OCR 入库。
@@ -150,6 +150,10 @@
 - Session iOS：`Session.sqlite` 识别为 SQLCipher 加密数据库，消息明文仍依赖 keychain/keybag 解密；但 `extensionCache/conversations` 缓存目录可在无密钥条件下恢复会话结构。真实样本发现 4 个会话，其中 1 个 dump-only 高置信自会话，自动估计外部联系人/同事数 `3`，与官方 `What a caring coworker` 答案一致；该结果标记为 heuristic，不伪装成明文消息解析。
 - iOS 诊断日志：新增 `/private/var/db/diagnostics/*.tracev3` 自动提取和 macos-UnifiedLogs 批量解析。真实样本 137 个 tracev3/73.7MB 可解析出 1,879,947 行 unified log，保留 gzip 全量并生成高价值 filtered artifact；`shutdown initiated` 事件可定位到 `2025-12-22T15:42:54.382529280Z`。高价值 `.log/.txt/.json/.xml/.csv` 同步自动 staging，`logd_helper` 中的 shutdown harvest UUID `7FF3F498-1C03-3CB5-B102-51CC57580B9C` 可直接入库，覆盖官方 `Lights Out` 证据路径。
 - 小型高价值应用缓存文件（尤其 Session extensionCache）现按路径优先级限量 staging，避免被海量 AppGroup 小文件挤出 1000 文件预算。
+
+
+- AutoForensicAI 国内公开案例库：新索引 2025 平航杯与 2026FIC，生成 69 道高质量中文结构化问答 manifest，其中 54 题带公开答案；覆盖 Windows/BitLocker/AI 换脸/Neo4j/虚拟货币、Android 木马 APK、蓝牙/USB 流量、Linux/Trojan/TPshop/Neo4j、Deepin/OpenRouter/自定义加密容器等真实国内赛题场景。
+- SQLCipher：新增纯 Python SQLCipher 页面解密器，支持现代 SQLCipher4 默认参数、SQLCipher2/3 兼容 profile、raw key/Signal iOS 48-byte key spec、WAL replay 和 HMAC 验证；合成 SQLCipher4 数据库已用密码解密出可读 SQLite。移动扫描现在能识别高熵无 SQLite magic 的 `.db/.sqlite` 为 SQLCipher 加密数据库，`sqlcipher.decrypt` RPC 支持用户提供 passphrase/raw key 后输出明文副本；没有密钥时不会伪装成已解密。
 
 ## 2026 数证杯 AI 图像鉴伪真实样本验证
 

@@ -16,6 +16,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .sqlcipher import is_probable_sqlcipher
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -646,7 +647,19 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         if scanned >= MAX_DBS:
             break
         try:
-            if path.stat().st_size > MAX_DB_BYTES or not is_sqlite_file(path):
+            size = path.stat().st_size
+            sqlcipher_probable, sqlcipher_metadata = is_probable_sqlcipher(path)
+            if sqlcipher_probable:
+                relative_probe = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+                specialized_rows.append({
+                    "record_type": "sqlcipher_encrypted_database",
+                    "database": relative_probe,
+                    "requires_key": True,
+                    "decryption_support": "passphrase/raw-key decryption supported; provide the application SQLCipher key or key spec to decrypt",
+                    **sqlcipher_metadata,
+                })
+                continue
+            if size > MAX_DB_BYTES or not is_sqlite_file(path):
                 continue
         except OSError:
             continue
