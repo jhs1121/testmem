@@ -248,6 +248,30 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name == "noisefest-ctf-2023":
         for path in sorted((repo / "PCAP").glob("*.pcap")):
             rows.append(("GreyNoise NoiseFest CTF", "2023", "network-forensics", path))
+    elif name == "malware-traffic-analysis-net":
+        for path in sorted(repo.glob("*.pcap")):
+            rows.append(("Malware Traffic Analysis PCAP Archive", "", "network", path))
+    elif name == "malware-traffic-analysis-pcaps":
+        for path in sorted(repo.rglob("*.pcap")):
+            if ".git" not in path.parts:
+                rows.append(("Malware Traffic Analysis PCAPs", "", "network", path))
+    elif name == "emreekin-ics-pcaps":
+        for path in sorted(repo.rglob("*.pcap")):
+            if ".git" not in path.parts:
+                rows.append(("ICS/OT Public PCAP Repository", "", "ics_ot", path))
+    elif name == "networkforensics-book":
+        for path in sorted(repo.rglob("*.pcap")):
+            if ".git" not in path.parts:
+                rows.append(("Hands-On Network Forensics Book", "", "network", path))
+    elif name == "athackctf-2025-challenges":
+        for category_dir in sorted(child for child in repo.iterdir() if child.is_dir() and child.name not in {".git", ".github"}):
+            for path in sorted(category_dir.iterdir()):
+                add("atHACK CTF", "2025", category_dir.name, path)
+    elif name == "cybertalents-digital-forensics-ctfs":
+        for category_dir in sorted(child for child in repo.iterdir() if child.is_dir() and child.name in {"Basic", "Easy", "Medium", "Hard"}):
+            for path in sorted(category_dir.iterdir()):
+                if path.is_dir() or path.suffix.lower() in {".md", ".txt"}:
+                    add("CyberTalents Digital Forensics", "", category_dir.name, path)
     elif name == "ics-datasets-downloaded":
         for path in sorted(repo.glob("*")):
             if path.is_dir():
@@ -700,13 +724,19 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
             continue
         for event, year, category, challenge_dir in generic_challenge_dirs(repo):
             if challenge_dir.is_file():
-                files, exts, total_size = inventory_files(challenge_dir.parent, hash_small_files, max_files=20)
-                files = [item for item in files if item["path"] == challenge_dir.name]
-                exts = Counter({extension_of(challenge_dir) or "no_extension": 1})
+                ext = extension_of(challenge_dir)
                 try:
                     total_size = challenge_dir.stat().st_size
                 except OSError:
                     total_size = 0
+                item = {"path": challenge_dir.name, "size_bytes": total_size, "extension": ext}
+                if hash_small_files and total_size <= 20 * 1024 * 1024:
+                    try:
+                        item["sha256"] = sha256_file(challenge_dir)
+                    except OSError:
+                        pass
+                files = [item]
+                exts = Counter({ext or "no_extension": 1})
                 challenge_name = challenge_dir.stem
                 challenge_root = challenge_dir.parent
             else:
@@ -738,6 +768,82 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                 "extensions": dict(exts.most_common()),
                 "external_links": external_links(question),
                 "files": files,
+            })
+    return entries, modality_counts, extension_counts
+
+
+def scan_remote_manifests() -> tuple[list[dict], Counter, Counter]:
+    repo_root = Path(__file__).resolve().parents[1]
+    manifest_dir = repo_root / "corpus" / "manifests"
+    entries: list[dict] = []
+    modality_counts: Counter = Counter()
+    extension_counts: Counter = Counter()
+    mta_path = manifest_dir / "malware_traffic_analysis_exercises.json"
+    if mta_path.exists():
+        try:
+            payload = json.loads(mta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        for item in payload.get("exercises") or []:
+            title = str(item.get("title") or item.get("page") or "traffic exercise")
+            remote_files = []
+            pseudo_exts = Counter()
+            for url in item.get("files") or []:
+                name = Path(urlparse(str(url)).path).name
+                ext = extension_of(Path(name))
+                pseudo_exts[ext or "no_extension"] += 1
+                remote_files.append({"name": name, "url": url})
+            year_match = re.search(r"(20\d\d)", str(item.get("page") or ""))
+            modalities = classify(title + " network traffic pcap", pseudo_exts)
+            for modality in modalities:
+                modality_counts[modality] += 1
+            entries.append({
+                "source": "malware-traffic-analysis",
+                "event": "Malware Traffic Analysis Exercises",
+                "year": year_match.group(1) if year_match else "",
+                "category": "network",
+                "challenge": title,
+                "relative_path": str(mta_path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(str(item.get("excerpt") or "")),
+                "question_count": 1,
+                "attachment_count": 0,
+                "attachment_size_bytes": 0,
+                "extensions": dict(pseudo_exts.most_common()),
+                "external_links": item.get("files") or [],
+                "files": [],
+                "remote_files": remote_files,
+            })
+    gh_path = manifest_dir / "github_forensics_discovery.json"
+    if gh_path.exists():
+        try:
+            payload = json.loads(gh_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        for item in payload.get("repositories") or []:
+            title = str(item.get("full_name") or "unknown")
+            description = str(item.get("description") or "")
+            topics = " ".join(item.get("topics") or [])
+            modalities = classify(" ".join([title, description, topics, "ctf forensics"]), Counter())
+            for modality in modalities:
+                modality_counts[modality] += 1
+            entries.append({
+                "source": "github-forensics-discovery",
+                "event": "GitHub Public DFIR/CTF Repositories",
+                "year": str(item.get("updated_at") or "")[:4],
+                "category": "repository-index",
+                "challenge": title,
+                "relative_path": str(gh_path.relative_to(repo_root)),
+                "modalities": modalities,
+                "question_excerpt": clean_readme(description),
+                "question_count": 1,
+                "attachment_count": 0,
+                "attachment_size_bytes": int(item.get("size_kb") or 0) * 1024,
+                "extensions": {},
+                "external_links": [str(item.get("url") or "")],
+                "files": [],
+                "stars": item.get("stars") or 0,
+                "matched_queries": item.get("matched_queries") or [],
             })
     return entries, modality_counts, extension_counts
 
@@ -792,6 +898,10 @@ def main() -> int:
     entries.extend(generic_entries)
     modality_counts.update(generic_modalities)
     extension_counts.update(generic_extensions)
+    remote_entries, remote_modalities, remote_extensions = scan_remote_manifests()
+    entries.extend(remote_entries)
+    modality_counts.update(remote_modalities)
+    extension_counts.update(remote_extensions)
     jsonl_path = output_dir / "ctf_archive_challenges.jsonl"
     with jsonl_path.open("w", encoding="utf-8") as handle:
         for entry in entries:

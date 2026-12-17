@@ -1,0 +1,137 @@
+{
+  "malware_traffic_analysis_validation": {
+    "cases": [
+      {
+        "label": "mta_rig",
+        "errors": 0,
+        "artifact_rows": {
+          "document_metadata": 0,
+          "document_text": 0,
+          "email_attachments": 0,
+          "email_files": 0,
+          "email_messages": 0,
+          "git_commits": 0,
+          "git_objects": 0,
+          "git_patches": 0,
+          "git_reflog": 0,
+          "git_refs": 0,
+          "ioc_extraction": 164,
+          "linux_server": 2,
+          "media_analysis": 0,
+          "network_analysis": 1547,
+          "plist_entries": 0,
+          "plist_files": 0,
+          "reverse_files": 23,
+          "reverse_imports": 316,
+          "reverse_strings": 422,
+          "reverse_xor": 0,
+          "security_detection": 0,
+          "timeline": 1545,
+          "windows_artifact_sources": 0,
+          "windows_behavior": 0
+        }
+      },
+      {
+        "label": "mta_flash",
+        "errors": 0,
+        "artifact_rows": {
+          "document_metadata": 0,
+          "document_text": 0,
+          "email_attachments": 0,
+          "email_files": 0,
+          "email_messages": 0,
+          "git_commits": 0,
+          "git_objects": 0,
+          "git_patches": 0,
+          "git_reflog": 0,
+          "git_refs": 0,
+          "ioc_extraction": 480,
+          "linux_server": 2,
+          "media_analysis": 5,
+          "network_analysis": 1403,
+          "plist_entries": 0,
+          "plist_files": 0,
+          "reverse_files": 45,
+          "reverse_imports": 138,
+          "reverse_strings": 1477,
+          "reverse_xor": 2,
+          "security_detection": 0,
+          "timeline": 1430,
+          "windows_artifact_sources": 0,
+          "windows_behavior": 0
+        }
+      },
+      {
+        "label": "mta_ramnit",
+        "errors": 0,
+        "artifact_rows": {
+          "document_metadata": 0,
+          "document_text": 0,
+          "email_attachments": 0,
+          "email_files": 0,
+          "email_messages": 0,
+          "git_commits": 0,
+          "git_objects": 0,
+          "git_patches": 0,
+          "git_reflog": 0,
+          "git_refs": 0,
+          "ioc_extraction": 28,
+          "linux_server": 2,
+          "media_analysis": 0,
+          "network_analysis": 1279,
+          "plist_entries": 0,
+          "plist_files": 0,
+          "reverse_files": 4,
+          "reverse_imports": 0,
+          "reverse_strings": 140,
+          "reverse_xor": 0,
+          "security_detection": 0,
+          "timeline": 1271,
+          "windows_artifact_sources": 0,
+          "windows_behavior": 0
+        }
+      },
+      {
+        "label": "ics_lontalk",
+        "errors": 0,
+        "artifact_rows": {
+          "ioc_extraction": 1,
+          "network_analysis": 12029,
+          "timeline": 12028
+        }
+      },
+      {
+        "label": "ics_iec61850",
+        "errors": 0,
+        "artifact_rows": {
+          "document_metadata": 0,
+          "document_text": 0,
+          "email_attachments": 0,
+          "email_files": 0,
+          "email_messages": 0,
+          "git_commits": 0,
+          "git_objects": 0,
+          "git_patches": 0,
+          "git_reflog": 0,
+          "git_refs": 0,
+          "ioc_extraction": 5,
+          "linux_server": 1,
+          "media_analysis": 0,
+          "network_analysis": 1945,
+          "plist_entries": 0,
+          "plist_files": 0,
+          "reverse_files": 0,
+          "reverse_imports": 0,
+          "reverse_strings": 0,
+          "reverse_xor": 0,
+          "security_detection": 0,
+          "timeline": 1944,
+          "windows_artifact_sources": 0,
+          "windows_behavior": 0
+        }
+      }
+    ],
+    "success_cases": 5,
+    "note": "Five representative PCAPs validated end-to-end after cloning large public archives"
+  }
+}

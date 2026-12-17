@@ -1,0 +1,5293 @@
+{
+  "source": "github-search-api",
+  "queries": [
+    "forensics ctf challenges",
+    "dfir ctf forensics",
+    "memory forensics challenge",
+    "pcap forensics ctf",
+    "disk image forensics ctf",
+    "android forensics dataset",
+    "ios forensics dataset",
+    "malware traffic analysis pcap",
+    "ctf archive forensics",
+    "digital forensics challenge dataset"
+  ],
+  "repository_count": 262,
+  "repositories": [
+    {
+      "full_name": "ljagiello/ctf-skills",
+      "url": "https://github.com/ljagiello/ctf-skills",
+      "description": "Agent skills for solving CTF challenges - web exploitation, binary pwn, crypto, reverse engineering, forensics, OSINT, and more",
+      "stars": 3899,
+      "forks": 458,
+      "size_kb": 2882,
+      "updated_at": "2026-12-17T19:47:19Z",
+      "default_branch": "main",
+      "topics": [
+        "agent-skills",
+        "claude-code",
+        "claude-code-skills",
+        "codex",
+        "codex-cli",
+        "ctf",
+        "ctf-challenges",
+        "ctf-tools",
+        "gemini",
+        "gemini-cli",
+        "opencode",
+        "security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "stuxnet999/MemLabs",
+      "url": "https://github.com/stuxnet999/MemLabs",
+      "description": "Educational, CTF-styled labs for individuals interested in Memory Forensics",
+      "stars": 1948,
+      "forks": 231,
+      "size_kb": 562,
+      "updated_at": "2026-12-17T14:07:19Z",
+      "default_branch": "master",
+      "topics": [
+        "ctf",
+        "ctf-challenges",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "forensics",
+        "memory-forensics",
+        "security",
+        "windows"
+      ],
+      "language": "Shell",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "0xneobyte/TryHackMe-Learning-Path-From-Beginner-to-Expert",
+      "url": "https://github.com/0xneobyte/TryHackMe-Learning-Path-From-Beginner-to-Expert",
+      "description": "A comprehensive TryHackMe learning path with organized sections on Introductory Rooms, Linux Fundamentals, Networking, Forensics, CTF challenges, Scripting, and more. This repo provides a structured approach to mastering cybersecurity skills through TryHackMe.",
+      "stars": 338,
+      "forks": 50,
+      "size_kb": 18,
+      "updated_at": "2026-12-17T18:28:39Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "WangYihang/USB-Mouse-Pcap-Visualizer",
+      "url": "https://github.com/WangYihang/USB-Mouse-Pcap-Visualizer",
+      "description": "USB mouse traffic packet forensic tool, mainly used to draw mouse movements and dragging trajectories",
+      "stars": 284,
+      "forks": 55,
+      "size_kb": 865,
+      "updated_at": "2026-11-28T15:26:08Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "pcap-analyzer",
+        "usb-hid",
+        "usb-pcap"
+      ],
+      "language": "JavaScript",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "rishitsaiya/CTFlearn-Writeups",
+      "url": "https://github.com/rishitsaiya/CTFlearn-Writeups",
+      "description": "CTFlearn writeups of all the challenges I have solved. It covers all the domains including Cryptography, Forensics, Reversing, Pwning and other Misc problems.",
+      "stars": 170,
+      "forks": 27,
+      "size_kb": 50206,
+      "updated_at": "2026-11-29T17:01:30Z",
+      "default_branch": "master",
+      "topics": [
+        "binary",
+        "cryptography",
+        "ctflearn-writeups",
+        "exploits",
+        "forensics",
+        "miscellaneous",
+        "osint",
+        "penetration-testing",
+        "programming",
+        "reverse-engineering",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "ByamB4/Common-CTF-Challenges",
+      "url": "https://github.com/ByamB4/Common-CTF-Challenges",
+      "description": "Common CTF Challenges is a collection of tools and resources to help individuals improve their Capture the Flag (CTF) skills. Cover a wide range of challenges, from cryptography to reverse engineering.",
+      "stars": 152,
+      "forks": 21,
+      "size_kb": 9789,
+      "updated_at": "2026-12-15T01:33:33Z",
+      "default_branch": "main",
+      "topics": [
+        "byamb4",
+        "common-ctf-challenges",
+        "ctf",
+        "ctf-challenges",
+        "ctf-competitions",
+        "ctf-tools",
+        "ctf-tricks",
+        "ctf-writeups",
+        "encoding",
+        "esolang",
+        "forensics",
+        "hacking",
+        "pwn",
+        "reverse-engineering",
+        "steg",
+        "steganography",
+        "stegnography",
+        "web",
+        "writeups"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "dbissell6/DFIR",
+      "url": "https://github.com/dbissell6/DFIR",
+      "description": "This is a repository dedicated to the DFIR journey. Contains notes, reflections and links to tools.",
+      "stars": 127,
+      "forks": 15,
+      "size_kb": 5662,
+      "updated_at": "2026-11-16T08:16:18Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "dfir",
+        "forensics",
+        "htb",
+        "pico",
+        "sherlock"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "karthik997/Forensic_Toolkit",
+      "url": "https://github.com/karthik997/Forensic_Toolkit",
+      "description": "Major tools used for Digital Forensic Investigation, includes tools used for Image, Audio, Memory, Network and Disk Image data analysis. Helpful resource for CTF Challenges.",
+      "stars": 94,
+      "forks": 21,
+      "size_kb": 441,
+      "updated_at": "2026-12-13T11:12:48Z",
+      "default_branch": "master",
+      "topics": [
+        "forensic",
+        "hacktoberfest",
+        "tools"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges",
+        "memory forensics challenge",
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "tatsuiman/malware-traffic-analysis.net",
+      "url": "https://github.com/tatsuiman/malware-traffic-analysis.net",
+      "description": "Download pcap files from http://www.malware-traffic-analysis.net/",
+      "stars": 87,
+      "forks": 25,
+      "size_kb": 956427,
+      "updated_at": "2026-08-25T12:14:00Z",
+      "default_branch": "master",
+      "topics": [
+        "pcap",
+        "pcap-files",
+        "samples",
+        "threat-analysis"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "SackOfHacks/ICS-PCAP-Challenges",
+      "url": "https://github.com/SackOfHacks/ICS-PCAP-Challenges",
+      "description": "261 guided ICS/OT/SCADA network-forensics challenges over 51 credited public PCAP datasets, with Pcapper and tshark/Wireshark walkthroughs. Runs in your browser.",
+      "stars": 85,
+      "forks": 19,
+      "size_kb": 3065,
+      "updated_at": "2026-12-14T07:49:48Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "dnp3",
+        "ics",
+        "iec-61850",
+        "industrial-control-systems",
+        "modbus",
+        "network-forensics",
+        "ot-security",
+        "pcap",
+        "pcapper",
+        "scada",
+        "threat-hunting",
+        "wireshark"
+      ],
+      "language": "JavaScript",
+      "matched_queries": [
+        "forensics ctf challenges",
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "luker983/nsa-codebreaker-2020",
+      "url": "https://github.com/luker983/nsa-codebreaker-2020",
+      "description": "My solutions to the 2020 NSA Codebreaker Challenge",
+      "stars": 74,
+      "forks": 5,
+      "size_kb": 42599,
+      "updated_at": "2026-09-15T18:23:28Z",
+      "default_branch": "main",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "ctf-challenge",
+        "ctf-challenges",
+        "ctf-solutions",
+        "ctf-writeups",
+        "forensics",
+        "reverse-engineering",
+        "security",
+        "vulnerability",
+        "write-up",
+        "write-ups"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "tim-barc/ctf_writeups",
+      "url": "https://github.com/tim-barc/ctf_writeups",
+      "description": "This repository contains detailed Capture The Flag (CTF) writeups for challenges completed on CyberDefenders, TryHackMe, BTLO, and more. The writeups are provided in PDF format and cover areas such as digital forensics, malware analysis, network analysis and much more. ",
+      "stars": 67,
+      "forks": 6,
+      "size_kb": 85558,
+      "updated_at": "2026-11-21T22:03:50Z",
+      "default_branch": "main",
+      "topics": [
+        "btlo",
+        "ctfs",
+        "cyber-threat-intelligence",
+        "cybersecurity",
+        "email-analysis",
+        "forensics",
+        "malware-analysis",
+        "memory-analysis",
+        "mobile-forensics",
+        "network-analysis",
+        "pentesting",
+        "reverse-engineering",
+        "tryhackme",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "noamgariani11/picoCTF-2024-Writeup",
+      "url": "https://github.com/noamgariani11/picoCTF-2024-Writeup",
+      "description": "picoCTF 2024 Writeup (Capture the Flag Competition) with the solutions for the challenges.",
+      "stars": 57,
+      "forks": 14,
+      "size_kb": 44,
+      "updated_at": "2026-05-29T20:44:17Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-events",
+        "ctf-solutions",
+        "ctf-writeups",
+        "forensics",
+        "picoctf",
+        "picoctf-writeups",
+        "picoctf2024",
+        "reverse-engineering"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "uttambodara/Awesome-Hacking-Learning-Path",
+      "url": "https://github.com/uttambodara/Awesome-Hacking-Learning-Path",
+      "description": "A comprehensive hacking learning path covering Pentesting, OSINT, Linux, Networking, Web Application Security, Cryptography, Exploitation, Reverse Engineering, Forensics, CVEs, and CTF challenges. Perfect for beginners and professionals to master ethical hacking, penetration testing, and cybersecurity step by step. 🚀",
+      "stars": 44,
+      "forks": 12,
+      "size_kb": 18954,
+      "updated_at": "2026-11-14T18:41:43Z",
+      "default_branch": "main",
+      "topics": [
+        "bug-bounty",
+        "cryptography",
+        "ctf",
+        "cybersecurity-learning-path",
+        "ethical-hacking",
+        "hacking",
+        "hackthebox",
+        "linux",
+        "metasploit",
+        "networking",
+        "osint",
+        "penetration-testing",
+        "privilege-escalation",
+        "reverse-engineering",
+        "tryhackme",
+        "web-application-security"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "doublegate/CyberChef-MCP",
+      "url": "https://github.com/doublegate/CyberChef-MCP",
+      "description": "Model Context Protocol server for CyberChef — exposes GCHQ's \"Cyber Swiss Army Knife\" as AI-agent tools: 504 operations across encryption, encoding, compression and forensics, on MCP protocol revision 2026-07-28",
+      "stars": 41,
+      "forks": 2,
+      "size_kb": 77536,
+      "updated_at": "2026-12-16T16:21:26Z",
+      "default_branch": "master",
+      "topics": [
+        "ai-agents",
+        "ai-tools",
+        "compression",
+        "ctf",
+        "cyberchef",
+        "cybersecurity",
+        "data-analysis",
+        "dfir",
+        "docker",
+        "encoding",
+        "encryption",
+        "forensics",
+        "javascript",
+        "llm-tools",
+        "mcp",
+        "mcp-server",
+        "model-context-protocol",
+        "nodejs",
+        "offensive-security",
+        "security-tools"
+      ],
+      "language": "JavaScript",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "neu5ron/malware-traffic-analysis-pcaps",
+      "url": "https://github.com/neu5ron/malware-traffic-analysis-pcaps",
+      "description": "malware-traffic-analysis.net PCAPs repository.",
+      "stars": 37,
+      "forks": 11,
+      "size_kb": 1127944,
+      "updated_at": "2026-02-25T07:56:23Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "starlingvibes/TryHackMe",
+      "url": "https://github.com/starlingvibes/TryHackMe",
+      "description": "The source files of my completed TryHackMe challenges and walkthroughs with links to their respective rooms",
+      "stars": 36,
+      "forks": 8,
+      "size_kb": 152683,
+      "updated_at": "2026-11-25T11:02:28Z",
+      "default_branch": "main",
+      "topics": [
+        "boot2root",
+        "cryptography",
+        "ctf",
+        "ctf-writeups",
+        "cybersecurity",
+        "forensics",
+        "osint",
+        "pwn",
+        "reverse-engineering",
+        "steganography",
+        "tryhackme",
+        "web"
+      ],
+      "language": "Shell",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "aadityapurani/My-CTF-Solutions",
+      "url": "https://github.com/aadityapurani/My-CTF-Solutions",
+      "description": "Dump of codes for the challenges I attempted / solved in various Capture the Flag challenges. Not intended to be very tidy and clean.",
+      "stars": 34,
+      "forks": 5,
+      "size_kb": 6224,
+      "updated_at": "2026-09-24T18:23:18Z",
+      "default_branch": "master",
+      "topics": [
+        "acm",
+        "capture-the-flag",
+        "challenge",
+        "crypto",
+        "cryptography",
+        "ctf",
+        "ctf-solutions",
+        "ctf-writeups",
+        "cybersecurity",
+        "ethereum",
+        "forensics",
+        "python",
+        "re",
+        "sagemath",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "ckc9759/CTF_resources",
+      "url": "https://github.com/ckc9759/CTF_resources",
+      "description": "Hi, guys. In this repo, i'll be posting resources related to different categories of CTF challenges.",
+      "stars": 33,
+      "forks": 2,
+      "size_kb": 48816,
+      "updated_at": "2026-12-04T03:43:50Z",
+      "default_branch": "main",
+      "topics": [
+        "c",
+        "cryptography",
+        "ctf",
+        "forensics",
+        "osint",
+        "pwn",
+        "python",
+        "reverse-engineering",
+        "stegano",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "aihaiqi/helium-ctf",
+      "url": "https://github.com/aihaiqi/helium-ctf",
+      "description": "Helium-CTF— a competition workbench for CTF players: Vue3 website (tool library, event calendar, downloads) + Electron desktop launcher with tray, global hotkey and 74 offline plugins covering encoding, crypto, web, forensics and misc, plus Web/Pwn/Reverse/Crypto/Misc challenge workbenches. Offline-first: look up events online, solve offline.",
+      "stars": 31,
+      "forks": 7,
+      "size_kb": 209722,
+      "updated_at": "2026-12-16T05:00:04Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "tj-oconnor/cyber-open-2022",
+      "url": "https://github.com/tj-oconnor/cyber-open-2022",
+      "description": "The US Cyber Games 2022 Open CTF was a collaborative effort to test competitors in pwn, crypto, reverse engineering, forensics, and web categories. The challenge authors included experts from academics, industry, and the inaugural US Cyber Games team members. ",
+      "stars": 31,
+      "forks": 2,
+      "size_kb": 163833,
+      "updated_at": "2026-10-24T23:03:35Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-challenges",
+        "ctf-writeups"
+      ],
+      "language": "Jupyter Notebook",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "1r0dm480/CTF-Wr1T3uPs",
+      "url": "https://github.com/1r0dm480/CTF-Wr1T3uPs",
+      "description": "Repository to store summaries of CTF challenges",
+      "stars": 29,
+      "forks": 8,
+      "size_kb": 37854,
+      "updated_at": "2026-11-01T22:11:41Z",
+      "default_branch": "master",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "ctf-solutions",
+        "ctf-writeups",
+        "ethicalhacking",
+        "forensics",
+        "pentesting",
+        "reversing",
+        "walkthrough",
+        "writeup"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "csivitu/CTF-Write-ups",
+      "url": "https://github.com/csivitu/CTF-Write-ups",
+      "description": "Write-ups for CTF challenges.",
+      "stars": 17,
+      "forks": 4,
+      "size_kb": 36173,
+      "updated_at": "2025-10-06T13:22:47Z",
+      "default_branch": "master",
+      "topics": [
+        "cryptography",
+        "csivitu",
+        "ctf",
+        "ctf-challenges",
+        "ctf-writeups",
+        "cybersecurity",
+        "forensics",
+        "hackthebox",
+        "hacktoberfest",
+        "hacktoberfest2021",
+        "pwn",
+        "reverse-engineering",
+        "steganography",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "0x4m4/BloodCodeCTF",
+      "url": "https://github.com/0x4m4/BloodCodeCTF",
+      "description": "Blood Code CTF challenge repository! This repository contains all the challenges and their source files from the Capture The Flag event codenamed \"Blood Code,\" organized by 0x4m4. It includes challenges in cryptography, steganography, digital forensics, pwn, pyjail, reverse engineering, and web exploitation, designed for all skill levels.",
+      "stars": 16,
+      "forks": 4,
+      "size_kb": 74531,
+      "updated_at": "2026-12-08T13:06:04Z",
+      "default_branch": "main",
+      "topics": [
+        "0x4m4",
+        "bloodcode",
+        "capture-the-flag",
+        "cryptography",
+        "ctf-challenges",
+        "digital-forensics",
+        "hackathon",
+        "pwn",
+        "pyjail",
+        "reverse-engineering",
+        "sir-syed-case-institute-of-technology",
+        "sscaseit",
+        "sscit",
+        "steganography",
+        "web-exploitation"
+      ],
+      "language": "C++",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "0xgbreil/CyberTalents-Digital-Forensics-CTFs",
+      "url": "https://github.com/0xgbreil/CyberTalents-Digital-Forensics-CTFs",
+      "description": "This repository contains writeups and solutions for all Digital Forensics challenges on the CyberTalents platform.",
+      "stars": 16,
+      "forks": 1,
+      "size_kb": 9832,
+      "updated_at": "2026-12-05T22:39:59Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "echobash/CTF-Toolkit",
+      "url": "https://github.com/echobash/CTF-Toolkit",
+      "description": "Common Errors,self-written scripts related to information security,CTF challenges,steganography,forensics,web,crypto or OSINT and more",
+      "stars": 15,
+      "forks": 10,
+      "size_kb": 181,
+      "updated_at": "2026-09-07T18:30:12Z",
+      "default_branch": "master",
+      "topics": [
+        "commonerrorsandtricks",
+        "cryptography",
+        "ctf",
+        "forensics",
+        "good-first-issue",
+        "goodfirstissue",
+        "hacktoberfest",
+        "hacktoberfest-2025",
+        "hacktoberfest-accepted",
+        "informationsecurity",
+        "steganography",
+        "websecurity"
+      ],
+      "language": "JavaScript",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "arif-offsec/ctfvault",
+      "url": "https://github.com/arif-offsec/ctfvault",
+      "description": "A curated, deduplicated list of 100+ free & top freemium CTF platforms, wargames, vulnerable labs, and challenge archives — web, crypto, pwn, forensics, AD, cloud, mobile, and more.",
+      "stars": 14,
+      "forks": 5,
+      "size_kb": 165,
+      "updated_at": "2026-11-16T06:49:48Z",
+      "default_branch": "main",
+      "topics": [
+        "awesome-list",
+        "ctf",
+        "cybersecurity",
+        "free-resources",
+        "pentesting",
+        "security-training",
+        "wargames"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges",
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "MysterionRise/ctf-kit",
+      "url": "https://github.com/MysterionRise/ctf-kit",
+      "description": "🏴 AI-assisted CTF challenge solver toolkit. Integrates with Claude Code, Cursor, and Copilot to help you analyze and solve CTF challenges faster.",
+      "stars": 14,
+      "forks": 4,
+      "size_kb": 711,
+      "updated_at": "2026-12-07T17:44:59Z",
+      "default_branch": "main",
+      "topics": [
+        "ai",
+        "capture-the-flag",
+        "claude",
+        "cli",
+        "cryptography",
+        "ctf",
+        "ctf-tools",
+        "forensics",
+        "python",
+        "security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "SunshineCTF/SunshineCTF-2019-Public",
+      "url": "https://github.com/SunshineCTF/SunshineCTF-2019-Public",
+      "description": "Repository of challenges for SunshineCTF 2019",
+      "stars": 14,
+      "forks": 4,
+      "size_kb": 149198,
+      "updated_at": "2025-12-09T13:31:38Z",
+      "default_branch": "master",
+      "topics": [
+        "binary-exploitation",
+        "bsides",
+        "bsidesorlando",
+        "crypto",
+        "crypto-challenges",
+        "cryptography",
+        "ctf",
+        "ctf-challenges",
+        "exploit-exercises",
+        "exploitation",
+        "forensics",
+        "hackucf",
+        "reverse-engineering",
+        "sunshine",
+        "web-security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "athack-ctf/AtHackCTF-2025-Challenges",
+      "url": "https://github.com/athack-ctf/AtHackCTF-2025-Challenges",
+      "description": "All challenges from atHACKctf 2025.",
+      "stars": 14,
+      "forks": 1,
+      "size_kb": 2581,
+      "updated_at": "2026-06-25T01:24:29Z",
+      "default_branch": "main",
+      "topics": [
+        "ai",
+        "capture-the-flag",
+        "crypto",
+        "ctf",
+        "cybersecurity",
+        "forensics",
+        "osint",
+        "pwn",
+        "reverse-engineering",
+        "rfid-security",
+        "steganography",
+        "web-security"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "ushoxa/HI-Cyber-Con-2026-CTF",
+      "url": "https://github.com/ushoxa/HI-Cyber-Con-2026-CTF",
+      "description": "Complete HI Cyber Con 2026 / HI CyberCon CTF collection: all 69 challenges documented with writeups, credited solution summaries & solver scripts. Fr4ctur3 (Only_AI), 2nd of 1,119 teams. Web, pwn, crypto, reverse engineering, forensics, OSINT, steg, blockchain, hardware & AI.",
+      "stars": 14,
+      "forks": 2,
+      "size_kb": 72426,
+      "updated_at": "2026-12-03T17:25:11Z",
+      "default_branch": "main",
+      "topics": [
+        "android-security",
+        "binary-exploitation",
+        "capture-the-flag",
+        "cryptography",
+        "ctf",
+        "ctf-writeups",
+        "cybersecurity",
+        "forensics",
+        "hardware-security",
+        "hi-cyber-con",
+        "hi-cybercon",
+        "hicybercon-2026",
+        "hidden-investigations",
+        "llm-security",
+        "network-security",
+        "osint",
+        "reverse-engineering-tools",
+        "steganography",
+        "web-security",
+        "writeups"
+      ],
+      "language": "Assembly",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "vvxhid/alphaCTF-2022",
+      "url": "https://github.com/vvxhid/alphaCTF-2022",
+      "description": " Challenges of the alpha ctf 2022",
+      "stars": 13,
+      "forks": 1,
+      "size_kb": 92874,
+      "updated_at": "2026-11-01T09:52:41Z",
+      "default_branch": "main",
+      "topics": [
+        "crypto",
+        "ctf-challenges",
+        "ctf-writeups",
+        "cyber-security",
+        "forensics",
+        "linux",
+        "misc",
+        "osint",
+        "pwn",
+        "reverse-engineering",
+        "web-exploitation"
+      ],
+      "language": "PHP",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "aleprada/memory-forensics-challenges",
+      "url": "https://github.com/aleprada/memory-forensics-challenges",
+      "description": "This repository contains memory forensics challenges that I've been solving using Volatility.",
+      "stars": 12,
+      "forks": 0,
+      "size_kb": 5295,
+      "updated_at": "2026-08-16T16:55:00Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf-challenges",
+        "dfir",
+        "malware-analysis",
+        "memory-forensics",
+        "volatility"
+      ],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "The-Debarghya/TryHackMe-Writeups",
+      "url": "https://github.com/The-Debarghya/TryHackMe-Writeups",
+      "description": "Writeups/walkthroughs for TryHackMe PwnBoxes/Challenges/Rooms",
+      "stars": 11,
+      "forks": 5,
+      "size_kb": 27893,
+      "updated_at": "2026-06-15T16:40:22Z",
+      "default_branch": "main",
+      "topics": [
+        "boot2root",
+        "ctf",
+        "ctf-solutions",
+        "ctf-tools",
+        "ctf-writeups",
+        "enumeration",
+        "forensics",
+        "osint",
+        "pwn",
+        "tryhackme",
+        "tryhackme-answers",
+        "tryhackme-module",
+        "tryhackme-writeups",
+        "walkthrough",
+        "walkthroughs",
+        "writeup-ctf",
+        "writeups"
+      ],
+      "language": "Go",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "noamgariani11/picoCTF-2023-Writeup",
+      "url": "https://github.com/noamgariani11/picoCTF-2023-Writeup",
+      "description": "picoCTF 2023 Writeup (Capture the Flag Competition) with the solutions for the challenges.",
+      "stars": 10,
+      "forks": 2,
+      "size_kb": 72,
+      "updated_at": "2025-03-21T13:54:55Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-events",
+        "ctf-solutions",
+        "ctf-writeups",
+        "forensics",
+        "picoctf",
+        "picoctf-writeups",
+        "picoctf2023",
+        "reverse-engineering"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "cybermouflons/CCSC-CTF-2020",
+      "url": "https://github.com/cybermouflons/CCSC-CTF-2020",
+      "description": "All challenges for the CCSC 2020 CTF",
+      "stars": 10,
+      "forks": 0,
+      "size_kb": 95223,
+      "updated_at": "2025-12-09T13:36:18Z",
+      "default_branch": "master",
+      "topics": [
+        "ccsc",
+        "crypto",
+        "ctf",
+        "cybersecurity",
+        "forensics",
+        "hacking",
+        "mobile",
+        "pwn",
+        "reverse",
+        "stego",
+        "web"
+      ],
+      "language": "JavaScript",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "ShundaZhang/CTF",
+      "url": "https://github.com/ShundaZhang/CTF",
+      "description": "Collection of CTF (Capture The Flag) challenge solutions and resources from various competitions including HackTheBoo, CyberApocalypse, PicoCTF, and others. Covers crypto, pwn, reverse engineering, web, and forensics challenges with detailed solutions and explanations.",
+      "stars": 9,
+      "forks": 3,
+      "size_kb": 648657,
+      "updated_at": "2026-10-03T18:12:55Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Assembly",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "gandhidevansh/CTF-Challenges",
+      "url": "https://github.com/gandhidevansh/CTF-Challenges",
+      "description": "Beginner-friendly CTF challenges...",
+      "stars": 9,
+      "forks": 3,
+      "size_kb": 14563,
+      "updated_at": "2026-07-06T11:05:25Z",
+      "default_branch": "main",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "ctf-challenges",
+        "ctf-platform",
+        "cybersecurity",
+        "forensics",
+        "hacking",
+        "reverse-engineering",
+        "steganography",
+        "web"
+      ],
+      "language": "HTML",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "fannyhasbi/forensic-beginner-challenges",
+      "url": "https://github.com/fannyhasbi/forensic-beginner-challenges",
+      "description": "A CTF-like challenges to learn forensic practically",
+      "stars": 9,
+      "forks": 2,
+      "size_kb": 9378,
+      "updated_at": "2026-08-17T21:00:09Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "athack-ctf/AtHackCTF-2026-Challenges",
+      "url": "https://github.com/athack-ctf/AtHackCTF-2026-Challenges",
+      "description": "All challenges from atHACKctf 2026.",
+      "stars": 9,
+      "forks": 0,
+      "size_kb": 10889,
+      "updated_at": "2026-11-20T23:17:38Z",
+      "default_branch": "main",
+      "topics": [
+        "ai",
+        "canada",
+        "capture-the-flag",
+        "crypto",
+        "ctf",
+        "ctf-challenges",
+        "cybersecurity",
+        "forensics",
+        "hardware",
+        "montreal",
+        "osint",
+        "reverse-engineering",
+        "steganography",
+        "web-security"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "sectoolbox/sectoolbox",
+      "url": "https://github.com/sectoolbox/sectoolbox",
+      "description": "Sectoolbox is a web-based security platform designed for CTF players & security researchers. It provides deep forensics and exploitation tools directly in your browser!",
+      "stars": 9,
+      "forks": 1,
+      "size_kb": 2104,
+      "updated_at": "2026-04-27T11:16:27Z",
+      "default_branch": "main",
+      "topics": [
+        "audio-analysis",
+        "awesome",
+        "awesome-lists",
+        "capture-the-flag",
+        "ctf",
+        "ctf-challenges",
+        "ctf-platform",
+        "ctf-tools",
+        "decoder",
+        "decryption",
+        "file-analysis",
+        "folder-scanner",
+        "forensics",
+        "image-analysis",
+        "network-analysis",
+        "network-security",
+        "pcap",
+        "pcap-analyzer",
+        "secops",
+        "toolbox"
+      ],
+      "language": "TypeScript",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "ayeshasq/ctf-generator",
+      "url": "https://github.com/ayeshasq/ctf-generator",
+      "description": "AI CTF Generator creates fully unique cybersecurity challenges in one click. Generate web, forensics, malware, OSINT, or PCAP puzzles with flags, hints, files, and storylines instantly. Perfect for students, educators, and recruiters needing fresh CTFs fast.",
+      "stars": 8,
+      "forks": 0,
+      "size_kb": 304,
+      "updated_at": "2026-10-31T14:20:30Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "JavaScript",
+      "matched_queries": [
+        "forensics ctf challenges",
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "nemo256/HackINI-2k22",
+      "url": "https://github.com/nemo256/HackINI-2k22",
+      "description": "Write-ups of the challenges I solved in the HackINI-2k22 ctf challenge",
+      "stars": 8,
+      "forks": 0,
+      "size_kb": 3928,
+      "updated_at": "2026-01-01T23:21:19Z",
+      "default_branch": "master",
+      "topics": [
+        "ctf",
+        "ctf-challenges",
+        "ctf-solutions",
+        "ctf-writeups",
+        "forensics",
+        "jail",
+        "linux",
+        "web"
+      ],
+      "language": "Shell",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "noamgariani11/picoGym-Exclusive-Writeup",
+      "url": "https://github.com/noamgariani11/picoGym-Exclusive-Writeup",
+      "description": "picoGym Exclusive Writeup with the solutions for the challenges.",
+      "stars": 8,
+      "forks": 1,
+      "size_kb": 17,
+      "updated_at": "2025-03-21T13:54:52Z",
+      "default_branch": "main",
+      "topics": [
+        "binary-exploitation",
+        "ctf",
+        "ctf-writeups",
+        "forensics",
+        "picoctf",
+        "picoctf-writeups",
+        "picogym",
+        "reverse-engineering",
+        "web-exploitation"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "Walid-Berrouk/AlphaCTF2k23_Write-Ups",
+      "url": "https://github.com/Walid-Berrouk/AlphaCTF2k23_Write-Ups",
+      "description": "AlphaCTF 2k23 is an Algerian national event that Alphabit club offers as an opportunity to all hackers and cybersecurity enthusiasts to introduce them into cybersecurity field by organizing beginner friendly and promising workshops in different cybersecurity categories accompanied with CTF challenges to practice on.",
+      "stars": 8,
+      "forks": 1,
+      "size_kb": 4820,
+      "updated_at": "2025-04-21T19:27:28Z",
+      "default_branch": "master",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "ctf-challenges",
+        "ctf-solutions",
+        "ctf-writeups",
+        "forensics",
+        "miscellaneous",
+        "pwn",
+        "reverse-engineering",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "albertodrake/Free-TryHackMe-Rooms-Collection",
+      "url": "https://github.com/albertodrake/Free-TryHackMe-Rooms-Collection",
+      "description": "A curated and comprehensive collection of 500+ free TryHackMe rooms, organized into logical categories for easy navigation. Master cyber security fundamentals, penetration testing, and CTF challenges without a premium subscription. Curated and maintained by Alberto Drake",
+      "stars": 8,
+      "forks": 1,
+      "size_kb": 86,
+      "updated_at": "2026-12-08T16:18:24Z",
+      "default_branch": "main",
+      "topics": [
+        "active-directory",
+        "alberto-drake",
+        "ctf",
+        "cybersecurity",
+        "ethical-hacking",
+        "forensics",
+        "free",
+        "free-resources",
+        "hacking-tutorial",
+        "infosec",
+        "linux-fundamentals",
+        "networking",
+        "penetration-testing",
+        "privilege-escalation",
+        "room-database",
+        "tryhackme",
+        "web-security"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "bidhata/PCaptor",
+      "url": "https://github.com/bidhata/PCaptor",
+      "description": "A large pcap and pcapng analyzer which can create a comprehensive report as JSON, HTML and CSV. Dedicated to Red Team, CTF and Threat Hunter.",
+      "stars": 8,
+      "forks": 2,
+      "size_kb": 2449,
+      "updated_at": "2026-08-07T11:28:59Z",
+      "default_branch": "main",
+      "topics": [
+        "forensics",
+        "pcap-analyzer",
+        "red",
+        "team",
+        "threat-hunting"
+      ],
+      "language": "Go",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "ryancor/CTF",
+      "url": "https://github.com/ryancor/CTF",
+      "description": "This going to updated with custom capture the flag challenges in reversing, forensics, pwn, etc.",
+      "stars": 7,
+      "forks": 0,
+      "size_kb": 131,
+      "updated_at": "2024-05-02T10:58:16Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": "C",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "garr3ttmjo/Digital-Forensic-Report-Writeups",
+      "url": "https://github.com/garr3ttmjo/Digital-Forensic-Report-Writeups",
+      "description": "Writeups and walkthroughs of computer forensic challenges and ctfs",
+      "stars": 7,
+      "forks": 0,
+      "size_kb": 12201,
+      "updated_at": "2026-11-20T04:15:02Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "t4mpr/ctf-writeups",
+      "url": "https://github.com/t4mpr/ctf-writeups",
+      "description": "CTF (Capture The Flag) challenge write-ups, artifacts, and tools. ",
+      "stars": 7,
+      "forks": 2,
+      "size_kb": 61648,
+      "updated_at": "2026-11-04T05:28:06Z",
+      "default_branch": "main",
+      "topics": [
+        "bluetooth-low-energy",
+        "ctf",
+        "cybersecurity",
+        "cybersecurity-education",
+        "dfir",
+        "forensics",
+        "reverse-engineering"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges",
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Moudjib16/PicoCTF-Writeups",
+      "url": "https://github.com/Moudjib16/PicoCTF-Writeups",
+      "description": "Step-by-step picoCTF writeups explaining the reasoning, tools and key takeaways behind each challenge, organized by category and event.",
+      "stars": 7,
+      "forks": 0,
+      "size_kb": 163,
+      "updated_at": "2026-11-28T17:34:42Z",
+      "default_branch": "main",
+      "topics": [
+        "capture-the-flag",
+        "cryptography",
+        "ctf",
+        "ctf-writeups",
+        "cybersecurity",
+        "forensics",
+        "infosec",
+        "linux",
+        "picoctf",
+        "picoctf-writeups",
+        "python",
+        "web-exploitation",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "AKINOLASELIM/Network-Traffic-Analysis-NetSupport-Manager-RAT-Detection",
+      "url": "https://github.com/AKINOLASELIM/Network-Traffic-Analysis-NetSupport-Manager-RAT-Detection",
+      "description": "Real-world malware traffic analysis as a SOC Analyst — detecting NetSupport Manager RAT C2 communication, beaconing behaviour, and victim profiling from a live PCAP capture.",
+      "stars": 7,
+      "forks": 0,
+      "size_kb": 5087,
+      "updated_at": "2026-11-16T03:26:13Z",
+      "default_branch": "main",
+      "topics": [
+        "malware-analysis",
+        "network-analysis",
+        "network-forensics",
+        "network-security",
+        "soc-analyst",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "HamzaMhirsi/TLS-SSL_IOC",
+      "url": "https://github.com/HamzaMhirsi/TLS-SSL_IOC",
+      "description": "A python script extracts SSL/TLS IOC from malicious pcap files, the script will order the session one by one, make sure to filter the pcap and extract only malicious session before you use the script. You use this website to get a malicious pcap file https://www.malware-traffic-analysis.net.",
+      "stars": 7,
+      "forks": 1,
+      "size_kb": 4,
+      "updated_at": "2024-12-17T12:06:57Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "White0xdi3/NullOrigin-CTF-2026-Writeups",
+      "url": "https://github.com/White0xdi3/NullOrigin-CTF-2026-Writeups",
+      "description": "Author writeups for NullOrigin CTF 2026 — 34 challenges across Boot2Root, Cryptography, Forensics, Reverse Engineering, and Steganography.",
+      "stars": 6,
+      "forks": 2,
+      "size_kb": 166,
+      "updated_at": "2026-11-17T16:14:10Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "archcloudlabs/ForensicFortress",
+      "url": "https://github.com/archcloudlabs/ForensicFortress",
+      "description": "HackFortress Forensics Challenges for Shmoocon 2020",
+      "stars": 6,
+      "forks": 0,
+      "size_kb": 2970,
+      "updated_at": "2023-07-23T02:18:36Z",
+      "default_branch": "master",
+      "topics": [
+        "ctf",
+        "hackfortress",
+        "shmoocon"
+      ],
+      "language": "Shell",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "jaywyawhare/Pico-CTF",
+      "url": "https://github.com/jaywyawhare/Pico-CTF",
+      "description": "Comprehensive walkthroughs and solutions for PicoCTF challenges, providing step-by-step explanations and code snippets for binary exploitation, cryptography, forensics, reverse engineering, web exploitation, and general skills.",
+      "stars": 6,
+      "forks": 0,
+      "size_kb": 36,
+      "updated_at": "2026-08-25T04:03:25Z",
+      "default_branch": "main",
+      "topics": [
+        "binary-exploitation",
+        "cryptography",
+        "ctf",
+        "cybersecurity",
+        "forensics",
+        "pico-ctf",
+        "reverse-engineering",
+        "web-exploitation"
+      ],
+      "language": null,
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "zomry1/Hystrix-Box",
+      "url": "https://github.com/zomry1/Hystrix-Box",
+      "description": "Ultimate toolbox for solving CTF challenges",
+      "stars": 6,
+      "forks": 1,
+      "size_kb": 47893,
+      "updated_at": "2025-12-09T13:37:05Z",
+      "default_branch": "master",
+      "topics": [
+        "ctf",
+        "ctf-challenges",
+        "ctf-solutions",
+        "ctf-tools",
+        "forensics",
+        "toolbox",
+        "tools",
+        "wargame"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "cscosu/buckeyectf-2024-public",
+      "url": "https://github.com/cscosu/buckeyectf-2024-public",
+      "description": "BuckeyeCTF 2024 Challenges",
+      "stars": 6,
+      "forks": 0,
+      "size_kb": 38606,
+      "updated_at": "2026-09-15T02:51:07Z",
+      "default_branch": "master",
+      "topics": [
+        "challenges",
+        "crypto",
+        "ctf",
+        "forensics",
+        "misc",
+        "pwn",
+        "rev",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "arlindo0x73/Hack-The-Flag",
+      "url": "https://github.com/arlindo0x73/Hack-The-Flag",
+      "description": "Hack The Flag -  is a kind of information security competition that challenges contestants to solve a variety of tasks",
+      "stars": 6,
+      "forks": 0,
+      "size_kb": 5619,
+      "updated_at": "2025-01-28T23:32:35Z",
+      "default_branch": "master",
+      "topics": [
+        "capture-the-flag",
+        "crypto",
+        "ctf",
+        "ctf-challenges",
+        "forensics",
+        "reverse-engineering"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "dfrws/dfrws2011-challenge",
+      "url": "https://github.com/dfrws/dfrws2011-challenge",
+      "description": "Given the variety and impending ubiquity of Android devices along with the wide range of crimes that can involve these systems as a source of evidence, the DFRWS has created two scenarios for the forensics challenge in 2011.  The data included flash-memory storage of two Android mobile devices for reconstruction and analysis of evidence.",
+      "stars": 6,
+      "forks": 3,
+      "size_kb": 26103,
+      "updated_at": "2024-07-15T10:22:59Z",
+      "default_branch": "main",
+      "topics": [
+        "android"
+      ],
+      "language": "HTML",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "badchars/steganography-mcp",
+      "url": "https://github.com/badchars/steganography-mcp",
+      "description": "128-tool MCP server for steganography analysis — LSB detection, chi-square steganalysis, RS analysis, JPEG/F5/JSteg/OutGuess detection, BPCS, video & GIF stego, network covert channels, MP3 stego, spread spectrum, archive stego, QR code analysis, audio stego, text encoding, file forensics. 100% offline, zero API keys.",
+      "stars": 6,
+      "forks": 1,
+      "size_kb": 788,
+      "updated_at": "2026-11-05T22:27:08Z",
+      "default_branch": "main",
+      "topics": [
+        "ai",
+        "bpcs",
+        "claude",
+        "cli",
+        "ctf",
+        "digital-forensics",
+        "forensics",
+        "image-analysis",
+        "lsb",
+        "mcp",
+        "model-context-protocol",
+        "mp3-steganography",
+        "network-steganography",
+        "qr-code",
+        "security",
+        "spread-spectrum",
+        "steganalysis",
+        "steganography",
+        "typescript",
+        "video-steganography"
+      ],
+      "language": "TypeScript",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "roerohan/CTF-Write-ups",
+      "url": "https://github.com/roerohan/CTF-Write-ups",
+      "description": "Write-ups for CTF challenges.",
+      "stars": 5,
+      "forks": 18,
+      "size_kb": 36165,
+      "updated_at": "2026-11-20T01:03:58Z",
+      "default_branch": "master",
+      "topics": [
+        "bof",
+        "crypto",
+        "ctf",
+        "ctf-writeups",
+        "forensics",
+        "pwn",
+        "steganography",
+        "web"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "mgiannopoulos24/CTF-Challenges",
+      "url": "https://github.com/mgiannopoulos24/CTF-Challenges",
+      "description": "Writeups for CTF Challenges.",
+      "stars": 5,
+      "forks": 3,
+      "size_kb": 186,
+      "updated_at": "2026-08-10T19:31:52Z",
+      "default_branch": "main",
+      "topics": [
+        "binary-exploitation",
+        "capture-the-flag",
+        "cryptography",
+        "ctf-writeups",
+        "cybersecurity",
+        "ethical-hacking",
+        "forensics",
+        "pwn",
+        "reverse-engineering",
+        "web-security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "forensics ctf challenges"
+      ]
+    },
+    {
+      "full_name": "codelassey/Incident-Responder-LetsDefend",
+      "url": "https://github.com/codelassey/Incident-Responder-LetsDefend",
+      "description": "Complete notes, lab writeups, and challenge walkthroughs for the LetsDefend Incident Responder Path. This covers DFIR, memory forensics, Windows Event Log analysis, Active Directory attack hunting, malware triage and more!",
+      "stars": 5,
+      "forks": 1,
+      "size_kb": 16,
+      "updated_at": "2026-11-28T11:05:20Z",
+      "default_branch": "main",
+      "topics": [
+        "active-directory",
+        "browser-forensics",
+        "dfir",
+        "forensic-aquisition",
+        "incident-response",
+        "kerberoasting",
+        "letsdefend",
+        "linux-forensics",
+        "log-analysis",
+        "malware-analysis",
+        "memory-forensics",
+        "soc-analyst",
+        "sysmon",
+        "volatility",
+        "windows-forensics"
+      ],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "cybersecurity-dev/awesome-malware-traffic-analysis-scientific-research",
+      "url": "https://github.com/cybersecurity-dev/awesome-malware-traffic-analysis-scientific-research",
+      "description": "Awesome Malware Traffic Analysis Scientific Research",
+      "stars": 5,
+      "forks": 1,
+      "size_kb": 135,
+      "updated_at": "2026-12-08T07:02:42Z",
+      "default_branch": "main",
+      "topics": [
+        "academic",
+        "academic-paper",
+        "malware-analysis",
+        "malware-scientific-research",
+        "malware-traffic-analysis",
+        "network-traffic",
+        "pcap",
+        "pcap-analyzer",
+        "pcapng",
+        "scientific-research"
+      ],
+      "language": "TeX",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "GeenStack/KeyboardPcapExtracter",
+      "url": "https://github.com/GeenStack/KeyboardPcapExtracter",
+      "description": "This is CTF forensics tools for usb_keyboard_pcap_dump",
+      "stars": 4,
+      "forks": 1,
+      "size_kb": 2,
+      "updated_at": "2024-08-12T19:58:27Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "mfscpayload-690/vyuham26_CTF",
+      "url": "https://github.com/mfscpayload-690/vyuham26_CTF",
+      "description": "An archive of challenge artifacts, forensic investigations, custom exploit tooling, and writeups produced by team BinaryBandits during the CTF competition.",
+      "stars": 4,
+      "forks": 1,
+      "size_kb": 114353,
+      "updated_at": "2026-11-25T10:05:37Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf-challenges",
+        "ctf-solutions",
+        "ctf-writeups",
+        "osint",
+        "pcapng",
+        "reverse-enginnering",
+        "steganography",
+        "web3"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "mohamedhaddi/recursive-extractor",
+      "url": "https://github.com/mohamedhaddi/recursive-extractor",
+      "description": "Extract a recursively compressed single file (multiple archive formats).",
+      "stars": 4,
+      "forks": 1,
+      "size_kb": 10,
+      "updated_at": "2023-09-02T20:55:31Z",
+      "default_branch": "master",
+      "topics": [
+        "archives",
+        "ctf",
+        "ctf-tools",
+        "decompress-files",
+        "decompression",
+        "decompressor",
+        "extract-data",
+        "extraction",
+        "extractor",
+        "file",
+        "file-extracts",
+        "files",
+        "forensic-analysis",
+        "forensics",
+        "recursive"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "G1assioS/CyberRookie-Digital-Forensics",
+      "url": "https://github.com/G1assioS/CyberRookie-Digital-Forensics",
+      "description": "Public learning resources for Digital Forensics, CTF Forensics and Professional DFIR by G1assioS for CyberRookie.",
+      "stars": 3,
+      "forks": 1,
+      "size_kb": 16,
+      "updated_at": "2026-10-02T17:36:31Z",
+      "default_branch": "main",
+      "topics": [
+        "bangla",
+        "ctf",
+        "ctf-forensics",
+        "cyberrookie",
+        "dfir",
+        "digital-forensics",
+        "english",
+        "incident-response",
+        "malware-analysis",
+        "memory-forensics",
+        "mobile-forensics",
+        "network-forensics"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "pinchiguillo/el-caballo-de-troya",
+      "url": "https://github.com/pinchiguillo/el-caballo-de-troya",
+      "description": "Network-forensics practice material (pcap challenges) for UAX Cibercon 2026.",
+      "stars": 3,
+      "forks": 0,
+      "size_kb": 18,
+      "updated_at": "2026-10-02T17:25:32Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "network-forensics",
+        "pcap",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "d3vn0mi/Pcap-File-Recovery-Tool",
+      "url": "https://github.com/d3vn0mi/Pcap-File-Recovery-Tool",
+      "description": "Python/Scapy tool that extracts and recovers files from PCAP captures (HTTP, FTP, SMTP, DNS, ICMP) for forensics and CTFs",
+      "stars": 3,
+      "forks": 1,
+      "size_kb": 32,
+      "updated_at": "2026-10-15T12:17:41Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "sibichakkaravarthy/NetworkSecurity",
+      "url": "https://github.com/sibichakkaravarthy/NetworkSecurity",
+      "description": "PCAP file for malware traffic analysis",
+      "stars": 3,
+      "forks": 0,
+      "size_kb": 23985,
+      "updated_at": "2025-01-13T23:30:58Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "WatchlistCTF/Watchlist-CTF",
+      "url": "https://github.com/WatchlistCTF/Watchlist-CTF",
+      "description": "Challenge archive for WATCHLIST CTF, a 24-hour digital investigation CTF by XposedOrNot. 24   challenges in forensics, OSINT, recon and hands-on labs, each with its original brief, files and a   full walkthrough.",
+      "stars": 3,
+      "forks": 0,
+      "size_kb": 62678,
+      "updated_at": "2026-11-16T20:43:25Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "jynxora/CTF-Challenges-Linux-DFIR-CyberSecurity",
+      "url": "https://github.com/jynxora/CTF-Challenges-Linux-DFIR-CyberSecurity",
+      "description": "A complex Linux-based capture-the-flag challenge on file enumeration, permission misconfigurations, privilege escalations, and forensic trap analysis.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 101567,
+      "updated_at": "2026-02-20T13:49:26Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Shell",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Michel-DV/holmes-ctf-2026-reichenbach-directive",
+      "url": "https://github.com/Michel-DV/holmes-ctf-2026-reichenbach-directive",
+      "description": "HOLMES CTF 2026 — The Reichenbach Directive. A 104/111-task DFIR investigation spanning malware analysis, XMPP, Android, UAV forensics, Active Directory and Kerberos.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 2071,
+      "updated_at": "2026-11-14T13:41:51Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "krnlbash/techbiz-academy-labs-writeups",
+      "url": "https://github.com/krnlbash/techbiz-academy-labs-writeups",
+      "description": " Writeups for TechBiz Security Academy's practice range — web app security, SOC/blue-team, cloud, forensics, and more.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 49,
+      "updated_at": "2026-11-19T22:52:22Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-solutions",
+        "ctf-writeups",
+        "dfir",
+        "infosec",
+        "pentesting",
+        "soc",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Sweatzer/Lab-WriteUps",
+      "url": "https://github.com/Sweatzer/Lab-WriteUps",
+      "description": "Technical security writeups: SOC triage & detection engineering, DFIR (HTB Sherlocks), network forensics, HTB pentest CTFs, Active Directory & Linux privilege escalation, web exploitation, and home lab builds — mapped to MITRE ATT&CK, OWASP, and CVE frameworks.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 13494,
+      "updated_at": "2026-08-15T18:09:39Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Cola-Ca0/misc-dashouzi",
+      "url": "https://github.com/Cola-Ca0/misc-dashouzi",
+      "description": "Single-file, zero-dependency CTF misc analyzer — images, audio, pcap, archives, encodings, barcodes. Runs fully offline in the browser.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 2122,
+      "updated_at": "2026-11-18T15:35:06Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-tools",
+        "forensics",
+        "misc",
+        "single-file",
+        "steganography"
+      ],
+      "language": "HTML",
+      "matched_queries": [
+        "pcap forensics ctf",
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "sarveshvetrivel/packetroot",
+      "url": "https://github.com/sarveshvetrivel/packetroot",
+      "description": "PacketRoot is an open-source toolkit for analyzing PCAP/PCAPNG files with a focus on network forensics, security research, and CTF challenges. It automates metadata extraction, protocol and traffic analysis. Designed to be lightweight, extensible, and easy to use.",
+      "stars": 2,
+      "forks": 1,
+      "size_kb": 66,
+      "updated_at": "2026-05-27T17:58:36Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Shell",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "wolinskis/css-lab-kit",
+      "url": "https://github.com/wolinskis/css-lab-kit",
+      "description": "Self-contained, hands-on security-training kit for CSS exam prep — intentionally-vulnerable web apps + forensics labs (PKI, PCAP, email, TLS, privesc, hashes), each with goals, solutions & practice links. Run locally, authorized use only.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 1860,
+      "updated_at": "2026-11-27T13:48:56Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "ethical-hacking",
+        "exam-prep",
+        "forensics",
+        "hacking-lab",
+        "jwt",
+        "oauth",
+        "owasp",
+        "penetration-testing",
+        "privilege-escalation",
+        "security",
+        "security-training",
+        "sql-injection",
+        "ssrf",
+        "vulnerable-web-app",
+        "web-security",
+        "wireshark",
+        "xss",
+        "xxe"
+      ],
+      "language": "PHP",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Saketkesar/Stichtted",
+      "url": "https://github.com/Saketkesar/Stichtted",
+      "description": "stichtted is a fast PCAP analyzer for CTFs and cybersecurity. Extract flags, secrets, URLs, JWTs, IPs, and encoded data from packet captures. Supports regex search, base64 and hex decoding, and raw packet inspection. Ideal for forensic analysis, bug bounty, and network traffic investigation.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 17,
+      "updated_at": "2025-06-23T13:15:04Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Hatim-Bousseta/Creation-of-Valorant-Disk-Forensics-CTF-Challenge",
+      "url": "https://github.com/Hatim-Bousseta/Creation-of-Valorant-Disk-Forensics-CTF-Challenge",
+      "description": "Disk forensics CTF challenge ,  investigate a Linux disk image, find hidden steganography in a Valorant agent image, and decrypt the flag. Difficulty: Easy",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 14,
+      "updated_at": "2026-06-08T22:47:40Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "bishwabikash/Hashcatizer",
+      "url": "https://github.com/bishwabikash/Hashcatizer",
+      "description": "Hashcatizer — Single-binary Rust tool that extracts hashes from 89 encrypted file formats (SSH keys, KeePass, PDF, Office, crypto wallets, disk images, and more) and outputs them ready to crack with hashcat.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 230,
+      "updated_at": "2026-08-10T17:08:44Z",
+      "default_branch": "master",
+      "topics": [
+        "bitcoin-wallet",
+        "cli",
+        "ctf",
+        "ethereum-wallet",
+        "forensics",
+        "hacktoberfest",
+        "hash-converter",
+        "hash-extraction",
+        "hashcat",
+        "password-recovery",
+        "penetration-testing",
+        "rust",
+        "security-tools"
+      ],
+      "language": "Rust",
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Dlacey1/DarkGate-Malware-Pcap-Analysis-Wireshark",
+      "url": "https://github.com/Dlacey1/DarkGate-Malware-Pcap-Analysis-Wireshark",
+      "description": "In-depth traffic analysis for a recent DarkGate attack. ",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 6770,
+      "updated_at": "2024-11-03T19:02:54Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "GauravGhandat-23/AI-Powered-Malware-Traffic-Analysis-Dashboard",
+      "url": "https://github.com/GauravGhandat-23/AI-Powered-Malware-Traffic-Analysis-Dashboard",
+      "description": "AI-powered dashboard for analyzing network traffic and detecting malware. Upload PCAP or CSV files, train a machine learning model (Random Forest, Logistic Regression, or SVM), and visualize classification results. Save models and preprocessing artifacts for later use.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 405,
+      "updated_at": "2025-06-30T13:08:18Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Akshat200008/macOS-ClickFix-Malware-Analysis",
+      "url": "https://github.com/Akshat200008/macOS-ClickFix-Malware-Analysis",
+      "description": "This was my Network traffic analysis of a macOS malware infection originating from a malicious Claude AI Google Ad.",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 2115,
+      "updated_at": "2026-12-16T01:12:33Z",
+      "default_branch": "main",
+      "topics": [
+        "cybersecurity",
+        "digital-forensics",
+        "incident-response",
+        "indicators-of-compromise",
+        "infostealers",
+        "macos-security",
+        "malware-analysis",
+        "network-traffic-analysis",
+        "packet-analysis",
+        "pcap",
+        "threat-hunting",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Vishalrsjce/PCAP-Threat-Hunting-Network-Analysis",
+      "url": "https://github.com/Vishalrsjce/PCAP-Threat-Hunting-Network-Analysis",
+      "description": "Network Threat Hunting is a proactive security exercise that involves searching through network traffic for hidden indicators of compromise (IoC). By utilizing Packet Capture (PCAP) files and advanced analysis tools like Wireshark, security analysts can identify unauthorized data exfiltration, malware callbacks (C2)",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 101,
+      "updated_at": "2026-03-31T08:18:13Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "uppusaikiran/flagbook",
+      "url": "https://github.com/uppusaikiran/flagbook",
+      "description": "Capture-the-Flag and Hack The Box writeups, 2019–2020: web, crypto, forensics, pwn and reversing (archived).",
+      "stars": 2,
+      "forks": 0,
+      "size_kb": 75967,
+      "updated_at": "2026-11-30T00:36:24Z",
+      "default_branch": "master",
+      "topics": [
+        "capture-the-flag",
+        "ctf",
+        "ctf-challenges",
+        "ctf-solutions",
+        "ctf-tools",
+        "ctf-writeups",
+        "hackthebox"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "phempshall/ctf-dfir-steganography",
+      "url": "https://github.com/phempshall/ctf-dfir-steganography",
+      "description": "A collection of my steganography digital forensics capture the flag challenges.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1858,
+      "updated_at": "2024-12-18T20:47:33Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-challenges",
+        "dfir",
+        "steganography"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "devarjya27/dfir-CTF-archive",
+      "url": "https://github.com/devarjya27/dfir-CTF-archive",
+      "description": "A repository logging the better ctf challenges I've come across in the domains of digital forensics, incident response and malware analysis",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 63,
+      "updated_at": "2026-12-14T08:59:58Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics",
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "FrancisVillalon/cyberdefender-writeups",
+      "url": "https://github.com/FrancisVillalon/cyberdefender-writeups",
+      "description": "Personal writeups for CyberDefenders blue team CTF challenges",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 35077,
+      "updated_at": "2026-08-04T17:52:35Z",
+      "default_branch": "main",
+      "topics": [
+        "dfir",
+        "forensics",
+        "malware-analysis",
+        "reverse-engineering"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "DAV0H/ctf-writeups",
+      "url": "https://github.com/DAV0H/ctf-writeups",
+      "description": "My write-ups of forensics, DFIR and blue-team challenges from TryHackMe, CyberDefenders and Blue Team Labs Online, with ATT&CK mapping and detection notes. No flags.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 13,
+      "updated_at": "2026-12-07T08:53:00Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "ctf-writeups",
+        "cyberdefenders",
+        "cybersecurity",
+        "dfir",
+        "jekyll",
+        "mitre-attack",
+        "tryhackme"
+      ],
+      "language": "Shell",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "grhmmckean33/SOC_Ransomware_CTF_Investigation",
+      "url": "https://github.com/grhmmckean33/SOC_Ransomware_CTF_Investigation",
+      "description": "SOC DFIR investigation of a simulated enterprise ransomware attack using Wireshark, Splunk and Sysmon. Demonstrates evidence based network forensics, SMB analysis, threat hunting and professional incident response reporting.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 319,
+      "updated_at": "2026-08-28T20:15:14Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Justuswhyte/Digital-Forensics",
+      "url": "https://github.com/Justuswhyte/Digital-Forensics",
+      "description": "Digital Forensic Examination Report | Case CARTEL-USB-2026-08 | NIST SP 800-86 analysis of a wiped USB image from a 24-Hour DFIR CTF Challenge",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 5476,
+      "updated_at": "2026-08-05T17:16:37Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Saadi-Khan100/ctf-writeups",
+      "url": "https://github.com/Saadi-Khan100/ctf-writeups",
+      "description": "Red team and blue team CTF writeups with full command chains, working exploit code and forensic analysis",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 139,
+      "updated_at": "2026-11-15T15:33:03Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "cryptography",
+        "ctf",
+        "ctf-writeups",
+        "dfir",
+        "incident-response",
+        "malware-analysis",
+        "network-forensics",
+        "programming",
+        "pwn",
+        "red-team",
+        "security",
+        "threat-hunting",
+        "web-security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "M3RICK/WriteUps",
+      "url": "https://github.com/M3RICK/WriteUps",
+      "description": "Vulnerability research with an upstream fix, DFIR investigations, a CVE analysis with detection rules, and CTF write-ups. PDF, written in Typst.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 7163,
+      "updated_at": "2026-11-19T04:40:41Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf-writeups",
+        "detection-engineering",
+        "dfir",
+        "forensics",
+        "hackthebox",
+        "typst"
+      ],
+      "language": "Typst",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "ggvchen/linux-log-analysis",
+      "url": "https://github.com/ggvchen/linux-log-analysis",
+      "description": "零依赖 Linux 日志取证技能：一条命令从 auth.log / access.log / cron.log 还原攻击者 IP、getshell、提权与持久化后门时间线",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 78,
+      "updated_at": "2026-11-09T04:15:06Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "dfir",
+        "forensics",
+        "incident-response",
+        "linux",
+        "log-analysis",
+        "security",
+        "workbuddy-skill"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "sonyahack1/blue-team-labs",
+      "url": "https://github.com/sonyahack1/blue-team-labs",
+      "description": "This repository contains walkthroughs of blue team labs focused on security analysis and investigation",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 17872,
+      "updated_at": "2026-09-10T09:31:07Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "ctf",
+        "cybersecurity",
+        "dfir",
+        "forensics",
+        "investigation",
+        "offensive-security",
+        "osint",
+        "pentest",
+        "reverse-engineering",
+        "security",
+        "walkthrough",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "fyfhcgch/Fnet",
+      "url": "https://github.com/fyfhcgch/Fnet",
+      "description": "面向 CTF 与流量取证的开源分析工具箱：pcap/pcapng 抓包与文本日志统一分析，54 项功能（协议还原、凭据提取、Modbus 寄存器隐写检测、日志审计），本地 WebUI + CLI，纯标准库、抓包解析依赖 tshark。An open-source CTF & forensics toolkit for captures and text logs.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 2707,
+      "updated_at": "2026-12-11T17:07:59Z",
+      "default_branch": "master",
+      "topics": [
+        "credential-extraction",
+        "ctf",
+        "ctf-tools",
+        "dfir",
+        "forensics",
+        "incident-response",
+        "log-analysis",
+        "malware-analysis",
+        "modbus",
+        "network-forensics",
+        "network-security",
+        "packet-analysis",
+        "pcap",
+        "protocol-analysis",
+        "python",
+        "security-tools",
+        "steganography",
+        "traffic-analysis",
+        "tshark",
+        "webui"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics",
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Gurleen-Brar/ComputerForensics-CTFs",
+      "url": "https://github.com/Gurleen-Brar/ComputerForensics-CTFs",
+      "description": "This repository contains write-ups for digital forensics challenges, focusing on memory analysis, disk imaging, metadata examination, and data recovery. Each write-up includes objectives, tools used, and a structured step-by-step methodology for solving the challenge.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 8476,
+      "updated_at": "2026-03-17T01:15:02Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge",
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "BGMloop/STDU-Volatility-Flag",
+      "url": "https://github.com/BGMloop/STDU-Volatility-Flag",
+      "description": "MemLabs six labs is an educational, basic set of CTF-styled challenges designed to inspire students, security researchers, and CTF gamers to explore the field of Memory Forensics.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 6,
+      "updated_at": "2025-01-28T05:11:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "dfrws/dfrws2010-challenge",
+      "url": "https://github.com/dfrws/dfrws2010-challenge",
+      "description": "The DFRWS2010 Challenge Results Challenge offered a chance to perform forensic analysis of memory dumps from a Sony Ericsson mobile device. This challenge was designed to be accessible to a wide audience, combined accessible forensic analysis tasks with some harder problems. We were pleased that the submissions this year came from not just researchers and developers, but also practitioners in the community.  Some aspects of the challenge could not be completed using existing tools and new techniques had to be developed. However, many of the questions could be answered without developing new approaches.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 7254,
+      "updated_at": "2026-10-21T21:12:17Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "parthlakhalani/Forensic-Analysis-of-Android-Devices",
+      "url": "https://github.com/parthlakhalani/Forensic-Analysis-of-Android-Devices",
+      "description": "Forensic Analysis of Digital Evidence from Android Devices explores tools and methods for analyzing volatile and non-volatile memory on Android devices. It provides practical insights for forensic investigators to recover evidence, tackle challenges, and enhance investigations using tools like LiME and MOBILedit.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 2948,
+      "updated_at": "2026-06-23T14:28:31Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "dfrws/dfrws2009-challenge",
+      "url": "https://github.com/dfrws/dfrws2009-challenge",
+      "description": "The DFRWS 2009 Challenge focused on the development of tools and techniques for analyzing Playstation 3’s (PS3s). The Playstation 3 is a powerful, Cell processor-based system that can run both its native OS (which has significant DRM features that also thwart forensic investigation) and modern versions of Linux. This challenge focused on the Linux and network aspects of PS3s, and did not touch the DRM protected data. The challenge scenario required analysis of a physical memory dump, filesystem images, and network traces involving 2 PS3’s and a Playstation Portable (PSP).",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 38650,
+      "updated_at": "2023-10-17T23:50:16Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "0xmra/Rapid-Scripts",
+      "url": "https://github.com/0xmra/Rapid-Scripts",
+      "description": "Rapid Scripts is a project that offers automated scripts for quickly setting up live USB systems tailored to various projects, including malware analysis, penetration testing, programming, SDK development, CTF challenges, forensic analysis, memory analysis and more.",
+      "stars": 1,
+      "forks": 1,
+      "size_kb": 22,
+      "updated_at": "2026-03-13T08:39:52Z",
+      "default_branch": "main",
+      "topics": [
+        "automation",
+        "ctf",
+        "scripts-collection",
+        "shell-scripting"
+      ],
+      "language": "Shell",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "Kiffy2025/Digital-Forensics-Capture-the-File-CTF-Report",
+      "url": "https://github.com/Kiffy2025/Digital-Forensics-Capture-the-File-CTF-Report",
+      "description": "Manual File Extraction from HTTP Traffic - PCAP",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 278,
+      "updated_at": "2026-02-22T09:30:15Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "ggvchen/pcap-forensics",
+      "url": "https://github.com/ggvchen/pcap-forensics",
+      "description": "零依赖 pcap 流量取证工具与 WorkBuddy 技能：不装 Wireshark 也能还原扫描/注入/上传木马/WebShell/外联全链路",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 49,
+      "updated_at": "2026-10-29T05:17:01Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "forensics",
+        "incident-response",
+        "network-security",
+        "pcap",
+        "python",
+        "webshell",
+        "wireshark",
+        "workbuddy-skill"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "2ru17/anvil-ctf",
+      "url": "https://github.com/2ru17/anvil-ctf",
+      "description": "Offline browser-based CTF workbench for file triage, forensics, stego, PCAP, web, crypto, and local notes.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1014,
+      "updated_at": "2026-12-04T01:30:03Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "TypeScript",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "BNS-CYBERLAB-Ltd/CTF-Forensics-Extracting-Hidden-Files-from-Network-Traffic-PCAP-",
+      "url": "https://github.com/BNS-CYBERLAB-Ltd/CTF-Forensics-Extracting-Hidden-Files-from-Network-Traffic-PCAP-",
+      "description": "This Capture The Flag (CTF) forensic lab guides students through the manual extraction of files transmitted via HTTP traffic in a captured network session (bns_captured_activity.pcap). Without using code or automation, students will use only Wireshark and HxD Hex Editor to uncover hidden files embedded within HTTP packets.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 503,
+      "updated_at": "2026-03-31T00:03:14Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "23-shivamsingh/FlagForge",
+      "url": "https://github.com/23-shivamsingh/FlagForge",
+      "description": "FLAGFORGE — An all-in-one CTF forensics and flag discovery workbench. Analyze PCAPs, text, images, and archives with automated extraction, network reconstruction, decoding, hidden-data detection, and AI-assisted investigation.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1180,
+      "updated_at": "2026-11-20T06:47:49Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf",
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "burrejak22/flaghunter",
+      "url": "https://github.com/burrejak22/flaghunter",
+      "description": null,
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 31,
+      "updated_at": "2026-11-08T22:14:10Z",
+      "default_branch": "master",
+      "topics": [
+        "attack-surface",
+        "bug-bounty",
+        "cli",
+        "cryptography",
+        "ctf",
+        "dns",
+        "forensics",
+        "nodejs",
+        "pcap",
+        "python",
+        "reconnaissance",
+        "security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "burrejak22/cryptsmith",
+      "url": "https://github.com/burrejak22/cryptsmith",
+      "description": null,
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 52,
+      "updated_at": "2026-11-08T22:13:58Z",
+      "default_branch": "master",
+      "topics": [
+        "attack-surface",
+        "bug-bounty",
+        "cli",
+        "cryptography",
+        "ctf",
+        "dns",
+        "forensics",
+        "nodejs",
+        "pcap",
+        "python",
+        "reconnaissance",
+        "security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "0xkrnn/TryHackMe-Rooms",
+      "url": "https://github.com/0xkrnn/TryHackMe-Rooms",
+      "description": "This collection of resources is designed to help you develop  your cybersecurity skills. So why wait? take your cybersecurity skills to the next level !",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 42,
+      "updated_at": "2024-01-14T03:08:46Z",
+      "default_branch": "main",
+      "topics": [
+        "active-directory",
+        "buffer-overflow",
+        "cryptography",
+        "ctf",
+        "forensics",
+        "hashing",
+        "linux",
+        "malware-analysis",
+        "networking",
+        "pcap",
+        "privilege-escalation",
+        "reconnaissance",
+        "reverse-engineering",
+        "scripting",
+        "steganography",
+        "tryhackme",
+        "web",
+        "wifi-hacking",
+        "windows"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "ArutyunyanA/picoCTF-2025---Disko-2-Forensics-Challenge-PoC-Walkthrough-",
+      "url": "https://github.com/ArutyunyanA/picoCTF-2025---Disko-2-Forensics-Challenge-PoC-Walkthrough-",
+      "description": "Walkthrough for picoCTF 2025 “Disko2” forensics challenge. Shows how to extract the correct flag from a disk image with fake flags using fdisk, dd, and Python. Includes step-by-step guide, analysis, and a proof-of-concept script to identify the unique valid flag.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 2,
+      "updated_at": "2026-02-27T22:04:58Z",
+      "default_branch": "Disko2",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Devesh43/EvidenX-CLI-",
+      "url": "https://github.com/Devesh43/EvidenX-CLI-",
+      "description": "EvidenX (CLI) is a modular, automation-ready command-line suite for decrypting and parsing rooted Android application dumps. It converts encrypted WhatsApp, Signal, and Instagram databases into normalized JSON datasets suitable for large-scale analysis, visualization, or ingestion by external forensic systems.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 901,
+      "updated_at": "2026-09-21T18:37:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "android forensics dataset"
+      ]
+    },
+    {
+      "full_name": "qlqsns/malware-traffic-analysis_exercises",
+      "url": "https://github.com/qlqsns/malware-traffic-analysis_exercises",
+      "description": "PCAP exercises",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 20,
+      "updated_at": "2026-12-11T14:14:10Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "soham7/Malware-analysis",
+      "url": "https://github.com/soham7/Malware-analysis",
+      "description": "Practicing malware & malware traffic analysis. ",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 81754,
+      "updated_at": "2023-01-18T06:52:50Z",
+      "default_branch": "main",
+      "topics": [
+        "malware-analysis",
+        "pcap"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "MPFlameOn/Malware-Traffic-Analysis-Exercises",
+      "url": "https://github.com/MPFlameOn/Malware-Traffic-Analysis-Exercises",
+      "description": "PCAP analysis exercises using Wireshark",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1503,
+      "updated_at": "2026-09-12T08:27:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "parkjunmin/malware-traffic-analysis-download",
+      "url": "https://github.com/parkjunmin/malware-traffic-analysis-download",
+      "description": "malware-traffic-analysis-downloader_PCAP_only",
+      "stars": 1,
+      "forks": 1,
+      "size_kb": 4,
+      "updated_at": "2022-11-11T12:16:32Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "DavidOlutmi/-PCAP-Malware-Traffic-Analysis",
+      "url": "https://github.com/DavidOlutmi/-PCAP-Malware-Traffic-Analysis",
+      "description": null,
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1270,
+      "updated_at": "2026-05-13T19:29:24Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "aaront999/Malware-Network-Traffic-Analysis",
+      "url": "https://github.com/aaront999/Malware-Network-Traffic-Analysis",
+      "description": "Investigating PCAP files containing malware traffic using Wireshark",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 108,
+      "updated_at": "2025-07-23T23:42:23Z",
+      "default_branch": "main",
+      "topics": [
+        "investigation",
+        "kali-linux",
+        "malware-analysis",
+        "pcap-files",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "ShuhaibRiyaj/SOC-PCAP-Malware-Traffic-Analysis",
+      "url": "https://github.com/ShuhaibRiyaj/SOC-PCAP-Malware-Traffic-Analysis",
+      "description": "SOC-style PCAP investigation analyzing malware traffic, infected host activity, malicious IPs/domains, DNS/HTTP requests, and VirusTotal indicators.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 9796,
+      "updated_at": "2026-05-15T19:02:52Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "alwashali/Malware-Traffic-Analysis-Zeek-Dataset",
+      "url": "https://github.com/alwashali/Malware-Traffic-Analysis-Zeek-Dataset",
+      "description": "Zeek logs of all malware-traffic-analysis.net PCAPs from 2013 to 08-2021",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 0,
+      "updated_at": "2023-03-20T13:57:49Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "AustinWaldron/Malware-Traffic-Analysis-Portfolio",
+      "url": "https://github.com/AustinWaldron/Malware-Traffic-Analysis-Portfolio",
+      "description": "🛡️ Aspiring Blue Teamer | Documenting my journey in Security Analytics, Network Forensics, and Threat Hunting. currently breaking down malware PCAPs.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 30,
+      "updated_at": "2026-11-04T03:44:19Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "waniaazam000-cpu/MALWARE-TRAFIC-ANALYSIS-WITH-WIRESHARK",
+      "url": "https://github.com/waniaazam000-cpu/MALWARE-TRAFIC-ANALYSIS-WITH-WIRESHARK",
+      "description": "Analyzed a real-world packet capture (pcap) file containing **Lumma Stealer** malware traffic using Wireshark. The pcap was downloaded from [malware-traffic-analysis.net](https://malware-traffic-analysis.net) as part of a SOC analyst exercise.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 4119,
+      "updated_at": "2026-09-25T04:06:54Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "13u9-kyeong/network-traffic-malware-analyze-agent",
+      "url": "https://github.com/13u9-kyeong/network-traffic-malware-analyze-agent",
+      "description": "Claude Code agent pipeline for network-traffic (PCAP) malware incident analysis: Zeek/Suricata triage, multi-lens analysis, REA+Ghidra static and sandboxed emulation, adversarial review, fail-closed report gates.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 578,
+      "updated_at": "2026-11-21T07:39:56Z",
+      "default_branch": "main",
+      "topics": [
+        "claude-code",
+        "dfir",
+        "ghidra",
+        "malware-analysis",
+        "pcap"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "marutwandas/soc-lumma-stealer-investigation",
+      "url": "https://github.com/marutwandas/soc-lumma-stealer-investigation",
+      "description": "SOC-style malware traffic analysis using Wireshark and PCAP forensics",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1148,
+      "updated_at": "2026-06-11T20:26:58Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "jayhawkins108/2026-02-28---TRAFFIC-ANALYSIS-EXERCISE-EASY-AS-123---Solution",
+      "url": "https://github.com/jayhawkins108/2026-02-28---TRAFFIC-ANALYSIS-EXERCISE-EASY-AS-123---Solution",
+      "description": "Solution to one of Malware-Traffic-Analysis.nets latest PCAP challenges",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 88,
+      "updated_at": "2026-03-30T23:20:23Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Sneegha1511/Malware-Traffic-Analysis-and-Incident-Response-Lab",
+      "url": "https://github.com/Sneegha1511/Malware-Traffic-Analysis-and-Incident-Response-Lab",
+      "description": "Analyzed real-world malicious PCAP traffic using Wireshark to identify infected hosts, trace suspicious network activity, extract IOCs, reconstruct attack timelines, and produce incident reports.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 4350,
+      "updated_at": "2026-09-04T21:43:08Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "jaydenwilliams-cyber/wireshark-traffic-analysis",
+      "url": "https://github.com/jaydenwilliams-cyber/wireshark-traffic-analysis",
+      "description": "Wireshark traffic analysis automation with Python/Pandas and real-world malware PCAP investigation of a Koi Stealer C2 infection.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1097,
+      "updated_at": "2026-06-20T02:46:01Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "cybersecurity",
+        "malware-analysis",
+        "network-forensics",
+        "network-security",
+        "packet-analysis",
+        "threat-hunting",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Sai-shashank-2005/soc-traffic-analysis",
+      "url": "https://github.com/Sai-shashank-2005/soc-traffic-analysis",
+      "description": "SOC-focused network traffic analysis lab demonstrating malware detection, attack chain reconstruction, and incident response using real-world PCAP data.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 13027,
+      "updated_at": "2026-11-24T18:25:17Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "TechOunik/Fake-Google-Malware-Analysis",
+      "url": "https://github.com/TechOunik/Fake-Google-Malware-Analysis",
+      "description": "Network forensic investigation of a 'Fake Google Authenticator' malware infection. Analyzed PCAP data to identify C2 traffic, data exfiltration, and Indicators of Compromise (IOCs) using Wireshark.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 2363,
+      "updated_at": "2025-12-28T12:52:18Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "akanbioluwakay1/Wireshark-Stealer-Sectop-RAT-Traffic-Analysis",
+      "url": "https://github.com/akanbioluwakay1/Wireshark-Stealer-Sectop-RAT-Traffic-Analysis",
+      "description": "Wireshark-based malware traffic analysis of Lumma Stealer / Sectop RAT PCAP activity, covering DNS forensics, TLS C2 investigation, IOC extraction, and SOC incident response workflow.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1534,
+      "updated_at": "2026-08-04T20:16:20Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "SakshamArora7/FlowTwin",
+      "url": "https://github.com/SakshamArora7/FlowTwin",
+      "description": "AI-powered malware traffic detection dashboard with PCAP analysis, flow classification, monitoring, alerts, and reports",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 18764,
+      "updated_at": "2026-10-28T21:19:11Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "dankertea51-cpu/-2022-09-23-IcedID-infection-with-Cobalt-Strike.pcap.zip",
+      "url": "https://github.com/dankertea51-cpu/-2022-09-23-IcedID-infection-with-Cobalt-Strike.pcap.zip",
+      "description": "Full network traffic analysis of the BURNINCANDLE exercise (malware-traffic-analysis.net). Includes IoC extraction, C2 attribution to EnemyBot/Gafgyt botnet, DDoS traffic identification via NetBIOS, and detailed mitigation recommendations. A practical case study in Threat Intelligence and SOC analysis.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1146,
+      "updated_at": "2026-10-04T14:47:04Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Zeltoc/wireshark-netsupport-rat-analysis",
+      "url": "https://github.com/Zeltoc/wireshark-netsupport-rat-analysis",
+      "description": "Wireshark PCAP analysis of NetSupport Manager RAT C2 traffic. Full investigation workflow identifying infected host, MAC address, hostname, username, and full name from a malware traffic analysis exercise.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1632,
+      "updated_at": "2026-05-10T01:22:42Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "c2",
+        "homelab",
+        "incident-response",
+        "malware-traffic-analysis",
+        "mitre-attack",
+        "netsupport-rat",
+        "network-analysis",
+        "network-forensics",
+        "pcap",
+        "threat-analysis",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "AnaazaMusse/Network-Forensics-with-Wireshark",
+      "url": "https://github.com/AnaazaMusse/Network-Forensics-with-Wireshark",
+      "description": "A collection of Wireshark labs focused on network forensics, malware traffic analysis, packet inspection, protocol analysis, and incident investigation using real-world PCAP files.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 8765,
+      "updated_at": "2026-08-14T14:15:50Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "ahsanjunaid/HTTPS-Decryption-And-Analysis-Wireshark",
+      "url": "https://github.com/ahsanjunaid/HTTPS-Decryption-And-Analysis-Wireshark",
+      "description": "Decrypted HTTPS traffic secured with a TLS certificate to identify the type of malware that infected a system on the network.  The Resources include a pcap file containing encrypted traffic, SSL encryption keys and VirusTotal Reports.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 2285,
+      "updated_at": "2024-01-02T16:02:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "tripti-45/Network-Forensics-Hawkeye",
+      "url": "https://github.com/tripti-45/Network-Forensics-Hawkeye",
+      "description": "This project investigates a malware infection incident using PCAP analysis. The attacker delivered a malicious file via email, leading to data exfiltration. Network traffic was analyzed using Wireshark to identify Indicators of Compromise (IOCs).",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 1654,
+      "updated_at": "2026-05-07T10:33:00Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "DigiForensics/ForensicsPP",
+      "url": "https://github.com/DigiForensics/ForensicsPP",
+      "description": "Forensics++ is a local-first browser workbench for CTF/MISC, lightweight forensic triage, encoding and decoding, metadata inspection, hashes, archives, SQL dumps, and network evidence previews. Website: https://www.forensicspp.com",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 3,
+      "updated_at": "2026-10-20T09:13:59Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "codingseeker/arsenal",
+      "url": "https://github.com/codingseeker/arsenal",
+      "description": "Modular, zero-dependency Python 3.11+ CLI toolkit for cybersecurity, CTFs, and security research—combining recon, forensics, secret scanning, archive inspection, HTTP/TLS checks, and Linux attack-surface assessment",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 462,
+      "updated_at": "2026-12-13T12:45:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "YuanYe333/Misc-box",
+      "url": "https://github.com/YuanYe333/Misc-box",
+      "description": "MiscBox — a Windows toolbox for CTF and security learning. Twenty-plus tools in seven categories: encoding, stego, archives, traffic, forensics, OSINT, setup. Each has Chinese docs: when to use it, how to run it, the pitfalls.  The repo holds framework, docs and download scripts only — no binaries. Nine tools self-install; seven stay manual.",
+      "stars": 1,
+      "forks": 0,
+      "size_kb": 533,
+      "updated_at": "2026-10-30T09:28:26Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-tools",
+        "cyberchef",
+        "digital-forensics",
+        "forensics",
+        "hashcat",
+        "network-analysis",
+        "nmap",
+        "osint",
+        "powershell",
+        "security-tools",
+        "steganography",
+        "toolbox",
+        "volatility3",
+        "windows",
+        "wireshark"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "GULJAR-E-MOSTAFA/awesome-osint-toolkit",
+      "url": "https://github.com/GULJAR-E-MOSTAFA/awesome-osint-toolkit",
+      "description": "A curated collection of 250+ OSINT tools, frameworks, and resources for CTF players, ethical hackers, bug bounty hunters, digital forensics, threat intelligence, penetration testing, and cybersecurity research. Covers reconnaissance, SOCMINT, GEOINT, DFIR, malware analysis, and more.",
+      "stars": 0,
+      "forks": 4,
+      "size_kb": 23,
+      "updated_at": "2026-07-10T12:03:48Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "pedhskate/CTFs_DFIR_Malware",
+      "url": "https://github.com/pedhskate/CTFs_DFIR_Malware",
+      "description": "Forensics and Malware CTFs",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 848,
+      "updated_at": "2022-10-24T18:24:35Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "VanhNguyen2710/ctf-forensics_writeup",
+      "url": "https://github.com/VanhNguyen2710/ctf-forensics_writeup",
+      "description": "DFIR WU",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 36383,
+      "updated_at": "2026-11-11T15:42:40Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Het-Dalal/Thryve-ctf-writeup-DFIR",
+      "url": "https://github.com/Het-Dalal/Thryve-ctf-writeup-DFIR",
+      "description": "My DFIR and digital forensics CTF write-ups, investigations, and learning notes.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1802,
+      "updated_at": "2026-09-23T15:12:49Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "MontyMahapatra/operation-black-lotus-dfir-ctf",
+      "url": "https://github.com/MontyMahapatra/operation-black-lotus-dfir-ctf",
+      "description": "Operation Black Lotus — story-driven Digital Forensics CTF with 40 correlated flags and multi-source forensic evidence.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 8206,
+      "updated_at": "2026-09-07T20:38:55Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "mentro999/ensate-ctf-writeups",
+      "url": "https://github.com/mentro999/ensate-ctf-writeups",
+      "description": "Writeups for CTF challenges: misc, crypto, IoT, forensics, DFIR)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 689,
+      "updated_at": "2026-11-22T23:43:53Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "gautam737/DFIR-PORTFOLIO",
+      "url": "https://github.com/gautam737/DFIR-PORTFOLIO",
+      "description": "DFIR-focused cybersecurity portfolio containing forensic CTF writeups, packet analysis, memory forensics, and malware investigations.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5845,
+      "updated_at": "2026-05-15T10:40:18Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "lumawla/case-404-dfir-ctf",
+      "url": "https://github.com/lumawla/case-404-dfir-ctf",
+      "description": "CASE 404 — The Last Photograph: a beginner-friendly digital forensics (DFIR) murder-mystery CTF that runs in the browser.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 11592,
+      "updated_at": "2026-11-24T14:04:41Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "TypeScript",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "RishuBurnwal/Hackerverse-DFIR",
+      "url": "https://github.com/RishuBurnwal/Hackerverse-DFIR",
+      "description": "EC Council HackerVerse September 2026 CTF - Complete Writeups (Levels 1-4): Steganography, Network Forensics, Windows Credential Forensics and Ransomware Analysis.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 28,
+      "updated_at": "2026-10-05T18:16:22Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "dfir",
+        "ec-council",
+        "forensics",
+        "malware-analysis",
+        "pentesting",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "jynxora/dfir-ctf-lite-challenges",
+      "url": "https://github.com/jynxora/dfir-ctf-lite-challenges",
+      "description": "🔍 Hands-on DFIR (Digital Forensics & Incident Response) challenges from my 700-day skill-building journey — includes Linux-based CTF-lite tasks, terminal investigations, and structured write-ups.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 290,
+      "updated_at": "2025-07-10T07:30:49Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Botonsolo/security-writeups",
+      "url": "https://github.com/Botonsolo/security-writeups",
+      "description": "CTF write-ups and forensic incident reports (DFIR).",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 9313,
+      "updated_at": "2026-10-14T13:33:21Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "saratariq4/Digital-Forensics-CTF",
+      "url": "https://github.com/saratariq4/Digital-Forensics-CTF",
+      "description": "NEOM-themed cybersecurity CTF project featuring realistic digital forensics, cryptography, web exploitation, and network analysis challenges using professional DFIR tools.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1,
+      "updated_at": "2026-05-07T16:08:45Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Ibrahim119532/volatility-cheatsheet",
+      "url": "https://github.com/Ibrahim119532/volatility-cheatsheet",
+      "description": "Volatility 2 & 3 Interactive Cheatsheet for DFIR, CTF and Memory Forensics",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 370,
+      "updated_at": "2026-06-22T15:11:31Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "halkuwaiti/ctf-writeups",
+      "url": "https://github.com/halkuwaiti/ctf-writeups",
+      "description": "Write-ups from the ISNR Code Breaker 2026 national final: binary exploitation, forensics, DFIR and web.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 9,
+      "updated_at": "2026-09-17T15:14:18Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "forensics",
+        "pwn",
+        "reverse-engineering",
+        "web-security",
+        "writeups"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "sargonradiyeh/Alpha-DFIR-CTF-Write-Up",
+      "url": "https://github.com/sargonradiyeh/Alpha-DFIR-CTF-Write-Up",
+      "description": "A detailed DFIR CTF report analyzing a simulated enterprise network breach. The investigation covers the full attack lifecycle, including brute-force RDP access, malware deployment, lateral movement, persistence mechanisms, and data exfiltration using memory, disk, and network forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 11432,
+      "updated_at": "2025-05-18T18:20:55Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "kmkholm/dfir-from-scratch",
+      "url": "https://github.com/kmkholm/dfir-from-scratch",
+      "description": "A hands-on digital forensics & incident response course that generates its own evidence locally. No GPU, no API key, no network. Includes an AI coding-agent forensics chapter.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 32,
+      "updated_at": "2026-10-25T20:40:27Z",
+      "default_branch": "main",
+      "topics": [
+        "agent-security",
+        "ai-security",
+        "blue-team",
+        "ctf",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "education",
+        "forensics",
+        "incident-response",
+        "infosec",
+        "learn-to-code",
+        "python",
+        "security-education",
+        "security-tools"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "mauricelambert/NetworkCollectDFIR",
+      "url": "https://github.com/mauricelambert/NetworkCollectDFIR",
+      "description": "This script collects data for incident response and forensic (useful for CTF and DFIR challenges !).",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 38,
+      "updated_at": "2025-01-27T08:36:56Z",
+      "default_branch": "main",
+      "topics": [
+        "dfir",
+        "forensic-analysis",
+        "forensics",
+        "incident-response",
+        "network",
+        "network-detection",
+        "python3",
+        "scapy"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "RIAO124/CTF-writeups",
+      "url": "https://github.com/RIAO124/CTF-writeups",
+      "description": "picoCTF write-ups and security notes: crypto, forensics, reverse engineering, binary exploitation",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 16,
+      "updated_at": "2026-11-25T17:55:15Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-writeups",
+        "cyber",
+        "cyber-security",
+        "cybersecurity",
+        "dfir",
+        "picoctf",
+        "socanalyst",
+        "writeups"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "gopalakrishnsak/OFFSEC-DunePhantom-CTF",
+      "url": "https://github.com/gopalakrishnsak/OFFSEC-DunePhantom-CTF",
+      "description": "OffSec Grimoires CTF season writeups — cloud forensics, Active Directory attack chains, AI/RAG incident response",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 73,
+      "updated_at": "2026-07-14T17:50:28Z",
+      "default_branch": "main",
+      "topics": [
+        "active-directory",
+        "cloud-security",
+        "dfir",
+        "incident-responsectf-writeups",
+        "offsec",
+        "threat-hunting"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Manalx0/digital-forensics-writeups",
+      "url": "https://github.com/Manalx0/digital-forensics-writeups",
+      "description": "DFIR-oriented CTF write-ups covering disk, memory, and artifact-based analysis using various tools and techniques",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 22,
+      "updated_at": "2026-03-30T09:09:01Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf-challenges",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "disk-forensics",
+        "file-analysis",
+        "incident-response",
+        "kali-linux",
+        "memory-forensics",
+        "sleuthkit"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "cvonfeldt/BTLO-CTF-Challenges",
+      "url": "https://github.com/cvonfeldt/BTLO-CTF-Challenges",
+      "description": "Documenting my journey through BlueTeamLabs challenges. Topics include DFIR, SOC analysis, phishing analysis, malware triage, account/device compromise, and network forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 9185,
+      "updated_at": "2026-07-24T18:27:49Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "PhyNX-Sec/PhyN_Chall",
+      "url": "https://github.com/PhyNX-Sec/PhyN_Chall",
+      "description": "PhyN DFIR CTF Challenge - password-gated interactive forensic investigation (20 questions)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 36,
+      "updated_at": "2026-07-08T08:46:10Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "JavaScript",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Cr0w10AR/Flagyard-CTF-Writeups",
+      "url": "https://github.com/Cr0w10AR/Flagyard-CTF-Writeups",
+      "description": "CTF writeups, Python forensic analysis scripts, and cybersecurity investigations focused on Blue Team and DFIR. ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 8,
+      "updated_at": "2026-10-28T05:39:17Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "abdul-wahid022/soc-blue-team-dfir-lab-portfolio",
+      "url": "https://github.com/abdul-wahid022/soc-blue-team-dfir-lab-portfolio",
+      "description": "SOC and DFIR lab portfolio: SIEM operations with Wazuh, network security monitoring with Suricata/Zeek/RITA, digital forensics CTFs and honeypot-based threat detection.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 38194,
+      "updated_at": "2026-11-08T20:11:35Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "grc",
+        "honeypot",
+        "incident-response",
+        "kfsensor",
+        "mitre-attack",
+        "network-security-monitoring",
+        "osforensics",
+        "portfolio",
+        "rita",
+        "security-operations",
+        "siem",
+        "soc",
+        "suricata",
+        "threat-hunting",
+        "wazuh",
+        "zeek"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "op-h/datacenter-ghost-ctf",
+      "url": "https://github.com/op-h/datacenter-ghost-ctf",
+      "description": "Browser-only digital forensics CTF: correlate 19 log sources in an in-browser SQLite console to catch an insider.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 804,
+      "updated_at": "2026-10-23T21:28:35Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-challenge",
+        "dfir",
+        "forensics",
+        "github-pages",
+        "sql",
+        "sqlite"
+      ],
+      "language": "HTML",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Nueeva/CTF-Toolkit",
+      "url": "https://github.com/Nueeva/CTF-Toolkit",
+      "description": "Modular terminal framework for CTF & security labs — Crypto, BinEx, Web and DFIR helpers. Python 3.10+, MIT license.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5803,
+      "updated_at": "2026-11-12T15:51:45Z",
+      "default_branch": "main",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "forensics",
+        "python",
+        "security"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "Ritik9845/WinRegForensics",
+      "url": "https://github.com/Ritik9845/WinRegForensics",
+      "description": "Windows Registry Memory Forensics Tool",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 21,
+      "updated_at": "2026-04-22T08:12:25Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "memory-forensics",
+        "python",
+        "volatility3",
+        "windows-registry"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "JoeSherif97/shadow-forensics",
+      "url": "https://github.com/JoeSherif97/shadow-forensics",
+      "description": "DFIR CTF challenges developed for ShadowBrokers CTF (GDGoC FA), focusing on disk forensics and steganography. Includes realistic investigation scenarios involving hidden partitions, data carving, embedded archives, and evidence reconstruction using tools like mmls, binwalk, and Autopsy.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1119,
+      "updated_at": "2026-03-25T15:05:47Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics",
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "tttaufiqqq/ctf-writeups",
+      "url": "https://github.com/tttaufiqqq/ctf-writeups",
+      "description": "CTF writeups from HackTheBox, TryHackMe and CyberOps UTeM: forensics, reverse engineering, cloud, hardware, ICS, blockchain, crypto, OSINT and pentest",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4133,
+      "updated_at": "2026-12-11T04:50:31Z",
+      "default_branch": "main",
+      "topics": [
+        "blockchain-security",
+        "boot2root",
+        "cloud-security",
+        "cryptography",
+        "ctf",
+        "ctf-writeups",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "hackthebox",
+        "hardware-hacking",
+        "ics-security",
+        "infosec",
+        "osint",
+        "penetration-testing",
+        "reverse-engineering",
+        "tryhackme",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "f23783/security-writeups",
+      "url": "https://github.com/f23783/security-writeups",
+      "description": "CTF solutions and forensic investigations. HackTheBox Sherlocks, machines, and more.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5051,
+      "updated_at": "2026-10-07T17:35:01Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "ctf",
+        "dfir",
+        "forensics",
+        "hackthebox",
+        "tryhackme",
+        "writeups"
+      ],
+      "language": null,
+      "matched_queries": [
+        "dfir ctf forensics"
+      ]
+    },
+    {
+      "full_name": "eichbaumj/memory",
+      "url": "https://github.com/eichbaumj/memory",
+      "description": "Memory Forensic Challenges",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 0,
+      "updated_at": "2025-11-14T10:28:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "ezesec/Volatile-Memory--Challenge",
+      "url": "https://github.com/ezesec/Volatile-Memory--Challenge",
+      "description": "A CTF challenge for Forensics Module 3",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 0,
+      "updated_at": "2023-10-27T00:01:24Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "sparflag/memory-dump",
+      "url": "https://github.com/sparflag/memory-dump",
+      "description": "picoclone CTF challenge: Memory Dump (forensics · hard)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2,
+      "updated_at": "2026-08-18T23:54:33Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "xStephx/memory-forensics-challenge",
+      "url": "https://github.com/xStephx/memory-forensics-challenge",
+      "description": "Solution for TryHackMe challenge",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 684,
+      "updated_at": "2025-04-30T11:16:55Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "lyccyc/Memory-Forensics-Challenges",
+      "url": "https://github.com/lyccyc/Memory-Forensics-Challenges",
+      "description": null,
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1,
+      "updated_at": "2026-10-30T06:43:42Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "aniemi/Memory-Forensics-Nixu-Challenge",
+      "url": "https://github.com/aniemi/Memory-Forensics-Nixu-Challenge",
+      "description": "Tried out a little memory forensics, flags for Bad Memories parts 1, 3 and 5. ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 6104,
+      "updated_at": "2020-10-27T14:43:57Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "bjohn96i/MemoryForensics-Exercise",
+      "url": "https://github.com/bjohn96i/MemoryForensics-Exercise",
+      "description": "This repo contains a Docker container with Volatility 2 and Volatility 3 pre-installed and the first 3 exercises from [Stuxnet999's MemLabs CTF Challenges](https://github.com/stuxnet999/MemLabs). ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 6,
+      "updated_at": "2024-09-02T17:19:27Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Dockerfile",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "Jones-Waka/Memory-Forensics-using-Volatility3-",
+      "url": "https://github.com/Jones-Waka/Memory-Forensics-using-Volatility3-",
+      "description": "I will use Volatility3 to analyze MemLabs/Lab 1 Memory Dump Beginner's Luck Challenge",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 13,
+      "updated_at": "2025-07-22T08:31:13Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "idiljot-singh/nixu-challenge-ctf",
+      "url": "https://github.com/idiljot-singh/nixu-challenge-ctf",
+      "description": "Multi-layer obfuscated flag recovery from a phishing PCAP (Wireshark, CyberChef) + Windows memory forensics (Volatility)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1,
+      "updated_at": "2026-09-23T19:03:25Z",
+      "default_branch": "master",
+      "topics": [
+        "ctf",
+        "memory-forensics",
+        "network-forensics",
+        "volatility",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge",
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "dishonest1002/Ring0-Forensics-Benchmark",
+      "url": "https://github.com/dishonest1002/Ring0-Forensics-Benchmark",
+      "description": "Windows kernel-mode rootkit architecture & memory forensics challenge designed for LLM benchmarking.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 13,
+      "updated_at": "2026-08-19T18:15:44Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "Afk-flo/Forensic_Challenges",
+      "url": "https://github.com/Afk-flo/Forensic_Challenges",
+      "description": "A simple collection of various forensic challenges including Memory, Disk, Network, etc..",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5496,
+      "updated_at": "2026-08-28T15:04:40Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "invictushacker/BlackEnergy-Challenge",
+      "url": "https://github.com/invictushacker/BlackEnergy-Challenge",
+      "description": "Memory forensics investigation of a BlackEnergy malware infection using Volatility. This report identifies malicious processes, unauthorized drivers, and reflective DLL injection techniques within a Windows memory dump.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4733,
+      "updated_at": "2026-02-14T03:58:02Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "5h1Vm/memdmp-chal",
+      "url": "https://github.com/5h1Vm/memdmp-chal",
+      "description": "Memory forensics CTF challenge - Analyze a Windows memory dump to recover hidden credentials from a compromised workstation. Medium difficulty.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 19,
+      "updated_at": "2026-02-12T14:20:26Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "Pugazhendii22/keepass-exfil-forensics",
+      "url": "https://github.com/Pugazhendii22/keepass-exfil-forensics",
+      "description": "Network forensics writeup + tooling for a TryHackMe DFIR challenge: reverses a hex→Base64→XOR exfiltration chain from PCAP traffic, then recovers a KeePass master password from a process memory dump via CVE-2023-32784.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1411,
+      "updated_at": "2026-08-14T06:20:32Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "PowerShell",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "zakyas1777/HTB_Bugcrowd_CTF",
+      "url": "https://github.com/zakyas1777/HTB_Bugcrowd_CTF",
+      "description": "Heres a write-up of an interesting memory forensics CTF challenge by Hack the box in collaboration with Bug Crowd.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1064,
+      "updated_at": "2025-04-30T21:54:32Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "alkalinerigor/Reveal",
+      "url": "https://github.com/alkalinerigor/Reveal",
+      "description": "Reveal — A blue-team memory forensics challenge. A financial institution workstation was compromised. Analyze a Windows memory dump using Volatility 3 to identify malicious processes, trace the attack chain, recover C2 details, and attribute the malware family. Category: Endpoint Forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4680,
+      "updated_at": "2026-06-10T11:50:40Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "EhmaanShafqat96/The-Phantom-Coder---OSINT-Challenge",
+      "url": "https://github.com/EhmaanShafqat96/The-Phantom-Coder---OSINT-Challenge",
+      "description": "A hard-difficulty OSINT challenge where participants analyze noisy binary dumps and decoy files to find a hidden phrase, unlock a password-protected PDF, and extract the final flag from PDF metadata. Focuses on memory analysis, artifact triage, and digital forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 609,
+      "updated_at": "2025-11-10T13:53:33Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "EvaLiisaAibast/tunnel-without-walls-dfir",
+      "url": "https://github.com/EvaLiisaAibast/tunnel-without-walls-dfir",
+      "description": "DFIR writeup and memory-forensics artifacts from the Hack The Box \"Tunnel Without Walls\" challenge (retired). Volatility 3 analysis of a Lime memory dump: covert NAT/proxy tunnel, hidden unsigned kernel module (Nullincrevenge), credential theft via /etc/shadow.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 843,
+      "updated_at": "2026-12-13T11:35:52Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "yuanfangdeshanlaoou/ctf-writeups",
+      "url": "https://github.com/yuanfangdeshanlaoou/ctf-writeups",
+      "description": "COMPFEST18 CTF writeups — 4 solved challenges (400pts/170th): generalized Wiener RSA, memory forensics + unicorn emulation, hand-rolled ECDSA+RLP on-chain exploit, Heavens Gate reversing. Each writeup ends with a real-world offensive mapping.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 27,
+      "updated_at": "2026-08-30T07:47:53Z",
+      "default_branch": "main",
+      "topics": [
+        "blockchain",
+        "crypto",
+        "ctf",
+        "ctf-writeups",
+        "forensics",
+        "malware-analysis",
+        "reverse-engineering",
+        "security",
+        "unicorn",
+        "writeup"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "AmintheGHOUL/The-Troubled-Elevator-Forensic-Investigation",
+      "url": "https://github.com/AmintheGHOUL/The-Troubled-Elevator-Forensic-Investigation",
+      "description": "The DFRWS 2023 “Troubled Elevator” challenge explores ICS forensics through a PLC-controlled bank elevator incident. It focuses on real-world investigation of ICS network traffic, PLC memory, RAM, and embedded systems to understand attacks on critical infrastructure.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 116,
+      "updated_at": "2026-05-22T19:45:43Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "alkalinerigor/Redline",
+      "url": "https://github.com/alkalinerigor/Redline",
+      "description": "**Redline Lab** is a memory forensics challenge where we investigate a Windows memory dump to uncover a malware attack. Using **Volatility 3**, we trace a malicious process (*oneetx.exe*), find the attacker's IP, and follow their steps — like digital detectives examining a crime scene frozen in RAM.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 788,
+      "updated_at": "2026-05-08T09:01:20Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "memory forensics challenge"
+      ]
+    },
+    {
+      "full_name": "sparflag/pcap-plunder",
+      "url": "https://github.com/sparflag/pcap-plunder",
+      "description": "picoclone CTF challenge: Packet Pursuit (forensics · medium)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2,
+      "updated_at": "2026-08-18T23:51:43Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "TStevie/picoCTF-Gym-PcapPoisoning",
+      "url": "https://github.com/TStevie/picoCTF-Gym-PcapPoisoning",
+      "description": "Writeup for medium difficulty forensic challenge PcapPoisoning",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 9,
+      "updated_at": "2024-08-19T18:28:29Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "toenteenteen/CTF",
+      "url": "https://github.com/toenteenteen/CTF",
+      "description": "Network-forensics CTF with PCAP analysis, FastAPI, HMAC-SHA256, and replay-resistant device attestation.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 9,
+      "updated_at": "2026-09-29T02:06:31Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "fastapi",
+        "hmac-sha256",
+        "network-forensics",
+        "pcap",
+        "python"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "KaraKunai2/ctf-utils",
+      "url": "https://github.com/KaraKunai2/ctf-utils",
+      "description": "A lightweight toolkit for CTF players: decoders, JWT analysis, PCAP forensics",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4,
+      "updated_at": "2025-12-03T18:39:36Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "dapson101/Digital-Forensics-Capture-the-File-CTF-Report-Digital-Forensics-CTF-Report---PCAP.pdf",
+      "url": "https://github.com/dapson101/Digital-Forensics-Capture-the-File-CTF-Report-Digital-Forensics-CTF-Report---PCAP.pdf",
+      "description": "Digital-Forensics-Capture-the-File-CTF-Report ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 224,
+      "updated_at": "2026-02-22T14:15:35Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Wealthdjoy/Digital-Forensics-Capture-the-File-CTF-Report",
+      "url": "https://github.com/Wealthdjoy/Digital-Forensics-Capture-the-File-CTF-Report",
+      "description": "Manual File Extraction from HTTP Traffic - PCAP",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 134,
+      "updated_at": "2026-01-30T06:21:39Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "youssef-fadl/CTF-Forensics-Challenges",
+      "url": "https://github.com/youssef-fadl/CTF-Forensics-Challenges",
+      "description": "🕵️‍♂️ A collection of digital forensics CTF challenges and writeups — PCAPs, metadata, steg, and more!",
+      "stars": 0,
+      "forks": 1,
+      "size_kb": 4,
+      "updated_at": "2025-06-15T16:39:11Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Dnyaneshwari-123/CTF.PCAP",
+      "url": "https://github.com/Dnyaneshwari-123/CTF.PCAP",
+      "description": "A network forensics CTF based on PCAP analysis. The investigation focuses on analyzing network traffic to identify the attacker IP, victim IP, attack type, and the transferred payload containing the flag. Tools used include Python, Scapy, and PowerShell.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 615,
+      "updated_at": "2026-09-18T18:49:44Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Maloyroyorko/MALOY-PCAP-CTF-Archive",
+      "url": "https://github.com/Maloyroyorko/MALOY-PCAP-CTF-Archive",
+      "description": "30 synthetic PCAP CTF challenges by Maloy Roy Orko ranging from easy to hardest, designed for network forensics, cybersecurity training and automated flag-recovery tool benchmarking.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 37980,
+      "updated_at": "2026-12-13T16:47:14Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "pcap forensics ctf",
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "yigitatmaca42/WireScope",
+      "url": "https://github.com/yigitatmaca42/WireScope",
+      "description": "Lightweight PCAP Analysis & Network Forensics Toolkit",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 409,
+      "updated_at": "2026-10-01T16:35:21Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "forensics",
+        "incident-response",
+        "network-analysis",
+        "network-forensics",
+        "packet-analysis",
+        "pcap",
+        "python",
+        "scapy"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "BabyBabaBabu/pcapy-analyzer",
+      "url": "https://github.com/BabyBabaBabu/pcapy-analyzer",
+      "description": "A python script acting as a wrapper around scapy for PCAP file analysis in Network Forensics CTFs",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4,
+      "updated_at": "2020-12-14T13:56:04Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Midovative/CTF-Forensics-Lab-Hidden-File-Extraction-from-PCAP-Network-Traffic",
+      "url": "https://github.com/Midovative/CTF-Forensics-Lab-Hidden-File-Extraction-from-PCAP-Network-Traffic",
+      "description": "CTF-Forensics-Lab-Hidden-File-Extraction-from-PCAP-Network-Traffic A hands-on CTF forensics project focused on analyzing PCAP network traffic to uncover, extract, and reconstruct hidden files. ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 0,
+      "updated_at": "2026-02-05T18:47:29Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Hafidin08/ctfio",
+      "url": "https://github.com/Hafidin08/ctfio",
+      "description": "Lightweight Python CLI for CTF Forensics file and PCAP triage with clean ANSI log output and JSON export (--json).",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 26,
+      "updated_at": "2026-12-02T16:30:43Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Shahidan101/DragosCTF2026Writeup",
+      "url": "https://github.com/Shahidan101/DragosCTF2026Writeup",
+      "description": "Walkthroughs and solutions for the Dragos CTF 2026. Covering OT/ICS forensics, PCAP analysis, and digital artifacts.",
+      "stars": 0,
+      "forks": 3,
+      "size_kb": 28045,
+      "updated_at": "2026-10-29T09:04:44Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "gigstnto/Wireshark-pcap-analysis-WebStrike-CyberDefenders",
+      "url": "https://github.com/gigstnto/Wireshark-pcap-analysis-WebStrike-CyberDefenders",
+      "description": "Network forensics analysis of a web-based attack using Wireshark — CyberDefenders WebStrike challenge",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2803,
+      "updated_at": "2026-05-14T17:11:31Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "digital-forensics",
+        "incident-response",
+        "network-forensics",
+        "pcap-analysis",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "m31r0n/USB2TEXT-CTF",
+      "url": "https://github.com/m31r0n/USB2TEXT-CTF",
+      "description": "A simple USB-HID keystroke decoder for CTF forensics.   Automatically extracts and decodes HID reports from `.pcap`/`.pcapng` (via `tshark`) or raw hex.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 6,
+      "updated_at": "2025-07-01T22:40:23Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "mwendwa-victor/P3rf3ctr00t-Trials-Forensics",
+      "url": "https://github.com/mwendwa-victor/P3rf3ctr00t-Trials-Forensics",
+      "description": "A pcap file used in investigating this ctf - https://medium.com/@the_v2m/p3rf3ctr00t-trials-forensics-a237dbf482f5",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1443,
+      "updated_at": "2024-08-07T19:35:41Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "url": "https://github.com/sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "description": "A practical collection of cybersecurity CTF labs covering Digital Forensics Incident Response (memory forensics via Volatility, raw disk imaging, NTFS filesystem timeline reconstruction, network PCAP packet tracing, email inbox forensics, host incident triage) alongside Active Directory domain attack surface mapping , advanced binary exploitation .",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5,
+      "updated_at": "2026-12-14T09:37:56Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf",
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "shauryarathore357-hub/SecLeaf-CTF-Writeup",
+      "url": "https://github.com/shauryarathore357-hub/SecLeaf-CTF-Writeup",
+      "description": "Writeups for 13 SecLeaf Q4 CTF challenges by 5h1kh4r: reversing (ELF + custom VM), crypto (Hensel lifting, ECDSA nonce recovery), pcap forensics (DNS exfiltration, DDoS), signal analysis and web. Methods, solve scripts and flags included.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 9,
+      "updated_at": "2026-11-06T18:05:16Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Sampriti2803/THG_CTF",
+      "url": "https://github.com/Sampriti2803/THG_CTF",
+      "description": "PESU I/O The Hacker's Gauntlet 24-hours CTF ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 58238,
+      "updated_at": "2026-10-23T06:13:02Z",
+      "default_branch": "main",
+      "topics": [
+        "begginer-friendly",
+        "cryptography",
+        "ctf-challenges",
+        "docker",
+        "forensics",
+        "github",
+        "llm-jailbreaks",
+        "pcap",
+        "web-security"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "A3lxq/synnefo-veteran-aftermath",
+      "url": "https://github.com/A3lxq/synnefo-veteran-aftermath",
+      "description": "Halcyon Protocol Case File 7 (Veteran) — a forensics CTF box: log correlation, pcap/memory/disk analysis, one credential-reuse pivot. 10 flags, no decoys.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 744,
+      "updated_at": "2026-11-04T16:41:04Z",
+      "default_branch": "CTF_BOXES",
+      "topics": [],
+      "language": "Shell",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "sixkwnp/SCIST-S3-Final-CTF-Misc",
+      "url": "https://github.com/sixkwnp/SCIST-S3-Final-CTF-Misc",
+      "description": "Official Writeup for SCIST S3 Security Final-Exam CTF Misc Challenge ",
+      "stars": 0,
+      "forks": 1,
+      "size_kb": 9543,
+      "updated_at": "2026-06-05T14:22:39Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf-challenges",
+        "ctf-writeups",
+        "cybersecurity",
+        "forensics",
+        "memory-hacking",
+        "miscellaneous",
+        "pcap",
+        "security",
+        "stegonography"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "mustafa-laith-sabri/wireshark-malware-analysis",
+      "url": "https://github.com/mustafa-laith-sabri/wireshark-malware-analysis",
+      "description": "🔍 Network forensics & malware traffic analysis project using Wireshark 🦈. Investigated CTF PCAP files to extract malicious IPs 🌐, attack vectors ⚡, open ports 🔓, and IoCs.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4081,
+      "updated_at": "2026-10-04T05:11:24Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "anurag-rvnkr1/Mayhem-TryHackMe-Walkthrough",
+      "url": "https://github.com/anurag-rvnkr1/Mayhem-TryHackMe-Walkthrough",
+      "description": "Professional TryHackMe Mayhem walkthrough focused on blue-team network forensics, Wireshark PCAP analysis, PowerShell staging, Havoc C2 identification, AES-CTR traffic decryption, and evidence-driven incident reconstruction.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 10573,
+      "updated_at": "2026-12-14T09:33:19Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "havoc-c2",
+        "malware-analysis",
+        "network-forensics",
+        "socket-io",
+        "threat-hunting",
+        "tryhackme",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "arazazi/ShadowParse",
+      "url": "https://github.com/arazazi/ShadowParse",
+      "description": "ShadowParse is a high-fidelity PCAP forensics engine designed for automated deep packet inspection and cryptographic discovery. Developed to streamline CTF investigations and network traffic analysis, it features the DeepRead Integration for recursive decoding of obfuscated payloads.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 74,
+      "updated_at": "2026-01-18T07:00:00Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf-tools",
+        "cybersecurity",
+        "detction",
+        "network-forensics",
+        "osint",
+        "pcap-analysis",
+        "python-security",
+        "scan",
+        "shadowparse",
+        "threat-intelligence"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "drashadm/SecurityFootage-THM",
+      "url": "https://github.com/drashadm/SecurityFootage-THM",
+      "description": "Blue Team CTF: Recovered deleted security footage from a .pcap file using Wireshark, Python, and FFmpeg. Demonstrates real-world forensic skills in network packet analysis, MJPEG stream extraction, and flag hunting. Challenge from TryHackMe's “Security Footage” room.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 6,
+      "updated_at": "2025-06-08T12:29:27Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "ctf",
+        "digital-forensics",
+        "pcap-analysis",
+        "tryhackme",
+        "wireshark"
+      ],
+      "language": null,
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "elevbit-ai/vestigium",
+      "url": "https://github.com/elevbit-ai/vestigium",
+      "description": "Agente autonomo de analise forense, CTF e pentest: detecta PCAP/LOG/SQLite/Stego/Crypto/Warmup/Phishing/Cadeia/Dropper e faz reconhecimento nao destrutivo de alvo autorizado, com relatorio profissional.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2191,
+      "updated_at": "2026-09-29T20:50:47Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "dfir",
+        "forensics",
+        "incident-response",
+        "malware-analysis",
+        "offensive-security",
+        "pcap",
+        "pentest",
+        "phishing",
+        "port-scanner",
+        "python",
+        "reconnaissance",
+        "steganography",
+        "vulnerability-scanner"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "stwater20/sectools",
+      "url": "https://github.com/stwater20/sectools",
+      "description": "🛡️ SecTools 資安工具箱：免費線上資安與 CTF 工具，JWT、Hash、CVSS、IOC、PCAP、RSA 求解、隱寫分析…全部在瀏覽器本機運算，免註冊、無廣告、不追蹤｜Privacy-first online security & CTF toolkit by SecTools.tw",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 18478,
+      "updated_at": "2026-11-08T03:27:14Z",
+      "default_branch": "main",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "ctf-tools",
+        "cvss",
+        "cyberchef",
+        "cybersecurity",
+        "forensics",
+        "infosec",
+        "ioc",
+        "jwt",
+        "nextjs",
+        "privacy",
+        "security-tools",
+        "steganography",
+        "typescript"
+      ],
+      "language": "TypeScript",
+      "matched_queries": [
+        "pcap forensics ctf"
+      ]
+    },
+    {
+      "full_name": "sifatnotes/secbyte-digital-forensics-disk-imaging-devsecops-pipeline-security-ctf-labs",
+      "url": "https://github.com/sifatnotes/secbyte-digital-forensics-disk-imaging-devsecops-pipeline-security-ctf-labs",
+      "description": "A practical collection of cybersecurity CTF labs covering digital evidence handling (disk imaging deep dives, file recovery carving, timeline analysis, chain of custody verification) and DevSecOps security (pipeline hardening, infrastructure-as-code scanning, HashiCorp Vault secret management, container runtime escape detection).",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5,
+      "updated_at": "2026-11-02T08:52:07Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "JonD4242/digital-forensics-lab",
+      "url": "https://github.com/JonD4242/digital-forensics-lab",
+      "description": "Memory forensics lab using Volatility 3 and Impacket against a Windows 7 memory image (MemLabs Lab 1) — process/cmdline triage, artifact carving, registry hive extraction, and NTLM hash recovery. Phase 1 of a broader digital forensics lab (disk + timeline analysis planned next)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 28332,
+      "updated_at": "2026-12-10T00:55:24Z",
+      "default_branch": "main",
+      "topics": [
+        "blue-team",
+        "ctf",
+        "dfir",
+        "digital-forensics",
+        "impacket",
+        "incident-response",
+        "memory-forensics",
+        "volatility3",
+        "windows-forensics"
+      ],
+      "language": null,
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "MorganIsaac999/Malware-Analysis-on-cartel.rar",
+      "url": "https://github.com/MorganIsaac999/Malware-Analysis-on-cartel.rar",
+      "description": "Forensic static and dynamic analysis report for the 24-Hour Malware Analysis CTF challenge, investigating the isolated cartel.img disk image payload.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 317,
+      "updated_at": "2026-08-05T07:48:10Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "Rakshit-Jadon/operation-darkleaf",
+      "url": "https://github.com/Rakshit-Jadon/operation-darkleaf",
+      "description": "End-to-end forensic investigation of a simulated breach: packet capture, SSH log and disk image analysis, mapped to MITRE ATT&CK, with reproducible scripts and an incident report.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1233,
+      "updated_at": "2026-12-14T11:24:02Z",
+      "default_branch": "main",
+      "topics": [
+        "autopsy",
+        "blue-team",
+        "c2-detection",
+        "ctf",
+        "cyber-kill-chain",
+        "cybersecurity",
+        "dfir",
+        "digital-forensics",
+        "incident-response",
+        "log-analysis",
+        "mitre-attack",
+        "network-forensics",
+        "password-spraying",
+        "portfolio",
+        "python",
+        "sigma-rules",
+        "splunk",
+        "ssh",
+        "threat-hunting",
+        "wireshark"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "disk image forensics ctf"
+      ]
+    },
+    {
+      "full_name": "AsmauDanzaria/CIP-B106-CS2-Mobile-Forensics",
+      "url": "https://github.com/AsmauDanzaria/CIP-B106-CS2-Mobile-Forensics",
+      "description": "Digital forensics case study documenting the examination of an Android 10 Google Pixel 3 dataset, artefact analysis, evidence handling, and event chronology.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 11316,
+      "updated_at": "2026-10-11T18:36:59Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "android forensics dataset"
+      ]
+    },
+    {
+      "full_name": "urwithajit9/FAMOUS",
+      "url": "https://github.com/urwithajit9/FAMOUS",
+      "description": "FAMOUS is a forensic analysis tool built to triage Android applications and to assist the analyst in the selection of applications for further in-depth or manual analysis. The motivation behind FAMOUS is to overcome the limitations of the signature-based triaging forensic tool. The main functions of FAMOUS is to assign a proper class label (among benign and malware/suspicious) to every selected Android application by underlying classification engine. Each classification engine is built by training and testing different machine learning algorithms on proposed permission’s score based feature set that is extracted from a large dataset. Currently, in the proof-of-concept implementation, it has only best-performing classifier but it can be easily extended with more classifiers. Screenshots of the main window and result window of FAMOUS are attached for Understanding..",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 3769,
+      "updated_at": "2020-03-12T20:44:30Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "android forensics dataset"
+      ]
+    },
+    {
+      "full_name": "Townsend-KR/iOS-Logical-Extraction-and-Artifact-Parsing-Methodology",
+      "url": "https://github.com/Townsend-KR/iOS-Logical-Extraction-and-Artifact-Parsing-Methodology",
+      "description": "Forensic methodology for acquisition, recovery, preservation, parsing, and correlation of Apple/iOS artifacts from authorized historical datasets spanning 2017–present.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 47,
+      "updated_at": "2026-09-24T16:33:56Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ios forensics dataset"
+      ]
+    },
+    {
+      "full_name": "charleswest775/openexplore",
+      "url": "https://github.com/charleswest775/openexplore",
+      "description": "Tools to explore and analyze iPhone backup datasets — for understanding, validating, and cross-referencing results from other backup readers",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 188,
+      "updated_at": "2026-10-11T19:04:38Z",
+      "default_branch": "main",
+      "topics": [
+        "backup-explorer",
+        "data-analysis",
+        "flask",
+        "forensics",
+        "ios",
+        "iphone-backup",
+        "plist",
+        "python",
+        "sqlite"
+      ],
+      "language": "TypeScript",
+      "matched_queries": [
+        "ios forensics dataset"
+      ]
+    },
+    {
+      "full_name": "CyberSecAndy/malware-traffic-analysis",
+      "url": "https://github.com/CyberSecAndy/malware-traffic-analysis",
+      "description": "PCAP analysis & IOCs",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 7,
+      "updated_at": "2026-05-20T13:05:08Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "ZeroN18/wireshark-pcap-analysis",
+      "url": "https://github.com/ZeroN18/wireshark-pcap-analysis",
+      "description": "malware traffic analysis ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 1487,
+      "updated_at": "2026-12-08T06:59:41Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "nahuelazaldegui/pcap-malware-writeups",
+      "url": "https://github.com/nahuelazaldegui/pcap-malware-writeups",
+      "description": "Network traffic analysis writeups",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 845,
+      "updated_at": "2026-09-04T23:50:39Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "THeOLdMAn48/PCAP-Malware-Traffic-Analysis-",
+      "url": "https://github.com/THeOLdMAn48/PCAP-Malware-Traffic-Analysis-",
+      "description": "🕵️ Network forensics analysis of a PCAP file containing Lumma Stealer and SecTop RAT traffic. 📡 Includes C2 communication, IOCs, MITRE mapping, and full report.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 15624,
+      "updated_at": "2025-08-23T04:29:30Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "stasia-bmp/pcap-malware-traffic-analysis",
+      "url": "https://github.com/stasia-bmp/pcap-malware-traffic-analysis",
+      "description": null,
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4,
+      "updated_at": "2026-11-12T13:51:53Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "dhruvsharma88/pcap-malware-traffic-analysis",
+      "url": "https://github.com/dhruvsharma88/pcap-malware-traffic-analysis",
+      "description": "Wireshark analysis of NetSupport RAT C2 traffic — identified infected host and C2 server from a SOC-style pcap exercise",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 427,
+      "updated_at": "2026-07-19T16:44:34Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Subaru-sec/Malware-Traffic-Analysis",
+      "url": "https://github.com/Subaru-sec/Malware-Traffic-Analysis",
+      "description": "Personal collection of PCAP analysis and incident reports",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 5649,
+      "updated_at": "2026-10-16T21:30:28Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "CyberThanh/Malware-Traffic-PCAPs-Analysis",
+      "url": "https://github.com/CyberThanh/Malware-Traffic-PCAPs-Analysis",
+      "description": null,
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 15,
+      "updated_at": "2023-08-12T22:43:39Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "sandhya826/malware-traffic-analysis-wireshark",
+      "url": "https://github.com/sandhya826/malware-traffic-analysis-wireshark",
+      "description": "Wireshark-based malware traffic analysis project using PCAP file",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 3,
+      "updated_at": "2026-03-31T13:57:16Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "isaknords/malware-traffic-analysis-pcap-investigation",
+      "url": "https://github.com/isaknords/malware-traffic-analysis-pcap-investigation",
+      "description": "Wireshark-based PCAP investigation covering suspicious network traffic, PowerShell activity, endpoint identification and potential command-and-control infrastructure.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 8,
+      "updated_at": "2026-10-15T11:17:43Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Archana-p01/Malware-Traffic-Analysis-Emotet-PCAP",
+      "url": "https://github.com/Archana-p01/Malware-Traffic-Analysis-Emotet-PCAP",
+      "description": "Malware traffic analysis project using Wireshark on Emotet infection PCAP.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 943,
+      "updated_at": "2025-12-07T05:59:14Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "MateuszZalew/malware-traffic-analysis",
+      "url": "https://github.com/MateuszZalew/malware-traffic-analysis",
+      "description": "Analysis of a malware infection using a provided PCAP file and Wireshark",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2161,
+      "updated_at": "2026-08-24T19:54:37Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "Abdo-ej/malware-traffic-analysis",
+      "url": "https://github.com/Abdo-ej/malware-traffic-analysis",
+      "description": "A malware traffic analysis lab using a real-world PCAP sample and Wireshark.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2665,
+      "updated_at": "2025-10-04T15:49:39Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "1105manoj-bit/Malware_Traffic_Analysis",
+      "url": "https://github.com/1105manoj-bit/Malware_Traffic_Analysis",
+      "description": "Real-world malware PCAP analysis reports with IOC extraction and threat hunting techniques",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 34592,
+      "updated_at": "2026-10-31T03:28:27Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "SpandanaYadav73/Incident-Response-PCAP-Analysis",
+      "url": "https://github.com/SpandanaYadav73/Incident-Response-PCAP-Analysis",
+      "description": "PCAP malware traffic analysis using Wireshark (fake software download → C2 traffic).",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 207,
+      "updated_at": "2026-01-24T17:38:27Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "luciaposadas/pcap-natureforce",
+      "url": "https://github.com/luciaposadas/pcap-natureforce",
+      "description": "PCAP Traffic Analysis Exercise 2026-10-01 Natureforce from malware-traffic-analysis.net.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 2,
+      "updated_at": "2026-12-08T19:29:28Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "malware traffic analysis pcap"
+      ]
+    },
+    {
+      "full_name": "datta-69/CTF-Archive",
+      "url": "https://github.com/datta-69/CTF-Archive",
+      "description": "Documenting my cybersecurity journey through Capture The Flag (CTF) challenges. Includes automated solutions and detailed walkthroughs for web, pwn, and forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 60,
+      "updated_at": "2026-06-21T15:47:32Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "Het-Dalal/Wiseguy-Forensics-CTF",
+      "url": "https://github.com/Het-Dalal/Wiseguy-Forensics-CTF",
+      "description": "Forensics CTF walkthrough focused on archive enumeration, hidden-file analysis, decoy flag validation, and hexadecimal decoding.  ",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 262,
+      "updated_at": "2026-09-24T04:38:24Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "nhannht/ctf2",
+      "url": "https://github.com/nhannht/ctf2",
+      "description": "Solve archive for a CTF: per-challenge notes and solver scripts across pwn, reverse engineering, crypto, and forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 7985,
+      "updated_at": "2026-08-09T08:43:32Z",
+      "default_branch": "master",
+      "topics": [
+        "capture-the-flag",
+        "cryptography",
+        "ctf",
+        "ctf-writeups",
+        "forensics",
+        "pwn",
+        "reverse-engineering"
+      ],
+      "language": "Java",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "securinets-isgt/securinetsisgt-ctf-2026-archive",
+      "url": "https://github.com/securinets-isgt/securinetsisgt-ctf-2026-archive",
+      "description": "A Gotham-themed Capture The Flag event built for cybersecurity learners, featuring OSINT, Web, Forensics, Crypto, Reverse Engineering, and Pwn challenges in a detective-style atmosphere.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 11942,
+      "updated_at": "2026-05-01T22:54:48Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "arielya2001/CTF-Archive-IDF",
+      "url": "https://github.com/arielya2001/CTF-Archive-IDF",
+      "description": "This repository hosts a collection of engaging Capture the Flag (CTF) challenges, including Submarine CTF and Hacking Google CTF. Each project is crafted to test and enhance your skills across various domains such as cryptography, reverse engineering, web exploitation, and forensics.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 14663,
+      "updated_at": "2024-11-30T00:27:45Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "T4tsuk3i/ishtar-ctf-archive",
+      "url": "https://github.com/T4tsuk3i/ishtar-ctf-archive",
+      "description": "Ishtar Anomaly: a student CTF archive with challenges, write-up, and scoreboard data",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 11106,
+      "updated_at": "2026-11-10T03:14:33Z",
+      "default_branch": "main",
+      "topics": [
+        "capture-the-flag",
+        "ctf",
+        "cybersecurity",
+        "education",
+        "forensics",
+        "writeups"
+      ],
+      "language": "HTML",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "rif-x43/ruet-ctf-2k27-archive",
+      "url": "https://github.com/rif-x43/ruet-ctf-2k27-archive",
+      "description": "Archive of all 81 challenges from RUET CSE Fest 2K27 CTF (GZCTF), across Web, Pwn, Reverse, Crypto, Forensics, OSINT, Misc, Hardware and Mobile, with attachments, hints and my solutions, for practice.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 61853,
+      "updated_at": "2026-12-11T14:46:48Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "HTML",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "jUnion44/LBCTF2020-archive",
+      "url": "https://github.com/jUnion44/LBCTF2020-archive",
+      "description": "My files from the Loyola Blakefield CTF 2021!  No documentation - just raw programs used for the forensics/steganography section.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 7341,
+      "updated_at": "2021-02-01T02:43:34Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "r3b0rnsh4d0ws/ctf-archive",
+      "url": "https://github.com/r3b0rnsh4d0ws/ctf-archive",
+      "description": "Curated CTF writeups, security research, exploit notes, and self-authored challenges.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 19593,
+      "updated_at": "2026-09-25T11:00:49Z",
+      "default_branch": "main",
+      "topics": [
+        "cryptography",
+        "ctf",
+        "forensics",
+        "osint",
+        "pwn",
+        "reverse-engineering",
+        "security",
+        "steganography",
+        "web",
+        "web3",
+        "writeups"
+      ],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "SmallCurl/Girl-in-CTF-2026-chall",
+      "url": "https://github.com/SmallCurl/Girl-in-CTF-2026-chall",
+      "description": "Girl in CTF 2026 — official challenge archive (Crypto, Forensic, Misc, PWN, RE, Web)",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 114542,
+      "updated_at": "2026-10-12T05:45:56Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "sifatnotes/secbyte-ctf-noob-ssh-encoding-steganography-file-forensics",
+      "url": "https://github.com/sifatnotes/secbyte-ctf-noob-ssh-encoding-steganography-file-forensics",
+      "description": "Hands-on cybersecurity and CTF labs covering SSH pivoting, credential reuse, ROT13, hidden data, pixel steganography, file hunting, RAR archives, artifacts, and forensic discovery.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 4,
+      "updated_at": "2026-10-04T06:35:29Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": null,
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "jithin0joy/Cybersecurity-and-CTF",
+      "url": "https://github.com/jithin0joy/Cybersecurity-and-CTF",
+      "description": "Cybersecurity and Capture the Flag (CTF) learning archive from my college years with the B10S community, covering digital forensics, reverse engineering, web security, Python and C programming.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 24,
+      "updated_at": "2026-12-03T13:14:22Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "Jaysenlestari/CTF",
+      "url": "https://github.com/Jaysenlestari/CTF",
+      "description": "A collection of Capture The Flag (CTF) challenges I designed and developed for various cybersecurity competitions. The repository includes challenge files, source code, and intended solutions, covering topics such as digital forensics, web exploitation, and cryptography. This serves as a personal archive of my work as a CTF challenge author.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 33367,
+      "updated_at": "2026-03-13T13:48:21Z",
+      "default_branch": "master",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "d3vn0mi/Base64-to-Zip",
+      "url": "https://github.com/d3vn0mi/Base64-to-Zip",
+      "description": "Python tool that decodes base64 data and extracts ZIP/TAR archives with magic-number detection and password support, for CTF and forensics",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 11,
+      "updated_at": "2026-07-10T15:36:48Z",
+      "default_branch": "main",
+      "topics": [],
+      "language": "Python",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "Dabuynyx/osint-writeup-cytech-old-friends",
+      "url": "https://github.com/Dabuynyx/osint-writeup-cytech-old-friends",
+      "description": "Cryptix CTF (HTU Cyber Club x CYS-TECH) Write-Up: Old Friends (OSINT / Forensics) — Web archive snapshot analysis, Base64 JPEG extraction & EXIF GPS geolocation.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 197,
+      "updated_at": "2026-10-18T14:51:46Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-writeup",
+        "digital-forensics",
+        "exiftool",
+        "geolocation",
+        "osint",
+        "web-archive"
+      ],
+      "language": "HTML",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "gorkemguler/MetaPeek",
+      "url": "https://github.com/gorkemguler/MetaPeek",
+      "description": "Native macOS metadata viewer for CTF and OSINT: EXIF/GPS, hashes, entropy, ELA and LSB image forensics, PDF/Office/archive/binary metadata from any file",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 3904,
+      "updated_at": "2026-09-12T22:22:05Z",
+      "default_branch": "main",
+      "topics": [
+        "ctf",
+        "ctf-tools",
+        "digital-forensics",
+        "error-level-analysis",
+        "exif",
+        "exiftool",
+        "forensics",
+        "image-forensics",
+        "infosec",
+        "lsb-steganography",
+        "macos",
+        "macos-app",
+        "metadata",
+        "metadata-extraction",
+        "osint",
+        "osint-tool",
+        "security-tools",
+        "steganography",
+        "swift",
+        "swiftui"
+      ],
+      "language": "Swift",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    },
+    {
+      "full_name": "giriaryan694-a11y/zipraider",
+      "url": "https://github.com/giriaryan694-a11y/zipraider",
+      "description": "ZipRaider is a lightweight, fast, and purpose-built ZIP password recovery tool designed specifically for CTF (Capture The Flag) environments.",
+      "stars": 0,
+      "forks": 0,
+      "size_kb": 49,
+      "updated_at": "2026-05-25T02:39:34Z",
+      "default_branch": "main",
+      "topics": [
+        "archive",
+        "bruteforce",
+        "c-programming",
+        "cli-tool",
+        "compression",
+        "ctf-tools",
+        "cybersecurity",
+        "fast",
+        "file-recovery",
+        "forensics",
+        "lightweight",
+        "offensive-security",
+        "password-recovery",
+        "penetration-testing",
+        "python",
+        "red-team",
+        "security-research",
+        "security-tools",
+        "zip",
+        "zip-cracker"
+      ],
+      "language": "C",
+      "matched_queries": [
+        "ctf archive forensics"
+      ]
+    }
+  ],
+  "errors": []
+}
