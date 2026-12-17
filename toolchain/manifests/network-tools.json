@@ -5,10 +5,10 @@
   "risk": "低",
   "install": {
     "type": "python-venv",
-    "packages": ["scapy"]
+    "packages": ["scapy", "cryptography"]
   },
   "smoke": {
-    "command": ["{python}", "-c", "import scapy; print('scapy import ok')"],
+    "command": ["{python}", "-c", "import scapy, cryptography; print('network crypto import ok')"],
     "expect_exit": 0,
     "timeout": 60
   }

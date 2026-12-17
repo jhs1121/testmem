@@ -5,13 +5,21 @@ import re
 import sys
 import gzip
 import zlib
+import base64
+import binascii
+import hashlib
+import quopri
+import io
+import zipfile
+import tarfile
+import itertools
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from scapy.all import DNS, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
+from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
 
 conf.verb = 0
 
@@ -218,6 +226,424 @@ def object_extension(content_type: str, body: bytes) -> str:
         return ".txt"
     return ".bin"
 
+def printable_ratio(data: bytes) -> float:
+    if not data:
+        return 0.0
+    sample = data[:4096]
+    return sum(1 for byte in sample if byte in b"\r\n\t" or 32 <= byte < 127) / len(sample)
+
+
+def meaningful_decoded(data: bytes) -> bool:
+    if not data:
+        return False
+    lowered = data[:262144].lower()
+    return data.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"\x89PNG", b"\xff\xd8\xff", b"%PDF", b"\x1f\x8b", b"RIFF")) or any(token in lowered for token in (b"flag{", b"maloy{", b"http://", b"https://", b"password", b"username", b"note", b"-----begin")) or printable_ratio(data) > 0.82
+
+
+def object_magic(data: bytes) -> str:
+    signatures = [
+        (b"PK\x03\x04", "zip"), (b"\x1f\x8b", "gzip"), (b"\x89PNG\r\n\x1a\n", "png"),
+        (b"\xff\xd8\xff", "jpeg"), (b"%PDF", "pdf"), (b"MZ", "pe"), (b"\x7fELF", "elf"),
+        (b"RIFF", "riff"), (b"7z\xbc\xaf\x27\x1c", "7z"), (b"Rar!\x1a\x07", "rar"),
+    ]
+    for magic, name in signatures:
+        if data.startswith(magic):
+            return name
+    if len(data) > 262 and data[257:262] in {b"ustar", b"ustar\x00"}:
+        return "tar"
+    return "text" if printable_ratio(data) > 0.82 else "binary"
+
+
+def decode_transformations(data: bytes, max_depth: int = 4, max_rows: int = 160) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen = set()
+
+    def add(value: bytes, path: list[str], depth: int) -> None:
+        if len(rows) >= max_rows or not value or len(value) > 20 * 1024 * 1024:
+            return
+        digest = hashlib.sha256(value[:2 * 1024 * 1024]).hexdigest()
+        if digest in seen:
+            return
+        seen.add(digest)
+        magic = object_magic(value)
+        if path or meaningful_decoded(value):
+            rows.append({"encoding_path": path, "decoded_bytes": len(value), "decoded_preview": clean_text(value, 1200), "decoded_sha256": digest, "object_type": magic, "decoded_data": value})
+        if depth >= max_depth:
+            return
+        candidates: list[tuple[str, bytes]] = []
+        for magic_bytes, name in [(b"\x1f\x8b\x08", "gzip"), (b"\x78\x01", "zlib"), (b"\x78\x9c", "zlib"), (b"\x78\xda", "zlib")]:
+            start = value.find(magic_bytes)
+            if start >= 0:
+                try:
+                    decoded = gzip.decompress(value[start:]) if name == "gzip" else zlib.decompress(value[start:])
+                    candidates.append((name, decoded))
+                except Exception:
+                    pass
+        text = value[:2 * 1024 * 1024]
+        compact_hex = re.sub(rb"\s+", b"", text.strip())
+        if len(compact_hex) >= 16 and len(compact_hex) % 2 == 0 and len(compact_hex) <= 2 * 1024 * 1024 and re.fullmatch(rb"[0-9A-Fa-f]+", compact_hex):
+            try:
+                candidates.append(("hex", binascii.unhexlify(compact_hex)))
+            except Exception:
+                pass
+        if not (len(compact_hex) >= 16 and len(compact_hex) % 2 == 0 and re.fullmatch(rb"[0-9A-Fa-f]+", compact_hex)):
+            for token in re.findall(rb"(?<![0-9A-Fa-f])([0-9A-Fa-f]{16,})(?![0-9A-Fa-f])", text)[:20]:
+                if len(token) % 2 == 0:
+                    try:
+                        candidates.append(("hex-token", binascii.unhexlify(token)))
+                    except Exception:
+                        pass
+        for token in re.findall(rb"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{16,}={0,2})(?![A-Za-z0-9+/=])", text)[:30]:
+            if len(token) % 4:
+                continue
+            try:
+                decoded = base64.b64decode(token, validate=True)
+                if len(decoded) >= 8:
+                    candidates.append(("base64", decoded))
+            except Exception:
+                pass
+        for token in re.findall(rb"(?<![A-Z2-7=])([A-Z2-7]{16,}={0,6})(?![A-Z2-7=])", text)[:20]:
+            try:
+                padded = token + b"=" * ((8 - len(token) % 8) % 8)
+                decoded = base64.b32decode(padded)
+                if len(decoded) >= 8:
+                    candidates.append(("base32", decoded))
+            except Exception:
+                pass
+        for token in re.findall(rb"(?<![\w!#$%&()*+\-;<=>?@^_`{|}~])([A-Za-z0-9!#$%&()*+\-;<=>?@^_`{|}~]{20,})(?![\w!#$%&()*+\-;<=>?@^_`{|}~])", text)[:20]:
+            try:
+                decoded = base64.b85decode(token)
+                if len(decoded) >= 8:
+                    candidates.append(("base85", decoded))
+            except Exception:
+                pass
+        if len(re.findall(rb"=[0-9A-Fa-f]{2}", text[:8192])) >= 3 or b"=\r\n" in text[:8192]:
+            try:
+                candidates.append(("quoted-printable", quopri.decodestring(text)))
+            except Exception:
+                pass
+        if len(value) >= 16:
+            for encoding, probe in [("utf-16le", value[1:80:2]), ("utf-16be", value[:80:2])]:
+                if probe.count(0) >= max(8, len(probe) // 2):
+                    try:
+                        candidates.append((encoding, value.decode(encoding, "strict").encode("utf-8")))
+                    except Exception:
+                        pass
+        if value.startswith(b"PK\x03\x04"):
+            try:
+                with zipfile.ZipFile(io.BytesIO(value)) as archive:
+                    for member in archive.infolist()[:30]:
+                        if member.file_size > 8 * 1024 * 1024 or member.is_dir():
+                            continue
+                        try:
+                            member_data = archive.read(member)
+                        except Exception:
+                            continue
+                        candidates.append((f"zip-member:{member.filename[:60]}", member_data))
+            except Exception:
+                pass
+        if object_magic(value) == "tar":
+            try:
+                with tarfile.open(fileobj=io.BytesIO(value)) as archive:
+                    for member in archive.getmembers()[:40]:
+                        if not member.isfile() or member.size > 8 * 1024 * 1024:
+                            continue
+                        handle = archive.extractfile(member)
+                        if handle:
+                            candidates.append((f"tar-member:{member.name[:60]}", handle.read()))
+            except Exception:
+                pass
+        try:
+            parsed_json = json.loads(value[:2 * 1024 * 1024].decode("utf-8"))
+        except Exception:
+            parsed_json = None
+        if isinstance(parsed_json, dict) and isinstance(parsed_json.get("records"), list):
+            records = [item for item in parsed_json["records"] if isinstance(item, dict) and isinstance(item.get("text"), str)]
+            if records and all(isinstance(item.get("index"), int) for item in records):
+                joined = "".join(item["text"] for item in sorted(records, key=lambda item: int(item["index"])))
+                order = str(parsed_json.get("order") or "").lower()
+                variants = [("json-indexed-text", joined)]
+                if "reverse" in order:
+                    variants.append(("json-indexed-reversed", joined[::-1]))
+                for label, text_value in variants:
+                    compact_text = re.sub(r"\s+", "", text_value)
+                    if len(compact_text) >= 8 and len(compact_text) % 4 == 0 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact_text):
+                        try:
+                            candidates.append((label + ":base64", base64.b64decode(compact_text, validate=True)))
+                        except Exception:
+                            pass
+                    candidates.append((label, text_value.encode()))
+        if len(value) <= 512 * 1024:
+            sample = value[:256 * 1024]
+            for key in range(1, 256):
+                decoded = bytes(byte ^ key for byte in sample)
+                lowered = decoded.lower()
+                if decoded.startswith((b"MZ", b"PK\x03\x04", b"\x7fELF")) or any(token in lowered for token in (b"flag{", b"maloy{", b"http://", b"https://", b"password")):
+                    candidates.append((f"xor-0x{key:02x}" + ("" if len(value) == len(sample) else "-sample"), decoded))
+                    break
+        for name, decoded in candidates[:40]:
+            if meaningful_decoded(decoded) or object_magic(decoded) in {"zip", "gzip", "png", "jpeg", "pdf", "pe", "elf", "riff", "7z", "rar", "tar"}:
+                add(decoded, [*path, name], depth + 1)
+
+    add(data, [], 0)
+    return rows[:max_rows]
+
+
+def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max_files: int = 150, max_bytes: int = 80 * 1024 * 1024) -> tuple[list[dict[str, Any]], int]:
+    rows: list[dict[str, Any]] = []
+    exported = 0
+    exported_bytes = 0
+    object_dir = output_dir / "decoded_objects"
+    xor_keys: list[tuple[str, bytes]] = []
+    for source in sources:
+        data = bytes(source.get("payload") or b"")
+        if not data or len(data) > 1024 * 1024:
+            continue
+        for match in re.finditer(rb'(?:key[_-]?hex|xor[_-]?key|key)"?\s*[:=]\s*"?([0-9A-Fa-f]{8,256})', data[:65536], re.I):
+            try:
+                key_bytes = binascii.unhexlify(match.group(1))
+            except Exception:
+                continue
+            if len(key_bytes) >= 4:
+                xor_keys.append((str(source.get("file_name") or source.get("name") or "manifest"), key_bytes))
+    augmented_sources = list(sources)
+    aes_manifests: list[dict[str, Any]] = []
+    aes_key_parts: list[tuple[str, bytes]] = []
+    aes_ciphertexts: list[tuple[str, bytes]] = []
+    for source in sources:
+        data = bytes(source.get("payload") or b"")
+        if not data or len(data) > 1024 * 1024:
+            continue
+        kind = str(source.get("kind") or "")
+        name = str(source.get("file_name") or source.get("name") or "")
+        try:
+            parsed = json.loads(data.decode("utf-8"))
+        except Exception:
+            parsed = None
+        if isinstance(parsed, dict) and "AES" in str(parsed.get("algorithm") or "").upper() and "GCM" in str(parsed.get("algorithm") or "").upper():
+            aes_manifests.append(parsed)
+            continue
+        compact = re.sub(rb"\s+", b"", data.strip())
+        token = None
+        explicit_key = re.search(rb"KEY\s*\d*\s*[:=]\s*([A-Za-z0-9+/=]{12,})", data[:8192], re.I)
+        if explicit_key:
+            token = explicit_key.group(1)
+        elif kind in {"dns_txt", "dns_answer"} and len(compact) >= 16 and len(compact) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact or b""):
+            token = compact
+        elif kind == "http_object" and "key" in name.lower() and len(compact) >= 16 and len(compact) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact or b""):
+            token = compact
+        if token:
+            try:
+                part = base64.b64decode(token, validate=True)
+                if 8 <= len(part) <= 32:
+                    aes_key_parts.append((name or kind or f"part{len(aes_key_parts)}", part))
+            except Exception:
+                pass
+        if kind == "http_object" and any(marker in name.lower() for marker in ["vault", "sealed", "cipher", "encrypted"]) and len(data) >= 24:
+            aes_ciphertexts.append((name, data))
+    if aes_manifests and aes_key_parts and aes_ciphertexts:
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        except Exception:
+            AESGCM = None
+        if AESGCM is not None:
+            unique_parts = []
+            seen_parts = set()
+            for label, part in aes_key_parts:
+                if part not in seen_parts:
+                    seen_parts.add(part)
+                    unique_parts.append((label, part))
+            for first, second in itertools.permutations(unique_parts[:12], 2):
+                key = first[1] + second[1]
+                if len(key) not in {16, 24, 32}:
+                    continue
+                for manifest in aes_manifests[:4]:
+                    expected_hash = str(manifest.get("key_sha256") or "").lower()
+                    if expected_hash and hashlib.sha256(key).hexdigest() != expected_hash:
+                        continue
+                    try:
+                        nonce = binascii.unhexlify(str(manifest.get("nonce") or ""))
+                    except Exception:
+                        continue
+                    aad = str(manifest.get("aad") or "").encode() if manifest.get("aad") is not None else None
+                    for cipher_name, ciphertext in aes_ciphertexts[:12]:
+                        try:
+                            plaintext = AESGCM(key).decrypt(nonce, ciphertext, aad)
+                        except Exception:
+                            continue
+                        augmented_sources.append({"kind": "aes_gcm_plaintext", "cipher_file": cipher_name, "key_parts": [first[0], second[0]], "algorithm": manifest.get("algorithm"), "payload": plaintext})
+    parity_manifests: list[dict[str, Any]] = []
+    block_data: dict[int, bytes] = {}
+    parity_data: list[bytes] = []
+    for source in sources:
+        if str(source.get("kind") or "") != "http_object":
+            continue
+        data = bytes(source.get("payload") or b"")
+        compact = re.sub(rb"\s+", b"", data.strip())
+        name = str(source.get("file_name") or "")
+        try:
+            parsed = json.loads(data.decode("utf-8"))
+        except Exception:
+            parsed = None
+        if isinstance(parsed, dict) and str(parsed.get("parity") or "").lower() == "xor" and isinstance(parsed.get("count"), int):
+            parity_manifests.append(parsed)
+            continue
+        decoded_value = None
+        if len(compact) >= 8 and len(compact) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact):
+            try:
+                decoded_value = base64.b64decode(compact, validate=True)
+            except Exception:
+                decoded_value = None
+        if decoded_value:
+            block_match = re.search(r"block[_/](\d+)", name, re.I)
+            if block_match:
+                block_data[int(block_match.group(1))] = decoded_value
+            elif "parity" in name.lower():
+                parity_data.append(decoded_value)
+    for manifest in parity_manifests[:4]:
+        count = int(manifest.get("count") or 0)
+        total_length = int(manifest.get("length") or 0)
+        if not (2 <= count <= 16 and parity_data):
+            continue
+        missing = [index for index in range(count) if index not in block_data]
+        if len(missing) != 1:
+            continue
+        missing_index = missing[0]
+        present_lengths = {len(block_data[index]) for index in range(count) if index in block_data}
+        if len(present_lengths) != 1 or len(parity_data[0]) != next(iter(present_lengths)):
+            continue
+        recovered = bytearray(parity_data[0])
+        for index in range(count):
+            if index == missing_index:
+                continue
+            recovered = bytearray(a ^ b for a, b in zip(recovered, block_data[index]))
+        all_blocks = dict(block_data)
+        all_blocks[missing_index] = bytes(recovered)
+        joined = b"".join(all_blocks[index] for index in range(count))
+        if total_length:
+            joined = joined[:total_length]
+        augmented_sources.append({"kind": "xor_parity_recovery", "missing_block": missing_index, "block_count": count, "codec": manifest.get("codec", ""), "payload": joined})
+    share_candidates: list[tuple[str, bytes]] = []
+    for source in sources:
+        data = bytes(source.get("payload") or b"")
+        if not data or len(data) > 1024 * 1024:
+            continue
+        kind = str(source.get("kind") or "")
+        name = str(source.get("file_name") or source.get("name") or "")
+        explicit = re.search(rb"SHARE\s*\d*\s*[:=]\s*([A-Za-z0-9+/=]{16,})", data[:8192], re.I)
+        compact = re.sub(rb"\s+", b"", data.strip())
+        token = None
+        label = ""
+        if explicit:
+            token = explicit.group(1)
+            label = "explicit-share"
+        elif kind == "http_object" and "share" in name.lower() and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact or b""):
+            token = compact
+            label = "http-share"
+        elif kind in {"dns_txt", "dns_answer"} and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact or b"") and len(compact) >= 24:
+            token = compact
+            label = "dns-share"
+        if token and len(token) % 4 == 0:
+            try:
+                decoded_share = base64.b64decode(token, validate=True)
+                if len(decoded_share) >= 8:
+                    share_candidates.append((f"{label}:{name or kind}:{len(share_candidates)}", decoded_share))
+            except Exception:
+                pass
+    by_length: dict[int, list[tuple[str, bytes]]] = defaultdict(list)
+    for label, share in share_candidates:
+        by_length[len(share)].append((label, share))
+    seen_share_sets = set()
+    for length, candidates_for_length in by_length.items():
+        candidates_for_length = candidates_for_length[:10]
+        for count in range(min(4, len(candidates_for_length)), 1, -1):
+            for combination in itertools.combinations(candidates_for_length, count):
+                labels = tuple(item[0] for item in combination)
+                if labels in seen_share_sets:
+                    continue
+                seen_share_sets.add(labels)
+                recovered = bytearray(combination[0][1])
+                for _, share in combination[1:]:
+                    recovered = bytearray(a ^ b for a, b in zip(recovered, share))
+                plain = bytes(recovered)
+                if meaningful_decoded(plain):
+                    augmented_sources.append({"kind": "xor_share_recovery", "share_count": count, "share_length": length, "share_sources": list(labels), "payload": plain})
+    if xor_keys:
+        seen_pairs = set()
+        for source in sources:
+            data = bytes(source.get("payload") or b"")
+            if not data or len(data) > 1024 * 1024:
+                continue
+            cipher_variants = [("raw", data)]
+            compact = re.sub(rb"\s+", b"", data[:1024 * 1024])
+            if len(compact) >= 16 and len(compact) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact):
+                try:
+                    cipher_variants.append(("base64", base64.b64decode(compact, validate=True)))
+                except Exception:
+                    pass
+            for key_name, key in xor_keys[:8]:
+                for encoding, cipher in cipher_variants:
+                    if len(cipher) < 8 or (str(source.get("file_name") or ""), encoding, key.hex()) in seen_pairs:
+                        continue
+                    seen_pairs.add((str(source.get("file_name") or ""), encoding, key.hex()))
+                    plain = bytes(byte ^ key[index % len(key)] for index, byte in enumerate(cipher))
+                    if meaningful_decoded(plain):
+                        augmented_sources.append({"kind": "xor_keyed_payload", "protocol": source.get("protocol", ""), "file_name": str(source.get("file_name") or source.get("name") or "payload"), "key_source": key_name, "cipher_encoding": encoding, "xor_key_hex": key.hex(), "payload": plain})
+    for source in augmented_sources:
+        data = bytes(source.get("payload") or b"")
+        if not data:
+            continue
+        for decoded in decode_transformations(data):
+            path = decoded.get("encoding_path") or []
+            row = {key: value for key, value in source.items() if key != "payload"}
+            row.update({key: value for key, value in decoded.items() if key != "decoded_data"})
+            row["transforms"] = "/".join(path) or "plain"
+            decoded_data = bytes(decoded.get("decoded_data") or b"")
+            if decoded_data and exported < max_files and exported_bytes + len(decoded_data) <= max_bytes and (decoded["object_type"] != "text" or len(decoded_data) > 2048):
+                object_dir.mkdir(parents=True, exist_ok=True)
+                extension = {"zip": ".zip", "gzip": ".gz", "png": ".png", "jpeg": ".jpg", "pdf": ".pdf", "pe": ".exe", "elf": ".elf", "riff": ".wav", "7z": ".7z", "rar": ".rar"}.get(decoded["object_type"], ".bin" if decoded["object_type"] == "binary" else ".txt")
+                name = f"decoded_{len(rows)+1:04d}_{hashlib.sha256(decoded_data[:4096]).hexdigest()[:10]}{extension}"
+                try:
+                    target = object_dir / name
+                    target.write_bytes(decoded_data)
+                    row["exported_path"] = str(target)
+                    exported += 1
+                    exported_bytes += len(decoded_data)
+                except OSError:
+                    pass
+            rows.append(row)
+            if len(rows) >= 300:
+                return rows, exported
+    return rows, exported
+
+
+def dns_resource_records(packet) -> list[dict[str, Any]]:
+    records = []
+    for section_name in ["an", "ns", "ar"]:
+        section = getattr(packet[DNS], section_name, None)
+        if not section:
+            continue
+        items = section if isinstance(section, list) else [section]
+        for item in items:
+            try:
+                rrname = item.rrname.decode("utf-8", "replace").rstrip(".") if isinstance(item.rrname, bytes) else str(item.rrname).rstrip(".")
+            except Exception:
+                rrname = repr(getattr(item, "rrname", ""))
+            rdata = getattr(item, "rdata", b"")
+            if isinstance(rdata, list):
+                parts = [bytes(part) if isinstance(part, (bytes, bytearray)) else str(part).encode() for part in rdata]
+                raw = b"".join(parts)
+                text = "".join(part.decode("utf-8", "replace") for part in parts)
+            elif isinstance(rdata, (bytes, bytearray)):
+                raw = bytes(rdata)
+                text = raw.decode("utf-8", "replace")
+            else:
+                raw = str(rdata).encode()
+                text = str(rdata)
+            records.append({"section": section_name, "rrname": rrname, "rtype": int(getattr(item, "type", 0) or 0), "ttl": int(getattr(item, "ttl", 0) or 0), "answer_text": text, "answer_hex": raw.hex(), "answer_bytes": raw})
+    return records
+
+
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
@@ -279,16 +705,17 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "response_body_preview": clean_text(response_body, BODY_PREVIEW),
                     "request_content_decoding": request_transforms,
                     "response_content_decoding": response_transforms,
+                    "response_headers": response_headers,
                     "stream_truncated": truncated,
                 }
-                if object_dir is not None and response_body and len(response_body) >= 32 and len(object_rows) < 300 and object_bytes + len(response_body) <= 100 * 1024 * 1024:
+                if object_dir is not None and response_body and (len(response_body) >= 8 or response_headers.get("content-range")) and len(object_rows) < 400 and object_bytes + len(response_body) <= 100 * 1024 * 1024:
                     safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + path).strip("_"))[:90] or "object"
                     extension = object_extension(response_headers.get("content-type", ""), response_body)
                     object_name = f"{len(object_rows)+1:04d}_{safe_base}{extension}"
                     object_path = object_dir / object_name
                     try:
                         object_path.write_bytes(response_body)
-                        object_row = {"path": str(object_path), "file_name": object_name, "size_bytes": len(response_body), "content_type": response_headers.get("content-type", ""), "host": host, "url": target, "status": status, "src": src, "dst": dst, "timestamp": first_seen, "decoding": response_transforms}
+                        object_row = {"path": str(object_path), "file_name": object_name, "size_bytes": len(response_body), "content_type": response_headers.get("content-type", ""), "content_range": response_headers.get("content-range", ""), "host": host, "url": target, "status": status, "src": src, "dst": dst, "timestamp": first_seen, "decoding": response_transforms}
                         object_rows.append(object_row)
                         object_bytes += len(response_body)
                         row["exported_object"] = object_row
@@ -325,6 +752,40 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     for (host, path, src), rows in login_groups.items():
         if len(rows) >= 5:
             indicators.append({"timestamp": rows[0].get("timestamp", ""), "type": "password_bruteforce", "severity": "high", "src": src, "host": host, "path": path, "attempt_count": len(rows), "success_candidates": sum(1 for row in rows if row.get("type") == "login_success_candidate")})
+    if object_dir is not None:
+        range_groups: dict[tuple[str, str], list[tuple[int, int, dict[str, Any]]]] = defaultdict(list)
+        for object_row in object_rows:
+            match = re.fullmatch(r"bytes\s+(\d+)-(\d+)/(\d+|\*)", str(object_row.get("content_range") or ""))
+            if match:
+                start, end = int(match.group(1)), int(match.group(2))
+                range_groups[(str(object_row.get("host") or ""), str(object_row.get("url") or ""))].append((start, end, object_row))
+        for (host, url), parts in range_groups.items():
+            parts.sort(key=lambda item: item[0])
+            expected = 0
+            chunks = []
+            complete = True
+            for start, end, object_row in parts:
+                if start != expected:
+                    complete = False
+                    break
+                try:
+                    chunk = Path(str(object_row["path"])).read_bytes()
+                except OSError:
+                    complete = False
+                    break
+                chunks.append(chunk)
+                expected = end + 1
+            if complete and len(parts) > 1 and chunks:
+                reconstructed = b"".join(chunks)
+                safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + url).strip("_"))[:90] or "range-object"
+                object_name = f"range_{len(object_rows)+1:04d}_{safe_base}{object_extension(parts[0][2].get('content_type', ''), reconstructed)}"
+                object_path = object_dir / object_name
+                try:
+                    object_path.write_bytes(reconstructed)
+                    object_rows.append({"path": str(object_path), "file_name": object_name, "size_bytes": len(reconstructed), "content_type": parts[0][2].get("content_type", ""), "host": host, "url": url, "status": "reconstructed-content-range", "src": parts[0][2].get("src", ""), "dst": parts[0][2].get("dst", ""), "timestamp": parts[0][2].get("timestamp", ""), "decoding": ["content-range-reconstruction"], "range_parts": len(parts)})
+                    stats["content_range_objects"] = stats.get("content_range_objects", 0) + 1
+                except OSError:
+                    pass
     stats["attack_indicators"] = len(indicators)
     if object_dir is not None:
         write_jsonl(object_dir.parent / "network_http_objects.jsonl", object_rows)
@@ -343,6 +804,10 @@ def main() -> int:
     dns_http: list[dict[str, Any]] = []
     conversations: dict[tuple[Any, ...], dict[str, Any]] = {}
     tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    dns_answer_sources: list[dict[str, Any]] = []
+    icmp_payloads: list[dict[str, Any]] = []
+    ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     counts = defaultdict(int)
 
     with PcapReader(str(input_path)) as reader:
@@ -354,6 +819,13 @@ def main() -> int:
                 continue
             src = str(ip.src)
             dst = str(ip.dst)
+            if isinstance(ip, IP) and (int(getattr(ip, "frag", 0) or 0) or "MF" in str(getattr(ip, "flags", ""))):
+                try:
+                    fragment_key = (src, dst, int(getattr(ip, "id", 0) or 0), int(getattr(ip, "proto", 0) or 0))
+                    more_fragments = "MF" in str(getattr(ip, "flags", ""))
+                    ipv4_fragments[fragment_key][int(getattr(ip, "frag", 0) or 0) * 8] = (bytes(ip.payload), more_fragments)
+                except Exception:
+                    pass
             proto = "IP"
             sport = ""
             dport = ""
@@ -407,6 +879,34 @@ def main() -> int:
             if proto == "TCP" and payload:
                 direction = (src, sport, dst, dport)
                 tcp_streams[key][direction].append({"seq": tcp_seq, "payload": payload, "timestamp": row["timestamp"], "index": index})
+            elif proto == "UDP" and payload:
+                direction = (src, sport, dst, dport)
+                udp_streams[key][direction].append({"seq": index, "payload": payload, "timestamp": row["timestamp"], "index": index})
+
+            if ICMP in packet and payload:
+                try:
+                    icmp_payloads.append({"kind": "icmp_payload", "protocol": "ICMP", "src": src, "dst": dst, "icmp_type": int(packet[ICMP].type), "icmp_code": int(packet[ICMP].code), "icmp_id": int(getattr(packet[ICMP], "id", 0) or 0), "icmp_seq": int(getattr(packet[ICMP], "seq", 0) or 0), "timestamp": row["timestamp"], "payload": payload})
+                    counts["icmp_payloads"] += 1
+                except Exception:
+                    pass
+            if DNS in packet and int(getattr(packet[DNS], "qr", 0) or 0):
+                for record in dns_resource_records(packet):
+                    dns_http.append({
+                        "timestamp": row["timestamp"],
+                        "type": "dns_answer",
+                        "src": src,
+                        "dst": dst,
+                        "query": record["rrname"],
+                        "qtype": record["rtype"],
+                        "answer_type": record["rtype"],
+                        "answer_text": record["answer_text"][:2000],
+                        "answer_hex": record["answer_hex"][:2000],
+                        "ttl": record["ttl"],
+                        "section": record["section"],
+                    })
+                    counts["dns_answers"] += 1
+                    if record["answer_bytes"]:
+                        dns_answer_sources.append({"kind": "dns_txt" if record["rtype"] == 16 else "dns_answer", "protocol": "DNS", "src": src, "dst": dst, "timestamp": row["timestamp"], "name": record["rrname"], "payload": record["answer_bytes"]})
 
             if DNS in packet and packet[DNS].qd:
                 try:
@@ -448,6 +948,30 @@ def main() -> int:
                     )
                     counts["http"] += 1
 
+    fragmented_udp_payloads: list[dict[str, Any]] = []
+    for (src, dst, ip_id, proto), fragments in ipv4_fragments.items():
+        if proto != 17 or len(fragments) < 2:
+            continue
+        offset = 0
+        assembled = bytearray()
+        complete = True
+        final_seen = False
+        for fragment_offset, (chunk, more_fragments) in sorted(fragments.items()):
+            if fragment_offset != offset:
+                complete = False
+                break
+            assembled.extend(chunk)
+            offset += len(chunk)
+            if not more_fragments:
+                final_seen = True
+        if complete and final_seen and len(assembled) >= 8:
+            udp_len = int.from_bytes(assembled[4:6], "big")
+            payload = bytes(assembled[8:udp_len]) if 8 <= udp_len <= len(assembled) else bytes(assembled[8:])
+            if payload:
+                sport = int.from_bytes(assembled[0:2], "big")
+                dport = int.from_bytes(assembled[2:4], "big")
+                fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
+                counts["reassembled_ipv4_fragments"] += len(fragments)
     transactions, indicators, stream_stats = analyze_http_streams(tcp_streams, output_dir / "http_objects")
     dns_by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in dns_http:
@@ -471,6 +995,64 @@ def main() -> int:
             indicators.append({"timestamp": txt_rows[0].get("timestamp", ""), "type": "suspicious_dns_txt_channel", "severity": "high", "src": src, "query_count": len(query_rows), "txt_query_count": len(txt_rows), "repeated_domain": repeated_domain, "repeated_count": repeated_count, "evidence": sample[:300]})
             stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
     stream_stats["attack_indicators"] = len(indicators)
+    decoded_sources: list[dict[str, Any]] = []
+    seen_icmp_payloads = set()
+    for item in icmp_payloads:
+        payload = bytes(item.get("payload") or b"")
+        digest = hashlib.sha256(payload).hexdigest()
+        key = (item.get("icmp_id"), item.get("icmp_seq"), digest)
+        if payload and key not in seen_icmp_payloads:
+            seen_icmp_payloads.add(key)
+            decoded_sources.append(item)
+    for transaction in transactions:
+        header_lines = []
+        for label, headers in [("request", transaction.get("request_headers") or {}), ("response", transaction.get("response_headers") or {})]:
+            if isinstance(headers, dict):
+                for name, value in headers.items():
+                    header_lines.append(f"{label}-header: {name}: {value}")
+        if header_lines:
+            decoded_sources.append({"kind": "http_headers", "protocol": "HTTP", "src": transaction.get("src"), "dst": transaction.get("dst"), "timestamp": transaction.get("timestamp"), "name": str(transaction.get("path") or ""), "payload": "\n".join(header_lines).encode()})
+    for key, directions in udp_streams.items():
+        for direction, segments in directions.items():
+            assembled_udp, truncated_udp = assemble_segments(segments)
+            if assembled_udp:
+                src, sport, dst, dport = direction
+                decoded_sources.append({"kind": "udp_stream", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": truncated_udp, "payload": assembled_udp})
+    for key, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            assembled_tcp, truncated_tcp = assemble_segments(segments)
+            if assembled_tcp and not HTTP_START.search(assembled_tcp[:4096]):
+                src, sport, dst, dport = direction
+                decoded_sources.append({"kind": "tcp_stream", "protocol": "TCP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": truncated_tcp, "payload": assembled_tcp})
+    http_object_dir = output_dir / "http_objects"
+    if http_object_dir.is_dir():
+        for object_path in sorted(http_object_dir.iterdir()):
+            if object_path.is_file() and object_path.stat().st_size <= 20 * 1024 * 1024:
+                try:
+                    decoded_sources.append({"kind": "http_object", "file_name": object_path.name, "payload": object_path.read_bytes()})
+                except OSError:
+                    pass
+    indexed_dns: dict[int, str] = {}
+    indexed_total = 0
+    for source in dns_answer_sources:
+        try:
+            text = bytes(source.get("payload") or b"").decode("utf-8", "replace").strip()
+        except Exception:
+            continue
+        match = re.fullmatch(r"(\d+)/(\d+):(.+)", text, re.S)
+        if match:
+            index, total, chunk = match.groups()
+            indexed_dns[int(index)] = chunk
+            indexed_total = max(indexed_total, int(total))
+    if indexed_total and len(indexed_dns) >= indexed_total:
+        joined = "".join(indexed_dns.get(index, "") for index in range(1, indexed_total + 1))
+        decoded_sources.append({"kind": "dns_indexed_chunks", "protocol": "DNS", "name": "indexed-txt-chunks", "payload": joined.encode()})
+    decoded_sources.extend(fragmented_udp_payloads)
+    decoded_sources.extend(dns_answer_sources)
+    decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
+    write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
+    stream_stats["decoded_payloads"] = len(decoded_rows)
+    stream_stats["decoded_exported_objects"] = decoded_exports
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
     dns_http_path = output_dir / "network_dns_http.jsonl"

@@ -1,3 +1,4 @@
+import bz2
 import io
 import json
 import lzma
@@ -617,6 +618,13 @@ r/r 14:	readme.txt
             xz_result = extract_archive(str(case_path), xz_evidence["id"])
             self.assertEqual(xz_result["extracted_files"], 1)
             self.assertEqual(xz_result["child_evidence_type"], "network_capture")
+            bz2_path = root / "memory.raw.bz2"
+            bz2_path.write_bytes(bz2.compress(b"memory-data"))
+            bz2_evidence = import_evidence(str(case_path), str(bz2_path), "bz2 evidence")
+            self.assertEqual(bz2_evidence["evidence_type"], "archive")
+            bz2_result = extract_archive(str(case_path), bz2_evidence["id"])
+            self.assertEqual(bz2_result["extracted_files"], 1)
+            self.assertEqual(bz2_result["child_evidence_type"], "memory_image")
             if subprocess.run(["sh", "-c", "command -v zip"], capture_output=True).returncode == 0:
                 secret_file = root / "secret.txt"
                 secret_file.write_text("flag{encrypted-archive}", encoding="utf-8")

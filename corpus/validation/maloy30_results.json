@@ -1,0 +1,249 @@
+{
+  "benchmark": "MALOY PCAP 30",
+  "source": "/tmp/public-forensic-corpus/git/maloy-pcap-ctf",
+  "validated_at": "2026-12-17T20:03:27Z",
+  "exact_matches": 30,
+  "total": 30,
+  "results": [
+    {
+      "capture": "capture_01.pcap",
+      "tier": "easy",
+      "recovery": "Syslog UDP payload.",
+      "expected_flag": "MALOY{893d0c85065c6cf39d2f3f66}",
+      "recovered_flag": "MALOY{893d0c85065c6cf39d2f3f66}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_02.pcap",
+      "tier": "easy",
+      "recovery": "HTTP response body.",
+      "expected_flag": "MALOY{fadb515810859668c6a1c731}",
+      "recovered_flag": "MALOY{fadb515810859668c6a1c731}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_03.pcap",
+      "tier": "easy",
+      "recovery": "DNS TXT response.",
+      "expected_flag": "MALOY{70654701a9018cf773418f6d}",
+      "recovered_flag": "MALOY{70654701a9018cf773418f6d}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_04.pcap",
+      "tier": "easy",
+      "recovery": "ICMP echo payload.",
+      "expected_flag": "MALOY{fc54de53087e7769b824b6ca}",
+      "recovered_flag": "MALOY{fc54de53087e7769b824b6ca}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_05.pcap",
+      "tier": "easy",
+      "recovery": "SMTP-like message body in client stream.",
+      "expected_flag": "MALOY{845b503a7fb9d7150a846135}",
+      "recovered_flag": "MALOY{845b503a7fb9d7150a846135}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_06.pcap",
+      "tier": "easy",
+      "recovery": "Plain TCP record service port 2121.",
+      "expected_flag": "MALOY{1f3b2f0577b3e9f16ac38a06}",
+      "recovered_flag": "MALOY{1f3b2f0577b3e9f16ac38a06}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_07.pcap",
+      "tier": "easy",
+      "recovery": "UDP JSON reference.",
+      "expected_flag": "MALOY{6379a2543ffa00a9a4cbbf98}",
+      "recovered_flag": "MALOY{6379a2543ffa00a9a4cbbf98}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_08.pcap",
+      "tier": "easy",
+      "recovery": "HTTP Set-Cookie header.",
+      "expected_flag": "MALOY{f655ffaf95370e963d2d0dfe}",
+      "recovered_flag": "MALOY{f655ffaf95370e963d2d0dfe}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_09.pcap",
+      "tier": "easy",
+      "recovery": "XML over HTTP.",
+      "expected_flag": "MALOY{d171c13cb18bf783caf97c84}",
+      "recovered_flag": "MALOY{d171c13cb18bf783caf97c84}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_10.pcap",
+      "tier": "easy",
+      "recovery": "TCP record service port 7000.",
+      "expected_flag": "MALOY{32e7d5fe3f3ec769cd816b5e}",
+      "recovered_flag": "MALOY{32e7d5fe3f3ec769cd816b5e}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_11.pcap",
+      "tier": "medium",
+      "recovery": "JSON value, Base64.",
+      "expected_flag": "MALOY{dcdb595fde5f84c7f0763ab3}",
+      "recovered_flag": "MALOY{dcdb595fde5f84c7f0763ab3}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_12.pcap",
+      "tier": "medium",
+      "recovery": "UDP hex value.",
+      "expected_flag": "MALOY{c4d73c3119a669f90d3c0d8d}",
+      "recovered_flag": "MALOY{c4d73c3119a669f90d3c0d8d}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_13.pcap",
+      "tier": "medium",
+      "recovery": "HTTP gzip decompress.",
+      "expected_flag": "MALOY{8fc5d31f34114880aeafeb04}",
+      "recovered_flag": "MALOY{8fc5d31f34114880aeafeb04}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_14.pcap",
+      "tier": "medium",
+      "recovery": "Extract HTTP ZIP note.txt.",
+      "expected_flag": "MALOY{e3968257f026b564c04b4bf4}",
+      "recovered_flag": "MALOY{e3968257f026b564c04b4bf4}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_15.pcap",
+      "tier": "medium",
+      "recovery": "HTTP UTF-16 decode.",
+      "expected_flag": "MALOY{80d63ed23dd0fcfa5389a5ff}",
+      "recovered_flag": "MALOY{80d63ed23dd0fcfa5389a5ff}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_16.pcap",
+      "tier": "medium",
+      "recovery": "MIME quoted-printable decode.",
+      "expected_flag": "MALOY{3188a320a7f065220f9de9e8}",
+      "recovered_flag": "MALOY{3188a320a7f065220f9de9e8}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_17.pcap",
+      "tier": "medium",
+      "recovery": "TCP sequence reassembly, duplicate removal.",
+      "expected_flag": "MALOY{3b800815d9d80e6dab3c1e75}",
+      "recovered_flag": "MALOY{3b800815d9d80e6dab3c1e75}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_18.pcap",
+      "tier": "medium",
+      "recovery": "Sort indexed DNS TXT chunks, concatenate, Base64.",
+      "expected_flag": "MALOY{16351e2aa947fb34f7610e68}",
+      "recovered_flag": "MALOY{16351e2aa947fb34f7610e68}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_19.pcap",
+      "tier": "medium",
+      "recovery": "Extract PNG, read compressed Comment metadata.",
+      "expected_flag": "MALOY{54baab3fa535c416ec15a680}",
+      "recovered_flag": "MALOY{54baab3fa535c416ec15a680}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_20.pcap",
+      "tier": "medium",
+      "recovery": "UDP ZLIB marker, decompress.",
+      "expected_flag": "MALOY{bc71c8a582b7d4dbbe6541d4}",
+      "recovered_flag": "MALOY{bc71c8a582b7d4dbbe6541d4}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_21.pcap",
+      "tier": "hardest",
+      "recovery": "TCP reassembly, ZIP twice, gzip, Base85.",
+      "expected_flag": "MALOY{d500f7b8847aab2b30610a1a}",
+      "recovered_flag": "MALOY{d500f7b8847aab2b30610a1a}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_22.pcap",
+      "tier": "hardest",
+      "recovery": "HTTP Content-Range reconstruction, gzip, JSON Base64.",
+      "expected_flag": "MALOY{79bb0aa29b84a71e5925f31c}",
+      "recovered_flag": "MALOY{79bb0aa29b84a71e5925f31c}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_23.pcap",
+      "tier": "hardest",
+      "recovery": "Base64 ciphertext XOR with manifest hex key.",
+      "expected_flag": "MALOY{adf70a715558e738dda358e1}",
+      "recovered_flag": "MALOY{adf70a715558e738dda358e1}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_24.pcap",
+      "tier": "hardest",
+      "recovery": "Extract PNG RGB LSB; length prefix; zlib; Base32.",
+      "expected_flag": "MALOY{686cd08a676c61c01120c70c}",
+      "recovered_flag": "MALOY{686cd08a676c61c01120c70c}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_25.pcap",
+      "tier": "hardest",
+      "recovery": "WAV tone decode, nibble pairs, Base32.",
+      "expected_flag": "MALOY{070ad98b0421f0eba22e4663}",
+      "recovered_flag": "MALOY{070ad98b0421f0eba22e4663}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_26.pcap",
+      "tier": "hardest",
+      "recovery": "Base64 decode HTTP, DNS TXT and UDP share; XOR all.",
+      "expected_flag": "MALOY{bcc199b4f7c43d9c55643022}",
+      "recovered_flag": "MALOY{bcc199b4f7c43d9c55643022}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_27.pcap",
+      "tier": "hardest",
+      "recovery": "IPv4 fragment reassembly, UDP archive, gzip, JSON Base64.",
+      "expected_flag": "MALOY{1a6467215b56f13618a99317}",
+      "recovered_flag": "MALOY{1a6467215b56f13618a99317}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_28.pcap",
+      "tier": "hardest",
+      "recovery": "Recover missing block 1 via XOR parity; truncate; Base85; gzip.",
+      "expected_flag": "MALOY{fe6253c30c64eb283fa98b0f}",
+      "recovered_flag": "MALOY{fe6253c30c64eb283fa98b0f}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_29.pcap",
+      "tier": "hardest",
+      "recovery": "Join Base64 key halves, verify hash, AES-GCM using manifest nonce/AAD.",
+      "expected_flag": "MALOY{6d87af72b909048f1d76ace7}",
+      "recovered_flag": "MALOY{6d87af72b909048f1d76ace7}",
+      "exact_match": true
+    },
+    {
+      "capture": "capture_30.pcap",
+      "tier": "hardest",
+      "recovery": "TCP reassemble; ZIP/gzip/TAR; JSON sort, reverse, Base64.",
+      "expected_flag": "MALOY{2bfe7ee566e27b81906ce73b}",
+      "recovered_flag": "MALOY{2bfe7ee566e27b81906ce73b}",
+      "exact_match": true
+    }
+  ]
+}

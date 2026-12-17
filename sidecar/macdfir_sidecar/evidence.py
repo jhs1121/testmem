@@ -17,7 +17,7 @@ from .db import audit, connect, get_case_id, row_to_dict, utc_now
 
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
 DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".aff", ".001"}
-ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".7z", ".rar", ".z01", ".ad1"}
+ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".7z", ".rar", ".z01", ".ad1"}
 MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm"}
 NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
 

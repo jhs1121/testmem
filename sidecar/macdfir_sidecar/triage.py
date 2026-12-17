@@ -251,6 +251,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("plist_scan", run_plist_scan, case_path, evidence_id)
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
+        attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
@@ -297,7 +298,23 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
-        attempt("network", run_network_analysis, case_path, evidence_id)
+        network_result = attempt("network", run_network_analysis, case_path, evidence_id)
+        network_output = (network_result or {}).get("output") or {}
+        output_dir = Path(str(network_output.get("output_dir") or ""))
+        nested_network_results = []
+        if depth < 2 and output_dir.is_dir():
+            for child_dir_name in ["decoded_objects", "http_objects"]:
+                child_dir = output_dir / child_dir_name
+                if not child_dir.is_dir() or not any(child_dir.iterdir()):
+                    continue
+                try:
+                    nested_evidence = import_evidence(case_path, str(child_dir), label=f"{evidence.get('label') or 'pcap'} · {child_dir_name}")
+                    nested_result = triage_evidence(case_path, int(nested_evidence["id"]), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    nested_network_results.append({"evidence_id": int(nested_evidence["id"]), "path": str(child_dir), "category": nested_result.get("category"), "artifact_count": nested_result.get("artifact_count"), "errors": nested_result.get("errors", [])})
+                except Exception as exc:
+                    nested_network_results.append({"path": str(child_dir), "error": str(exc)[-500:]})
+        if nested_network_results:
+            result["results"].append({"action": "network_object_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_network_results), "output": {"nested_evidence": nested_network_results}})
     elif category == "disk":
         disk_result = attempt("disk_scan", scan_disk_image, case_path, evidence_id)
         if disk_result.get("ok"):

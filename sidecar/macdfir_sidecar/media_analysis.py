@@ -66,6 +66,63 @@ try:
         completed = subprocess.run(command, capture_output=True, timeout=45)
         return completed.stdout if completed.returncode == 0 else b""
 
+    def tone_nibble_candidates(samples, rate):
+        import base64
+        import numpy as np
+        candidates = []
+        if len(samples) < int(rate * 0.5):
+            return candidates
+        analysis_rate = rate
+        frame = max(64, int(analysis_rate * 0.01))
+        window = np.hanning(frame)
+        best_rows = []
+        for symbol_ms in range(35, 101, 5):
+            symbol_len = analysis_rate * symbol_ms / 1000.0
+            count = int(len(samples) // symbol_len)
+            if count < 8 or count > 2000:
+                continue
+            nibbles = []
+            valid = 0
+            for symbol_index in range(count):
+                center = int((symbol_index + 0.5) * symbol_len)
+                start = max(0, center - frame // 2)
+                segment = samples[start:start + frame]
+                if len(segment) < frame:
+                    break
+                spectrum = np.abs(np.fft.rfft(segment * window))
+                frequency = float(np.argmax(spectrum)) * analysis_rate / frame
+                nibble = int(round((frequency - 400.0) / 100.0))
+                if 0 <= nibble <= 15 and 350 <= frequency <= 2050:
+                    nibbles.append(nibble)
+                    valid += 1
+                else:
+                    nibbles.append(-1)
+            if valid / max(1, len(nibbles)) < 0.85:
+                continue
+            for offset in [0, 1]:
+                output = []
+                for index in range(offset, len(nibbles) - 1, 2):
+                    if nibbles[index] >= 0 and nibbles[index + 1] >= 0:
+                        output.append((nibbles[index] << 4) | nibbles[index + 1])
+                data = bytes(output)
+                if len(data) < 4:
+                    continue
+                printable_ratio_value = sum(byte in printable for byte in data) / len(data)
+                base32_ratio = sum(chr(byte) in "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567=" for byte in data) / len(data)
+                decoded = recursive_text_candidates(data)
+                score = printable_ratio_value + base32_ratio + (2 if decoded else 0)
+                best_rows.append((score, symbol_ms, offset, data, decoded))
+        best_rows.sort(key=lambda item: item[0], reverse=True)
+        seen = set()
+        for score, symbol_ms, offset, data, decoded in best_rows[:4]:
+            text = data.decode("utf-8", "replace")
+            key = (symbol_ms, text[:120])
+            if key in seen:
+                continue
+            seen.add(key)
+            candidates.append({"symbol_ms": symbol_ms, "offset": offset, "text": text[:2000], "decoded": decoded[:8]})
+        return candidates
+
     def audio_features(path):
         import numpy as np
         pcm = decode_pcm(path)
@@ -93,6 +150,9 @@ try:
             band_means = np.array([float(np.mean(part)) for part in bands])
             band_hash = ''.join('1' if value >= float(np.mean(band_means)) else '0' for value in band_means)
             row["audio_band_hash"] = band_hash
+        tone_rows = tone_nibble_candidates(samples, 22050)
+        if tone_rows:
+            row["tone_nibble_candidates"] = tone_rows
         return row
 
     def video_features(path):
@@ -147,6 +207,65 @@ try:
                 rows.append({"file": path, "error": str(exc)})
         return seen_av
 
+    def bits_to_bytes(bits):
+        output = bytearray()
+        for index in range(0, len(bits) - 7, 8):
+            value = 0
+            for bit in bits[index:index + 8]:
+                value = (value << 1) | bit
+            output.append(value)
+        return bytes(output)
+
+    def recursive_text_candidates(payload, depth=0):
+        import base64
+        import binascii
+        import zlib
+        found = []
+        if not payload or depth > 3:
+            return found
+        printable_count = sum(1 for byte in payload if byte in printable)
+        if payload and printable_count / len(payload) > 0.82:
+            text = payload.decode("utf-8", "replace").strip()
+            if len(text) >= 4:
+                found.append(text[:2000])
+        try:
+            inflated = zlib.decompress(payload)
+            if inflated != payload:
+                found.extend(recursive_text_candidates(inflated, depth + 1))
+        except Exception:
+            pass
+        compact = bytes(payload).strip()
+        try:
+            if len(compact) >= 8 and len(compact) % 4 == 0:
+                decoded = base64.b64decode(compact, validate=True)
+                if decoded and decoded != payload:
+                    found.extend(recursive_text_candidates(decoded, depth + 1))
+        except Exception:
+            pass
+        try:
+            upper = compact.upper()
+            padded = upper + b"=" * ((8 - len(upper) % 8) % 8)
+            if len(upper) >= 8:
+                decoded = base64.b32decode(padded)
+                if decoded and decoded != payload:
+                    found.extend(recursive_text_candidates(decoded, depth + 1))
+        except Exception:
+            pass
+        try:
+            if len(compact) >= 8 and len(compact) % 2 == 0 and all(byte in b"0123456789abcdefABCDEF" for byte in compact):
+                decoded = binascii.unhexlify(compact)
+                if decoded and decoded != payload:
+                    found.extend(recursive_text_candidates(decoded, depth + 1))
+        except Exception:
+            pass
+        unique = []
+        seen_text = set()
+        for text in found:
+            if text not in seen_text:
+                seen_text.add(text)
+                unique.append(text)
+        return unique[:12]
+
     def analyze_lsb(path, image):
         rgb = image.convert("RGB")
         pixels = list(rgb.getdata())
@@ -176,6 +295,29 @@ try:
         printable_count = sum(1 for byte in extracted if byte in printable)
         row["red_lsb_extracted_preview"] = bytes(extracted[:160]).decode("utf-8", "replace")
         row["red_lsb_printable_ratio"] = round(printable_count / len(extracted), 6) if extracted else 0
+        interleaved = []
+        for pixel in pixels:
+            interleaved.extend([pixel[0] & 1, pixel[1] & 1, pixel[2] & 1])
+        packed = bits_to_bytes(interleaved)
+        for endian in ["big", "little"]:
+            declared = int.from_bytes(packed[:4], endian)
+            if 4 <= declared <= min(1024 * 1024, max(4, len(packed) - 4)):
+                hidden = packed[4:4 + declared]
+                if len(hidden) == declared:
+                    candidates = recursive_text_candidates(hidden)
+                    row[f"rgb_lsb_length_prefix_{endian}"] = declared
+                    row["rgb_lsb_hidden_preview"] = hidden[:160].decode("utf-8", "replace")
+                    if candidates:
+                        row["rgb_lsb_decoded_candidates"] = candidates
+                    safe_name = os.path.basename(path).replace("/", "_")
+                    hidden_path = os.path.join(output_dir, f"rgb_lsb_{safe_name}.bin")
+                    try:
+                        with open(hidden_path, "wb") as handle:
+                            handle.write(hidden)
+                        row["rgb_lsb_payload_path"] = hidden_path
+                    except Exception:
+                        pass
+                    break
         rows.append(row)
 
     av_seen = 0

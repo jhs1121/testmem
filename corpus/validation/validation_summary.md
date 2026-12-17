@@ -48,3 +48,15 @@
 | CyberZerk/Night_of_the_13th | archive | ok | 2 | 0 |
 | CPCTF/Event_analyze | archive | ok | 2 | 0 |
 | 0xL4ugh/Batman_Gothams_Secret | archive | ok | 2 | 0 |
+
+## MALOY PCAP 30 专项验证
+
+- 结果：30/30 端到端精确恢复公开答案 key 中的 flag。
+- 覆盖：ICMP/UDP/TCP/HTTP/DNS、HTTP 对象与响应头、Content-Range 重建、IPv4 分片重组、DNS TXT 索引块、ZIP/TAR/gzip/zlib、hex/base64/base32/base85/quoted-printable/UTF-16、XOR key/share/parity、AES-256-GCM、PNG RGB LSB、WAV tone nibble。
+- 明细：`maloy30_results.json`。
+
+## DFRWS 代表样本验证
+
+- DFRWS 2009 `nssal-capture-1.pcap.bz2`：bzip2 单文件解压、递归网络分析成功，无错误。
+- DFRWS 2009 `nssal-thumb-fs.dd.bz2`：511MB FAT 磁盘解压、分区/文件扫描和小盘文件树提取成功，无错误。
+- DFRWS 2016 `southbound.pcap`：285 个数据包、287 行网络 artifact、285 行时间线，无错误。

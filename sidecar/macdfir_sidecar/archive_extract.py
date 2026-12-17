@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import bz2
 import gzip
 import json
 import lzma
@@ -550,13 +551,13 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             extracted, skipped, extracted_bytes, tar_truncated = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
             if tar_truncated:
                 mode += "-partial-recovered"
-        elif archive_path.suffix.lower() in {".gz", ".xz"}:
+        elif archive_path.suffix.lower() in {".gz", ".xz", ".bz2"}:
             suffix = archive_path.suffix.lower()
-            mode = "gzip-file" if suffix == ".gz" else "xz-file"
+            mode = {".gz": "gzip-file", ".xz": "xz-file", ".bz2": "bzip2-file"}[suffix]
             output_name = archive_path.name[: -len(suffix)] or f"{archive_path.name}.out"
             target = payload_dir / output_name
             copied = 0
-            opener = gzip.open if suffix == ".gz" else lzma.open
+            opener = {".gz": gzip.open, ".xz": lzma.open, ".bz2": bz2.open}[suffix]
             truncated = False
             truncated = False
             with opener(archive_path, "rb") as source, target.open("wb") as output:
@@ -568,7 +569,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                         output.write(chunk)
                         copied += len(chunk)
                     truncated = bool(source.read(1))
-                except (EOFError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+                except (EOFError, gzip.BadGzipFile, lzma.LZMAError, zlib.error, OSError):
                     truncated = True
             extracted = 1 if copied else 0
             extracted_bytes = copied
@@ -600,7 +601,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                     extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
                     mode += "-john-cracked"
         else:
-            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz/ad1")
+            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz/bz2/ad1")
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="解包失败", error=str(exc)[-1000:])
         raise

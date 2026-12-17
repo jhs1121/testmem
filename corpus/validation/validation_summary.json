@@ -4540,5 +4540,11 @@
         "seconds": 2.34
       }
     ]
+  },
+  "maloy30": {
+    "exact_matches": 30,
+    "total": 30,
+    "results_file": "corpus/validation/maloy30_results.json",
+    "validated_at": "2026-12-17T20:03:27Z"
   }
 }

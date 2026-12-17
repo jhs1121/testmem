@@ -135,7 +135,8 @@ def inventory_files(challenge_dir: Path, hash_small_files: bool = False, max_fil
     files = []
     exts = Counter()
     total_size = 0
-    for file_path in challenge_dir.rglob("*"):
+    candidates = [challenge_dir] if challenge_dir.is_file() else challenge_dir.rglob("*")
+    for file_path in candidates:
         if len(files) >= max_files:
             break
         if not file_path.is_file() or ".git" in file_path.parts or file_path.name == "README.md":
@@ -233,6 +234,19 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name == "df-lab-manual":
         for path in sorted(repo.glob("[0-9][0-9]_*")):
             add("DF Lab Manual", "", "training", path)
+    elif name.startswith("dfrws") and name.endswith("-challenge"):
+        year = name[5:9]
+        title = f"DFRWS {year} Challenge"
+        materials = repo / "materials"
+        if materials.is_dir():
+            rows.append((title, year, "mixed", materials))
+        else:
+            evidence_exts = {".raw", ".dd", ".img", ".e01", ".pcap", ".pcapng", ".zip", ".7z", ".rar", ".bz2", ".gz", ".xry", ".tar"}
+            for file_path in sorted(repo.iterdir()):
+                if file_path.is_file() and (file_path.suffix.lower() in evidence_exts or file_path.name.lower().endswith((".tar.gz", ".zip"))):
+                    rows.append((title, year, "mixed", file_path))
+        if not any(row[0] == title for row in rows):
+            rows.append((title, year, "writeup", repo))
     elif name == "honeynet-forensic-challenges":
         for path in sorted((repo / "zip_files" / "challenges").glob("*.zip")):
             rows.append(("Honeynet Forensic Challenge", "", "mixed", path))
