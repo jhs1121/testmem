@@ -10,7 +10,7 @@ from .archive_extract import extract_archive
 from .android_backup import extract_android_backup
 from .db import connect
 from .detections import scan_detections
-from .disk import scan_disk_image
+from .disk import extract_disk_tree, scan_disk_image
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
 from .git_forensics import run_git_forensics
@@ -204,6 +204,11 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         if analysis_evidence_id != evidence_id or evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
             attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
     elif category == "windows_host_artifact" or category == "directory":
+        source_dir = Path(str(evidence.get("path") or "")).expanduser().resolve()
+        android_root = source_dir.is_dir() and ((source_dir / "data" / "data").is_dir() or ((source_dir / "data").is_dir() and ((source_dir / "system").is_dir() or (source_dir / "build.prop").exists())))
+        if android_root:
+            attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
+            attempt("mobile_app_scan", run_mobile_app_scan, case_path, evidence_id)
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
         attempt("zeek_scan", run_zeek_scan, case_path, evidence_id)
@@ -221,11 +226,16 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 for candidate in sorted(source_dir.rglob("*")):
                     if len(nested_archives) >= 20:
                         break
-                    if not candidate.is_file() or candidate.stat().st_size > 500 * 1024 * 1024:
+                    if not candidate.is_file():
                         continue
                     lowered_name = candidate.name.lower()
+                    is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
                     evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx"}
-                    if candidate.suffix.lower() in ARCHIVE_EXTENSIONS or candidate.suffix.lower() in evidence_extensions or re.search(r"\.(7z|zip)\.001$", lowered_name):
+                    is_structured_evidence = candidate.suffix.lower() in evidence_extensions
+                    size_limit = 3 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
+                    if candidate.stat().st_size > size_limit:
+                        continue
+                    if is_archive or is_structured_evidence:
                         nested_archives.append(candidate)
             nested_results = []
             for nested in nested_archives[:20]:
@@ -247,6 +257,13 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         disk_result = attempt("disk_scan", scan_disk_image, case_path, evidence_id)
         if disk_result.get("ok"):
             attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
+            evidence_name = str(evidence.get("label") or evidence.get("path") or "").lower()
+            if any(token in evidence_name for token in ("android", "data.img", "userdata", "system.img")) and depth < 2:
+                extraction = attempt("disk_extract_tree", extract_disk_tree, case_path, evidence_id)
+                child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
+                if child_id:
+                    child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    result["results"].append({"action": "extracted_tree_triage", "ok": not child_result.get("errors"), "output": {"child_evidence_id": int(child_id), "child_category": child_result.get("category"), "child_artifact_count": child_result.get("artifact_count"), "child_errors": child_result.get("errors", [])}})
         attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
         attempt("carve", carve_evidence, case_path, evidence_id)
     elif category == "macos_host":

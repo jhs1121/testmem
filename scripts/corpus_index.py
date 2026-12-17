@@ -239,10 +239,18 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
             for tactic in sorted(platform.glob("*")):
                 if tactic.is_dir():
                     add("OTRF Security Datasets Atomic", "", f"{platform.name}-{tactic.name}", tactic)
+    elif name == "digitalcorpora-drives":
+        rows.append(("NPS HFS Journal Test", "2009", "disk", repo / "hfs"))
+        tsk_root = repo / "tsk2024" / "extracted"
+        for fs_name in ("apfs", "exfat", "btrfs", "ext4", "fat32", "hfs", "ntfs", "ufs", "xfs"):
+            fs_path = tsk_root / fs_name
+            if fs_path.exists():
+                rows.append(("Digital Corpora TSK filesystem test", "2024", "disk", fs_path))
     elif name == "digitalcorpora-mobile":
         rows.extend([
             ("Digital Corpora Mobile", "", "mobile", repo / "legacy"),
             ("Digital Corpora Android Nexus", "2011", "mobile", repo / "nexus"),
+            ("Digital Corpora Android 6 physical images", "2022", "mobile", repo / "large"),
             ("Digital Corpora Mobile Documentation", "", "writeup", repo / "docs"),
         ])
     elif name == "cfreds-archive":

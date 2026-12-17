@@ -291,6 +291,14 @@ Offset Sector: 0
 000:  00:00     0000002048   0000049151   0000047104   Linux (0x83)
 """)
         self.assertEqual(partitions[0]["offset_sectors"], 2048)
+        gpt = parse_partitions("""GUID Partition Table (EFI)
+     Slot      Start        End          Length       Description
+000:  Meta      0000000000   0000000000   0000000001   Safety Table
+001:  -------   0000000000   0000002047   0000002048   Unallocated
+004:  000       0000002048   0000194559   0000192512   disk image
+""")
+        self.assertEqual(len(gpt), 1)
+        self.assertEqual(gpt[0]["offset_sectors"], 2048)
         rows = parse_fls("""d/d 11:	lost+found
 r/r * 13-128-2:	docs/deleted.txt
 r/r 14:	readme.txt

@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shlex
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
-from .toolchain import install_marker, load_manifests
+from .toolchain import install_marker, load_manifests, venv_python
 
 FLS_LINE = re.compile(r"^(\S+)\s+(\*\s+)?([0-9][0-9-]*):\s*(.+)$")
 PARTITION_LINE = re.compile(r"^\s*\d+:\s+\d+:\d+\s+(\d+)\s+\d+\s+\d+\s+(.+)$")
@@ -37,7 +40,11 @@ def docker_run(evidence_path: Path, args: list[str], timeout: int = 1800, binary
         sleuthkit_image(),
         *args,
     ]
-    return subprocess.run(command, capture_output=True, text=not binary, timeout=timeout)
+    completed = subprocess.run(command, capture_output=True, timeout=timeout)
+    if not binary:
+        completed.stdout = (completed.stdout or b"").decode("utf-8", errors="replace")
+        completed.stderr = (completed.stderr or b"").decode("utf-8", errors="replace")
+    return completed
 
 
 def evidence_container_path(evidence_path: Path) -> str:
@@ -47,11 +54,26 @@ def evidence_container_path(evidence_path: Path) -> str:
 def parse_partitions(mmls_output: str) -> list[dict[str, Any]]:
     partitions = []
     for line in mmls_output.splitlines():
-        match = PARTITION_LINE.match(line)
-        if not match:
+        legacy = PARTITION_LINE.match(line)
+        if legacy:
+            start, description = legacy.groups()
+            partitions.append({"offset_sectors": int(start), "description": description.strip(), "raw": line.strip()})
             continue
-        start, description = match.groups()
-        partitions.append({"offset_sectors": int(start), "description": description.strip(), "raw": line.strip()})
+        tokens = line.split()
+        if len(tokens) < 6 or not tokens[0].rstrip(":").isdigit():
+            continue
+        if len(tokens) > 1 and ("meta" in tokens[1].lower() or "-------" in tokens[1]):
+            continue
+        numeric_index = 2 if len(tokens) > 4 else 1
+        if len(tokens) <= numeric_index + 2 or not all(token.isdigit() for token in tokens[numeric_index:numeric_index + 3]):
+            continue
+        start, end, length = (int(tokens[numeric_index]), int(tokens[numeric_index + 1]), int(tokens[numeric_index + 2]))
+        if end <= start or length <= 0:
+            continue
+        description = " ".join(tokens[numeric_index + 3:]) or "filesystem partition"
+        if "unallocated" in description.lower():
+            continue
+        partitions.append({"offset_sectors": start, "description": description.strip(), "raw": line.strip()})
     return partitions
 
 
@@ -120,6 +142,134 @@ def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, t
         raise RuntimeError((completed.stderr or completed.stdout or "EWF 转换失败").strip()[-1000:])
     return target, {"converted": True, "cache_path": str(target), "cached": False, "size_bytes": target.stat().st_size}
 
+APFS_RUNNER = r"""
+import datetime as dt
+import json
+import sys
+
+import pyfsapfs
+
+image_path, output_path, max_rows_text = sys.argv[1], sys.argv[2], int(sys.argv[3])
+rows = []
+errors = []
+
+
+def iso(value):
+    try:
+        if isinstance(value, dt.datetime):
+            return value.isoformat() + ("Z" if value.tzinfo is None else "")
+    except Exception:
+        pass
+    return None
+
+
+def safe(callable_obj, default=None):
+    try:
+        return callable_obj()
+    except Exception:
+        return default
+
+
+def walk(entry, volume_index, volume_name, path):
+    if len(rows) >= max_rows_text:
+        return
+    name = safe(entry.get_name, "") or ""
+    identifier = safe(entry.get_identifier, 0) or 0
+    mode = safe(entry.get_file_mode, 0) or 0
+    subcount = safe(entry.get_number_of_sub_file_entries, 0) or 0
+    is_directory = bool(subcount) or (mode & 0o170000) == 0o040000
+    if path != "/":
+        rows.append({
+            "partition_offset": 0,
+            "entry_type": "directory" if is_directory else "file",
+            "inode": f"apfs-{volume_index}-{identifier}",
+            "inode_detail": str(identifier),
+            "deleted": False,
+            "path": path,
+            "name": path.rsplit("/", 1)[-1],
+            "size_bytes": safe(entry.get_size, 0) or 0,
+            "created_at": iso(safe(entry.get_creation_time)),
+            "modified_at": iso(safe(entry.get_modification_time)),
+            "accessed_at": iso(safe(entry.get_access_time)),
+            "changed_at": iso(safe(entry.get_inode_change_time)),
+            "filesystem": "apfs",
+            "volume": volume_name,
+        })
+    if is_directory and len(rows) < max_rows_text:
+        for index in range(subcount):
+            try:
+                child = entry.get_sub_file_entry(index)
+            except Exception:
+                continue
+            child_name = safe(child.get_name, "") or f"entry-{index}"
+            child_path = (path.rstrip("/") + "/" + child_name) if path != "/" else "/" + child_name
+            walk(child, volume_index, volume_name, child_path)
+            if len(rows) >= max_rows_text:
+                break
+
+
+try:
+    container = pyfsapfs.container()
+    container.open(image_path)
+    for volume_index in range(container.number_of_volumes):
+        volume = container.get_volume(volume_index)
+        volume_name = safe(volume.get_name, f"volume-{volume_index}") or f"volume-{volume_index}"
+        try:
+            root = volume.get_root_directory()
+        except Exception as exc:
+            errors.append(f"APFS volume {volume_index}: {exc}")
+            continue
+        walk(root, volume_index, volume_name, "/")
+        if len(rows) >= max_rows_text:
+            break
+    container.close()
+except Exception as exc:
+    errors.append(str(exc))
+
+with open(output_path, "w", encoding="utf-8") as handle:
+    for row in rows:
+        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+print(json.dumps({"rows": len(rows), "errors": errors}, ensure_ascii=False))
+"""
+
+
+def scan_apfs_rows(analysis_path: Path, max_rows: int, timeout: int = 600) -> tuple[list[dict[str, Any]], list[str], str | None]:
+    python = venv_python("apfs-tools")
+    if not python.exists():
+        return [], ["APFS 解析组件未安装"], None
+    with tempfile.TemporaryDirectory(prefix="macdfir-apfs-") as temp_dir:
+        temp_path = Path(temp_dir)
+        runner_path = temp_path / "apfs_runner.py"
+        rows_path = temp_path / "rows.jsonl"
+        runner_path.write_text(APFS_RUNNER, encoding="utf-8")
+        try:
+            completed = subprocess.run(
+                [str(python), str(runner_path), str(analysis_path), str(rows_path), str(max_rows)],
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired:
+            return [], [f"APFS 解析超过 {timeout} 秒"], None
+        rows = []
+        if rows_path.exists():
+            with rows_path.open("r", encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    try:
+                        rows.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        continue
+        errors = []
+        try:
+            summary = json.loads((completed.stdout or "").strip().splitlines()[-1]) if completed.stdout.strip() else {}
+            errors.extend(str(item) for item in summary.get("errors", []))
+        except Exception:
+            pass
+        if completed.returncode != 0:
+            errors.append((completed.stderr or completed.stdout or "APFS 解析失败").strip()[-500:])
+        return rows, errors, completed.stderr or None
+
+
 def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_rows: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -172,6 +322,18 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         if len(rows) >= max_rows:
             break
 
+    if not rows and errors:
+        apfs_rows, apfs_errors, apfs_stderr = scan_apfs_rows(analysis_path, max_rows - len(rows), timeout=min(timeout, 900))
+        if apfs_rows:
+            rows.extend(apfs_rows)
+            errors = []
+            partition_results = [{"offset_sectors": 0, "description": "APFS container (libfsapfs)", "raw": "", "ok": True, "rows": len(apfs_rows)}]
+            (output_dir / "apfs.stdout.txt").write_text(json.dumps({"rows": len(apfs_rows)}, ensure_ascii=False), encoding="utf-8")
+            if apfs_stderr:
+                (output_dir / "apfs.stderr.txt").write_text(apfs_stderr, encoding="utf-8", errors="replace")
+        else:
+            errors.extend(apfs_errors)
+
     files_path = output_dir / "disk_files.jsonl"
     with files_path.open("w", encoding="utf-8") as handle:
         for row in rows:
@@ -211,31 +373,213 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     return result
 
 
+APFS_EXTRACT_RUNNER = r"""
+import sys
+
+import pyfsapfs
+
+image_path, volume_index_text, identifier_text, output_path, max_bytes_text = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+volume_index = int(volume_index_text)
+identifier = int(identifier_text)
+container = pyfsapfs.container()
+container.open(image_path)
+volume = container.get_volume(volume_index)
+entry = volume.get_file_entry_by_identifier(identifier)
+size = entry.get_size()
+if size > max_bytes_text:
+    raise RuntimeError(f"file size {size} exceeds limit {max_bytes_text}")
+written = 0
+with open(output_path, "wb") as output:
+    while written < size:
+        chunk = entry.read(min(1024 * 1024, size - written))
+        if not chunk:
+            break
+        output.write(chunk)
+        written += len(chunk)
+container.close()
+print(written)
+"""
+
+
+def extract_apfs_file(analysis_path: Path, inode: str, destination: Path, max_bytes: int, timeout: int = 600) -> int:
+    python = venv_python("apfs-tools")
+    if not python.exists():
+        raise RuntimeError("APFS 解析组件未安装")
+    parts = str(inode).split("-")
+    if len(parts) != 3:
+        raise ValueError("APFS inode 格式无效")
+    with tempfile.TemporaryDirectory(prefix="macdfir-apfs-extract-") as temp_dir:
+        runner_path = Path(temp_dir) / "extract.py"
+        runner_path.write_text(APFS_EXTRACT_RUNNER, encoding="utf-8")
+        completed = subprocess.run(
+            [str(python), str(runner_path), str(analysis_path), parts[1], parts[2], str(destination), str(max_bytes)],
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout or "APFS 文件提取失败").strip()[-1000:])
+    return destination.stat().st_size if destination.exists() else 0
+
+
 def extract_disk_file(case_path: str, evidence_id: int, inode: str, partition_offset: int = 0, output_name: str = "", timeout: int = 600, max_bytes: int = 100 * 1024 * 1024) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
-    if not re.fullmatch(r"\d+", str(inode)):
+    is_apfs_inode = str(inode).startswith("apfs-")
+    if not is_apfs_inode and not re.fullmatch(r"\d+", str(inode)):
         raise ValueError("inode 必须是数字")
     analysis_path, conversion = analysis_image_path(case_path, evidence_path, evidence_id, timeout=timeout)
-    completed = docker_run(
-        analysis_path,
-        ["icat", "-o", str(int(partition_offset)), evidence_container_path(analysis_path), str(inode)],
-        timeout=timeout,
-        binary=True,
-    )
-    if completed.returncode != 0:
-        stderr = completed.stderr.decode(errors="replace") if isinstance(completed.stderr, bytes) else str(completed.stderr)
-        raise RuntimeError(stderr.strip()[-1000:] or "icat 文件提取失败")
-    data = completed.stdout if isinstance(completed.stdout, bytes) else bytes(completed.stdout or "", "utf-8")
-    if len(data) > max_bytes:
-        raise RuntimeError(f"文件大小 {len(data)} 超过提取限额 {max_bytes}")
     root = Path(case_path).expanduser().resolve()
     export_dir = root / "exports" / "disk"
     export_dir.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", output_name or f"inode-{inode}")[:120] or f"inode-{inode}"
     destination = export_dir / f"evidence-{evidence_id}-{inode}-{safe_name}"
-    destination.write_bytes(data)
+    if is_apfs_inode:
+        extract_apfs_file(analysis_path, str(inode), destination, max_bytes, timeout=timeout)
+        data_length = destination.stat().st_size
+    else:
+        completed = docker_run(
+            analysis_path,
+            ["icat", "-o", str(int(partition_offset)), evidence_container_path(analysis_path), str(inode)],
+            timeout=timeout,
+            binary=True,
+        )
+        if completed.returncode != 0:
+            stderr = completed.stderr.decode(errors="replace") if isinstance(completed.stderr, bytes) else str(completed.stderr)
+            raise RuntimeError(stderr.strip()[-1000:] or "icat 文件提取失败")
+        data = completed.stdout if isinstance(completed.stdout, bytes) else bytes(completed.stdout or "", "utf-8")
+        if len(data) > max_bytes:
+            raise RuntimeError(f"文件大小 {len(data)} 超过提取限额 {max_bytes}")
+        destination.write_bytes(data)
+        data_length = len(data)
     conn = connect(case_path)
-    result = {"output_path": str(destination), "size_bytes": len(data), "inode": str(inode), "partition_offset": int(partition_offset), "conversion": conversion}
+    result = {"output_path": str(destination), "size_bytes": data_length, "inode": str(inode), "partition_offset": int(partition_offset), "conversion": conversion}
     audit(conn, "disk.extract_file", {"evidence_id": evidence_id, **result})
     return result
+
+
+def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, max_file_bytes: int = 100 * 1024 * 1024, include_prefixes: list[str] | None = None, timeout: int = 1800) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    artifact = conn.execute(
+        "SELECT * FROM artifacts WHERE evidence_id=? AND artifact_type='disk_files' ORDER BY id DESC LIMIT 1",
+        (evidence_id,),
+    ).fetchone()
+    if not artifact:
+        scan = scan_disk_image(case_path, evidence_id, max_rows=max(5000, max_files * 2), timeout=timeout)
+        if scan.get("status") != "completed":
+            raise RuntimeError("磁盘文件系统扫描失败，无法提取文件树")
+        artifact = conn.execute(
+            "SELECT * FROM artifacts WHERE evidence_id=? AND artifact_type='disk_files' ORDER BY id DESC LIMIT 1",
+            (evidence_id,),
+        ).fetchone()
+    if not artifact:
+        raise RuntimeError("没有 disk_files artifact")
+    rows = []
+    with open(artifact["storage_path"], "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("entry_type") != "file" or row.get("deleted"):
+                continue
+            path = str(row.get("path") or "")
+            normalized = path.lstrip("/")
+            if include_prefixes and not any(normalized.startswith(prefix.lstrip("/")) for prefix in include_prefixes):
+                continue
+            rows.append(row)
+            if len(rows) >= max_files:
+                break
+    if not rows:
+        raise RuntimeError("没有可提取的未删除文件条目")
+
+    analysis_path, conversion = analysis_image_path(case_path, evidence_path, evidence_id, timeout=timeout)
+    job_conn = connect(case_path)
+    case_id = get_case_id(job_conn)
+    job_id = create_job(job_conn, case_id, "sleuthkit:extract-tree", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    tree_dir = output_dir / "filesystem-tree"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    tree_dir.mkdir(parents=True, exist_ok=True)
+    update_job(job_conn, job_id, status="running", progress=5, message=f"批量提取 {len(rows)} 个文件")
+
+    mobile_data_partition = evidence_path.name.lower() in {"data.img", "userdata.img", "userdata"} or "userdata" in evidence_path.name.lower()
+    root_prefix = "data/" if mobile_data_partition else ""
+    script_lines = ["set +e", "count=0", "failed=0"]
+    manifest_rows = []
+    for index, row in enumerate(rows):
+        rel = str(row.get("path") or f"file-{index}").lstrip("/") or f"file-{index}"
+        parts = [part for part in rel.split("/") if part not in {"", ".", ".."}]
+        if not parts:
+            continue
+        safe_rel = "/".join(part.replace("\\", "_") for part in parts)
+        target = "/out/filesystem-tree/" + root_prefix + safe_rel
+        inode = str(row.get("inode") or "")
+        if not inode.isdigit():
+            continue
+        offset = int(row.get("partition_offset") or 0)
+        script_lines.append("mkdir -p " + shlex.quote(str(Path(target).parent)))
+        script_lines.append(f"icat -o {offset} /evidence/{analysis_path.name} {inode} > {shlex.quote(target)} 2>/dev/null || failed=$((failed+1))")
+        script_lines.append("count=$((count+1))")
+        manifest_rows.append({"path": rel, "target": target.replace("/out/filesystem-tree/", "", 1), "inode": inode, "partition_offset": offset})
+    script_path = output_dir / "extract.sh"
+    script_path.write_text("\n".join(script_lines) + "\necho extracted:$count failed:$failed\n", encoding="utf-8")
+    (output_dir / "manifest.json").write_text(json.dumps(manifest_rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    command = [
+        "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+        "-v", f"{analysis_path.parent}:/evidence:ro",
+        "-v", f"{output_dir}:/out",
+        sleuthkit_image(),
+        "sh", "/out/extract.sh",
+    ]
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        update_job(job_conn, job_id, status="failed", progress=100, message="文件树提取超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+    (output_dir / "stdout.txt").write_text(completed.stdout or "", encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+    extracted_files = []
+    extracted_bytes = 0
+    for path in tree_dir.rglob("*"):
+        if not path.is_file():
+            continue
+        size = path.stat().st_size
+        if size > max_file_bytes:
+            path.unlink()
+            continue
+        extracted_files.append(path)
+        extracted_bytes += size
+    summary = {
+        "requested_files": len(rows),
+        "extracted_files": len(extracted_files),
+        "extracted_bytes": extracted_bytes,
+        "tree_path": str(tree_dir),
+        "conversion": conversion,
+        "stdout_tail": (completed.stdout or "")[-1000:],
+        "stderr_tail": (completed.stderr or "")[-1000:],
+    }
+    rows_path = output_dir / "rows.jsonl"
+    rows_path.write_text(json.dumps(summary, ensure_ascii=False) + "\n", encoding="utf-8")
+    child = None
+    if extracted_files:
+        from .evidence import import_evidence
+        child = import_evidence(case_path, str(tree_dir), label=f"{evidence.get('label') or evidence_path.name} · 文件树")
+        summary["child_evidence_id"] = child["id"]
+        summary["child_evidence_type"] = child["evidence_type"]
+    cur = job_conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (case_id, evidence_id, job_id, "disk_extracted_tree", "sleuthkit", "Extracted Filesystem Tree", len(extracted_files), str(rows_path), utc_now(), json.dumps({"child_evidence_id": (child or {}).get("id"), "conversion": conversion}, ensure_ascii=False)),
+    )
+    job_conn.commit()
+    result = {"artifact_id": int(cur.lastrowid), **summary}
+    status = "completed" if extracted_files else "failed"
+    update_job(job_conn, job_id, status=status, progress=100, message=f"完成，提取 {len(extracted_files)} 个文件" if extracted_files else "未提取到文件", result=result, error=None if extracted_files else (completed.stderr or completed.stdout or "未提取到文件")[-1000:])
+    audit(job_conn, "disk.extract_tree", {"job_id": job_id, "files": len(extracted_files), "bytes": extracted_bytes})
+    return {"job_id": job_id, "status": status, **result}

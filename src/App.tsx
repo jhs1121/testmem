@@ -907,6 +907,10 @@ export default function App() {
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("disk.scan", {
               evidence_id: Number(selectedEvidence),
             }, "磁盘文件系统扫描")}>{t("磁盘扫描")}</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("disk.extract_tree", {
+              evidence_id: Number(selectedEvidence),
+              max_files: 1200,
+            }, "磁盘文件树提取")}>提取文件树</button>
             <input value={archivePassword} onChange={(e) => setArchivePassword(e.target.value)} placeholder={t("压缩包密码；留空自动尝试题面候选")} />
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("archive.extract", {
               evidence_id: Number(selectedEvidence),

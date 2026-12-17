@@ -1,0 +1,15 @@
+{
+  "id": "apfs-tools",
+  "name": "APFS Filesystem Parser",
+  "purpose": "使用 libfsapfs 解析 APFS 容器、卷和文件树，补足 Sleuth Kit APFS 兼容缺口",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["libfsapfs-python"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import pyfsapfs; print(pyfsapfs.get_version())"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

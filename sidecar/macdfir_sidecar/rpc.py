@@ -13,7 +13,7 @@ from .analysis import build_search_index, build_timeline, export_artifact, gener
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .detections import scan_detections
-from .disk import extract_disk_file, scan_disk_image
+from .disk import extract_disk_file, extract_disk_tree, scan_disk_image
 from .evidence import import_evidence, list_evidence, remove_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
@@ -178,6 +178,7 @@ METHODS: dict[str, Handler] = {
     "detections.scan": scan_detections,
     "disk.scan": scan_disk_image,
     "disk.extract_file": extract_disk_file,
+    "disk.extract_tree": extract_disk_tree,
     "disk.xor_scan": scan_xor_pairs,
     "disk.xor_recover": recover_xor_pair,
     "windows.behavior": build_windows_behavior,
