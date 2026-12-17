@@ -33,36 +33,36 @@
 
 | 题目部分 | 典型考点 | 当前状态 |
 |---|---|---|
-| 服务器取证 | 多 E01、k8s、Docker OverlayFS、NFS、MySQL/Redis、服务重建 | 磁盘文件枚举可做静态线索；无 k8s/Docker/数据库重建自动化 |
+| 服务器取证 | 多 E01、k8s、Docker OverlayFS、NFS、MySQL/Redis、服务重建 | systemd/nginx/账号/持久化 + Docker container/compose/应用配置/MySQL 配置提取已实现；OverlayFS 合并、数据库内容重建仍不足 |
 | 流量包分析 | HTTP 统计、路由器/DNS 劫持、后台命令、反弹 shell | PCAP 基础元数据和 IOC 可用；协议对象/攻击链重构不足 |
-| APK 程序分析 | 反编译、权限、签名、网络端点、硬编码密钥、逻辑还原 | 只能作为文件扫描 IOC；无 jadx/apktool/MobSF 类流水线 |
-| 二进制程序分析 | PE/ELF 反汇编、XOR、payload 恢复、算法模拟 | 无二进制逆向模块 |
+| APK 程序分析 | 反编译、权限、签名、网络端点、硬编码密钥、逻辑还原 | APK manifest、package/version/activity、permission、dex/native/cert、imports/字符串已静态结构化；dex 深度反编译仍不足 |
+| 二进制程序分析 | PE/ELF 反汇编、XOR、payload 恢复、算法模拟 | PE sections/imports/imphash/entropy、字符串和单字节 XOR 候选已实现；深度反汇编/动态仿真仍不足 |
 | 计算机取证 | 套娃压缩、隐写、加密容器、浏览器/系统痕迹 | 压缩、雕刻、隐写/EXIF、Windows artifact 已覆盖；加密容器和深层文档语义不足 |
 | 计算机内存取证 | Windows 内存进程、注入、网络、文件、凭据、恶意代码 | Volatility 2/3、MemProcFS 已覆盖，且真实样本验证通过 |
 | 物联网设备取证 | 路由器配置、固件/文件系统、DNS/代理篡改 | 通用文件系统扫描可做；无固件自动解包/路由器语义模块 |
-| 移动终端取证 | iOS/Android 备份与应用数据 | iLEAPP/ALEAPP/MVT 已覆盖通用题型；国产应用和个案应用需定制规则 |
+| 移动终端取证 | iOS/Android 备份与应用数据 | iLEAPP/ALEAPP/MVT + Android `.ab` 解包 + SQLite/WAL 压缩数据雕刻 + plist/protobuf 解码；国产应用专用语义仍需扩展 |
 | 数据分析 | SQL 表、案件串并、金额/次数统计、LLM 辅助查询 | SQLite 提取、全文索引、AI 助手可用；尚无自然语言转 SQL/业务表分析工作台 |
 
 ## 国际公开题库索引覆盖
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 479 | zip/tar/gz/xz/7z 解包；rar/加密压缩和口令工作流不足 |
+| encrypted_archive | 479 | zip/tar/gz/xz/7z/rar 解包，7-Zip 25.01 支持 RAR1/2/3/5/7zAES，口令候选/手动口令/AES-ZIP fallback 已实现；强口令爆破不足 |
 | network | 477 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
 | stego_media | 658 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
 | disk | 201 | 分区/文件枚举、删除标记、inode 提取、雕刻；加密卷/文件系统元数据深挖不足 |
 | memory | 126 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 90 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史和 Docker/k8s/MySQL 线索提取；MySQL/k8s 深度重建仍不足 |
+| server_linux | 90 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
 | program_reverse | 74 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
 | windows | 49 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
-| mobile | 39 | iOS/Android 通用解析、APK 静态分析、plist/FeatureFlags 扫描已覆盖；国产应用语义仍需扩展 |
+| mobile | 39 | iOS/Android 通用解析、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
 | database | 16 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
 
 ## 下一步能力优先级
 
 1. **P0：Linux/服务器深度重建**：LVM、Docker/k8s 元数据关联、MySQL 数据目录/binlog、应用业务配置语义。
 2. **P0：PCAP 对象导出与业务语义**：HTTP body 文件导出、gzip/chunked 解码、攻击链阶段化报告、业务字段提取模板。
-3. **P0：移动端应用专用解析框架**：plist/sqlite/protobuf 浏览器，优先微信、文件闪传、WPS、漫画/Duolingo 类型题。
+3. **P0：移动端国产应用专用语义**：通用 plist/sqlite/protobuf/WAL 框架已具备，继续补微信、文件闪传、WPS、漫画等应用 schema/加密字段规则。
 4. **P0：加密容器与口令工作流**：VeraCrypt/BitLocker/LUKS/加密 RAR/加密备份的口令候选、字典、解密、子证据登记。
 5. **P0：程序/APK 静态分析**：PE imports、字符串、XOR 自动尝试、payload 提取、APK 反编译/manifest/端点。
 6. **P1：媒体深度取证**：音频频谱、视频关键帧/音轨指纹、图片隐写增强。
@@ -77,3 +77,5 @@
 
 - UCTF 2023 `SmokeTestApp.apk`：APK 静态分析提取 package、version、activity、dex/native/certificate 清单和可疑字符串。
 - 合成 XOR/Office 样本：单字节 XOR key `0x42` 自动命中并恢复 flag；DOCX 正文和元数据结构化提取。
+- CSCTF 2026 `Operation_Dawn_The_Medics_Phone`：Android `.ab` 自动解包，SQLite protobuf blob 自动识别 raw-deflate，WAL 雕刻恢复被撤回消息并提取公开 flag `CSCTF{03_at_platform_two_6f57d7}`。
+- 合成加密 7z/RAR 样本：7-Zip 25.01 工具链自动候选口令解包成功；未加密公开 RAR 提取成功。

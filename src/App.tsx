@@ -1083,6 +1083,12 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("plist.scan", {
               evidence_id: Number(mobileEvidence),
             }, "plist 结构化扫描")}>Plist扫描</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("mobile.scan_apps", {
+              evidence_id: Number(mobileEvidence),
+            }, "移动应用业务记录扫描")}>应用数据库</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("android.extract_backup", {
+              evidence_id: Number(mobileEvidence),
+            }, "Android backup 解包")}>AB解包</button>
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("git.scan", {
               evidence_id: Number(mobileEvidence),
             }, "Git 历史恢复")}>Git恢复</button>

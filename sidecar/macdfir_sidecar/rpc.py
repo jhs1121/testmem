@@ -6,6 +6,7 @@ import traceback
 from typing import Any, Callable
 
 from .ai_agent import ask_ai
+from .android_backup import extract_android_backup
 from .archive_extract import extract_archive
 from .background import cancel_background_task, start_background_task
 from .analysis import build_search_index, build_timeline, export_artifact, generate_report, process_tree, reset_analysis, search_case, summarize_iocs, timeline_summary
@@ -28,6 +29,7 @@ from .memprocfs import run_forensic as run_memprocfs_forensic
 from .memprocfs import vfs_extract as memprocfs_vfs_extract
 from .memprocfs import vfs_list as memprocfs_vfs_list
 from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
+from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
 from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
@@ -165,6 +167,8 @@ METHODS: dict[str, Handler] = {
     "plist.scan": run_plist_scan,
     "git.scan": run_git_forensics,
     "reverse.scan": run_reverse_analysis,
+    "mobile.scan_apps": run_mobile_app_scan,
+    "android.extract_backup": extract_android_backup,
     "detections.scan": scan_detections,
     "disk.scan": scan_disk_image,
     "disk.extract_file": extract_disk_file,

@@ -1,3 +1,4 @@
+import io
 import json
 import lzma
 import os
@@ -8,12 +9,15 @@ import subprocess
 import tempfile
 import time
 import unittest
+import tarfile
+import zlib
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
 from macdfir_sidecar.analysis import build_search_index, build_timeline, export_artifact, generate_report, parse_timestamp, process_tree, reset_analysis, search_case, timeline_summary
+from macdfir_sidecar.android_backup import extract_android_backup
 from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
@@ -30,6 +34,7 @@ from macdfir_sidecar.jobs import create_job, update_job
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.linux_artifacts import run_linux_artifact_scan
 from macdfir_sidecar.memnixfs import rows_from_export_file
+from macdfir_sidecar.mobile_apps import run_mobile_app_scan
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.plist_scan import run_plist_scan
@@ -368,6 +373,19 @@ r/r 14:	readme.txt
                 "Nov 14 10:01:01 srv sshd[11]: Failed password for root from 172.23.1.9 port 5001 ssh2\n",
                 encoding="utf-8",
             )
+            docker_dir = linux_root / "var/lib/docker/containers/abcd1234"
+            docker_dir.mkdir(parents=True)
+            (docker_dir / "config.v2.json").write_text(json.dumps({
+                "Name": "/web",
+                "Created": "2024-01-02T03:04:05Z",
+                "Config": {"Image": "nginx:latest", "Cmd": ["nginx"], "Env": ["DB_PASSWORD=secret"], "WorkingDir": "/app"},
+                "State": {"Running": True, "StartedAt": "2024-01-02T03:05:05Z"},
+                "Mounts": [{"Source": "/srv/www", "Destination": "/usr/share/nginx/html"}],
+            }), encoding="utf-8")
+            app_dir = linux_root / "srv/app"
+            app_dir.mkdir(parents=True)
+            (app_dir / ".env").write_text("DB_HOST=mysql.internal\nDB_PASSWORD=secret\nREDIS_HOST=redis.internal\n", encoding="utf-8")
+            (app_dir / "docker-compose.yml").write_text("services:\n  web:\n    image: shop:latest\n    command: python app.py\n", encoding="utf-8")
             case_path = root / "case"
             create_case(case_path, "Linux artifact测试")
             evidence = import_evidence(str(case_path), str(linux_root), "Linux根目录")
@@ -383,6 +401,44 @@ r/r 14:	readme.txt
             config_rows = artifact_rows(str(case_path), artifact_id=artifact_ids["Linux Configuration Rows"], limit=20)
             self.assertTrue(any(row.get("mount_point") == "/opt/vsynth" for row in config_rows))
             self.assertTrue(any("videos.local" in str(row.get("value", "")) for row in config_rows))
+            self.assertTrue(any("DB_PASSWORD=secret" in str(row.get("raw", "")) for row in config_rows))
+            containers = artifact_rows(str(case_path), artifact_id=artifact_ids["Linux Containers"], limit=20)
+            self.assertTrue(any(row.get("image") == "nginx:latest" for row in containers))
+            self.assertTrue(any(row.get("service") == "web" for row in containers))
+
+    def test_android_backup_extract_and_wal_deflate_carving(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            live_db = root / "live.db"
+            conn = sqlite3.connect(live_db)
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA wal_autocheckpoint=0")
+            conn.execute("CREATE TABLE messages(id INTEGER PRIMARY KEY, sender TEXT, body BLOB)")
+            compressor = zlib.compressobj(level=6, wbits=-15)
+            compressed = compressor.compress(b"Assignment follows: flag{android-wal-recovery} destroy after receipt") + compressor.flush()
+            conn.execute("INSERT INTO messages VALUES(1,?,?)", ("signals", compressed))
+            conn.commit()
+            db_copy = root / "messages.db"
+            wal_copy = root / "messages.db-wal"
+            db_copy.write_bytes(live_db.read_bytes())
+            wal_copy.write_bytes(Path(str(live_db) + "-wal").read_bytes())
+            conn.close()
+            payload = io.BytesIO()
+            with tarfile.open(fileobj=payload, mode="w") as archive:
+                archive.add(db_copy, arcname="apps/org.example.courier/db/messages.db")
+                archive.add(wal_copy, arcname="apps/org.example.courier/db/messages.db-wal")
+            backup = root / "test.ab"
+            backup.write_bytes(b"ANDROID BACKUP\n5\n1\nnone\n" + zlib.compress(payload.getvalue()))
+            case_path = root / "case"
+            create_case(case_path, "Android backup测试")
+            evidence = import_evidence(str(case_path), str(backup), "Android backup")
+            extracted = extract_android_backup(str(case_path), evidence["id"])
+            self.assertEqual(extracted["status"], "completed")
+            self.assertEqual(extracted["summary"]["extracted_files"], 2)
+            scanned = run_mobile_app_scan(str(case_path), extracted["child_evidence_id"])
+            self.assertEqual(scanned["status"], "completed")
+            carved = (Path(scanned["output_dir"]) / "mobile_carved_text.jsonl").read_text(encoding="utf-8")
+            self.assertIn("flag{android-wal-recovery}", carved)
 
     def test_plist_scan_feature_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -539,6 +595,16 @@ r/r 14:	readme.txt
                 protected_result = extract_archive(str(case_path), protected_evidence["id"])
                 self.assertEqual(protected_result["extracted_files"], 1)
                 self.assertTrue(protected_result["password_used"])
+            sevenzz = Path.home() / ".macdfir/toolchain/binaries/sevenzip/7zz"
+            if sevenzz.exists():
+                secret7z = root / "secret7z.txt"
+                secret7z.write_text("flag{encrypted-7z-test}", encoding="utf-8")
+                archive7z = root / "protected.7z"
+                subprocess.run([str(sevenzz), "a", "-pflag", "-mhe=on", "protected.7z", "secret7z.txt"], cwd=root, check=True, capture_output=True)
+                evidence7z = import_evidence(str(case_path), str(archive7z), "encrypted 7z")
+                result7z = extract_archive(str(case_path), evidence7z["id"])
+                self.assertEqual(result7z["extracted_files"], 1)
+                self.assertTrue(result7z["password_used"])
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")

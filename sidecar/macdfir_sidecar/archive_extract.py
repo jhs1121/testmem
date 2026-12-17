@@ -5,6 +5,7 @@ import json
 import lzma
 import re
 import shutil
+import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
@@ -13,9 +14,10 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
+from .toolchain import toolchain_root
 
 
-def zip_password_candidates(archive_path: Path, password: str | None = None, limit: int = 30) -> list[str]:
+def zip_password_candidates(archive_path: Path, password: str | None = None, limit: int = 200) -> list[str]:
     candidates: list[str] = []
 
     def add(value: str) -> None:
@@ -26,8 +28,14 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
     if password:
         for part in re.split(r"[\n,]+", password):
             add(part)
-    for extra in ["infected", "password", "123456", "flag"]:
-        add(extra)
+    stem = re.sub(r"\.(zip|rar|7z|gz|xz|tar)$", "", archive_path.name, flags=re.IGNORECASE)
+    for token in re.split(r"[^A-Za-z0-9]+", stem):
+        if len(token) >= 3:
+            add(token)
+            add(token.lower())
+            add(f"{token.lower()}123")
+    for year in range(2020, 2027):
+        add(str(year))
     date_match = re.search(r"(20\d{2})[-_]?(\d{2})[-_]?(\d{2})", archive_path.name)
     if date_match:
         add("infected_" + "".join(date_match.groups()))
@@ -42,6 +50,13 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
             add(match.group(1))
         if len(candidates) >= limit:
             break
+    for extra in [
+        "infected", "password", "123456", "flag", "admin", "root", "test", "ctf", "forensics",
+        "12345678", "123456789", "1234567890", "qwerty", "letmein", "iloveyou", "dragon", "monkey",
+        "abc123", "password1", "passw0rd", "p@ssw0rd", "admin123", "root123", "changeme", "default",
+        "000000", "111111", "123123", "654321", "666666", "888888", "1q2w3e", "qwe123",
+    ]:
+        add(extra)
     return candidates[:limit]
 
 
@@ -89,6 +104,88 @@ def safe_extract_zip(archive_path: Path, destination: Path, max_files: int, max_
             extracted += 1
             extracted_bytes += int(member.file_size)
     return extracted, skipped, extracted_bytes, password_used
+
+
+def sevenzip_binary() -> Path | None:
+    bundled = toolchain_root() / "binaries" / "sevenzip" / "7zz"
+    if bundled.exists():
+        return bundled
+    found = shutil.which("7zz") or shutil.which("7z")
+    return Path(found) if found else None
+
+
+def sevenzip_list(archive_path: Path, binary: Path, password: str | None, timeout: int = 120) -> list[dict[str, Any]]:
+    command = [str(binary), "l", "-slt", str(archive_path), "-y"]
+    if password is not None:
+        command.append(f"-p{password}")
+    completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    if completed.returncode != 0:
+        raise ValueError((completed.stderr or completed.stdout or "7z 列表失败")[-1000:])
+    rows = []
+    current: dict[str, Any] = {}
+    for line in completed.stdout.splitlines():
+        if " = " not in line:
+            continue
+        key, value = line.split(" = ", 1)
+        if key == "Path" and current.get("Path"):
+            rows.append(current)
+            current = {}
+        if key in {"Path", "Size", "Encrypted", "Method", "Folder"}:
+            current[key] = value
+    if current.get("Path"):
+        rows.append(current)
+    return rows
+
+
+def sevenzip_probe_password(archive_path: Path, candidates: list[str], binary: Path, timeout: int = 90) -> str | None:
+    attempts = [None] + candidates
+    for candidate in attempts:
+        command = [str(binary), "t", str(archive_path), "-y"]
+        if candidate is not None:
+            command.append(f"-p{candidate}")
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+        if completed.returncode == 0:
+            return candidate
+    raise ValueError("RAR/7z 已加密或损坏，自动候选密码未命中；请在界面输入解压密码")
+
+
+def safe_extract_sevenzip(archive_path: Path, destination: Path, max_files: int, max_bytes: int, password: str | None, timeout: int) -> tuple[int, int, int, bool]:
+    binary = sevenzip_binary()
+    if binary is None:
+        raise ValueError("RAR/7z 解包需要一键安装 sevenzip 工具链")
+    candidates = zip_password_candidates(archive_path, password)
+    actual_password = sevenzip_probe_password(archive_path, candidates, binary)
+    listing = sevenzip_list(archive_path, binary, actual_password)
+    file_entries = [row for row in listing if row.get("Folder") != "+"]
+    total_size = sum(int(row.get("Size") or 0) for row in file_entries)
+    if len(file_entries) > max_files or total_size > max_bytes:
+        raise ValueError(f"压缩包超过安全限额：{len(file_entries)} 个文件/{total_size} bytes，限制 {max_files}/{max_bytes}")
+    command = [str(binary), "x", str(archive_path), f"-o{destination}", "-y"]
+    if actual_password is not None:
+        command.append(f"-p{actual_password}")
+    completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+    if completed.returncode != 0:
+        raise ValueError((completed.stderr or completed.stdout or "7z 解包失败")[-1200:])
+    extracted = 0
+    skipped = 0
+    extracted_bytes = 0
+    base = destination.resolve()
+    for path in destination.rglob("*"):
+        if path.is_symlink():
+            path.unlink(missing_ok=True)
+            skipped += 1
+            continue
+        if path.is_file():
+            if not path.resolve().is_relative_to(base):
+                path.unlink(missing_ok=True)
+                skipped += 1
+                continue
+            extracted += 1
+            try:
+                extracted_bytes += path.stat().st_size
+            except OSError:
+                pass
+    return extracted, skipped, extracted_bytes, actual_password is not None
 
 
 def safe_extract_tar(archive_path: Path, destination: Path, max_files: int, max_bytes: int) -> tuple[int, int, int]:
@@ -154,7 +251,30 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
     try:
         if zipfile.is_zipfile(archive_path):
             mode = "zip"
-            extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
+            aes_zip = False
+            try:
+                with zipfile.ZipFile(archive_path) as probe:
+                    aes_zip = any(member.compress_type == 99 for member in probe.infolist())
+            except zipfile.BadZipFile:
+                aes_zip = False
+            if aes_zip:
+                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+            else:
+                try:
+                    extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
+                except ValueError as zip_error:
+                    if sevenzip_binary() is None:
+                        raise
+                    for child in payload_dir.iterdir():
+                        if child.is_dir():
+                            shutil.rmtree(child, ignore_errors=True)
+                        else:
+                            child.unlink(missing_ok=True)
+                    try:
+                        extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+                        mode = "zip-7zip-engine"
+                    except ValueError:
+                        raise zip_error
         elif tarfile.is_tarfile(archive_path):
             mode = "tar"
             extracted, skipped, extracted_bytes = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
@@ -178,32 +298,11 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             extracted_bytes = copied
             if truncated:
                 skipped = 1
-        elif archive_path.suffix.lower() == ".7z":
-            try:
-                import py7zr
-            except ImportError as exc:
-                raise ValueError("7z 解包需要安装 py7zr") from exc
-            mode = "7z"
-            last_error: Exception | None = None
-            candidates = [None] + zip_password_candidates(archive_path, password)
-            for candidate in candidates:
-                try:
-                    with py7zr.SevenZipFile(archive_path, password=candidate) as archive:
-                        names = archive.getnames()
-                        if len(names) > max_files:
-                            skipped = len(names) - max_files
-                            names = names[:max_files]
-                        archive.extractall(payload_dir, targets=names)
-                        extracted = len(names)
-                        extracted_bytes = sum((payload_dir / name).stat().st_size for name in names if (payload_dir / name).is_file())
-                        password_used = bool(candidate)
-                    break
-                except Exception as exc:
-                    last_error = exc
-            else:
-                raise ValueError(f"7z 解包失败或密码未命中：{last_error}")
+        elif archive_path.suffix.lower() in {".7z", ".rar"}:
+            mode = archive_path.suffix.lower().lstrip(".")
+            extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
         else:
-            raise ValueError("暂不支持该压缩格式；当前支持 zip/tar/tar.gz/gz/xz/7z")
+            raise ValueError("暂不支持该压缩格式；当前支持 zip/rar/7z/tar/tar.gz/gz/xz")
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="解包失败", error=str(exc)[-1000:])
         raise

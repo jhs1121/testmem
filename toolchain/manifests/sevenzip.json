@@ -1,0 +1,26 @@
+{
+  "id": "sevenzip",
+  "name": "7-Zip Archive Engine",
+  "purpose": "RAR/7z/ZIP/TAR 加密压缩包识别、密码候选解压和内容提取",
+  "risk": "低",
+  "install": {
+    "type": "download",
+    "version": "25.01",
+    "executable": "7zz",
+    "downloads": {
+      "linux": {
+        "url": "https://www.7-zip.org/a/7z2501-linux-x64.tar.xz",
+        "sha256": "4ca3b7c6f2f67866b92622818b58233dc70367be2f36b498eb0bdeaaa44b53f4"
+      },
+      "darwin": {
+        "url": "https://www.7-zip.org/a/7z2501-mac.tar.xz",
+        "sha256": "26aa75bc262bb10bf0805617b95569c3035c2c590a99f7db55c7e9607b2685e0"
+      }
+    }
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/sevenzip/7zz", "i"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

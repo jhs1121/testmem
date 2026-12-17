@@ -1,0 +1,345 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+import zlib
+from pathlib import Path
+from typing import Any
+
+from .db import audit, connect, get_case_id, utc_now
+from .evidence import get_evidence
+from .jobs import create_job, update_job
+
+DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb"}
+MAX_DB_BYTES = 1024 * 1024 * 1024
+MAX_DBS = 300
+SAMPLE_ROWS_PER_TABLE = 200
+SEMANTIC_FIELDS = {
+    "message", "content", "text", "body", "title", "sender", "receiver", "from", "to", "account", "username", "nickname",
+    "amount", "money", "price", "pay", "transfer", "transaction", "order", "phone", "mobile", "email", "url", "time", "timestamp", "create_time", "createtime", "date",
+}
+CHAT_HINTS = {"message", "msg", "chat", "conversation", "talk", "sms", "mms"}
+PAYMENT_HINTS = {"pay", "payment", "transfer", "transaction", "order", "wallet", "bill", "amount"}
+
+
+def is_sqlite_file(path: Path) -> bool:
+    if path.suffix.lower() in DB_EXTENSIONS:
+        return True
+    try:
+        with path.open("rb") as handle:
+            return handle.read(16) == b"SQLite format 3\x00"
+    except OSError:
+        return False
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+
+
+def row_category(table: str, columns: list[str]) -> str:
+    text = (table + " " + " ".join(columns)).lower()
+    if any(hint in text for hint in PAYMENT_HINTS) and any(field in text for field in ["amount", "money", "price", "transaction", "transfer"]):
+        return "payment_or_order"
+    if any(hint in text for hint in CHAT_HINTS):
+        return "chat_or_message"
+    if any(field in text for field in ["contact", "phone", "mobile", "email", "account"]):
+        return "account_or_contact"
+    return "application_record"
+
+
+
+def read_varint(data: bytes, offset: int) -> tuple[int, int]:
+    value = 0
+    shift = 0
+    while offset < len(data) and shift < 70:
+        byte = data[offset]
+        offset += 1
+        value |= (byte & 0x7F) << shift
+        if byte < 0x80:
+            return value, offset
+        shift += 7
+    raise ValueError("bad varint")
+
+
+def printable_text(data: bytes) -> str:
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return ""
+    sample = text[:200]
+    if not sample:
+        return ""
+    printable = sum(1 for char in sample if char.isprintable() or char in "\r\n\t")
+    return text if printable / len(sample) > 0.85 else ""
+
+
+def inflate_candidates(data: bytes) -> list[bytes]:
+    outputs = []
+    for wbits in (15, -15, 31):
+        try:
+            value = zlib.decompress(data, wbits)
+        except zlib.error:
+            continue
+        if value and value not in outputs:
+            outputs.append(value)
+    return outputs
+
+
+def parse_protobuf(data: bytes, depth: int = 0, max_fields: int = 80) -> list[dict[str, Any]]:
+    if depth > 3 or not data or len(data) > 1024 * 1024:
+        return []
+    fields = []
+    offset = 0
+    try:
+        while offset < len(data) and len(fields) < max_fields:
+            key, offset = read_varint(data, offset)
+            field_number = key >> 3
+            wire_type = key & 7
+            if field_number <= 0 or field_number > 100000:
+                raise ValueError("invalid field")
+            item: dict[str, Any] = {"field": field_number, "wire": wire_type}
+            if wire_type == 0:
+                item["value"], offset = read_varint(data, offset)
+            elif wire_type == 1:
+                if offset + 8 > len(data):
+                    raise ValueError("truncated fixed64")
+                item["hex"] = data[offset:offset + 8].hex()
+                offset += 8
+            elif wire_type == 2:
+                length, offset = read_varint(data, offset)
+                if length < 0 or offset + length > len(data):
+                    raise ValueError("truncated bytes")
+                value = data[offset:offset + length]
+                offset += length
+                text = printable_text(value)
+                if text:
+                    item["text"] = text[:2000]
+                inflated = []
+                for candidate in inflate_candidates(value):
+                    inflated_text = printable_text(candidate)
+                    if inflated_text:
+                        inflated.append(inflated_text[:2000])
+                if inflated:
+                    item["inflated_text"] = inflated
+                elif len(value) >= 4:
+                    nested = parse_protobuf(value, depth + 1, max_fields=30)
+                    if nested and sum(1 for field in nested if "text" in field or "inflated_text" in field):
+                        item["nested"] = nested
+                if not text and not inflated and "nested" not in item:
+                    item["hex"] = value[:512].hex()
+            elif wire_type == 5:
+                if offset + 4 > len(data):
+                    raise ValueError("truncated fixed32")
+                item["hex"] = data[offset:offset + 4].hex()
+                offset += 4
+            else:
+                raise ValueError("unsupported wire type")
+            fields.append(item)
+        if offset != len(data) or not fields:
+            return []
+        return fields
+    except (ValueError, IndexError, OverflowError):
+        return []
+
+
+def collect_decoded_text(fields: list[dict[str, Any]]) -> list[str]:
+    texts = []
+    for field in fields:
+        if field.get("text"):
+            texts.append(str(field["text"]))
+        for text in field.get("inflated_text") or []:
+            texts.append(str(text))
+        texts.extend(collect_decoded_text(field.get("nested") or []))
+    return texts
+
+
+def decode_binary_blob(value: bytes) -> dict[str, Any]:
+    result: dict[str, Any] = {"size": len(value)}
+    direct = printable_text(value)
+    if direct:
+        result["text"] = direct[:2000]
+    inflated = []
+    for candidate in inflate_candidates(value):
+        text = printable_text(candidate)
+        if text:
+            inflated.append(text[:2000])
+    if inflated:
+        result["inflated_text"] = inflated
+    fields = parse_protobuf(value)
+    if fields:
+        result["protobuf_fields"] = fields
+        texts = collect_decoded_text(fields)
+        if texts:
+            result["protobuf_texts"] = texts[:30]
+    return result
+
+
+def carve_deflate_text(data: bytes, max_hits: int = 200) -> list[dict[str, Any]]:
+    if len(data) > 8 * 1024 * 1024:
+        data = data[:8 * 1024 * 1024]
+    candidates: list[tuple[int, bytes]] = []
+    for offset in range(max(0, len(data) - 6)):
+        decompressor = zlib.decompressobj(-15)
+        try:
+            output = decompressor.decompress(data[offset:])
+        except zlib.error:
+            continue
+        if len(output) < 8 or len(output) > 10000 or not decompressor.eof:
+            continue
+        printable = sum(32 <= byte < 127 or byte in (9, 10, 13) for byte in output) / len(output)
+        unique_ratio = len(set(output)) / len(output)
+        if printable > 0.9 and unique_ratio > 0.12 and b" " in output:
+            candidates.append((offset, output))
+        if len(candidates) >= max_hits * 4:
+            break
+    candidates.sort(key=lambda item: len(item[1]), reverse=True)
+    kept: list[tuple[int, bytes]] = []
+    for offset, output in candidates:
+        if any(output in other for _, other in kept):
+            continue
+        kept.append((offset, output))
+        if len(kept) >= max_hits:
+            break
+    return [{"offset": offset, "encoding": "raw-deflate", "text": output.decode("utf-8", "replace"), "length": len(output)} for offset, output in sorted(kept)]
+
+def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE) -> dict[str, Any]:
+    uri = f"file:{path}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
+    conn.row_factory = sqlite3.Row
+    table_count = 0
+    semantic_count = 0
+    try:
+        tables = conn.execute("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
+        table_count = len(tables)
+        for table in tables:
+            table_name = str(table["name"])
+            schema = str(table["sql"] or "")
+            try:
+                count = int(conn.execute(f'SELECT COUNT(*) FROM "{table_name.replace(chr(34), chr(34)*2)}"').fetchone()[0])
+            except Exception:
+                count = -1
+            columns = []
+            try:
+                columns = [str(row[1]) for row in conn.execute(f'PRAGMA table_info("{table_name.replace(chr(34), chr(34)*2)}")').fetchall()]
+            except Exception:
+                pass
+            category = row_category(table_name, columns)
+            interesting_columns = [column for column in columns if any(token in column.lower() for token in SEMANTIC_FIELDS)]
+            if interesting_columns or category != "application_record":
+                semantic_count += 1
+                try:
+                    selected = conn.execute(f'SELECT * FROM "{table_name.replace(chr(34), chr(34)*2)}" LIMIT ?', (max_rows,)).fetchall()
+                    for row_index, row in enumerate(selected, 1):
+                        row_dict = {key: row[key] for key in row.keys()}
+                        compact = {key: value for key, value in row_dict.items() if key.lower() in interesting_columns or any(token in key.lower() for token in SEMANTIC_FIELDS)}
+                        decoded_blobs = {}
+                        for key, value in row_dict.items():
+                            if isinstance(value, (bytes, bytearray)):
+                                decoded = decode_binary_blob(bytes(value))
+                                if any(name in decoded for name in ["text", "inflated_text", "protobuf_texts"]):
+                                    decoded_blobs[key] = decoded
+                        record_rows.append({
+                            "database": relative,
+                            "table": table_name,
+                            "row_index": row_index,
+                            "category": category,
+                            "interesting_values": compact,
+                            "decoded_blobs": decoded_blobs,
+                            "row": row_dict,
+                        })
+                except Exception as exc:
+                    record_rows.append({"database": relative, "table": table_name, "category": category, "error": str(exc)[:300]})
+            db_rows.append({
+                "database": relative,
+                "table": table_name,
+                "row_count": count,
+                "columns": columns,
+                "interesting_columns": interesting_columns,
+                "category": category,
+                "schema": schema[:5000],
+            })
+    finally:
+        conn.close()
+    if carved_rows is not None:
+        for suffix, label in [("", "database"), ("-wal", "wal"), ("-shm", "shm")]:
+            source_path = Path(str(path) + suffix)
+            if not source_path.exists() or not source_path.is_file():
+                continue
+            try:
+                raw = source_path.read_bytes()
+            except OSError:
+                continue
+            for hit in carve_deflate_text(raw):
+                hit["database"] = relative
+                hit["source"] = label
+                carved_rows.append(hit)
+    return {"tables": table_count, "semantic_tables": semantic_count}
+
+
+def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
+    root_path = root_path.expanduser().resolve()
+    files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
+    db_rows: list[dict[str, Any]] = []
+    record_rows: list[dict[str, Any]] = []
+    carved_rows: list[dict[str, Any]] = []
+    errors = []
+    scanned = 0
+    for path in files:
+        if scanned >= MAX_DBS:
+            break
+        try:
+            if path.stat().st_size > MAX_DB_BYTES or not is_sqlite_file(path):
+                continue
+        except OSError:
+            continue
+        scanned += 1
+        relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        try:
+            scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows)
+        except Exception as exc:
+            errors.append({"database": relative, "error": str(exc)[:500]})
+    output_dir.mkdir(parents=True, exist_ok=True)
+    write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
+    write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)
+    write_jsonl(output_dir / "mobile_carved_text.jsonl", carved_rows)
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "errors": len(errors)}
+    (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
+def run_mobile_app_scan(case_path: str, evidence_id: int, timeout: int = 1200) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    evidence_path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "mobile:app_scan", evidence_id)
+    output_dir = Path(case_path).expanduser().resolve() / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=20, message="扫描移动应用 SQLite/业务表")
+    try:
+        summary = scan_mobile_root(evidence_path, output_dir)
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="移动应用扫描失败", error=str(exc)[-2000:])
+        return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
+    artifacts = []
+    total_rows = 0
+    for filename, artifact_type, name in [("mobile_db_tables.jsonl", "mobile_db_tables", "Mobile Database Tables"), ("mobile_app_records.jsonl", "mobile_app_records", "Mobile App Records"), ("mobile_carved_text.jsonl", "mobile_carved_text", "Mobile Carved Compressed Text")]:
+        table_path = output_dir / filename
+        with table_path.open("r", encoding="utf-8", errors="replace") as handle:
+            row_count = sum(1 for line in handle if line.strip())
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (case_id, evidence_id, job_id, artifact_type, "mobile-app-scan", name, row_count, str(table_path), utc_now(), json.dumps({"source_table": str(table_path)}, ensure_ascii=False)),
+        )
+        artifacts.append({"artifact_id": int(cur.lastrowid), "name": name, "row_count": row_count})
+        total_rows += row_count
+    conn.commit()
+    result = {"output_dir": str(output_dir), "summary": summary, "artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts}
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，{summary.get('databases', 0)} 个数据库，{summary.get('semantic_records', 0)} 行语义记录", result=result)
+    audit(conn, "mobile.app_scan", {"job_id": job_id, "databases": summary.get("databases", 0), "rows": total_rows})
+    return {"job_id": job_id, "status": "completed", **result}

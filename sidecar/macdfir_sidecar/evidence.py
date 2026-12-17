@@ -12,7 +12,7 @@ from .db import audit, connect, get_case_id, row_to_dict, utc_now
 
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
 DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".001"}
-ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz"}
+ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".7z", ".rar"}
 NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
 
 

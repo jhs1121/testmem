@@ -24,6 +24,7 @@ LINUX_TABLES = {
     "linux_accounts.jsonl": ("linux_accounts", "Linux Accounts"),
     "linux_persistence.jsonl": ("linux_persistence", "Linux Persistence Entries"),
     "linux_server_indicators.jsonl": ("linux_server", "Linux Server Indicators"),
+    "linux_containers.jsonl": ("linux_containers", "Linux Containers"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -59,6 +60,8 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if "/docker/" in lowered or "/containerd/" in lowered or lowered.startswith(("/etc/kubernetes/", "/var/lib/kubelet/")):
         return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config"))
+    if name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env", "config.php", "database.php", "wp-config.php"}:
+        return True
     if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
         return True
     return False
@@ -179,6 +182,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         source_row = {"path": "/" + normalized, "size_bytes": size, "truncated": size > max_file_bytes}
         tables["linux_artifact_sources.jsonl"].append(source_row)
         lowered = normalized.lower()
+        name = lowered.rsplit("/", 1)[-1]
         if "docker" in lowered:
             indicators["docker_files"] += 1
         if "kubernetes" in lowered or "kubelet" in lowered:
@@ -243,6 +247,53 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#"):
                     tables["linux_persistence.jsonl"].append({"type": "cron", "path": full_path, "line_number": line_number, "command": stripped, "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"])})
+        elif name == "config.v2.json" and "/docker/containers/" in lowered:
+            try:
+                config = json.loads(text)
+                container_id = normalized.split("/containers/", 1)[-1].split("/", 1)[0]
+                state = config.get("State") if isinstance(config.get("State"), dict) else {}
+                container_config = config.get("Config") if isinstance(config.get("Config"), dict) else {}
+                tables["linux_containers.jsonl"].append({
+                    "runtime": "docker",
+                    "container_id": container_id,
+                    "name": str(config.get("Name", "")).lstrip("/"),
+                    "image": container_config.get("Image", config.get("Image", "")),
+                    "created": config.get("Created", ""),
+                    "cmd": container_config.get("Cmd", ""),
+                    "entrypoint": container_config.get("Entrypoint", ""),
+                    "env": container_config.get("Env", []),
+                    "working_dir": container_config.get("WorkingDir", ""),
+                    "user": container_config.get("User", ""),
+                    "running": state.get("Running", ""),
+                    "started_at": state.get("StartedAt", ""),
+                    "finished_at": state.get("FinishedAt", ""),
+                    "exit_code": state.get("ExitCode", ""),
+                    "mounts": config.get("Mounts", []),
+                    "path": full_path,
+                })
+            except json.JSONDecodeError:
+                pass
+        elif name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"}:
+            current_service = ""
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if re.match(r"^\s{2}[A-Za-z0-9_.-]+:\s*$", line):
+                    current_service = stripped.rstrip(":")
+                    tables["linux_containers.jsonl"].append({"runtime": "docker-compose", "service": current_service, "path": full_path, "line_number": line_number})
+                if current_service and any(token in stripped for token in ["image:", "command:", "environment:", "volumes:", "ports:"]):
+                    tables["linux_config_rows.jsonl"].append({"config_type": "docker-compose", "path": full_path, "service": current_service, "line_number": line_number, "raw": stripped[:500]})
+        elif name in {".env", "config.php", "database.php", "wp-config.php"}:
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not stripped or stripped.startswith(("#", "//")):
+                    continue
+                if any(token in stripped.upper() for token in ["DB_", "DATABASE", "REDIS", "PASSWORD", "USER", "HOST", "PORT", "SECRET", "KEY"]):
+                    tables["linux_config_rows.jsonl"].append({"config_type": "application_config", "path": full_path, "line_number": line_number, "raw": stripped[:500]})
+        elif lowered.endswith(("my.cnf", "binlog.index", "mysql-bin.index")):
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if stripped and not stripped.startswith("#"):
+                    tables["linux_config_rows.jsonl"].append({"config_type": "mysql", "path": full_path, "line_number": line_number, "raw": stripped[:500]})
         elif lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")):
             for line_number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()

@@ -6,6 +6,7 @@ from typing import Any
 
 from .analysis import build_timeline, generate_report
 from .archive_extract import extract_archive
+from .android_backup import extract_android_backup
 from .db import connect
 from .detections import scan_detections
 from .disk import scan_disk_image
@@ -17,6 +18,7 @@ from .leapp import run_leapp_parser
 from .linux_artifacts import run_linux_artifact_scan
 from .macapt import run_macapt
 from .memnixfs import run_memnixfs_export
+from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
 from .plist_scan import run_plist_scan
@@ -48,6 +50,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("ileapp", "iLEAPP 全量解析", "识别为 iOS 备份，优先提取通讯录、短信、照片、应用、位置和浏览记录。", "high")
         add("mvt", "MVT iOS 入侵检测", "对 iTunes 备份执行 MVT 检查，提取备份/ manifest 元数据并支持后续 IOC 指标比对。", "medium")
         add("plist_scan", "plist/FeatureFlags 结构化扫描", "递归解析 bplist/XML plist，展开键值并统计 true/false/number/string，适合 Duolingo、应用配置和账号线索题。", "high")
+        add("mobile_app_scan", "移动应用 SQLite/业务记录扫描", "递归识别应用数据库，枚举表结构和聊天、转账、订单、账号、凭据语义字段，弥补国产应用专用解析空缺。", "high")
         add("ioc", "IOC/flag 自动提取", "对备份文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
     elif evidence_type in {"android_extraction", "android_archive", "android_backup", "androidqf_acquisition"}:
         category = "mobile_android"
@@ -55,6 +58,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
             add("aleapp", "ALEAPP 全量解析", "识别为 Android 提取包，优先提取应用、账号、消息、浏览器和位置数据。", "high")
         else:
             add("mvt", "MVT Android 入侵检测", "识别为 Android 备份或 androidqf 采集包，自动选择 check-backup/check-androidqf。", "high")
+        add("mobile_app_scan", "移动应用 SQLite/业务记录扫描", "递归识别应用数据库，枚举聊天、转账、订单、账号、凭据语义字段。", "high")
         add("ioc", "IOC/flag 自动提取", "对提取文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
     elif evidence_type in {"windows_event_log", "windows_registry_hive", "browser_history"}:
         category = "windows_host_artifact"
@@ -159,12 +163,23 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 analysis_evidence_id = int(child_id)
         attempt("ileapp", run_leapp_parser, case_path, analysis_evidence_id, "ileapp")
         attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
+        attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
         attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
     elif category == "mobile_android":
-        if evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
-            attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
-        else:
+        analysis_evidence_id = evidence_id
+        if evidence.get("evidence_type") == "android_backup":
             attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
+            extraction = attempt("android_backup_extract", extract_android_backup, case_path, evidence_id)
+            child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
+            if child_id:
+                analysis_evidence_id = int(child_id)
+        if evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
+            analysis_evidence_id = evidence_id
+            attempt("aleapp", run_leapp_parser, case_path, analysis_evidence_id, "aleapp")
+        elif evidence.get("evidence_type") not in {"android_backup"}:
+            attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
+        if analysis_evidence_id != evidence_id or evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
+            attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
     elif category == "windows_host_artifact" or category == "directory":
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
