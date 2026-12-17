@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from macdfir_sidecar.ai_agent import ask_ai
 from macdfir_sidecar.analysis import build_timeline, generate_report, parse_timestamp
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
@@ -152,6 +153,18 @@ class SidecarTest(unittest.TestCase):
             markdown = Path(result["markdown_path"]).read_text(encoding="utf-8")
             self.assertIn("测试发现", markdown)
             self.assertIn("flag{report-test}", markdown)
+
+    def test_offline_ai_answer_and_failed_openai_job(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = Path(tmp) / "case"
+            create_case(case_path, "AI测试")
+            offline = ask_ai(str(case_path), "下一步怎么分析？")
+            self.assertEqual(offline["status"], "completed")
+            self.assertIn("规则引擎", offline["answer"])
+            with self.assertRaises(ValueError):
+                ask_ai(str(case_path), "测试失败", provider="openai")
+            rows = connect(case_path).execute("SELECT status FROM jobs ORDER BY id").fetchall()
+            self.assertEqual([row[0] for row in rows], ["completed", "failed"])
 
     def test_vol3_discovery_and_run_with_fake_cli(self):
         with tempfile.TemporaryDirectory() as tmp:

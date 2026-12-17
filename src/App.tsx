@@ -63,6 +63,41 @@ function StatusBadge({ children, tone = "neutral" }: { children: ReactNode; tone
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value.length > 160 ? value.slice(0, 160) + "…" : value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  const text = JSON.stringify(value);
+  return text.length > 160 ? text.slice(0, 160) + "…" : text;
+}
+
+function ResultPreview({ rows }: { rows: any[] }) {
+  if (!rows.length) {
+    return <pre className="results">执行插件并点击“查看结果”后显示前 100 行。</pre>;
+  }
+  const objectRows = rows.filter((row) => row && typeof row === "object" && !Array.isArray(row));
+  if (!objectRows.length) {
+    return <pre className="results">{JSON.stringify(rows.slice(0, 12), null, 2)}</pre>;
+  }
+  const keys = [...new Set(objectRows.slice(0, 30).flatMap((row) => Object.keys(row)))].slice(0, 8);
+  if (!keys.length || keys.length > 7 && keys.includes("row")) {
+    return <pre className="results">{JSON.stringify(rows.slice(0, 12), null, 2)}</pre>;
+  }
+  return (
+    <div className="result-table-wrap">
+      <table className="result-table">
+        <thead><tr>{keys.map((key) => <th key={key}>{key}</th>)}</tr></thead>
+        <tbody>
+          {objectRows.slice(0, 30).map((row, index) => (
+            <tr key={index}>{keys.map((key) => <td key={key}>{displayValue(row[key])}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+      <small>显示前 {Math.min(30, objectRows.length)} 行；完整数据已保存在案件 artifacts 中。</small>
+    </div>
+  );
+}
+
 export default function App() {
   const [caseName, setCaseName] = useState("数证杯测试案件");
   const [casePath, setCasePath] = useState("/tmp/macdfir-case");
@@ -96,8 +131,15 @@ export default function App() {
   const [sqliteQuery, setSqliteQuery] = useState("SELECT name, type FROM sqlite_master");
   const [reportPath, setReportPath] = useState("");
   const [importPackagePath, setImportPackagePath] = useState("");
+  const [aiProvider, setAiProvider] = useState("offline");
+  const [aiModel, setAiModel] = useState("");
+  const [aiBaseUrl, setAiBaseUrl] = useState("");
+  const [aiApiKey, setAiApiKey] = useState("");
+  const [aiQuestion, setAiQuestion] = useState("这批证据下一步应该怎么分析？");
+  const [aiAnswer, setAiAnswer] = useState("");
   const [log, setLog] = useState("等待操作");
   const [busy, setBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "all">("overview");
 
   const refresh = useCallback(async () => {
     if (!caseReady) return;
@@ -146,7 +188,7 @@ export default function App() {
   }
 
   return (
-    <main>
+    <main data-view={activeTab}>
       <header className="hero">
         <div>
           <p className="eyebrow">MacDFIR MVP</p>
@@ -156,7 +198,19 @@ export default function App() {
         <StatusBadge tone={isTauri ? "good" : "warn"}>{isTauri ? "后端已连接" : "浏览器预览"}</StatusBadge>
       </header>
 
-      <section className="grid two">
+      <nav className="workspace-nav" aria-label="工作区">
+        {([
+          ["overview", "案件 / 环境"],
+          ["memory", "内存取证"],
+          ["mobile", "手机 / macOS"],
+          ["analysis", "分析 / 报告"],
+          ["all", "全部"],
+        ] as const).map(([key, label]) => (
+          <button key={key} className={activeTab === key ? "nav-active" : ""} onClick={() => setActiveTab(key)}>{label}</button>
+        ))}
+      </nav>
+
+      <section className="grid two view-overview">
         <div className="panel">
           <h2>1. 案件</h2>
           <Field label="案件名称">
@@ -208,7 +262,7 @@ export default function App() {
       </section>
 
       <section className="grid three">
-        <div className="panel">
+        <div className="panel view-overview">
           <div className="panel-title">
             <h2>环境中心</h2>
             <div className="actions">
@@ -243,7 +297,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="panel">
+        <div className="panel view-memory">
           <div className="panel-title">
             <h2>Volatility 3 插件</h2>
             <button className="secondary" disabled={busy} onClick={() => run(async () => {
@@ -407,7 +461,7 @@ export default function App() {
             })}>执行 Vol2 插件</button>
           </div>
         </div>
-        <div className="panel">
+        <div className="panel view-mobile">
           <h2>手机 / macOS 取证</h2>
           <Field label="解析器">
             <select value={parserName} onChange={(e) => setParserName(e.target.value)}>
@@ -488,7 +542,7 @@ export default function App() {
       </section>
 
       <section className="grid two">
-        <div className="panel">
+        <div className="panel view-overview">
           <h2>证据</h2>
           <table>
             <thead><tr><th>标签</th><th>类型</th><th>大小</th><th>SHA256</th></tr></thead>
@@ -503,7 +557,7 @@ export default function App() {
           </table>
         </div>
 
-        <div className="panel">
+        <div className="panel view-shared">
           <h2>任务</h2>
           <table>
             <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>进度</th><th>信息</th></tr></thead>
@@ -519,7 +573,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel view-analysis">
         <div className="panel-title">
           <h2>比赛工具：搜索 / 时间线 / 报告</h2>
           <div className="actions">
@@ -559,7 +613,7 @@ export default function App() {
         {reportPath && <p className="mono">报告：{reportPath}</p>}
       </section>
 
-      <section className="panel">
+      <section className="panel view-analysis">
         <h2>通用分析工具</h2>
         <Field label="文件路径">
           <input value={fileToolPath} onChange={(e) => setFileToolPath(e.target.value)} placeholder="选择/输入要查看的 SQLite、二进制或提取文件" />
@@ -596,9 +650,40 @@ export default function App() {
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel view-analysis">
+        <h2>AI 取证助手</h2>
+        <div className="inline-fields search-row">
+          <select value={aiProvider} onChange={(e) => setAiProvider(e.target.value)}>
+            <option value="offline">离线规则摘要</option>
+            <option value="ollama">本机 Ollama</option>
+            <option value="openai">OpenAI 兼容 API</option>
+          </select>
+          <input value={aiModel} onChange={(e) => setAiModel(e.target.value)} placeholder={aiProvider === "ollama" ? "qwen2.5:7b" : "模型，可空"} />
+          <input value={aiBaseUrl} onChange={(e) => setAiBaseUrl(e.target.value)} placeholder="base URL，可空" />
+          <input type="password" value={aiApiKey} onChange={(e) => setAiApiKey(e.target.value)} placeholder="API Key，仅本次请求不保存" />
+        </div>
+        <div className="inline-fields search-row">
+          <input value={aiQuestion} onChange={(e) => setAiQuestion(e.target.value)} placeholder="向案件上下文提问" />
+          <button disabled={busy || !caseReady || !aiQuestion} onClick={() => run(async () => {
+            const result = await rpc<{ answer: string; context_chars: number }>("ai.ask", {
+              case_path: casePath,
+              question: aiQuestion,
+              provider: aiProvider,
+              model: aiModel,
+              base_url: aiBaseUrl,
+              api_key: aiApiKey,
+            });
+            setAiAnswer(result.answer);
+            setLog(`AI 分析完成，上下文 ${result.context_chars} 字符`);
+          })}>提问</button>
+        </div>
+        {aiAnswer && <pre className="results ai-answer">{aiAnswer}</pre>}
+        <small className="security-note">OpenAI 兼容模式会把案件摘要和样本行发送到所填 API；API Key 仅用于本次请求，不会写入案件或磁盘。</small>
+      </section>
+
+      <section className="panel view-analysis">
         <h2>结构化结果预览</h2>
-        <pre className="results">{results.length ? JSON.stringify(results.slice(0, 12), null, 2) : "执行插件并点击“查看结果”后显示前 100 行。"}</pre>
+        <ResultPreview rows={results} />
       </section>
 
       <footer>

@@ -1,0 +1,54 @@
+name: macOS validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Record environment
+        run: |
+          sw_vers
+          uname -m
+          node --version
+          npm --version
+          python --version
+          rustc --version
+          cargo --version
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run sidecar tests
+        run: PYTHONPATH=$PWD/sidecar python -m unittest discover -s sidecar/tests -v
+
+      - name: Smoke test sidecar RPC
+        run: |
+          printf '%s\n' \
+            '{"id":1,"method":"health","params":{}}' \
+            '{"id":2,"method":"toolchain.list","params":{}}' \
+            | PYTHONPATH=$PWD/sidecar python -m macdfir_sidecar
+
+      - name: Check Tauri Rust crate
+        working-directory: src-tauri
+        run: cargo check --locked

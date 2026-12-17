@@ -5,6 +5,7 @@ import sys
 import traceback
 from typing import Any, Callable
 
+from .ai_agent import ask_ai
 from .analysis import artifacts as list_artifacts
 from .analysis import build_timeline, generate_report, search_case
 from .casepack import export_case, import_case
@@ -91,6 +92,7 @@ METHODS: dict[str, Handler] = {
     "memprocfs.vfs_extract": memprocfs_vfs_extract,
     "yara.scan": run_yara_scan,
     "ioc.extract": extract_iocs,
+    "ai.ask": ask_ai,
 }
 
 
