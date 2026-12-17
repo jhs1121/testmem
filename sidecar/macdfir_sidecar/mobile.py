@@ -129,9 +129,16 @@ def acquire_android_pull(case_path: str, remote_path: str = "/sdcard", serial: s
         error = wait.stderr.strip() or wait.stdout.strip() or "等待设备失败"
         update_job(conn, job_id, status="failed", progress=100, message="Android 采集失败", error=error)
         return {"job_id": job_id, "status": "failed", "error": error}
+    root_attempt = None
+    if remote_path == "/data" or remote_path.startswith("/data/"):
+        root_attempt = subprocess.run([*base, "root"], text=True, capture_output=True, timeout=30)
+        subprocess.run([*base, "wait-for-device"], text=True, capture_output=True, timeout=60)
     content_dir = target_root / "content"
     content_dir.mkdir(parents=True, exist_ok=True)
-    command = [*base, "pull", "-a", remote_path, str(content_dir)]
+    relative_parent = Path(remote_path).parent.relative_to("/")
+    pull_destination = content_dir / relative_parent
+    pull_destination.mkdir(parents=True, exist_ok=True)
+    command = [*base, "pull", "-a", remote_path, str(pull_destination)]
     (target_root / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
         completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
@@ -140,6 +147,12 @@ def acquire_android_pull(case_path: str, remote_path: str = "/sdcard", serial: s
         return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
     (target_root / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
     (target_root / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    if root_attempt is not None:
+        (target_root / "adb-root.txt").write_text(
+            f"returncode={root_attempt.returncode}\nstdout:\n{root_attempt.stdout}\nstderr:\n{root_attempt.stderr}",
+            encoding="utf-8",
+            errors="replace",
+        )
     if completed.returncode != 0:
         error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
         update_job(conn, job_id, status="failed", progress=100, message="Android 拉取失败", error=error[-4000:])

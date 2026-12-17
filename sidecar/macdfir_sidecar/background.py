@@ -24,6 +24,7 @@ BACKGROUND_METHODS = {
     "mvt.scan",
     "yara.scan",
     "ioc.extract",
+    "search.rebuild",
     "media.analyze",
     "file.carve",
 }

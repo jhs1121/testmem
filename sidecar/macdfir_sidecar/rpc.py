@@ -8,7 +8,7 @@ from typing import Any, Callable
 from .ai_agent import ask_ai
 from .analysis import artifacts as list_artifacts
 from .background import cancel_background_task, start_background_task
-from .analysis import build_timeline, generate_report, search_case
+from .analysis import build_search_index, build_timeline, generate_report, search_case, summarize_iocs
 from .casepack import export_case, import_case
 from .db import connect, create_case, row_to_dict
 from .evidence import import_evidence, list_evidence
@@ -63,6 +63,7 @@ METHODS: dict[str, Handler] = {
     "artifacts.rows": artifact_rows,
     "artifacts.list": list_artifacts,
     "search.case": search_case,
+    "search.rebuild": build_search_index,
     "timeline.build": build_timeline,
     "report.generate": generate_report,
     "finding.add": add_finding,
@@ -100,6 +101,7 @@ METHODS: dict[str, Handler] = {
     "memprocfs.vfs_extract": memprocfs_vfs_extract,
     "yara.scan": run_yara_scan,
     "ioc.extract": extract_iocs,
+    "ioc.summary": summarize_iocs,
     "triage.evidence": triage_evidence,
     "triage.run_report": triage_and_report,
     "ai.ask": ask_ai,

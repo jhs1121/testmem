@@ -141,6 +141,7 @@ export default function App() {
   const [triagePreview, setTriagePreview] = useState<any | null>(null);
   const [selectedArtifact, setSelectedArtifact] = useState("");
   const [resultFilter, setResultFilter] = useState("");
+  const [iocSummary, setIocSummary] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
   const [findingSummary, setFindingSummary] = useState("");
@@ -639,11 +640,17 @@ export default function App() {
         <div className="panel-title">
           <h2>比赛工具：搜索 / 时间线 / 报告</h2>
           <div className="actions">
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => startTask("search.rebuild", {}, "全文索引构建")}>建全文索引</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ row_count: number }>("timeline.build", { case_path: casePath });
               setLog(`统一时间线完成：${result.row_count} 条事件`);
               refresh();
             })}>建时间线</button>
+            <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc("ioc.summary", { case_path: casePath });
+              setIocSummary(result);
+              setLog(`IOC 摘要完成：${result.total_unique} 个唯一值，${result.total_occurrences} 次出现`);
+            })}>IOC摘要</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ html_path: string }>("report.generate", { case_path: casePath, title: caseName });
               setReportPath(result.html_path);
@@ -654,11 +661,29 @@ export default function App() {
         <div className="inline-fields search-row">
           <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="跨 artifact 全文搜索：IP、邮箱、flag、进程名…" />
           <button disabled={busy || !caseReady || !searchQuery} onClick={() => run(async () => {
-            const result = await rpc<{ count: number; matches: any[] }>("search.case", { case_path: casePath, query: searchQuery });
+            const result = await rpc<{ count: number; matches: any[]; engine?: string; index?: { indexed_rows: number } }>("search.case", { case_path: casePath, query: searchQuery });
             setResults(result.matches);
-            setLog(`搜索完成：${result.count} 条命中`);
+            setLog(`搜索完成：${result.count} 条命中，引擎 ${result.engine || "未知"}${result.index?.indexed_rows ? `，新索引 ${result.index.indexed_rows} 行` : ""}`);
           })}>搜索</button>
         </div>
+        {iocSummary && (
+          <div className="ioc-summary">
+            <div className="panel-title">
+              <strong>IOC 实体：{iocSummary.total_unique} 个唯一值 / {iocSummary.total_occurrences} 次出现</strong>
+            </div>
+            <table>
+              <thead><tr><th>类型</th><th>唯一值</th><th>次数</th><th>高频样本</th></tr></thead>
+              <tbody>
+                {(iocSummary.types || []).slice(0, 10).map((item: any) => (
+                  <tr key={item.type}>
+                    <td>{item.type}</td><td>{item.unique}</td><td>{item.occurrences}</td>
+                    <td>{(item.examples || []).slice(0, 3).map((example: any) => `${example.value} (${example.count})`).join("；")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <div className="inline-fields search-row">
           <input value={findingTitle} onChange={(e) => setFindingTitle(e.target.value)} placeholder="发现标题，如可疑进程连接C2" />
           <input value={findingSummary} onChange={(e) => setFindingSummary(e.target.value)} placeholder="证据摘要 / 答案 / 推理过程" />

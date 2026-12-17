@@ -115,6 +115,14 @@ def migrate(conn: sqlite3.Connection) -> None:
             action TEXT NOT NULL,
             details_json TEXT NOT NULL DEFAULT '{}'
         );
+        CREATE VIRTUAL TABLE IF NOT EXISTS artifact_fts USING fts5(
+            artifact_id UNINDEXED,
+            row_index UNINDEXED,
+            artifact_name,
+            parser,
+            content,
+            tokenize='trigram'
+        );
         """
     )
     conn.execute(

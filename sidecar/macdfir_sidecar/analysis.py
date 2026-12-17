@@ -102,7 +102,121 @@ def extract_timestamps(row: dict[str, Any]) -> list[tuple[str, str]]:
     return output
 
 
-def search_case(case_path: str, query: str, limit: int = 200) -> dict[str, Any]:
+def build_search_index(case_path: str, batch_size: int = 500, max_cell_chars: int = 20000) -> dict[str, Any]:
+    conn = connect(case_path)
+    completed_ids = {
+        int(row["key"].removeprefix("fts_artifact_"))
+        for row in conn.execute("SELECT key FROM meta WHERE key LIKE 'fts_artifact_%'").fetchall()
+        if row["key"].removeprefix("fts_artifact_").isdigit()
+    }
+    indexed_artifacts = 0
+    indexed_rows = 0
+    skipped_artifacts = 0
+    for artifact in artifacts(case_path):
+        artifact_id = int(artifact["id"])
+        if artifact_id in completed_ids:
+            skipped_artifacts += 1
+            continue
+        conn.execute("DELETE FROM artifact_fts WHERE artifact_id=?", (artifact_id,))
+        pending = []
+        artifact_rows = 0
+        for row_index, row in enumerate(iter_json_rows(Path(artifact["storage_path"]))):
+            serialized = json.dumps(row, ensure_ascii=False, default=str)
+            if len(serialized) > max_cell_chars:
+                serialized = serialized[:max_cell_chars]
+            pending.append((artifact_id, row_index, artifact["name"], artifact["parser"], serialized))
+            artifact_rows += 1
+            if len(pending) >= batch_size:
+                conn.executemany(
+                    "INSERT INTO artifact_fts(artifact_id,row_index,artifact_name,parser,content) VALUES(?,?,?,?,?)",
+                    pending,
+                )
+                conn.commit()
+                pending.clear()
+        if pending:
+            conn.executemany(
+                "INSERT INTO artifact_fts(artifact_id,row_index,artifact_name,parser,content) VALUES(?,?,?,?,?)",
+                pending,
+            )
+        conn.execute(
+            "INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)",
+            (f"fts_artifact_{artifact_id}", utc_now()),
+        )
+        conn.commit()
+        indexed_artifacts += 1
+        indexed_rows += artifact_rows
+    total_rows = conn.execute("SELECT COUNT(*) FROM artifact_fts").fetchone()[0]
+    return {
+        "indexed_artifacts": indexed_artifacts,
+        "indexed_rows": indexed_rows,
+        "skipped_artifacts": skipped_artifacts,
+        "total_index_rows": total_rows,
+    }
+
+
+def rows_at_indices(path: Path, indices: set[int]) -> dict[int, dict[str, Any]]:
+    if not indices:
+        return {}
+    output: dict[int, dict[str, Any]] = {}
+    for row_index, row in enumerate(iter_json_rows(path, limit=max(indices) + 1)):
+        if row_index in indices:
+            output[row_index] = row
+        if len(output) == len(indices):
+            break
+    return output
+
+
+def search_case_fts(case_path: str, query: str, limit: int = 200) -> dict[str, Any]:
+    index_stats = build_search_index(case_path)
+    conn = connect(case_path)
+    escaped = query.replace('"', '""')
+    matches = conn.execute(
+        """
+        SELECT artifact_id,row_index,artifact_name,parser,
+               snippet(artifact_fts, 4, '', '', '…', 32) AS snippet
+        FROM artifact_fts
+        WHERE artifact_fts MATCH ?
+        ORDER BY rank
+        LIMIT ?
+        """,
+        (f'"{escaped}"', limit),
+    ).fetchall()
+    artifact_map = {int(item["id"]): item for item in artifacts(case_path)}
+    grouped: dict[int, set[int]] = {}
+    for row in matches:
+        grouped.setdefault(int(row["artifact_id"]), set()).add(int(row["row_index"]))
+    row_lookup: dict[tuple[int, int], dict[str, Any]] = {}
+    for artifact_id, indices in grouped.items():
+        artifact = artifact_map.get(artifact_id)
+        if not artifact:
+            continue
+        for row_index, value in rows_at_indices(Path(artifact["storage_path"]), indices).items():
+            row_lookup[(artifact_id, row_index)] = value
+    output = []
+    for row in matches:
+        artifact_id = int(row["artifact_id"])
+        row_index = int(row["row_index"])
+        output.append(
+            {
+                "artifact_id": artifact_id,
+                "artifact": row["artifact_name"],
+                "parser": row["parser"],
+                "row_index": row_index,
+                "row": row_lookup.get((artifact_id, row_index), {"snippet": row["snippet"]}),
+                "snippet": row["snippet"],
+            }
+        )
+    return {
+        "query": query,
+        "count": len(output),
+        "scanned_rows": index_stats["total_index_rows"],
+        "matches": output,
+        "engine": "sqlite-fts5-trigram",
+        "index": index_stats,
+    }
+
+
+def search_case_fallback(case_path: str, query: str, limit: int = 200) -> dict[str, Any]:
     if not query.strip():
         raise ValueError("搜索词不能为空")
     needle = query.lower()
@@ -124,7 +238,26 @@ def search_case(case_path: str, query: str, limit: int = 200) -> dict[str, Any]:
                 )
                 if len(matches) >= limit:
                     return {"query": query, "count": len(matches), "scanned_rows": scanned_rows, "matches": matches}
-    return {"query": query, "count": len(matches), "scanned_rows": scanned_rows, "matches": matches}
+    return {"query": query, "count": len(matches), "scanned_rows": scanned_rows, "matches": matches, "engine": "substring-scan"}
+
+
+def search_case(case_path: str, query: str, limit: int = 200) -> dict[str, Any]:
+    if not query.strip():
+        raise ValueError("搜索词不能为空")
+    if len(query.strip()) < 3:
+        return search_case_fallback(case_path, query, limit)
+    conn = connect(case_path)
+    indexed_rows = conn.execute("SELECT COUNT(*) FROM artifact_fts").fetchone()[0]
+    if indexed_rows == 0 and artifacts(case_path):
+        result = search_case_fallback(case_path, query, limit)
+        result["index_hint"] = "尚未建立全文索引；当前使用逐行扫描。点击“建全文索引”后，同类搜索可降到亚秒级，但索引会占用额外磁盘。"
+        return result
+    try:
+        return search_case_fts(case_path, query.strip(), limit)
+    except sqlite3.Error as exc:
+        result = search_case_fallback(case_path, query, limit)
+        result["fallback_reason"] = str(exc)
+        return result
 
 
 def build_timeline(case_path: str, evidence_id: int | None = None, max_rows: int = 100000) -> dict[str, Any]:
@@ -202,6 +335,103 @@ def build_timeline(case_path: str, evidence_id: int | None = None, max_rows: int
     return {"job_id": job_id, "status": "completed", **result}
 
 
+def summarize_iocs(case_path: str, evidence_id: int | None = None, top: int = 15) -> dict[str, Any]:
+    artifact_rows = artifacts(case_path, evidence_id=evidence_id)
+    ioc_values: dict[tuple[str, str], int] = {}
+    for item in artifact_rows:
+        if item.get("artifact_type") != "ioc_extraction":
+            continue
+        for row in iter_json_rows(Path(item["storage_path"])):
+            ioc_type = str(row.get("type") or "unknown")
+            value = str(row.get("value") or "")
+            if not value:
+                continue
+            ioc_values[(ioc_type, value)] = ioc_values.get((ioc_type, value), 0) + int(row.get("count") or 1)
+    type_stats: dict[str, dict[str, Any]] = {}
+    for (ioc_type, value), count in ioc_values.items():
+        stats = type_stats.setdefault(ioc_type, {"type": ioc_type, "unique": 0, "occurrences": 0, "examples": []})
+        stats["unique"] += 1
+        stats["occurrences"] += count
+        stats["examples"].append({"value": value, "count": count})
+    types = []
+    for stats in type_stats.values():
+        stats["examples"] = sorted(stats["examples"], key=lambda item: item["count"], reverse=True)[:5]
+        types.append(stats)
+    types.sort(key=lambda item: item["occurrences"], reverse=True)
+    top_values = [
+        {"type": ioc_type, "value": value, "count": count}
+        for (ioc_type, value), count in sorted(ioc_values.items(), key=lambda item: item[1], reverse=True)[:top]
+    ]
+    return {
+        "types": types,
+        "top_values": top_values,
+        "total_unique": len(ioc_values),
+        "total_occurrences": sum(ioc_values.values()),
+    }
+
+
+def md_cell(value: Any, limit: int = 160) -> str:
+    text = str(value if value is not None else "").replace("|", "/").replace("\n", " ")
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def inline_markdown(text: str) -> str:
+    escaped = html.escape(text)
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+
+
+def split_md_table_row(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def markdown_to_html(markdown: str) -> str:
+    lines = markdown.splitlines()
+    output: list[str] = []
+    index = 0
+    in_list = False
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        if not stripped:
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+            index += 1
+            continue
+        if stripped.startswith("|") and index + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-+", lines[index + 1]):
+            headers = split_md_table_row(stripped)
+            index += 2
+            rows = []
+            while index < len(lines) and lines[index].strip().startswith("|"):
+                rows.append(split_md_table_row(lines[index]))
+                index += 1
+            output.append("<table><thead><tr>" + "".join(f"<th>{inline_markdown(cell)}</th>" for cell in headers) + "</tr></thead><tbody>")
+            for row in rows:
+                output.append("<tr>" + "".join(f"<td>{inline_markdown(cell)}</td>" for cell in row) + "</tr>")
+            output.append("</tbody></table>")
+            continue
+        if stripped.startswith("### "):
+            output.append(f"<h3>{inline_markdown(stripped[4:])}</h3>")
+        elif stripped.startswith("## "):
+            output.append(f"<h2>{inline_markdown(stripped[3:])}</h2>")
+        elif stripped.startswith("# "):
+            output.append(f"<h1>{inline_markdown(stripped[2:])}</h1>")
+        elif stripped.startswith("- "):
+            if not in_list:
+                output.append("<ul>")
+                in_list = True
+            output.append(f"<li>{inline_markdown(stripped[2:])}</li>")
+        else:
+            if in_list:
+                output.append("</ul>")
+                in_list = False
+            output.append(f"<p>{inline_markdown(stripped)}</p>")
+        index += 1
+    if in_list:
+        output.append("</ul>")
+    return "\n".join(output)
+
+
 def generate_report(case_path: str, title: str = "取证分析报告") -> dict[str, Any]:
     conn = connect(case_path)
     case = conn.execute("SELECT * FROM cases ORDER BY id LIMIT 1").fetchone()
@@ -235,6 +465,24 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
     lines.extend(["", "## Artifact 汇总", "", "| 名称 | 解析器 | 类型 | 行数 |", "|---|---|---|---:|"])
     for item in artifact_rows:
         lines.append(f"| {item['name']} | {item['parser']} | {item['artifact_type']} | {item['row_count']} |")
+
+    ioc_summary = summarize_iocs(case_path)
+    if ioc_summary["total_unique"]:
+        lines.extend(["", "## IOC 实体摘要", "", "| 类型 | 唯一值 | 出现次数 | 高频样本 |", "|---|---:|---:|---|"])
+        for stats in ioc_summary["types"]:
+            examples = "；".join(md_cell(item["value"], 48) for item in stats["examples"][:3])
+            lines.append(f"| {stats['type']} | {stats['unique']} | {stats['occurrences']} | {examples} |")
+        lines.extend(["", "### 高频 IOC Top 15", "", "| 类型 | 值 | 次数 |", "|---|---|---:|"])
+        for item in ioc_summary["top_values"]:
+            lines.append(f"| {item['type']} | `{md_cell(item['value'], 110)}` | {item['count']} |")
+
+    timeline_items = [item for item in artifact_rows if item.get("artifact_type") == "timeline"]
+    if timeline_items:
+        timeline = timeline_items[0]
+        lines.extend(["", "## 时间线最早事件", "", "| 时间 | Artifact | 字段 | 摘要 |", "|---|---|---|---|"])
+        for event in iter_json_rows(Path(timeline["storage_path"]), limit=8):
+            row_summary = json.dumps(event.get("row") or {}, ensure_ascii=False, default=str)
+            lines.append(f"| {event.get('timestamp','')} | {md_cell(event.get('artifact',''), 60)} | {md_cell(event.get('field',''), 40)} | {md_cell(row_summary, 120)} |")
     lines.extend(["", "## 分析发现", ""])
     if finding_rows:
         lines.extend(["| 严重级别 | 标题 | 摘要 | 标签 |", "|---|---|---|---|"])
@@ -249,10 +497,16 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
     lines.extend(["", "## 证据完整性说明", "", "所有证据在导入时计算 SHA256；分析输出保存在案件目录 artifacts/，任务参数、stdout、stderr 与审计日志一并保留。"])
     markdown = "\n".join(lines) + "\n"
     md_path.write_text(markdown, encoding="utf-8")
-    body = html.escape(markdown).replace("\n", "<br>\n")
+    body = markdown_to_html(markdown)
     html_path.write_text(
         "<!doctype html><meta charset='utf-8'><title>取证分析报告</title>"
-        "<style>body{font-family:-apple-system,sans-serif;max-width:1000px;margin:40px auto;line-height:1.55}code{background:#eee;padding:2px 4px}</style>"
+        "<style>"
+        "body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:1180px;margin:36px auto;padding:0 24px;line-height:1.55;color:#17202a;background:#fbfcfe}"
+        "article{background:white;border:1px solid #d9e2ec;border-radius:12px;padding:34px;box-shadow:0 8px 28px #10203014}"
+        "h1{border-bottom:3px solid #1f6feb;padding-bottom:12px}h2{margin-top:32px;border-bottom:1px solid #d9e2ec;padding-bottom:6px}"
+        "table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13px}th{background:#eef4fb;text-align:left}th,td{border:1px solid #d9e2ec;padding:7px;vertical-align:top}"
+        "code{background:#eef2f6;border-radius:4px;padding:2px 4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:90%}"
+        "</style>"
         f"<article>{body}</article>",
         encoding="utf-8",
     )

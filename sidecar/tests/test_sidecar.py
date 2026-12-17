@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
-from macdfir_sidecar.analysis import build_timeline, generate_report, parse_timestamp
+from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, search_case
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
@@ -151,13 +151,20 @@ class SidecarTest(unittest.TestCase):
 
     def test_finding_in_report(self):
         with tempfile.TemporaryDirectory() as tmp:
-            case_path = Path(tmp) / "case"
+            root = Path(tmp)
+            case_path = root / "case"
+            source = root / "note.txt"
+            source.write_text("mail report-user@example.com report-user@example.com", encoding="utf-8")
             create_case(case_path, "报告测试")
+            evidence = import_evidence(case_path, str(source), "note")
+            extract_iocs(str(case_path), evidence["id"])
             add_finding(str(case_path), "测试发现", "flag{report-test}", severity="high", tags="测试")
             result = generate_report(str(case_path), "报告测试")
             markdown = Path(result["markdown_path"]).read_text(encoding="utf-8")
             self.assertIn("测试发现", markdown)
             self.assertIn("flag{report-test}", markdown)
+            self.assertIn("IOC 实体摘要", markdown)
+            self.assertIn("report-user@example.com", markdown)
 
     def test_auto_triage_generic_file_extracts_iocs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,6 +182,24 @@ class SidecarTest(unittest.TestCase):
             self.assertTrue(any(item["action"] == "ioc" and item["ok"] for item in result["results"]))
             self.assertIn("timeline", actions)
             self.assertGreaterEqual(result["artifact_count"], 2)
+
+    def test_fts_search_indexes_and_finds_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "case"
+            source = root / "note.txt"
+            source.write_text("mail fts-user@example.com and token flag{fts-search}", encoding="utf-8")
+            create_case(case_path, "fts测试")
+            evidence = import_evidence(case_path, str(source), "note")
+            extract_iocs(str(case_path), evidence["id"])
+            stats = build_search_index(str(case_path))
+            self.assertGreater(stats["indexed_rows"], 0)
+            result = search_case(str(case_path), "fts-user@example.com")
+            self.assertEqual(result["engine"], "sqlite-fts5-trigram")
+            self.assertEqual(result["count"], 1)
+            self.assertIn("fts-user@example.com", json.dumps(result["matches"][0]["row"], ensure_ascii=False))
+            chinese = search_case(str(case_path), "测试")
+            self.assertEqual(chinese["engine"], "substring-scan")
 
     def test_background_task_updates_parent_job(self):
         with tempfile.TemporaryDirectory() as tmp:
