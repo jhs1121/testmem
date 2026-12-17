@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
-from .evidence import get_evidence
+from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
 from .toolchain import tool_python
 
@@ -117,4 +118,89 @@ def run_mvt_scan(case_path: str, evidence_id: int, platform_name: str = "ios", t
     result = {"output_dir": str(output_dir), **ingestion}
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{ingestion['artifact_count']} 个 artifact，{ingestion['total_rows']} 行", result=result)
     audit(conn, "mvt.scan", {"job_id": job_id, "rows": ingestion["total_rows"]})
+    return {"job_id": job_id, "status": "completed", **result}
+
+
+def run_mvt_decrypt_backup(case_path: str, evidence_id: int, password: str = "", key_file: str = "", jobs: int = 4, timeout: int = 3600) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    source = Path(evidence["path"]).expanduser().resolve()
+    if not source.is_dir():
+        raise ValueError("MVT 解密需要 iTunes 备份目录证据")
+    if not password and not key_file:
+        raise ValueError("解密加密备份需要 password 或 key_file")
+    python = tool_python("mvt")
+    if not python:
+        raise RuntimeError("MVT 未安装，请先在环境中心安装")
+    executable = python.parent / "mvt-ios"
+    if not executable.exists():
+        raise RuntimeError(f"找不到 MVT 命令：{executable}")
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "mvt:ios_decrypt_backup", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    destination = output_dir / "decrypted-backup"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=5, message="解密 iTunes 备份")
+    command = [str(executable), "decrypt-backup", "-d", str(destination), "--jobs", str(max(1, min(int(jobs), 32)))]
+    display_command = list(command)
+    if key_file:
+        command.extend(["-k", str(Path(key_file).expanduser().resolve())])
+        display_command.extend(["-k", str(Path(key_file).expanduser().resolve())])
+    else:
+        display_command.extend(["--password-from-env", "MVT_IOS_BACKUP_PASSWORD"])
+    command.append(str(source))
+    display_command.append(str(source))
+    (output_dir / "command.json").write_text(json.dumps(display_command, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        env = dict(os.environ)
+        if password and not key_file:
+            env["MVT_IOS_BACKUP_PASSWORD"] = password
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
+        return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}
+    (output_dir / "stdout.txt").write_text(completed.stdout, encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr, encoding="utf-8", errors="replace")
+    usage_error = completed.stderr.lstrip().startswith("Usage:") or "\nUsage: " in completed.stderr
+    if completed.returncode != 0 or usage_error:
+        error = completed.stderr.strip() or completed.stdout.strip() or f"退出码 {completed.returncode}"
+        update_job(conn, job_id, status="failed", progress=100, message="MVT 解密失败", error=error[-4000:])
+        return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
+    file_count = sum(1 for path in destination.rglob("*") if path.is_file()) if destination.exists() else 0
+    if not (destination / "Manifest.db").exists():
+        error = "解密输出中没有 Manifest.db，密码/密钥可能错误或输入不是加密 iTunes 备份"
+        update_job(conn, job_id, status="failed", progress=100, message="MVT 解密失败", error=error)
+        return {"job_id": job_id, "status": "failed", "error": error}
+    child = import_evidence(case_path, str(destination), label=f"{evidence.get('label') or source.name} · 已解密")
+    summary = {
+        "decrypted_files": file_count,
+        "child_evidence_id": child["id"],
+        "child_evidence_type": child["evidence_type"],
+        "destination": str(destination),
+    }
+    rows_path = output_dir / "rows.jsonl"
+    rows_path.write_text(json.dumps(summary, ensure_ascii=False) + "\n", encoding="utf-8")
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (
+            case_id,
+            evidence_id,
+            job_id,
+            "ios_backup_decrypt",
+            "mvt",
+            "iTunes Backup Decryption",
+            1,
+            str(rows_path),
+            utc_now(),
+            json.dumps({"child_evidence_id": child["id"], "key_file_used": bool(key_file)}, ensure_ascii=False),
+        ),
+    )
+    conn.commit()
+    result = {"artifact_id": int(cur.lastrowid), **summary}
+    update_job(conn, job_id, status="completed", progress=100, message=f"解密完成，{file_count} 个文件", result=result)
+    audit(conn, "mvt.decrypt_backup", {"job_id": job_id, "files": file_count, "child_evidence_id": child["id"], "key_file_used": bool(key_file)})
     return {"job_id": job_id, "status": "completed", **result}

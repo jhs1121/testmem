@@ -651,6 +651,10 @@ export default function App() {
               evidence_id: Number(mobileEvidence),
               platform_name: parserName === "ileapp" ? "ios" : "android",
             }, "MVT 检测")}>MVT检测</button>
+            <button className="secondary" disabled={busy || !mobileEvidence || !iosBackupPassword} onClick={() => startTask("mvt.decrypt_backup", {
+              evidence_id: Number(mobileEvidence),
+              password: iosBackupPassword,
+            }, "iOS 加密备份解密")}>解密备份</button>
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("macapt.run", {
               evidence_id: Number(mobileEvidence),
               plugins: "FAST",

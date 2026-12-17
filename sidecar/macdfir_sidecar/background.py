@@ -24,6 +24,7 @@ BACKGROUND_METHODS = {
     "macapt.run",
     "unifiedlogs.run",
     "mvt.scan",
+    "mvt.decrypt_backup",
     "yara.scan",
     "ioc.extract",
     "search.rebuild",
@@ -57,17 +58,23 @@ def start_background_task(case_path: str, method: str, params: dict[str, Any] | 
         "--execute-job",
         str(job_id),
         method,
-        payload,
     ]
     with stdout_path.open("w", encoding="utf-8") as stdout, stderr_path.open("w", encoding="utf-8") as stderr:
         process = subprocess.Popen(
             command,
             stdout=stdout,
             stderr=stderr,
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE,
+            text=True,
             env=env,
             start_new_session=True,
         )
+    try:
+        if process.stdin:
+            process.stdin.write(payload + "\n")
+            process.stdin.close()
+    except BrokenPipeError:
+        pass
     result = {
         "job_id": job_id,
         "pid": process.pid,
