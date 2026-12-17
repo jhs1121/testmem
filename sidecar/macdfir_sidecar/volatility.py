@@ -305,7 +305,7 @@ def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plug
     }
 
 
-def artifact_rows(case_path: str, evidence_id: int | None = None, limit: int = 100, artifact_id: int | None = None) -> list[dict[str, Any]]:
+def artifact_rows(case_path: str, evidence_id: int | None = None, limit: int = 100, artifact_id: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
     conn = connect(case_path)
     if artifact_id:
         rows = conn.execute(
@@ -329,7 +329,8 @@ def artifact_rows(case_path: str, evidence_id: int | None = None, limit: int = 1
         path = Path(artifact["storage_path"])
         if not path.exists():
             continue
-        for row in read_rows(path, limit=remaining):
+        row_offset = max(0, int(offset)) if artifact_id else 0
+        for row in read_rows(path, offset=row_offset, limit=remaining):
             row["_artifact"] = artifact["name"]
             row["_artifact_id"] = artifact["id"]
             output.append(row)

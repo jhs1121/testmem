@@ -151,6 +151,7 @@ export default function App() {
   const [triagePreview, setTriagePreview] = useState<any | null>(null);
   const [selectedArtifact, setSelectedArtifact] = useState("");
   const [resultFilter, setResultFilter] = useState("");
+  const [resultOffset, setResultOffset] = useState(0);
   const [iocSummary, setIocSummary] = useState<any | null>(null);
   const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -252,6 +253,16 @@ export default function App() {
       setLog(`${label}已后台启动：任务 #${result.job_id}，pid ${result.pid}；界面会自动刷新进度`);
       refresh();
     });
+  }
+
+  async function loadArtifactRows(offset = 0) {
+    const params: Json = { case_path: casePath, limit: 200, offset };
+    if (selectedArtifact) params.artifact_id = Number(selectedArtifact);
+    else if (selectedEvidence) params.evidence_id = Number(selectedEvidence);
+    const rows = await rpc<any[]>("artifacts.rows", params);
+    setResults(rows);
+    setResultOffset(selectedArtifact ? offset : 0);
+    setLog(`结果加载完成：${rows.length} 行${selectedArtifact ? `，偏移 ${offset}` : ""}`);
   }
 
   return (
@@ -885,7 +896,7 @@ export default function App() {
           <span className="badge">{artifacts.length} 个 artifact</span>
         </div>
         <div className="inline-fields search-row artifact-controls">
-          <select value={selectedArtifact} onChange={(e) => setSelectedArtifact(e.target.value)}>
+          <select value={selectedArtifact} onChange={(e) => { setSelectedArtifact(e.target.value); setResultOffset(0); }}>
             <option value="">当前证据最近结果</option>
             {artifacts.map((artifact) => (
               <option key={artifact.id} value={artifact.id}>
@@ -894,14 +905,9 @@ export default function App() {
             ))}
           </select>
           <input value={resultFilter} onChange={(e) => setResultFilter(e.target.value)} placeholder="筛选当前结果，如进程名、IP、flag" />
-          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
-            const params: Json = { case_path: casePath, limit: 200 };
-            if (selectedArtifact) params.artifact_id = Number(selectedArtifact);
-            else if (selectedEvidence) params.evidence_id = Number(selectedEvidence);
-            const rows = await rpc<any[]>("artifacts.rows", params);
-            setResults(rows);
-            setLog(`结果加载完成：${rows.length} 行`);
-          })}>加载结果</button>
+          <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => loadArtifactRows(0))}>加载结果</button>
+          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || resultOffset === 0} onClick={() => run(async () => loadArtifactRows(Math.max(0, resultOffset - 200)))}>上一页</button>
+          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || results.length < 200} onClick={() => run(async () => loadArtifactRows(resultOffset + 200))}>下一页</button>
         </div>
         <ResultPreview rows={results} filter={resultFilter} />
       </section>

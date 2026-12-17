@@ -140,6 +140,9 @@ class SidecarTest(unittest.TestCase):
             result = extract_iocs(str(case_path), evidence["id"])
             self.assertEqual(result["status"], "completed")
             rows = artifact_rows(str(case_path), evidence["id"])
+            first_row = artifact_rows(str(case_path), artifact_id=result["artifact_id"], limit=1)
+            second_row = artifact_rows(str(case_path), artifact_id=result["artifact_id"], limit=1, offset=1)
+            self.assertNotEqual(first_row, second_row)
             values = {(row["type"], row["value"]) for row in rows if "type" in row and "value" in row}
             self.assertIn(("email", "admin@example.com"), values)
             self.assertIn(("flag", "flag{test}"), values)
