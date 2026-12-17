@@ -84,6 +84,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "android_extraction", {"layout": "filesystem"}
         if "System/Library" in names or "private/var" in names:
             return "macos_filesystem", {"layout": "filesystem"}
+        if path.suffix.lower() == ".logarchive" or {"Info.plist", "timesync", "dsc"}.issubset(names):
+            return "macos_logarchive", {"layout": "logarchive"}
         return "directory", {"layout": "generic"}
 
     sniffed = sniff_binary_type(path)

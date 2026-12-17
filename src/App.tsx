@@ -467,6 +467,9 @@ export default function App() {
               setLog(`文件雕刻完成：提取 ${result.row_count} 个对象`);
               refresh();
             })}>文件雕刻</button>
+            <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => startTask("archive.extract", {
+              evidence_id: Number(selectedEvidence),
+            }, "压缩包安全解包")}>安全解包</button>
             <button className="secondary" disabled={busy || !selectedEvidence} onClick={() => run(async () => {
               const result = await rpc<{ row_count: number }>("media.analyze", {
                 case_path: casePath,

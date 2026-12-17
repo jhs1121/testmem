@@ -5,11 +5,13 @@ import stat
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 from macdfir_sidecar.ai_agent import ask_ai
 from macdfir_sidecar.analysis import build_search_index, build_timeline, generate_report, parse_timestamp, process_tree, search_case
+from macdfir_sidecar.archive_extract import extract_archive
 from macdfir_sidecar.background import start_background_task
 from macdfir_sidecar.casepack import export_case, import_case
 from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
@@ -79,6 +81,9 @@ class SidecarTest(unittest.TestCase):
             source.close()
             evidence_type, metadata = detect_evidence_type(database)
             self.assertEqual(evidence_type, "sqlite_database")
+            logarchive = root / "system.logarchive"
+            logarchive.mkdir()
+            self.assertEqual(detect_evidence_type(logarchive)[0], "macos_logarchive")
             self.assertEqual(metadata["detection"], "magic")
             case_path = root / "case"
             create_case(case_path, "sqlite测试")
@@ -135,6 +140,23 @@ class SidecarTest(unittest.TestCase):
             phone = next(item for item in correlations["entities"] if item["type"] == "phone_cn")
             self.assertEqual(phone["value"], "13800138000")
             self.assertEqual(phone["sources"][0]["artifact"], "structured")
+
+    def test_archive_extraction_is_safe_and_registers_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case_path = root / "archive-case"
+            create_case(str(case_path), "archive")
+            archive_path = root / "payload.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("outer/notice.txt", "hello flag{archive-test}")
+                archive.writestr("../evil.txt", "bad")
+            evidence = import_evidence(str(case_path), str(archive_path), "zip evidence")
+            result = extract_archive(str(case_path), evidence["id"])
+            self.assertEqual(result["extracted_files"], 1)
+            self.assertEqual(result["skipped_entries"], 1)
+            self.assertEqual(result["child_evidence_type"], "directory")
+            evil_files = list(case_path.glob("artifacts/**/evil.txt"))
+            self.assertEqual(evil_files, [])
 
     def test_leapp_input_type_mapping(self):
         self.assertEqual(input_type_for_evidence({"path": "/tmp/x.zip", "evidence_type": "archive"}, "ileapp"), "zip")

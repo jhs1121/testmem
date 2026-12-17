@@ -6,7 +6,7 @@ import traceback
 from typing import Any, Callable
 
 from .ai_agent import ask_ai
-from .analysis import artifacts as list_artifacts
+from .archive_extract import extract_archive
 from .background import cancel_background_task, start_background_task
 from .analysis import build_search_index, build_timeline, generate_report, process_tree, search_case, summarize_iocs
 from .casepack import export_case, import_case
@@ -75,6 +75,7 @@ METHODS: dict[str, Handler] = {
     "file.strings": extract_strings,
     "file.entropy": file_entropy,
     "file.carve": carve_evidence,
+    "archive.extract": extract_archive,
     "media.analyze": run_media_analysis,
     "sqlite.tables": sqlite_tables,
     "sqlite.query": sqlite_query,

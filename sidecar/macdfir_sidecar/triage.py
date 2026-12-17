@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from .analysis import build_timeline, generate_report
+from .archive_extract import extract_archive
 from .db import connect
 from .evidence import get_evidence
 from .ioc import extract_iocs
@@ -12,6 +13,7 @@ from .macapt import run_macapt
 from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
 from .sqlite_extract import extract_sqlite_database
+from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
 from .yara_scan import run_yara_scan
 
@@ -48,11 +50,19 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "macos_filesystem":
         category = "macos_host"
         add("macapt", "mac_apt 主机取证", "识别为 macOS 文件系统，提取系统、用户、浏览器、安装、持久化和使用痕迹。", "high")
-        add("unifiedlogs", "Unified Logs", "如果目录包含 logarchive 或 Unified Log 文件，应单独解析统一日志。", "medium")
+        add("unifiedlogs", "Unified Logs", "如果目录包含 logarchive 或 Unified Log 文件，应单独导入该目录后解析。", "medium")
+    elif evidence_type == "macos_logarchive":
+        category = "macos_logs"
+        add("unifiedlogs", "Unified Logs 全量解析", "识别为 macOS logarchive，直接提取系统/进程/子系统/事件时间线。", "high")
+        add("ioc", "IOC/flag 自动提取", "日志入库后结合原始目录执行域名、URL、IP、邮箱和 flag 模式扫描。", "medium")
     elif evidence_type == "disk_image":
         category = "disk"
         add("macapt", "mac_apt 镜像解析", "磁盘镜像可尝试按 macOS 镜像解析；Windows/Linux 镜像建议先挂载或转换后导入。", "medium")
         add("carve", "文件雕刻", "镜像或未知二进制可按 magic header 雕刻常见文件。", "medium")
+    elif evidence_type == "archive":
+        category = "archive"
+        add("archive_extract", "压缩包安全解包", "安全解压 zip/tar/gz，防止路径穿越和链接覆盖，并自动登记解包内容。", "high")
+        add("recursive_triage", "解包内容递归分流", "解包后自动重新识别证据类型，并执行对应手机/macOS/网络/数据库/通用流程。", "high")
     else:
         category = "generic"
         add("ioc", "IOC/flag 自动提取", "通用文件/目录先扫描 URL、IP、邮箱、哈希、密钥和 flag。", "high")
@@ -63,7 +73,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     return category, recommendations
 
 
-def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "auto") -> dict[str, Any]:
+def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, memory_profile: str = "auto", depth: int = 0) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     category, recommendations = recommendations_for(evidence)
     result: dict[str, Any] = {
@@ -108,12 +118,36 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("network", run_network_analysis, case_path, evidence_id)
     elif category == "macos_host":
         attempt("macapt", run_macapt, case_path, evidence_id)
+    elif category == "macos_logs":
+        attempt("unifiedlogs", run_unifiedlogs, case_path, evidence_id)
     elif category == "disk_image":
         attempt("macapt", run_macapt, case_path, evidence_id)
+    elif category == "archive":
+        attempt("archive_extract", extract_archive, case_path, evidence_id)
+        extraction = next((item for item in result["results"] if item["action"] == "archive_extract" and item.get("ok")), None)
+        child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
+        if child_id and depth == 0:
+            try:
+                child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                result["results"].append(
+                    {
+                        "action": "recursive_triage",
+                        "ok": not child_result.get("errors"),
+                        "output": {
+                            "child_evidence_id": int(child_id),
+                            "child_category": child_result.get("category"),
+                            "child_artifact_count": child_result.get("artifact_count"),
+                            "child_errors": child_result.get("errors", []),
+                        },
+                    }
+                )
+            except Exception as exc:
+                result["errors"].append({"action": "recursive_triage", "error": str(exc)[-1000:]})
     elif category == "generic":
         attempt("yara_builtin", run_yara_scan, case_path, evidence_id)
 
-    attempt("ioc", extract_iocs, case_path, evidence_id)
+    if category != "archive":
+        attempt("ioc", extract_iocs, case_path, evidence_id)
 
     conn = connect(case_path)
     artifact_count = conn.execute("SELECT COUNT(*) FROM artifacts WHERE evidence_id=?", (evidence_id,)).fetchone()[0]
