@@ -49,18 +49,27 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 862 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 1363 | PCAP/pcapng、ICMP payload、IPv4 分片重组、TCP/UDP 流重组、HTTP 对象/响应头/Content-Range 重建、DNS TXT 索引块重组、hex/base64/base32/base85/quoted-printable/UTF-16/gzip/zlib/XOR 递归解码、ZIP/TAR 成员递归提取、跨协议 XOR share/parity 恢复、manifest 驱动的 AES-GCM 解密、攻击指标和 IOC；MALOY 30 个合成 PCAP 全部端到端恢复精确 flag；250 个公开 ICS/OT PCAP 端到端无错误并提取 41,420 行 Modbus/TCP、EtherNet/IP、IEC-104、S7comm、OPC UA、GOOSE、PROFINET、BACnet、MQTT/DNP3 结构化事件 |
-| stego_media | 975 | EXIF、RGB 交错 LSB 长度前缀 payload 提取、zlib/base32/base64/hex 递归解码、位平面、音频频谱、400-1900Hz 十六进制音调 nibble 解码、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
-| disk | 502 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、小型磁盘自动批量文件树提取、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；btrfs/xfs 仍不足 |
-| ics_ot | 797 | Modbus/TCP function/unit/address/value、MQTT topic/publish/subscribe、OPC UA HEL/secure channel、S7comm PDU、DNP3 link/application、EtherNet/IP encapsulation command/session、IEC-104 ASDU/type/COT、BACnet BVLL、GOOSE/Sampled Values/PROFINET/LLDP 二层识别和控制写入指标已实现 |
-| email | 349 | EML/MBOX 标准库结构化解析，PST/OST 经 readpst Docker 转换为 folder mbox，提取主题、收发件人、日期、Message-ID、正文预览、附件清单并进入 IOC/时间线；真实 16MB informant.ost 端到端恢复 10 封邮件/3 个附件 |
-| memory | 375 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 425 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 250 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 310 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
-| mobile | 272 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、APK 静态分析、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；国产应用语义仍需扩展 |
-| database | 139 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
+| encrypted_archive | 1191 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
+| network | 1600 | PCAP/pcapng、ICMP payload、IPv4 分片重组、TCP/UDP 流重组、HTTP 对象/响应头/Content-Range 重建、DNS TXT 索引块重组、hex/base64/base32/base85/quoted-printable/UTF-16/gzip/zlib/XOR 递归解码、ZIP/TAR 成员递归提取、跨协议 XOR share/parity 恢复、manifest 驱动的 AES-GCM 解密、攻击指标和 IOC；MALOY 30 个合成 PCAP 全部端到端恢复精确 flag；250 个公开 ICS/OT PCAP 端到端无错误并提取 41,420 行 Modbus/TCP、EtherNet/IP、IEC-104、S7comm、OPC UA、GOOSE、PROFINET、BACnet、MQTT/DNP3 结构化事件 |
+| stego_media | 1077 | EXIF、RGB 交错 LSB 长度前缀 payload 提取、zlib/base32/base64/hex 递归解码、位平面、音频频谱、400-1900Hz 十六进制音调 nibble 解码、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
+| disk | 566 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、小型磁盘自动批量文件树提取、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；btrfs/xfs 仍不足 |
+| ics_ot | 854 | Modbus/TCP function/unit/address/value、MQTT topic/publish/subscribe、OPC UA HEL/secure channel、S7comm PDU、DNP3 link/application、EtherNet/IP encapsulation command/session、IEC-104 ASDU/type/COT、BACnet BVLL、GOOSE/Sampled Values/PROFINET/LLDP 二层识别和控制写入指标已实现；支持伪装 `.pcap` 的 5View 捕获自动转换、Modbus 数值字段 printable/Base32/Base64/hex 隐蔽通道提取，真实样本恢复 `c1f_fi1g_1000` |
+| email | 387 | EML/MBOX 标准库结构化解析，PST/OST 经 readpst Docker 转换为 folder mbox，提取主题、收发件人、日期、Message-ID、正文预览、附件清单并进入 IOC/时间线；真实 16MB informant.ost 端到端恢复 10 封邮件/3 个附件 |
+| memory | 412 | Volatility 2/3、MemProcFS、MemNixFS，自定义符号目录随证据自动发现；Linux AltView 自定义内核样本 Volatility 3 `linux.pslist` 127 行；Volatility 2 legacy fallback 已接入，VirtualBox ELF dump 在 Volatility 3 进程为空时可用 Win7SP1x64 恢复 38 行进程 |
+| server_linux | 631 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 316 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 315 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
+| mobile | 325 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、androguard 4.1.4 APK 静态分析（manifest/权限/组件/证书/文件/DEX URL、IP、域名、凭据、flag 线索）、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；真实 `Misc-maze_game.apk` 与 `app-debug.apk` 端到端无错误；国产应用语义仍需扩展 |
+| database | 197 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
+
+
+- CTF_Archive_CN release assets：扫描组织内公开 release，登记 155 个资产约 3.35GB 到 `corpus/manifests/ctf_archive_cn_assets.json`，本地镜像下载 155/155 无失败；索引扩展到 157 个中国 CTF 公开归档仓库，题库摘要达 4,239 条目/8,341 题目单元/359 个来源。
+- 强网杯 2022 `Misc-maze_game.apk`：新增 androguard APK 静态分析后一键分流无错误，恢复 package `com.pxr.MazeGame`、7 个权限、2 个组件、证书、43 个文件和降噪声后的 141 条线索字符串；字节杯 `Mobile-Bronze.Droid.zip` 嵌套 APK 递归识别并解析 755 个 APK 文件项。
+- 强网杯 2022 `Misc-take_the_zip_easy.zip`/`Misc-mp3.zip`：递归嵌套分流深度提升到 3 层后，嵌套 ZIP 可继续自动解包，`mp3.zip` 中的 `cipher.mp3` 自动识别为媒体证据并生成媒体分析结果；加密 ZIP 未命中时自动登记密码破解任务状态。
+- 长安杯/数证类日志样本 `cnds_logs`：嵌套附件分流后解析 15,297 行 EVTX、23,751 行行为摘要、189 条安全检测、3,812 行时间线，无分流错误。
+- 2022 新华联/工控流量样本：伪装 `.pcap` 的 5View 捕获自动转换为标准 PCAP，解析 1,410 条记录、652 个 IP 包、82 个会话、256 行 ICS 事件和 16 条攻击指标；Modbus 数值隐蔽通道恢复 Base32 `MMYWMX3GNEYWOXZRGAYDA===` → `c1f_fi1g_1000`。
+- Linux AltView 自定义内核样本：`deb12-5.15.225-default.elf` 邻近 `symbols-5.15` 自动加入 Volatility `--symbol-dirs`，`linux.pslist` 成功恢复 127 行进程；MemNixFS 显式 ISF `/symbols/5.15.225-lab.json.xz` 可加载并枚举 `/fs` 330 目录/1,790 文件。
+- 新华联 `CharlieBrown-PC.elf`：Volatility 2 `imageinfo` 正确识别 `Win7SP1x64` 与 VirtualBox ELF core format，直接 `pslist` 恢复 38 行进程；产品已加入 Volatility 3 进程为空/大量失败时自动运行 Volatility 2 fallback（pslist/pstree/cmdline/netscan）。
 
 ## 下一步能力优先级
 
