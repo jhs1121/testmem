@@ -1,6 +1,7 @@
 import json
 import lzma
 import os
+import plistlib
 import sqlite3
 import stat
 import subprocess
@@ -22,6 +23,7 @@ from macdfir_sidecar.disk import parse_fls, parse_partitions
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, list_evidence, remove_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
+from macdfir_sidecar.git_forensics import run_git_forensics
 from macdfir_sidecar.ioc import competition_highlights, entity_correlations, extract_iocs, scan_bytes, valid_btc_address, valid_cn_id_card
 from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.jobs import create_job, update_job
@@ -30,9 +32,11 @@ from macdfir_sidecar.linux_artifacts import run_linux_artifact_scan
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
+from macdfir_sidecar.plist_scan import run_plist_scan
 from macdfir_sidecar.toolchain import tool_python
 from macdfir_sidecar.windows_artifacts import run_windows_artifact_scan
 from macdfir_sidecar.windows_behavior import build_windows_behavior
+from macdfir_sidecar.reverse_analysis import run_reverse_analysis
 from macdfir_sidecar.rpc import handle
 from macdfir_sidecar.sqlite_extract import extract_sqlite_database
 from macdfir_sidecar.toolchain import list_tools
@@ -379,6 +383,81 @@ r/r 14:	readme.txt
             config_rows = artifact_rows(str(case_path), artifact_id=artifact_ids["Linux Configuration Rows"], limit=20)
             self.assertTrue(any(row.get("mount_point") == "/opt/vsynth" for row in config_rows))
             self.assertTrue(any("videos.local" in str(row.get("value", "")) for row in config_rows))
+
+    def test_plist_scan_feature_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plist_root = root / "plists"
+            plist_root.mkdir()
+            data = {
+                "FeatureFlags": {
+                    "enableNewChat": True,
+                    "enableLegacyMode": False,
+                    "retryCount": 7,
+                    "apiBase": "https://api.example.com/flag{plist-test}",
+                },
+                "nested": [{"enabled": True}, {"enabled": False}],
+            }
+            with (plist_root / "FeatureFlags.plist").open("wb") as handle:
+                plistlib.dump(data, handle)
+            case_path = root / "case"
+            create_case(case_path, "plist测试")
+            evidence = import_evidence(str(case_path), str(plist_root), "plist目录")
+            result = run_plist_scan(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["summary"]["plist_files"], 1)
+            artifact_ids = {item["name"]: item["artifact_id"] for item in result["artifacts"]}
+            entries = artifact_rows(str(case_path), artifact_id=artifact_ids["Plist Entries"], limit=100)
+            self.assertTrue(any(row["key_path"] == "FeatureFlags.enableNewChat" and row["bool_value"] is True for row in entries))
+            self.assertTrue(any("flag{plist-test}" in row.get("value", "") for row in entries))
+            summaries = artifact_rows(str(case_path), artifact_id=artifact_ids["Plist File Summaries"], limit=10)
+            self.assertEqual(summaries[0]["bool_true_count"], 2)
+            self.assertEqual(summaries[0]["bool_false_count"], 2)
+
+    def test_git_forensics_recovers_unreachable_blob(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            repo.mkdir()
+            env = {**os.environ, "GIT_AUTHOR_NAME": "test", "GIT_AUTHOR_EMAIL": "test@example.com", "GIT_COMMITTER_NAME": "test", "GIT_COMMITTER_EMAIL": "test@example.com"}
+            subprocess.run(["git", "init"], cwd=repo, env=env, check=True, capture_output=True)
+            (repo / "ticket.txt").write_text("工单号 T-12345 flag{git-recovery}", encoding="utf-8")
+            subprocess.run(["git", "add", "ticket.txt"], cwd=repo, env=env, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "add ticket"], cwd=repo, env=env, check=True, capture_output=True)
+            (repo / "ticket.txt").unlink()
+            subprocess.run(["git", "add", "-A"], cwd=repo, env=env, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "delete ticket"], cwd=repo, env=env, check=True, capture_output=True)
+            subprocess.run(["git", "reset", "--hard", "HEAD"], cwd=repo, env=env, check=True, capture_output=True)
+            subprocess.run(["git", "reflog", "expire", "--expire=now", "--all"], cwd=repo, env=env, check=True, capture_output=True)
+            subprocess.run(["git", "gc", "--prune=now"], cwd=repo, env=env, check=False, capture_output=True)
+            case_path = root / "case"
+            create_case(case_path, "git测试")
+            evidence = import_evidence(str(case_path), str(repo), "git目录")
+            result = run_git_forensics(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            self.assertGreaterEqual(result["summary"]["git_commits"], 2)
+            artifact_ids = {item["name"]: item["artifact_id"] for item in result["artifacts"]}
+            commits = artifact_rows(str(case_path), artifact_id=artifact_ids["Git Commits"], limit=10)
+            self.assertTrue(any(row["subject"] == "delete ticket" for row in commits))
+            patches = artifact_rows(str(case_path), artifact_id=artifact_ids["Git Patches"], limit=20)
+            self.assertTrue(any("flag{git-recovery}" in row.get("patch_preview", "") for row in patches))
+            self.assertTrue((Path(result["output_dir"]) / "git_objects.jsonl").exists())
+
+    def test_reverse_static_xor_and_docx_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plain = b"http://evil.example.com/login password=admin flag{xor-test} " + b"A" * 200
+            encoded = bytes(byte ^ 0x42 for byte in plain)
+            payload = root / "payload.bin"
+            payload.write_bytes(encoded)
+            case_path = root / "case"
+            create_case(case_path, "reverse测试")
+            evidence = import_evidence(str(case_path), str(payload), "payload")
+            result = run_reverse_analysis(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            artifact_ids = {item["name"]: item["artifact_id"] for item in result["artifacts"]}
+            xor_rows = artifact_rows(str(case_path), artifact_id=artifact_ids["XOR Decode Candidates"], limit=10)
+            self.assertTrue(any(row["xor_key"] == 0x42 and "flag{xor-test}" in row.get("decoded_preview", "") for row in xor_rows))
 
     def test_security_detection_rules_and_report(self):
         with tempfile.TemporaryDirectory() as tmp:

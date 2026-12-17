@@ -4,7 +4,7 @@
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料：截至本次索引，1278 道挑战、192 个比赛/组织、2805 个本地附件，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，1537 道挑战/实验/题解单元、198 个比赛/组织、3151 个本地附件，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -12,18 +12,18 @@
 |---:|---|---|---|---|
 | 1-3 | Linux/Deepin 主机取证、systemd 自启服务、应用配置 | systemd unit、cron、shell 启动项、账号、fstab、nginx 配置、auth.log 已可自动提取；应用业务配置仍需按题定制 | 基本覆盖 | P1 |
 | 4 | 苹果加密备份口令发现/破解 | 支持输入密码解密备份；尚无口令候选提取/爆破工作流 | 部分覆盖 | P0 |
-| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | 文件/压缩包/文档通用扫描；无 VeraCrypt/RAR 密码工作流和文档语义提取 | 缺口 | P0 |
+| 5-9, 28-32 | 文档、邮件、日历、VeraCrypt 外层/隐藏卷、加密 RAR、账本交叉分析 | PDF/Office/邮件/日历文本与元数据已结构化；VeraCrypt/RAR 密码工作流和账本语义仍缺口 | 部分覆盖 | P0 |
 | 10, 14-20, 26-27, 34 | iOS 备份、账号、序列号、照片位置、微信/文件闪传/WPS | iLEAPP + MVT + IOC 已覆盖通用备份；微信/文件闪传/国产应用依赖专用解析规则 | 部分覆盖 | P0 |
 | 11-13, 21-25, 33 | U 盘/华为备份、聊天记录、转账凭证、删除文件恢复、钱包地址 | 磁盘扫描、删除条目、雕刻、IOC 已覆盖基础；删除文件内容恢复和手机中文应用语义仍需增强 | 部分覆盖 | P0 |
 | 35-39 | 通话、短信、邮箱、Safari | iLEAPP/ALEAPP 通用链路已覆盖 | 已覆盖 | P1 |
 | 40-44 | 漫阅/漫画平台、登录凭据、内容源 | 无该应用专用解析器；需按 SQLite/plist/protobuf 定制 | 缺口 | P0 |
-| 45-48 | Duolingo plist/FeatureFlags 统计 | 无通用 plist 浏览/统计 artifact | 缺口 | P0 |
-| 49-52 | PE 静态/逆向、DLL import、XOR、内嵌 payload、加密逻辑仿真 | 当前无二进制逆向模块 | 缺口 | P0 |
+| 45-48 | Duolingo plist/FeatureFlags 统计 | bplist/XML plist 递归展开、键值索引和 true/false/number/string 统计已实现 | 已覆盖 | P2 |
+| 49-52 | PE 静态/逆向、DLL import、XOR、内嵌 payload、加密逻辑仿真 | PE imports/sections/imphash/entropy、可疑字符串和单字节 XOR 候选已实现；复杂加密逻辑仿真仍缺口 | 部分覆盖 | P0 |
 | 53-58 | HTTP 爆破、后台账号、任意文件读取、Redis 配置/写公钥、业务数据 | TCP/HTTP 流重组、表单字段、响应配对、登录成功候选、爆破统计、路径穿越、敏感配置和 Redis 流量指标已实现；业务数据语义仍需按题定制 | 基本覆盖 | P1 |
 | 59 | 视频画面/配音相似比对 | 有媒体基础信息，无视频指纹/音轨比对 | 缺口 | P1 |
 | 60-62 | Web 工作台账号、分享链接、下载时间 | 通用日志/数据库可用，但无服务器应用语义重建 | 缺口 | P0 |
 | 63 | 服务器删除文件恢复与授权编号提取 | Sleuth Kit + 雕刻基础已覆盖；删除内容恢复工作流需加强 | 部分覆盖 | P0 |
-| 64 | Git 目录历史回滚/工单号 | 无 Git 仓库取证恢复模块 | 缺口 | P0 |
+| 64 | Git 目录历史回滚/工单号 | commit/reflog/patch、unreachable/dangling blob 内容提取已实现，可直接恢复历史删除文本 | 已覆盖 | P2 |
 | 65 | LVM/fstab/UUID/逻辑卷 | fstab/挂载点/文件系统类型自动提取；LVM 物理卷/卷组结构仍缺口 | 部分覆盖 | P0 |
 | 66 | nginx server_name | nginx server_name/listen/root/proxy_pass 自动结构化提取 | 已覆盖 | P2 |
 | 67 | MySQL 出库单篡改还原 | 无 MySQL 数据目录/binlog/undo 解析 | 缺口 | P0 |
@@ -47,16 +47,16 @@
 
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
-| encrypted_archive | 463 | zip/tar/gz/xz/7z 解包；rar/加密压缩和口令工作流不足 |
-| network | 449 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
-| stego_media | 420 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
-| disk | 181 | 分区/文件枚举、删除标记、inode 提取、雕刻；加密卷/文件系统元数据深挖不足 |
-| memory | 115 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
-| server_linux | 83 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史和 Docker/k8s/MySQL 线索提取；MySQL/k8s 深度重建仍不足 |
-| program_reverse | 57 | 当前缺口最大之一，无二进制逆向流水线 |
-| windows | 46 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
-| mobile | 35 | iOS/Android 通用解析已覆盖；应用专用解析仍需扩展 |
-| database | 12 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
+| encrypted_archive | 479 | zip/tar/gz/xz/7z 解包；rar/加密压缩和口令工作流不足 |
+| network | 477 | PCAP/pcapng 解析、会话、DNS/HTTP、TCP/HTTP 流重组、表单/响应配对、攻击指标和 IOC |
+| stego_media | 658 | EXIF、LSB/位平面、字符串/雕刻；音频频谱、视频指纹不足 |
+| disk | 201 | 分区/文件枚举、删除标记、inode 提取、雕刻；加密卷/文件系统元数据深挖不足 |
+| memory | 126 | Volatility 2/3、MemProcFS、MemNixFS，核心强覆盖 |
+| server_linux | 90 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史和 Docker/k8s/MySQL 线索提取；MySQL/k8s 深度重建仍不足 |
+| program_reverse | 74 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
+| windows | 49 | EVTX、注册表、浏览器历史、行为摘要、检测规则已覆盖 |
+| mobile | 39 | iOS/Android 通用解析、APK 静态分析、plist/FeatureFlags 扫描已覆盖；国产应用语义仍需扩展 |
+| database | 16 | SQLite 全表提取已覆盖；MySQL 原生数据目录/binlog不足 |
 
 ## 下一步能力优先级
 
@@ -74,3 +74,6 @@
 - JerseyCTF 2025 `linux_live_response`：Linux/服务器模块提取 774 个候选文件，生成 584 行 systemd unit、594 行持久化入口、105 行账号和配置 artifact。
 - UofTCTF 2025 `poof.pcapng`：544 个数据包重组出 26 个 TCP stream、9 条 HTTP transaction，请求/响应可配对。
 - CSCTF 2026 `Operation_Dawn_The_Burnt_Server`：`disk0.img XOR disk2.img` 自动识别 FAT boot sector，恢复出 `disk_image` 子证据并完成 Sleuth Kit 文件系统扫描。
+
+- UCTF 2023 `SmokeTestApp.apk`：APK 静态分析提取 package、version、activity、dex/native/certificate 清单和可疑字符串。
+- 合成 XOR/Office 样本：单字节 XOR key `0x42` 自动命中并恢复 flag；DOCX 正文和元数据结构化提取。

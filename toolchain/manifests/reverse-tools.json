@@ -1,0 +1,15 @@
+{
+  "id": "reverse-tools",
+  "name": "Reverse/Document Analysis Tools",
+  "purpose": "PE/APK/文档静态分析、imports/strings/XOR 候选和 Office/PDF 文本提取",
+  "risk": "中",
+  "install": {
+    "type": "python-venv",
+    "packages": ["pefile", "pypdf", "androguard"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import pefile, pypdf, androguard; print('reverse/document tools import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

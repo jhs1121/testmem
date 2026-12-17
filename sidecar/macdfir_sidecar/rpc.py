@@ -16,6 +16,7 @@ from .disk import extract_disk_file, scan_disk_image
 from .evidence import import_evidence, list_evidence, remove_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
+from .git_forensics import run_git_forensics
 from .ioc import competition_highlights, entity_correlations, extract_iocs
 from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
@@ -30,6 +31,8 @@ from .mobile import acquire_android_pull, acquire_ios_backup, list_devices
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
 from .network import run_network_analysis
 from .offlinepack import export_toolchain_package, import_toolchain_package
+from .plist_scan import run_plist_scan
+from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
@@ -159,6 +162,9 @@ METHODS: dict[str, Handler] = {
     "sqlite.extract": extract_sqlite_database,
     "windows.scan_artifacts": run_windows_artifact_scan,
     "linux.scan_artifacts": run_linux_artifact_scan,
+    "plist.scan": run_plist_scan,
+    "git.scan": run_git_forensics,
+    "reverse.scan": run_reverse_analysis,
     "detections.scan": scan_detections,
     "disk.scan": scan_disk_image,
     "disk.extract_file": extract_disk_file,

@@ -1,0 +1,390 @@
+from __future__ import annotations
+
+import io
+import json
+import math
+import re
+import sys
+import zipfile
+from email import policy
+from email.parser import BytesParser
+from pathlib import Path
+from typing import Any
+from xml.etree import ElementTree
+
+try:
+    import pefile
+except Exception:
+    pefile = None
+try:
+    from pypdf import PdfReader
+except Exception:
+    PdfReader = None
+try:
+    from androguard.core.apk import APK
+except Exception:
+    APK = None
+
+ASCII_RE = re.compile(rb"[ -~]{4,}")
+URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
+IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+INTERESTING_TOKENS = ("http", "ftp", "flag{", "password", "passwd", "secret", "token", "apikey", "api_key", "key", "cmd", "powershell", "bash", "curl", "wget", "socket", "connect", "xor", "decrypt", "encrypt", ".dll", ".exe", "\\", "/")
+ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ""}
+MAX_FILE_BYTES = 100 * 1024 * 1024
+MAX_XOR_BYTES = 256 * 1024
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+
+
+def entropy(data: bytes) -> float:
+    if not data:
+        return 0.0
+    counts = [0] * 256
+    for byte in data:
+        counts[byte] += 1
+    result = 0.0
+    for count in counts:
+        if count:
+            p = count / len(data)
+            result -= p * math.log2(p)
+    return round(result, 4)
+
+
+def extract_strings(data: bytes, limit: int = 1200) -> list[str]:
+    values = [match.group().decode("utf-8", "replace") for match in ASCII_RE.finditer(data[:20 * 1024 * 1024])]
+    utf16_values = []
+    for match in re.finditer(rb"(?:[ -~]\x00){4,}", data[:10 * 1024 * 1024]):
+        try:
+            utf16_values.append(match.group().decode("utf-16le", "replace"))
+        except UnicodeDecodeError:
+            pass
+    seen = set()
+    output = []
+    for value in values + utf16_values:
+        value = value.strip()
+        if len(value) < 4 or value in seen:
+            continue
+        seen.add(value)
+        output.append(value)
+        if len(output) >= limit:
+            break
+    return output
+
+
+def interesting_string(value: str) -> bool:
+    lowered = value.lower()
+    return bool(URL_RE.search(value) or IP_RE.search(value) or any(token in lowered for token in INTERESTING_TOKENS))
+
+
+def kind_for(path: Path, data: bytes) -> str:
+    suffix = path.suffix.lower()
+    if data.startswith(b"MZ"):
+        return "pe"
+    if data.startswith(b"\x7fELF"):
+        return "elf"
+    if suffix == ".apk" or (data.startswith(b"PK\x03\x04") and suffix == ".apk"):
+        return "apk"
+    if data.startswith(b"%PDF"):
+        return "pdf"
+    if suffix in {".docx", ".xlsx", ".pptx"} and data.startswith(b"PK\x03\x04"):
+        return suffix.lstrip(".")
+    if suffix == ".eml":
+        return "email"
+    if suffix == ".ics":
+        return "calendar"
+    if data.startswith(b"PK\x03\x04"):
+        return "zip"
+    return "binary"
+
+
+def xml_texts(data: bytes) -> list[str]:
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError:
+        return []
+    return [str(item).strip() for item in root.itertext() if str(item).strip()]
+
+
+def office_document(path: Path) -> tuple[dict[str, Any], list[str]]:
+    metadata: dict[str, Any] = {}
+    texts: list[str] = []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            for meta_name in ["docProps/core.xml", "docProps/app.xml"]:
+                if meta_name in archive.namelist():
+                    for value in xml_texts(archive.read(meta_name)):
+                        if len(value) < 500:
+                            metadata.setdefault("properties", []).append(value)
+            interesting_parts = {
+                "docx": ["word/document.xml"],
+                "pptx": [],
+                "xlsx": ["xl/sharedStrings.xml"],
+            }
+            kind = path.suffix.lower().lstrip(".")
+            names = interesting_parts.get(kind, [])
+            if kind == "pptx":
+                names = sorted(name for name in archive.namelist() if name.startswith("ppt/slides/slide") and name.endswith(".xml"))[:100]
+            for name in names:
+                if name in archive.namelist():
+                    texts.extend(xml_texts(archive.read(name)))
+    except (zipfile.BadZipFile, OSError) as exc:
+        metadata["error"] = str(exc)[:300]
+    return metadata, texts
+
+
+def pdf_document(path: Path) -> tuple[dict[str, Any], list[str]]:
+    if PdfReader is None:
+        return {"error": "pypdf unavailable"}, []
+    try:
+        reader = PdfReader(str(path))
+        metadata = {str(key).lstrip("/"): str(value) for key, value in (reader.metadata or {}).items()}
+        metadata["page_count"] = len(reader.pages)
+        texts = []
+        for index, page in enumerate(reader.pages[:100], 1):
+            try:
+                text = page.extract_text() or ""
+            except Exception:
+                text = ""
+            if text.strip():
+                texts.append(f"--- page {index} ---\n{text[:20000]}")
+        return metadata, texts
+    except Exception as exc:
+        return {"error": str(exc)[:500]}, []
+
+
+def email_document(path: Path) -> tuple[dict[str, Any], list[str]]:
+    try:
+        message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+        metadata = {key.lower(): str(message.get(key, "")) for key in ["From", "To", "Cc", "Subject", "Date", "Message-ID"]}
+        metadata["attachments"] = [part.get_filename() for part in message.iter_attachments()]
+        texts = []
+        if message.is_multipart():
+            for part in message.walk():
+                if part.get_content_type() == "text/plain":
+                    texts.append(part.get_content()[:50000])
+        else:
+            texts.append(message.get_content()[:50000])
+        return metadata, texts
+    except Exception as exc:
+        return {"error": str(exc)[:500]}, []
+
+
+def calendar_document(path: Path) -> tuple[dict[str, Any], list[str]]:
+    try:
+        lines = []
+        for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if raw.startswith((" ", "\t")) and lines:
+                lines[-1] += raw[1:]
+            else:
+                lines.append(raw)
+        events = []
+        current: dict[str, str] = {}
+        in_event = False
+        for line in lines:
+            upper = line.upper()
+            if upper == "BEGIN:VEVENT":
+                current = {}
+                in_event = True
+            elif upper == "END:VEVENT" and in_event:
+                events.append(current)
+                in_event = False
+            elif in_event and ":" in line:
+                key, value = line.split(":", 1)
+                key = key.split(";", 1)[0]
+                if key in {"SUMMARY", "DTSTART", "DTEND", "LOCATION", "ORGANIZER", "ATTENDEE", "DESCRIPTION", "UID"}:
+                    current.setdefault(key, value)
+        return {"event_count": len(events), "events": events[:200]}, [json.dumps(event, ensure_ascii=False) for event in events]
+    except Exception as exc:
+        return {"error": str(exc)[:500]}, []
+
+
+def analyze_pe(path: Path, data: bytes) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    info: dict[str, Any] = {}
+    imports: list[dict[str, Any]] = []
+    if pefile is None:
+        info["error"] = "pefile unavailable"
+        return info, imports
+    try:
+        pe = pefile.PE(data=data, fast_load=False)
+        info.update({
+            "machine": hex(pe.FILE_HEADER.Machine),
+            "bits": 64 if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else 32,
+            "compile_timestamp": int(pe.FILE_HEADER.TimeDateStamp),
+            "entrypoint": hex(pe.OPTIONAL_HEADER.AddressOfEntryPoint),
+            "image_base": hex(pe.OPTIONAL_HEADER.ImageBase),
+            "subsystem": pe.OPTIONAL_HEADER.Subsystem,
+            "imphash": pe.get_imphash(),
+            "sections": [{"name": section.Name.rstrip(b"\x00").decode("utf-8", "replace"), "virtual_size": int(section.Misc_VirtualSize), "raw_size": int(section.SizeOfRawData), "entropy": round(float(section.get_entropy()), 3), "characteristics": hex(section.Characteristics)} for section in pe.sections],
+        })
+        if hasattr(pe, "DIRECTORY_ENTRY_IMPORT"):
+            for entry in pe.DIRECTORY_ENTRY_IMPORT:
+                dll = entry.dll.decode("utf-8", "replace")
+                for item in entry.imports:
+                    imports.append({"dll": dll, "function": item.name.decode("utf-8", "replace") if item.name else f"ordinal_{item.ordinal}", "ordinal": item.ordinal, "iat": hex(item.address)})
+    except Exception as exc:
+        info["error"] = str(exc)[:500]
+    return info, imports
+
+
+def analyze_apk(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    info: dict[str, Any] = {}
+    rows: list[dict[str, Any]] = []
+    if APK is not None:
+        try:
+            apk = APK(str(path))
+            info.update({
+                "package": apk.get_package(),
+                "app_name": str(apk.get_app_name()),
+                "version_name": apk.get_androidversion_name(),
+                "version_code": apk.get_androidversion_code(),
+                "min_sdk": apk.get_min_sdk_version(),
+                "target_sdk": apk.get_target_sdk_version(),
+                "main_activity": apk.get_main_activity(),
+            })
+            for permission in sorted(apk.get_permissions()):
+                rows.append({"component_type": "permission", "name": permission, "value": ""})
+            for component_type, getter in [("activity", apk.get_activities), ("service", apk.get_services), ("receiver", apk.get_receivers), ("provider", apk.get_providers)]:
+                try:
+                    for name in getter():
+                        rows.append({"component_type": component_type, "name": name, "value": ""})
+                except Exception:
+                    pass
+        except Exception as exc:
+            info["error"] = str(exc)[:500]
+    try:
+        with zipfile.ZipFile(path) as archive:
+            info["entry_count"] = len(archive.namelist())
+            info["dex_files"] = [name for name in archive.namelist() if name.endswith(".dex")]
+            info["native_libraries"] = [name for name in archive.namelist() if name.startswith("lib/") and name.endswith(".so")][:100]
+            info["certificates"] = [name for name in archive.namelist() if name.startswith("META-INF/")][:20]
+    except Exception as exc:
+        info["zip_error"] = str(exc)[:300]
+    return info, rows
+
+
+def xor_candidates(data: bytes, max_rows: int = 5) -> list[dict[str, Any]]:
+    sample_size = min(len(data), MAX_XOR_BYTES)
+    if sample_size < 64:
+        return []
+    sample = data[:sample_size]
+    scored = []
+    for key in range(1, 256):
+        table = bytes(byte ^ key for byte in range(256))
+        decoded = sample.translate(table)
+        printable = sum(1 for byte in decoded[:8192] if byte in b"\r\n\t" or 32 <= byte < 127)
+        score = printable / min(len(decoded), 8192)
+        magic_bonus = 0
+        for magic, bonus in [(b"MZ", 0.35), (b"\x7fELF", 0.35), (b"PK\x03\x04", 0.3), (b"http", 0.2), (b"flag{", 0.4), (b"password", 0.15), (b"powershell", 0.2)]:
+            if magic in decoded[:65536].lower() if magic.islower() else magic in decoded[:4096]:
+                magic_bonus += bonus
+        score += magic_bonus
+        scored.append((score, key, decoded))
+    output = []
+    for score, key, decoded in sorted(scored, reverse=True, key=lambda item: item[0])[:max_rows]:
+        strings = [value for value in extract_strings(decoded, limit=80) if interesting_string(value)]
+        output.append({"xor_key": key, "xor_key_hex": hex(key), "score": round(score, 4), "decoded_preview": clean_preview(decoded[:500]), "interesting_strings": strings[:30]})
+    return output
+
+
+def clean_preview(data: bytes) -> str:
+    return "".join(chr(byte) if byte in b"\r\n\t" or 32 <= byte < 127 else "." for byte in data)
+
+
+def target_files(input_path: Path) -> list[Path]:
+    if input_path.is_file():
+        return [input_path]
+    files = []
+    for path in sorted(input_path.rglob("*")):
+        if not path.is_file() or ".git" in path.parts:
+            continue
+        if path.suffix.lower() in ANALYSIS_EXTENSIONS or path.name.lower().endswith((".exe", ".dll", ".apk")):
+            files.append(path)
+        if len(files) >= 500:
+            break
+    return files
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        print("usage: reverse_worker.py input output_dir", file=sys.stderr)
+        return 2
+    input_path = Path(sys.argv[1]).expanduser().resolve()
+    output_dir = Path(sys.argv[2])
+    output_dir.mkdir(parents=True, exist_ok=True)
+    file_rows = []
+    import_rows = []
+    string_rows = []
+    xor_rows = []
+    document_rows = []
+    metadata_rows = []
+    errors = []
+    for path in target_files(input_path):
+        relative = path.name if input_path.is_file() else path.relative_to(input_path).as_posix()
+        try:
+            size = path.stat().st_size
+            if size > MAX_FILE_BYTES:
+                continue
+            data = path.read_bytes()
+        except OSError as exc:
+            errors.append({"path": relative, "error": str(exc)[:300]})
+            continue
+        kind = kind_for(path, data)
+        row = {"path": relative, "kind": kind, "size_bytes": size, "entropy": entropy(data[:1024 * 1024])}
+        strings = extract_strings(data)
+        interesting = [value for value in strings if interesting_string(value)]
+        if kind == "pe":
+            info, imports = analyze_pe(path, data)
+            row.update(info)
+            for item in imports:
+                item["path"] = relative
+                import_rows.append(item)
+        elif kind == "apk":
+            info, imports = analyze_apk(path)
+            row.update(info)
+            for item in imports:
+                item["path"] = relative
+                import_rows.append(item)
+        elif kind in {"pdf", "docx", "xlsx", "pptx", "email", "calendar"}:
+            if kind == "pdf":
+                metadata, texts = pdf_document(path)
+            elif kind in {"docx", "xlsx", "pptx"}:
+                metadata, texts = office_document(path)
+            elif kind == "email":
+                metadata, texts = email_document(path)
+            else:
+                metadata, texts = calendar_document(path)
+            metadata_rows.append({"path": relative, "kind": kind, "metadata": metadata})
+            for index, text in enumerate(texts[:200], 1):
+                document_rows.append({"path": relative, "kind": kind, "part_index": index, "text": text[:50000]})
+        for index, value in enumerate(strings[:1000], 1):
+            if interesting_string(value):
+                string_rows.append({"path": relative, "kind": kind, "string_index": index, "value": value[:1000], "urls": URL_RE.findall(value)[:5], "ips": IP_RE.findall(value)[:5]})
+        if kind in {"pe", "elf", "binary", "apk"} and size <= MAX_XOR_BYTES * 4:
+            for item in xor_candidates(data):
+                item["path"] = relative
+                xor_rows.append(item)
+        row["string_count"] = len(strings)
+        row["interesting_string_count"] = len(interesting)
+        file_rows.append(row)
+    tables = {
+        "reverse_files.jsonl": file_rows,
+        "reverse_imports.jsonl": import_rows,
+        "reverse_strings.jsonl": string_rows,
+        "reverse_xor_candidates.jsonl": xor_rows,
+        "document_text.jsonl": document_rows,
+        "document_metadata.jsonl": metadata_rows,
+    }
+    for filename, rows in tables.items():
+        write_jsonl(output_dir / filename, rows)
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "errors": len(errors)}
+    (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(summary, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

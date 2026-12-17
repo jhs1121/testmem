@@ -1077,6 +1077,15 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("linux.scan_artifacts", {
               evidence_id: Number(mobileEvidence),
             }, "Linux/服务器 artifact 扫描")}>Linux artifacts</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("reverse.scan", {
+              evidence_id: Number(mobileEvidence),
+            }, "程序/APK/文档静态分析")}>静态分析</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("plist.scan", {
+              evidence_id: Number(mobileEvidence),
+            }, "plist 结构化扫描")}>Plist扫描</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("git.scan", {
+              evidence_id: Number(mobileEvidence),
+            }, "Git 历史恢复")}>Git恢复</button>
             <button className="secondary" disabled={busy} onClick={() => startTask("windows.behavior", {}, "Windows 行为摘要")}>{t("行为摘要")}</button>
             <button className="secondary" disabled={busy} onClick={() => startTask("detections.scan", {}, "安全检测扫描")}>{t("安全检测")}</button>
           </div>

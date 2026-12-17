@@ -12,14 +12,31 @@
       "url": "https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical",
       "kind": "question-index",
       "questions": 68,
-      "topics": ["computer", "mobile", "storage", "reverse", "network", "server"]
+      "topics": [
+        "computer",
+        "mobile",
+        "storage",
+        "reverse",
+        "network",
+        "server"
+      ]
     },
     {
       "id": "shuzheng-2025-preliminary-writeup",
       "title": "第二届数证杯初赛公开题解",
       "url": "https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/",
       "kind": "writeup",
-      "topics": ["server", "network", "apk", "binary", "computer", "memory", "iot", "mobile", "data-analysis"]
+      "topics": [
+        "server",
+        "network",
+        "apk",
+        "binary",
+        "computer",
+        "memory",
+        "iot",
+        "mobile",
+        "data-analysis"
+      ]
     }
   ],
   "sources": [
@@ -29,8 +46,23 @@
       "kind": "ctf_archive_sparse",
       "url": "https://github.com/sajjadium/ctf-archives",
       "license": "MIT",
-      "patterns": ["/ctfs/*/*/forensic/**", "/ctfs/*/*/forensics/**", "/ctfs/*/*/dfir/**"],
-      "topics": ["network", "memory", "disk", "mobile", "stego", "windows", "linux", "database", "reverse", "mixed"]
+      "patterns": [
+        "/ctfs/*/*/forensic/**",
+        "/ctfs/*/*/forensics/**",
+        "/ctfs/*/*/dfir/**"
+      ],
+      "topics": [
+        "network",
+        "memory",
+        "disk",
+        "mobile",
+        "stego",
+        "windows",
+        "linux",
+        "database",
+        "reverse",
+        "mixed"
+      ]
     },
     {
       "id": "memlabs-lab0",
@@ -38,7 +70,10 @@
       "kind": "google_drive",
       "url": "https://drive.google.com/uc?export=download&id=1MjMGRiPzweCOdikO3DTaVfbdBK5kyynT",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "memlabs-lab1",
@@ -46,7 +81,10 @@
       "kind": "mega",
       "url": "https://mega.nz/#!6l4BhKIb!l8ATZoliB_ULlvlkESwkPiXAETJEF7p91Gf9CWuQI70",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "memlabs-lab2",
@@ -54,7 +92,10 @@
       "kind": "mega",
       "url": "https://mega.nz/#!ChoDHaja!1XvuQd49c7-7kgJvPXIEAst-NXi8L3ggwienE1uoZTk",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "memlabs-lab3",
@@ -62,7 +103,10 @@
       "kind": "mega",
       "url": "https://mega.nz/#!2ohlTAzL!1T5iGzhUWdn88zS1yrDJA06yUouZxC-VstzXFSRuzVg",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "memlabs-lab4",
@@ -70,7 +114,10 @@
       "kind": "mega",
       "url": "https://mega.nz/#!Tx41jC5K!ifdu9DUair0sHncj5QWImJovfxixcAY-gt72mCXmYrE",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "memlabs-lab5",
@@ -78,7 +125,10 @@
       "kind": "mega",
       "url": "https://mega.nz/#!Ps5ViIqZ!UQtKmUuKUcqqtt6elP_9OJtnAbpwwMD7lVKN1iWGoec",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "memlabs-lab6",
@@ -86,7 +136,10 @@
       "kind": "mega",
       "url": "https://mega.nz/#!C0pjUKxI!LnedePAfsJvFgD-Uaa4-f1Tu0kl5bFDzW6Mn2Ng6pnM",
       "license": "MIT",
-      "topics": ["memory", "windows"]
+      "topics": [
+        "memory",
+        "windows"
+      ]
     },
     {
       "id": "maloy-pcap-ctf",
@@ -94,14 +147,21 @@
       "kind": "git_clone",
       "url": "https://github.com/Maloyroyorko/MALOY-PCAP-CTF-Archive.git",
       "license": "MIT",
-      "topics": ["network", "pcap"]
+      "topics": [
+        "network",
+        "pcap"
+      ]
     },
     {
       "id": "eribertomota-forensics-samples",
       "title": "Filesystem test images with deleted files",
       "kind": "git_clone",
       "url": "https://github.com/eribertomota/forensics-samples.git",
-      "topics": ["disk", "deleted-files", "filesystem"]
+      "topics": [
+        "disk",
+        "deleted-files",
+        "filesystem"
+      ]
     },
     {
       "id": "msuhanov-ntfs-samples",
@@ -109,7 +169,11 @@
       "kind": "git_clone",
       "url": "https://github.com/msuhanov/ntfs-samples.git",
       "license": "CC0-1.0",
-      "topics": ["disk", "ntfs", "filesystem"]
+      "topics": [
+        "disk",
+        "ntfs",
+        "filesystem"
+      ]
     },
     {
       "id": "honeynet-forensic-challenges",
@@ -117,7 +181,13 @@
       "kind": "git_clone",
       "url": "https://github.com/honeynet/forensic_challenges.git",
       "lfs": true,
-      "topics": ["mixed", "network", "disk", "memory", "malware"]
+      "topics": [
+        "mixed",
+        "network",
+        "disk",
+        "memory",
+        "malware"
+      ]
     },
     {
       "id": "mta-2025-01-22-pcap",
@@ -125,7 +195,10 @@
       "kind": "direct",
       "url": "https://malware-traffic-analysis.net/2025/01/22/2025-01-22-traffic-analysis-exercise.pcap.zip",
       "archive_password": "infected_20250122",
-      "topics": ["network", "malware-traffic"]
+      "topics": [
+        "network",
+        "malware-traffic"
+      ]
     },
     {
       "id": "digitalcorpora-ios15",
@@ -133,7 +206,12 @@
       "kind": "manual_large",
       "url": "https://thebinaryhick.blog/2023/05/24/ios-15-image-now-available-finally/",
       "enabled": false,
-      "topics": ["mobile", "ios", "encrypted-backup", "sysdiagnose"]
+      "topics": [
+        "mobile",
+        "ios",
+        "encrypted-backup",
+        "sysdiagnose"
+      ]
     },
     {
       "id": "digitalcorpora-android12",
@@ -141,7 +219,98 @@
       "kind": "manual_large",
       "url": "https://thebinaryhick.blog/2021/12/17/android-12-image-now-available/",
       "enabled": false,
-      "topics": ["mobile", "android", "takeout"]
+      "topics": [
+        "mobile",
+        "android",
+        "takeout"
+      ]
+    },
+    {
+      "id": "vonderchild-digital-forensics-lab",
+      "title": "FAST NUCES digital forensics CTF-style labs",
+      "kind": "git_clone",
+      "url": "https://github.com/vonderchild/digital-forensics-lab.git",
+      "topics": [
+        "disk",
+        "memory",
+        "network",
+        "mobile",
+        "mixed"
+      ]
+    },
+    {
+      "id": "cyber-open-2022",
+      "title": "US Cyber Games 2022 Open CTF challenges",
+      "kind": "git_clone",
+      "url": "https://github.com/tj-oconnor/cyber-open-2022.git",
+      "topics": [
+        "forensics",
+        "network",
+        "stego",
+        "reverse",
+        "mixed"
+      ]
+    },
+    {
+      "id": "bloodcode-ctf",
+      "title": "BloodCode CTF challenge repository",
+      "kind": "git_clone",
+      "url": "https://github.com/0x4m4/BloodCodeCTF.git",
+      "topics": [
+        "forensics",
+        "network",
+        "stego",
+        "reverse",
+        "mixed"
+      ]
+    },
+    {
+      "id": "joshbrunty-ctf-training",
+      "title": "CTF training curriculum with forensic exercises",
+      "kind": "git_clone",
+      "url": "https://github.com/joshbrunty/CTF-training.git",
+      "topics": [
+        "forensics",
+        "training",
+        "mixed"
+      ]
+    },
+    {
+      "id": "tim-barc-ctf-writeups",
+      "title": "CyberDefenders/DFIR writeups and investigation notes",
+      "kind": "git_clone",
+      "url": "https://github.com/tim-barc/ctf_writeups.git",
+      "topics": [
+        "dfir",
+        "writeups",
+        "network",
+        "windows",
+        "memory"
+      ]
+    },
+    {
+      "id": "watchlist-ctf",
+      "title": "Watchlist digital investigation CTF challenge archive",
+      "kind": "git_clone",
+      "url": "https://github.com/WatchlistCTF/Watchlist-CTF.git",
+      "topics": [
+        "dfir",
+        "forensics",
+        "osint",
+        "mixed"
+      ]
+    },
+    {
+      "id": "digiforensics-forensicspp",
+      "title": "DigiForensics Forensics++ local-first CTF/MISC forensic workbench",
+      "kind": "git_clone",
+      "url": "https://github.com/DigiForensics/ForensicsPP.git",
+      "topics": [
+        "tool-reference",
+        "ctf",
+        "misc",
+        "forensics"
+      ]
     }
   ]
 }

@@ -131,6 +131,132 @@ def scan_ctf_archives(root: Path, hash_small_files: bool = False) -> tuple[list[
     return entries, modality_counts, extension_counts
 
 
+def inventory_files(challenge_dir: Path, hash_small_files: bool = False, max_files: int = 1000) -> tuple[list[dict], Counter, int]:
+    files = []
+    exts = Counter()
+    total_size = 0
+    for file_path in challenge_dir.rglob("*"):
+        if len(files) >= max_files:
+            break
+        if not file_path.is_file() or ".git" in file_path.parts or file_path.name == "README.md":
+            continue
+        try:
+            size = file_path.stat().st_size
+        except OSError:
+            continue
+        ext = extension_of(file_path)
+        exts[ext or "no_extension"] += 1
+        total_size += size
+        item = {"path": file_path.relative_to(challenge_dir).as_posix(), "size_bytes": size, "extension": ext}
+        if hash_small_files and size <= 20 * 1024 * 1024:
+            try:
+                item["sha256"] = sha256_file(file_path)
+            except OSError:
+                pass
+        files.append(item)
+    return files, exts, total_size
+
+
+def read_question(challenge_dir: Path) -> str:
+    for name in ["README.md", "readme.md", "README.txt", "challenge.md", "description.txt"]:
+        path = challenge_dir / name
+        if path.exists() and path.is_file():
+            try:
+                return clean_readme(path.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                return ""
+    return ""
+
+
+def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
+    name = repo.name
+    rows = []
+    def add(event: str, year: str, category: str, path: Path) -> None:
+        if path.is_dir() and any(child.is_file() for child in path.rglob("*") if ".git" not in child.parts):
+            rows.append((event, year, category, path))
+    if name == "cyber-open-2022":
+        for path in sorted((repo / "forensics").glob("*")):
+            add("US Cyber Open", "2022", "forensics", path)
+    elif name == "bloodcode-ctf":
+        for category in ["Digital_Forensics", "Steganography", "Reverse_Engineering", "Networking"]:
+            for path in sorted((repo / category).glob("*")):
+                add("BloodCodeCTF", "", category, path)
+    elif name == "vonderchild-digital-forensics-lab":
+        for path in sorted(repo.glob("Lab *")):
+            add("FAST NUCES DF Lab", "2023", "digital-forensics", path)
+    elif name == "watchlist-ctf":
+        for path in sorted((repo / "2026").glob("*/*")):
+            add("Watchlist CTF", "2026", path.parent.name, path)
+    elif name == "joshbrunty-ctf-training":
+        for category in ["06-Forensics", "05-Networking-and-Packet-Analysis", "07-Reverse-Engineering"]:
+            base = repo / category
+            if base.exists():
+                add("CTF Training", "", category, base)
+    elif name == "tim-barc-ctf-writeups":
+        writeups = repo / "writeups"
+        if writeups.exists():
+            for path in sorted(writeups.glob("*.pdf")):
+                rows.append(("CyberDefenders Writeups", "", "writeup", path))
+    else:
+        for path in sorted(repo.glob("*/*")):
+            if path.is_dir() and path.name.lower() in {"forensics", "forensic", "dfir"}:
+                for child in sorted(path.glob("*")):
+                    add(name, "", path.name, child)
+    return rows
+
+
+def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list[dict], Counter, Counter]:
+    git_root = root / "git"
+    entries = []
+    modality_counts = Counter()
+    extension_counts = Counter()
+    if not git_root.exists():
+        return entries, modality_counts, extension_counts
+    for repo in sorted(path for path in git_root.iterdir() if path.is_dir()):
+        for event, year, category, challenge_dir in generic_challenge_dirs(repo):
+            if challenge_dir.is_file():
+                files, exts, total_size = inventory_files(challenge_dir.parent, hash_small_files, max_files=20)
+                files = [item for item in files if item["path"] == challenge_dir.name]
+                exts = Counter({extension_of(challenge_dir) or "no_extension": 1})
+                try:
+                    total_size = challenge_dir.stat().st_size
+                except OSError:
+                    total_size = 0
+                challenge_name = challenge_dir.stem
+                challenge_root = challenge_dir.parent
+            else:
+                files, exts, total_size = inventory_files(challenge_dir, hash_small_files)
+                challenge_name = challenge_dir.name
+                challenge_root = challenge_dir
+            question = read_question(challenge_root) if challenge_root.is_dir() else ""
+            combined_text = question + " " + " ".join(item["path"] for item in files) + " " + challenge_name + " " + category
+            modalities = classify(combined_text, exts)
+            for modality in modalities:
+                modality_counts[modality] += 1
+            for ext, count in exts.items():
+                extension_counts[ext] += count
+            try:
+                rel = challenge_dir.relative_to(repo).as_posix()
+            except ValueError:
+                rel = challenge_dir.name
+            entries.append({
+                "source": repo.name,
+                "event": event,
+                "year": year,
+                "category": category,
+                "challenge": challenge_name,
+                "relative_path": f"git/{repo.name}/{rel}",
+                "modalities": modalities,
+                "question_excerpt": question,
+                "attachment_count": len(files),
+                "attachment_size_bytes": total_size,
+                "extensions": dict(exts.most_common()),
+                "external_links": external_links(question),
+                "files": files,
+            })
+    return entries, modality_counts, extension_counts
+
+
 def write_summary(entries: list[dict], modality_counts: Counter, extension_counts: Counter, output: Path) -> None:
     events = Counter(entry["event"] for entry in entries)
     years = Counter(entry["year"] for entry in entries)
@@ -174,7 +300,12 @@ def main() -> int:
     root = Path(args.root).expanduser().resolve()
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    entries, modality_counts, extension_counts = scan_ctf_archives(root, args.hash_small_files)
+    archive_root = root / "ctf-archives-index" if (root / "ctf-archives-index" / "ctfs").exists() else root
+    entries, modality_counts, extension_counts = scan_ctf_archives(archive_root, args.hash_small_files)
+    generic_entries, generic_modalities, generic_extensions = scan_generic_repos(root, args.hash_small_files)
+    entries.extend(generic_entries)
+    modality_counts.update(generic_modalities)
+    extension_counts.update(generic_extensions)
     jsonl_path = output_dir / "ctf_archive_challenges.jsonl"
     with jsonl_path.open("w", encoding="utf-8") as handle:
         for entry in entries:

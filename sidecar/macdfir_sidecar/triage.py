@@ -11,6 +11,7 @@ from .detections import scan_detections
 from .disk import scan_disk_image
 from .evidence import get_evidence
 from .filetools import carve_evidence
+from .git_forensics import run_git_forensics
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .linux_artifacts import run_linux_artifact_scan
@@ -18,6 +19,8 @@ from .macapt import run_macapt
 from .memnixfs import run_memnixfs_export
 from .mvtscan import run_mvt_scan
 from .network import run_network_analysis
+from .plist_scan import run_plist_scan
+from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
 from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
@@ -44,6 +47,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "mobile_ios"
         add("ileapp", "iLEAPP 全量解析", "识别为 iOS 备份，优先提取通讯录、短信、照片、应用、位置和浏览记录。", "high")
         add("mvt", "MVT iOS 入侵检测", "对 iTunes 备份执行 MVT 检查，提取备份/ manifest 元数据并支持后续 IOC 指标比对。", "medium")
+        add("plist_scan", "plist/FeatureFlags 结构化扫描", "递归解析 bplist/XML plist，展开键值并统计 true/false/number/string，适合 Duolingo、应用配置和账号线索题。", "high")
         add("ioc", "IOC/flag 自动提取", "对备份文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
     elif evidence_type in {"android_extraction", "android_archive", "android_backup", "androidqf_acquisition"}:
         category = "mobile_android"
@@ -62,6 +66,9 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "directory"
         add("windows_scan", "递归扫描 Windows artifacts", "通用目录可能包含 Windows 用户目录、winevt 日志、注册表 hive 或浏览器 profile，自动递归识别并解析。", "high")
         add("linux_scan", "Linux/服务器 artifact 解析", "提取 systemd、cron、fstab、auth.log、nginx、账号、shell 历史、Docker/k8s/MySQL 线索。", "high")
+        add("plist_scan", "plist/配置文件结构化扫描", "递归解析 plist 键值和 FeatureFlags 统计。", "medium")
+        add("git_scan", "Git 历史/删除内容恢复", "提取 commit、reflog、unreachable/dangling blob 内容，适合回滚、删除文件和工单号线索。", "high")
+        add("reverse_scan", "程序/APK/文档静态分析", "提取 PE imports/sections、APK manifest/权限/组件、可疑字符串、单字节 XOR 候选和 PDF/Office/邮件/日历文本。", "high")
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
@@ -94,6 +101,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("recursive_triage", "解包内容递归分流", "解包后自动重新识别证据类型，并执行对应手机/macOS/网络/数据库/通用流程。", "high")
     else:
         category = "generic"
+        add("reverse_scan", "程序/文档静态分析", "未知二进制、PE/APK/Office/PDF/邮件/日历自动提取结构、imports、字符串、XOR 候选和文本。", "high")
         add("ioc", "IOC/flag 自动提取", "通用文件/目录先扫描 URL、IP、邮箱、哈希、密钥和 flag。", "high")
         add("yara", "内置 YARA 比赛规则", "使用内置 flag、私钥、PowerShell 和 webshell 指标扫描未知文件。", "high")
         add("strings", "字符串提取", "未知二进制或文本证据适合提取可读字符串并搜索关键词。", "medium")
@@ -150,6 +158,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             if child_id:
                 analysis_evidence_id = int(child_id)
         attempt("ileapp", run_leapp_parser, case_path, analysis_evidence_id, "ileapp")
+        attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
         attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
     elif category == "mobile_android":
         if evidence.get("evidence_type") in {"android_extraction", "android_archive"}:
@@ -159,6 +168,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "windows_host_artifact" or category == "directory":
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
+        attempt("plist_scan", run_plist_scan, case_path, evidence_id)
+        attempt("git_scan", run_git_forensics, case_path, evidence_id)
+        attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
@@ -201,6 +213,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 result["errors"].append({"action": "recursive_triage", "error": str(exc)[-1000:]})
     elif category == "generic":
         attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
+        attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("yara_builtin", run_yara_scan, case_path, evidence_id)
 
     if category != "archive":
