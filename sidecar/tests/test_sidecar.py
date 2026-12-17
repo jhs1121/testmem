@@ -18,7 +18,7 @@ from macdfir_sidecar.db import connect, create_case, get_case_id, utc_now
 from macdfir_sidecar.evidence import detect_evidence_type, import_evidence, verify_evidence
 from macdfir_sidecar.filetools import carve_evidence
 from macdfir_sidecar.findings import add_finding
-from macdfir_sidecar.ioc import entity_correlations, extract_iocs
+from macdfir_sidecar.ioc import competition_highlights, entity_correlations, extract_iocs, scan_bytes, valid_btc_address, valid_cn_id_card
 from macdfir_sidecar.jobs import list_jobs
 from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.memnixfs import rows_from_export_file
@@ -159,6 +159,19 @@ class SidecarTest(unittest.TestCase):
             phone = next(item for item in correlations["entities"] if item["type"] == "phone_cn")
             self.assertEqual(phone["value"], "13800138000")
             self.assertEqual(phone["sources"][0]["artifact"], "structured")
+            highlights = competition_highlights(str(case_path))
+            self.assertGreaterEqual(highlights["flag_count"], 1)
+            self.assertEqual(highlights["items"][0]["type"], "flag")
+
+    def test_ioc_checksum_validation_reduces_false_positives(self):
+        self.assertTrue(valid_btc_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"))
+        self.assertTrue(valid_btc_address("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"))
+        self.assertFalse(valid_btc_address("1tvX1tvT1tvP1tvL1tvH1tvD1tv"))
+        self.assertTrue(valid_cn_id_card("11010519491231002X"))
+        self.assertFalse(valid_cn_id_card("110105194912310021"))
+        found = scan_bytes(b"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa 1tvX1tvT1tvP1tvL1tvH1tvD1tv")
+        self.assertIn(("btc_address", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"), found)
+        self.assertNotIn(("btc_address", "1tvX1tvT1tvP1tvL1tvH1tvD1tv"), found)
 
     def test_archive_extraction_is_safe_and_registers_content(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -12,6 +12,8 @@ from typing import Any
 from .db import audit, connect, get_case_id
 from .jobs import create_job, update_job
 
+_BACKGROUND_PROCESSES: list[subprocess.Popen] = []
+
 BACKGROUND_METHODS = {
     "triage.run_report",
     "triage.evidence",
@@ -76,6 +78,8 @@ def start_background_task(case_path: str, method: str, params: dict[str, Any] | 
             process.stdin.close()
     except BrokenPipeError:
         pass
+    _BACKGROUND_PROCESSES.append(process)
+    _BACKGROUND_PROCESSES[:] = [item for item in _BACKGROUND_PROCESSES if item.poll() is None]
     result = {
         "job_id": job_id,
         "pid": process.pid,

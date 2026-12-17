@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter
@@ -30,6 +31,65 @@ PATTERNS: dict[str, bytes] = {
     "flag": rb"(?:flag|FLAG|ctf|CTF)\{[^\r\n}]{1,160}\}",
 }
 COMPILED = {name: re.compile(pattern) for name, pattern in PATTERNS.items()}
+BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+
+def valid_base58check(value: str) -> bool:
+    if not 26 <= len(value) <= 35 or any(char not in BASE58_ALPHABET for char in value):
+        return False
+    number = 0
+    for char in value:
+        number = number * 58 + BASE58_ALPHABET.index(char)
+    try:
+        payload = number.to_bytes(25, "big")
+    except OverflowError:
+        return False
+    if payload[0] not in {0x00, 0x05}:
+        return False
+    digest = hashlib.sha256(hashlib.sha256(payload[:-4]).digest()).digest()
+    return payload[-4:] == digest[:4]
+
+
+def bech32_polymod(values: list[int]) -> int:
+    generators = [0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3]
+    checksum = 1
+    for value in values:
+        top = checksum >> 25
+        checksum = ((checksum & 0x1FFFFFF) << 5) ^ value
+        for index in range(5):
+            if (top >> index) & 1:
+                checksum ^= generators[index]
+    return checksum
+
+
+def valid_bech32_address(value: str) -> bool:
+    if value.lower() != value or not value.startswith("bc1") or len(value) < 14 or len(value) > 74:
+        return False
+    separator = value.rfind("1")
+    if separator < 1 or separator + 7 > len(value):
+        return False
+    hrp = value[:separator]
+    data_part = value[separator + 1:]
+    if any(char not in BECH32_CHARSET for char in data_part):
+        return False
+    hrp_expand = [ord(char) >> 5 for char in hrp] + [0] + [ord(char) & 31 for char in hrp]
+    data = [BECH32_CHARSET.index(char) for char in data_part]
+    return bech32_polymod(hrp_expand + data) in {1, 0x2BC830A3}
+
+
+def valid_btc_address(value: str) -> bool:
+    if value.startswith("bc1"):
+        return valid_bech32_address(value)
+    return valid_base58check(value)
+
+
+def valid_cn_id_card(value: str) -> bool:
+    if len(value) != 18 or not value[:17].isdigit():
+        return False
+    weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+    check_codes = "10X98765432"
+    return check_codes[sum(int(value[index]) * weights[index] for index in range(17)) % 11] == value[-1].upper()
 
 
 def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
@@ -37,6 +97,10 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     for name, pattern in COMPILED.items():
         for match in pattern.finditer(data):
             value = match.group(0).decode("utf-8", "replace")
+            if name == "btc_address" and not valid_btc_address(value):
+                continue
+            if name == "id_card_cn" and not valid_cn_id_card(value):
+                continue
             found[(name, value)] += 1
     return found
 
