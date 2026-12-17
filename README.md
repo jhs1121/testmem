@@ -101,6 +101,22 @@ sudo avml --compress --source /proc/kcore memory.avml
 
 大内存主机采集和分析可能需要数十 GB 磁盘与较长 CPU 时间，建议使用后台任务。
 
+## 当前验证状态
+
+已在 Linux x86_64 离线环境验证：
+
+- 33/33 Python sidecar tests、TypeScript production build、Rust cargo check
+- Windows 7 / Server 2008 内存：Volatility 2/3、MemProcFS forensic、IOC、时间线
+- Alpine Linux 1GB QEMU raw 内存：MemNixFS 一键分流、124 个 artifact / 162,550 行
+- Windows EVTX/注册表/浏览器 artifact、行为摘要、安全检测
+- ext4/NTFS 磁盘镜像：分区/文件递归解析、inode 文件提取、flag 验证
+- Android 模拟器逻辑采集 + ALEAPP；iTunes/iOS 备份 fixture + iLEAPP/MVT
+- macOS 文件系统 fixture + mac_apt；Big Sur logarchive + Unified Logs，HTML/PDF 报告
+- 18 组件 `.dfirpack` 离线包隔离导入，Docker 镜像和 MemNixFS 符号缓存恢复
+- Linux `.deb`/`.AppImage` 成品构建、启动和内置 Python sidecar 烟测
+
+仍需外部环境补验：真实 macOS 编译/DMG 签名公证、真机 iOS 采集、真实加密 iTunes 备份密码解密、APFS 镜像深度解析。上述项目受 Apple 环境、真机或检材可用性限制，不影响当前 Linux 离线比赛工作台使用。
+
 ## 安全与隐私
 
 - API Key 只用于单次请求，不写入案件或磁盘。
