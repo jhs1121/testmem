@@ -35,6 +35,7 @@ from .unifiedlogs import run_unifiedlogs
 from .volatility import artifact_rows, detect_memory_profile, discover_plugins, plugin_help, run_plugin, run_profile
 from .volatility2 import discover as discover_vol2_plugins
 from .volatility2 import run_plugin as run_vol2_plugin
+from .windows_artifacts import run_windows_artifact_scan
 from .yara_scan import run_yara_scan
 
 Handler = Callable[..., Any]
@@ -117,6 +118,7 @@ METHODS: dict[str, Handler] = {
     "sqlite.tables": sqlite_tables,
     "sqlite.query": sqlite_query,
     "sqlite.extract": extract_sqlite_database,
+    "windows.scan_artifacts": run_windows_artifact_scan,
     "toolchain.list": list_tools,
     "toolchain.doctor": toolchain_doctor,
     "toolchain.install": install_tool,

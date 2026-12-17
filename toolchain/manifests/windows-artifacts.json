@@ -1,0 +1,15 @@
+{
+  "id": "windows-artifacts",
+  "name": "Windows Artifact Parsers",
+  "purpose": "Windows EVTX 事件日志和注册表 hive 独立结构化解析",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["evtx", "regipy"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import evtx, regipy; print('windows artifact parsers import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}

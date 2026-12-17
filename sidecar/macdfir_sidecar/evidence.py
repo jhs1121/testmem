@@ -68,7 +68,14 @@ def sniff_binary_type(path: Path) -> str:
     except OSError:
         return ""
     if header.startswith(b"SQLite format 3\x00"):
+        name = path.name.lower()
+        if name in {"history", "places.sqlite"}:
+            return "browser_history"
         return "sqlite_database"
+    if header.startswith(b"ElfFile\x00"):
+        return "windows_event_log"
+    if header.startswith(b"regf"):
+        return "windows_registry_hive"
     if header[:4] in {b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\xa1\xb2\x3c\x4d"} or header.startswith(b"\x0a\x0d\x0d\x0a"):
         return "network_capture"
     return ""
@@ -98,6 +105,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
     suffix = path.suffix.lower()
     if suffix == ".ab":
         return "android_backup", {"extension": suffix}
+    if suffix == ".evtx":
+        return "windows_event_log", {"extension": suffix}
+    if path.name.upper() in {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}:
+        return "windows_registry_hive", {"filename": path.name}
     if suffix in NETWORK_EXTENSIONS:
         return "network_capture", {"extension": suffix}
     if suffix in MEMORY_EXTENSIONS:

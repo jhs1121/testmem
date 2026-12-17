@@ -36,6 +36,7 @@ BACKGROUND_METHODS = {
     "file.carve",
     "network.analyze",
     "sqlite.extract",
+    "windows.scan_artifacts",
     "archive.extract",
 }
 

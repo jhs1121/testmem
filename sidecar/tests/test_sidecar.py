@@ -24,6 +24,8 @@ from macdfir_sidecar.leapp import input_type_for_evidence
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
+from macdfir_sidecar.toolchain import tool_python
+from macdfir_sidecar.windows_artifacts import run_windows_artifact_scan
 from macdfir_sidecar.rpc import handle
 from macdfir_sidecar.sqlite_extract import extract_sqlite_database
 from macdfir_sidecar.toolchain import list_tools
@@ -98,6 +100,18 @@ class SidecarTest(unittest.TestCase):
             logarchive.mkdir()
             self.assertEqual(detect_evidence_type(logarchive)[0], "macos_logarchive")
             self.assertEqual(metadata["detection"], "magic")
+            evtx = root / "Security.evtx"
+            evtx.write_bytes(b"ElfFile\x00" + b"\x00" * 32)
+            self.assertEqual(detect_evidence_type(evtx)[0], "windows_event_log")
+            hive = root / "NTUSER.DAT"
+            hive.write_bytes(b"regf" + b"\x00" * 32)
+            self.assertEqual(detect_evidence_type(hive)[0], "windows_registry_hive")
+            browser_db = root / "History"
+            browser_conn = sqlite3.connect(browser_db)
+            browser_conn.execute("CREATE TABLE urls(id INTEGER PRIMARY KEY,url TEXT)")
+            browser_conn.commit()
+            browser_conn.close()
+            self.assertEqual(detect_evidence_type(browser_db)[0], "browser_history")
             case_path = root / "case"
             create_case(case_path, "sqlite测试")
             evidence = import_evidence(case_path, str(database), "数据库")
@@ -117,6 +131,7 @@ class SidecarTest(unittest.TestCase):
         self.assertIn("volatility3-linux-symbols", ids)
         self.assertIn("volatility3-mac-symbols", ids)
         self.assertIn("memnixfs", ids)
+        self.assertIn("windows-artifacts", ids)
 
     def test_rpc_health(self):
         response = handle({"id": 1, "method": "health", "params": {}})
@@ -172,6 +187,32 @@ class SidecarTest(unittest.TestCase):
         found = scan_bytes(b"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa 1tvX1tvT1tvP1tvL1tvH1tvD1tv")
         self.assertIn(("btc_address", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"), found)
         self.assertNotIn(("btc_address", "1tvX1tvT1tvP1tvL1tvH1tvD1tv"), found)
+
+    def test_windows_browser_history_scan(self):
+        python = tool_python("windows-artifacts")
+        if not python:
+            self.skipTest("windows-artifacts 工具链未安装")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = root / "Chrome" / "User Data" / "Default"
+            profile.mkdir(parents=True)
+            history_path = profile / "History"
+            conn = sqlite3.connect(history_path)
+            conn.execute("CREATE TABLE urls(id INTEGER PRIMARY KEY,url TEXT,title TEXT,visit_count INTEGER,typed_count INTEGER,last_visit_time INTEGER,hidden INTEGER)")
+            conn.execute("CREATE TABLE visits(id INTEGER PRIMARY KEY,url INTEGER,visit_time INTEGER,from_visit INTEGER,transition INTEGER,segment_id INTEGER,visit_duration INTEGER)")
+            webkit_time = (1704164645 + 11644473600) * 1000000
+            conn.execute("INSERT INTO urls VALUES(1,?,?,?,?,?,0)", ("https://evil.example.com/flag{browser-test}", "malicious", 2, 0, webkit_time))
+            conn.execute("INSERT INTO visits VALUES(1,1,?,0,0,0,10)", (webkit_time,))
+            conn.commit()
+            conn.close()
+            case_path = root / "case"
+            create_case(case_path, "Windows浏览器测试")
+            evidence = import_evidence(str(case_path), str(root / "Chrome"), "浏览器目录")
+            result = run_windows_artifact_scan(str(case_path), evidence["id"])
+            self.assertEqual(result["status"], "completed")
+            rows = artifact_rows(str(case_path), artifact_id=next(item["artifact_id"] for item in result["artifacts"] if item["name"] == "Browser History"), limit=10)
+            self.assertEqual(rows[0]["url"], "https://evil.example.com/flag{browser-test}")
+            self.assertTrue(rows[0]["timestamp"].startswith("2024-01-02T03:04:05"))
 
     def test_archive_extraction_is_safe_and_registers_content(self):
         with tempfile.TemporaryDirectory() as tmp:

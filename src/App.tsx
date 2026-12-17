@@ -326,7 +326,7 @@ export default function App() {
         {([
           ["overview", "案件 / 环境"],
           ["memory", "内存取证"],
-          ["mobile", "手机 / macOS"],
+          ["mobile", "主机 / 手机"],
           ["analysis", "分析 / 报告"],
           ["all", "全部"],
         ] as const).map(([key, label]) => (
@@ -699,6 +699,9 @@ export default function App() {
             <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("unifiedlogs.run", {
               evidence_id: Number(mobileEvidence),
             }, "Unified Logs 解析")}>Unified Logs</button>
+            <button className="secondary" disabled={busy || !mobileEvidence} onClick={() => startTask("windows.scan_artifacts", {
+              evidence_id: Number(mobileEvidence),
+            }, "Windows artifact 扫描")}>Windows artifacts</button>
           </div>
         </div>
       </section>

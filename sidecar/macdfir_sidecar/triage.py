@@ -17,6 +17,7 @@ from .network import run_network_analysis
 from .sqlite_extract import extract_sqlite_database
 from .unifiedlogs import run_unifiedlogs
 from .volatility import run_profile
+from .windows_artifacts import run_windows_artifact_scan
 from .yara_scan import run_yara_scan
 
 
@@ -45,6 +46,14 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         else:
             add("mvt", "MVT Android 入侵检测", "识别为 Android 备份或 androidqf 采集包，自动选择 check-backup/check-androidqf。", "high")
         add("ioc", "IOC/flag 自动提取", "对提取文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+    elif evidence_type in {"windows_event_log", "windows_registry_hive", "browser_history"}:
+        category = "windows_host_artifact"
+        add("windows_scan", "Windows artifact 结构化解析", "识别为 EVTX、注册表 hive 或浏览器历史数据库，自动提取事件、键值、URL、下载和时间字段。", "high")
+        add("ioc", "IOC/flag 自动提取", "对原始 artifact 和解析结果执行 URL、IP、域名、密钥和 flag 模式扫描。", "high")
+    elif evidence_type == "directory":
+        category = "directory"
+        add("windows_scan", "递归扫描 Windows artifacts", "通用目录可能包含 Windows 用户目录、winevt 日志、注册表 hive 或浏览器 profile，自动递归识别并解析。", "high")
+        add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
     elif evidence_type == "sqlite_database":
         category = "database"
         add("sqlite_extract", "SQLite 全表提取", "识别为 SQLite 数据库，自动枚举用户表并导出结构化 JSONL，便于搜索、时间线和报告。", "high")
@@ -131,6 +140,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("aleapp", run_leapp_parser, case_path, evidence_id, "aleapp")
         else:
             attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
+    elif category == "windows_host_artifact" or category == "directory":
+        attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
     elif category == "database":
         attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
