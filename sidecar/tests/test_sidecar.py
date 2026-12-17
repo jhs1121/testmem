@@ -43,6 +43,7 @@ from macdfir_sidecar.mysql_forensics import parse_binlog, run_mysql_forensics
 from macdfir_sidecar.zeek import parse_zeek_log, run_zeek_scan
 from macdfir_sidecar.memnixfs import rows_from_export_file
 from macdfir_sidecar.mobile_apps import run_mobile_app_scan
+from macdfir_sidecar.mobile_zip_scan import run_mobile_zip_scan
 from macdfir_sidecar.mvtscan import rows_from_json
 from macdfir_sidecar.offlinepack import export_toolchain_package, import_toolchain_package
 from macdfir_sidecar.plist_scan import run_plist_scan
@@ -1330,6 +1331,33 @@ spec:
             carved = list(Path(result["content_root"]).glob("*.jpg"))
             self.assertEqual(len(carved), 1)
             self.assertTrue(carved[0].read_bytes().startswith(b"\xff\xd8\xff\xe0"))
+
+    def test_ios_filesystem_zip_detection_and_surface_scan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db_path = root / "sms.db"
+            conn = sqlite3.connect(db_path)
+            conn.execute("CREATE TABLE message(message_id INTEGER, text TEXT)")
+            conn.execute("INSERT INTO message VALUES(1, 'flag{ioszip-surface}')")
+            conn.commit()
+            conn.close()
+            archive_path = root / "ios-full.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.write(db_path, "private/var/mobile/Library/SMS/sms.db")
+                archive.writestr("System/Library/CoreServices/SystemVersion.plist", plistlib.dumps({"ProductVersion": "18.0"}))
+            evidence_type, metadata = detect_evidence_type(archive_path)
+            self.assertEqual(evidence_type, "ios_filesystem_archive")
+            case_path = root / "case"
+            create_case(case_path, "ios zip")
+            evidence = import_evidence(str(case_path), str(archive_path), "ios zip")
+            result = run_mobile_zip_scan(str(case_path), evidence["id"], timeout=120)
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["summary"]["staged_databases"], 1)
+            self.assertGreaterEqual(result["summary"]["staged_plists"], 1)
+            conn = connect(case_path)
+            rows = conn.execute("SELECT storage_path FROM artifacts WHERE artifact_type='mobile_app_records'").fetchall()
+            text = "".join(Path(row[0]).read_text(encoding="utf-8") for row in rows)
+            self.assertIn("flag{ioszip-surface}", text)
 
     def test_android_live_data_scan_extracts_properties_and_events(self):
         with tempfile.TemporaryDirectory() as tmp:

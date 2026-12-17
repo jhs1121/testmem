@@ -25,6 +25,7 @@ from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
 from .mobile_apps import run_mobile_app_scan
+from .mobile_zip_scan import run_mobile_zip_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
 from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
@@ -216,6 +217,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
             attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
             attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
+        elif analysis_path.suffix.lower() == ".zip":
+            attempt("mobile_zip_surface_scan", run_mobile_zip_scan, case_path, analysis_evidence_id)
     elif category == "mobile_apk":
         attempt("apk_static", run_apk_analysis, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
@@ -240,10 +243,13 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         elif evidence.get("evidence_type") not in {"android_backup"}:
             attempt("mvt_android", run_mvt_scan, case_path, evidence_id, "android")
         if analysis_evidence_id != evidence_id or evidence.get("evidence_type") in {"android_extraction", "android_archive", "androidqf_acquisition"}:
-            attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
             analysis_dir = Path(str(get_evidence(case_path, analysis_evidence_id).get("path") or "")).expanduser().resolve()
-            if (analysis_dir / "Live Data").is_dir():
-                attempt("android_live_scan", run_android_live_scan, case_path, analysis_evidence_id)
+            if analysis_dir.is_dir():
+                attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
+                if (analysis_dir / "Live Data").is_dir():
+                    attempt("android_live_scan", run_android_live_scan, case_path, analysis_evidence_id)
+            elif analysis_dir.suffix.lower() == ".zip":
+                attempt("mobile_zip_surface_scan", run_mobile_zip_scan, case_path, analysis_evidence_id)
         analysis_path = Path(str(get_evidence(case_path, analysis_evidence_id).get("path") or "")).expanduser().resolve()
         if depth < 3 and analysis_path.is_dir():
             nested_mobile = []
