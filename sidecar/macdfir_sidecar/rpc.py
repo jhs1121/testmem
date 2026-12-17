@@ -48,6 +48,7 @@ from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
 from .triage import triage_and_report, triage_evidence
 from .unifiedlogs import run_unifiedlogs
+from .vehicle import run_vehicle_scan
 from .volatility import artifact_rows, detect_memory_profile, discover_plugins, plugin_help, run_plugin, run_profile
 from .volatility2 import detect_profile as detect_vol2_profile
 from .volatility2 import discover as discover_vol2_plugins
@@ -189,6 +190,7 @@ METHODS: dict[str, Handler] = {
     "competition.grade": grade_questions,
     "competition.export_answers": export_answer_sheet,
     "harmonyos.scan": run_harmonyos_scan,
+    "vehicle.scan": run_vehicle_scan,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,

@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**7,332 个条目 / 11,434 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**7,350 个条目 / 11,452 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7332 道挑战/实验/题解/数据集单元、11,434 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7350 道挑战/实验/题解/数据集单元、11,452 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -170,6 +170,20 @@
 
 
 
+
+
+
+## 无人机取证语料
+
+- 已索引 DJI 官方 FlightRecordParsingLib、DJI-Data-Parser 和 DJI Mavic Air flight forensics 案例研究，形成 drone/无人机语料分类（当前索引 62 个命中单元）。
+- DJI FlightRecord 二进制深度解密解析仍是产品缺口；官方解析库已定位，但还需真实 `.txt/.DAT/FlightRecord` 样本验证并决定是否封装 C++ 解析器。
+
+## 车联网 / CAN / UDS 取证
+
+- 已加入 Car Hacking Village CTF 公开样本与 DEF CON 30 writeup corpus，包含 106,015 帧真实 candump 日志、BLE/固件/PCAP 挑战材料。
+- 自动识别 candump/ASC 风格日志为 `vehicle_can_log`，解析 interface、arbitration ID、帧速率、唯一 payload、payload 熵、变化程度，并可利用相邻 `can_db.json` 解码信号。
+- 识别 ISO-TP/UDS 诊断帧，提取 DiagnosticSessionControl、SecurityAccess、WriteDataByIdentifier、RoutineControl、TesterPresent、NegativeResponse 等服务，并给出诊断扫描、高频 ID、快速变化 payload 等安全指标。
+- 用 Car Hacking Village 公开日志验证：106,015 帧、94 个 arbitration ID、无错误一键分流；单测覆盖 candump 识别和 UDS SecurityAccess 统计。
 
 ## 比赛工作台闭环
 

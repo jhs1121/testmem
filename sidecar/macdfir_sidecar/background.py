@@ -54,6 +54,9 @@ BACKGROUND_METHODS = {
     "git.scan",
     "vol2.run_quick",
     "competition.grade",
+    "vehicle.scan",
+    "harmonyos.scan",
+    "sqldump.parse",
 }
 
 

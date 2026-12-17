@@ -18,6 +18,8 @@ MODALITY_RULES = [
     ("disk", {"img", "dd", "e01", "ex01", "vmdk", "vhd", "vhdx", "qcow2", "001", "ext4", "ntfs", "vfat"}, ["disk", "partition", "filesystem", "deleted", "usb", "ntfs", "ext4", "fat32", "image", "磁盘", "硬盘", "u盘", "分区", "镜像", "删除文件"]),
     ("macos_host", {"plist", "tracev3"}, ["macos", "mac os", "apfs", "unified log", "spotlight", "tcc", "launchagent", "苹果电脑", "苹果主机"]),
     ("windows", {"evtx", "dat", "lnk", "pf", "pfm", "hve"}, ["registry", "evtx", "windows", "ntuser", "prefetch", "event log", "注册表", "事件日志"]),
+    ("vehicle", {"asc", "blf", "trc"}, ["vehicle", "can bus", "canbus", "candump", "ecu", "automotive", "汽车", "车联网", "can 总线", "uds"]),
+    ("drone", {"srt", "dat"}, ["dji", "drone", "uav", "flightrecord", "flight record", "无人机", "飞控", "飞行记录"]),
     ("server_linux", {"log", "conf", "sql", "sqlite"}, ["server", "linux", "nginx", "apache", "mysql", "ssh", "auth.log", "syslog", "docker", "kubernetes", "服务器", "运维", "应急响应", "网站"]),
     ("program_reverse", {"exe", "dll", "elf", "so", "jar", "class", "pyc"}, ["reverse", "malware", "binary", "decompile", "launcher.exe", "逆向", "恶意程序", "病毒", "木马", "勒索"]),
     ("stego_media", {"png", "jpg", "jpeg", "gif", "bmp", "wav", "mp3", "mp4", "avi", "mov", "pdf", "docx"}, ["stego", "hidden", "image", "audio", "video", "exif", "picture", "隐写", "图片", "音频", "视频", "深伪"]),
@@ -217,6 +219,20 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name == "ctf-dfir-steganography":
         for path in sorted(repo.glob("*.zip")):
             rows.append(("DFIR Steganography CTF", "", "stego_media", path))
+    elif name == "dji-flightrecord-parsinglib":
+        rows.append(("DJI FlightRecord Parsing Library", "", "drone_tooling", repo))
+    elif name == "dji-data-parser":
+        rows.append(("DJI Drone Data Parser", "", "drone_tooling", repo))
+    elif name == "dji-mavic-forensics-case":
+        rows.append(("DJI Mavic Air Flight Forensics Case Study", "", "drone_forensics", repo))
+    elif name == "carhackingvillagectf":
+        rows.append(("Car Hacking Village CTF", "", "vehicle_can", repo / "notebooks" / "recorded.log"))
+        rows.append(("Car Hacking Village CTF", "", "vehicle_can", repo / "3PO"))
+    elif name == "chv-ctf-2022-writeup":
+        for path in sorted(repo.glob("*.md")):
+            rows.append(("Car Hacking Village DEF CON 30", "2022", "vehicle-hardware-writeup", path))
+        for path in sorted((repo / "assets").glob("*")):
+            rows.append(("Car Hacking Village DEF CON 30", "2022", "vehicle-hardware-evidence", path))
     elif name == "audio-codecs-samples":
         for path in sorted((repo / "PCAPs").glob("*.pcap")):
             rows.append(("Audio Codec RTP Forensics", "", "network-media", path))
