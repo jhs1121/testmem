@@ -55,7 +55,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("memprocfs", "MemProcFS 深度取证", "Windows 内存建议运行 forensic 模式，覆盖进程、注册表、文件、网络和时间线。", "high")
         add("memnixfs", "MemNixFS Linux 深度取证", "Linux 内存建议导出 /sys、/forensic、/search，覆盖进程、文件、内核对象、时间线和 IOC。", "high")
         add("vol2", "Volatility 2 legacy 分析", "老版本 Windows/Linux/macOS 镜像或 Vol3 符号缺失时使用对应 profile。", "medium")
-    elif evidence_type in {"ios_backup", "ios_backup_archive"}:
+    elif evidence_type in {"ios_backup", "ios_backup_archive", "ios_filesystem_archive"}:
         category = "mobile_ios"
         add("ileapp", "iLEAPP 全量解析", "识别为 iOS 备份，优先提取通讯录、短信、照片、应用、位置和浏览记录。", "high")
         add("mvt", "MVT iOS 入侵检测", "对 iTunes 备份执行 MVT 检查，提取备份/ manifest 元数据并支持后续 IOC 指标比对。", "medium")
@@ -211,9 +211,11 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 if decrypted_child:
                     analysis_evidence_id = int(decrypted_child)
         attempt("ileapp", run_leapp_parser, case_path, analysis_evidence_id, "ileapp")
-        attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
-        attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
-        attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
+        analysis_path = Path(str(get_evidence(case_path, analysis_evidence_id).get("path") or "")).expanduser().resolve()
+        if analysis_path.is_dir():
+            attempt("plist_scan", run_plist_scan, case_path, analysis_evidence_id)
+            attempt("mobile_app_scan", run_mobile_app_scan, case_path, analysis_evidence_id)
+            attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
     elif category == "mobile_apk":
         attempt("apk_static", run_apk_analysis, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
@@ -227,10 +229,12 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             if child_id:
                 analysis_evidence_id = int(child_id)
         if evidence.get("evidence_type") in {"androidqf_acquisition", "android_archive"} and Path(str(evidence.get("path") or "")).is_file():
-            extraction = attempt("archive_extract", extract_archive, case_path, evidence_id)
-            child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
-            if child_id:
-                analysis_evidence_id = int(child_id)
+            archive_size = int(evidence.get("size_bytes") or 0)
+            if archive_size <= 1024 * 1024 * 1024 or evidence.get("evidence_type") == "androidqf_acquisition":
+                extraction = attempt("archive_extract", extract_archive, case_path, evidence_id)
+                child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
+                if child_id:
+                    analysis_evidence_id = int(child_id)
         if evidence.get("evidence_type") in {"android_extraction", "android_archive", "androidqf_acquisition"}:
             attempt("aleapp", run_leapp_parser, case_path, analysis_evidence_id, "aleapp")
         elif evidence.get("evidence_type") not in {"android_backup"}:

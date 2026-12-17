@@ -1,0 +1,18 @@
+{
+  "synthetic_ios_filesystem_zip": {
+    "evidence_type": "ios_filesystem_archive",
+    "ileapp_input_type": "zip",
+    "status": "completed",
+    "sms_rows": 1,
+    "recovered_message": "flag{ioszip}",
+    "note": "validates direct large mobile filesystem ZIP routing without archive extraction"
+  },
+  "mvs_msab_2026_remote_index": {
+    "mvs_android_bytes": 21961744435,
+    "mvs_ios_bytes": 10380604948,
+    "mvs_macos_bytes": 42500645763,
+    "msab_android_bytes": 39388924460,
+    "msab_ios_bytes": 50132833450,
+    "source": "CFReDS public dataset index remote links"
+  }
+}

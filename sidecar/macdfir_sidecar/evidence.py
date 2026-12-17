@@ -199,6 +199,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         lowered = [name.lower() for name in names]
         if any(name.endswith("manifest.db") for name in lowered):
             return "ios_backup_archive", metadata
+        if any(name.startswith("private/var/") or name.startswith("system/library/") or "private/var/mobile/library/" in name for name in lowered):
+            return "ios_filesystem_archive", metadata
         if any(name.endswith("acquisition.json") or name.endswith("backup.ab") or name.endswith("bugreport.zip") for name in lowered):
             return "androidqf_acquisition", metadata
         if any("data/data/" in name or name.endswith("build.prop") for name in lowered):
