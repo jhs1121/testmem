@@ -14,7 +14,7 @@ from .db import connect, create_case, row_to_dict
 from .evidence import import_evidence, list_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
-from .ioc import entity_correlations, extract_iocs
+from .ioc import competition_highlights, entity_correlations, extract_iocs
 from .jobs import list_jobs, update_job
 from .leapp import run_leapp_parser
 from .macapt import run_macapt
@@ -47,14 +47,18 @@ def case_stats(case_path: str) -> dict[str, Any]:
     job_rows = conn.execute("SELECT status, COUNT(*) AS count FROM jobs GROUP BY status").fetchall()
     findings_count = conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0]
     job_counts = {row["status"]: int(row["count"]) for row in job_rows}
-    flag_count = conn.execute(
-        """
-        SELECT COUNT(DISTINCT c.value)
-        FROM artifact_ioc_cache c
-        JOIN artifacts a ON a.id=c.artifact_id
-        WHERE c.ioc_type='flag'
-        """
-    ).fetchone()[0]
+    flag_count = 0
+    for row in conn.execute("SELECT metadata_json FROM artifacts WHERE artifact_type='ioc_extraction'").fetchall():
+        try:
+            metadata = json.loads(row["metadata_json"] or "{}")
+            type_counts = metadata.get("type_counts") or {}
+            if type_counts:
+                flag_count += int(type_counts.get("flag") or 0)
+            else:
+                flag_count = max(flag_count, int(competition_highlights(case_path, limit=1).get("flag_count") or 0))
+                break
+        except (TypeError, ValueError):
+            continue
     return {
         "evidence_count": int(evidence_row["count"]),
         "evidence_bytes": int(evidence_row["bytes"]),
@@ -142,6 +146,7 @@ METHODS: dict[str, Handler] = {
     "ioc.extract": extract_iocs,
     "ioc.summary": summarize_iocs,
     "ioc.correlations": entity_correlations,
+    "ioc.highlights": competition_highlights,
     "analysis.process_tree": process_tree,
     "network.analyze": run_network_analysis,
     "triage.evidence": triage_evidence,

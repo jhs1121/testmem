@@ -154,6 +154,7 @@ export default function App() {
   const [resultOffset, setResultOffset] = useState(0);
   const [iocSummary, setIocSummary] = useState<any | null>(null);
   const [iocCorrelations, setIocCorrelations] = useState<any | null>(null);
+  const [ctfHighlights, setCtfHighlights] = useState<any | null>(null);
   const [caseStats, setCaseStats] = useState<any | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [findingTitle, setFindingTitle] = useState("");
@@ -778,6 +779,11 @@ export default function App() {
               setIocCorrelations(result);
               setLog(`IOC 关联完成：${result.count} 个实体，来源记录 ${result.source_rows} 条`);
             })}>IOC关联</button>
+            <button disabled={busy || !caseReady} onClick={() => run(async () => {
+              const result = await rpc<any>("ioc.highlights", { case_path: casePath, limit: 200 });
+              setCtfHighlights(result);
+              setLog(`比赛线索汇总完成：${result.count} 个高价值实体，${result.flag_count} 个 flag，${result.secret_count} 个密钥/令牌`);
+            })}>比赛线索</button>
             <button className="secondary" disabled={busy || !caseReady} onClick={() => run(async () => {
               const result = await rpc<{ html_path: string; pdf_path?: string; pdf_error?: string }>("report.generate", { case_path: casePath, title: caseName });
               setReportPath(result.html_path);
@@ -806,6 +812,28 @@ export default function App() {
                   <tr key={item.type}>
                     <td>{item.type}</td><td>{item.unique}</td><td>{item.occurrences}</td>
                     <td>{(item.examples || []).slice(0, 3).map((example: any) => `${example.value} (${example.count})`).join("；")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {ctfHighlights && (
+          <div className="ioc-summary">
+            <div className="panel-title">
+              <strong>比赛高价值线索：{ctfHighlights.flag_count} 个 flag / {ctfHighlights.secret_count} 个密钥令牌 / 共 {ctfHighlights.count} 个实体</strong>
+              <button className="secondary small-button" onClick={() => setCtfHighlights(null)}>收起</button>
+            </div>
+            <table>
+              <thead><tr><th>分数</th><th>类型</th><th>值</th><th>次数</th><th>证据</th></tr></thead>
+              <tbody>
+                {(ctfHighlights.items || []).slice(0, 40).map((item: any) => (
+                  <tr key={`${item.type}-${item.value}`}>
+                    <td>{item.score}</td>
+                    <td>{item.type}</td>
+                    <td className="mono">{item.value}</td>
+                    <td>{item.occurrences}</td>
+                    <td>{(item.evidence_ids || []).join(", ")}</td>
                   </tr>
                 ))}
               </tbody>

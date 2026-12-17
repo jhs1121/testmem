@@ -24,6 +24,9 @@ PATTERNS: dict[str, bytes] = {
     "id_card_cn": rb"\b[1-9][0-9]{5}(?:18|19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx]\b",
     "jwt": rb"\beyJ[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\b",
     "private_key": rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY-----",
+    "aws_access_key": rb"\bAKIA[0-9A-Z]{16}\b",
+    "github_token": rb"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,255}\b",
+    "slack_token": rb"\bxox[baprs]-[A-Za-z0-9-]{10,120}\b",
     "flag": rb"(?:flag|FLAG|ctf|CTF)\{[^\r\n}]{1,160}\}",
 }
 COMPILED = {name: re.compile(pattern) for name, pattern in PATTERNS.items()}
@@ -122,6 +125,83 @@ def entity_correlations(case_path: str, limit: int = 100) -> dict[str, Any]:
     }
 
 
+HIGHLIGHT_SCORES = {
+    "flag": 100,
+    "private_key": 95,
+    "aws_access_key": 90,
+    "github_token": 90,
+    "slack_token": 88,
+    "jwt": 82,
+    "btc_address": 20,
+    "id_card_cn": 24,
+    "phone_cn": 22,
+    "email": 24,
+    "url": 20,
+    "domain": 16,
+    "sha256": 18,
+    "ipv4": 12,
+}
+
+
+def competition_highlights(case_path: str, limit: int = 200) -> dict[str, Any]:
+    conn = connect(case_path)
+    artifact_rows = conn.execute(
+        """
+        SELECT id,evidence_id,name,storage_path
+        FROM artifacts
+        WHERE artifact_type='ioc_extraction'
+        ORDER BY id DESC
+        """
+    ).fetchall()
+    grouped: dict[tuple[str, str], dict[str, Any]] = {}
+    scanned_artifacts = 0
+    for artifact in artifact_rows:
+        scanned_artifacts += 1
+        try:
+            rows = iter_json_rows(Path(artifact["storage_path"]))
+            for row in rows:
+                ioc_type = str(row.get("type") or "")
+                value = str(row.get("value") or "")
+                if not value or ioc_type not in HIGHLIGHT_SCORES:
+                    continue
+                key = (ioc_type, value)
+                item = grouped.setdefault(
+                    key,
+                    {
+                        "type": ioc_type,
+                        "value": value,
+                        "occurrences": 0,
+                        "evidence_ids": set(),
+                        "artifact_ids": set(),
+                    },
+                )
+                item["occurrences"] += int(row.get("count") or 1)
+                if artifact["evidence_id"] is not None:
+                    item["evidence_ids"].add(int(artifact["evidence_id"]))
+                item["artifact_ids"].add(int(artifact["id"]))
+        except (OSError, json.JSONDecodeError):
+            continue
+    highlights = []
+    for item in grouped.values():
+        evidence_count = len(item["evidence_ids"])
+        artifact_count = len(item["artifact_ids"])
+        item["evidence_ids"] = sorted(item["evidence_ids"])
+        item["artifact_ids"] = sorted(item["artifact_ids"])
+        item["evidence_count"] = evidence_count
+        item["artifact_count"] = artifact_count
+        item["score"] = HIGHLIGHT_SCORES[item["type"]] + min(item["occurrences"], 10) + evidence_count * 4 + artifact_count * 2
+        highlights.append(item)
+    highlights.sort(key=lambda item: (item["score"], item["occurrences"]), reverse=True)
+    truncated = highlights[: max(1, min(int(limit), 1000))]
+    return {
+        "count": len(highlights),
+        "items": truncated,
+        "scanned_artifacts": scanned_artifacts,
+        "flag_count": sum(1 for item in highlights if item["type"] == "flag"),
+        "secret_count": sum(1 for item in highlights if item["type"] in {"private_key", "aws_access_key", "github_token", "slack_token", "jwt"}),
+    }
+
+
 def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1024 * 1024, include_artifacts: bool = True) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     conn = connect(case_path)
@@ -185,6 +265,7 @@ def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1
         for (ioc_type, value), count in sorted(total_found.items()):
             handle.write(json.dumps({"type": ioc_type, "value": value, "count": count}, ensure_ascii=False) + "\n")
     row_count = len(total_found)
+    type_counts = Counter(ioc_type for (ioc_type, _value) in total_found)
     cur = conn.execute(
         """
         INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
@@ -200,7 +281,7 @@ def extract_iocs(case_path: str, evidence_id: int, max_file_bytes: int = 512 * 1
             row_count,
             str(rows_path),
             utc_now(),
-            json.dumps({"scanned_files": scanned_files, "scanned_artifacts": scanned_artifacts, "scanned_artifact_rows": scanned_artifact_rows}, ensure_ascii=False),
+            json.dumps({"scanned_files": scanned_files, "scanned_artifacts": scanned_artifacts, "scanned_artifact_rows": scanned_artifact_rows, "type_counts": dict(type_counts)}, ensure_ascii=False),
         ),
     )
     conn.commit()

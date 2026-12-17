@@ -617,6 +617,18 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
             lines.append(f"…… 进程树过长，报告中省略剩余 {len(tree_lines) - 90} 行；完整树请在界面查看。")
         lines.append("```")
 
+    try:
+        from .ioc import competition_highlights
+
+        highlights = competition_highlights(case_path, limit=30)
+    except Exception:
+        highlights = {"items": []}
+    if highlights.get("items"):
+        lines.extend(["", "## 比赛高价值线索", "", "| 分数 | 类型 | 值 | 次数 | 证据 ID |", "|---:|---|---|---:|---|"])
+        for item in highlights["items"]:
+            evidence_ids = ",".join(str(value) for value in item.get("evidence_ids", []))
+            lines.append(f"| {item['score']} | {item['type']} | `{md_cell(item['value'], 110)}` | {item['occurrences']} | {evidence_ids} |")
+
     ioc_summary = summarize_iocs(case_path)
     if ioc_summary["total_unique"]:
         lines.extend(["", "## IOC 实体摘要", "", "| 类型 | 唯一值 | 出现次数 | 高频样本 |", "|---|---:|---:|---|"])
