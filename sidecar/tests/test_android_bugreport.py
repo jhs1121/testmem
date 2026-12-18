@@ -71,3 +71,24 @@ DUMP OF SERVICE sensorservice:
     assert next(row for row in rows if row.get("record_type") == "android_bugreport_camera_event")["package"] == "com.example.camera"
     assert next(row for row in rows if row.get("record_type") == "android_bugreport_audio_event")["event_text"].startswith("rec start")
     assert next(row for row in rows if row.get("record_type") == "android_bugreport_sensor_registration")["package"] == "com.example.scanner"
+
+
+def test_android_bugreport_usage_events_projection(tmp_path):
+    root = tmp_path / "extracted"; root.mkdir()
+    (root / "bugreport-test.txt").write_text("""== dumpstate: 2024-01-02 03:04:05
+DUMP OF SERVICE usagestats:
+user=0
+  Last 24 hour events:
+    time=1704154645000 type=ACTIVITY_RESUMED package=com.example.chat class=.Main flags=0x0 instance=1
+------ CHECKIN USAGESTATS ------
+user=0
+  Last 24 hour events:
+    time=2024-01-02 03:04:05 type=DEVICE_SHUTDOWN package=android flags=0x0
+""")
+    out = tmp_path / "out"; scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    events = [row for row in rows if row.get("record_type") == "android_bugreport_usage_event"]
+    assert len(events) == 2
+    assert events[0]["timestamp_utc"].startswith("2024-01-02T00:17")
+    assert events[1]["timestamp_utc"] == ""
+    assert events[1]["event_type"] == "DEVICE_SHUTDOWN"

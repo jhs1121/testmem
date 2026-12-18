@@ -26,7 +26,7 @@ def service_sections(text:str)->dict[str,str]:
     return output
 
 
-def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=1000)->list[dict[str,Any]]:
+def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10000)->list[dict[str,Any]]:
     try:
         if path.stat().st_size>200*1024*1024:return []
         text=path.read_text(encoding="utf-8",errors="replace")
@@ -173,6 +173,38 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     for match in re.finditer(r"^\s*#\s*\d+\s*:\s*((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d)\s+([^\n]{1,500})$",content,re.M):
         rows.append({"record_type":"android_bugreport_sync_history","source_file":source,"timestamp_local":match.group(1),"sync_line":match.group(0).strip()[:1000],"section_export":exported.get("content",""),"manual_next_step":"Sync history line exported nearly verbatim. Device-local time and account/application attribution must be manually interpreted in surrounding section context."})
         if len(rows)>=max_rows:break
+    # UsageStats "Last 24 hour events" appears both in the usagestats service
+    # dump and in CHECKIN USAGESTATS on some devices. Parse the physical stream
+    # rather than only service sections so both variants are preserved.
+    usage_user="";in_usage=False;usage_section=""
+    for line_number,line in enumerate(text.splitlines(),1):
+        if len(rows)>=max_rows:break
+        body=line.strip()
+        if "DUMP OF SERVICE usagestats:" in line:
+            usage_section="DUMP OF SERVICE usagestats";usage_user="";in_usage=False;continue
+        if "CHECKIN USAGESTATS" in line:
+            usage_section="CHECKIN USAGESTATS";usage_user="";in_usage=False;continue
+        if usage_section and line.startswith("------ ") and "CHECKIN USAGESTATS" not in line:
+            usage_section="";in_usage=False
+        if usage_section=="DUMP OF SERVICE usagestats" and line.startswith("DUMP OF SERVICE ") and "usagestats" not in line:
+            usage_section="";in_usage=False
+        if not usage_section or not body:continue
+        indent=len(line)-len(line.lstrip(" "))
+        if indent==0 and body.startswith("user="):
+            usage_user=body.split()[0][5:];in_usage=False;continue
+        if body.startswith("Last 24 hour events"):
+            in_usage=True;continue
+        if indent<=2 and in_usage and not body.startswith(("package=","timeRange=","beginTime=","time=")):
+            in_usage=False;continue
+        if not in_usage or not body.startswith("time="):continue
+        values={}
+        for kv in re.finditer(r"([A-Za-z0-9_.-]+)=(\"[^\"]*\"|\S+)",body):
+            values[kv.group(1)]=kv.group(2).strip('\"')
+        time_text=values.get("time","")
+        utc=epoch_ms_time(time_text) if time_text.isdigit() else ""
+        extras=" ".join(f"{key}={value}" for key,value in values.items() if key not in {"time","type","package","class","flags"})[:400]
+        rows.append({"record_type":"android_bugreport_usage_event","source_file":source,"source_section":usage_section,"source_line":line_number,"user":usage_user,"time_as_printed":time_text,"timestamp_utc":utc,"event_type":values.get("type",""),"package":values.get("package",""),"class_name":values.get("class",""),"flags":values.get("flags",""),"extras":extras,"section_export":exported.get("usagestats",""),"manual_next_step":"UsageStats event line. Epoch milliseconds are UTC when printed as epoch; wall-clock variants remain unconverted because device timezone interpretation requires whole-report context. The Last-24-hour list is incomplete device-retained history, not proof of user intent."})
+
     return rows[:max_rows]
 
 
