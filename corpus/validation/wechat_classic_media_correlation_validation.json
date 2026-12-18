@@ -12,9 +12,11 @@
     "classic WeChat semantic messages included in chronological conversation index",
     "userinfo account fields preserved with conservative id hints",
     "rconversation inventory/digest projection",
-    "contact avatar expected-name resolution to controlled media exports"
+    "contact avatar expected-name resolution to controlled media exports",
+    "sysmsgtemplate member-link rendering for group system events",
+    "chatroom memberlist/owner/contact-name projection with extraction-time caveat"
   ],
-  "test_result": "targeted semantic/group/avatar test passed",
+  "test_result": "targeted semantic/group/avatar/system test passed",
   "limitations": [
     "version-specific thumbnail/original prefixes and directory layout variance still require manual review"
   ]

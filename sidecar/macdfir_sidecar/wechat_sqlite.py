@@ -36,6 +36,21 @@ def parse_xml_summary(content: str) -> dict[str, str]:
     except Exception:
         return {}
     output: dict[str, str] = {}
+    template_node = root.find(".//content_template/template")
+    if template_node is not None and template_node.text:
+        template = template_node.text.strip()
+        links = {}
+        for link in root.iter("link"):
+            members = []
+            for member in link.iter("member"):
+                value = (member.findtext("nickname") or member.findtext("username") or "").strip()
+                if value:
+                    members.append(value)
+            title = (link.findtext("title") or "").strip()
+            links[link.get("name") or ""] = (link.findtext("separator") or ", ").join(members) or title
+        rendered = re.sub(r"\$(\w+)\$", lambda match: links.get(match.group(1)) or match.group(0), template)
+        output["system_template"] = rendered[:2000]
+        output["content_element"] = "sysmsgtemplate"
     appmsg = root.find(".//appmsg")
     if appmsg is not None:
         output["app_type"] = appmsg.attrib.get("type", "")
@@ -142,6 +157,20 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
                     rows.append({"record_type": "wechat_contact", "source_database": source, "source_table": contact_table, **contact, "avatar_expected_names": [f"user_{user_md5}.png", f"user_hd_{user_md5}.png"], "manual_next_step": "Use username to correlate message talker values and MsgAttach MD5 buckets; avatar expected names follow the common avatar/<aa>/<bb>/ cache layout but must be verified by file magic. Remark is user-assigned and nickname is profile display text."})
             except Exception:
                 pass
+
+        if "chatroom" in table_set:
+            columns = table_columns(conn, "chatroom")
+            if "username" in columns and "memberlist" in columns:
+                select = [name for name in ("username", "roomowner", "memberlist", "memberCount", "chatroomnick") if name in columns]
+                try:
+                    for row in conn.execute("SELECT " + ",".join(quote_identifier(name) for name in select) + " FROM chatroom LIMIT 1000"):
+                        data = dict(row); room = str(data.get("username") or "")
+                        members = [item for item in str(data.get("memberlist") or "").split(";") if item]
+                        for member in members[:500]:
+                            contact = contacts.get(member, {})
+                            rows.append({"record_type": "wechat_group_member", "source_database": source, "source_table": "chatroom", "room": room, "room_nickname": str(data.get("chatroomnick") or ""), "member": member, "member_nickname": contact.get("nickname", ""), "member_remark": contact.get("remark", ""), "is_owner": member == str(data.get("roomowner") or ""), "member_count_stored": data.get("memberCount"), "manual_next_step": "chatroom memberlist is extraction-time membership, not join/leave history. roomdata protobuf/invite attribution remains manual intermediate evidence."})
+                except Exception:
+                    pass
 
         if "userinfo" in table_set:
             columns = table_columns(conn, "userinfo")

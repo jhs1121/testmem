@@ -161,12 +161,16 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(1,99,49,0,1765500000000,'wxid_peer',xml,'img1'))
     conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(2,100,1,1,1765500001000,'wxid_peer','hello',''))
     conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(3,101,1,0,1765500002000,'room@chatroom','wxid_sender:\ngroup hello',''))
+    sysxml='<sysmsgtemplate><content_template><template>$names$ 加入群聊</template></content_template><link name="names"><member><nickname>Alice</nickname></member></link></sysmsgtemplate>'
+    conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(4,102,10000,0,1765500003000,'room@chatroom',sysxml,''))
+    conn.execute('create table chatroom(username text,roomowner text,memberlist text,memberCount int,chatroomnick text)')
+    conn.execute('insert into chatroom values(?,?,?,?,?)',('room@chatroom','wxid_sender','wxid_sender;wxid_peer',2,'Test Room'))
     conn.commit();conn.close()
     out=tmp_path/'out';scan_mobile_root(root,out)
     import json
     rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
     messages=[row for row in rows if row.get('record_type')=='wechat_message']
-    assert len(messages)==3
+    assert len(messages)==4
     payment=next(row for row in messages if row.get('server_message_id')==99)
     assert payment['payment_feedesc']=='￥100.00'
     assert payment['talker_nickname']=='Peer Nick'
@@ -177,6 +181,10 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     assert group['content']=='group hello'
     contact=next(row for row in rows if row.get('record_type')=='wechat_contact' and row.get('username')=='wxid_peer')
     assert contact['correlated_avatars'][0]['sha256']
+    system=next(row for row in messages if row.get('server_message_id')==102)
+    assert system['system_template']=='Alice 加入群聊'
+    member=next(row for row in rows if row.get('record_type')=='wechat_group_member' and row.get('member')=='wxid_peer')
+    assert member['room']=='room@chatroom' and member['member_remark']=='Peer Remark'
 
 
 def test_android_build_fingerprint_marketing_model_mapping(tmp_path):
