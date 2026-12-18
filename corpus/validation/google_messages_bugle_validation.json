@@ -1,0 +1,8 @@
+{
+  "sample": "Real UCTF 2023 Deleted_Message Google Messages bugle_db plus exact-schema synthetic regression",
+  "status": "validated",
+  "real_participant": "UCTF",
+  "real_part_text": "uctf{l057_1n_urm14}",
+  "real_timestamp_utc": "2023-08-11T18:10:51.164000+00:00",
+  "manual_handoff": "Bugle parsing now preserves participant ids/destinations, conversation joins, message metadata and parts text/media URI rows with exact timestamps, allowing manual attribution rather than relying only on carved text."
+}

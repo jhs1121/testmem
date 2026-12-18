@@ -710,3 +710,25 @@ def test_ios_location_cache_wifi_fix(tmp_path):
     assert fix['mac_or_bssid']=='aa:bb:cc:dd:ee:ff'
     assert fix['latitude']==31.1 and fix['horizontal_accuracy']==5.0
     assert fix['timestamp_utc']=='2023-11-21T21:13:20+00:00'
+
+
+def test_google_messages_bugle_parts_participants(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'com.android.messaging';root.mkdir()
+    conn=sqlite3.connect(root/'bugle_db')
+    conn.execute('create table participants(_id integer,normalized_destination text,send_destination text,display_destination text,blocked integer)')
+    conn.execute('insert into participants values(1,?,?,?,0)',('+1555','+1555','Friend'))
+    conn.execute('create table conversation_participants(_id integer,conversation_id integer,participant_id integer)')
+    conn.execute('insert into conversation_participants values(1,1,1)')
+    conn.execute('create table messages(_id integer,conversation_id integer,sender_id integer,sent_timestamp integer,message_protocol integer)')
+    conn.execute('insert into messages values(1,1,1,1691777451164,0)')
+    conn.execute('create table parts(_id integer,message_id integer,text text,uri text,content_type text,width integer,height integer,timestamp integer,conversation_id integer)')
+    conn.execute('insert into parts values(1,1,?,?,?,-1,-1,1691777451164,1)',('uctf{l057_1n_urm14}',None,'text/plain'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    part=next(row for row in rows if row.get('record_type')=='google_messages_part')
+    participant=next(row for row in rows if row.get('record_type')=='google_messages_participant')
+    assert part['text']=='uctf{l057_1n_urm14}' and part['timestamp_utc'].startswith('2023-08-11')
+    assert participant['display_destination']=='Friend'
