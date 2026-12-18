@@ -61,7 +61,7 @@ def parse_john_show(text: str) -> str:
     return ""
 
 
-def crack_password(case_path: str, evidence_id: int, password: str | None = None, timeout: int = 90, use_builtin_wordlist: bool = True) -> dict[str, Any]:
+def crack_password(case_path: str, evidence_id: int, password: str | None = None, mask: str | None = None, timeout: int = 90, use_builtin_wordlist: bool = True) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
     converter = converter_for(evidence_path)
@@ -98,6 +98,10 @@ set -eu
 if [ ! -s /work/hash.txt ]; then cat /work/converter.err >&2; exit 2; fi
 rm -f /work/john.pot /work/show.txt /work/john.log
 (timeout {int(timeout)} john --pot=/work/john.pot --wordlist=/work/candidates.txt /work/hash.txt > /work/john.log 2>&1 || true)
+if [ -n {shlex.quote(mask or "")} ] && [ ! -s /work/john.pot ]; then
+  remaining={max(5, int(timeout // 2))}
+  (timeout "$remaining" john --pot=/work/john.pot --mask={shlex.quote(mask or "")} /work/hash.txt >> /work/john.log 2>&1 || true)
+fi
 if [ "{1 if use_builtin_wordlist else 0}" = "1" ] && [ ! -s /work/john.pot ]; then
   remaining={max(5, int(timeout // 2))}
   (timeout "$remaining" john --pot=/work/john.pot --wordlist=/usr/share/john/password.lst /work/hash.txt >> /work/john.log 2>&1 || true)
@@ -131,6 +135,7 @@ john --show --pot=/work/john.pot /work/hash.txt > /work/show.txt 2>/work/show.er
         "output_dir": str(output_dir),
         "candidates": len(candidates),
         "converter": converter,
+        "mask": mask or "",
         "cracked": bool(cracked),
         "password": cracked if cracked else None,
         "show": show[-1000:],
