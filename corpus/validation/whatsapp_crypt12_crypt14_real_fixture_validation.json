@@ -1,0 +1,16 @@
+{
+  "sample": "Public wa-crypt-tools crypt12/crypt14 fixtures with companion 131-byte serialized key payload",
+  "status": "validated",
+  "validated_paths": [
+    "crypt12 raw 67-byte header parsing",
+    "crypt12 IV at bytes 51:67",
+    "crypt12 ciphertext/tag/checksum/footer layout",
+    "MD5 checksum including raw header",
+    "AES-GCM authentication",
+    "zlib decompression",
+    "crypt14 protobuf key-signature verified decryption"
+  ],
+  "exact_output_sha256": "1425b944a2e3885fc936a7bb82f6548c5cc09523a2f61f02aa836c4ed8bbd16e",
+  "both_formats": "crypt12 and crypt14 fixtures reproduce byte-identical msgstore.db plaintext",
+  "manual_handoff": "decrypted SQLite is controlled intermediate evidence and semantic WhatsApp rows are extracted separately"
+}

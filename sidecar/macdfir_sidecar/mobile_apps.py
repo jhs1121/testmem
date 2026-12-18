@@ -1918,6 +1918,30 @@ def whatsapp_crypt15_header(data: bytes) -> tuple[bytes, int]:
     return iv, offset + header_length
 
 
+def decrypt_whatsapp_crypt12_payload(encrypted: bytes, key: bytes) -> tuple[bytes, str]:
+    """Authenticated crypt12 payload decryption with its raw 67-byte header."""
+    from Crypto.Cipher import AES  # type: ignore
+    if len(encrypted) < 67 + 52:
+        raise ValueError("crypt12 payload too short")
+    header = encrypted[:67]
+    iv = encrypted[51:67]
+    payload = encrypted[67:]
+    ciphertext = payload[:-36]
+    tag = payload[-36:-20]
+    checksum = payload[-20:-4]
+    multifile = hashlib.md5(header + ciphertext + tag).digest() != checksum
+    cipher = AES.new(key, AES.MODE_GCM, nonce=iv)
+    compressed = cipher.decrypt(ciphertext)
+    if multifile:
+        compressed += cipher.decrypt(tag)
+        cipher.verify(checksum)
+        layout = "crypt12-raw-header-multifile"
+    else:
+        cipher.verify(tag)
+        layout = "crypt12-raw-header-verified"
+    return compressed, layout
+
+
 def decrypt_whatsapp_crypt15_payload(encrypted: bytes, key: bytes) -> tuple[bytes, str]:
     from Crypto.Cipher import AES  # type: ignore
     """Authenticated crypt15 payload decryption.
@@ -2134,7 +2158,25 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             plaintext = b""
             selected_layout = ""
             auth_errors: list[str] = []
-            if is_crypt15:
+            if target.name.lower().endswith(".crypt12"):
+                try:
+                    compressed, crypt12_layout = decrypt_whatsapp_crypt12_payload(encrypted, raw_key)
+                    inflated12 = b""
+                    for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+                        try:
+                            inflated12 = zlib.decompress(compressed, wbits)
+                            break
+                        except zlib.error:
+                            pass
+                    if not inflated12 and compressed.startswith((b"SQLite format 3\x00", b"PK\x03\x04")):
+                        inflated12 = compressed
+                    if inflated12:
+                        plaintext = inflated12
+                        selected_layout = crypt12_layout
+                        row["crypt12_raw_header"] = True
+                except Exception as exc:
+                    auth_errors.append(f"crypt12 raw layout: {str(exc)[:100]}")
+            if is_crypt15 and not plaintext:
                 try:
                     compressed, crypt15_layout = decrypt_whatsapp_crypt15_payload(encrypted, derived_key)
                     inflated15 = b""
