@@ -655,7 +655,7 @@ try:
 
     def media_paths():
         if os.path.isfile(target_path):
-            if target_path.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+            if target_path.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".caf", ".aac", ".amr", ".wma", ".3gp", ".3gpp", ".wem", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
                 yield target_path
                 return
             try:
@@ -670,7 +670,7 @@ try:
         if os.path.isdir(target_path):
             for root, _, files in os.walk(target_path):
                 for name in files:
-                    if name.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+                    if name.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".caf", ".aac", ".amr", ".wma", ".3gp", ".3gpp", ".wem", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
                         yield os.path.join(root, name)
 
     def detect_magic_bytes(data):
