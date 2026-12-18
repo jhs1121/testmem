@@ -3585,6 +3585,30 @@ def scan_android_signal_databases(files: list[Path], root_path: Path, output_dir
 
 
 
+
+def controlled_itunes_keychain_entries(output_dir: Path) -> list[dict[str, Any]]:
+    """Load controlled plaintext keychain exports produced earlier in this scan."""
+    entries=[]
+    export_dir=output_dir/"itunes_keychain"
+    if not export_dir.exists():return entries
+    for path in sorted(export_dir.glob("*.json"))[:20]:
+        try:data=json.loads(path.read_text(encoding="utf-8"))
+        except Exception:continue
+        if not isinstance(data,list):continue
+        for item in data:
+            if not isinstance(item,dict):continue
+            copied=dict(item)
+            value=copied.get("v_Data")
+            if isinstance(value,dict) and isinstance(value.get("base16"),str):
+                try:copied["v_Data"]=bytes.fromhex(value["base16"])
+                except ValueError:pass
+            elif isinstance(value,str):
+                copied["v_Data"]=value.encode("utf-8")
+            copied["_controlled_export"]=path.name
+            entries.append(copied)
+    return entries
+
+
 def plaintext_header_sqlcipher_metadata(path: Path) -> dict[str, Any]:
     """Detect SQLCipher files that keep a 32-byte plaintext SQLite header."""
     try:
@@ -3602,15 +3626,17 @@ def plaintext_header_sqlcipher_metadata(path: Path) -> dict[str, Any]:
     return {"plaintext_header_sqlcipher":True,"page_size":page_size,"reserved_bytes_per_page":reserved,"encrypted_region_entropy":round(value,4),"detection":"SQLite magic plus valid page header but high-entropy encrypted page body/reserved bytes"}
 
 
-def all_grdb_length_keychain_specs(files: list[Path]) -> list[dict[str, Any]]:
+def all_grdb_length_keychain_specs(files: list[Path], output_dir: Path | None = None) -> list[dict[str, Any]]:
     specs=[]
+    plaintext_sources=[]
     for path in files:
-        if path.name not in ("backup_keychain_v2.plist","keychain-backup.plist"):continue
-        for entry in plaintext_keychain_entries(path):
+        if path.name in ("backup_keychain_v2.plist","keychain-backup.plist"):plaintext_sources.extend(plaintext_keychain_entries(path))
+    if output_dir is not None:plaintext_sources.extend(controlled_itunes_keychain_entries(output_dir))
+    for entry in plaintext_sources:
             secret=entry.get("v_Data")
             if isinstance(secret,str):secret=secret.encode("utf-8")
             if isinstance(secret,(bytes,bytearray)) and len(bytes(secret))==48:
-                copied={"key":bytes(secret)[:32],"salt":bytes(secret)[32:48],"source_keychain":path.name,"account":keychain_text(entry.get("acct")),"access_group":keychain_text(entry.get("agrp")),"service":keychain_text(entry.get("svce"))}
+                copied={"key":bytes(secret)[:32],"salt":bytes(secret)[32:48],"source_keychain":entry.get("_controlled_export","keychain-backup"),"account":keychain_text(entry.get("acct")),"access_group":keychain_text(entry.get("agrp")),"service":keychain_text(entry.get("svce"))}
                 if not any(existing["key"]==copied["key"] and existing["salt"]==copied["salt"] for existing in specs):specs.append(copied)
     return specs
 
@@ -3763,13 +3789,15 @@ def scan_findmy_encrypted_databases(files: list[Path], root_path: Path, output_d
         candidates.append((path,relative,metadata))
     if not candidates:return rows
     key_entries=[]
+    plaintext_sources=[]
     for path in files:
-        if path.name not in {"backup_keychain_v2.plist","keychain-backup.plist"}:continue
-        for entry in plaintext_keychain_entries(path):
-            secret=entry.get("v_Data")
-            if isinstance(secret,str):secret=secret.encode()
-            if isinstance(secret,(bytes,bytearray)) and len(bytes(secret))==32:
-                key_entries.append({"key":bytes(secret),"source_keychain":path.name,"account":keychain_text(entry.get("acct")),"service":keychain_text(entry.get("svce")),"access_group":keychain_text(entry.get("agrp"))})
+        if path.name in {"backup_keychain_v2.plist","keychain-backup.plist"}:plaintext_sources.extend(plaintext_keychain_entries(path))
+    plaintext_sources.extend(controlled_itunes_keychain_entries(output_dir))
+    for entry in plaintext_sources:
+        secret=entry.get("v_Data")
+        if isinstance(secret,str):secret=secret.encode()
+        if isinstance(secret,(bytes,bytearray)) and len(bytes(secret))==32:
+            key_entries.append({"key":bytes(secret),"source_keychain":entry.get("_controlled_export","keychain-backup"),"account":keychain_text(entry.get("acct")),"service":keychain_text(entry.get("svce")),"access_group":keychain_text(entry.get("agrp"))})
     secure_dir=output_dir/"findmy_page_ofb"
     for path,relative,metadata in candidates[:max_databases]:
         lowered=relative.lower()
@@ -3808,7 +3836,7 @@ def scan_plaintext_header_sqlcipher_databases(files: list[Path], root_path: Path
         except Exception:relative=path.name
         candidates.append((path,relative,metadata))
     if not candidates:return rows
-    specs=all_grdb_length_keychain_specs(files)
+    specs=all_grdb_length_keychain_specs(files, output_dir)
     secure_dir=output_dir/"plaintext_header_sqlcipher"
     for path,relative,metadata in candidates[:max_databases]:
         row={"record_type":"plaintext_header_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,**metadata,"key_candidates":len(specs),"manual_next_step":"SQLCipher database keeps a 32-byte plaintext SQLite header and stores its salt externally, a pattern used by GRDB-based iOS apps. Recover the app-specific 48-byte key spec from the keychain/secrets artifact; do not mistake the readable magic for a valid plaintext SQLite database."}
