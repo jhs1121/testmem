@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 import subprocess
+import json
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,13 @@ def scan_mobile_opus_files(files:list[Path],root_path:Path,output_dir:Path,max_f
         if not source_copy.exists():source_copy.write_bytes(data)
         wav=export_root/(digest[:16]+"_"+safe+".wav")
         try:
+            probe=subprocess.run(["ffprobe","-v","error","-print_format","json","-show_format","-show_streams",str(source_copy)],capture_output=True,text=True,timeout=timeout)
+            if probe.returncode==0:
+                try:
+                    info=json.loads(probe.stdout or "{}")
+                    stream=next((item for item in info.get("streams") or [] if item.get("codec_type")=="audio"),{})
+                    row["audio_metadata"]={"codec":stream.get("codec_name",""),"sample_rate":stream.get("sample_rate",""),"channels":stream.get("channels",""),"duration_seconds":stream.get("duration") or (info.get("format") or {}).get("duration",""),"bit_rate":stream.get("bit_rate") or (info.get("format") or {}).get("bit_rate","")}
+                except Exception:pass
             completed=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(source_copy),str(wav)],capture_output=True,text=True,timeout=timeout)
             row["ffmpeg_returncode"]=completed.returncode
             if completed.returncode==0 and wav.exists():
