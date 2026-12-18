@@ -208,16 +208,37 @@ def parse_auth_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
                 "line_number": line_number,
             })
         elif "sudo:" in message or "session opened" in message or "session closed" in message:
+            sudo_user = ""
+            sudo_target = ""
+            sudo_command = ""
+            session_user = ""
+            if "sudo:" in message:
+                user_match = re.search(r"sudo:\s*([A-Za-z0-9_.-]+)\s*:", message)
+                if user_match:
+                    sudo_user = user_match.group(1)
+                target_match = re.search(r"USER=([^ ;]+)", message)
+                if target_match:
+                    sudo_target = target_match.group(1)
+                command_match = re.search(r"COMMAND=(.*)$", message)
+                if command_match:
+                    sudo_command = command_match.group(1)[:1000]
+            else:
+                session_match = re.search(r"session (?:opened|closed) for user ([A-Za-z0-9_.-]+)", message)
+                if session_match:
+                    session_user = session_match.group(1)
             rows.append({
                 "timestamp": timestamp,
                 "host": host,
                 "event_type": "sudo" if "sudo:" in message else "session",
                 "auth_method": "",
-                "user": "",
+                "user": sudo_user or session_user,
+                "sudo_target_user": sudo_target,
+                "sudo_command": sudo_command,
                 "source_ip": "",
                 "message": message[:500],
                 "path": path,
                 "line_number": line_number,
+                "manual_next_step": "Linux auth sudo/session row. Sudo command strings are truncated for pivoting and do not prove successful completion without surrounding audit/journal evidence; session rows require matching open/close events.",
             })
     return rows
 

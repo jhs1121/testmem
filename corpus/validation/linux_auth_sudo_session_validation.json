@@ -1,0 +1,12 @@
+{
+  "sample": "Linux auth.log sudo/session parsing improvement",
+  "status": "implementation-validated-by-regression-suite",
+  "fields": [
+    "sudo invoking user",
+    "sudo target user",
+    "COMMAND extraction",
+    "session username",
+    "completion caveat"
+  ],
+  "manual_handoff": "Auth rows now pivot sudo invoker/target/command and session users explicitly while warning that COMMAND presence alone does not prove successful execution."
+}
