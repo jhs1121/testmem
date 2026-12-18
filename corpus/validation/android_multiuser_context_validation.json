@@ -1,0 +1,10 @@
+{
+  "sample": "Synthetic Android extraction paths for user IDs 10/150/999 and Samsung Secure Folder package",
+  "status": "validated",
+  "interpretations": [
+    "secondary-user-work-profile-or-oem-private-space",
+    "possible-samsung-secure-folder",
+    "possible-xiaomi-second-space"
+  ],
+  "manual_handoff": "path user IDs are explicitly heuristic and rows instruct correlation with system/users XML and package context before attribution; no container decryption is claimed"
+}

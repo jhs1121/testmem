@@ -2713,6 +2713,56 @@ def parse_firefox_logins_json(path: Path, relative: str, max_rows: int = 5000) -
     return rows
 
 
+def scan_android_multiuser_context(files: list[Path], root_path: Path, max_rows: int = 200) -> list[dict[str, Any]]:
+    rows=[]
+    seen=set()
+    patterns=[
+        re.compile(r"(?:^|/)data/user(?:_de)?/(\d+)(?:/|$)"),
+        re.compile(r"(?:^|/)storage/emulated/(\d+)(?:/|$)"),
+        re.compile(r"(?:^|/)misc/profiles/cur/(\d+)(?:/|$)"),
+        re.compile(r"(?:^|/)system/users/(\d+)\.xml$"),
+    ]
+    package_hits=set()
+    for path in files[:200000]:
+        try:
+            relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative=str(path)
+        lowered=relative.lower()
+        for package,label in (("com.samsung.knox.securefolder","samsung-secure-folder-package"),("com.miui.securitycore","miui-security-core"),("com.huawei.hidisk","huawei-private-space-component")):
+            if package in lowered:
+                package_hits.add((package,label))
+        for pattern in patterns:
+            match=pattern.search(relative)
+            if not match:
+                continue
+            user_id=int(match.group(1))
+            key=(user_id,"secure" if "com.samsung.knox.securefolder" in lowered else "path")
+            if key in seen or len(rows)>=max_rows:
+                continue
+            seen.add(key)
+            if user_id==0:
+                profile="primary-owner"
+                confidence="high"
+            elif user_id==150 or "com.samsung.knox.securefolder" in lowered:
+                profile="possible-samsung-secure-folder"
+                confidence="heuristic"
+            elif user_id==999:
+                profile="possible-xiaomi-second-space"
+                confidence="heuristic"
+            elif user_id>=10:
+                profile="secondary-user-work-profile-or-oem-private-space"
+                confidence="generic-android-multiuser"
+            else:
+                profile="non-owner-android-user"
+                confidence="generic-android-multiuser"
+            rows.append({"record_type":"android_multiuser_context","file":relative,"android_user_id":user_id,"profile_interpretation":profile,"confidence":confidence,"secure_folder_package_present":"com.samsung.knox.securefolder" in lowered,"manual_next_step":"Android multi-user/profile context is inferred from path user IDs, not decrypted container content. Correlate /system/users/<id>.xml, package names, creation times and per-user artifacts before attributing data to Secure Folder, Second Space, work profile or another user."})
+            break
+    for package,label in sorted(package_hits)[:max_rows-len(rows)]:
+        rows.append({"record_type":"android_oem_security_component","package":package,"component_interpretation":label,"manual_next_step":"OEM security/private-profile component detected by package path. Presence does not prove private data is accessible; inspect associated user IDs, encrypted artifact inventory and per-user databases before attribution."})
+    return rows
+
+
 def scan_encrypted_mobile_artifacts(files: list[Path], root_path: Path, max_rows: int = 500) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     interesting_names = {"data.xml", "dataupi.xml", "dataerupee.xml", "keystore", "keychain", "master_key", "masterkey"}
@@ -2783,6 +2833,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     keyed_archive_files_scanned = 0
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
     specialized_rows.extend(scan_encrypted_mobile_artifacts(files, root_path))
+    specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     for path in files:
         if scanned >= MAX_DBS:
             break
