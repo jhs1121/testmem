@@ -1,0 +1,80 @@
+{
+  "dataset": "Fly-Tan/Outback-Overflow-CTF-2026 forensics",
+  "repository": "https://github.com/Fly-Tan/Outback-Overflow-CTF-2026",
+  "validated_at": "2026-12-18",
+  "answer_disclosure": "Exact live-event answers and key material are intentionally withheld. Hashes/lengths and structural artifacts only.",
+  "results": [
+    {
+      "challenge": "DisgruntledDev I",
+      "fixture_sha256": "not-recorded-in-triage-summary",
+      "status": "validated_exact_answer_recovered",
+      "artifact_count": 47,
+      "analyst_handoff_count": 9,
+      "answer_length": 21,
+      "answer_sha256": "7ea38dcb65b03200e0f9a3ea6fab230168c67ceb0bad574dac383a5c261ecc4f"
+    },
+    {
+      "challenge": "Hidden In The Streams",
+      "status": "validated_exact_answer_recovered",
+      "artifact_count": 2,
+      "analyst_handoff_count": 18,
+      "answer_length": 27,
+      "answer_sha256": "dda38f8240bfdafc6a5243da7a9743ec3e7ecead3bb965611750d5c3bcc585fb"
+    },
+    {
+      "challenge": "No Caller ID",
+      "status": "validated_exact_answer_recovered_after_dtmf_timing_fix",
+      "triage_errors": 0,
+      "answer_length": 17,
+      "answer_sha256": "57d3fefb18be63db92ffea9cdcbef6a552a63d388a5d166de76fc9c4e804bda1",
+      "structural_checks": {
+        "pause_delimited_decimal_ascii": true,
+        "ascii_group_count": 17,
+        "dtmf_segment_count": 40,
+        "answer_shape": true,
+        "manual_handoff_contains_dtmf_timing": true
+      }
+    },
+    {
+      "challenge": "The Flag II",
+      "status": "manual_intermediates_validated_no_unique_inverse_claimed",
+      "triage_errors": 0,
+      "structural_checks": {
+        "pixelshift_copy_count": 10,
+        "estimated_shift_count": 10,
+        "contact_sheet_exported": true,
+        "registered_mean_median_min_max_exported": true,
+        "handoff_mentions_registered_min": true,
+        "manual_next_step_warns_nonunique_inverse": true
+      }
+    },
+    {
+      "challenge": "The Flag I",
+      "status": "manual_intermediates_only",
+      "triage_errors": 0,
+      "structural_checks": {
+        "normalized_preview_exported": true,
+        "ocr_variants_exported": true,
+        "analyst_handoff_count": 3
+      },
+      "note": "Heavily blurred single image remains a manual visual-analysis task; MacDFIR does not claim impossible deblurring."
+    },
+    {
+      "challenge": "Transmission Received",
+      "status": "manual_intermediates_only",
+      "triage_errors": 0,
+      "structural_checks": {
+        "spectrogram_exported": true,
+        "audio_enf_series_exported": true,
+        "analyst_handoff_count": 3
+      },
+      "note": "High-frequency spectrogram encoding is visibly structured but not yet decoded automatically; exported spectrogram supports manual接手."
+    },
+    {
+      "challenge": "Mining And Crafting",
+      "status": "not_a_forensic_decode_task",
+      "triage_errors": 0,
+      "note": "Fixture is a compact seed/token-like string; solving requires Minecraft/world-generation domain workflow rather than forensic extraction."
+    }
+  ]
+}

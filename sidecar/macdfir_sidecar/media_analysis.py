@@ -32,7 +32,7 @@ steghide_bin = __STEGHIDE_BIN__
 
 result = {"ok": False, "error": "", "files": 0, "rows": 0}
 try:
-    from PIL import Image, ImageOps
+    from PIL import Image, ImageOps, ImageFilter, ImageDraw
     try:
         import pillow_heif
         pillow_heif.register_heif_opener()
@@ -219,6 +219,56 @@ try:
         if len(digits) < 4:
             return {}
         output = {"dtmf_digits": digits, "dtmf_length": len(digits)}
+        # Preserve burst timing as an analyst intermediate. Some phone-audio
+        # challenges encode variable-length decimal ASCII by using short gaps
+        # inside a character and long gaps between characters; the raw digit
+        # sequence alone is ambiguous unless those pauses are retained.
+        segments = []
+        current_digit = ""
+        segment_start_index = 0
+        for index, value in enumerate(rows + [""]):
+            if value == current_digit:
+                continue
+            if current_digit:
+                segments.append({"digit": current_digit, "start_index": segment_start_index, "end_index": index})
+            current_digit = value
+            segment_start_index = index
+        timed = []
+        for item in segments:
+            timed.append({"digit": item["digit"], "start_seconds": round(item["start_index"] * hop / rate, 4), "end_seconds": round(item["end_index"] * hop / rate, 4), "duration_seconds": round((item["end_index"] - item["start_index"]) * hop / rate, 4)})
+        gaps = [timed[index + 1]["start_seconds"] - timed[index]["end_seconds"] for index in range(len(timed) - 1)]
+        positive_gaps = sorted(gap for gap in gaps if gap > 0)
+        ascii_groups = []
+        ascii_text = ""
+        if positive_gaps:
+            median_gap = positive_gaps[len(positive_gaps) // 2]
+            boundary_threshold = max(0.3, median_gap * 3.0)
+            grouped = []
+            current = timed[0]["digit"] if timed else ""
+            for index, gap in enumerate(gaps):
+                if gap >= boundary_threshold:
+                    grouped.append(current)
+                    current = ""
+                current += timed[index + 1]["digit"]
+            if current:
+                grouped.append(current)
+            for token in grouped:
+                try:
+                    value = int(token)
+                except ValueError:
+                    continue
+                if 32 <= value <= 126:
+                    ascii_groups.append(token)
+                    ascii_text += chr(value)
+                else:
+                    ascii_groups.append(token)
+                    ascii_text += "�"
+            if timed:
+                output["dtmf_segments"] = timed[:120]
+                output["dtmf_gap_boundary_seconds"] = round(boundary_threshold, 4)
+                output["dtmf_ascii_groups"] = ascii_groups[:120]
+                if ascii_text and sum(char != "�" for char in ascii_text) / max(1, len(ascii_text)) >= 0.8:
+                    output["dtmf_ascii_text"] = ascii_text[:500]
         candidates = []
         def add(kind, raw):
             try:
@@ -229,6 +279,8 @@ try:
             except Exception:
                 pass
         numeric = "".join(ch for ch in digits if ch.isdigit())
+        if output.get("dtmf_ascii_text"):
+            add("pause-delimited-decimal-ascii", output["dtmf_ascii_text"])
         if len(numeric) >= 4:
             add("hex", bytes.fromhex(numeric if len(numeric) % 2 == 0 else numeric[:-1]))
             add("decimal-pairs", bytes(int(numeric[index:index+2]) for index in range(0, len(numeric) - 1, 2) if int(numeric[index:index+2]) < 256))
@@ -2378,6 +2430,151 @@ try:
                 rows[-1].update(repair_info)
         except Exception as exc:
             rows.append({"file": path, "error": str(exc)})
+    def analyze_pixelshift_image_sets():
+        """Export manual super-resolution/combination intermediates for copy sets."""
+        if not os.path.isdir(target_path):
+            return 0
+        try:
+            import numpy as np
+        except Exception:
+            return 0
+        grouped = {}
+        for root, _dirs, files in os.walk(target_path):
+            for name in files:
+                if not name.lower().endswith((".png", ".jpg", ".jpeg", ".bmp")):
+                    continue
+                path = os.path.join(root, name)
+                try:
+                    with Image.open(path) as probe:
+                        key = (root, probe.size, probe.mode, probe.format)
+                except Exception:
+                    continue
+                stem = os.path.splitext(name)[0]
+                copyish = re.sub(r"\d+", "#", stem)
+                grouped.setdefault((key, copyish), []).append(path)
+        made = 0
+        for (_key, copyish), paths in sorted(grouped.items(), key=lambda item: len(item[1]), reverse=True):
+            paths = sorted(paths)
+            if made >= 4 or len(paths) < 3 or len(paths) > 32:
+                continue
+            if "#" not in copyish and len(paths) < 5:
+                continue
+            try:
+                images = []
+                for path in paths:
+                    with Image.open(path) as source:
+                        images.append((path, source.convert("RGB").copy()))
+                width, height = images[0][1].size
+                if width * height > 2_000_000 or width < 16 or height < 8:
+                    continue
+                gray = [np.array(image.convert("L"), dtype=np.float32) for _path, image in images]
+                base = gray[0]
+                shifts = [(0, 0)]
+                for candidate in gray[1:]:
+                    best = (0.0, 0, 0)
+                    max_shift = min(12, max(2, min(width, height) // 3))
+                    for dy in range(-max_shift, max_shift + 1):
+                        for dx in range(-max_shift, max_shift + 1):
+                            ys = slice(max(0, dy), min(height, height + dy))
+                            xs = slice(max(0, dx), min(width, width + dx))
+                            bys = slice(max(0, -dy), min(height, height - dy))
+                            bxs = slice(max(0, -dx), min(width, width - dx))
+                            aa = candidate[ys, xs]
+                            bb = base[bys, bxs]
+                            if aa.size < 64 or np.std(aa) < 1e-6 or np.std(bb) < 1e-6:
+                                continue
+                            corr = float(np.corrcoef(aa.ravel(), bb.ravel())[0, 1])
+                            if corr > best[0]:
+                                best = (corr, dx, dy)
+                    shifts.append((best[1], best[2], round(best[0], 5)))
+                def shifted(array, dx, dy):
+                    out = np.full_like(array, np.nan, dtype=np.float32)
+                    ys = slice(max(0, dy), min(height, height + dy))
+                    xs = slice(max(0, dx), min(width, width + dx))
+                    sy = slice(max(0, -dy), min(height, height - dy))
+                    sx = slice(max(0, -dx), min(width, width - dx))
+                    out[ys, xs] = array[sy, sx]
+                    return out
+                aligned = []
+                for (_path, image), shift_row in zip(images, shifts):
+                    dx, dy = shift_row[0], shift_row[1]
+                    aligned.append(shifted(np.array(image, dtype=np.float32), -dx, -dy))
+                stack = np.stack(aligned)
+                set_dir = os.path.join(output_dir, "pixelshift_sets")
+                os.makedirs(set_dir, exist_ok=True)
+                safe_group = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(os.path.dirname(paths[0])) + "_" + copyish)[:100]
+                exported = []
+                composites = {}
+                with np.errstate(invalid="ignore"):
+                    composites["registered_mean"] = np.nanmean(stack, axis=0)
+                    composites["registered_median"] = np.nanmedian(stack, axis=0)
+                    composites["registered_min"] = np.nanmin(stack, axis=0)
+                    composites["registered_max"] = np.nanmax(stack, axis=0)
+                composite_paths = []
+                for name, array in composites.items():
+                    array = np.nan_to_num(array, nan=255.0).clip(0, 255).astype(np.uint8)
+                    composite = Image.fromarray(array, mode="RGB")
+                    scale = 3 if width >= 300 else 4
+                    nearest = composite.resize((width * scale, height * scale), Image.Resampling.NEAREST)
+                    sharpened = composite.resize((width * scale, height * scale), Image.Resampling.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2, percent=180, threshold=2))
+                    nearest_path = os.path.join(set_dir, f"{safe_group}_{name}_nearest.png")
+                    sharpened_path = os.path.join(set_dir, f"{safe_group}_{name}_sharpened.png")
+                    nearest.save(nearest_path)
+                    sharpened.save(sharpened_path)
+                    exported.extend([nearest_path, sharpened_path])
+                    composite_paths.append({"kind": name, "nearest": nearest_path, "sharpened": sharpened_path})
+                label_height = 18
+                sheet_scale = 2 if width >= 300 else 3
+                sheet = Image.new("RGB", (width * sheet_scale, (height * sheet_scale + label_height) * len(images)), "white")
+                draw = ImageDraw.Draw(sheet)
+                for index, (path, image) in enumerate(images):
+                    y = index * (height * sheet_scale + label_height)
+                    sheet.paste(image.resize((width * sheet_scale, height * sheet_scale), Image.Resampling.NEAREST), (0, y + label_height))
+                    draw.text((3, y + 2), f"{index}: {os.path.basename(path)} shift={shifts[index]}", fill=(0, 0, 0))
+                contact_path = os.path.join(set_dir, f"{safe_group}_contact_sheet.png")
+                sheet.save(contact_path)
+                exported.append(contact_path)
+                ocr_rows = []
+                for item in composite_paths:
+                    for variant in ("nearest", "sharpened"):
+                        composite_path = item[variant]
+                        try:
+                            with Image.open(composite_path) as composite_image:
+                                entries = analyze_ocr_details(composite_path, composite_image)
+                            texts = []
+                            for entry in entries:
+                                if entry["text"] not in texts:
+                                    texts.append(entry["text"])
+                            if texts:
+                                reconstructed = reconstruct_ocr_flag_candidates(entries)
+                                joined = "\n".join(texts)[:3000]
+                                for wrapped in normalize_wrapped_ocr_flags(joined) + corrected_ocr_flag_candidates(joined):
+                                    if wrapped not in reconstructed:
+                                        reconstructed.append(wrapped)
+                                ocr_rows.append({"kind": item["kind"], "variant": variant, "path": composite_path, "texts": texts[:12], "text_joined": joined, "reconstructed_candidates": reconstructed[:8]})
+                        except Exception:
+                            pass
+                rows.append({
+                    "file": os.path.dirname(paths[0]),
+                    "record_type": "pixelshift_image_set",
+                    "image_count": len(images),
+                    "width": width,
+                    "height": height,
+                    "copy_key": copyish,
+                    "estimated_integer_shifts": shifts,
+                    "composite_exports": composite_paths,
+                    "contact_sheet": contact_path,
+                    "exported_intermediates": exported,
+                    "ocr_results": ocr_rows[:12],
+                    "ocr_text_joined": "\n".join(item["text_joined"] for item in ocr_rows if item.get("text_joined"))[:4000],
+                    "manual_next_step": "Open the contact sheet and registered min/median/mean/max composites visually. These copies are aligned using estimated integer translations; no unique inverse is assumed, so inspect multiple composites before transcribing obscured text.",
+                })
+                made += 1
+            except Exception:
+                continue
+        return made
+
+    pixelshift_sets = analyze_pixelshift_image_sets()
     with open(rows_output, "w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -2440,7 +2637,7 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
         collect_paths(row, exported)
         exported = sorted(set(exported))
         text_bits = []
-        for key in ("authenticity_assessment", "generation_tool", "mismatch_explanation", "ocr_text_joined", "qr_text_joined", "bitplane_ocr_text_joined", "arnold_cat_ocr_joined", "red_lsb_extracted_preview", "rgb_lsb_hidden_preview"):
+        for key in ("authenticity_assessment", "generation_tool", "mismatch_explanation", "ocr_text_joined", "qr_text_joined", "bitplane_ocr_text_joined", "arnold_cat_ocr_joined", "red_lsb_extracted_preview", "rgb_lsb_hidden_preview", "dtmf_digits", "dtmf_ascii_text", "morse_text"):
             value = row.get(key)
             if value:
                 text_bits.append(f"{key}={str(value)[:600]}")
@@ -2449,6 +2646,8 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
             if value:
                 text_bits.append(f"{key}={json.dumps(value, ensure_ascii=False)[:900]}")
         next_steps = []
+        if row.get("manual_next_step"):
+            next_steps.append(str(row.get("manual_next_step")))
         if any("bitplane" in item for item in exported):
             next_steps.append("Open the exported bit-plane images visually; hidden QR/text often becomes obvious before OCR does.")
         if any("rgb_lsb_payload" in item for item in exported):

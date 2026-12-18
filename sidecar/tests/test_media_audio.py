@@ -38,6 +38,23 @@ def make_dtmf(path, text):
     write_wav(path, frames)
 
 
+def make_pause_ascii_dtmf(path, text):
+    groups = [str(ord(char)) for char in text]
+    lows = [697, 770, 852, 941]
+    highs = [1209, 1336, 1477, 1633]
+    keys = [list("123A"), list("456B"), list("789C"), list("*0#D")]
+    frames = []
+    for group in groups:
+        for digit in group:
+            low_index = next(index for index, row in enumerate(keys) for key in row if key == digit)
+            high_index = keys[low_index].index(digit)
+            count = int(RATE * 0.12)
+            frames.extend(struct.pack("<h", int(9000 * (math.sin(2 * math.pi * lows[low_index] * index / RATE) + math.sin(2 * math.pi * highs[high_index] * index / RATE)) / 2)) for index in range(count))
+            frames.extend(b"\0\0" for _ in range(int(RATE * 0.08)))
+        frames.extend(b"\0\0" for _ in range(int(RATE * 0.8)))
+    write_wav(path, frames)
+
+
 def make_morse(path, text):
     table = {
         "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....", "I": "..", "J": ".---", "K": "-.-", "L": ".-..", "M": "--",
@@ -87,6 +104,17 @@ class MediaAudioDecodeTest(unittest.TestCase):
         text = self.analyze(path)
         self.assertIn("dtmf_digits", text)
         self.assertIn("flag{dtmf}", text)
+        path.unlink(missing_ok=True)
+
+    def test_pause_delimited_dtmf_decimal_ascii_decode(self):
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg unavailable")
+        path = Path("/tmp/macdfir-dtmf-pause-unit.wav")
+        make_pause_ascii_dtmf(path, "flag{ascii}")
+        text = self.analyze(path)
+        self.assertIn("dtmf_ascii_text", text)
+        self.assertIn("dtmf_segments", text)
+        self.assertIn("flag{ascii}", text)
         path.unlink(missing_ok=True)
 
     def test_morse_audio_decodes_without_dtmf_false_positive(self):
