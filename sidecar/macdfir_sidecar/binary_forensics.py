@@ -1,0 +1,239 @@
+from __future__ import annotations
+
+import json
+import re
+import struct
+from pathlib import Path
+from typing import Any
+
+from .db import connect, get_case_id, utc_now
+from .evidence import get_evidence
+from .firmware import ascii_strings, entropy, scan_firmware_bytes
+from .jobs import create_job, update_job
+
+ELF_MACHINES = {0: "No machine", 3: "x86", 8: "MIPS", 20: "PPC", 21: "PPC64", 40: "ARM", 42: "SuperH", 50: "IA-64", 62: "x86-64", 183: "AArch64", 243: "RISC-V"}
+ELF_TYPES = {1: "relocatable", 2: "executable", 3: "shared object/PIE", 4: "core dump"}
+PE_MACHINES = {0x014C: "x86", 0x0200: "IA64", 0x8664: "x86-64", 0x01C0: "ARM", 0x01C4: "ARMv7", 0xAA64: "ARM64"}
+PACKER_MARKERS = [
+    ("UPX", ["UPX!", "UPX0", "UPX1", "$Info: This file is packed with the UPX"]),
+    ("PyInstaller", ["pyinstaller", "_MEIPASS", "PYZ-00.pyz"]),
+    ("PyArmor", ["pyarmor", "__pyarmor__", "pytransform"]),
+    ("VMProtect", ["vmp0", "vmp1", "VMProtect"]),
+    ("Themida/WinLicense", ["themida", "winlicense", ".themida"]),
+    ("Enigma Protector", ["enigma", ".enigma"]),
+    ("Nullsoft/NSIS", ["NullsoftInst", "NSIS"]),
+    ("Inno Setup", ["Inno Setup", "JR.Inno.Setup"]),
+]
+
+
+def unpack(fmt: str, data: bytes, offset: int, endian: str) -> tuple[Any, ...]:
+    return struct.unpack_from(endian + fmt, data, offset)
+
+
+def parse_elf(data: bytes) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    if not data.startswith(b"\x7fELF") or len(data) < 64:
+        return {}, []
+    elf_class = data[4]
+    endian = "<" if data[5] == 1 else ">"
+    if elf_class == 1:
+        header = unpack("HHIIIIIHHHHHH", data, 16, endian)
+        (elf_type, machine, version, entry, phoff, shoff, flags, ehsize, phentsize, phnum, shentsize, shnum, shstrndx) = header
+        section_fmt = "IIIIIIIIII"
+    else:
+        header = unpack("HHIQQQIHHHHHH", data, 16, endian)
+        (elf_type, machine, version, entry, phoff, shoff, flags, ehsize, phentsize, phnum, shentsize, shnum, shstrndx) = header
+        section_fmt = "IIQQQQIIQQ"
+    raw_sections = []
+    if shoff and shentsize and shnum < 20000 and shoff + shentsize * shnum <= len(data):
+        for index in range(shnum):
+            try:
+                values = unpack(section_fmt, data, shoff + index * shentsize, endian)
+            except struct.error:
+                break
+            raw_sections.append(values)
+    sections = []
+    if raw_sections and shstrndx < len(raw_sections):
+        str_header = raw_sections[shstrndx]
+        str_offset = int(str_header[4])
+        str_size = int(str_header[5])
+        string_table = data[str_offset:str_offset + str_size]
+        for index, values in enumerate(raw_sections):
+            name_offset = int(values[0])
+            end = string_table.find(b"\x00", name_offset)
+            name = string_table[name_offset:end].decode("utf-8", "replace") if 0 <= name_offset < len(string_table) and end >= 0 else ""
+            sections.append({
+                "kind": "elf_section",
+                "index": index,
+                "name": name,
+                "type": int(values[1]),
+                "flags": hex(int(values[2])),
+                "address": hex(int(values[3])),
+                "offset": int(values[4]),
+                "size": int(values[5]),
+                "entropy": entropy(data[int(values[4]):int(values[4]) + min(int(values[5]), 1024 * 1024)]) if int(values[4]) < len(data) else 0,
+            })
+    header_row = {
+        "kind": "elf_header",
+        "class": "ELF64" if elf_class == 2 else "ELF32" if elf_class == 1 else str(elf_class),
+        "endianness": "little" if endian == "<" else "big",
+        "elf_type": ELF_TYPES.get(elf_type, str(elf_type)),
+        "machine": ELF_MACHINES.get(machine, str(machine)),
+        "entrypoint": hex(entry),
+        "program_headers": phnum,
+        "sections": shnum,
+        "stripped_likely": not any(section.get("name") == ".symtab" for section in sections),
+    }
+    return header_row, sections
+
+
+def parse_pe(data: bytes) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    if len(data) < 0x40 or not data.startswith(b"MZ"):
+        return {}, []
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    if pe_offset + 24 > len(data) or data[pe_offset:pe_offset + 4] != b"PE\x00\x00":
+        return {"kind": "pe_header", "error": "missing PE signature", "pe_offset": hex(pe_offset)}, []
+    machine, section_count, timestamp, symbols_ptr, symbols_count, optional_size, characteristics = struct.unpack_from("<HHIIIHH", data, pe_offset + 4)
+    optional_offset = pe_offset + 24
+    magic = struct.unpack_from("<H", data, optional_offset)[0] if optional_offset + 2 <= len(data) else 0
+    entrypoint = struct.unpack_from("<I", data, optional_offset + 16)[0] if optional_offset + 20 <= len(data) else 0
+    image_base = 0
+    subsystem = 0
+    try:
+        if magic == 0x20B:
+            image_base = struct.unpack_from("<Q", data, optional_offset + 24)[0]
+            subsystem = struct.unpack_from("<H", data, optional_offset + 68)[0]
+        elif magic == 0x10B:
+            image_base = struct.unpack_from("<I", data, optional_offset + 28)[0]
+            subsystem = struct.unpack_from("<H", data, optional_offset + 68)[0]
+    except struct.error:
+        pass
+    sections = []
+    section_offset = optional_offset + optional_size
+    for index in range(min(section_count, 200)):
+        offset = section_offset + index * 40
+        if offset + 40 > len(data):
+            break
+        name = data[offset:offset + 8].split(b"\x00", 1)[0].decode("ascii", "replace")
+        virtual_size, virtual_address, raw_size, raw_offset = struct.unpack_from("<IIII", data, offset + 8)
+        sections.append({"kind": "pe_section", "index": index, "name": name, "virtual_address": hex(virtual_address), "virtual_size": virtual_size, "raw_offset": raw_offset, "raw_size": raw_size, "entropy": entropy(data[raw_offset:raw_offset + min(raw_size, 1024 * 1024)]) if raw_offset < len(data) else 0})
+    header = {
+        "kind": "pe_header",
+        "machine": PE_MACHINES.get(machine, hex(machine)),
+        "sections": section_count,
+        "compile_timestamp": timestamp,
+        "entrypoint_rva": hex(entrypoint),
+        "image_base": hex(image_base),
+        "optional_magic": hex(magic),
+        "subsystem": subsystem,
+        "characteristics": hex(characteristics),
+        "dotnet_likely": b"_CorExeMain" in data or b"BSJB" in data,
+        "stripped_likely": symbols_count == 0,
+    }
+    return header, sections
+
+
+def go_build_info(strings: list[str]) -> dict[str, Any]:
+    info: dict[str, Any] = {}
+    for text in strings:
+        match = re.search(r"\bgo1\.\d+(?:\.\d+)?\b", text)
+        if match and "go_version" not in info:
+            info["go_version"] = match.group(0)
+        if text.startswith("path\t") and "path" not in info:
+            info["path"] = text.split("\t", 1)[1]
+        elif text.startswith("mod\t") and "module" not in info:
+            parts = text.split("\t")
+            if len(parts) >= 3:
+                info["module"] = parts[1]
+                info["module_version"] = parts[2]
+        elif text.startswith("dep\t") and len(info.get("dependencies", [])) < 200:
+            parts = text.split("\t")
+            if len(parts) >= 3:
+                info.setdefault("dependencies", []).append({"module": parts[1], "version": parts[2]})
+        elif text.startswith("build\t") and len(info.get("build_settings", [])) < 200:
+            info.setdefault("build_settings", []).append(text.split("\t", 1)[1])
+    return info
+
+
+def scan_binary(path: Path, max_strings: int = 100000) -> dict[str, Any]:
+    data = path.read_bytes()
+    rows: list[dict[str, Any]] = []
+    if data.startswith(b"\x7fELF"):
+        header, sections = parse_elf(data)
+        binary_format = "elf"
+    elif data.startswith(b"MZ"):
+        header, sections = parse_pe(data)
+        binary_format = "pe"
+    else:
+        header, sections = {"kind": "binary_header", "format": "raw/unknown"}, []
+        binary_format = "unknown"
+    if header:
+        header["file"] = str(path)
+        rows.append(header)
+    rows.extend({**section, "file": str(path)} for section in sections)
+    strings = ascii_strings(data, limit=max_strings)
+    lowered_blob = "\n".join(strings[:50000]).lower()
+    for name, markers in PACKER_MARKERS:
+        hits = [marker for marker in markers if marker.lower() in lowered_blob]
+        if hits:
+            rows.append({"kind": "packer_or_builder", "file": str(path), "name": name, "markers": hits})
+    go_info = go_build_info(strings)
+    if go_info:
+        rows.append({"kind": "go_build_info", "file": str(path), **go_info})
+    interesting = []
+    for text in strings:
+        lowered = text.lower()
+        if re.search(r"https?://|\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", text) or any(token in lowered for token in ["password", "passwd", "token", "apikey", "api_key", "secret", "private key", "flag{", "ransom", "bitcoin", "cmd.exe", "powershell", "/bin/sh", "chmod", "curl ", "wget "]):
+            interesting.append(text[:1500])
+            if len(interesting) >= 1000:
+                break
+    rows.extend({"kind": "interesting_string", "file": str(path), "text": text} for text in interesting)
+    structure_rows, _, firmware_summary = scan_firmware_bytes(data[:32 * 1024 * 1024], str(path), max_strings=1000)
+    rows.extend({**row, "file": str(path)} for row in structure_rows if row.get("kind") in {"embedded_magic", "crypto_constant"})
+    summary = {
+        "format": binary_format,
+        "size_bytes": len(data),
+        "entropy": entropy(data[:1024 * 1024]),
+        "strings": len(strings),
+        "interesting_strings": len(interesting),
+        "sections": len(sections),
+        "go_detected": bool(go_info),
+        "packers_detected": [row.get("name") for row in rows if row.get("kind") == "packer_or_builder"],
+        "embedded_structure_hits": firmware_summary.get("embedded_magic_hits", 0),
+    }
+    return {"rows": rows, "summary": summary}
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+
+
+def run_binary_scan(case_path: str, evidence_id: int, max_strings: int = 100000) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "binary:scan", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=25, message="静态解析可执行程序结构和敏感字符串")
+    try:
+        result = scan_binary(path, max_strings)
+        rows_path = output_dir / "binary_rows.jsonl"
+        write_jsonl(rows_path, result["rows"])
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (case_id, evidence_id, job_id, "program_binary", "binary-static", "Program Binary Static Analysis", len(result["rows"]), str(rows_path), utc_now(), json.dumps(result["summary"], ensure_ascii=False)),
+        )
+        conn.commit()
+        final = {"artifact_id": int(cur.lastrowid), "row_count": len(result["rows"]), "output_dir": str(output_dir), **result["summary"]}
+        update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(result['rows'])} 行二进制分析结果", result=final)
+        return {"job_id": job_id, "status": "completed", **final}
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="二进制分析失败", error=str(exc)[-4000:])
+        return {"job_id": job_id, "status": "failed", "error": str(exc)[-4000:]}

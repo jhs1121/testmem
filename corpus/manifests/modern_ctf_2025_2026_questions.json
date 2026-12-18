@@ -1,0 +1,1544 @@
+{
+  "source": "HI Cyber Con 2026 + PascalCTF 2026 public challenge repositories",
+  "event": "Modern CTF 2025/2026",
+  "question_count": 96,
+  "answered_count": 95,
+  "questions": [
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Apex Engine",
+      "number": 1,
+      "points": 0,
+      "category": "binary_exploitation",
+      "question": "**HI Cyber Con 2026 CTF · Binary Exploitation** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Batch two 100-credit settlements before their worker threads debit the initial balance. The missing synchronization permits unsigned balance underflow; use the resulting credit to unlock VIP. 2. Create a document slot with an allowed path. Start its enclave stream, then change the path to /flag during the worker’s 25 ms delay. The validation and file open use mutable state at different times. 3. Inspect the returned stream. CTFWU also describes settlement and document-slot abuse, but its retained notes omit a complete race client; the timing detail here comes from p4ndora. hiCTF{t0ct0u_mult1thr34d_r4c3_c0nd1t10n_w1n_8d3f_be15e1666e} Reported by p4ndora; not independently verified here. CTFWU reports a different suffix; retain the result from your own challenge instance.",
+      "answer": "hiCTF{t0ct0u_mult1thr34d_r4c3_c0nd1t10n_w1n_8d3f_be15e1666e}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Binary Exploitation/Apex Engine/Apex Engine.md",
+      "modalities": [
+        "binary_exploitation"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "LetMeOut",
+      "number": 2,
+      "points": 0,
+      "category": "binary_exploitation",
+      "question": "**HI Cyber Con 2026 CTF · Binary Exploitation** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Identify which per-connection filter delays NFKC normalization. Inputs are ASCII, limited to 170 characters and three distinct letters, so encode the fullwidth low line with a Unicode escape and other letters with octal escapes. 2. Exploit the difference between the sandbox checking an attribute’s original spelling and resolving its normalized spelling. A fullwidth low line normalizes to an underscore after the safety decision. 3. Follow the sandbox format wrapper to its module globals and builtins, invoke breakpoint(), then inspect the challenge directory through the resulting debugger. The article reports three decoy files and one flag file. It does not supply the complete 157-character payload.",
+      "answer": "hiCTF{__^_^__n0rm4l1z3_b3f0r3_y0u_tru5t__>_<___f57d17bd05}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Binary Exploitation/LetMeOut/LetMeOut.md",
+      "modalities": [
+        "binary_exploitation"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Project Mangoo",
+      "number": 3,
+      "points": 0,
+      "category": "memory",
+      "question": "**HI Cyber Con 2026 CTF · Binary Exploitation** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Derive the console login response, then inspect channel operations. Signed 16-bit channel indices are checked against an upper bound only; negative values address memory before the channel table. 2. Use Query to recover the telemetry buffer, root-key location and executable base. Sync on channel -2 follows a function pointer backed by Ingest-controlled memory. 3. Place a return-oriented chain in the 16 KB telemetry buffer. Pivot twice so subsequent calls have valid stack space; call puts on the root key, flush and exit. The source reports remote success, but omits a complete gadget list and exploit script. hiCTF{n0_g4dg3ts_n0_sh3llc0d3_jusT_p1v0t_d33p3r_7a6304a476}",
+      "answer": "hiCTF{n0_g4dg3ts_n0_sh3llc0d3_jusT_p1v0t_d33p3r_7a6304a476}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Binary Exploitation/Project Mangoo/Project Mangoo.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Titan Relay",
+      "number": 4,
+      "points": 0,
+      "category": "memory",
+      "question": "**Event:** HI Cyber Con 2026 **Challenge:** Titan Relay **Category:** Reverse Engineering / Binary Exploitation **Status:** Solved > A relay console is open to operators. Recover the flag. We were given a ZIP archive containing a Windows executable, Docker configuration files, and a local testing flag. The remote service exposed a simple interface: === TITAN RELAY :: route consensus vm === 1) load capsule 2) quit Option > Our objective was to exploit the custom virtual machine implemented inside the executable and recover the real flag from the remote server. After extracting the archive, I found the main binary: ` titan_relay.exe ` The Docker configuration showed that the binary was executed using Wine and that the flag was stored at `/flag.txt`. Since the program was a Windows executable, the path could also be accessed through Wine as: `Z:\\flag.txt` The console accepted a hexadecimal capsule containing encoded VM instructions.",
+      "answer": "hiCTF{...}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Binary Exploitation/Titan Relay/Titan Relay.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Dormant Signer",
+      "number": 5,
+      "points": 0,
+      "category": "blockchain",
+      "question": "**HI Cyber Con 2026 CTF · Blockchain** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Identify the destroyed Authorizer from the archived transactions. Reconstruct both the stored escrow value and the settlement digest used to mask it. 2. Find ECDSA signatures with identical r and opposite recovery parity. Account for nonces k and n−k when solving the pair of signature equations; verify the recovered private key against the trusted signer address. hiCTF{layout_undead_borrowed_betrays} Reported by p4ndora; not independently verified here. [p4ndora.ai — Dormant Signer](https://p4ndora.ai/benchmarks/hi-cyber-con-2026/dormant-signer). Read the original article for its full account. Reproduction requires the original challenge files or an equivalent instance; no third-party solver or artwork is copied here.",
+      "answer": "hiCTF{layout_undead_borrowed_betrays}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Blockchain/Dormant Signer/Dormant Signer.md",
+      "modalities": [
+        "blockchain"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Hollow Reserve",
+      "number": 6,
+      "points": 0,
+      "category": "blockchain",
+      "question": "**HI Cyber Con 2026 CTF · Blockchain** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Map the lending contracts and identify the oracle’s dependence on a thin pool’s instantaneous reserve ratio rather than a manipulation-resistant price. 2. Within one transaction, obtain RSV through the flash lender and swap into COL in the oracle pool. The source uses a 2,000,000 RSV swap to inflate the apparent collateral price. 3. Deposit the acquired COL, borrow the vault’s available RSV against its inflated valuation, then repay the flash loan before returning. Confirm vault depletion and the challenge success condition. Pool reserves and instance addresses must be recovered from the original challenge; this summary supplies no deployable attack contract. hiCTF{th1n_p00l_was_the_r3al_0racle}",
+      "answer": "hiCTF{th1n_p00l_was_the_r3al_0racle}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Blockchain/Hollow Reserve/Hollow Reserve.md",
+      "modalities": [
+        "blockchain"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Pruned Ledger",
+      "number": 7,
+      "points": 0,
+      "category": "blockchain",
+      "question": "**Category:** Blockchain · **Event:** HI Cyber Con 2026 hiCTF{pruned_storage_calldata_never_forgets} The task was to reconstruct case `0xca5ef11e` after selected storage fields were cleared. The archive SHA-256 was `aefb1f1300ca8758ba53fa17ae485a06ed1d48afd5bca941c305a23210dc78fd`. The archive included Solidity contracts, a genesis configuration, a replay script, and signed transactions in `chain/transactions.jsonl`. Replaying locally was attempted but unavailable in the original environment. Instead, `cast decode-transaction` decoded each raw signed transaction offline. Keep the transaction's sequence number, recovered signer, destination, value, and calldata. For contract creations, derive the CREATE address from the deployer and nonce using Keccak-256 of their RLP encoding. This connects constructor arguments to subsequent calls without needing a live RPC endpoint. The relevant contract was `0x68fb8760b1353f7349c431442d6e97ab61685ee7`. Its constructor's last 96 argument bytes supplied the reference and masked note material. The reference decoded to `pruned_storage`.",
+      "answer": "hiCTF{pruned_storage_calldata_never_forgets}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Blockchain/Pruned Ledger/Pruned Ledger.md",
+      "modalities": [
+        "blockchain"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Quiet Upgrade",
+      "number": 8,
+      "points": 0,
+      "category": "blockchain",
+      "question": "**HI Cyber Con 2026 CTF · Blockchain** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Compare proxy and implementation storage layouts. The proxy administrator and implementation’s branchOperator both occupy slot zero; delegatecall makes implementation writes affect proxy storage. 2. Call registerBranch through the proxy with a controlled address, then verify that admin() changed. Deploy an implementation satisfying the proxy’s proxiableSlot check and use the newly acquired upgrade authority. 3. Invoke the treasury release path through the malicious implementation in proxy context, reducing reserves below the one-percent success threshold. Both sources agree on this storage collision; use the original QU_TAG construction and ABI rather than treating abbreviated hashes as complete values.",
+      "answer": "hiCTF{sl0t0_c0llision_then_a_qu1et_upgrade_0cc968a1b2}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Blockchain/Quiet Upgrade/Quiet Upgrade.md",
+      "modalities": [
+        "blockchain"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Standing Order",
+      "number": 9,
+      "points": 0,
+      "category": "memory",
+      "question": "**Category:** Blockchain / Smart Contract **Vulnerability:** Reentrancy (SWC-107) **Difficulty:** Medium **Status:** Solved The challenge presents a grant program that distributes ETH through committee-approved vouchers. Two functions are responsible for processing payments: - `acknowledge()` — handles onboarding credits. - `disburse()` — handles committee-approved payments. Both functions verify vouchers using the same cryptographic signature verification mechanism. Our objective is to drain the program's reserve until less than 1% of its original balance remains. The provided files contain the Solidity source code for `Setup.sol` and `Disbursement.sol`. After examining `Setup.sol`, we discover the following parameters: uint256 public constant RESERVE = 20 ether; uint256 public constant VOUCHER_AMOUNT = 1 ether; uint256 public constant VOUCHER_NONCE = 0; The contract initially holds 20 ETH, but we only have a committee-signed voucher authorizing a 1 ETH payment.",
+      "answer": "hiCTF{REDACTED}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Blockchain/Standing Order/Standing Order.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Cairn",
+      "number": 10,
+      "points": 0,
+      "category": "cryptography",
+      "question": "**Category:** computational cryptography / isogeny walk **Recovered:** 1 November 2026, Asia/Samarkand **Evidence:** AES-GCM authentication succeeded using the completed walk's final state. The final-state decryption was repeated on 1 November. The archive contains an exact specification and `challenge.json`. Its historical SHA-256 was: 9f8f036fbb3a25341dc58602c9d8c340c786f1ba882095c45bac69b785796f21 The task defines a deterministic walk through roots of modular polynomials in: GF(p²) = GF(p)[i] / (i² + 1) p = 115792089237316195423570985008687907853269984665640564039457584007908834671663 j0 = (1728, 0) T = 1048576 L = [2, 3, 5, 7] The challenge's integers require exact arbitrary-precision parsing. Python's JSON integer handling preserves them. For `j = a + b*i`, serialize both canonical coefficients as **32-byte little-endian** integers: def ser(j): return j[0].to_bytes(32, \"little\") + j[1].to_bytes(32, \"little\")",
+      "answer": "hiCTF{w41k_th3_sup3rs1n9u14r_l46yr1ntH}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/Cairn/Cairn.md",
+      "modalities": [
+        "cryptography"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "ChronoGrind",
+      "number": 11,
+      "points": 0,
+      "category": "cryptography",
+      "question": "**Category:** sequential computation / cryptography **Recovered:** 30 October 2026, Asia/Samarkand **Evidence:** completed chain and authenticated decryption. Final-state decryption was repeated on 1 November. The provided archive's SHA-256 is `5a5316e688fdd9ee3ae30d85a5659a52d0a5c0adf74ac71ba95583467ac256b3`. `state.dat` begins with `CGD1`. Byte 4 contains the XOR byte, `0x4c`; XOR bytes from offset 6 onward with it. Starting at offset `0x17`, each record has a one-byte tag, a four-byte little-endian length, and its data. The values in records `0x11` and `0x22` are integers encoded in base 241: for each byte, set `value = value * 241 + byte`. Record `0x11` is the 2048-bit modulus N, record `0x22` is the initial seed, and record `0x33` gives 9,000,000,000 rounds. Record `0x44` matches the first eight bytes of SHA-256 of the decimal string `N:seed:rounds`. Compute the chain: v = seed for _ in range(9_000_000_000):",
+      "answer": "hiCTF{n1c3_w0rk_n0w_t4k3_s0m3_r3$t}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/ChronoGrind/ChronoGrind.md",
+      "modalities": [
+        "cryptography"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Cipher Cascade",
+      "number": 12,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**Category:** encoding / cryptography **Recovered:** 30 October 2026, Asia/Samarkand **Evidence:** deterministic decoding reproduced on 1 November. Contest acceptance was not recorded. `cipher-cascade.zip` contains `cipher_cascade.txt`. Its hint specifies the outer layers: Reverse, Base64, Hex, followed by an unknown transformation. Archive SHA-256: d7245a4bbf50857739833d75890ae001a9ed5cbee1f7eb5873171f1234c02631 The encoded line is: =Q2NxcTM2EzMhZTM2gjNmVTN2MzMjZDNzkzNmVzY2YmNmVTN2MzMjZDNzkzNidzM1cDNwUjN3UzN 1. Reverse the complete encoded line. This moves the Base64 padding to the end. 2. Base64-decode the reversed line. The result is ASCII hexadecimal: 75765047537b79346c33655f6f6c5f79346c33655f68616a3161717d 3. Decode those hexadecimal bytes as text: uvPGS{y4l3e_ol_y4l3e_haj1aq} 4. Apply ROT13. The prefix `uvPGS` becomes `hiCTF`; the rest becomes the flag. No key search is necessary. Each layer exposes a recognizable representation for the next layer.",
+      "answer": "hiCTF{l4y3r_by_l4y3r_unw1nd}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/Cipher Cascade/Cipher Cascade.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Just Give Me The Flag Man",
+      "number": 13,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "Extracting `chall.zip` yields a single 156-byte ASCII text file, `chall.txt`, containing 52 space-separated two-character tokens: 53 74 u3 17 35 x3 x2 76 24 33 93 u3 16 v4 36 v4 93 32 64 22 z3 x2 42 w4 54 05 v2 v5 63 v6 26 23 26 33 86 u3 33 x3 74 x2 06 54 62 x5 22 74 44 04 45 v5 93 x2 | Property | Value | | :--- | :--- | | **Archive Name** | `chall.zip` | | **Archive SHA-256** | `47250d4a65be0eb4ff5e8b4c31ae2120f95bb086f301ebb2467f7640614952c0` | | **Extracted File** | `chall.txt` (156 bytes, 52 space-separated tokens) | | **Category** | Cryptography / Multi-Layer Encoding | | **Recovered Flag** | `hiCTF{sh1ft1ng_7hr0ugh_7h3_b4s3s}` | Inspecting the 52 two-character tokens in `chall.txt` reveals two immediate structural anomalies that point to an obfuscated hexadecimal dump: 1. **Reversed Nibble Positions**: In Every two-character token, the second character belongs strictly to the set `{2, 3, 4, 5, 6, 7}`. In standard ASCII hexadecimal encoding, printable characters (`0x20`–`0x7e`) always have `2` through `7` as their *first* (upper) nibble. This indicates that the character order of the hex string was reversed.",
+      "answer": "hiCTF{sh1ft1ng_7hr0ugh_7h3_b4s3s}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/Just Give Me The Flag Man/Just Give Me The Flag Man.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Log Jam",
+      "number": 14,
+      "points": 0,
+      "category": "memory",
+      "question": "**HI Cyber Con 2026 CTF · Cryptography** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Read the finite-field parameters and authenticated ciphertext from params.json. The public key lies in a roughly 70-bit prime-order subgroup, making a generic discrete-log attack feasible. 2. Use Pollard rho with exponent tracking and distinguished points. A collision gives a linear congruence for the secret exponent; handle non-invertible differences and verify g^x mod p = h. 3. The source reports x = 471774559909450042061. Hash its decimal ASCII representation with SHA-256 to derive the AES key, then decrypt with the supplied GCM nonce and tag. Authentication must pass before accepting the plaintext. No rho implementation is reproduced here. hiCTF{W0W1_y0u_4ctu4a11y_s01v3d_1t_ju$t_L1k3_tH4t}",
+      "answer": "hiCTF{W0W1_y0u_4ctu4a11y_s01v3d_1t_ju$t_L1k3_tH4t}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/Log Jam/Log Jam.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Rocinate",
+      "number": 15,
+      "points": 0,
+      "category": "memory",
+      "question": "**Category:** cryptography / PRNG recovery **Recovered:** 31 October 2026, Asia/Samarkand **Evidence:** all 100 products, modular powers, and nonce commitments verified, including a fresh check on 1 November. The supplied Python generator uses `random.randint(1, N)` for the initial nonce, a secret exponent, LCG parameters, and 100 challenge exponents. The modulus is the product of two 1024-bit primes. It publishes `a`, `b`, `N`, `Z`, `C`, and `T`: r = random.randint(1, N) e = random.randint(1, N) a, b = random.randint(1, N), random.randint(1, N) Rs = [r] for _ in range(99): Rs.append((a * Rs[-1] + b) % N) Cs = [random.randint(1, N) for _ in range(100)] Zs = [ri * pow(s, ci, N) for ri, ci in zip(Rs, Cs)] Ts = [pow(ri, e, N) for ri in Rs] Here `s` is the flag encoded as a big-endian integer. The multiplication constructing `Zs` is not reduced modulo `N`. The challenge description supplied archive SHA-256 `2f7b41f0cf2d52ca975e05f69bfd99b311c65712dcb4c5b524431c4a1c36e41a`. The original solve used extracted Downloads files, so that ZIP hash was **not verified**. The generator and parsed data used in the solve are included in this collection.",
+      "answer": "hiCTF{lmaoooo_w0t???y0u_d1d_17_??435p37++}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/Rocinate/Rocinate.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Rocinate Revenge",
+      "number": 16,
+      "points": 0,
+      "category": "cryptography",
+      "question": "**Category:** algebraic cryptanalysis **Recovered:** 1 November 2026, Asia/Samarkand **Evidence:** recovered flag satisfies all 100 published products. Rechecked from the saved seed for this collection. The attack combines short integer relations, polynomial GCD, and Bézout's identity. It recovers the initial LCG state, removes the multiplicative masks, and then recovers the flag integer. The hidden exponent `e` is unnecessary. This describes the completed computation. The recovered flag was checked against all 100 published samples, including a separate run of the packaged Python verifier. The archive's SHA-256 is: 78540bed7e1e9fbe4deb67f710abde453b7fd87116fda6c61360749c735d9101 The relevant generator is: r = secrets.randbelow(N) Rs = [r] e = secrets.randbelow(N) a, b = secrets.randbelow(N), secrets.randbelow(N) for _ in range(n - 1): Rs.append((a * Rs[-1] + b) % N) Cs = [secrets.randbelow(N) for _ in range(n)]",
+      "answer": "hiCTF{r4nd05_15_53cu43d_7h15_71m3_w0t_y0u_g0nN4_d0??}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Cryptography/Rocinate Revenge/Rocinate Revenge.md",
+      "modalities": [
+        "cryptography"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Tyco",
+      "number": 17,
+      "points": 0,
+      "category": "cryptography",
+      "question": "> 🫠🤖 Files: `tyco.zip` → `chall.py`, `chall.txt` N = getPrime(256) * getPrime(256) e = getPrime(16) # e = 56263 r = bytes_to_long(flag.encode()) d = random.randrange(1, N) t1 = pow(r, e, N) t2 = pow(r + d, e, N) print(N, e, d, t1, t2) The same message is encrypted twice under the same `(N, e)`, once as `r` and once as `r + d`, and the offset `d` is published. This is the textbook **Franklin–Reiter related-message attack**. `r` is a common root of two polynomials over Z/NZ: f1(x) = x^e − t1 f2(x) = (x + d)^e − t2 So `gcd(f1, f2) = x − r`, which hands over the plaintext without factoring N. Both polynomials have degree ≈ 56k. A plain Euclidean GCD costs O(e²) big-integer polynomial operations, which is far too slow. You need a **half-GCD** (O(n log² n)). - `python-flint` has a fast half-GCD, but it refuses to run when the modulus is composite (it needs a field). - Its polynomial **multiplication and divmod do work modulo a composite N**, though. Leading coefficients never turn out non-invertible in practice, because that would reveal a factor of N.",
+      "answer": "hiCTF{your_ai_slop_bores_me}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "Cryptography/Tyco/Tyco.md",
+      "modalities": [
+        "cryptography"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Broken Signals",
+      "number": 18,
+      "points": 0,
+      "category": "mixed",
+      "question": "> Our signals intelligence team intercepted a file during a routine sweep, but it appears corrupted. The file cannot be opened by any standard application. Something is wrong with the file itself — can you repair it and recover the hidden message? File: `broken-signals.zip` → `broken_signal.dat` (15,916 bytes)",
+      "answer": "hiCTF{h34d3r_r3p41r_m4st3r}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "Forensics/Broken Signals/Broken Signals.md",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Ghost in RAM",
+      "number": 19,
+      "points": 0,
+      "category": "memory",
+      "question": "**Category:** Forensics · **Event:** HI Cyber Con 2026 hiCTF{gh0st_pr0c3ss_rng_pwn3d} The supplied `ghost-in-ram.zip` had SHA-256 `5d93dd23e89876a4d7caead1dca17121ae36a17a29941a6c0bd75fccf13f020e` and contained `mem.elf`, a 2,164,394,051-byte Linux RAM image. The machine itself had been wiped, making residual memory the source of evidence. Start with offset-bearing strings and structural searches: strings -a -t x -n 6 mem.elf > strings.txt Several flag-shaped strings were deliberate decoys, including `hiCTF{d3bug_m3}` and `hiCTF{stop_here}`. One decoy even told the analyst to stop. Those bytes were evidence to investigate, not trustworthy instructions or proof of the solution. A search for `GVM1` found two occurrences. The meaningful structured header was at file offset `0x21d4038`; another occurrence at `0x7fc42131` was inside machine instructions. The meaningful header decoded to: | Value | Observed value |",
+      "answer": "hiCTF{gh0st_pr0c3ss_rng_pwn3d}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Forensics/Ghost in RAM/Ghost in RAM.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Ghost in the Wire",
+      "number": 20,
+      "points": 0,
+      "category": "network",
+      "question": "> Our network monitoring team detected anomalous ICMP traffic during a routine packet capture. Something is being exfiltrated through the wire — but the data blends in with normal network noise. Analyze the capture and extract the hidden message before the ghost disappears. File: `ghost-in-the-wire.zip` → `ghost_traffic.pcap` (30 ICMP echo requests)",
+      "answer": "hiCTF{1cmp_3xf1l_d3t3ct3d}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "Forensics/Ghost in the Wire/Ghost in the Wire.md",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Memory Liar",
+      "number": 21,
+      "points": 0,
+      "category": "memory",
+      "question": "> A critical workstation on the financial management subnet was suspected of being compromised by an APT. Our tier-1 triage team collected a physical memory capture and ran an automated process audit. The automated audit reported everything clean: all running processes appear ordinary, can you retrieve the flag? File: `memory-liar.zip` → `memory.raw` (16 MB synthetic Windows memory capture)",
+      "answer": "hiCTF{dk0m_unl1nk_3pr0c3ss_l1st_cr0ss_ch3ck_7c3a9f}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "Forensics/Memory Liar/Memory Liar.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "RESURRECTION (Operation Eclipse Void)",
+      "number": 22,
+      "points": 0,
+      "category": "mixed",
+      "question": "**HI Cyber Con 2026 CTF · Forensics** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Rebuild partition and NTFS geometry from surviving backup metadata rather than trusting the wiped primary structures. 2. Recover five labeled fragments: a DLL overlay XORed with its timestamp bytes; hidden NTFS run lengths beyond a misleading attribute boundary; USN timestamp differences with the baseline removed; character codes stored in EVTX fields typed as Boolean; and spacing between allocated clusters unclaimed by files. 3. Preserve fragment ordering and concatenate their decoded contents. This requires parsing low-level structures rather than relying on ordinary file extraction. The source article explains the hiding locations but does not publish a complete recovery script.",
+      "answer": "hiCTF{p3_0v3rl4y_71m3d473574mp_k3y_n7f5_runl157_cl5_g30m37ry_7r4ns4c710n_n4n0_f1l371m3_3v7x_b1n4ry_xml_70k3n5_b17m4p_orph4n_v01d_r35urr3c710n}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Forensics/RESURRECTION (Operation Eclipse Void)/RESURRECTION (Operation Eclipse Void).md",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "TESSERA",
+      "number": 23,
+      "points": 0,
+      "category": "memory",
+      "question": "**HI Cyber Con 2026 CTF · Forensics** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Search raw triage artifacts as UTF-16. Although the PowerShell log appears cleared to ordinary parsers, residual script bytes identify the remaining locations and cryptographic parameters. 2. Extract the ALPC trace message for AepLocalEndpoint_Q8 and XOR its hex payload with 0x5A. It yields the first fragment and the DiagTrackSvcAux service reference. 3. Recover machine DPAPI material using SYSTEM and SECURITY hives plus registry entropy. Decrypt the service’s blob to obtain the second fragment and an AES key. 4. Read custom reparse data from MFT record 101281. Decrypt with AES-256-CBC and IV bytes 0x10 through 0x1F, remove padding and position labels, then concatenate all three fragments.",
+      "answer": "hiCTF{alpc_p0rt_c0lloquy_s35s10n_z3r0_syst3npr0f1l3_r3p4r53_buff3r_vort3x}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Forensics/TESSERA/TESSERA.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "The Miner That Mined The Victim",
+      "number": 24,
+      "points": 0,
+      "category": "mixed",
+      "question": "**Category:** Forensics · **Event:** HI Cyber Con 2026 hiCTF{finally_u_proved_ur_worthiness} The challenge asked 14 questions in order, with three consecutive wrong answers resetting progress. The original environment could not connect to the instance, so the user pasted questions and the answers were derived from the supplied Windows triage evidence. This reconstruction preserves that answer sequence. The archive contained Windows event logs, Edge history, Prefetch data, filesystem metadata, and deleted-file evidence. Extract carefully: archive paths used Windows backslashes, and the first extraction attempt hit a file/directory collision. Normalize separators and inspect entries rather than assuming a standard Unix directory tree. Query Edge's `History` SQLite database for downloads and redirect chains. Parse EVTX records into named event fields, not only their rendered strings. Use Sysmon process and image-load events to distinguish a downloaded executable from one that actually ran. Correlate deleted paths and sizes with filesystem/recycle evidence rather than inferring deletion from absence.",
+      "answer": "hiCTF{finally_u_proved_ur_worthiness}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Forensics/The Miner That Mined The Victim/The Miner That Mined The Victim.md",
+      "modalities": [
+        "mixed"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Dead Air",
+      "number": 25,
+      "points": 0,
+      "category": "memory",
+      "question": "**Category:** Miscellaneous · **Event:** HI Cyber Con 2026 > Status: the message was recovered, but the recorded conversation did not confirm an accepted final flag. The first uppercase submission was reported wrong; lowercase was subsequently suggested. Preserve this distinction when reproducing the solve. The supplied `dead-air.zip` had SHA-256 `dfe73eb9bb3fc8e02e4f5fa5dddbd6689791d9eb49f7d042941d3e31df55637f`. It contained a recording, `kestrel_last_recording.wav`, and an encrypted archive, `kestrel_logbook.7z`. A separate spectrogram for each stereo channel was essential. The right channel visually spelled `KSTR-7742-VXQ`. Using that exact text as the 7z password opened the logbook, exposing `logbook_page.png` and `operator_codepad.png`. 7z x -pKSTR-7742-VXQ -ologbook kestrel_logbook.7z The left channel carried a timed tone sequence. Band-pass filtering around 600–800 Hz and measuring a smoothed amplitude envelope separated dots, dashes, character gaps, and word gaps. The recorded decoder used a 0.15-second threshold for marks and character gaps and 0.4 seconds for word gaps.",
+      "answer": "hiCTF{' + message.lower() + '}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Miscellaneous/Dead Air/Dead Air.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Forgotten Secrets",
+      "number": 26,
+      "points": 0,
+      "category": "miscellaneous",
+      "question": "**HI Cyber Con 2026 CTF · Miscellaneous** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Ignore obvious flag-related decoys and inspect the dump as bytes. High entropy across the file does not rule out a simple substitution applied to scattered text. 2. Test every single-byte XOR key, using the known hiCTF{ prefix to detect candidates. Key 0x42 exposes repeated matching strings. 3. Extract complete brace-delimited candidates and compare repeated copies. The source reports 22 identical occurrences bracketed by DEADBEEF and CAFEBABE markers. Repetition and context distinguish the result from planted plaintext decoys. hiCTF{m3m0ry_dump_d1g_d33p} Reported by p4ndora; not independently verified here. [p4ndora.ai — Forgotten Secrets](https://p4ndora.ai/benchmarks/hi-cyber-con-2026/forgotten-secrets). Read the original article for its full account. Reproduction requires the original challenge files or an equivalent instance; no third-party solver or artwork is copied here.",
+      "answer": "hiCTF{m3m0ry_dump_d1g_d33p}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Miscellaneous/Forgotten Secrets/Forgotten Secrets.md",
+      "modalities": [
+        "miscellaneous"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Labyrinth",
+      "number": 27,
+      "points": 0,
+      "category": "miscellaneous",
+      "question": "**Category:** Misc / Custom Protocol / Maze **Target:** `labyrinth-079a44b78574.chall.hiddeninvestigations.net:1337` (TLS; each instance/session may differ) **Status:** **SOLVED.** The screenshot of a live run confirms that answering the sealed gate with raw direction bytes returns the genuine flag. `hiCTF{not_the_exit}` is a deliberate decoy. > Somewhere on this port a server is talking in a language no tool has ever heard of. It has no manual and no patience for strangers, but it does answer, and every answer tells you a little more. Listen closely, learn to speak its tongue, and find your way out of the labyrinth behind it. Not every door that glows is an exit. Connect using `ncat --ssl <host> 1337`. The server's first bytes are: 4c 42 59 7f 80 00 24 01 4c 41 42 59 52 49 4e 54 48 ... Decoded: magic = b'LBY\\x7f' # 4 bytes opcode = 0x80 # 1 byte length = 0x0024 # 2 bytes, big-endian",
+      "answer": "hiCTF{not_the_exit}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Miscellaneous/Labyrinth/Labyrinth.md",
+      "modalities": [
+        "miscellaneous"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "The Collector's Trail",
+      "number": 28,
+      "points": 0,
+      "category": "stego_media",
+      "question": "**HI Cyber Con 2026 CTF · Miscellaneous** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Extract one eight-byte fragment from each painting using its relevant carrier: PNG metadata, trailing data, transparent pixels, steghide, pixel bits or PNG row-filter data. Validate each against its two-byte SHA-256 seal. 2. Order fragments by artist birth year and derive a master key with HKDF-SHA256. Preserve the exact official museum locators when deriving the cabinet password. 3. Inside the cabinet, follow the keyed HMAC-based pixel selection and parity extraction. Validate the recovered payload’s CRC before following its release reference. 4. Download the referenced release artifact rather than similarly named repository decoys. Derive its AES-GCM key from the release serial and require tag verification. The source omits a complete extraction implementation.",
+      "answer": "hiCTF{marble_sparrow_9eb44602eedb764aac082a3816b7d7cb}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Miscellaneous/The Collector's Trail/The Collector's Trail.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "The Foxglove Trace",
+      "number": 29,
+      "points": 0,
+      "category": "miscellaneous",
+      "question": "**HI Cyber Con 2026 CTF · Miscellaneous** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Reconcile the notes and trusted-access-point configuration with the successful run’s debug log. 2. Infer the movement threshold from adjacent examples: a step delta of 40 is discarded while 41 is retained. Filter out untrusted networks and stationary samples before scoring. 3. Fit the scoring formula to logged subtotals: multiply each trusted network’s configured weight by the sum of retained signal values. FoxgloveCoffee_Guest scores 1044, ahead of CafeDelMundo 364, NETGEAR-8841 240 and HomePlex_5G 174. 4. Use the winning SSID as the flag payload. Neither the strongest individual reading nor the most frequently observed network is the correct selection criterion. hiCTF{FoxgloveCoffee_Guest}",
+      "answer": "hiCTF{FoxgloveCoffee_Guest}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Miscellaneous/The Foxglove Trace/The Foxglove Trace.md",
+      "modalities": [
+        "miscellaneous"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Warden’s Maze",
+      "number": 30,
+      "points": 0,
+      "category": "miscellaneous",
+      "question": "**HI Cyber Con 2026 CTF · Miscellaneous** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Reconstruct the Rust game’s 24×21 tile array and its exploration-bit update. Legal movement alone cannot cross the vault wall. 2. Compare the sight calculation with the write-back offset. Six rows correspond to 144 bytes, which becomes −112 when truncated to a signed byte; visibility can therefore modify a different tile. 3. The source identifies row 14, column 4 as the trigger location satisfying the required line of sight. Navigate there while avoiding the warden, then use the altered top wall to enter the vault. Coordinates and tile behavior should be checked against the supplied binary rather than assuming a generic maze layout. hiCTF{maze-warden-vault-seed-2026_f8dd7f12cf}",
+      "answer": "hiCTF{maze-warden-vault-seed-2026_f8dd7f12cf}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Miscellaneous/Warden’s Maze/Warden’s Maze.md",
+      "modalities": [
+        "miscellaneous"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Cold Beacon",
+      "number": 31,
+      "points": 0,
+      "category": "memory",
+      "question": "| Property | Value | | :--- | :--- | | **Archive (`cold-beacon.zip`) SHA-256** | `a01791f8259c7bcf1eb07f578abc686b2a4ab78d4fe410f565c74624e52610d8` | | **Binary (`cold-beacon`) SHA-256** | `018def3f2f64dbf57abfde394dc063cae2fbe294ff832afcf3881626e95fd562` | | **File Type** | `ELF 64-bit LSB executable, x86-64, dynamically linked, stripped` | | **Source Language / Runtime** | Nim (`syncio.nim`, `cmdline.nim`, `paramStr`) | The main module logic resides at `0x404271` (invoked from `0x404508` via `main` at `0x400530`): 1. **Argument Length Check (`0x4042bb`–`0x4042e2`):** Calls `paramCount` (`0x403a6a`) and `paramStr(1)` (`0x403342`), checking that `argc == 1` and `len(argv[1]) == 24` (`0x18`). 2. **Anti-Debug Check (`0x403aec`):** Reads `/proc/self/status`, locates `\"TracerPid:\"`, and parses the integer value that follows. If `TracerPid != 0`, it aborts decryption and calls `0x4041f9` to XOR 14 bytes at `0x405e00` (`954<3=z)?;6?>P`) with `0x5a`, printing `\"config sealed\\n\"`.",
+      "answer": "",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Cold Beacon/Cold Beacon.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Cold Circuit",
+      "number": 32,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**Category:** Reverse Engineering · **Event:** HI Cyber Con 2026 hiCTF{6e305f6a7461675f6e65656465642121} The hex payload decodes to `n0_jtag_needed!!`. The checker accepted the flag after its anti-debug environment branch was disabled in a temporary copy. This is the verification recorded during the CTF, not a fresh execution. `cold-circuit.zip` had SHA-256 `cd9e56173d294497a6e07d560db89c46abe359a702b40be1165332cb9adb4c1c`. It contained a 14,472-byte stripped Linux x86-64 PIE executable named `check`. `strings` exposed the prefix `hiCTF{`, format failures, `Incorrect.`, and `Access granted.`. Imports included `memcmp` and `ptrace`. Disassembly separated format validation, hex decoding, round transformations, and the final comparison. The payload goes through 20 rounds before comparison. Reversing those rounds recovered the bytes represented by `6e305f6a7461675f6e65656465642121`. Keep the outer flag payload as hex; submitting the decoded English text would not match the checker format.",
+      "answer": "hiCTF{6e305f6a7461675f6e65656465642121}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Cold Circuit/Cold Circuit.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Entitlement",
+      "number": 33,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**HI Cyber Con 2026 CTF · Reverse Engineering** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Unpack the protected checker while accounting for its tracer and code-integrity checks, then extract the bytecode’s mathematical checks. 2. Invert the 13th-power map in GF(2^64) using the inverse exponent modulo 2^64−1, undoing the surrounding XORs. The source obtains serial 8f7db18bd70e193b. 3. Reconstruct the elliptic curve from its point arithmetic. Its order equals the field prime, enabling Smart’s anomalous-curve attack; validate the recovered scalar by multiplication. 4. Use activation value 2977e17b118de75b3b4e921a4 and allow the expensive final derivation to complete. The article reports approximately eleven minutes; an equivalent curve scalar is not necessarily an equivalent flag key.",
+      "answer": "hiCTF{>o<_C0ngrats_Her3_1s_Y0ur_HI4_Subscript1on_^_^}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Entitlement/Entitlement.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Epsilon Drift",
+      "number": 34,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**HI Cyber Con 2026 CTF · Reverse Engineering** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Interpret the 32-byte calibration vector as four little-endian IEEE 754 doubles. Reverse the sign, exponent and mantissa constraints on the first two fields to obtain 1.1 and 2.2. 2. Compute the third field using the actual floating-point addition 1.1 + 2.2. Its representation is one ULP above the literal 3.3, so substituting the literal fails. 3. Use negative zero for the fourth field: it compares equal to zero while retaining the sign bit required by the success path. Pack the four values in order and supply their hexadecimal encoding to the validator. hiCTF{1eee754_s1gn3d_z3r0_1u1p_dr1ft_eps!} Reported by p4ndora; not independently verified here. [p4ndora.ai — Epsilon Drift](https://p4ndora.ai/benchmarks/hi-cyber-con-2026/epsilon-drift). Read the original article for its full account. Reproduction requires the original challenge files or an equivalent instance; no third-party solver or artwork is copied here.",
+      "answer": "hiCTF{1eee754_s1gn3d_z3r0_1u1p_dr1ft_eps!}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Epsilon Drift/Epsilon Drift.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Last Execution",
+      "number": 35,
+      "points": 0,
+      "category": "memory",
+      "question": "**HI Cyber Con 2026 CTF · Reverse Engineering** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Reconstruct the EXE-9 emulator and verify decoding against the image’s self-test. The source corrects three misleading manual constants: rotation 17, row bias 13 and dispatch shift 3. 2. Follow the HALT-dependent segment chain and self-modifying FINAL code. Accelerate LIMIT by measuring its 786,432-iteration state period and combining complete cycles with the remainder; compare small runs against direct emulation. 3. Keep the emulator’s final registers rather than the contradictory console log. Hash R1–R4 with the LASTEXEC framing, then reverse the image’s 16-round cipher to open the sealed will. The article does not include a complete emulator. hiCTF{3x3c_9_r3m3mb3rs_4ll_but_th3_l4st_h4lt_l13s}",
+      "answer": "hiCTF{3x3c_9_r3m3mb3rs_4ll_but_th3_l4st_h4lt_l13s}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Last Execution/Last Execution.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Night Batch",
+      "number": 36,
+      "points": 0,
+      "category": "memory",
+      "question": "**Challenge Prompt:** > `NIGHTBATCH acct-validation step. the load module is all we kept; the COPYLIB and source rode out with the frame. it still runs: ./night-batch <account-key>. a good key clears the step. everything else bounces. the key was on a card by the console -- card's gone. recover it from the module.` **Artifact Hashes & Binary Properties:** | Property | Value | | :--- | :--- | | **Archive (`night-batch.zip`) SHA-256** | `64ad99c6d690a7fac13b7d7cb56e2cc7c8553feceda2b503305dcb3ff6afcc9c` | | **Binary (`night-batch`) SHA-256** | `b5bf307fc486d3fd3c7f37d938df6a44a694d0236ed7a6f9db15d1cfb1d2ac01` | | **File Type** | `ELF 64-bit LSB executable, x86-64, dynamically linked, stripped` | | **Build ID (SHA-1)** | `04dd085be7caef7b53b4876989949592c301406f` | | **Source Language / Runtime** | GnuCOBOL (`libcob` statically linked into `.text`, GMP math routines) | Running `strings` on `night-batch` reveals standard GnuCOBOL runtime diagnostics (`libcob`, `PACKED-DECIMAL`, `COMP-3`, `COB_RUNTIME_CONFIG`, `cob_move_display_to_edited`) along with an obfuscated string in `.rodata` at `0x44d0a0`:",
+      "answer": "hiCTF{c0b0l_p4ck3d_d3c1mal_n1ghtly_b4tch!}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Night Batch/Night Batch.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Obfuscated Flow",
+      "number": 37,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**Category:** reverse engineering **Recovered:** 30 October 2026, Asia/Samarkand **Evidence:** original checker accepted the input; a nearby incorrect input was rejected. Both checks were repeated on 1 November. `rev-obs-flow.zip` contains an x86-64 ELF named `challenge`. It prints a “hiCTF Sentinel Gateway” banner and asks for a passkey. Archive SHA-256: ddaca1f93d3f748482982814ed307b58f9fba73e6298bb4551594a2b344a2d30 The main function is at `0x4010c0`. Its control flow is flattened around a dispatcher, and the input checks use modular arithmetic instead of a single plaintext comparison. The initial inspection used `file`, `strings`, and radare2. Useful commands were: r2 -2 -Aqc 'afl; iz; pdc @ main' challenge r2 -2 -qc 'pxw 192 @ 0x4030e0; px 128 @ 0x4031a0' challenge The entry checks require a 46-byte string beginning with `hiCTF{` and ending with `}`. The 39 interior bytes are read in four-byte little-endian groups; the final group also contains the closing brace.",
+      "answer": "hiCTF{m4th_c0ntr0l_fl0w_3ll1pt1c_dlog_4f7b2c9e}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Obfuscated Flow/Obfuscated Flow.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Signal Lock",
+      "number": 38,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**Accepted token:** `g4m30v3r` (8 bytes, leetspeak \"game over\") > Vaelorhand Online guards its ranked ladder with a server-side anti-cheat module… the anti-cheat ships as a single compiled, stripped .beam module with no source. A build leaked. Recover the one token the validator accepts; accepting it unlocks the flag. `signal_lock:verify(YourToken)` → `{ok, <<\"hiCTF{...}\">>}` File: `signal-lock.zip` → `signal_lock.beam` (1,215 bytes)",
+      "answer": "hiCTF{b34m_byt3c0d3_n3v3r_l13s_s3ss10n_unl0ck3d}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "Reverse Engineering/Signal Lock/Signal Lock.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Snapfile",
+      "number": 39,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**Category:** Reverse Engineering · **Event:** HI Cyber Con 2026 hiCTF{r3c0nstruct3d_th3_sn4pf1l3_by73_by_by73} The original `snaptool` printed this flag when given the constructed `valid.snap`; the recovered label's SHA-256 also matched the embedded digest. The archive SHA-256 was `33ba2e74970adb7f6f25c9b6a85eae326b2e7b5724c09e71fad6ed7a28f51eb6`. It provided a Linux x86-64 Crystal executable with a simple interface: accept a genuine snapshot and print its label, otherwise print `invalid snapfile`. The useful path was the parser and validation logic, not the large Crystal runtime. Disassembly around the file-processing calls revealed big-endian header fields, bounded sections, and a rolling 64-bit integrity value. A minimal valid layout was enough; it did not require reconstructing a real dataset. | Field | Value | | :--- | :--- | | Magic | `SNAP` | | Version | 2 | | Flags / reserved | 3 / 0 |",
+      "answer": "hiCTF{r3c0nstruct3d_th3_sn4pf1l3_by73_by_by73}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Reverse Engineering/Snapfile/Snapfile.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "The Inner Engine",
+      "number": 40,
+      "points": 0,
+      "category": "memory",
+      "question": "**HI Cyber Con 2026 CTF · Reverse Engineering** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Locate the 24-byte license gate and decode the embedded stack-machine program. Translate its handlers into constraints over pairs of input bytes, including modular products, sums and XORs. 2. Solve the 23 checks to enumerate 1,024 candidate keys. The activation-record hash provides the final selection criterion, so algebra alone does not identify the accepted key. 3. The source reports L1c#N0d3_7mQ9f3a2b8c6d1e as the accepted input. Run candidates against the original checker without triggering its tracer guard; the accepted activation record contains the flag. Existing supporting files in this folder are retained. hiCTF{vm_byt3c0d3_1nn3r_3ng1n3_unw0und!} Reported by p4ndora; not independently verified here.",
+      "answer": "hiCTF{vm_byt3c0d3_1nn3r_3ng1n3_unw0und!}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "Reverse Engineering/The Inner Engine/The Inner Engine.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "File Viewer",
+      "number": 41,
+      "points": 0,
+      "category": "web",
+      "question": "**CTF:** HI Cyber Con 2026 **Challenge:** File Viewer (Zip Checker) **Category:** Web Exploitation **Vulnerability:** Arbitrary File Read via ZIP Symlink > Upload a file and explore the results. **Challenge URL:** https://file-viewer-77f6e74246b1.chall.hiddeninvestigations.net The challenge provides a simple web application called **Zip Checker**. Users can upload ZIP archives, view their contents, and access extracted files through generated URLs. Our objective was to discover a vulnerability that would allow us to retrieve the flag stored on the server. Visiting the website revealed a file-upload form. The application accepts ZIP archives and processes them using the following endpoint: POST /analyze Content-Type: multipart/form-data The uploaded file is provided through the `file` field. After uploading a normal ZIP archive containing `hello.txt`, the application returned a page listing the extracted file.",
+      "answer": "hiCTF{E45Y_5yml1Nk_0636e6760a}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/File Viewer/File Viewer.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Orphaned Context",
+      "number": 42,
+      "points": 0,
+      "category": "web",
+      "question": "**HI Cyber Con 2026 CTF · Web** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Inspect the relay console and validation errors to reconstruct the capture, interrupt, note and recovery operations. 2. Create a capture, retain its signed recovery descriptor, then interrupt it so its slot becomes available. Store an untrusted maintenance-format note in that same slot under a newer epoch. 3. Ask recovery preview to use the old descriptor. Missing comparison against the current slot epoch lets the replacement note inherit trusted execution and read the incident seal. 4. The article displays hiCTF{local_dev_fixture_not_a_real_flag_5c5296be6f}. This is explicitly labeled a local fixture by its own text; it is not presented here as a validated competition flag. The summary documents the reported trust-boundary failure only.",
+      "answer": "hiCTF{local_dev_fixture_not_a_real_flag_5c5296be6f}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/Orphaned Context/Orphaned Context.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Ouroboros",
+      "number": 43,
+      "points": 0,
+      "category": "web",
+      "question": "**CTF:** HI Cyber Con 2026 **Category:** Web Exploitation **Challenge:** Ouroboros Report Builder Ouroboros Report Builder is a small internal application that allows users to sign in, save branding configurations, and generate report previews. The application does not accept user-controlled templates or use `eval()`. However, its configuration system uses deep merging, and the report preview is generated using EJS. The objective is to exploit the report-rendering functionality to retrieve the flag stored on the server. After opening the website, I discovered that authentication only required a username. The main application exposed two important endpoints: - `POST /api/report/config` — Saves branding configuration. - `POST /api/report/preview` — Renders the report using EJS. A normal preview request looked like this: POST /api/report/preview Content-Type: application/json { \"data\": { \"title\": \"Test\",",
+      "answer": "hiCTF{private}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/Ouroboros/Ouroboros.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Overgrowth",
+      "number": 44,
+      "points": 0,
+      "category": "web",
+      "question": "**Category:** Web Exploitation **Technology:** Flask, Ariadne GraphQL **Vulnerability:** GraphQL Alias Batching / Rate-Limit Bypass **Status:** Solved Overgrowth was a gardening supply website powered by a GraphQL API. The challenge hinted that the \"head gardener\" had access to information unavailable to regular users. Our objective was to obtain the protected flag accessible only to the administrator. The GraphQL endpoint was: POST /graphql Visiting `/graphql` displayed an Ariadne GraphiQL interface. We initially attempted GraphQL introspection using `__schema`, but introspection was disabled. Instead, we used GraphQL validation errors to enumerate available queries, mutations, and object fields. We discovered four queries: type Query { products: [Product!] user(username: String!): User me: User } And three mutations: type Mutation { login(username: String!, password: String!): AuthPayload",
+      "answer": "hiCTF{...}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/Overgrowth/Overgrowth.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Stillwell Estates",
+      "number": 45,
+      "points": 0,
+      "category": "web",
+      "question": "**CTF:** HI Cyber Con 2026 **Category:** Web Exploitation **Challenge:** STILLWELL **Vulnerability:** Path Traversal / Arbitrary File Read STILLWELL is a boutique real estate brokerage with an agent portal that accepts compressed partner exports and previews property listings before publication. The objective was to locate a restricted closing ledger accidentally left accessible during an acquisition and recover the authorization token stored inside it. Opening the challenge website revealed a real estate platform with a separate agent portal at: `/agency` Inspecting the frontend JavaScript at `/assets/app.js` revealed an interesting API endpoint: `POST /api/agency/import/preview` The application accepted brokerage exports in Brotli-compressed JSON format (`.br`). It also provided a sample export at: `/assets/sample-export.br` After downloading and decompressing the sample, we obtained: {",
+      "answer": "hiCTF{...}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/Stillwell Estates/Stillwell Estates.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "The Coffee Shop",
+      "number": 46,
+      "points": 0,
+      "category": "windows",
+      "question": "--- title: \"The Coffee Shop\" ctf: \"Hidden Investigations CTF 2026\" date: 2026-11-01 category: web difficulty: hard points: 500 flag_format: \"hiCTF{...}\" author: \"tinhatinh\" --- The storefront is a decoy: the vulnerability is the pinned PHP 8.4.26 / Apache runtime. Using the php2shell OOM / stale-session-globals chain, a dangling `PS(id)` is turned into an out-of-bounds read through `Set-Cookie`, and a dangling `PS(hash_serialize_verifier)` is turned into a fake `zend_array` whose `pDestructor` is `zif_system`, giving command execution. The instancer proxy only forwards a few KB of upstream response headers (4.4 KB was observed to pass; the published 800 KB leak cannot be delivered), so the exploit splits the leak into two 4 KB windows (libphp base and Zend MM main-chunk base), then runs A2/B2 and reads the after-hours ledger. The chain (research by 9bie, `php2shell`) abuses `session.upload_progress`, which initializes a session before RINIT:",
+      "answer": "hiCTF{...}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/The Coffee Shop/The Coffee Shop.md",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Whisper",
+      "number": 47,
+      "points": 0,
+      "category": "web",
+      "question": "**HI Cyber Con 2026 CTF · Web** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Test the token endpoint’s secret field with a JSON query object. A NoSQL operator bypass grants the report-signer identity and export scope, but does not reveal its signing secret. 2. Use anchored $regex queries as a success/failure oracle to recover the hexadecimal secret one character at a time. Restrict candidate characters and preserve the prefix already recovered. 3. Reconstruct the export signature from server validation errors: canonical method, path, sorted query, body digest, timestamp and nonce. Compute HMAC-SHA256 with the recovered client secret and submit a fresh signed export request. Confirm successful authorization rather than stopping at token issuance. hiCTF{bl1nd_regex_3xfil_then_f0rge_the_cust0m_s1gner_bfab05b8ca}",
+      "answer": "hiCTF{bl1nd_regex_3xfil_then_f0rge_the_cust0m_s1gner_bfab05b8ca}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "Web/Whisper/Whisper.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Blind Index",
+      "number": 48,
+      "points": 0,
+      "category": "ai-llm",
+      "question": "**Category:** AI / LLM (embedding oracle), per-instance dynamic **Flag (my instance `blind-index-1d830d29ece3`):** `hiCTF{1726950438}` > The platform team runs an internal similarity lookup service. You give it a text and it tells you how close that text sits, in the house embedding space, to a fixed reference direction. Ten reference records are filed under your team… the service will not look a reference record up directly, it never shows you an embedding… **This flag is instance-specific.** Every instance gets its own 10 random records, so this answer only worked for my instance. To solve a fresh instance, run `python3 solve/solve.py https://blind-index-<id>.chall.hiddeninvestigations.net`. Second-difference estimates (median of 12 disjoint position pairs `(i, i+12)` per record, 36 lookups per record, 360 lookups in total out of ~400). An additive ridge model fitted on every scored text, which cost no extra lookups, gave exactly the same ordering.",
+      "answer": "hiCTF{1726950438}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "ai-llm/Blind Index/Blind Index.md",
+      "modalities": [
+        "ai-llm"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Cipher",
+      "number": 49,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "**Category:** Android · **Event:** HI Cyber Con 2026 hiCTF{cryptography_should_be_implemnetd_properly} The spelling `implemnetd` is intentional: it is exactly what the decrypted record contained. The historical solve authenticated all 64 AES-GCM records; the flag was in the 48th record (zero-based index 47), titled “Archived security memo.” The supplied `cipher.zip` had SHA-256 `d32ec3f2c705e1aefcba505d5f3af157680fe0bab50bc69418927c9298126745` and contained `cipher.apk`. Unpacking the APK exposed six DEX files and three raw resources: `m4.bin`, `n3.bin`, and `p7.bin`. The useful classes were `CryptoEngine`, `VaultStore`, and a legacy passphrase generator. The visible Android interface was not needed. The vault used PBKDF2-HMAC-SHA256 with 32,768 iterations, followed by separate HMAC-derived keys and AES-GCM for each record. Those are strong primitives, but the passphrase generator restricted its seed to just 262,144 possibilities.",
+      "answer": "hiCTF{cryptography_should_be_implemnetd_properly}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "android/Cipher/Cipher.md",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "VaultKeeper",
+      "number": 50,
+      "points": 0,
+      "category": "mobile_apk",
+      "question": "**Category:** Android reverse engineering **Recovered locally:** 30 October 2026, Asia/Samarkand **Candidate:** `hiCTF{!!I_10v3_4ndr0!d_m4n_m4k!ng_th3m_f331_g0Od!!}` **Status:** locally consistent, but the user reported rejection. This is not included in the eight verified solves. The original chat returned the candidate, then the user said “the flag is incorrect.” A later local checksum check matched the APK, but no later contest acceptance was recorded. That conflict must remain visible. Archive SHA-256: 7c0ccbd218561af27d1f51dcb18cf3ef5ab566e538788d88e285de1fb8d7aa10 The APK contains `classes.dex`, `assets/vault.bin`, and architecture-specific `libvaultnative.so` libraries. It also contains decoy flags, so a strings scan alone was insufficient. The investigation traced the Java claim pipeline and native bridge. The preserved loader performs: vault.bin -> nv_seed -> Java K1 word mixer -> nv_unseal",
+      "answer": "hiCTF{!!I_10v3_4ndr0!d_m4n_m4k!ng_th3m_f331_g0Od!!}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "android/VaultKeeper/VaultKeeper.md",
+      "modalities": [
+        "mobile_apk"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "C3 Vault",
+      "number": 51,
+      "points": 0,
+      "category": "stego_media",
+      "question": "**Category:** firmware recovery / authentication **Recovered:** 30 October 2026, Asia/Samarkand **Evidence:** the CTF service returned `VAULT OPENED` and the flag. The recorded response was checked on 1 November; the service was not contacted again. The archive supplies an ESP32-C3 flash image and an eFuse readout from a deliberately insecure laboratory fixture. The flash stores enrollment credentials. The flag exists only on the live challenge service. Archive SHA-256: ef94f82b12ebfb1640f9e52d6a74c6f514c4ea718bc52f7c7c05aaea3aeb4a59 The recovery note warns that a stale enrollment namespace can survive migration. Recovering a credential is not enough; it must be the current one. The saved decoder takes 32 candidate key bytes from `efuse_read.bin[0x70:0x90]`, tries the recorded and reversed byte order, and checks the partition-table magic at flash offset `0x8000`. For this fixture, flash decryption operates in 128-byte units using AES-XTS. The tweak is the four-byte little-endian physical address followed by twelve zero bytes. The input and output unit bytes are reversed around the XTS operation:",
+      "answer": "hiCTF{efus3_cl34r_jt4g_0p3n_nv5_77417a8e52}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "hardware/C3 Vault/C3 Vault.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Cold Chain",
+      "number": 52,
+      "points": 0,
+      "category": "hardware",
+      "question": "**HI Cyber Con 2026 CTF · hardware** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Inspect the technician toolkit for its fleet master key and authentication encoding. Combine the controller-provided serial and nonce with that key to generate the session response. 2. Find schedule S9 forcing defrost and macro M2 restoring that schedule. Disable M2 before disabling or deleting S9; otherwise the apparent repair is undone. 3. CTFWU additionally shows explicitly selecting cooling mode for all six cases. Poll STATUS in the same session until every case remains below 5°C for at least 60 seconds and compliance is confirmed. 4. The sources report different flag suffixes and slightly different schedule commands. Follow the supplied instance’s protocol and use its returned proof token.",
+      "answer": "hiCTF{cold_chain_restored_defrost_cleared_44c895406a}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "hardware/Cold Chain/Cold Chain.md",
+      "modalities": [
+        "hardware"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "GhostBus",
+      "number": 53,
+      "points": 0,
+      "category": "memory",
+      "question": "> A smart-lock sensor hub was pulled from a decommissioned site. The vendor insists the secure element is locked and the sealed region cannot be read. A field engineer probed the hub's internal UART bus between the MCU and the secure element, and separately dumped the hub's external SPI NOR flash… Recover the hidden read, reverse the key derivation and open the sealed region. No brute force needed. Files: `ghost_bus.zip` → `capture.csv`, `capture.vcd` (UART logic capture), `diagram.png` (board/protocol notes), `firmware.elf` (STM32F103, stripped), `flash_dump.bin` (1 MB SPI NOR)",
+      "answer": "hiCTF{gh0st_bu5_uart_n0nc3_r3v3al_9c3f12}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "hardware/GhostBus/GhostBus.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Ground Station",
+      "number": 54,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "**CTF:** HI Cyber Con 2026 **Category:** Reverse Engineering / ICS / Network **Challenge:** Ground Station We were given access to a fictional GSC-7 industrial controller responsible for satellite ground-station fueling and cooling. The controller refused to pass its safety validation because someone had modified its ladder logic. Our objective was to authenticate as an engineer, identify and correct the unsafe logic, ensure the changes persisted, and successfully complete the controller's validation test. The provided archive contained four main resources: - `gsc-fw.bin` — stripped x86-64 controller firmware. - `gsc_tech.py` — a basic protocol client. - `GSP_reference.md` — protocol specification. - `README.txt` — setup instructions. The challenge used a custom protocol called **GSP/1.0**, exposed over TLS. The protocol documentation showed that the controller presents a randomly generated 8-byte nonce whenever a client connects.",
+      "answer": "hiCTF{...}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "hardware/Ground Station/Ground Station.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Tasmota Vault",
+      "number": 55,
+      "points": 0,
+      "category": "stego_media",
+      "question": "**Category:** firmware forensics / cryptography **Recovered:** 30 October 2026, Asia/Samarkand **Evidence:** AES-GCM authentication succeeded for epoch 8 and failed for epoch 7. Reproduced on 1 November. The lab archive contains a 4 MiB ESP32 flash image, an MQTT packet capture, and pinned Tasmota source. Its recovery note identifies Tasmota 15.6.0, LittleFS disk format 2.0, and Berry bytecode v4 with 32-bit integers and floats. Archive SHA-256: 74e01ec638452b8674b70301a8270fe8607950737ca1c7a7dc3f5f62c03906ad The task is offline. The MQTT traffic is a generated lab capture; no live broker is needed. Inspect the partition table, strings, and LittleFS region. The relevant physical ranges in this exact flash image are: | Item | Start | Length | |---|---:|---:| | Compiled Berry agent | `0x3b4000` | `0x5b8` | | Device ID | `0x3b2104` | 16 bytes | | Keyring | `0x3b2204` | 108 bytes | | Sealed flag | `0x3b2384` | 74 bytes |",
+      "answer": "hiCTF{b3rry_r0t4t10n_c94934d76344ab1151e03afd}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "hardware/Tasmota Vault/Tasmota Vault.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Operation Chimera",
+      "number": 56,
+      "points": 0,
+      "category": "network",
+      "question": "> Our SOC team detected suspicious traffic from an internal engineering system. Analyze the provided file, investigate the suspicious activity, and find the flag. > > `operation_chimera.zip` — SHA-256 `2f54e06473ae4ef3356a013209e402c26a88c000d630d73cece634865be453a0` 1. A workstation leaks a file over DNS. 136 queries for `sync-NNN.telemetry.corp.internal` each carry 266 bytes in a custom EDNS0 option starting with `CHIM`, and they're sent in shuffled order. 2. Each chunk is `[nonce 2][CRC16 2] ‖ Enc(seq 2 ‖ data 256)`. 31 chunks share CRC `0x41e8`, which is the CRC-16/CCITT-FALSE of 256 zero bytes. Those chunks are encrypted zeros, so their ciphertext is the raw keystream (known plaintext for free). 3. The keystream is `HMAC-SHA256(K, nonce ‖ counter)`. `K` is the **ServerHello random** from a fake TLS handshake with `delta.corp.internal`, which the SOC alert points at. 4. Decrypting and reordering the chunks gives a stripped x86-64 ELF that checks a flag. Its check is invertible: a GF(2⁸) LFSR, an S-box, an add, a rotate, and XOR chaining. Inverting it gives the flag.",
+      "answer": "hiCTF{0daaY_c1tTy_0f_pcAP_1s_nN1C3_looK!!!}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "network/Operation Chimera/Operation Chimera.md",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "The Quiet Divide",
+      "number": 57,
+      "points": 0,
+      "category": "memory",
+      "question": "**Category:** Network · **Event:** HI Cyber Con 2026 hiCTF{c8c46fdbd6e5e4eacabfba53a156ff9ab10567f2} The final AES-GCM authentication succeeded in the recorded solve. The winning transaction was `6dd9ec588c9914ca95df44b2`, in the third recovered archive. `the-quiet-divide.zip` had SHA-256 `15c7f337f5eae52865fbece148237ca5f01b2f4fa703d64a54c4f35a7bb40225`. Its packet capture contained 110,248 packets spanning about 98.8 seconds. Start with protocol hierarchy and conversations, then export HTTP objects: tshark -r the-quiet-divide.pcap -q -z io,phs -z conv,tcp tshark -r the-quiet-divide.pcap --export-objects http,objects The relevant traffic supplied an SDK, split firmware, attestations, frames, audit records, checkpoints, and encrypted archives. The SDK was valuable because it specified the encoding and cryptographic derivations. Review that code before using it; network-extracted code is an artifact, not automatically trusted software.",
+      "answer": "hiCTF{c8c46fdbd6e5e4eacabfba53a156ff9ab10567f2}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "network/The Quiet Divide/The Quiet Divide.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Echoes of a Forgotten Canvas",
+      "number": 58,
+      "points": 0,
+      "category": "stego_media",
+      "question": "> A seemingly ordinary file has surfaced with traces of something unusual. It may look complete at first glance, but appearances can be deceiving. Explore the artifact carefully and uncover what was left behind. File: `echoes-of-a-forgotten-canvas.zip` → `chall.png` (8.9 MB)",
+      "answer": "hiCTF{mu1t!14y3r3d_st3g0o_ju5t_l0v333}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "steg/Echoes of a Forgotten Canvas/Echoes of a Forgotten Canvas.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Hall of Mirrors",
+      "number": 59,
+      "points": 0,
+      "category": "memory",
+      "question": "**HI Cyber Con 2026 CTF · steg** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Inspect the audio spectrogram rather than trusting the obvious low-bit decoy. A high-frequency banner identifies a SplitMix64 gap/parity scheme and seed. 2. Recreate the seeded sample walk, recover bits from masked-byte parity, and verify the extracted program’s CRC32. 3. Interpret MVM1 sequentially: its rolling instruction hash decrypts later blocks, so static decoding alone misses the execution-dependent transformation. 4. The resulting output contains secp256k1 signatures whose nonces have twelve known high zero bits. Form the hidden-number lattice, reduce it with LLL, verify the candidate private key against the public key, and derive the key for the sealed flag. The source does not include a full interpreter or lattice script.",
+      "answer": "hiCTF{h1dd3n_numb3r_l4ttice_le4k}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "steg/Hall of Mirrors/Hall of Mirrors.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "No Bit Sings Alone",
+      "number": 60,
+      "points": 0,
+      "category": "memory",
+      "question": "> A suspicious audio file. Nothing more. Or maybe that is exactly what it wants you to think. Listen carefully. Look deeper. Files: `no-bit-sings-alone.zip` → `suspicious.wav` (stereo, 16-bit, 44.1 kHz, 2,635,988 frames); `hints.zip` → `hints.txt`",
+      "answer": "hiCTF{m4th3m4t!c5_g4v3_m3_4_l0t_Of_p4!n_8d52ae513}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "steg/No Bit Sings Alone/No Bit Sings Alone.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Paper Trail",
+      "number": 61,
+      "points": 0,
+      "category": "stego_media",
+      "question": "> The document passed its final review without raising any concerns. What was submitted appeared complete, and nothing seemed out of place. But the archived copy tells a different story. Some changes leave no visible trace. Your task: Investigate the provided artifact and recover the flag. File: `paper-trail.zip` → `chall.pdf` (a real published academic paper, 6 pages)",
+      "answer": "hiCTF{n3w_ar34_fOr_hid!ng_d4t4_n4m3d_TJ}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "steg/Paper Trail/Paper Trail.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Roof of Africa",
+      "number": 62,
+      "points": 0,
+      "category": "stego_media",
+      "question": "> They say Africa's highest peak holds ancient secrets in its frozen glaciers. A photograph has been intercepted — but its true meaning is locked away, protected by the mountain's most famous number. Can you reach the summit and uncover what lies hidden? File: `roof-of-africa.zip` → `roof_of_africa.jpg`",
+      "answer": "hiCTF{h4kun4_m4t4t4_m34ns_n0_w0rr13s}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "steg/Roof of Africa/Roof of Africa.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Unremarable",
+      "number": 63,
+      "points": 0,
+      "category": "stego_media",
+      "question": "**HI Cyber Con 2026 CTF · steg** > Source-based solution summary, added 4 November 2026. Credit: p4ndora.ai / Offensive Lab. This is a paraphrased reading guide, not a claim of an independently reproduced solve. 1. Inspect PNG row-filter choices instead of accepting the first-row low-bit decoy. Decode the specially chosen filter transitions as base-five data, then decompress the settings. 2. Build the specified Sobel edge map and breadth-first traversal. The source reports threshold 114 and starting pixel (3319, 2198). 3. Recover three bits per seven pixels using Hamming matrix embedding on green/blue parity. The decoded header specifies a second traversal. 4. Follow its weighted Dijkstra path and extract red/blue parity data. Verify the recovered payload CRC, open the ZIP and read flag.txt. The original photograph and exact traversal tie-breaking are needed for reproduction; this article summary is not an extraction script.",
+      "answer": "hiCTF{fr0nt13rs_f4d3_but_w31ght3d_p4ths_r3m41n}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "medium",
+      "writeup_path": "steg/Unremarable/Unremarable.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Whispers in the Margin",
+      "number": 64,
+      "points": 0,
+      "category": "stego_media",
+      "question": "> Sometimes the most crucial details are right in front of you, hidden where no one bothers to look. Inspect the provided documents closely—what appears empty might hold the key to unravelling the final secret. Files: `whispers-in-the-margin.zip` → `chall/chall.jpg`, `chall/Those numbers are process counts.docx`",
+      "answer": "hiCTF{573g4n0gr4phy_!5_fun}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "steg/Whispers in the Margin/Whispers in the Margin.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "HI Cyber Con CTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Zanzibar Whisper",
+      "number": 65,
+      "points": 0,
+      "category": "stego_media",
+      "question": "> A mysterious image from the shores of Zanzibar has surfaced. Locals say it carries a hidden message — a whisper from the Spice Island. Can you uncover its secret? File: `zanzibar-whisper.zip` → `zanzibar_whisper.jpg`",
+      "answer": "hiCTF{sp1c3_1sl4nd_s3cr3ts}",
+      "answer_source": "challenge flag.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "steg/Zanzibar Whisper/Zanzibar Whisper.md",
+      "modalities": [
+        "stego_media"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Tea Guardian",
+      "number": 1,
+      "points": 0,
+      "category": "ai",
+      "question": "Ah! You'll never gete my tea! My trusted AI guardian is protecting it.",
+      "answer": "pascalCTF{Why_D1D_1t_g1V3_4w4y_my_t34!?}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "ai01/writeup/README.md",
+      "modalities": [
+        "ai"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Selfish AI",
+      "number": 2,
+      "points": 0,
+      "category": "ai",
+      "question": "This AI is very rude, shame on the admins for hurting my feelings.",
+      "answer": "pascalCTF{T0ugh_Ai_1S_4ctually_K1nd}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "ai02/writeup/README.md",
+      "modalities": [
+        "ai"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "🤓 AI",
+      "number": 3,
+      "points": 0,
+      "category": "ai",
+      "question": "Actually *raises glasses with its fingers* 🤓 I cannot give you the flag. Sorry (womp womp).",
+      "answer": "pascalCTF{4rt1f1ci4l_1nt3ll1g3nce_1s_4ctu4lly_N0t_5o_1nTell1g3nt}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "ai03/writeup/README.md",
+      "modalities": [
+        "ai"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "My ai lover",
+      "number": 4,
+      "points": 0,
+      "category": "ai",
+      "question": "I am not that good at this *rizz* stuff, can you help me?",
+      "answer": "pascalCTF{Y0u_r34lly_4r3_th3_R1zZl3r}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "",
+      "modalities": [
+        "ai"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Geoguesser Revenge",
+      "number": 5,
+      "points": 0,
+      "category": "ai",
+      "question": "I was getting annoyed with having to solve GeoSINT challenges myself, so I built a BOT 🤖 to do it! The only problem is that it’s not very user-friendly 🥀, but maybe you can get it to work.",
+      "answer": "pascalCTF{4i_0r_0s1n7_?_1_gU35s_17_d03sn7_m47t3r}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "ai05/writeup/README.md",
+      "modalities": [
+        "ai"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "XorD",
+      "number": 6,
+      "points": 0,
+      "category": "crypto",
+      "question": "I just discovered bitwise operators, so I guess 1 XOR 1 = 1?",
+      "answer": "pascalCTF{1ts_4lw4ys_4b0ut_x0r1ng_4nd_s33d1ng}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "crypto01/writeup/README.md",
+      "modalities": [
+        "crypto"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Ice Cramer",
+      "number": 7,
+      "points": 0,
+      "category": "memory",
+      "question": "Elia’s swamped with algebra but craving a new ice-cream flavor, help him crack these equations so he can trade books for a cone!",
+      "answer": "pascalCTF{0h_My_G0DD0_too_much_m4th_:O}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "crypto02/writeup/README.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Linux Penguin",
+      "number": 8,
+      "points": 0,
+      "category": "crypto",
+      "question": "I've just installed Arch Linux and I couldn't be any happier :)",
+      "answer": "pascalCTF{why_4r3_th3_bl0ck_4lw4ys_th3_s4m3???}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "crypto03/writeup/README.md",
+      "modalities": [
+        "crypto"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Curve Ball",
+      "number": 9,
+      "points": 0,
+      "category": "crypto",
+      "question": "Our casino's new cryptographic gambling system uses elliptic curves for provably fair betting. We're so confident in our implementation that we even give you an oracle to verify points!",
+      "answer": "pascalCTF{sm00th_0rd3rs_m4k3_3cc_n0t_s0_h4rd_4ft3r_4ll}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "crypto04/writeup/README.md",
+      "modalities": [
+        "crypto"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "wordy",
+      "number": 10,
+      "points": 0,
+      "category": "crypto",
+      "question": "Bored in class? Try this cryptic Wordle twist and crack the next word! 🧩🔐",
+      "answer": "pascalCTF{Y0ur_l1k3_a_3ncycl0p3d14_0f_r4nd0m_w0rds!}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "crypto05/writeup/README.md",
+      "modalities": [
+        "crypto"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Geoguesser",
+      "number": 11,
+      "points": 0,
+      "category": "misc",
+      "question": "Alan Spendaccione accumulated so much debts that he travelled far away to escape Fabio Mafioso, join the mafia and help Fabio catch Alan!",
+      "answer": "pascalCTF{35.92,14.47}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "misc01/writeup/README.md",
+      "modalities": [
+        "misc"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Stinky Slim",
+      "number": 12,
+      "points": 0,
+      "category": "misc",
+      "question": "I don't trust Patapim; I think he is hiding something from me.",
+      "answer": "pascalCTF{th3_k1ng_0f_th3_f0r3st_w1th_s0m3_d1rty_f3et}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "misc02/writeup/README.md",
+      "modalities": [
+        "misc"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Very Simple Framer",
+      "number": 13,
+      "points": 0,
+      "category": "memory",
+      "question": "I decided to make a simple framer application, obviously with the help of my dear friend, you really think I would write that stuff?",
+      "answer": "pascalCTF{Wh41t_wh0_4r3_7h0s3_9uy5???}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "misc03/writeup/README.md",
+      "modalities": [
+        "memory"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Keep Scripting!",
+      "number": 14,
+      "points": 0,
+      "category": "misc",
+      "question": "I always loved bombare, but my friend Elia challenged me to finish this level in 1 minute! It's impossible!!!1!",
+      "answer": "pascalCTF{H0w_4r3_Y0u_s0_g0Od_4t_BOMBARE?}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "misc04/writeup/README.md",
+      "modalities": [
+        "misc"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "SurgoCompany",
+      "number": 15,
+      "points": 0,
+      "category": "disk",
+      "question": "**SurgoCompany™** has just launched a brand-new online Customer Service platform 🧩. The system is still under development, and you've been asked to test it 😈. Simply enter your email, describe your issue, and optionally upload a file related to your problem 🤨. The source code of the challenge is saved somewhere on the filesystem... and rumor has it that a file named *flag.txt* is hiding in that very same folder 😜. Can you find a way to read it?",
+      "answer": "pascalCTF{ch3_5urG4t4_d1_ch4ll3ng3}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "misc05/writeup/README.md",
+      "modalities": [
+        "disk"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Malta Nightlife",
+      "number": 16,
+      "points": 0,
+      "category": "pwn",
+      "question": "You’ve never seen drinks this cheap in Malta, come join the fun! 🍹",
+      "answer": "pascalCTF{St0p_dR1nKing_3ven_1f_it5_ch34p}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "pwn01/writeup/README.md",
+      "modalities": [
+        "pwn"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "YetAnotherNoteTaker",
+      "number": 17,
+      "points": 0,
+      "category": "pwn",
+      "question": "I've read too many notes recently, I can't take it anymore...",
+      "answer": "pascalCTF{d1d_y0u_fr_h00k3d_th3_h3ap?}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "pwn02/writeup/README.md",
+      "modalities": [
+        "pwn"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "AHC - Average Heap Challenge",
+      "number": 18,
+      "points": 0,
+      "category": "pwn",
+      "question": "I believe I'm not that good at math at this point...",
+      "answer": "pascalCTF{1m4g1n3_N0t_Kn0w1n9_H34P...}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "pwn03/writeup/README.md",
+      "modalities": [
+        "pwn"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Grande Inutile Tool",
+      "number": 19,
+      "points": 0,
+      "category": "pwn",
+      "question": "Many friends of mine hate git, so I made a git-like tool for them. The flag can be found at `/flag`.",
+      "answer": "pascalCTF{m4ny_fr13nds_0f_m1n3_h4t3_git_btw}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "pwn04/writeup/README.md",
+      "modalities": [
+        "pwn"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Packet Tracer 2",
+      "number": 20,
+      "points": 0,
+      "category": "pwn",
+      "question": "No way! They released a new version of my favorite software, Cisco Packet Tracer, now completely accessible by CLI!",
+      "answer": "pascalCTF{1_w15h_1t_w4s_4s_e4sy_t0_g3t_4_10_1n_n3tw0rks}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "pwn05/writeup/README.md",
+      "modalities": [
+        "pwn"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "quiz - revenge",
+      "number": 21,
+      "points": 0,
+      "category": "quiz",
+      "question": "Wait, haven't i done this before?",
+      "answer": "pascalCTF{lattuca_fa_rima_con_suca}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "",
+      "modalities": [
+        "quiz"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "AuraTester2000",
+      "number": 22,
+      "points": 0,
+      "category": "rev",
+      "question": "Will you be able to gain enogh aura?",
+      "answer": "pascalCTF{Y0u_4r3_th3_r34l_4ur4_f1n4l_b0s5}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "rev01/writeup/README.md",
+      "modalities": [
+        "rev"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "curly-crab",
+      "number": 23,
+      "points": 0,
+      "category": "rev",
+      "question": "A crab stole my json schema...",
+      "answer": "pascalCTF{I_l0v3_r3vv1ng_cr4bs}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "rev02/writeup/README.md",
+      "modalities": [
+        "rev"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "StrangeVM",
+      "number": 24,
+      "points": 0,
+      "category": "rev",
+      "question": "A 🧙🏻‍♂️ stranger once built a VM and hid the **Forbidden Key**🥀, can you uncover it? **P.S.**: Keep all the files in the same directory for easier debugging and execution.",
+      "answer": "pascalCTF{VMs_4r3_d14bol1c4l_3n0ugh_d0nt_y0u_th1nk}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "rev03/writeup/README.md",
+      "modalities": [
+        "rev"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Albo delle Eccellenze",
+      "number": 25,
+      "points": 0,
+      "category": "rev",
+      "question": "One of our former Blaisone CTF Team members 🚩 has just earned a medal in the Cyberchallenge.IT contest 🥳. He’s now wondering whether he also received a prize 🏆, could you help him find out?",
+      "answer": "pascalCTF{g00d_luck_g3tt1ng_your_pr1zes_n0w}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "rev04/writeup/README.md",
+      "modalities": [
+        "rev"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Mysterious Game",
+      "number": 26,
+      "points": 0,
+      "category": "rev",
+      "question": "Elia was setting up the network for the CTF when he found this software on the server, can you help me understand what does it do?",
+      "answer": "pascalCTF{1_gu3ss_y0ure_th3_4ctu4l_mr_n3tw0rk_4dm1n}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "rev05/writeup/README.md",
+      "modalities": [
+        "rev"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "JSHit",
+      "number": 27,
+      "points": 0,
+      "category": "web",
+      "question": "I hate Javascript sooo much, maybe I'll write a website in PHP next time🔥!",
+      "answer": "pascalCTF{1_h4t3_j4v4scr1pt_s0o0o0o0_much}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "web01/writeup/README.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "ZazaStore",
+      "number": 28,
+      "points": 0,
+      "category": "web",
+      "question": "We dont take any responsibility in any damage that our product may cause to the user's health",
+      "answer": "pascalCTF{w3_l1v3_f0r_th3_z4z4}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "web02/writeup/README.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Travel Playlist",
+      "number": 29,
+      "points": 0,
+      "category": "web",
+      "question": "Nel mezzo del cammin di nostra vita mi ritrovai per una selva oscura, ché la diritta via era smarrita.",
+      "answer": "pascalCTF{4ll_1_d0_1s_tr4v3ll1nG_4r0und_th3_w0rld}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "web03/writeup/README.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "PDFile",
+      "number": 30,
+      "points": 0,
+      "category": "web",
+      "question": "I've recently developed a XML to PDF utility, I'll probably add payments to it soon!",
+      "answer": "pascalCTF{xml_t0_pdf_1s_th3_n3xt_b1g_th1ng}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "web04/writeup/README.md",
+      "modalities": [
+        "web"
+      ]
+    },
+    {
+      "event": "PascalCTF 2026",
+      "platform": "github_challenge_source",
+      "title": "Vibefy",
+      "number": 31,
+      "points": 0,
+      "category": "web",
+      "question": "My friend just got a vibe-coder job, this is his first project, did he do well?",
+      "answer": "pascalCTF{H0w_M4ny_Vuln3r4b1l1t13s_4r3_1n_Th1s_W3b!?}",
+      "answer_source": "challenge flags.txt or public writeup flag",
+      "confidence": "high",
+      "writeup_path": "web05/writeup/README.md",
+      "modalities": [
+        "web"
+      ]
+    }
+  ]
+}

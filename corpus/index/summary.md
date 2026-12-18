@@ -1,32 +1,32 @@
 # 公开取证题库索引摘要
 
-- 索引条目：7353
-- 题目/挑战单元：11455
-- 比赛/组织数：493
-- 附件文件数：7958092
-- 附件体量：2779.01 GiB
-- 仅外链附件的挑战：3529
+- 索引条目：7624
+- 题目/挑战单元：11726
+- 比赛/组织数：505
+- 附件文件数：7959061
+- 附件体量：2779.17 GiB
+- 仅外链附件的挑战：3631
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 2315 |
-| encrypted_archive | 1670 |
-| ics_ot | 1613 |
-| other | 1550 |
-| stego_media | 1322 |
-| server_linux | 1018 |
-| mobile | 847 |
-| disk | 808 |
-| program_reverse | 719 |
-| memory | 652 |
-| email | 540 |
-| vehicle | 512 |
-| windows | 498 |
-| database | 384 |
+| network | 2343 |
+| encrypted_archive | 1728 |
+| ics_ot | 1644 |
+| other | 1627 |
+| stego_media | 1376 |
+| server_linux | 1061 |
+| mobile | 864 |
+| disk | 821 |
+| program_reverse | 760 |
+| memory | 686 |
+| email | 577 |
+| vehicle | 543 |
+| windows | 517 |
+| database | 392 |
 | macos_host | 71 |
-| drone | 62 |
+| drone | 64 |
 | iot | 9 |
 | cloud | 9 |
 
@@ -37,8 +37,8 @@
 | 2027 | 1 |
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
-| 2026 | 1109 |
-| 2025 | 2112 |
+| 2026 | 1275 |
+| 2025 | 2217 |
 | 2024 | 966 |
 | 2023 | 344 |
 | 2022 | 237 |
@@ -71,36 +71,36 @@
 
 | 格式 | 文件数 |
 |---|---:|
-| json | 1643 |
-| jpg | 1372 |
-| js | 1345 |
-| zip | 966 |
-| no_extension | 961 |
-| png | 828 |
-| html | 658 |
-| pcap | 646 |
-| php | 645 |
-| h | 459 |
-| md | 419 |
-| pdf | 348 |
-| xml | 343 |
-| txt | 332 |
-| c | 301 |
-| evtx | 281 |
-| py | 278 |
-| gif | 247 |
-| sh | 202 |
-| so | 192 |
-| log | 160 |
-| yml | 146 |
+| json | 1668 |
+| jpg | 1380 |
+| js | 1358 |
+| no_extension | 1101 |
+| zip | 992 |
+| png | 849 |
+| html | 670 |
+| pcap | 651 |
+| php | 650 |
+| txt | 633 |
+| md | 516 |
+| h | 465 |
+| py | 420 |
+| pdf | 355 |
+| xml | 344 |
+| c | 321 |
+| evtx | 282 |
+| gif | 252 |
+| sh | 209 |
+| so | 194 |
+| yml | 171 |
+| log | 161 |
 | pptx | 126 |
 | db | 123 |
 | pcap.xz | 104 |
 | db-journal | 98 |
 | pcapng.xz | 88 |
 | pb | 88 |
+| css | 81 |
 | yaml | 79 |
-| css | 78 |
 
 ## 挑战数最多的来源
 
@@ -128,11 +128,11 @@
 | CTF-Archives China CTF-CHALLENGES | 75 |
 | CTF-Archives China 2025-JKSN-QUALS | 72 |
 | 平航杯 2026 | 71 |
+| HI Cyber Con CTF | 69 |
 | 广西职业技能大赛 2026 决赛 | 65 |
+| HI Cyber Con CTF 2026 | 65 |
 | 美亚杯 2025 | 63 |
 | Cellebrite CTF 2021 | 62 |
 | 美亚杯 2021 | 62 |
 | Cellebrite CTF 2023 | 61 |
 | Audio Codec RTP Forensics | 60 |
-| 平航杯 2025 电子取证 | 59 |
-| Internet Archive DFIR Datasets | 56 |

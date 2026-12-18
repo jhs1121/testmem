@@ -85,10 +85,20 @@ def sniff_binary_type(path: Path) -> str:
         elf_type = int.from_bytes(header[16:18], byteorder)
         if elf_type == 4:
             return "memory_image"
+        return "program_binary"
+    if header.startswith(b"MZ"):
+        return "program_binary"
     if header.startswith(b"ElfFile\x00"):
         return "windows_event_log"
     if header.startswith(b"regf"):
         return "windows_registry_hive"
+    if len(header) >= 512:
+        import struct
+        try:
+            if struct.unpack_from("<II", header, 0) == (0x0A324655, 0x9E5D5157) and struct.unpack_from("<I", header, 508)[0] == 0x0AB16F30:
+                return "firmware_image"
+        except Exception:
+            pass
     if header[:4] in {b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\xa1\xb2\x3c\x4d"} or header.startswith(b"\x0a\x0d\x0d\x0a"):
         return "network_capture"
     if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS":
@@ -131,6 +141,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "macos_filesystem", {"layout": "filesystem"}
         if path.suffix.lower() == ".logarchive" or {"Info.plist", "timesync", "dsc"}.issubset(names):
             return "macos_logarchive", {"layout": "logarchive"}
+        lowered_suffixes = {Path(name).suffix.lower() for name in names}
+        lowered_file_names = {Path(name).name.lower() for name in names}
+        if any(name.endswith((".enc", ".encrypted")) for name in lowered_file_names) and ".evtx" in lowered_suffixes and lowered_suffixes & {".pcap", ".pcapng", ".cap"}:
+            return "ransomware_incident", {"layout": "incident_directory"}
         return "directory", {"layout": "generic"}
 
     sniffed = sniff_binary_type(path)
@@ -178,6 +192,12 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "windows_registry_hive", {"filename": path.name}
     if suffix in {".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}:
         return "office_document", {"extension": suffix}
+    if suffix in {".uf2", ".hex"}:
+        return "firmware_image", {"extension": suffix}
+    if suffix in {".exe", ".dll", ".sys", ".so", ".elf", ".dylib"}:
+        return "program_binary", {"extension": suffix}
+    if suffix in {".enc", ".encrypted"}:
+        return "ransomware_encrypted_file", {"extension": suffix}
     if suffix in NETWORK_EXTENSIONS:
         return "network_capture", {"extension": suffix}
     if suffix in MEMORY_EXTENSIONS:
@@ -207,6 +227,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
                 return "vehicle_can_log", {"extension": suffix}
         except Exception:
             pass
+    if suffix in {".csv", ".tsv"}:
+        return "tabular_data", {"extension": suffix}
     if suffix in {".eml", ".mbox", ".msg"}:
         return "email_evidence", {"extension": suffix}
     if suffix in {".pst", ".ost"}:

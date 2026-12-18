@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**7,353 个条目 / 11,455 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**7,624 个条目 / 11,726 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7353 道挑战/实验/题解/数据集单元、11,455 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7624 道挑战/实验/题解/数据集单元、11,726 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -173,6 +173,28 @@
 
 
 
+
+
+
+## 2025/2026 国际新题扩展
+
+- 新加入 HI Cyber Con 2026（69 个综合挑战仓库，覆盖 forensics/memory/steg/network/hardware/android/AI）、atHACK CTF 2026、PascalCTF 2026、DEF CON SG 2026 DFIR、QuestCON 2025、Dirty Ledger、Cyber Apocalypse/NullOrigin/NCIIPC writeups 与 UAX 网络取证练习。
+- `modern_ctf_2025_2026_questions.json` 已结构化提取 96 题，其中 95 题带公开 flag/答案，可直接进入比赛工作台自动验证。
+
+
+## 勒索软件事件密钥恢复与金融表格取证
+
+- 新增 `ransomware_incident` / `ransomware_encrypted_file` 自动识别。对包含 `.enc + EVTX + PCAP/PCAPNG` 的事故目录，一键分流会关联 Windows 事件日志主机名、抓包源 MAC、HTTP C2 JSON `hash/nonce`，识别 decoy payload，恢复 `sha256(hostname|mac)` 密钥并按 AES-CTR initial-counter nonce 解密文件。
+- DEF CON SG 2026 真实公开 DFIR ransomware 样本端到端验证：5 个 C2 payload 中命中正确 nonce，自动解密 `database.db.enc` 为 SQLite，恢复 `CYBH4TS{fUll_fL3dg3d_1nvestig4t0r}`；比赛工作台 6/6 题自动命中，coverage 1.0。结果见 `corpus/validation/dcsg2026_ransomware_validation.json`。
+- 新增 CSV/TSV `tabular_data` 解析：delimiter/header/row/column type inference、时间/IP/邮箱/电话/金额语义、发票/离岸路由/账号/密钥关键词命中，并纳入通用目录和嵌套证据递归。
+- Dirty Ledger 金融欺诈公开案例验证：通用目录一键分流 17.36 秒、23 个 artifact、无错误；截图 OCR 成功提取 WhatsApp 55 entries、JID 和消息文本，CSV ledger 被结构化解析。注意该 repo 多数证据是截图/导出 CSV，而非原始 msgstore/browser SQLite。
+
+## 固件 / 可执行程序 / 硬件逆向
+
+- 已加入 Car Hacking Village badge UF2、固件镜像、二进制挑战和 DEF CON SG 2026 DFIR ransomware challenge corpus。
+- 固件静态分析支持 UF2/Intel HEX/RAW：UF2 镜像恢复、section/块元数据、熵区域、内嵌 ZIP/GZIP/SquashFS/ELF/JPEG/PNG/uImage/Android boot magic、AES/MD5/SHA256 常量和敏感字符串。
+- 可执行程序静态分析自动识别 PE/ELF 为 `program_binary`，解析 ELF/PE header、sections、编译时间戳、入口点、machine、packer/builder、Go buildinfo/dependencies/build settings、URL/IP/key/flag/命令字符串和内嵌文件魔数。
+- 已用真实 Car Hacking Village `chv-badge.uf2`（8,192 blocks / 2,097,152 bytes）验证恢复，`/bin/ls` ELF 与国内 reverse `checkin.exe` PE 验证结构解析；嵌套证据现在也会递归识别 `.exe/.dll/.so/.elf/.uf2/.hex`。
 
 ## Office / WPS 文档取证
 

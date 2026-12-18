@@ -1,0 +1,104 @@
+{
+  "source": "cyberh4ts/dcsg-2026-chall",
+  "event": "DEF CON SG DFIR Challenge 2026",
+  "question_count": 6,
+  "answered_count": 6,
+  "questions": [
+    {
+      "event": "DEF CON SG DFIR Challenge 2026",
+      "platform": "github_challenge_source",
+      "title": "DCSG DFIR 第1题",
+      "number": 1,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "加密器使用什么加密算法保护 database.db？",
+      "answer": "AES-CTR",
+      "answer_source": "public WRITEUP and bundled decrypted sample validation",
+      "confidence": "high",
+      "writeup_path": "WRITEUP.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "DEF CON SG DFIR Challenge 2026",
+      "platform": "github_challenge_source",
+      "title": "DCSG DFIR 第2题",
+      "number": 2,
+      "points": 0,
+      "category": "program_reverse",
+      "question": "加密密钥由哪些 host 端标识派生？",
+      "answer": "sha256(hostname|mac)",
+      "answer_source": "public WRITEUP and bundled decrypted sample validation",
+      "confidence": "high",
+      "writeup_path": "WRITEUP.md",
+      "modalities": [
+        "program_reverse"
+      ]
+    },
+    {
+      "event": "DEF CON SG DFIR Challenge 2026",
+      "platform": "github_challenge_source",
+      "title": "DCSG DFIR 第3题",
+      "number": 3,
+      "points": 0,
+      "category": "windows",
+      "question": "被加密数据库所在主机名是什么？",
+      "answer": "EDGE-DB-002",
+      "answer_source": "public WRITEUP and bundled decrypted sample validation",
+      "confidence": "high",
+      "writeup_path": "WRITEUP.md",
+      "modalities": [
+        "windows"
+      ]
+    },
+    {
+      "event": "DEF CON SG DFIR Challenge 2026",
+      "platform": "github_challenge_source",
+      "title": "DCSG DFIR 第4题",
+      "number": 4,
+      "points": 0,
+      "category": "network",
+      "question": "主机 primary MAC 地址是什么？",
+      "answer": "bc:24:11:11:5e:36",
+      "answer_source": "public WRITEUP and bundled decrypted sample validation",
+      "confidence": "high",
+      "writeup_path": "WRITEUP.md",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "event": "DEF CON SG DFIR Challenge 2026",
+      "platform": "github_challenge_source",
+      "title": "DCSG DFIR 第5题",
+      "number": 5,
+      "points": 0,
+      "category": "network",
+      "question": "正确 C2 payload 中的 nonce 是什么？",
+      "answer": "tHSi2hjha+MMDH4/Bj2mAQ==",
+      "answer_source": "public WRITEUP and bundled decrypted sample validation",
+      "confidence": "high",
+      "writeup_path": "WRITEUP.md",
+      "modalities": [
+        "network"
+      ]
+    },
+    {
+      "event": "DEF CON SG DFIR Challenge 2026",
+      "platform": "github_challenge_source",
+      "title": "DCSG DFIR 第6题",
+      "number": 6,
+      "points": 0,
+      "category": "database",
+      "question": "解密 database.db 后得到的 flag 是什么？",
+      "answer": "CYBH4TS{fUll_fL3dg3d_1nvestig4t0r}",
+      "answer_source": "public WRITEUP and bundled decrypted sample validation",
+      "confidence": "high",
+      "writeup_path": "WRITEUP.md",
+      "modalities": [
+        "database"
+      ]
+    }
+  ]
+}

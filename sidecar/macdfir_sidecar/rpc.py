@@ -37,13 +37,17 @@ from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
 from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
+from .ransomware import run_ransomware_analysis
 from .office import run_office_scan
+from .firmware import run_firmware_scan
+from .binary_forensics import run_binary_scan
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
 from .sqldump import run_sqldump_parse
+from .tabular import run_tabular_scan
 from .sqlcipher import run_sqlcipher_decrypt
 from .toolchain import doctor as toolchain_doctor
 from .toolchain import install_all, install_tool, list_tools
@@ -185,6 +189,7 @@ METHODS: dict[str, Handler] = {
     "encrypted.decrypt": decrypt_container,
     "sqlcipher.decrypt": run_sqlcipher_decrypt,
     "sqldump.parse": run_sqldump_parse,
+    "tabular.scan": run_tabular_scan,
     "competition.import": import_question_manifest,
     "competition.list": list_questions,
     "competition.bind": bind_question,
@@ -193,6 +198,9 @@ METHODS: dict[str, Handler] = {
     "harmonyos.scan": run_harmonyos_scan,
     "vehicle.scan": run_vehicle_scan,
     "office.scan": run_office_scan,
+    "firmware.scan": run_firmware_scan,
+    "binary.scan": run_binary_scan,
+    "ransomware.analyze": run_ransomware_analysis,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,

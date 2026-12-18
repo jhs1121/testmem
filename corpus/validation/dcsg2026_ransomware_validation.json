@@ -1,0 +1,40 @@
+{
+  "dataset": "cyberh4ts/dcsg-2026-chall chall-files",
+  "validated_at": "2026-12-18",
+  "evidence": [
+    "encryptor.exe",
+    "database.db.enc",
+    "capture.pcapng",
+    "Security_trimmed.evtx"
+  ],
+  "pipeline": [
+    "ransomware_incident detection",
+    "EVTX hostname extraction",
+    "PCAPNG MAC/C2 payload extraction",
+    "key-md5 matching",
+    "AES-CTR decryption",
+    "SQLite plaintext scan",
+    "competition answer grading"
+  ],
+  "result": {
+    "triage_errors": [],
+    "evtx_files": 1,
+    "pcap_files": 1,
+    "encrypted_files": 1,
+    "c2_payloads": 5,
+    "key_matches": 1,
+    "decrypted_files": 1,
+    "plaintext_type": "sqlite_database",
+    "flag": "CYBH4TS{fUll_fL3dg3d_1nvestig4t0r}",
+    "questions": 6,
+    "questions_with_hits": 6,
+    "coverage_ratio": 1.0,
+    "hit_count": 14
+  },
+  "answers": {
+    "hostname": "EDGE-DB-002",
+    "mac": "bc:24:11:11:5e:36",
+    "nonce": "tHSi2hjha+MMDH4/Bj2mAQ==",
+    "key_sha256": "c0418df156d6cca505a191d1c9957f4edf7e51d909a36f0fc4d6cd6209e02bbc"
+  }
+}

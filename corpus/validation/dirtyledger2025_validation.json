@@ -1,0 +1,27 @@
+{
+  "dataset": "BraIke/dirty-ledger-case evidence",
+  "validated_at": "2026-12-18",
+  "pipeline": [
+    "directory one-click triage",
+    "PNG screenshot OCR inside media analysis",
+    "CSV/TSV semantic profiling",
+    "IOC extraction"
+  ],
+  "result": {
+    "triage_errors": [],
+    "elapsed_seconds": 17.36,
+    "artifact_count": 23,
+    "screenshot_rows": 5,
+    "csv_files_validated": [
+      "Q1_Ledger_Master.csv",
+      "ledger_offshore_Q1.csv"
+    ],
+    "notable_ocr_hits": [
+      "55 entries",
+      "233283913821@s.whatsapp.net",
+      "MSG001",
+      "Nancy the invoice for GHc85,000 is ready"
+    ]
+  },
+  "caveat": "Repository evidence is primarily screenshots/CSV exports rather than original msgstore.db and browser SQLite files; OCR rather than native database parsing was therefore the correct validation path."
+}

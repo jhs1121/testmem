@@ -31,12 +31,16 @@ from .mobile_acquisition import run_mobile_acquisition_metadata
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
 from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
+from .ransomware import run_ransomware_analysis
 from .office import run_office_scan
+from .firmware import run_firmware_scan
+from .binary_forensics import run_binary_scan
 from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
 from .sqldump import run_sqldump_parse
+from .tabular import run_tabular_scan
 from .unifiedlogs import run_unifiedlogs
 from .vehicle import run_vehicle_scan
 from .volatility import run_profile
@@ -112,6 +116,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "msab_xry_container":
         category = "mobile_acquisition_container"
         add("reverse_scan", "XRY 容器元数据/字符串分析", "XRY 为 MSAB 专有容器；当前提取可见元数据、字符串和相邻文件线索，完整文件系统优先使用随附 FFS ZIP。", "medium")
+    elif evidence_type == "tabular_data":
+        category = "tabular_data"
+        add("tabular_scan", "CSV/TSV 表格语义分析", "识别分隔符、列名、行数、时间/IP/邮箱/电话/数字类型，并提取发票、离岸路由、账号、密钥和 flag 关键词命中。", "high")
+        add("ioc", "表格 IOC/flag 提取", "对表格原文执行 URL、IP、邮箱、哈希、钱包和 flag 模式扫描。", "medium")
     elif evidence_type in {"email_evidence", "email_archive"}:
         category = "email"
     elif evidence_type == "media_file":
@@ -119,6 +127,19 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
         add("media_ai_forensics", "AI 鉴伪/内容溯源元数据分析", "识别扩展名魔数冲突、ContentProducer/C2PA/JUMBF、PNG 文本块、ComfyUI/Stable Diffusion seed/workflow、EXIF 注入异常和厂商拍摄链。", "high")
         add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
+    elif evidence_type in {"ransomware_incident", "ransomware_encrypted_file"}:
+        category = "ransomware_incident"
+        add("ransomware_analysis", "勒索加密密钥恢复", "关联 EVTX 主机名、PCAP 源 MAC 和 C2 JSON hash/nonce，恢复 sha256(hostname|mac) + AES-CTR 类勒索加密文件并扫描解密后的 SQLite/flag。", "high")
+        add("binary_scan", "加密器静态分析", "对同目录 encryptor/ransomware 可执行程序执行 PE/ELF、Go buildinfo、字符串和内嵌魔数分析。", "high")
+        add("network", "C2 流量解析", "解析 C2 HTTP payload、nonce、hash、域名和会话。", "high")
+    elif evidence_type == "program_binary":
+        category = "program_binary"
+        add("binary_scan", "可执行程序静态分析", "解析 PE/ELF 头、section、编译时间、入口点、Go buildinfo、依赖、packer/构建器、敏感字符串和内嵌文件魔数。", "high")
+        add("yara", "YARA 规则扫描", "对程序执行默认 YARA 规则匹配并保留命中证据。", "high")
+    elif evidence_type == "firmware_image":
+        category = "firmware_image"
+        add("firmware_scan", "固件静态分析", "解析 UF2/Intel HEX/RAW 固件，恢复镜像、识别内嵌文件系统/压缩包/ELF/图片、加密常数、熵区域和敏感字符串。", "high")
+        add("ioc", "固件字符串 IOC/flag 提取", "扫描固件字符串中的 URL、IP、token、密钥、flag、UART/JTAG/版本信息。", "high")
     elif evidence_type == "office_document":
         category = "office_document"
         add("office_scan", "Office/WPS 隐藏内容分析", "解析 OOXML/OLE 元数据、隐藏工作表/行列/文字、批注、修订、外部链接、嵌入对象和 WPS Shape 点阵编码。", "high")
@@ -258,8 +279,17 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
         elif analysis_path.suffix.lower() == ".zip":
             attempt("mobile_zip_surface_scan", run_mobile_zip_scan, case_path, analysis_evidence_id)
+    elif category == "ransomware_incident":
+        attempt("ransomware_analysis", run_ransomware_analysis, case_path, evidence_id)
+    elif category == "tabular_data":
+        attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
+    elif category == "program_binary":
+        attempt("binary_scan", run_binary_scan, case_path, evidence_id)
+    elif category == "firmware_image":
+        attempt("firmware_scan", run_firmware_scan, case_path, evidence_id)
     elif category == "office_document":
         attempt("office_scan", run_office_scan, case_path, evidence_id)
+        attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
     elif category == "vehicle_can":
         attempt("vehicle_scan", run_vehicle_scan, case_path, evidence_id)
     elif category == "mobile_harmonyos":
@@ -337,6 +367,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics", 900, 500)
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
+        attempt("office_scan", run_office_scan, case_path, evidence_id)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
@@ -351,7 +382,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc", ".uf2", ".hex", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:

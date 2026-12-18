@@ -58,7 +58,10 @@ def external_links(text: str) -> list[str]:
     links = re.findall(r"https?://[^\s)\]>\"']+", text)
     cleaned = []
     for link in links:
-        host = urlparse(link).netloc.lower()
+        try:
+            host = urlparse(link).netloc.lower()
+        except ValueError:
+            continue
         if host and "github.com" not in host:
             cleaned.append(link.rstrip(".,;"))
     return cleaned
@@ -219,6 +222,43 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name == "ctf-dfir-steganography":
         for path in sorted(repo.glob("*.zip")):
             rows.append(("DFIR Steganography CTF", "", "stego_media", path))
+    elif name == "hi-cyber-con-2026":
+        for category_dir in sorted(child for child in repo.iterdir() if child.is_dir() and child.name not in {".git", "assets"}):
+            for path in sorted(category_dir.iterdir()):
+                if path.is_dir():
+                    add("HI Cyber Con CTF", "2026", category_dir.name.lower(), path)
+    elif name == "pascalctf-2026":
+        for path in sorted(repo.iterdir()):
+            if path.is_dir() and re.match(r"^(ai|crypto|misc|pwn|quiz|rev|web)\d+", path.name):
+                category = re.match(r"^[a-z]+", path.name).group(0)
+                add("PascalCTF", "2026", category, path)
+    elif name == "dcsg-2026-dfir":
+        rows.append(("DEF CON SG DFIR Challenge", "2026", "dfir-ransomware", repo / "chall-files"))
+        rows.append(("DEF CON SG DFIR Challenge Solution", "2026", "writeup", repo / "solution"))
+    elif name == "questcon-2025-forensics":
+        for path in sorted(repo.glob("Challenge*")):
+            add("QuestCON Forensics", "2025", "forensics", path)
+    elif name == "dirty-ledger-case":
+        rows.append(("Dirty Ledger Digital Forensics Case", "2025", "financial-dfir", repo / "evidence"))
+    elif name == "cyber-apocalypse-2026-writeups":
+        for path in sorted(repo.iterdir()):
+            if path.is_dir() and re.match(r"^\d+", path.name):
+                add("HackTheBox Cyber Apocalypse Writeups", "2026", "ctf-writeup", path)
+    elif name == "nullorigin-2026-writeups":
+        for category_dir in sorted(child for child in repo.iterdir() if child.is_dir() and child.name != ".git"):
+            for path in sorted(category_dir.iterdir()):
+                if path.is_dir() or path.suffix.lower() == ".md":
+                    add("NullOrigin CTF Writeups", "2026", category_dir.name.lower(), path)
+    elif name == "nciipc-pentathon-1":
+        for category in ["Forensics", "Reversing", "OT", "Mobile"]:
+            base = repo / category
+            if base.exists():
+                for path in sorted(base.iterdir()):
+                    if path.is_dir() or path.suffix.lower() in {".md", ".zip", ".pcap"}:
+                        add("NCIIPC Pentathon", "2025", category.lower(), path)
+    elif name == "el-caballo-network-forensics":
+        for path in sorted(repo.glob("*.pcap")):
+            rows.append(("UAX Network Forensics Practice", "2026", "network", path))
     elif name == "awesome-aigc-image-detection":
         rows.append(("AI-Generated Image Detection Resources", "", "ai_image_detection", repo / "README.md"))
     elif name == "cifake-alok":
@@ -286,10 +326,10 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         for path in sorted(repo.rglob("*.pcap")):
             if ".git" not in path.parts:
                 rows.append(("Hands-On Network Forensics Book", "", "network", path))
-    elif name == "athackctf-2025-challenges":
+    elif name in {"athackctf-2025-challenges", "athackctf-2026-challenges"}:
         for category_dir in sorted(child for child in repo.iterdir() if child.is_dir() and child.name not in {".git", ".github"}):
             for path in sorted(category_dir.iterdir()):
-                add("atHACK CTF", "2025", category_dir.name, path)
+                add("atHACK CTF", "2025" if "2025" in name else "2026", category_dir.name, path)
     elif name == "cybertalents-digital-forensics-ctfs":
         for category_dir in sorted(child for child in repo.iterdir() if child.is_dir() and child.name in {"Basic", "Easy", "Medium", "Hard"}):
             for path in sorted(category_dir.iterdir()):
@@ -1033,6 +1073,8 @@ def scan_remote_manifests() -> tuple[list[dict], Counter, Counter]:
         ("forensicskb_domestic_writeups.json", "forensicskb-domestic-writeups"),
         ("forensicskb_theory_quiz.json", "forensicskb-theory-quiz"),
         ("meiyacup_2021_2022_answers.json", "meiyacup-2021-2022"),
+        ("modern_ctf_2025_2026_questions.json", "modern-ctf-2025-2026"),
+        ("dcsg_2026_dfir_questions.json", "dcsg-2026-dfir"),
     ]
     for filename, source_name in question_manifest_specs:
         path = manifest_dir / filename

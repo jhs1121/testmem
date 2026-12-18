@@ -56,8 +56,12 @@ BACKGROUND_METHODS = {
     "competition.grade",
     "vehicle.scan",
     "office.scan",
+    "firmware.scan",
+    "binary.scan",
+    "ransomware.analyze",
     "harmonyos.scan",
     "sqldump.parse",
+    "tabular.scan",
 }
 
 
