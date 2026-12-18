@@ -1,0 +1,13 @@
+{
+  "sample": "UCTF 2023 Deleted_Message Android data root regression plus Safari parser hook integration",
+  "status": "validated",
+  "uctf": {
+    "databases": 62,
+    "tables": 414,
+    "semantic_records": 701,
+    "specialized_records": 421,
+    "errors": 1
+  },
+  "known_error": "com.google.android.gms google_app_measurement.db is not a database in public extraction",
+  "manual_handoff": "Mobile scans now opportunistically parse Safari History/plists/cache/binarycookies when those exact artifacts are present, while retaining Android regression behavior and a handoff with specialized counts/high-value rows."
+}

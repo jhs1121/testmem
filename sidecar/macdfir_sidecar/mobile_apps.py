@@ -47,6 +47,7 @@ from .ios_datausage import parse_ios_datausage_database
 from .ios_interactionc import parse_ios_interactionc_database
 from .ios_calendar import parse_ios_calendar_database
 from .ios_appstate import parse_ios_application_state_database
+from .safari_forensics import scan_safari_root
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2706,6 +2707,11 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_ios_calendar_database(path, relative))
             if path.name.lower() in {"applicationstate.db", "applicationstate.sqlite"} or "applicationstate" in relative.lower():
                 specialized_rows.extend(parse_ios_application_state_database(path, relative))
+            if path.name.lower() in {"history.db", "bookmarks.plist", "downloads.plist", "extensions.plist", "lastsession.plist", "topsites.plist", "cache.db", "cookies.binarycookies"}:
+                try:
+                    specialized_rows.extend(scan_safari_root(path, output_dir=output_dir))
+                except Exception:
+                    pass
             if path.name.lower() in {"bookmarks.db", "safari_bookmarks.db"}:
                 specialized_rows.extend(parse_ios_safari_bookmarks(path, relative))
             if path.name.lower() in {"photos.sqlite", "photos.db"}:
