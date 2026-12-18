@@ -76,3 +76,18 @@ def test_safari_bookmarks_and_downloads_real_samples_when_available():
     assert len(downloads) == 3
     assert downloads[0]["download_path"].endswith("claude-code-v1.0.0.zip")
     assert downloads[0]["bytes_so_far"] == downloads[0]["total_bytes"] == 5242880
+
+
+def test_safari_session_extensions_and_topsites_real_samples_when_available():
+    root = Path("/tmp/public-forensic-corpus/git/macfor-io__macfor-community/testdata/safari")
+    if not (root / "LastSession.plist").exists():
+        import pytest
+        pytest.skip("public Safari session samples unavailable")
+    from macdfir_sidecar.safari_forensics import parse_safari_plist
+    extensions = parse_safari_plist(root / "Extensions.plist", str(root / "Extensions.plist"))
+    session = parse_safari_plist(root / "LastSession.plist", str(root / "LastSession.plist"))
+    top = parse_safari_plist(root / "TopSites.plist", str(root / "TopSites.plist"))
+    assert len(extensions) == 3 and extensions[0]["bundle_identifier"] == "com.agilebits.onepassword-safari"
+    assert len(session) == 4 and session[0]["url"] == "https://github.com"
+    assert session[1]["selected_tab"] is True
+    assert len(top) == 4 and any(row["built_in"] for row in top)

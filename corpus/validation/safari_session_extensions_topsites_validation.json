@@ -1,0 +1,8 @@
+{
+  "sample": "Real public macfor-community Safari Extensions/LastSession/TopSites plist fixtures",
+  "status": "validated",
+  "installed_extensions": 3,
+  "last_session_tabs": 4,
+  "top_sites": 4,
+  "manual_handoff": "Rows preserve extension archive/bundle identifiers and enabled state, session window/tab UUIDs with private/selected context, last-visit times, and built-in flags for TopSites so analysts do not mistake session/top-site evidence for full browsing history."
+}

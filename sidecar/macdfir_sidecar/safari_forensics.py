@@ -179,6 +179,56 @@ def parse_safari_plist(path: Path, source: str) -> list[dict[str, Any]]:
                 "raw_keys": hit["raw_keys"],
                 "manual_next_step": "Safari Downloads.plist URL entry. Key names vary by macOS/iOS version; inspect source plist entry at key_path for destination/path/progress metadata.",
             })
+    if lowered == "extensions.plist" and isinstance(value, dict):
+        for index, item in enumerate(value.get("Installed Extensions") or []):
+            if not isinstance(item, dict):
+                continue
+            rows.append({
+                "record_type": "safari_installed_extension",
+                "database": source,
+                "index": index,
+                "archive_file_name": str(item.get("Archive File Name") or ""),
+                "bundle_identifier": str(item.get("Bundle Directory Name") or ""),
+                "enabled": bool(item.get("Enabled")),
+                "raw_keys": sorted(str(key) for key in item.keys()),
+                "manual_next_step": "Legacy Safari extension inventory entry. Locate the corresponding .safariextz archive or bundle when present and review contained scripts before assessing capability.",
+            })
+    if lowered == "lastsession.plist" and isinstance(value, dict):
+        for window_index, window in enumerate(value.get("SessionWindows") or []):
+            if not isinstance(window, dict):
+                continue
+            for tab_index, tab in enumerate(window.get("TabStates") or []):
+                if not isinstance(tab, dict):
+                    continue
+                rows.append({
+                    "record_type": "safari_last_session_tab",
+                    "database": source,
+                    "window_index": window_index,
+                    "tab_index": tab_index,
+                    "selected_tab": tab_index == window.get("SelectedTabIndex"),
+                    "private_window": bool(window.get("IsPrivate")),
+                    "window_uuid": str(window.get("WindowUUID") or ""),
+                    "tab_uuid": str(tab.get("TabUUID") or ""),
+                    "url": str(tab.get("TabURL") or ""),
+                    "title": str(tab.get("TabTitle") or ""),
+                    "timestamp_utc": iso_time(tab.get("LastVisitTime")),
+                    "app_initiated": bool(tab.get("isAppInitiated")),
+                    "manual_next_step": "Safari LastSession tab state. This is last-open session evidence, not necessarily a history visit; correlate UUID/title/time with History.db and cache bodies.",
+                })
+    if lowered == "topsites.plist" and isinstance(value, dict):
+        for index, item in enumerate(value.get("TopSites") or []):
+            if not isinstance(item, dict):
+                continue
+            rows.append({
+                "record_type": "safari_top_site",
+                "database": source,
+                "index": index,
+                "url": str(item.get("TopSiteURLString") or ""),
+                "title": str(item.get("TopSiteTitle") or ""),
+                "built_in": bool(item.get("TopSiteIsBuiltIn")),
+                "displayed_sites_modified_utc": iso_time(value.get("DisplayedSitesLastModified")),
+                "manual_next_step": "Safari TopSites entry reflects frequently/displayed sites and may include Apple built-ins; use built_in flag and modification timestamp rather than treating every entry as deliberate user activity.",
+            })
     return rows
 
 
@@ -406,7 +456,7 @@ def scan_safari_root(root_path: Path, max_rows: int = 10000, output_dir: Path | 
         lowered = relative.lower()
         if name == "history.db" and ("safari" in lowered or "/library/safari" in lowered or root_path.is_file()):
             rows.extend(parse_safari_history_db(path, relative, max_rows))
-        elif name in {"bookmarks.plist", "downloads.plist"} and ("safari" in lowered or root_path.is_file()):
+        elif name in {"bookmarks.plist", "downloads.plist", "extensions.plist", "lastsession.plist", "topsites.plist"} and ("safari" in lowered or root_path.is_file()):
             rows.extend(parse_safari_plist(path, relative))
         elif name == "cache.db" and ("safari" in lowered or "cache" in lowered or root_path.is_file()):
             rows.extend(parse_safari_cache_db(path, relative, output_dir))
