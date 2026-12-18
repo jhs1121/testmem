@@ -95,6 +95,7 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     assert exported_messages[2]["content"] == "group hello"
     assert exported_messages[2]["group_sender_wxid"] == "wxid_sender"
     assert exported_messages[3]["media_md5s"] == ["0123456789abcdef0123456789abcdef"]
+    assert exported_messages[3]["structured_detail"]["media"]["md5"] == "0123456789abcdef0123456789abcdef"
     assert semantic["chatroom_member_rows"] == 1
     handoff = (root / "out" / "mobile_analyst_handoff.md").read_text()
     assert "Secure messaging decryption workbench" in handoff

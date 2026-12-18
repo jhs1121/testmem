@@ -3996,6 +3996,53 @@ def parse_wechat4_xml_content(text: str,msg_type: int) -> tuple[str,str]:
 
 
 
+
+def parse_wechat4_xml_detail(text: str) -> dict[str, Any]:
+    if not text.strip().startswith("<"):return {}
+    try:
+        import xml.etree.ElementTree as ET
+        root=ET.fromstring(text)
+    except Exception:return {}
+    app=root if root.tag=="appmsg" else root.find("appmsg")
+    detail:dict[str,Any]={}
+    if app is not None:
+        for tag,key in (("title","title"),("des","description"),("url","url"),("type","xml_subtype")):
+            value=(app.findtext(tag) or "").strip()
+            if value:detail[key]=value
+        attach=app.find("appattach")
+        if attach is not None:
+            attachment={}
+            for tag,key in (("totallen","size_bytes"),("fileext","extension"),("md5","md5"),("datatitle","filename"),("datasize","data_size"),("fullmd5","fullmd5")):
+                value=(attach.findtext(tag) or "").strip()
+                if value:
+                    try:value=int(value) if tag in {"totallen","datasize"} else value
+                    except ValueError:pass
+                    attachment[key]=value
+            if attachment:detail["attachment"]=attachment
+        pay=app.find("wcpayinfo")
+        if pay is not None:
+            payment={}
+            for tag in ("feedesc","pay_memo","paysubtype","receiver_username","payer_username","sendertitle","receivertitle","invalidtime"):
+                value=(pay.findtext(tag) or "").strip()
+                if value:payment[tag]=value
+            if payment:detail["payment"]=payment
+        refer=app.find("refermsg")
+        if refer is not None:
+            reference={}
+            for tag in ("displayname","chatusr","content","svrid","createtime","type"):
+                value=(refer.findtext(tag) or "").strip()
+                if value:reference[tag]=value[:2000]
+            if reference:detail["reference"]=reference
+    for child_name in ("img","voicemsg","videomsg","emoji"):
+        element=root.find(child_name)
+        if element is None and root.tag==child_name:element=root
+        if element is not None:
+            media={key:value for key,value in element.attrib.items() if key in {"md5","voicemd5","length","voicelength","playlength","len","cdnthumbwidth","cdnthumbheight"}}
+            if media:detail["media"]=media
+            break
+    return detail
+
+
 def standardize_wechat_silk(data: bytes) -> tuple[bytes,dict[str,Any]]:
     if data.startswith(b"\x02#!SILK_V3"):rest=data[len(b"\x02#!SILK_V3"):]
     elif data.startswith(b"#!SILK_V3"):rest=data[len(b"#!SILK_V3"):]
@@ -4119,7 +4166,8 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                     if room_match:
                         group_sender=room_match.group(1);parsed=parsed[room_match.end():]
                     media_md5s=sorted({part.lower() for match in re.findall(r"(?i)(?:md5|voicemd5|fullmd5)=[\"']([0-9a-f]{32})[\"']|<fullmd5>([0-9a-f]{32})</fullmd5>",text) for part in ((match,) if isinstance(match,str) else match) if part})
-                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s}
+                    structured_detail=parse_wechat4_xml_detail(text)
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail}
                     if text.strip().startswith("<"):item["decoded_xml"]=text[:20000]
                     elif encoding.startswith("zstd") or text!=parsed:item["decoded_text"]=text[:20000]
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw);item["raw_hex_preview"]=bytes(raw[:256]).hex()
