@@ -913,6 +913,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             software = "sunlogin" if "sunlogin" in lowered else "todesk"
             tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
         elif name == "audit.log":
+            audit_events = []
             for line_number, line in enumerate(text.splitlines(), 1):
                 if line_number > 20000:
                     break
@@ -949,7 +950,16 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                             argv.append(value.strip(chr(34)))
                     row["argv"] = argv
                     row["command"] = " ".join(argv)
+                audit_events.append(row)
                 tables["linux_audit.jsonl"].append(row)
+            serial_groups: dict[str, list[dict[str, Any]]] = {}
+            for event in audit_events:
+                if event.get("serial"):
+                    serial_groups.setdefault(str(event["serial"]), []).append(event)
+            for serial, group in serial_groups.items():
+                commands = [event.get("command") for event in group if event.get("command")]
+                types = sorted({str(event.get("audit_type") or "") for event in group})
+                tables["linux_audit.jsonl"].append({"record_type": "linux_auditd_serial_summary", "path": full_path, "serial": serial, "timestamp_utc": next((event.get("timestamp_utc") for event in group if event.get("timestamp_utc")), ""), "audit_types": types, "event_count": len(group), "commands": commands[:10], "comm": next((event.get("comm") for event in group if event.get("comm")), ""), "exe": next((event.get("exe") for event in group if event.get("exe")), ""), "manual_next_step": "Auditd events grouped by shared serial. Treat this as a correlation pivot, then inspect raw constituent rows because type-specific fields such as syscall result, process metadata and EXECVE argv live in separate audit records."})
         elif lowered.startswith(("etc/cups/", "var/log/cups/")):
             tables["linux_cups_printing.jsonl"].extend(parse_cups_rows(full_path, name, text))
         elif lowered in {"proc/mounts", "proc/version", "proc/sys/kernel/osrelease", "etc/issue", "etc/banner"}:
