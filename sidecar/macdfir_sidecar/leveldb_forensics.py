@@ -108,7 +108,7 @@ def chromium_storage_context(path: Path) -> str:
     name = path.name.lower()
     if name == "leveldb" and "/local storage/" in lowered:
         return "local_storage"
-    if name == "leveldb" and "/session storage/" in lowered:
+    if name == "session storage" or (name == "leveldb" and "/session storage/" in lowered):
         return "session_storage"
     if name.endswith(".indexeddb.leveldb"):
         return "indexeddb"

@@ -1,0 +1,10 @@
+{
+  "sample": "Exact-layout synthetic Chromium Session Storage LevelDB write batch",
+  "status": "validated",
+  "semantic_values": {
+    "token": "secret",
+    "flag": "ictf{session}"
+  },
+  "origin": "https://example.com",
+  "manual_handoff": "Rows preserve host, storage key, UTF-16LE decoded value, LevelDB sequence, deletion state, raw origin file and opaque-value exports; deleted/inactive versions remain reviewable."
+}
