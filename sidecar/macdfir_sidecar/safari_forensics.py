@@ -4,6 +4,7 @@ import hashlib
 import json
 import plistlib
 import sqlite3
+import struct
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -151,6 +152,104 @@ def parse_safari_plist(path: Path, source: str) -> list[dict[str, Any]]:
     return rows
 
 
+def read_cstring(data: bytes, offset: int, end: int) -> str:
+    if offset < 0 or end <= offset or end > len(data):
+        return ""
+    raw = data[offset:end]
+    raw = raw.split(b"\x00", 1)[0]
+    return raw.decode("utf-8", "replace")
+
+
+def parse_safari_binarycookies(path: Path, source: str, max_cookies: int = 10000) -> list[dict[str, Any]]:
+    """Parse Cookies.binarycookies using the documented page/cookie layout.
+
+    Format logic follows the MIT-licensed binarycookies project: big-endian page
+    count/sizes in the file header, little-endian cookie offsets/sizes inside each
+    page, and little-endian float Mac-epoch timestamps.
+    """
+    data = path.read_bytes()
+    rows: list[dict[str, Any]] = []
+    if len(data) < 8 or not data.startswith(b"cook"):
+        return rows
+    try:
+        page_count = struct.unpack_from(">i", data, 4)[0]
+        if page_count < 0 or page_count > 1000 or 8 + page_count * 4 > len(data):
+            return rows
+        page_sizes = [struct.unpack_from(">i", data, 8 + index * 4)[0] for index in range(page_count)]
+        pos = 8 + page_count * 4
+        cookie_index = 0
+        for page_size in page_sizes:
+            if page_size <= 0 or pos + page_size > len(data):
+                break
+            page = data[pos:pos + page_size]
+            pos += page_size
+            if len(page) < 8:
+                continue
+            try:
+                count = struct.unpack_from("<i", page, 4)[0]
+            except struct.error:
+                continue
+            if count < 0 or count > 100000 or 8 + count * 4 > len(page):
+                continue
+            offsets = [struct.unpack_from("<i", page, 8 + index * 4)[0] for index in range(count)]
+            for offset in offsets:
+                if cookie_index >= max_cookies or offset < 0 or offset + 4 > len(page):
+                    continue
+                try:
+                    cookie_size = struct.unpack_from("<i", page, offset)[0]
+                except struct.error:
+                    continue
+                if cookie_size < 56 or offset + cookie_size > len(page):
+                    continue
+                cookie = page[offset:offset + cookie_size]
+                layouts = []
+                try:
+                    layouts.append(("modern", struct.unpack_from("<i", cookie, 8)[0], struct.unpack_from("<i", cookie, 16)[0], struct.unpack_from("<i", cookie, 20)[0], struct.unpack_from("<i", cookie, 24)[0], struct.unpack_from("<i", cookie, 28)[0], struct.unpack_from("<d", cookie, 40)[0], struct.unpack_from("<d", cookie, 48)[0]))
+                    layouts.append(("legacy", struct.unpack_from("<i", cookie, 4)[0], struct.unpack_from("<i", cookie, 8)[0], struct.unpack_from("<i", cookie, 12)[0], struct.unpack_from("<i", cookie, 16)[0], struct.unpack_from("<i", cookie, 20)[0], struct.unpack_from("<d", cookie, 32)[0], struct.unpack_from("<d", cookie, 40)[0]))
+                except struct.error:
+                    continue
+                selected = None
+                for layout in layouts:
+                    _label, test_flags, test_url, test_name, test_path, test_value, test_expiry, test_create = layout
+                    if 0 < test_url < test_name < test_path < test_value <= cookie_size:
+                        test_domain = read_cstring(cookie, test_url, test_name)
+                        test_cookie_name = read_cstring(cookie, test_name, test_path)
+                        if test_domain and test_cookie_name and "/" in read_cstring(cookie, test_path, test_value):
+                            selected = layout
+                            break
+                if selected is None:
+                    continue
+                layout_name, flags, url_offset, name_offset, path_offset, value_offset, expiry_raw, create_raw = selected
+                domain = read_cstring(cookie, url_offset, name_offset)
+                name = read_cstring(cookie, name_offset, path_offset)
+                cookie_path = read_cstring(cookie, path_offset, value_offset)
+                value = read_cstring(cookie, value_offset, cookie_size)
+                if not domain or not name:
+                    continue
+                cookie_index += 1
+                rows.append({
+                    "record_type": "safari_cookie",
+                    "database": source,
+                    "cookie_index": cookie_index,
+                    "domain": domain,
+                    "name": name,
+                    "value": value,
+                    "path": cookie_path,
+                    "secure": bool(flags & 0x1),
+                    "httponly": bool(flags & 0x4),
+                    "raw_flags": flags,
+                    "creation_timestamp_utc": apple_time(create_raw),
+                    "expires_timestamp_utc": apple_time(expiry_raw),
+                    "cookie_layout": layout_name,
+                    "cookie_offset": offset,
+                    "cookie_bytes": cookie_size,
+                    "manual_next_step": "Safari binary cookie parsed structurally. Value is plaintext in this format; validate domain/path/flags and exact offsets before using it as session evidence.",
+                })
+    except Exception:
+        return rows
+    return rows
+
+
 def binarycookies_inventory(path: Path, source: str) -> dict[str, Any]:
     data = path.read_bytes()[:4096]
     row = {
@@ -188,7 +287,11 @@ def scan_safari_root(root_path: Path, max_rows: int = 10000) -> list[dict[str, A
             rows.extend(parse_safari_plist(path, relative))
         elif name == "cookies.binarycookies":
             try:
-                rows.append(binarycookies_inventory(path, relative))
+                cookie_rows = parse_safari_binarycookies(path, relative)
+                if cookie_rows:
+                    rows.extend(cookie_rows)
+                else:
+                    rows.append(binarycookies_inventory(path, relative))
             except Exception:
                 pass
     return rows

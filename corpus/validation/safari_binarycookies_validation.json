@@ -1,0 +1,11 @@
+{
+  "sample": "Real public Cookies.binarycookies fixtures from macfor-community and nixcavate",
+  "status": "validated",
+  "legacy_cookies": 3,
+  "modern_cookies": 2,
+  "validated_values": [
+    "_gh_sess=session_token_example_12345",
+    "session=PLANTED-COOKIE-VALUE"
+  ],
+  "manual_handoff": "Cookie rows preserve plaintext values, domain/path, secure/httponly flags, raw flags, creation/expiry Mac timestamps, exact cookie offset/size and detected legacy/modern layout so analysts can independently validate structure."
+}
