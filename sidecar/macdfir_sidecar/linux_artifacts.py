@@ -15,6 +15,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .disk import evidence_container_path, scan_disk_image, sleuthkit_image
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .toolchain import venv_python
 from .linux_desktop import is_desktop_linux_candidate, parse_desktop_file
 try:
     from .browser_cache import scan_browser_caches
@@ -56,6 +57,7 @@ LINUX_TABLES = {
     "linux_packages.jsonl": ("linux_packages", "Linux Package Inventory and History"),
     "linux_logins.jsonl": ("linux_logins", "Linux wtmp/btmp Login Records"),
     "linux_leveldb_inventory.jsonl": ("linux_leveldb_inventory", "Linux LevelDB Storage Inventory"),
+    "linux_leveldb_records.jsonl": ("linux_leveldb_records", "Linux LevelDB Records"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -1345,6 +1347,25 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             leveldb_dirs.append(directory)
         except OSError:
             continue
+    try:
+        output_dir.mkdir(parents=True,exist_ok=True)
+        leveldb_python=venv_python("windows-artifacts")
+        if leveldb_python and leveldb_dirs:
+            worker=Path(__file__).with_name("leveldb_worker.py")
+            result_path=output_dir/"leveldb_worker_results.json"
+            proc=subprocess.run([str(leveldb_python),str(worker),str(root_path),str(output_dir),str(result_path)],capture_output=True,text=True,timeout=180)
+            if result_path.exists():
+                try:
+                    worker_result=json.loads(result_path.read_text(encoding="utf-8"))
+                    tables["linux_leveldb_records.jsonl"].extend(worker_result.get("rows") or [])
+                    for error in (worker_result.get("errors") or [])[:100]:
+                        tables["linux_leveldb_records.jsonl"].append({"record_type":"linux_leveldb_parse_error",**error,"manual_next_step":"LevelDB semantic/raw parsing reported an error; inventory row remains available for manual return-to-evidence."})
+                except Exception as exc:
+                    tables["linux_leveldb_records.jsonl"].append({"record_type":"linux_leveldb_worker_error","error":str(exc)[:300]})
+            elif proc.returncode:
+                tables["linux_leveldb_records.jsonl"].append({"record_type":"linux_leveldb_worker_error","error":(proc.stderr or proc.stdout)[:400]})
+    except Exception as exc:
+        tables["linux_leveldb_records.jsonl"].append({"record_type":"linux_leveldb_worker_error","error":str(exc)[:300]})
     journal_files=[]
     for candidate in sorted(root_path.rglob("*.journal"))[:200]:
         if candidate.is_file():

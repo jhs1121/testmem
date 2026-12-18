@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import struct
 
 from macdfir_sidecar.linux_artifacts import scan_linux_root
 
@@ -31,10 +32,17 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (ssh_dir / "config").write_text('Host evil\n  HostName 10.0.0.8\n  IdentityFile ~/.ssh/id_ed25519\n', encoding="utf-8")
     fish_dir = root / "home/lha/.local/share/fish"; fish_dir.mkdir(parents=True)
     (fish_dir / "fish_history").write_text('- cmd: kubectl delete pod x\n  when: 1700000120\n', encoding="utf-8")
-    leveldb_dir = root / "home/lha/.config/discord/Local Storage/leveldb"; leveldb_dir.mkdir(parents=True)
+    leveldb_dir = root / "home/lha/.config/discord/Session Storage"; leveldb_dir.mkdir(parents=True)
     (leveldb_dir / "CURRENT").write_text("MANIFEST-000001\n", encoding="utf-8")
-    (leveldb_dir / "MANIFEST-000001").write_bytes(b"manifest")
-    (leveldb_dir / "000001.log").write_bytes(b"log")
+    (leveldb_dir / "LOCK").write_bytes(b"")
+    entries=[
+        (b"namespace-abcdef-https://discord.com",b"1"),
+        (b"map-1-token",b"1"),
+        (b"map-1-flag","flag{leveldb}".encode("utf-16-le")),
+    ]
+    payload=b"".join(b"\x01"+bytes([len(key)])+key+bytes([len(value)])+value for key,value in entries)
+    batch=struct.pack("<QI",1,len(entries))+payload
+    (leveldb_dir / "000001.log").write_bytes(struct.pack("<IHB",0,len(batch),1)+batch)
     docker_dir = root / "var/lib/docker/containers/abc123"; docker_dir.mkdir(parents=True)
     (docker_dir / "abc123-json.log").write_text('{"log":"flag{docker-log}\\n","stream":"stdout","time":"2023-11-14T22:13:20Z"}\n', encoding="utf-8")
     etc_dir = root / "etc"; etc_dir.mkdir(parents=True)
@@ -47,7 +55,6 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (dpkg_dir / "status").write_text('Package: evilpkg\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\nDescription: test package\n\n', encoding="utf-8")
     audit_dir = root / "var/log/audit"; audit_dir.mkdir(parents=True)
     (audit_dir / "audit.log").write_text('type=EXECVE msg=audit(1700000000.123:456): argc=3 a0="bash" a1="-c" a2=6563686f20666c6167\n', encoding="utf-8")
-    import struct
     utmp_fmt="<h2xi32s4s32s256shhiii4i20s"
     rec=struct.pack(utmp_fmt,7,1234,b"pts/0",b"tty0",b"alice",b"10.0.0.8",0,0,99,1700000000,0,0,0,0,0,b"")
     (root / "var/log/wtmp").write_bytes(rec)
@@ -107,4 +114,6 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     env_row=next(row for row in config_rows if row.get("config_type")=="application_config")
     assert "supersecret123" not in json.dumps(env_row) and env_row.get("secret_redacted") is True and env_row.get("secret_length")==14 
     leveldb_rows=[json.loads(line) for line in (output / "linux_leveldb_inventory.jsonl").read_text().splitlines() if line.strip()]
-    assert leveldb_rows and leveldb_rows[0]["application_hint"]=="discord" and leveldb_rows[0]["storage_context"]=="local_storage"
+    assert leveldb_rows and leveldb_rows[0]["application_hint"]=="discord" and leveldb_rows[0]["storage_context"]=="session_storage" 
+    leveldb_record_rows=[json.loads(line) for line in (output / "linux_leveldb_records.jsonl").read_text().splitlines() if line.strip()] if (output / "linux_leveldb_records.jsonl").exists() else []
+    assert any("flag{leveldb}" in str(row) for row in leveldb_record_rows)

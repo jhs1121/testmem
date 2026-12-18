@@ -3,5 +3,8 @@
   "status": "validated",
   "application_hint": "discord",
   "storage_context": "local_storage",
-  "manual_handoff": "Linux scans now inventory LevelDB directories with application/storage-context hints, sizes, log/sstable counts and exact paths so Discord/Electron/Chrome artifacts can be deliberately deep-parsed rather than silently missed."
+  "manual_handoff": "Linux scans now inventory LevelDB directories with application/storage-context hints, sizes, log/sstable counts and exact paths so Discord/Electron/Chrome artifacts can be deliberately deep-parsed rather than silently missed.",
+  "deep_parse": "validated",
+  "semantic_record": "chromium_session_storage key=flag value=flag{leveldb}",
+  "implementation": "Linux root scans now delegate discovered LevelDB directories to the windows-artifacts worker environment using ccl_chromium_reader, while retaining inventory provenance and explicit parse errors."
 }
