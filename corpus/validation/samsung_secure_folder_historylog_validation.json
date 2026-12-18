@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic Samsung Secure Folder HistoryLog request/result pair modeled on 4n6Wizard public fixture format",
+  "status": "validated",
+  "transfer": "0->150 Gallery requested 3 moved 3 path /storage/emulated/150/DCIM/Screenshots",
+  "manual_handoff": "Secure Folder events preserve pairing status, profile direction, requested/moved counts, folder paths, raw request/result text and the important limitation that individual filenames are not present in HistoryLog."
+}
