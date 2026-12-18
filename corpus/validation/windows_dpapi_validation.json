@@ -1,0 +1,13 @@
+{
+  "sample": "synthetic DPAPI MasterKeyFile structure plus Chromium os_crypt blob metadata path",
+  "status": "validated",
+  "masterkey_guid": "12345678-1234-1234-1234-123456789abc",
+  "masterkey_len": 100,
+  "validated_fields": [
+    "DPAPI masterkey file detection under Protect/<SID>/<GUID>",
+    "MasterKeyFile GUID/length/hash metadata",
+    "Chromium os_crypt encrypted key DPAPI blob GUID extraction when impacket is available",
+    "manual decryption handoff naming exact password/NTLM-to-masterkey-to-blob chain"
+  ],
+  "note": "No plaintext password or decrypted browser secret is inferred; this validates forensic metadata and handoff structure."
+}

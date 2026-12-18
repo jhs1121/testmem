@@ -11,6 +11,7 @@ import re
 import sqlite3
 import struct
 import shutil
+import uuid
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -95,6 +96,8 @@ def candidate_kind(path: Path) -> str:
         return "browser"
     if name.startswith(("session_", "tabs_", "sessionstore")):
         return "browser_session"
+    if "/protect/" in lowered_path and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", name):
+        return "dpapi_masterkey"
     lowered_path = str(path).replace("\\", "/").lower()
     if any(token in lowered_path for token in ("sunlogin", "todesk", "anydesk", "rustdesk", "teamviewer")) and (name.endswith((".log", ".txt", ".1", ".2", ".3", ".4", ".5", ".6", ".7", ".8", ".9")) or ".log" in name):
         return "remote_access_log"
@@ -1352,6 +1355,7 @@ def parse_browser_json_file(path: Path, max_rows: int) -> tuple[dict[str, list[d
                 encrypted_raw = base64.b64decode(encrypted_key)
                 key_sha = hashlib.sha256(encrypted_raw).hexdigest()
                 key_len = len(encrypted_raw)
+                dpapi_metadata = parse_dpapi_blob_metadata(encrypted_raw)
             except Exception:
                 key_sha = ""
                 key_len = 0
@@ -1362,6 +1366,7 @@ def parse_browser_json_file(path: Path, max_rows: int) -> tuple[dict[str, list[d
                 "encrypted_base64": encrypted_key,
                 "encrypted_sha256": key_sha,
                 "encrypted_bytes": key_len,
+                **dpapi_metadata,
                 "audit_enabled": os_crypt.get("audit_enabled", ""),
                 "browser_version": (data.get("browser") or {}).get("last_version", "") if isinstance(data.get("browser"), dict) else "",
                 "encrypted_password_note": "Chromium os_crypt master key preserved exactly as base64; decrypt with DPAPI/user master keys before decrypting cookies or login data",
@@ -2559,6 +2564,59 @@ def enrich_usn_with_mft(output_paths: dict[str, Path]) -> int:
 
 
 
+
+def decode_windows_guid(raw: bytes) -> str:
+    try:
+        return str(uuid.UUID(bytes_le=raw))
+    except Exception:
+        return raw.hex()
+
+
+def parse_dpapi_blob_metadata(data: bytes) -> dict[str, Any]:
+    blob_data = data[5:] if data.startswith(b"DPAPI") else data
+    if len(blob_data) < 20:
+        return {}
+    try:
+        from impacket.dpapi import DPAPI_BLOB  # type: ignore
+        blob = DPAPI_BLOB(blob_data)
+        return {
+            "dpapi_masterkey_guid": decode_windows_guid(blob["GuidMasterKey"]),
+            "dpapi_credential_guid": decode_windows_guid(blob["GuidCredential"]),
+            "dpapi_flags": hex(int(blob["Flags"])),
+            "dpapi_description": blob["Description"].decode("utf-16le", "replace").rstrip("\x00"),
+            "dpapi_data_bytes": len(blob["Data"]),
+            "dpapi_manual_next_step": "Recover/decrypt the referenced user masterkey GUID, then pass the decrypted 64-byte master key to DPAPI blob decryption. The masterkey GUID exactly selects the file under Protect/<SID>/<GUID>.",
+        }
+    except Exception as exc:
+        return {"dpapi_parse_error": str(exc)[:200]}
+
+
+def parse_dpapi_masterkey_file(path: Path) -> tuple[list[dict[str, Any]], str]:
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return [], str(exc)[:200]
+    try:
+        from impacket.dpapi import MasterKeyFile  # type: ignore
+        mkf = MasterKeyFile(data)
+        row = {
+            "record_type": "dpapi_masterkey_file",
+            "source_file": str(path),
+            "file_size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "version": int(mkf["Version"]),
+            "masterkey_guid": mkf["Guid"].decode("utf-16le", "replace").rstrip("\x00"),
+            "masterkey_len": int(mkf["MasterKeyLen"]),
+            "backupkey_len": int(mkf["BackupKeyLen"]),
+            "credhist_len": int(mkf["CredHistLen"]),
+            "domainkey_len": int(mkf["DomainKeyLen"]),
+            "manual_next_step": "This is a DPAPI user masterkey container. To decrypt Chromium/DPAPI blobs, derive the user prekey from the account password or NTLM hash, decrypt the MasterKey segment, then use the resulting 64-byte key against blobs whose dpapi_masterkey_guid matches this file name/GUID.",
+        }
+        return [row], ""
+    except Exception as exc:
+        return [], str(exc)[:300]
+
+
 def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not evtx_jsonl.exists():
@@ -2636,11 +2694,12 @@ def main() -> int:
         "everything_history": output_dir / "windows_everything_history.jsonl",
         "generic_sqlite": output_dir / "windows_generic_sqlite.jsonl",
         "rdp_configs": output_dir / "windows_rdp_connections.jsonl",
+        "dpapi": output_dir / "windows_dpapi.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -2670,6 +2729,10 @@ def main() -> int:
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
+        elif kind == "dpapi_masterkey":
+            rows, error = parse_dpapi_masterkey_file(path)
+            row_counts["dpapi"] += append_jsonl(output_paths["dpapi"], iter(rows))
+            source_info["rows"] = len(rows)
         elif kind == "rdp_config":
             rows, error = parse_rdp_config_file(path)
             row_counts["rdp_configs"] += append_jsonl(output_paths["rdp_configs"], iter(rows))
@@ -2798,6 +2861,7 @@ def main() -> int:
         "windows_amcache_programs.jsonl": row_counts["amcache"],
         "windows_shimcache_entries.jsonl": row_counts["shimcache"],
         "windows_shellbags.jsonl": row_counts["shellbags"],
+        "windows_dpapi.jsonl": row_counts["dpapi"],
         "windows_rdp_events.jsonl": len(rdp_event_rows),
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }

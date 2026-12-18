@@ -22,6 +22,15 @@ CONVERTERS = {
     ".kdb": "keepass2john",
     ".hc": "truecrypt2john.py",
     ".tc": "truecrypt2john.py",
+    ".docx": "office2john.py",
+    ".xlsx": "office2john.py",
+    ".pptx": "office2john.py",
+    ".doc": "office2john.py",
+    ".xls": "office2john.py",
+    ".ppt": "office2john.py",
+    ".odt": "office2john.py",
+    ".ods": "office2john.py",
+    ".odp": "office2john.py",
 }
 
 

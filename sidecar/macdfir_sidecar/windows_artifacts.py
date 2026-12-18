@@ -43,6 +43,7 @@ OUTPUT_TABLES = {
     "windows_generic_sqlite.jsonl": ("windows_generic_sqlite", "Windows Application SQLite Records"),
     "windows_rdp_connections.jsonl": ("windows_rdp_connections", "Windows RDP Connection Configs"),
     "windows_rdp_events.jsonl": ("windows_rdp_events", "Windows RDP/Terminal Services Events"),
+    "windows_dpapi.jsonl": ("windows_dpapi", "Windows DPAPI MasterKey/Blob Metadata"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 

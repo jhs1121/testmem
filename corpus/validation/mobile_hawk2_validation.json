@@ -1,0 +1,15 @@
+{
+  "sample": "synthetic Hawk2.xml + crypto.KEY_256.xml generated with the exact Facebook Conceal wire format, informed by upstream orhanobut/hawk 2.0.1 and facebook/conceal source",
+  "status": "validated",
+  "preference": "LOCK",
+  "plaintext": "1596",
+  "conceal_config": "KEY_256",
+  "validated_fields": [
+    "crypto.KEY_*.xml cipher_key extraction",
+    "Hawk2 serialized type metadata parsing",
+    "Conceal envelope byte0 format byte1 config parsing",
+    "12-byte IV, ciphertext and 16-byte GCM tag split",
+    "AAD envelope[:2] + preference name",
+    "AES-256-GCM authenticated plaintext recovery"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "sample": "synthetic formatted BitLocker recovery-key IOC",
+  "status": "validated",
+  "ioc_type": "bitlocker_recovery_key",
+  "example_shape": "123456-234567-345678-456789-567890-678901-789012-890123",
+  "priority": 88,
+  "note": "Formatted key extraction is validated; image/OCR keys depend on media OCR/exported text and damaged archive recovery. No checksum validation is applied because group-level checksum semantics require further corroboration."
+}

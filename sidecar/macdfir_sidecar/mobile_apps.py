@@ -1910,6 +1910,110 @@ def restore_amarok_payload(data: bytes, mark: str) -> tuple[bytes, str]:
     return data, "filename-only obfuscation"
 
 
+
+def parse_shared_pref_strings(path: Path) -> dict[str, str]:
+    try:
+        import xml.etree.ElementTree as ElementTree
+        root = ElementTree.parse(path).getroot()
+    except Exception:
+        return {}
+    values: dict[str, str] = {}
+    for node in root.iter():
+        name = node.attrib.get("name", "")
+        if name and node.text is not None:
+            values[name] = node.text.strip()
+    return values
+
+
+def decrypt_conceal_gcm(envelope: bytes, key: bytes, entity: str) -> tuple[bytes, dict[str, Any]]:
+    if len(envelope) < 30 or envelope[0] != 1 or envelope[1] not in {1, 2}:
+        raise ValueError("not a Conceal AES-GCM envelope")
+    config_id = envelope[1]
+    expected_key_len = 16 if config_id == 1 else 32
+    if len(key) != expected_key_len:
+        raise ValueError(f"key length {len(key)} does not match Conceal KEY_{expected_key_len * 8}")
+    iv = envelope[2:14]
+    ciphertext = envelope[14:-16]
+    tag = envelope[-16:]
+    from Crypto.Cipher import AES  # type: ignore
+    cipher = AES.new(key, AES.MODE_GCM, nonce=iv)
+    cipher.update(envelope[:2] + entity.encode("utf-8"))
+    plaintext = cipher.decrypt_and_verify(ciphertext, tag)
+    return plaintext, {"conceal_config": "KEY_128" if config_id == 1 else "KEY_256", "iv_hex": iv.hex(), "tag_hex": tag.hex(), "ciphertext_bytes": len(ciphertext)}
+
+
+def parse_hawk2_files(files: list[Path], root_path: Path, max_entries: int = 500) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    key_rows: list[dict[str, Any]] = []
+    hawk_paths: list[tuple[Path, str]] = []
+    for path in files:
+        try:
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except ValueError:
+            relative = path.name
+        lowered = relative.lower()
+        name = path.name.lower()
+        if name.startswith("crypto.key") and name.endswith(".xml") or (name.endswith(".xml") and "crypto.key" in lowered):
+            values = parse_shared_pref_strings(path)
+            encoded = values.get("cipher_key", "")
+            if encoded:
+                try:
+                    key = base64.b64decode(encoded + "=" * (-len(encoded) % 4))
+                except Exception:
+                    continue
+                key_rows.append({"file": relative, "key": key, "encoded_sha256": hashlib.sha256(encoded.encode()).hexdigest(), "key_len": len(key)})
+        if name == "hawk2.xml" or name.startswith("hawk2"):
+            hawk_paths.append((path, relative))
+    if not hawk_paths:
+        return rows
+    for path, relative in hawk_paths:
+        values = parse_shared_pref_strings(path)
+        for pref_name, serialized in list(values.items())[:max_entries]:
+            if "@" not in serialized:
+                rows.append({"record_type": "hawk2_unencrypted_or_unknown_value", "file": relative, "preference": pref_name, "serialized_preview": serialized[:500]})
+                continue
+            metadata, encoded_cipher = serialized.rsplit("@", 1)
+            encoded_cipher = encoded_cipher.strip()
+            decrypted_row: dict[str, Any] | None = None
+            errors: list[str] = []
+            for key_row in key_rows:
+                try:
+                    envelope = base64.b64decode(encoded_cipher + "=" * (-len(encoded_cipher) % 4))
+                    plaintext, crypto_meta = decrypt_conceal_gcm(envelope, key_row["key"], pref_name)
+                    text = plaintext.decode("utf-8", "replace")
+                    decrypted_row = {
+                        "record_type": "hawk2_decrypted_value",
+                        "file": relative,
+                        "preference": pref_name,
+                        "type_metadata": metadata,
+                        "plaintext": text,
+                        "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(),
+                        "key_source_file": key_row["file"],
+                        "key_len": key_row["key_len"],
+                        **crypto_meta,
+                        "answer_candidate": text if pref_name.upper() in {"LOCK", "PASSWORD", "PWD", "R_PWD", "MXT_PWD"} else "",
+                        "manual_next_step": "Conceal/Hawk2 AES-GCM authentication succeeded. AAD was the two-byte format/config header plus the preference name, and the key came from crypto.KEY_*.xml cipher_key; plaintext can be trusted if GCM verification succeeded.",
+                    }
+                    break
+                except Exception as exc:
+                    errors.append(str(exc)[:120])
+            if decrypted_row:
+                rows.append(decrypted_row)
+            else:
+                rows.append({
+                    "record_type": "hawk2_encrypted_value",
+                    "file": relative,
+                    "preference": pref_name,
+                    "type_metadata": metadata,
+                    "encrypted_base64": encoded_cipher,
+                    "encrypted_sha256": hashlib.sha256(encoded_cipher.encode()).hexdigest(),
+                    "key_candidates": len(key_rows),
+                    "error_preview": errors[:3],
+                    "manual_next_step": "Hawk2 value uses Facebook Conceal: base64 envelope byte0=1, byte1=config id, 12-byte IV, ciphertext, 16-byte GCM tag; AAD is envelope[:2]+preference name. Supply/locate the correct crypto.KEY_*.xml cipher_key to decrypt.",
+                })
+    return rows
+
+
 def scan_amarok_hidden_files(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 1000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     restored_dir = output_dir / "amarok_restored"
@@ -2043,6 +2147,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             except Exception as exc:
                 errors.append({"database": relative, "error": f"signal log parse failed: {exc}"[:500]})
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
+    specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     wechat_material = extract_wechat_key_material(files, root_path)
     specialized_rows.extend(wechat_material.get("candidates") or [])

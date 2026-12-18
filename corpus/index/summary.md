@@ -1,32 +1,32 @@
 # 公开取证题库索引摘要
 
-- 索引条目：45072
-- 题目/挑战单元：49174
-- 比赛/组织数：2457
-- 附件文件数：8454332
-- 附件体量：2797.68 GiB
-- 仅外链附件的挑战：5587
+- 索引条目：45313
+- 题目/挑战单元：49415
+- 比赛/组织数：2460
+- 附件文件数：8454469
+- 附件体量：2797.69 GiB
+- 仅外链附件的挑战：5616
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 21995 |
-| stego_media | 15297 |
-| server_linux | 13070 |
-| email | 12577 |
-| vehicle | 11965 |
-| memory | 11956 |
-| ics_ot | 11618 |
-| disk | 11271 |
-| encrypted_archive | 10185 |
-| program_reverse | 9221 |
-| windows | 6411 |
-| database | 4747 |
-| mobile | 4624 |
-| other | 3762 |
+| network | 22049 |
+| stego_media | 15336 |
+| server_linux | 13094 |
+| email | 12627 |
+| vehicle | 11980 |
+| memory | 11976 |
+| ics_ot | 11627 |
+| disk | 11287 |
+| encrypted_archive | 10262 |
+| program_reverse | 9246 |
+| windows | 6413 |
+| database | 4748 |
+| mobile | 4628 |
+| other | 3825 |
 | iot | 2053 |
-| cloud | 1663 |
+| cloud | 1664 |
 | macos_host | 806 |
 | drone | 360 |
 
@@ -65,29 +65,29 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 39673 |
+|  | 39914 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 629469 |
-| png | 31583 |
-| py | 28026 |
-| json | 23374 |
-| no_extension | 13229 |
-| txt | 8463 |
+| md | 629481 |
+| png | 31609 |
+| py | 28031 |
+| json | 23378 |
+| no_extension | 13243 |
+| txt | 8478 |
 | js | 8046 |
-| jpg | 6319 |
+| jpg | 6367 |
 | html | 5670 |
 | ts | 5140 |
 | php | 3551 |
 | yml | 3494 |
 | sh | 3123 |
 | yaml | 2891 |
-| zip | 2739 |
+| zip | 2740 |
 | pdf | 1893 |
-| csv | 1709 |
+| csv | 1711 |
 | tsx | 1676 |
 | mjs | 1638 |
 | toml | 1398 |
@@ -97,7 +97,7 @@
 | h | 1091 |
 | pem | 1058 |
 | emlx | 1020 |
-| pcap | 983 |
+| pcap | 985 |
 | pbf | 768 |
 | xml | 754 |
 | svg | 700 |
@@ -128,6 +128,7 @@
 | jon-brandy__hackthebox | 271 |
 | ffffffff0x__1earn | 268 |
 | ICS/OT Public PCAP Repository | 251 |
+| I-am-p0wer__CTF-Writeups | 234 |
 | OwlRC__tryhackme-learning-notes | 221 |
 | Felipebc2__Dispatch | 214 |
 | CyberDefenders Writeups | 209 |
@@ -135,4 +136,3 @@
 | Tan-JunWei__Disclosed | 185 |
 | 盘古石杯 2026 初赛 | 185 |
 | henriksb__CTF-Writeups | 183 |
-| f4zzie__MyNotes | 182 |

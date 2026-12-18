@@ -26,6 +26,7 @@ PATTERNS: dict[str, bytes] = {
     "phone_cn": rb"\b1[3-9][0-9]{9}\b",
     "id_card_cn": rb"\b[1-9][0-9]{5}(?:18|19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx]\b",
     "jwt": rb"\beyJ[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\b",
+    "bitlocker_recovery_key": rb"\b[0-9]{6}(?:-[0-9]{6}){7}\b",
     "private_key": rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY-----",
     "aws_access_key": rb"\bAKIA[0-9A-Z]{16}\b",
     "github_token": rb"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,255}\b",
@@ -383,6 +384,7 @@ def entity_correlations(case_path: str, limit: int = 100) -> dict[str, Any]:
 HIGHLIGHT_SCORES = {
     "flag": 100,
     "private_key": 95,
+    "bitlocker_recovery_key": 88,
     "aws_access_key": 90,
     "github_token": 90,
     "slack_token": 88,
@@ -453,7 +455,7 @@ def competition_highlights(case_path: str, limit: int = 200) -> dict[str, Any]:
         "items": truncated,
         "scanned_artifacts": scanned_artifacts,
         "flag_count": sum(1 for item in highlights if item["type"] == "flag"),
-        "secret_count": sum(1 for item in highlights if item["type"] in {"private_key", "aws_access_key", "github_token", "slack_token", "jwt"}),
+        "secret_count": sum(1 for item in highlights if item["type"] in {"private_key", "aws_access_key", "github_token", "slack_token", "jwt", "bitlocker_recovery_key"}),
     }
 
 
