@@ -46,6 +46,7 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     docker_dir = root / "var/lib/docker/containers/abc123"; docker_dir.mkdir(parents=True)
     (docker_dir / "abc123-json.log").write_text('{"log":"flag{docker-log}\\n","stream":"stdout","time":"2023-11-14T22:13:20Z"}\n', encoding="utf-8")
     etc_dir = root / "etc"; etc_dir.mkdir(parents=True)
+    (etc_dir / "passwd").write_text('root:x:0:0:root:/root:/bin/bash\n', encoding="utf-8")
     (etc_dir / "shadow").write_text('alice:$6$rounds=5000$saltsalt$abcdef:19600:0:99999:7:::\n', encoding="utf-8")
     (etc_dir / "sudoers").write_text('alice ALL=(ALL) NOPASSWD: /bin/bash\n', encoding="utf-8")
     (root / ".env").write_text('DB_PASSWORD=supersecret123\n', encoding="utf-8")
@@ -58,6 +59,7 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     utmp_fmt="<h2xi32s4s32s256shhiii4i20s"
     rec=struct.pack(utmp_fmt,7,1234,b"pts/0",b"tty0",b"alice",b"10.0.0.8",0,0,99,1700000000,0,0,0,0,0,b"")
     (root / "var/log/wtmp").write_bytes(rec)
+    (root / "var/log/lastlog").write_bytes(struct.pack("<q32s256s",1700000000,b"pts/1",b"192.0.2.9"))
     journal_dir = root / "var/log/journal/test"; journal_dir.mkdir(parents=True)
     (journal_dir / "system.journal").write_bytes(b"not-a-real-journal")
     conn = sqlite3.connect(root / "home/lha/.config/google-chrome/Default/History")
@@ -116,4 +118,5 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     leveldb_rows=[json.loads(line) for line in (output / "linux_leveldb_inventory.jsonl").read_text().splitlines() if line.strip()]
     assert leveldb_rows and leveldb_rows[0]["application_hint"]=="discord" and leveldb_rows[0]["storage_context"]=="session_storage" 
     leveldb_record_rows=[json.loads(line) for line in (output / "linux_leveldb_records.jsonl").read_text().splitlines() if line.strip()] if (output / "linux_leveldb_records.jsonl").exists() else []
-    assert any("flag{leveldb}" in str(row) for row in leveldb_record_rows)
+    assert any("flag{leveldb}" in str(row) for row in leveldb_record_rows) 
+    assert any(row.get("record_type")=="linux_lastlog_record" and row.get("user")=="root" and row.get("host")=="192.0.2.9" for row in login_rows)

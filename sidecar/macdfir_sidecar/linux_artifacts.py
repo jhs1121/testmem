@@ -897,6 +897,41 @@ def redact_secret_assignment(text_value: str) -> tuple[str, dict[str, Any]]:
     return text_value[:match.start(3)] + replacement + text_value[match.end(3):], {"secret_redacted": True, "secret_key": match.group(1) + match.group(2), "secret_length": len(value), "secret_sha256": hashlib.sha256(value.encode(errors="ignore")).hexdigest()}
 
 
+def parse_lastlog_file(path: Path, passwd_text: str = "", max_rows: int = 2000) -> list[dict[str, Any]]:
+    users: dict[int, str] = {}
+    for line in passwd_text.splitlines():
+        parts = line.split(":")
+        if len(parts) > 2:
+            try:
+                users[int(parts[2])] = parts[0]
+            except ValueError:
+                pass
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return []
+    rows: list[dict[str, Any]] = []
+    for width, label, fmt in ((296, "64-bit", "<q32s256s"), (292, "32-bit", "<i32s256s")):
+        if len(data) < width or len(data) % width:
+            continue
+        candidate_rows=[]
+        for uid in range(min(len(data)//width, max_rows)):
+            chunk=data[uid*width:(uid+1)*width]
+            try:
+                timestamp,line_raw,host_raw=struct.unpack(fmt,chunk)
+            except struct.error:
+                continue
+            if timestamp<=0:
+                continue
+            line=line_raw.split(b"\x00",1)[0].decode("utf-8","replace")
+            host=host_raw.split(b"\x00",1)[0].decode("utf-8","replace")
+            candidate_rows.append({"record_type":"linux_lastlog_record","uid":uid,"user":users.get(uid,""),"line":line,"host":host,"timestamp_utc":datetime.fromtimestamp(timestamp,timezone.utc).isoformat(),"record_offset":uid*width,"record_format":label,"source_path":str(path),"manual_next_step":"lastlog is sparse UID-indexed binary data. UID-to-user resolution uses the evidence passwd file when present; sparse zero regions are not individual logins."})
+        if candidate_rows:
+            rows.extend(candidate_rows)
+            break
+    return rows[:max_rows]
+
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
@@ -1327,6 +1362,14 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                     tables["linux_browser_sqlite.jsonl"].extend(browser_rows)
                 except Exception:
                     continue
+    try:
+        lastlog=root_path/"var/log/lastlog"
+        passwd_path=root_path/"etc/passwd"
+        if lastlog.exists() and lastlog.is_file():
+            passwd_text=passwd_path.read_text(encoding="utf-8",errors="replace") if passwd_path.exists() else ""
+            tables["linux_logins.jsonl"].extend(parse_lastlog_file(lastlog,passwd_text))
+    except Exception:
+        pass
     leveldb_dirs=[]
     try:
         current_files=list(root_path.rglob("CURRENT"))[:200]

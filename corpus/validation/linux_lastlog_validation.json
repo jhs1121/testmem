@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic glibc-compatible 64-bit /var/log/lastlog record",
+  "status": "validated",
+  "record": "uid=0 user=root line=pts/1 host=192.0.2.9 timestamp=2023-11-14T22:13:20Z",
+  "manual_handoff": "UID-indexed sparse layout caveat and evidence passwd correlation are preserved; zero sparse regions are not treated as logins."
+}
