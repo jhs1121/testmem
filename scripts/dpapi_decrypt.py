@@ -122,6 +122,50 @@ def decrypt_chromium_value(path: Path, chrome_key_hex: str) -> dict:
     return {"version": data[:3].decode("ascii", "replace") if data[:1] == b"v" else "raw_gcm", "plaintext_hex": plaintext.hex(), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_bytes": len(plaintext), "plaintext_utf8": plaintext.decode("utf-8", "replace")}
 
 
+def decrypt_chromium_bytes(data: bytes, chrome_key_hex: str) -> str:
+    from Crypto.Cipher import AES  # type: ignore
+    key = bytes.fromhex(chrome_key_hex)
+    if len(key) != 32:
+        raise ValueError("Chromium key must be 32 bytes")
+    if data.startswith((b"v10", b"v11", b"v20")):
+        nonce, ciphertext, tag = data[3:15], data[15:-16], data[-16:]
+    else:
+        nonce, ciphertext, tag = data[:12], data[12:-16], data[-16:]
+    cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+    return cipher.decrypt_and_verify(ciphertext, tag).decode("utf-8", "replace")
+
+
+def decrypt_chromium_database(path: Path, chrome_key_hex: str, output: Path | None = None) -> dict:
+    import sqlite3
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    rows = []
+    errors = 0
+    def decrypt_blob(data):
+        if not isinstance(data, (bytes, bytearray)) or not data:
+            return ""
+        return decrypt_chromium_bytes(bytes(data), chrome_key_hex)
+    if "cookies" in tables:
+        for row in conn.execute("SELECT host_key,name,path,encrypted_value,expires_utc,is_secure,is_httponly FROM cookies"):
+            try:
+                plain = decrypt_blob(row["encrypted_value"])
+                rows.append({"record_type": "cookie", "host_key": row["host_key"], "name": row["name"], "path": row["path"], "value": plain, "expires_utc": row["expires_utc"], "is_secure": row["is_secure"], "is_httponly": row["is_httponly"]})
+            except Exception:
+                errors += 1
+    if "logins" in tables:
+        for row in conn.execute("SELECT origin_url,username_value,password_value,date_created,date_last_used FROM logins"):
+            try:
+                plain = decrypt_blob(row["password_value"])
+                rows.append({"record_type": "login", "origin_url": row["origin_url"], "username": row["username_value"], "password": plain, "date_created": row["date_created"], "date_last_used": row["date_last_used"]})
+            except Exception:
+                errors += 1
+    conn.close()
+    if output:
+        output.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + ("\n" if rows else ""), encoding="utf-8")
+    return {"database": str(path), "decrypted_rows": len(rows), "decrypt_errors": errors, "output": str(output) if output else "", "rows": [] if output else rows}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--masterkey", help="DPAPI Protect/<SID>/<GUID> masterkey file")
@@ -135,6 +179,8 @@ def main() -> int:
     parser.add_argument("--local-state", help="Chromium Local State JSON; decrypt os_crypt.encrypted_key after --masterkey")
     parser.add_argument("--chrome-key", help="Decrypted Chromium AES-256 key as hex")
     parser.add_argument("--chromium-value", help="Raw encrypted Chromium v10/v11/v20 cookie/password bytes file")
+    parser.add_argument("--chromium-db", help="Chromium Cookies or Login Data SQLite database to batch-decrypt")
+    parser.add_argument("--output-jsonl", help="Write decrypted Chromium database rows to this JSONL file instead of stdout")
     args = parser.parse_args()
     result = {}
     if args.masterkey:
@@ -178,6 +224,10 @@ def main() -> int:
         if not chrome_key:
             raise SystemExit("--chromium-value requires --chrome-key or --local-state")
         result["chromium_value"] = decrypt_chromium_value(Path(args.chromium_value), chrome_key)
+    if args.chromium_db:
+        if not chrome_key:
+            raise SystemExit("--chromium-db requires --chrome-key or --local-state")
+        result["chromium_database"] = decrypt_chromium_database(Path(args.chromium_db), chrome_key, Path(args.output_jsonl) if args.output_jsonl else None)
     if not result:
         parser.print_help()
         return 2
