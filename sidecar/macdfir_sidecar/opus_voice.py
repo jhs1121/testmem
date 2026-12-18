@@ -32,6 +32,11 @@ def scan_mobile_opus_files(files:list[Path],root_path:Path,output_dir:Path,max_f
             row["ffmpeg_returncode"]=completed.returncode
             if completed.returncode==0 and wav.exists():
                 wav_data=wav.read_bytes();row.update({"source_copy_path":str(source_copy),"wav_path":str(wav),"wav_size_bytes":len(wav_data),"wav_sha256":hashlib.sha256(wav_data).hexdigest(),"decode_method":"ffmpeg opus-to-wav derived rendering"})
+                spectrogram=export_root/(digest[:16]+"_"+safe+".spectrogram.png")
+                spec_run=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(wav),"-lavfi","showspectrumpic=s=1024x512:legend=1",str(spectrogram)],capture_output=True,text=True,timeout=timeout)
+                if spec_run.returncode==0 and spectrogram.exists():
+                    spec_data=spectrogram.read_bytes();row.update({"spectrogram_path":str(spectrogram),"spectrogram_sha256":hashlib.sha256(spec_data).hexdigest(),"spectrogram_method":"ffmpeg showspectrumpic 1024x512 derived rendering"})
+                else:row["spectrogram_error"]=(spec_run.stderr or spec_run.stdout or "ffmpeg spectrogram failed")[:300]
             else:row["decode_error"]=(completed.stderr or completed.stdout or "ffmpeg failed")[:500]
         except Exception as exc:row["decode_error"]=str(exc)[:500]
         rows.append(row)

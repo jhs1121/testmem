@@ -19,3 +19,4 @@ def test_mobile_opus_voice_decode_intermediate(tmp_path):
     assert row["ffmpeg_returncode"] == 0
     assert row["wav_size_bytes"] > row["size_bytes"]
     assert pathlib.Path(row["wav_path"]).read_bytes()[:4] == b"RIFF"
+    assert pathlib.Path(row["spectrogram_path"]).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
