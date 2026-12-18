@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic iOS Photos.sqlite ZASSET row",
+  "status": "validated",
+  "device_path": "DCIM/100APPLE/IMG_0001.JPG",
+  "coordinates": "31.1,121.2",
+  "dimensions": "1080x1920",
+  "manual_handoff": "iOS Photos rows reconstruct DCIM-relative paths and preserve original filenames, Apple-epoch timestamps, GPS coordinates, dimensions/duration, trash/hidden/favorite/adjustment flags so exact media bytes can be recovered via Manifest.db or filesystem extraction."
+}
