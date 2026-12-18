@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
+from .archive_extract import artifact_password_candidates
 from .jobs import create_job, update_job
 from .toolchain import tool_python
 
@@ -80,9 +82,13 @@ def run_network_analysis(case_path: str, evidence_id: int, timeout: int = 1800) 
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [str(python), str(worker), str(evidence_path), str(output_dir)]
     (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
+    env = os.environ.copy()
+    candidates = artifact_password_candidates(case_path, limit=120)
+    if candidates:
+        env["MACDFIR_NETWORK_PASSWORD_CANDIDATES"] = "\n".join(candidates)
     update_job(conn, job_id, status="running", progress=10, message="解析 PCAP/PCAPNG 数据包")
     try:
-        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
+        completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         update_job(conn, job_id, status="failed", progress=100, message="执行超时", error=f"超过 {timeout} 秒")
         return {"job_id": job_id, "status": "failed", "error": f"超过 {timeout} 秒"}

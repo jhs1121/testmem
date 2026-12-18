@@ -1,0 +1,249 @@
+{
+  "source": "github.com/orgs/CTF-Archives/repositories",
+  "discovered_repositories": 140,
+  "cloned": [
+    {
+      "repo": "2024-shangmicup",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-shangmicup",
+      "size_bytes": 49922074,
+      "elapsed_seconds": 1.21
+    },
+    {
+      "repo": "2024-sanxia",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-sanxia",
+      "size_bytes": 30910,
+      "elapsed_seconds": 0.74
+    },
+    {
+      "repo": "2024-newstar",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-newstar",
+      "size_bytes": 445686,
+      "elapsed_seconds": 0.74
+    },
+    {
+      "repo": "2024-dfjk",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-dfjk",
+      "size_bytes": 10566145,
+      "elapsed_seconds": 0.83
+    },
+    {
+      "repo": "2024-chb",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-chb",
+      "size_bytes": 11554630,
+      "elapsed_seconds": 0.91
+    },
+    {
+      "repo": "2024-YCB-Undergraduate",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-YCB-Undergraduate",
+      "size_bytes": 40629,
+      "elapsed_seconds": 0.83
+    },
+    {
+      "repo": "2024-VNCTF-OnlyLocalSql",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-VNCTF-OnlyLocalSql",
+      "size_bytes": 55311,
+      "elapsed_seconds": 0.71
+    },
+    {
+      "repo": "2024-ShuXinCup-sjaq",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-ShuXinCup-sjaq",
+      "size_bytes": 197438300,
+      "elapsed_seconds": 2.76
+    },
+    {
+      "repo": "2024-PandaCupCTF",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-PandaCupCTF",
+      "size_bytes": 30882,
+      "elapsed_seconds": 3.41
+    },
+    {
+      "repo": "2024-OMCTF",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-OMCTF",
+      "size_bytes": 2745379,
+      "elapsed_seconds": 0.97
+    },
+    {
+      "repo": "2023-hgame-week4-web-shared_diary",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week4-web-shared_diary",
+      "size_bytes": 4898872,
+      "elapsed_seconds": 0.83
+    },
+    {
+      "repo": "2023-hgame-week4-pwn-without_hook",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week4-pwn-without_hook",
+      "size_bytes": 61042,
+      "elapsed_seconds": 0.82
+    },
+    {
+      "repo": "2023-hgame-week3-pwn-safe_note",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week3-pwn-safe_note",
+      "size_bytes": 62079227,
+      "elapsed_seconds": 1.32
+    },
+    {
+      "repo": "2023-hgame-week3-pwn-note_context",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week3-pwn-note_context",
+      "size_bytes": 62079355,
+      "elapsed_seconds": 1.42
+    },
+    {
+      "repo": "2023-hgame-week3-pwn-large_note",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week3-pwn-large_note",
+      "size_bytes": 62079207,
+      "elapsed_seconds": 1.44
+    },
+    {
+      "repo": "2023-hgame-week2-web-designer",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week2-web-designer",
+      "size_bytes": 135351,
+      "elapsed_seconds": 0.64
+    },
+    {
+      "repo": "2023-hgame-week2-pwn-yukkuri_say",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week2-pwn-yukkuri_say",
+      "size_bytes": 3248143,
+      "elapsed_seconds": 0.79
+    },
+    {
+      "repo": "2023-hgame-week2-pwn-new_fast_note",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week2-pwn-new_fast_note",
+      "size_bytes": 3241540,
+      "elapsed_seconds": 0.88
+    },
+    {
+      "repo": "2023-hgame-week2-pwn-fast_note",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week2-pwn-fast_note",
+      "size_bytes": 2964178,
+      "elapsed_seconds": 1.11
+    },
+    {
+      "repo": "2023-hgame-week2-pwn-editable_note",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week2-pwn-editable_note",
+      "size_bytes": 3241716,
+      "elapsed_seconds": 1.41
+    },
+    {
+      "repo": "2023-hgame-week1-web-guess_who_i_am",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-web-guess_who_i_am",
+      "size_bytes": 482634,
+      "elapsed_seconds": 0.82
+    },
+    {
+      "repo": "2023-hgame-week1-web-classic_childhood_game",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-web-classic_childhood_game",
+      "size_bytes": 699987,
+      "elapsed_seconds": 0.84
+    },
+    {
+      "repo": "2023-hgame-week1-pwn-test_nc",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-pwn-test_nc",
+      "size_bytes": 61049,
+      "elapsed_seconds": 1.29
+    },
+    {
+      "repo": "2023-hgame-week1-pwn-simple_shellcode",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-pwn-simple_shellcode",
+      "size_bytes": 3240788,
+      "elapsed_seconds": 0.92
+    },
+    {
+      "repo": "2023-hgame-week1-pwn-orw",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-pwn-orw",
+      "size_bytes": 3240429,
+      "elapsed_seconds": 0.8
+    },
+    {
+      "repo": "2023-hgame-week1-pwn-easy_overflow",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-pwn-easy_overflow",
+      "size_bytes": 61288,
+      "elapsed_seconds": 0.7
+    },
+    {
+      "repo": "2023-hgame-week1-pwn-choose_the_seat",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-hgame-week1-pwn-choose_the_seat",
+      "size_bytes": 3240584,
+      "elapsed_seconds": 0.79
+    },
+    {
+      "repo": "2023-ciscn-misc-pyshell",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-ciscn-misc-pyshell",
+      "size_bytes": 45449,
+      "elapsed_seconds": 0.65
+    },
+    {
+      "repo": "2023-ISCC-Group-stage-match",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-ISCC-Group-stage-match",
+      "size_bytes": 18789883,
+      "elapsed_seconds": 0.92
+    },
+    {
+      "repo": "2023-ISCC-Analysis",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-ISCC-Analysis",
+      "size_bytes": 5212232,
+      "elapsed_seconds": 0.78
+    },
+    {
+      "repo": "puff-pastry-platform",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__puff-pastry-platform",
+      "size_bytes": 692967,
+      "elapsed_seconds": 0.69
+    },
+    {
+      "repo": "ctf_challenges",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__ctf_challenges",
+      "size_bytes": 121220279,
+      "elapsed_seconds": 1.96
+    },
+    {
+      "repo": "ctf-docker-template-CLI",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__ctf-docker-template-CLI",
+      "size_bytes": 48626,
+      "elapsed_seconds": 0.71
+    },
+    {
+      "repo": "ctf-docker-template",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__ctf-docker-template",
+      "size_bytes": 77500617,
+      "elapsed_seconds": 1.41
+    },
+    {
+      "repo": "action_test",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__action_test",
+      "size_bytes": 58155,
+      "elapsed_seconds": 0.8
+    },
+    {
+      "repo": "Puff-Pastry",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__Puff-Pastry",
+      "size_bytes": 46752259,
+      "elapsed_seconds": 1.23
+    },
+    {
+      "repo": "NSSCTF-Round15-magic-docker",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__NSSCTF-Round15-magic-docker",
+      "size_bytes": 36747,
+      "elapsed_seconds": 0.64
+    },
+    {
+      "repo": "NSSCTF-Round12-strange-python",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__NSSCTF-Round12-strange-python",
+      "size_bytes": 73537,
+      "elapsed_seconds": 0.74
+    },
+    {
+      "repo": "NSSCTF-Round12-ability",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__NSSCTF-Round12-ability",
+      "size_bytes": 80220,
+      "elapsed_seconds": 0.64
+    },
+    {
+      "repo": "NSSCTF-Round12-Secrets-in-the-Shadow",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__NSSCTF-Round12-Secrets-in-the-Shadow",
+      "size_bytes": 44654,
+      "elapsed_seconds": 0.8
+    }
+  ],
+  "already_cloned": 64,
+  "failed": [],
+  "free_gib_after": 17.97
+}

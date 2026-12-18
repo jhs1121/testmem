@@ -12,21 +12,31 @@
         "HTTP object export"
       ],
       "observed_results": {
-        "marker_xor_gz_webshell_decoded_rows": {"request": 8, "response": 8},
-        "recovered_values": ["/app", "part2!@#", "The_Last_Part_U_Fin3"],
+        "marker_xor_gz_webshell_decoded_rows": {
+          "request": 8,
+          "response": 8
+        },
+        "recovered_values": [
+          "/app",
+          "part2!@#",
+          "The_Last_Part_U_Fin3"
+        ],
         "seCr3t_html_fragments": "dGhpc0lzUGFzcw==",
-        "decoded_zip_password": "thisIsPass"
+        "decoded_zip_password_sha256": "7414b66fc243f1ee1e438896f6d9da89836c43b6cb10a2137629a2fa418f4d06"
       },
       "public_expected_answer": "flag{/app_part2!@#_The_Last_Part_U_Fin3}"
     },
     {
       "name": "5.ShellDecoder/1.pcap",
       "status": "validated",
-      "capabilities": ["single-character DNS hexadecimal exfiltration reconstruction", "recursive nested Base64 decoding"],
+      "capabilities": [
+        "single-character DNS hexadecimal exfiltration reconstruction",
+        "recursive nested Base64 decoding"
+      ],
       "observed_results": {
         "dns_query_count": 384,
         "decoded_bytes": 192,
-        "final_password_candidate": "yQkCAH1x@HdY811u"
+        "final_password_candidate_sha256": "46f5026ea107a61a8231d98f8672f66152d2d567d68f56f5788926b48a82c9b5"
       }
     },
     {
@@ -43,13 +53,41 @@
       "observed_results": {
         "webshell_decrypted_payloads": 33,
         "cookie_webshell_command_indicators": 20,
-        "cookie_webshell_file_reassembly": {"parts": 11, "bytes": 894, "format": "ZIP"},
+        "cookie_webshell_file_reassembly": {
+          "parts": 11,
+          "bytes": 894,
+          "format": "ZIP"
+        },
         "zip_member": "key.txt",
-        "zip_password_validated": "yQkCAH1x@HdY811u",
         "fragment_zero_suffix": "-49bf-90f6-04ee62eacb06}",
-        "unique_embedded_hex_candidate": "da2daa7f"
+        "unique_embedded_hex_candidate": "da2daa7f",
+        "zip_password_validated_sha256": "46f5026ea107a61a8231d98f8672f66152d2d567d68f56f5788926b48a82c9b5"
       },
       "notes": "Public writeup confirms the recovered ZIP is a dictionary for a later Godzilla key; automatic cross-artifact use of that dictionary remains a future enhancement."
     }
+  ],
+  "cross_evidence_chain": {
+    "status": "validated",
+    "description": "Importing 1.pcap and 2.pcapng into one case allowed artifact-derived password candidates from the DNS exfiltration artifact to decrypt the reassembled ZIP through recursive archive triage.",
+    "observed_results": {
+      "reassembled_zip_sha256": "93f7c3a06a37b05508c917170594e321609f21d8f0526563fefa229bf78353da",
+      "extracted_member": "key.txt",
+      "extracted_member_size": 1100,
+      "dictionary_lines": 100,
+      "godzilla_dictionary_key_present": true,
+      "embedded_flag_fragment_candidate_present": true
+    },
+    "godzilla_feedback_validation": {
+      "status": "validated",
+      "method": "The extracted dictionary was fed back as bounded network key material; the correct Godzilla request decrypted to serialized methodName/test plaintext.",
+      "observed_row_kind": "godzilla_xor_base64_decoded",
+      "plaintext_preview": "methodName.....test",
+      "note": "Password/key literal is intentionally omitted; it is present only in the original extracted evidence."
+    }
+  },
+  "implementation_notes": [
+    "Password values are intentionally recorded only as hashes or booleans here; extracted evidence may still contain them as original artifact content.",
+    "Artifact-derived wordlist evidence is now used as bounded password material for archives and network webshell key inference.",
+    "Binary Godzilla plaintext is preserved in decoded payload rows instead of being dropped as non-text."
   ]
 }

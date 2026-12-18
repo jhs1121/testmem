@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .analysis import build_timeline, generate_report
-from .archive_extract import extract_archive
+from .archive_extract import artifact_password_candidates, extract_archive
 from .android_backup import extract_android_backup
 from .apk_analysis import run_apk_analysis
 from .android_live import run_android_live_scan
@@ -531,6 +531,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         else:
             attempt("sqlite_extract", extract_sqlite_database, case_path, evidence_id)
     elif category == "network":
+        password_candidates_before = len(artifact_password_candidates(case_path, limit=120)) if depth == 0 else 0
         network_result = attempt("network", run_network_analysis, case_path, evidence_id)
         network_output = (network_result or {}).get("output") or {}
         output_dir = Path(str(network_output.get("output_dir") or ""))
@@ -548,6 +549,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                     nested_network_results.append({"path": str(child_dir), "error": str(exc)[-500:]})
         if nested_network_results:
             result["results"].append({"action": "network_object_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_network_results), "output": {"nested_evidence": nested_network_results}})
+        password_candidates_after = len(artifact_password_candidates(case_path, limit=120)) if depth == 0 else 0
+        if depth == 0 and network_result.get("ok") and password_candidates_after > password_candidates_before:
+            attempt("network_keyed_reanalysis", run_network_analysis, case_path, evidence_id)
     elif category == "disk":
         disk_result = attempt("disk_scan", scan_disk_image, case_path, evidence_id)
         if disk_result.get("ok"):

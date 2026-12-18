@@ -1,0 +1,387 @@
+{
+  "created_at": "2026-12-18T05:58:07.108097Z",
+  "discovery_round": 18,
+  "queries": [
+    {
+      "query": "数证杯 取证",
+      "results": 0
+    },
+    {
+      "query": "陇剑杯 取证",
+      "results": 0
+    },
+    {
+      "query": "蓝帽杯 取证",
+      "results": 0
+    },
+    {
+      "query": "强网杯 取证",
+      "results": 0
+    },
+    {
+      "query": "网鼎杯 取证",
+      "results": 0
+    },
+    {
+      "query": "巅峰极客 取证",
+      "results": 0
+    },
+    {
+      "query": "长城杯 取证",
+      "results": 1
+    },
+    {
+      "query": "数字取证 题目",
+      "results": 0
+    },
+    {
+      "query": "android forensics ctf challenge",
+      "results": 1
+    },
+    {
+      "query": "ios forensics ctf challenge",
+      "results": 0
+    },
+    {
+      "query": "mobile forensics ctf writeup",
+      "results": 12
+    },
+    {
+      "query": "drone forensics ctf",
+      "results": 0
+    },
+    {
+      "query": "ics scada forensics ctf",
+      "results": 4
+    },
+    {
+      "query": "ransomware forensics ctf",
+      "results": 10
+    },
+    {
+      "query": "email forensics ctf challenge",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 28,
+  "selected_for_clone": 28,
+  "cloned": 28,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "SackOfHacks/ICS-PCAP-Challenges",
+      "clone_url": "https://github.com/SackOfHacks/ICS-PCAP-Challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/SackOfHacks__ICS-PCAP-Challenges",
+      "size_kb": 3065,
+      "description": "261 guided ICS/OT/SCADA network-forensics challenges over 51 credited public PCAP datasets, with Pcapper and tshark/Wireshark walkthroughs. Runs in your browser.",
+      "stars": 85,
+      "updated_at": "2026-12-14T07:49:48Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "k0imet/CTFs",
+      "clone_url": "https://github.com/k0imet/CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/k0imet__CTFs",
+      "size_kb": 908,
+      "description": "A compilation of writeups from past CTFs covering various topics and categories available in CTFs.all levels of skill accounted for ",
+      "stars": 50,
+      "updated_at": "2026-04-12T21:54:43Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sahil3276/NCIIPC-Pentathon-1.0",
+      "clone_url": "https://github.com/sahil3276/NCIIPC-Pentathon-1.0.git",
+      "dest": "/tmp/public-forensic-corpus/git/sahil3276__NCIIPC-Pentathon-1.0",
+      "size_kb": 3757,
+      "description": "Writeups for NCIIPC Pentathon 1.0. Categories WEB, Forensics , Reversing, Pwn , OT & Mobile",
+      "stars": 11,
+      "updated_at": "2026-09-12T21:39:07Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "G36maid/ctf-arsenal",
+      "clone_url": "https://github.com/G36maid/ctf-arsenal.git",
+      "dest": "/tmp/public-forensic-corpus/git/G36maid__ctf-arsenal",
+      "size_kb": 67411,
+      "description": "CTF toolkit for agnets with templates and scripts for exploitation, web security, ICS/SCADA, cryptography, and forensics.",
+      "stars": 7,
+      "updated_at": "2026-09-03T03:19:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kavix/medusa-2-perseus-andorid-exploitation-challenge",
+      "clone_url": "https://github.com/kavix/medusa-2-perseus-andorid-exploitation-challenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/kavix__medusa-2-perseus-andorid-exploitation-challenge",
+      "size_kb": 3202,
+      "description": "A medium-difficulty Android CTF challenge application testing mobile security, reverse engineering, and cryptographic skills through database forensics and flag decryption.",
+      "stars": 5,
+      "updated_at": "2026-09-24T03:05:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "MacarPeng/CTF-agents",
+      "clone_url": "https://github.com/MacarPeng/CTF-agents.git",
+      "dest": "/tmp/public-forensic-corpus/git/MacarPeng__CTF-agents",
+      "size_kb": 428,
+      "description": "长城杯 CTF 人机协同 AI Agent（V3.0）：Web 全自动解题 + 文件/取证 AI 辅助分析",
+      "stars": 4,
+      "updated_at": "2026-12-03T15:57:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "0xETX/CTF-Writeups",
+      "clone_url": "https://github.com/0xETX/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xETX__CTF-Writeups",
+      "size_kb": 16594,
+      "description": "Writeups for CTF challenges I have completed in the past. Contains different challenge categories such as Programming, Forensics, OSINT, Mobile and many, many more!",
+      "stars": 4,
+      "updated_at": "2025-12-23T02:01:53Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ziadelboshy/writeups",
+      "clone_url": "https://github.com/ziadelboshy/writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ziadelboshy__writeups",
+      "size_kb": 13005,
+      "description": "A well-curated collection of redacted cybersecurity writeups from authorized labs, CTFs, and platforms. It documents evidence-led investigation, validation, and lessons across web, cloud, forensics, Active Directory, mobile, cryptography, reverse engineering, and network security—built for responsible, reproducible learning and practical reporting.",
+      "stars": 1,
+      "updated_at": "2026-08-10T16:38:47Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "grhmmckean33/SOC_Ransomware_CTF_Investigation",
+      "clone_url": "https://github.com/grhmmckean33/SOC_Ransomware_CTF_Investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/grhmmckean33__SOC_Ransomware_CTF_Investigation",
+      "size_kb": 319,
+      "description": "SOC DFIR investigation of a simulated enterprise ransomware attack using Wireshark, Splunk and Sysmon. Demonstrates evidence based network forensics, SMB analysis, threat hunting and professional incident response reporting.",
+      "stars": 1,
+      "updated_at": "2026-08-28T20:15:14Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Trubl1on/CTF-Inter-Ecole-2026",
+      "clone_url": "https://github.com/Trubl1on/CTF-Inter-Ecole-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/Trubl1on__CTF-Inter-Ecole-2026",
+      "size_kb": 201,
+      "description": "Writeups du CTF Inter-École 2026 — 20 challenges (Crypto, Forensic, Fullpwn, IA, ICS, Mobile, Pwn, Web)",
+      "stars": 0,
+      "updated_at": "2026-12-10T14:29:43Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "DarCampbell/HuntressCTF2026Writeups",
+      "clone_url": "https://github.com/DarCampbell/HuntressCTF2026Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/DarCampbell__HuntressCTF2026Writeups",
+      "size_kb": 47,
+      "description": "Python automation pipeline for Huntress CTF 2026 (91st of 2,304, top 4%). A daily Windows scheduled task pulls challenges from the game API, solves them across forensics, malware/script analysis, binary, web, and mobile categories, and generates a write-up for each solve.",
+      "stars": 0,
+      "updated_at": "2026-11-04T20:35:18Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "joebuzz-22/ecu-x-ncng-ctf-writeup",
+      "clone_url": "https://github.com/joebuzz-22/ecu-x-ncng-ctf-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/joebuzz-22__ecu-x-ncng-ctf-writeup",
+      "size_kb": 82,
+      "description": "Writeups for the ECU x NCNG CTF (HackTheBox): web, OAuth, mobile/API, AI prompt injection, and malware forensics.",
+      "stars": 0,
+      "updated_at": "2026-10-28T01:39:33Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "DHRUV-MULANI/zero-trace-ctf-writeups",
+      "clone_url": "https://github.com/DHRUV-MULANI/zero-trace-ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/DHRUV-MULANI__zero-trace-ctf-writeups",
+      "size_kb": 498,
+      "description": "18 HackCTF / Zero Trace CTF 2026 writeups — 4th place overall. Full exploitation chains across web, pwn, crypto, forensics, stego, OSINT and mobile, with solve scripts and captured flags.",
+      "stars": 0,
+      "updated_at": "2026-10-26T11:47:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "hax1ng/H7CTF-2026-Quals",
+      "clone_url": "https://github.com/hax1ng/H7CTF-2026-Quals.git",
+      "dest": "/tmp/public-forensic-corpus/git/hax1ng__H7CTF-2026-Quals",
+      "size_kb": 1361,
+      "description": "Writeups and solutions for 52 challenges solved at H7CTF 2026 Quals (ai, cloud, crypto, forensics, hardware, misc, mobile, pwn, rev, web, web3).",
+      "stars": 0,
+      "updated_at": "2026-10-12T19:46:09Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "itatipaul/Safaricom-CTF-2026-Writeups",
+      "clone_url": "https://github.com/itatipaul/Safaricom-CTF-2026-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/itatipaul__Safaricom-CTF-2026-Writeups",
+      "size_kb": 249,
+      "description": "Writeups for all 37 challenges we solved at **Safaricom's PwnZone CTF 2026** (pre-qualifiers, 2–4 October 2026), covering web, cloud, crypto, forensics, mobile forensics, OSINT, reverse engineering, CVE and AI.",
+      "stars": 0,
+      "updated_at": "2026-10-05T21:50:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "boymirza-rejavaliyev/cyber-apocalypse-2026-writeups",
+      "clone_url": "https://github.com/boymirza-rejavaliyev/cyber-apocalypse-2026-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/boymirza-rejavaliyev__cyber-apocalypse-2026-writeups",
+      "size_kb": 38,
+      "description": "Writeups for HackTheBox Cyber Apocalypse CTF 2026 — 92/136 flags captured solo across Web, Pwn, Crypto, Reversing, Forensics, OSINT, Cloud, Mobile, Hardware and Secure Coding challenges.",
+      "stars": 0,
+      "updated_at": "2026-07-31T14:20:18Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ALLAKORI/Ecowas_ctf_2026",
+      "clone_url": "https://github.com/ALLAKORI/Ecowas_ctf_2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/ALLAKORI__Ecowas_ctf_2026",
+      "size_kb": 79,
+      "description": "Writeups and notes from ECOWAS CTF 2026 across web, pwn, mobile, forensics, and steganography.",
+      "stars": 0,
+      "updated_at": "2026-04-25T13:35:36Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/secbyte-ics-scada-plc-iot-security-firmware-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-ics-scada-plc-iot-security-firmware-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-ics-scada-plc-iot-security-firmware-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Industrial Control Systems (PLC locked logic, SCADA sensor-to-safety architectures, network microsegmentation) and Internet of Things security (smart home breach forensics, IoT firmware extraction, device telemetry tampering, and baseline hardening).",
+      "stars": 0,
+      "updated_at": "2026-11-02T15:48:20Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Hands-on-Wireshark-Packet-Analysis-Network-Forensics-ICS-SCADA-Critical-Infrastructure-CTF-Labs",
+      "clone_url": "https://github.com/sifatnotes/Hands-on-Wireshark-Packet-Analysis-Network-Forensics-ICS-SCADA-Critical-Infrastructure-CTF-Labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Hands-on-Wireshark-Packet-Analysis-Network-Forensics-ICS-SCADA-Critical-Infrastructure-CTF-Labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering deep packet analysis (Wireshark fundamentals, display filters, DNS tunneling/leakage, TCP handshake , raw wire protocols) & Operational Technology / ICS / SCADA security (substation outages, water plant intrusions, HMI zone security, industrial protocol analysis, power grid SOC drills).",
+      "stars": 0,
+      "updated_at": "2026-11-02T15:44:32Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "j-karn/Sisterhood-of-the-Traveling-Packets-CTF",
+      "clone_url": "https://github.com/j-karn/Sisterhood-of-the-Traveling-Packets-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/j-karn__Sisterhood-of-the-Traveling-Packets-CTF",
+      "size_kb": 4,
+      "description": "Sisterhood of the Traveling Packets CTF, powered by Flare & SANS. You’ll infiltrate a careless ransomware collective’s dark web leak site, uncovering their OPSEC failures through forensics, exploitation, and decoding to turn the hunters into the hunted.",
+      "stars": 0,
+      "updated_at": "2026-11-23T05:50:05Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering proactive endpoint & network threat hunting (Windows event logs, Linux auditing, behavioral anomaly detection, persistence hunting) and comprehensive malware analysis (ransomware recovery, worm outbreak containment, Trojan triage, Linux malware hunting, quarantine desk operations).",
+      "stars": 0,
+      "updated_at": "2026-11-02T16:20:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "IzumiYuna/Ransomware-CTF-horizon-",
+      "clone_url": "https://github.com/IzumiYuna/Ransomware-CTF-horizon-.git",
+      "dest": "/tmp/public-forensic-corpus/git/IzumiYuna__Ransomware-CTF-horizon-",
+      "size_kb": 20,
+      "description": "Realistic ransomware simulation for cybersecurity training. Students analyze a compromised Windows VM, locate hidden decryptors, extract keys from Alternate Data Streams, and recover encrypted files. Covers PowerShell forensics, hybrid crypto, and IR. Full setup + solution guide.",
+      "stars": 0,
+      "updated_at": "2026-10-30T11:59:35Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection",
+      "size_kb": 3,
+      "description": "A curated collection of Learn SecByte cybersecurity CTF labs covering USB data exfiltration, ransomware forensics, crypto-miner detection, reverse shells, web vulnerabilities, SQL injection, XSS, web-shell detection, and Kerberos ticket investigation.",
+      "stars": 0,
+      "updated_at": "2026-10-10T08:06:58Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "RishuBurnwal/Hackerverse-DFIR",
+      "clone_url": "https://github.com/RishuBurnwal/Hackerverse-DFIR.git",
+      "dest": "/tmp/public-forensic-corpus/git/RishuBurnwal__Hackerverse-DFIR",
+      "size_kb": 28,
+      "description": "EC Council HackerVerse September 2026 CTF - Complete Writeups (Levels 1-4): Steganography, Network Forensics, Windows Credential Forensics and Ransomware Analysis.",
+      "stars": 0,
+      "updated_at": "2026-10-05T18:16:22Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "CYBjava/Ransomware_Case_CTF",
+      "clone_url": "https://github.com/CYBjava/Ransomware_Case_CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/CYBjava__Ransomware_Case_CTF",
+      "size_kb": 2899,
+      "description": "This is a digital forensic CTF",
+      "stars": 0,
+      "updated_at": "2026-06-30T18:25:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AhmadEbaid001/OtterCTF2018-Forensics",
+      "clone_url": "https://github.com/AhmadEbaid001/OtterCTF2018-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/AhmadEbaid001__OtterCTF2018-Forensics",
+      "size_kb": 15423,
+      "description": "Memory forensics investigation of a ransomware-compromised Windows 7 system — OtterCTF 2018 dataset",
+      "stars": 0,
+      "updated_at": "2026-06-01T17:00:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jon-brandy/abyssos",
+      "clone_url": "https://github.com/jon-brandy/abyssos.git",
+      "dest": "/tmp/public-forensic-corpus/git/jon-brandy__abyssos",
+      "size_kb": 98,
+      "description": "Abyssos is a research-oriented malware sample, specifically a ransomware, used to support digital forensics, incident response training, and CTF-style forensic challenges. ",
+      "stars": 0,
+      "updated_at": "2026-02-08T13:00:01Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Anjai7/TryHack3M-Bricks-Heist",
+      "clone_url": "https://github.com/Anjai7/TryHack3M-Bricks-Heist.git",
+      "dest": "/tmp/public-forensic-corpus/git/Anjai7__TryHack3M-Bricks-Heist",
+      "size_kb": 1731,
+      "description": "TryHackMe CTF writeup — WordPress RCE via CVE-2024-25600, crypto miner forensics, and LockBit ransomware group identification",
+      "stars": 0,
+      "updated_at": "2026-03-27T06:50:37Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 16375, \"question_units\": 20477, \"modalities\": {\"network\": 7147, \"ics_ot\": 4042, \"program_reverse\": 2468, \"stego_media\": 4483, \"encrypted_archive\": 4079, \"server_linux\": 3419, \"disk\": 3400, \"other\": 2164, \"vehicle\": 2540, \"memory\": 2963, \"mobile\": 1605, \"database\": 1177, \"email\": 2696, \"drone\": 161, \"windows\": 1474, \"iot\": 375, \"macos_host\": 191, \"cloud\": 316}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 10 expands international network/memory/disk/mobile/Windows forensic CTF corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

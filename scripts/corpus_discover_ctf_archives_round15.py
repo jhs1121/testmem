@@ -12,9 +12,9 @@ from pathlib import Path
 
 ROOT = Path('/tmp/public-forensic-corpus')
 GIT = ROOT / 'git'
-OUT = Path('/home/ubuntu/repos/macdfir/corpus/manifests/ctf_archives_round15.json')
-MAX_CLONES = 48
-MIN_FREE_GB = 7.0
+OUT = Path(os.environ.get('CTFA_OUT', '/home/ubuntu/repos/macdfir/corpus/manifests/ctf_archives_round15.json'))
+MAX_CLONES = int(os.environ.get('CTFA_MAX_CLONES', '48'))
+MIN_FREE_GB = float(os.environ.get('CTFA_MIN_FREE_GB', '7.0'))
 PAGES = range(1, 6)
 PRIORITY_WORDS = ('2026', '2025', '2024', 'final', 'semis', 'quals', 'iscc', 'ciscn', 'lanqiao', 'icsc', 'wdb', 'qwb', 'pengcheng', 'hgame')
 

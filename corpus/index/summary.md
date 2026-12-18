@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：16203
-- 题目/挑战单元：20305
-- 比赛/组织数：939
-- 附件文件数：8047775
-- 附件体量：2788.21 GiB
+- 索引条目：16375
+- 题目/挑战单元：20477
+- 比赛/组织数：953
+- 附件文件数：8054808
+- 附件体量：2788.53 GiB
 - 仅外链附件的挑战：3984
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 7078 |
-| stego_media | 4444 |
-| ics_ot | 4034 |
-| encrypted_archive | 4032 |
-| disk | 3357 |
-| server_linux | 3343 |
-| memory | 2936 |
-| email | 2669 |
-| vehicle | 2517 |
-| program_reverse | 2434 |
-| other | 2141 |
-| mobile | 1594 |
-| windows | 1454 |
-| database | 1151 |
-| iot | 373 |
-| cloud | 314 |
-| macos_host | 187 |
-| drone | 159 |
+| network | 7147 |
+| stego_media | 4483 |
+| encrypted_archive | 4079 |
+| ics_ot | 4042 |
+| server_linux | 3419 |
+| disk | 3400 |
+| memory | 2963 |
+| email | 2696 |
+| vehicle | 2540 |
+| program_reverse | 2468 |
+| other | 2164 |
+| mobile | 1605 |
+| windows | 1474 |
+| database | 1177 |
+| iot | 375 |
+| cloud | 316 |
+| macos_host | 191 |
+| drone | 161 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 10365 |
+|  | 10537 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 63703 |
-| png | 6190 |
-| json | 4233 |
-| py | 3726 |
-| js | 2936 |
-| no_extension | 2896 |
-| jpg | 2115 |
-| txt | 2030 |
-| html | 1646 |
-| zip | 1416 |
+| md | 64011 |
+| png | 6229 |
+| no_extension | 4447 |
+| json | 4307 |
+| py | 3934 |
+| js | 3078 |
+| jpg | 2227 |
+| txt | 2177 |
+| php | 1760 |
+| html | 1701 |
+| zip | 1469 |
 | csv | 1085 |
-| php | 1055 |
+| h | 816 |
+| c | 766 |
 | pcap | 750 |
-| pdf | 676 |
-| sh | 637 |
-| xml | 506 |
-| ts | 489 |
-| h | 484 |
-| c | 463 |
-| yml | 458 |
-| gif | 330 |
+| sh | 726 |
+| pdf | 689 |
+| yml | 523 |
+| xml | 511 |
+| ts | 492 |
+| pm | 492 |
+| gif | 417 |
+| css | 304 |
+| msg | 291 |
 | evtx | 288 |
-| css | 268 |
+| yaml | 274 |
 | log | 263 |
-| yaml | 229 |
-| woff2 | 219 |
+| cpp | 234 |
+| woff2 | 221 |
 | so | 208 |
-| woff | 195 |
-| scss | 184 |
-| db | 131 |
 
 ## 挑战数最多的来源
 

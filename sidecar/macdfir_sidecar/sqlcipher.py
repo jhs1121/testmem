@@ -9,7 +9,10 @@ import struct
 from pathlib import Path
 from typing import Any
 
-from Crypto.Cipher import AES
+try:
+    from Crypto.Cipher import AES
+except ImportError:  # optional in the dependency-free core sidecar
+    AES = None
 
 # Pure-Python SQLCipher page decryption adapted from the public iLEAPP
 # sqlcipher_decrypt.py helper. Keeping it in the sidecar avoids a native
@@ -96,6 +99,8 @@ def wal_pages(wal_path: str, page_size: int) -> tuple[dict[int, bytes], int]:
 
 
 def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, apply_wal: bool = True, plaintext_header_size: int = 0, external_salt: bytes | None = None) -> tuple[int, int]:
+    if AES is None:
+        raise RuntimeError("SQLCipher 解密需要 pycryptodome；请安装 Windows Artifact Parsers 或使用完整核心环境")
     hmac_length = HMAC_LENGTHS[hmac_algorithm]
     reserve = reserve_size(hmac_length)
     raw = Path(encrypted_path).read_bytes()

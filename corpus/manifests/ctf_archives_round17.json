@@ -1,0 +1,159 @@
+{
+  "source": "github.com/orgs/CTF-Archives/repositories",
+  "discovered_repositories": 140,
+  "cloned": [
+    {
+      "repo": "GZCTFBOT",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__GZCTFBOT",
+      "size_bytes": 2139232,
+      "elapsed_seconds": 0.79
+    },
+    {
+      "repo": "CTF_Archive_CN",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__CTF_Archive_CN",
+      "size_bytes": 567195,
+      "elapsed_seconds": 0.73
+    },
+    {
+      "repo": "CTF-Writeups-Archives-CN",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__CTF-Writeups-Archives-CN",
+      "size_bytes": 34396,
+      "elapsed_seconds": 0.76
+    },
+    {
+      "repo": "CTF-Archives.github.io",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__CTF-Archives.github.io",
+      "size_bytes": 1277719,
+      "elapsed_seconds": 0.81
+    },
+    {
+      "repo": "2023-zjsdxs",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-zjsdxs",
+      "size_bytes": 48167318,
+      "elapsed_seconds": 2.1
+    },
+    {
+      "repo": "2023-fjsdxssjan",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-fjsdxssjan",
+      "size_bytes": 37242826,
+      "elapsed_seconds": 1.26
+    },
+    {
+      "repo": "2023-fjgys",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-fjgys",
+      "size_bytes": 3162625,
+      "elapsed_seconds": 0.83
+    },
+    {
+      "repo": "2023-fjdxssjan-pwn-fuduji",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-fjdxssjan-pwn-fuduji",
+      "size_bytes": 59538,
+      "elapsed_seconds": 0.65
+    },
+    {
+      "repo": "2023-StarCTF-DeadGame",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-StarCTF-DeadGame",
+      "size_bytes": 9678181,
+      "elapsed_seconds": 1.18
+    },
+    {
+      "repo": "2023-ShenYangCarSecurity-CTF",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-ShenYangCarSecurity-CTF",
+      "size_bytes": 52729493,
+      "elapsed_seconds": 1.32
+    },
+    {
+      "repo": "2023-NISA2023-suuuuudo",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-NISA2023-suuuuudo",
+      "size_bytes": 43967,
+      "elapsed_seconds": 0.72
+    },
+    {
+      "repo": "2023-NISA2023-crooooooon",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-NISA2023-crooooooon",
+      "size_bytes": 45581,
+      "elapsed_seconds": 0.62
+    },
+    {
+      "repo": "2023-NISA2023-capabilities",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2023-NISA2023-capabilities",
+      "size_bytes": 79890,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "2022-xhlj-web-node_magical_login",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-xhlj-web-node_magical_login",
+      "size_bytes": 48002,
+      "elapsed_seconds": 0.68
+    },
+    {
+      "repo": "2022-xhlj-web-easy_api",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-xhlj-web-easy_api",
+      "size_bytes": 6609573,
+      "elapsed_seconds": 0.74
+    },
+    {
+      "repo": "2022-mtgxs-web-easypickle",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-mtgxs-web-easypickle",
+      "size_bytes": 40234,
+      "elapsed_seconds": 0.69
+    },
+    {
+      "repo": "2022-mtgxs-web-easyjava",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-mtgxs-web-easyjava",
+      "size_bytes": 53575900,
+      "elapsed_seconds": 1.35
+    },
+    {
+      "repo": "2022-mtgxs-pwn-smtp",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-mtgxs-pwn-smtp",
+      "size_bytes": 5006991,
+      "elapsed_seconds": 0.86
+    },
+    {
+      "repo": "2022-mtgxs-pwn-note",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-mtgxs-pwn-note",
+      "size_bytes": 2952268,
+      "elapsed_seconds": 0.79
+    },
+    {
+      "repo": "2022-mtgxs-pwn-hideandseek",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-mtgxs-pwn-hideandseek",
+      "size_bytes": 98971,
+      "elapsed_seconds": 0.71
+    },
+    {
+      "repo": "2022-ccbgx-web-b4bycoffee",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-ccbgx-web-b4bycoffee",
+      "size_bytes": 34786381,
+      "elapsed_seconds": 1.12
+    },
+    {
+      "repo": "2022-ccbgx-pwn-glibc_master",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-ccbgx-pwn-glibc_master",
+      "size_bytes": 59106,
+      "elapsed_seconds": 1.66
+    },
+    {
+      "repo": "2022-ccbgx-pwn-easy_sql",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-ccbgx-pwn-easy_sql",
+      "size_bytes": 7178868,
+      "elapsed_seconds": 0.97
+    },
+    {
+      "repo": "2022-CTF-Dynamic-Misc",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2022-CTF-Dynamic-Misc",
+      "size_bytes": 76771814,
+      "elapsed_seconds": 1.83
+    },
+    {
+      "repo": ".github",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__.github",
+      "size_bytes": 174248,
+      "elapsed_seconds": 0.72
+    }
+  ],
+  "already_cloned": 115,
+  "failed": [],
+  "free_gib_after": 17.65
+}

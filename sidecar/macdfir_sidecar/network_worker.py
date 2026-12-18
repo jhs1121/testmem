@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import gzip
@@ -809,11 +810,74 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
                     plain = bytes(byte ^ key[index % len(key)] for index, byte in enumerate(cipher))
                     if meaningful_decoded(plain):
                         augmented_sources.append({"kind": "xor_keyed_payload", "protocol": source.get("protocol", ""), "file_name": str(source.get("file_name") or source.get("name") or "payload"), "key_source": key_name, "cipher_encoding": encoding, "xor_key_hex": key.hex(), "payload": plain})
+    password_candidates: list[tuple[str, bytes]] = []
+    seen_passwords: set[bytes] = set()
+    for source in sources:
+        data = bytes(source.get("payload") or b"")
+        kind = str(source.get("kind") or "")
+        name = str(source.get("file_name") or source.get("name") or "")
+        if not data or len(data) > 512 * 1024:
+            continue
+        likely_secret_source = kind.startswith("dns_") or any(token in name.lower() for token in ("key", "pass", "secret")) or len(data) <= 4096
+        if not likely_secret_source:
+            continue
+        for decoded in decode_transformations(data, max_depth=8 if kind.startswith("dns_") else 3):
+            candidate = bytes(decoded.get("decoded_data") or b"").strip()
+            if not (4 <= len(candidate) <= 256) or candidate in seen_passwords or printable_ratio(candidate) < 0.95:
+                continue
+            text = candidate.decode("utf-8", "ignore").strip()
+            if not re.fullmatch(r"[\x21-\x7e]{4,128}", text):
+                continue
+            seen_passwords.add(candidate)
+            password_candidates.append((f"{kind}:{name or 'embedded'}:{decoded.get('depth', 0)}", candidate))
+            if len(password_candidates) >= 128:
+                break
+        if len(password_candidates) >= 128:
+            break
+    for source in list(augmented_sources):
+        data = bytes(source.get("payload") or b"")
+        if not data.startswith(b"PK\x03\x04") or not zipfile.is_zipfile(io.BytesIO(data)):
+            continue
+        try:
+            archive = zipfile.ZipFile(io.BytesIO(data))
+        except Exception:
+            continue
+        encrypted_members = [info for info in archive.infolist() if info.flag_bits & 0x1 and info.file_size <= 8 * 1024 * 1024]
+        if not encrypted_members:
+            continue
+        zip_name = str(source.get("file_name") or source.get("name") or "embedded.zip")
+        for label, password in password_candidates[:128]:
+            opened = False
+            extracted_count = 0
+            for info in encrypted_members[:16]:
+                try:
+                    member_plaintext = archive.read(info, pwd=password)
+                except (RuntimeError, zipfile.BadZipFile, NotImplementedError, ValueError):
+                    break
+                opened = True
+                extracted_count += 1
+                augmented_sources.append({"kind": "encrypted_zip_member", "protocol": source.get("protocol", ""), "file_name": f"{zip_name}!{info.filename}", "member_name": info.filename, "password_source": label, "payload": member_plaintext})
+            if opened:
+                for info in archive.infolist():
+                    if info in encrypted_members[:16] or info.is_dir() or info.file_size > 8 * 1024 * 1024:
+                        continue
+                    try:
+                        member_plaintext = archive.read(info)
+                    except Exception:
+                        continue
+                    augmented_sources.append({"kind": "encrypted_zip_member", "protocol": source.get("protocol", ""), "file_name": f"{zip_name}!{info.filename}", "member_name": info.filename, "password_source": label, "payload": member_plaintext})
+                break
+
     for source in augmented_sources:
         data = bytes(source.get("payload") or b"")
         if not data:
             continue
-        for decoded in decode_transformations(data, max_depth=8 if str(source.get("kind", "")).startswith("dns_") else 4):
+        transformations = decode_transformations(data, max_depth=8 if str(source.get("kind", "")).startswith("dns_") else 4)
+        kind_name = str(source.get("kind", ""))
+        trusted_decrypted_kind = any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell"))
+        if trusted_decrypted_kind and not any(not item.get("encoding_path") for item in transformations):
+            transformations.insert(0, {"encoding_path": [], "decoded_bytes": len(data), "decoded_preview": clean_text(data, 1200), "decoded_sha256": hashlib.sha256(data[:2 * 1024 * 1024]).hexdigest(), "object_type": object_magic(data), "decoded_data": data})
+        for decoded in transformations:
             path = decoded.get("encoding_path") or []
             row = {key: value for key, value in source.items() if key != "payload"}
             row.update({key: value for key, value in decoded.items() if key != "decoded_data"})
@@ -1653,9 +1717,10 @@ def decrypt_godzilla_response_payload(response_body: bytes, key: bytes) -> tuple
     body = response_body.strip()
     transforms = []
     if len(body) > 32:
-        # PHP_XOR_BASE64 wraps the encrypted payload with md5(pass.key) halves.
+        # PHP_XOR_BASE64 wraps encrypted Base64 with md5(pass.key) halves;
+        # raw XOR responses must not have their first/last bytes removed.
         candidate = body[16:-16]
-        if len(candidate) >= 16:
+        if len(candidate) >= 16 and re.fullmatch(rb"[0-9a-fA-F]{16}", body[:16]) and re.fullmatch(rb"[0-9a-fA-F]{16}", body[-16:]) and re.fullmatch(rb"[A-Za-z0-9+/=\s]+", candidate):
             body = candidate
             transforms.append("godzilla-md5-wrapper")
     decoded = decrypt_godzilla_base64_payload(body, key)
@@ -1832,7 +1897,7 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
         text_value = str(value)
         if len(text_value) < 24 or len(text_value) > 2 * 1024 * 1024 or not re.fullmatch(r"[A-Za-z0-9+/=\s]+", text_value):
             continue
-        for key_label, key in keys[:12]:
+        for key_label, key in keys[:48]:
             plaintext = decrypt_godzilla_base64_payload(text_value, key)
             if webshell_plaintext_valid(plaintext, request_side=True):
                 add_row("godzilla_xor_base64_decoded", "request", plaintext, key_label, "base64/xor-key")
@@ -1840,7 +1905,7 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
 
     # Behinder POSTs are usually a raw base64 AES-ECB blob without form keys.
     if method == "POST" and len(request_body.strip()) >= 48 and not form:
-        for key_label, key in keys[:10]:
+        for key_label, key in keys[:32]:
             plaintext, transforms = decrypt_behinder_payload(request_body, key)
             if plaintext:
                 raw_kind = "godzilla_xor_raw_decoded" if any(token in plaintext[:8192].lower() for token in (b"$parameters=array", b"getbasicsinfo", b"function run(")) else "behinder_decoded"
@@ -1852,14 +1917,14 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
         looks_godzilla_b64 = len(response_text) > 48 and re.fullmatch(rb"[0-9a-fA-F]{16}[A-Za-z0-9+/=\s]+[0-9a-fA-F]{16}", response_text[: min(len(response_text), 2 * 1024 * 1024)]) is not None
         looks_raw_binary = printable_ratio(response_text[:4096]) < 0.55
         if looks_godzilla_b64 or looks_raw_binary:
-            for key_label, key in keys[:10]:
+            for key_label, key in keys[:48]:
                 plaintext, transforms = decrypt_godzilla_response_payload(response_text, key)
                 if webshell_plaintext_valid(plaintext):
                     add_row("godzilla_response_decoded", "response", plaintext, key_label, transforms)
                     break
         looks_base64_blob = len(response_text) >= 48 and re.fullmatch(rb"[A-Za-z0-9+/=\s]+", response_text[: min(len(response_text), 2 * 1024 * 1024)]) is not None
         if printable_ratio(response_text[:4096]) < 0.90 or looks_base64_blob:
-            for key_label, key in keys[:10]:
+            for key_label, key in keys[:32]:
                 plaintext, transforms = decrypt_behinder_payload(response_text, key)
                 if plaintext and webshell_plaintext_valid(plaintext):
                     raw_kind = "godzilla_xor_raw_decoded" if any(token in plaintext[:8192].lower() for token in (b"$parameters=array", b"getbasicsinfo", b"function run(")) else "behinder_decoded"
@@ -2065,9 +2130,14 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     indicators: list[dict[str, Any]] = []
     webshell_decoded_rows: list[dict[str, Any]] = []
     webshell_key_material: dict[str, set[str]] = {"passwords": set(), "keys": set()}
+    for candidate in os.environ.get("MACDFIR_NETWORK_PASSWORD_CANDIDATES", "").splitlines():
+        candidate = candidate.strip()
+        if 2 <= len(candidate) <= 200:
+            webshell_key_material["passwords"].add(candidate)
     seen_cookie_webshell_payloads: set[tuple[str, str]] = set()
     cookie_file_parts: dict[tuple[str, str], dict[int, bytes]] = defaultdict(dict)
     stats = defaultdict(int)
+    stats["webshell_password_candidates"] = len(webshell_key_material["passwords"])
     object_rows: list[dict[str, Any]] = []
     object_bytes = 0
     if object_dir is not None:

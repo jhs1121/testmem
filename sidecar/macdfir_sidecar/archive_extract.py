@@ -763,11 +763,17 @@ def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: P
 
 def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
     candidates: list[str] = []
+    wordlist_candidates: list[str] = []
 
     def add(value: str) -> None:
         value = value.strip().strip("'\"`")
         if value and len(value) <= 200 and value not in candidates:
             candidates.append(value)
+
+    def add_wordlist(value: str) -> None:
+        value = value.strip().strip("'\"`")
+        if value and len(value) <= 200 and value not in wordlist_candidates:
+            wordlist_candidates.append(value)
 
     try:
         conn = connect(case_path)
@@ -825,11 +831,47 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
                 for match in re.finditer(r"(?<![A-Za-z0-9_@#%^&*+=.$-])[A-Za-z][A-Za-z0-9_@#%^&*+=.$-]{5,64}(?![A-Za-z0-9_@#%^&*+=.$-])", value):
                     token = match.group(0).strip("._-")
                     classes = sum(bool(re.search(pattern, token)) for pattern in (r"[a-z]", r"[A-Z]", r"[0-9]", r"[^A-Za-z0-9]"))
-                    if classes >= 3 and token.lower() not in {"password", "secret", "unknown", "content.xml"} and token not in structured:
+                    if classes >= 3 and token.lower() not in {"password", "secret", "unknown", "content.xml"} and not re.search(r"\.(com|net|org|cn|io|edu|gov|mil)$", token.lower()) and token not in structured:
                         structured.append(token)
         for token in structured[:40]:
             add(token)
-    return candidates[:limit]
+    # Small extracted text dictionaries are often not represented in JSONL
+    # artifacts at all. Use them directly as bounded password material when
+    # their labels/extensions indicate key or wordlist content.
+    try:
+        evidence_rows = conn.execute("SELECT label, path, size_bytes FROM evidence ORDER BY id DESC LIMIT 120").fetchall()
+    except Exception:
+        evidence_rows = []
+    for row in evidence_rows:
+        if len(candidates) >= limit:
+            break
+        try:
+            label = str(row[0] or "")
+            path = Path(str(row[1] or ""))
+            size_bytes = int(row[2] or 0)
+        except Exception:
+            continue
+        lowered = (label + " " + path.name).lower()
+        if not path.is_file() or not (0 < size_bytes <= 2 * 1024 * 1024):
+            continue
+        wordlist_like = path.suffix.lower() in {".txt", ".lst", ".dic", ".dict", ".wordlist"} or any(token in lowered for token in ("key", "pass", "secret", "dict", "wordlist", "密码", "密钥", "字典"))
+        if not wordlist_like:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")[:512 * 1024]
+        except Exception:
+            continue
+        for line in text.splitlines()[:10000]:
+            token = line.strip().strip("'\"`")
+            if re.fullmatch(r"[A-Za-z0-9_@#%^&*+=.$!?-]{3,80}", token):
+                add_wordlist(token)
+                if len(wordlist_candidates) >= limit:
+                    break
+    merged: list[str] = []
+    for value in wordlist_candidates + candidates:
+        if value not in merged:
+            merged.append(value)
+    return merged[:limit]
 
 
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 100 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
