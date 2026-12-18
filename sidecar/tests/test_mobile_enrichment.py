@@ -839,3 +839,21 @@ def test_firefox_places_history_visits(tmp_path):
     visit=next(row for row in rows if row.get('record_type')=='firefox_history_visit')
     assert place['url']=='https://example.com' and place['visit_count']==3 and place['typed'] is True
     assert visit['visit_type']==2 and visit['visit_utc']=='2023-11-14T22:14:20+00:00'
+
+
+def test_mobile_chromium_exact_visits_join_urls(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'browser';root.mkdir()
+    conn=sqlite3.connect(root/'History')
+    conn.execute('create table urls(id integer,url text,title text,visit_count integer,typed_count integer,last_visit_time integer,hidden integer)')
+    conn.execute('insert into urls values(1,?,?,2,1,13350000100000000,0)',('https://example.com','Example'))
+    conn.execute('create table visits(id integer,url integer,visit_time integer,from_visit integer,transition integer,visit_duration integer)')
+    conn.execute('insert into visits values(1,1,13350000100000000,0,805306368,60000000)')
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    visit=next(row for row in rows if row.get('record_type')=='mobile_browser_visit')
+    assert visit['url']=='https://example.com' and visit['transition']==805306368
+    assert visit['visit_duration_microseconds']==60000000
+    assert visit['visit_time_utc']=='2024-01-17T21:21:40+00:00'

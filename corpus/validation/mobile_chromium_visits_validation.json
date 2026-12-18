@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic mobile Chromium History urls/visits database",
+  "status": "validated",
+  "url": "https://example.com",
+  "transition": 805306368,
+  "visit_duration_microseconds": 60000000,
+  "manual_handoff": "Chromium history now preserves exact per-visit joins, WebKit timestamps, from_visit chains, raw transition bitmasks and durations rather than reducing to aggregate URL counts."
+}

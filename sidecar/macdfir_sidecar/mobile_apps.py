@@ -1001,6 +1001,16 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                         urls[int(row.get("id"))] = url_row
                     except Exception:
                         pass
+        if "visits" in tables and "urls" in tables:
+            visit_cols=tables["visits"]
+            select_cols=[name for name in ["id","url","visit_time","from_visit","transition","segment_id","visit_duration","incremented_omnibox_typed_score","publicly_routable"] if name.lower() in visit_cols]
+            if select_cols:
+                try:
+                    query="SELECT "+",".join("v."+name for name in select_cols)+",u.url AS linked_url,u.title AS linked_title FROM visits v LEFT JOIN urls u ON u.id=v.url ORDER BY v.visit_time DESC LIMIT ?"
+                    for values in conn.execute(query,(max_rows,)):
+                        names=select_cols+["linked_url","linked_title"];row=dict(zip(names,values))
+                        rows.append({"record_type":"mobile_browser_visit","database":relative,"visit_id":row.get("id"),"url_id":row.get("url"),"url":row.get("linked_url") or "","title":row.get("linked_title") or "","visit_time_utc":chromium_time(row.get("visit_time")),"from_visit":row.get("from_visit"),"transition":row.get("transition"),"segment_id":row.get("segment_id"),"visit_duration_microseconds":row.get("visit_duration"),"typed_score_incremented":bool(row.get("incremented_omnibox_typed_score")),"publicly_routable":bool(row.get("publicly_routable")),"manual_next_step":"Chromium exact visit row. transition is a bitmask combining core transition type and qualifiers; preserve raw value and from_visit chain rather than reducing to simplistic typed/link labels."})
+                except Exception:pass
         for search_table in ["keyword_search_terms", "search_terms", "searches"]:
             if search_table not in tables:
                 continue
