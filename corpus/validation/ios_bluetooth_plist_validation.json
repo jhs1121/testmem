@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic com.apple.Bluetooth.plist paired-device keyed-by-MAC layout",
+  "status": "validated",
+  "address": "AA:BB:CC:DD:EE:01",
+  "name": "Car Stereo",
+  "manual_handoff": "Bluetooth rows recursively preserve keyed MAC inheritance, names/device class/last-seen values and explicit randomized-address identity caveats."
+}
