@@ -2,6 +2,7 @@ import base64
 import os
 import tempfile
 import unittest
+import hashlib
 from pathlib import Path
 
 from macdfir_sidecar.sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher, sqlcipher_passphrase_candidates
@@ -140,6 +141,38 @@ class SQLCipherTest(unittest.TestCase):
             self.assertEqual(result["status"], "decrypted")
             self.assertEqual(result["selected"]["profile"], "sqlcipher4-default-p4096")
             self.assertGreaterEqual(result["selected"]["table_count"], 1)
+
+
+    def test_decrypts_legacy_wechat_no_hmac_profile(self):
+        try:
+            from Crypto.Cipher import AES
+        except ImportError:
+            self.skipTest("pycryptodome unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            page_size = 1024
+            plaintext = bytearray(page_size * 2)
+            plaintext[:16] = b"SQLite format 3\x00"
+            plaintext[16:18] = page_size.to_bytes(2, "big")
+            plaintext[18:24] = b"\x01\x01\x00\x40\x20\x20"
+            plaintext[100] = 0x0D
+            plaintext[page_size + 100] = 0x0D
+            passphrase = "abc1234"
+            encrypted = bytearray()
+            for page_index in range(2):
+                salt = bytes([page_index + 1]) * 16
+                iv = bytes([page_index + 2]) * 16
+                key = hashlib.pbkdf2_hmac("sha1", passphrase.encode(), salt, 4000, 32)
+                start = 16 if page_index == 0 else 0
+                plain_body = bytes(plaintext[page_index * page_size + start:(page_index + 1) * page_size - 16])
+                encrypted += (salt if page_index == 0 else b"") + AES.new(key, AES.MODE_CBC, iv).encrypt(plain_body) + iv
+            path = Path(directory) / "EnMicroMsg.db"
+            path.write_bytes(bytes(encrypted))
+            result = decrypt_sqlcipher_auto(path, Path(directory) / "out", passphrase=passphrase)
+            self.assertEqual(result["status"], "decrypted")
+            self.assertEqual(result["selected"]["profile"], "android-wechat-legacy-no-hmac-p1024")
+            output = Path(result["selected"]["output_path"]).read_bytes()
+            self.assertEqual(output[:16], b"SQLite format 3\x00")
+            self.assertEqual(output[16:1008], bytes(plaintext[16:1008]))
 
     def test_wechat_imei_uin_key_derivation_candidates(self):
         values = [value for value, _ in sqlcipher_passphrase_candidates("123456789012345:987654321")]

@@ -129,6 +129,22 @@ def test_wechat_key_material_extracts_imei_uin_and_derives_candidate():
         assert len(row['derived_key'])==7
 
 
+def test_wechat_dat_xor_media_decode(tmp_path):
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';cache=root/'data/data/com.tencent.mm/MicroMsg/x/FileStorage/Image'
+    cache.mkdir(parents=True)
+    key=0x42
+    png=b'\x89PNG\r\n\x1a\n'+b'0'*64
+    (cache/'img.dat').write_bytes(bytes(v^key for v in png))
+    out=tmp_path/'out'
+    result=scan_mobile_root(root,out)
+    rows=[__import__('json').loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    row=next(row for row in rows if row.get('record_type')=='wechat_dat_decoded')
+    assert row['xor_key_hex']=='0x42'
+    assert row['decoded_type']=='png'
+    assert Path(row['decoded_path']).read_bytes()==png
+
+
 def test_sqlite_unallocated_deleted_record_recovery(tmp_path):
     import sqlite3
     from macdfir_sidecar.mobile_apps import carve_sqlite_btree_records

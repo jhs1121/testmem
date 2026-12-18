@@ -19,6 +19,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
+from .wechat_dat import decrypt_wechat_dat
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -1797,22 +1798,25 @@ def extract_wechat_key_material(files: list[Path], root_path: Path, max_files: i
         scanned += 1
         text = raw.decode("utf-8", "ignore")
         if path.name.lower() in interesting_names or "shared_prefs" in lowered or "systeminfo" in lowered or "compatibleinfo" in lowered:
-            for match in re.finditer(r"(?i)(?:imei|deviceid|device_id)[^0-9]{0,80}(\d{14,16})", text):
+            for match in re.finditer(r"(?i)(?:imei|deviceid|device_id)[^0-9A-Za-z]{0,80}([0-9A-Fa-f]{14,16})", text):
                 imeis.setdefault(match.group(1), relative)
             for match in re.finditer(r"(?i)(?:uin|last_login_uin|default_uin)[^0-9-]{0,80}(-?\d{5,12})", text):
                 uins.setdefault(match.group(1), relative)
             for match in re.finditer(r"(?i)<int\s+name=\"(?:uin|last_login_uin|default_uin)\"\s+value=\"(-?\d+)\"", text):
                 uins.setdefault(match.group(1), relative)
-            for match in re.finditer(r"(?i)<string\s+name=\"(?:imei|device_id|deviceid)\">(\d{14,16})</string>", text):
+            for match in re.finditer(r"(?i)<string\s+name=\"(?:imei|device_id|deviceid)\">([0-9A-Fa-f]{14,16})</string>", text):
                 imeis.setdefault(match.group(1), relative)
         # Java-serialized/protobuf-ish config files often preserve the IMEI as a
         # plain ASCII digit string even when surrounding keys are opaque.
         for match in re.finditer(rb"(?<!\d)(\d{15})(?!\d)", raw):
             imeis.setdefault(match.group(1).decode(), relative)
-    if not imeis and uins:
-        # Very old/writeup datasets often use this placeholder when Android no
-        # longer exposes the real IMEI to the application.
-        imeis["123456789012345"] = "default-placeholder"
+    if uins:
+        # Android 10+ often prevents WeChat from reading the hardware IMEI; the
+        # app then falls back to this exact uppercase placeholder. Keep the older
+        # all-digit placeholder as a secondary candidate because many public
+        # writeups/datasets were built before that behavior.
+        imeis.setdefault("1234567890ABCDEF", "android10-plus-default-placeholder")
+        imeis.setdefault("123456789012345", "legacy-default-placeholder")
     candidates = []
     for imei, imei_source in list(imeis.items())[:10]:
         for uin, uin_source in list(uins.items())[:10]:
@@ -2079,6 +2083,43 @@ def scan_amarok_hidden_files(files: list[Path], root_path: Path, output_dir: Pat
     return rows
 
 
+def scan_wechat_dat_files(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 300) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    decoded_dir = output_dir / "wechat_dat_decoded"
+    root_is_file = root_path.is_file()
+    tried = 0
+    for path in files:
+        if tried >= max_files:
+            break
+        if path.suffix.lower() != ".dat" or not path.is_file():
+            continue
+        try:
+            relative = path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        lowered = relative.lower().replace("\\", "/")
+        # WeChat caches are the primary target, but trying other small .dat files
+        # is safe because decoding is accepted only when a known plaintext magic
+        # authenticates the inferred XOR key.
+        if not any(token in lowered for token in ["wechat", "weixin", "tencent", "micromsg", "filestorage", "xwechat"]):
+            try:
+                if path.stat().st_size > 4 * 1024 * 1024:
+                    continue
+            except OSError:
+                continue
+        tried += 1
+        row = decrypt_wechat_dat(path, decoded_dir)
+        if row:
+            row["relative_source"] = relative
+            if row.get("decoded_path"):
+                try:
+                    row["decoded_relative_path"] = str(Path(str(row["decoded_path"])).relative_to(output_dir))
+                except Exception:
+                    pass
+            rows.append(row)
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -2149,6 +2190,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
     wechat_material = extract_wechat_key_material(files, root_path)
     specialized_rows.extend(wechat_material.get("candidates") or [])
     specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))

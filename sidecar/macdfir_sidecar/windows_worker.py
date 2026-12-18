@@ -61,6 +61,11 @@ except ImportError:
         parse_leveldb_directory = None
 
 try:
+    from .wechat_dat import decrypt_wechat_dat
+except ImportError:
+    from wechat_dat import decrypt_wechat_dat
+
+try:
     from ccl_chromium_reader.storage_formats import ccl_leveldb
     from ccl_chromium_reader.ccl_chromium_localstorage import LocalStoreDb
     from ccl_chromium_reader.ccl_chromium_sessionstorage import SessionStoreDb
@@ -3404,12 +3409,12 @@ def main() -> int:
         "thumbs_db": output_dir / "windows_thumbs_db.jsonl",
         "dpapi": output_dir / "windows_dpapi.jsonl",
         "leveldb": output_dir / "windows_leveldb_records.jsonl",
-        "leveldb": output_dir / "windows_leveldb_records.jsonl",
+        "wechat_dat": output_dir / "windows_wechat_media.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0}
+    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3566,6 +3571,29 @@ def main() -> int:
             counts["parsed_files"] += 1
         sources.append(source_info)
 
+    wechat_tried = 0
+    for path in iter_candidates(input_path):
+        if wechat_tried >= 300 or path.suffix.lower() != ".dat":
+            continue
+        lowered = str(path).lower().replace("\\", "/")
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        if not any(token in lowered for token in ["wechat", "weixin", "tencent", "micromsg", "filestorage", "xwechat"]):
+            if size > 4 * 1024 * 1024:
+                continue
+        wechat_tried += 1
+        try:
+            row = decrypt_wechat_dat(path, output_dir / "wechat_dat_decoded")
+        except Exception as exc:
+            errors.append({"file": str(path), "error": f"wechat dat decode failed: {exc}"[:500]})
+            counts["errors"] += 1
+            continue
+        if row:
+            row_counts["wechat_dat"] += append_jsonl(output_paths["wechat_dat"], iter([row]))
+            counts["parsed_files"] += 1
+
     registry_log_rows: list[dict[str, Any]] = []
     registry_log_errors: list[dict[str, str]] = []
     for log_path in iter_registry_transaction_logs(input_path):
@@ -3617,7 +3645,7 @@ def main() -> int:
         "windows_thumbcache.jsonl": row_counts["thumbcache"],
         "windows_thumbs_db.jsonl": row_counts["thumbs_db"],
         "windows_leveldb_records.jsonl": row_counts["leveldb"],
-        "windows_leveldb_records.jsonl": row_counts["leveldb"],
+        "windows_wechat_media.jsonl": row_counts["wechat_dat"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -3662,6 +3690,7 @@ def main() -> int:
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "leveldb_record_rows": row_counts["leveldb"],
         "leveldb_sources": leveldb_sources,
+        "wechat_media_rows": row_counts["wechat_dat"],
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),
         "usn_mft_enriched": usn_enriched,

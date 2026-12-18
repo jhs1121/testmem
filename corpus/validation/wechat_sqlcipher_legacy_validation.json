@@ -1,0 +1,18 @@
+{
+  "sample": "Synthetic exact-layout legacy Android WeChat SQLCipher v1/no-HMAC fixture plus key-material extraction fixture",
+  "status": "validated",
+  "legacy_profile": "android-wechat-legacy-no-hmac-p1024",
+  "legacy_algorithm": {
+    "page_size": 1024,
+    "kdf": "PBKDF2-HMAC-SHA1(passphrase, first-16-byte salt, 4000 iterations, 32-byte AES key)",
+    "cipher": "AES-256-CBC with final 16 bytes as IV; no page HMAC in SQLCipher v1",
+    "validation": "first decrypted page passes structural SQLite header checks and plaintext bytes round-trip exactly"
+  },
+  "key_material_validation": {
+    "uin": "987654321",
+    "android10_default_imei": "1234567890ABCDEF",
+    "derived_key": "a697b93",
+    "derivation": "md5(imei+uin)[:7]"
+  },
+  "manual_handoff": "wechat_key_candidate rows expose IMEI/UIN source paths and derived key candidates; decrypt rows expose selected SQLCipher profile and decrypted SQLite output path so analysts can manually query message/rcontact tables."
+}

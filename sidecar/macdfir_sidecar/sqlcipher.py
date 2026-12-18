@@ -60,15 +60,33 @@ def reserve_size(hmac_length: int) -> int:
     return ((IV_LENGTH + hmac_length + 15) // 16) * 16
 
 
-def decrypt_page(page: bytes, page_number: int, encryption_key: bytes, hmac_key: bytes, digest, hmac_length: int, reserve: int, page_size: int, plaintext_header_size: int = 0) -> tuple[bytes, bool]:
+def plausible_sqlite_header(page: bytes) -> bool:
+    """Structural validation for legacy SQLCipher pages that have no HMAC."""
+    if len(page) < 100:
+        return False
+    declared_size = int.from_bytes(page[16:18], "big")
+    declared_size = 1 if declared_size == 1 else declared_size
+    return (
+        512 <= declared_size <= 65536
+        and declared_size & (declared_size - 1) == 0
+        and page[18] in {1, 2}
+        and page[19] in {1, 2}
+        and page[20] == 0
+        and page[21:24] == b"\x40\x20\x20"
+    )
+
+
+def decrypt_page(page: bytes, page_number: int, encryption_key: bytes, hmac_key: bytes, digest, hmac_length: int, reserve: int, page_size: int, plaintext_header_size: int = 0, use_hmac: bool = True) -> tuple[bytes, bool]:
     body_start = (plaintext_header_size or 16) if page_number == 1 else 0
     body_end = page_size - reserve
     iv = page[body_end:body_end + IV_LENGTH]
-    stored_hmac = page[body_end + IV_LENGTH:body_end + IV_LENGTH + hmac_length]
-    calculated = hmac.new(hmac_key, page[body_start:body_end + IV_LENGTH] + page_number.to_bytes(4, "little"), digest).digest()
     body = AES.new(encryption_key, AES.MODE_CBC, iv).decrypt(page[body_start:body_end])
     if page_number == 1:
         body = (page[:plaintext_header_size] if plaintext_header_size else SQLITE_MAGIC) + body
+    if not use_hmac:
+        return body + b"\x00" * reserve, page_number == 1 and plausible_sqlite_header(body)
+    stored_hmac = page[body_end + IV_LENGTH:body_end + IV_LENGTH + hmac_length]
+    calculated = hmac.new(hmac_key, page[body_start:body_end + IV_LENGTH] + page_number.to_bytes(4, "little"), digest).digest()
     return body + b"\x00" * reserve, hmac.compare_digest(calculated, stored_hmac)
 
 
@@ -98,7 +116,7 @@ def wal_pages(wal_path: str, page_size: int) -> tuple[dict[int, bytes], int]:
     return committed, database_pages
 
 
-def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, plaintext_header_size: int = 0, external_salt: bytes | None = None) -> tuple[bool, str]:
+def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, plaintext_header_size: int = 0, external_salt: bytes | None = None, use_hmac: bool = True) -> tuple[bool, str]:
     """Cheaply reject wrong SQLCipher keys/profiles before decrypting every page."""
     if AES is None:
         return False, "pycryptodome unavailable"
@@ -107,8 +125,8 @@ def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size:
             page = handle.read(page_size)
         if len(page) < page_size:
             return False, "short first page"
-        hmac_length = HMAC_LENGTHS[hmac_algorithm]
-        reserve = reserve_size(hmac_length)
+        hmac_length = HMAC_LENGTHS[hmac_algorithm] if use_hmac else 0
+        reserve = reserve_size(hmac_length) if use_hmac else IV_LENGTH
         salt = external_salt if external_salt else page[:16]
         if raw_key:
             encryption_key = passphrase if isinstance(passphrase, (bytes, bytearray)) else bytes.fromhex(passphrase)
@@ -116,17 +134,19 @@ def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size:
             encryption_key = hashlib.pbkdf2_hmac(kdf_algorithm, passphrase.encode(), salt, kdf_iterations, 32)
         hmac_key = hashlib.pbkdf2_hmac(kdf_algorithm, encryption_key, bytes(byte ^ 0x3A for byte in salt), FAST_KDF_ITER, 32)
         digest = getattr(hashlib, hmac_algorithm)
-        _body, page_ok = decrypt_page(page, 1, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size)
-        return bool(page_ok), "first-page HMAC verified" if page_ok else "first-page HMAC mismatch"
+        _body, page_ok = decrypt_page(page, 1, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size, use_hmac=use_hmac)
+        if use_hmac:
+            return bool(page_ok), "first-page HMAC verified" if page_ok else "first-page HMAC mismatch"
+        return bool(page_ok), "first-page structural SQLite validation passed (legacy no-HMAC)" if page_ok else "first-page structural SQLite validation failed (legacy no-HMAC)"
     except Exception as exc:
         return False, str(exc)[:300]
 
 
-def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, apply_wal: bool = True, plaintext_header_size: int = 0, external_salt: bytes | None = None) -> tuple[int, int]:
+def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, apply_wal: bool = True, plaintext_header_size: int = 0, external_salt: bytes | None = None, use_hmac: bool = True) -> tuple[int, int]:
     if AES is None:
         raise RuntimeError("SQLCipher 解密需要 pycryptodome；请安装 Windows Artifact Parsers 或使用完整核心环境")
-    hmac_length = HMAC_LENGTHS[hmac_algorithm]
-    reserve = reserve_size(hmac_length)
+    hmac_length = HMAC_LENGTHS[hmac_algorithm] if use_hmac else 0
+    reserve = reserve_size(hmac_length) if use_hmac else IV_LENGTH
     raw = Path(encrypted_path).read_bytes()
     if len(raw) < page_size:
         return 0, 0
@@ -140,14 +160,14 @@ def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str,
     pages: list[bytes] = []
     decrypted_pages = verified = 0
     for page_index in range(len(raw) // page_size):
-        body, page_ok = decrypt_page(raw[page_index * page_size:(page_index + 1) * page_size], page_index + 1, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size)
+        body, page_ok = decrypt_page(raw[page_index * page_size:(page_index + 1) * page_size], page_index + 1, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size, use_hmac=use_hmac)
         pages.append(body)
         decrypted_pages += 1
         verified += page_ok
     if apply_wal:
         frames, database_pages = wal_pages(str(encrypted_path) + "-wal", page_size)
         for page_number, encrypted_page in sorted(frames.items()):
-            body, page_ok = decrypt_page(encrypted_page, page_number, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size)
+            body, page_ok = decrypt_page(encrypted_page, page_number, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size, use_hmac=use_hmac)
             while len(pages) < page_number:
                 pages.append(b"\x00" * page_size)
             pages[page_number - 1] = body
@@ -210,6 +230,7 @@ def sqlcipher_profile_candidates(passphrase: str, raw_key_hex: str | None = None
         {"name": "sqlcipher4-sha256", "kdf_iterations": 256000, "hmac_algorithm": "sha256", "kdf_algorithm": "sha256"},
         {"name": "sqlcipher3", "kdf_iterations": 64000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1"},
         {"name": "sqlcipher2", "kdf_iterations": 4000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1"},
+        {"name": "android-wechat-legacy-no-hmac", "kdf_iterations": 4000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1", "use_hmac": False},
         {"name": "raw-key-no-kdf-sha1", "kdf_iterations": 1, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1", "raw_key": bool(raw_key_hex)},
     ]
     if raw_key_hex:
@@ -243,7 +264,7 @@ def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: s
     for passphrase_value, derivation in passphrase_candidates:
         for profile in sqlcipher_profile_candidates(passphrase_value, raw_key_hex or None):
             output = output_dir / f"{encrypted_path.name}.{profile['name']}.sqlite"
-            kwargs = {key: profile[key] for key in ["page_size", "kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt"] if key in profile}
+            kwargs = {key: profile[key] for key in ["page_size", "kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt", "use_hmac"] if key in profile}
             try:
                 probe_ok, probe_error = probe_sqlcipher_first_page(encrypted_path, str(profile["passphrase"]), **kwargs)
                 if not probe_ok:

@@ -1,0 +1,13 @@
+{
+  "sample": "Synthetic WeChat FileStorage Image DAT in a PC-style path plus mobile scan fixture",
+  "status": "validated",
+  "decoded_records": 1,
+  "xor_key_hex": "0x37",
+  "decoded_type": "png",
+  "windows_scan_summary": {
+    "wechat_media_rows": 1,
+    "errors": 0
+  },
+  "legacy_wechat_sqlcipher": "legacy Android no-HMAC SQLCipher profile validated separately in wechat_sqlcipher_legacy_validation.json",
+  "manual_handoff": "Each row exports the decoded media under wechat_dat_decoded with source/decoded SHA256, inferred XOR key, source path and instructions to correlate it with chat database imgPath/FileStorage timestamps."
+}
