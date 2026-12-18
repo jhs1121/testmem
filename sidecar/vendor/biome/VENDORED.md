@@ -1,0 +1,1 @@
+ccl_segb and blackboxprotobuf are vendored unmodified from abrignoni/iLEAPP (MIT license). Only the SEGB container reader and generic protobuf decoder are used; MacDFIR implements its own artifact row projection and manual-handoff caveats. Requires protobuf runtime already present in the sidecar environment.

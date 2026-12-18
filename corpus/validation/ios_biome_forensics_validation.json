@@ -1,0 +1,9 @@
+{
+  "sample": "Synthetic SEGB v1 Biome record in _DKEvent.Safari.History stream",
+  "status": "validated",
+  "decoded_url": "https://example.com/secret",
+  "record_timestamp_utc": "2026-05-09T06:13:20+00:00",
+  "start_date_cocoa_utc": "2026-05-09T06:13:20+00:00",
+  "manual_handoff": "raw protobuf payload exported with record offset and SHA256; decoded field numbers remain generic unless stream semantics are validated",
+  "vendored": "MIT ccl_segb/blackboxprotobuf from iLEAPP; MacDFIR implements independent row projection"
+}
