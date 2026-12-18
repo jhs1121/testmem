@@ -459,3 +459,21 @@ def test_android_calendar_events_attendees(tmp_path):
     assert event['title']=='Meet attacker' and event['description']=='flag{calendar-event}'
     assert event['start_timestamp_utc']=='2023-11-14T22:13:20+00:00'
     assert attendee['email']=='attacker@example.com' and attendee['event_id']==1
+
+
+def test_mobile_firefox_bookmarks_join_places(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'firefox';root.mkdir()
+    conn=sqlite3.connect(root/'places.sqlite')
+    conn.execute('create table moz_places(id integer,url text,title text,visit_count integer,last_visit_date integer)')
+    conn.execute('insert into moz_places values(1,?,?,2,1700000000000000)',('https://example.com/bookmark','PlaceTitle'))
+    conn.execute('create table moz_bookmarks(id integer,type integer,parent integer,position integer,title text,fk integer,dateAdded integer,lastModified integer)')
+    conn.execute('insert into moz_bookmarks values(1,1,2,0,?,1,1700000000000000,1700000001000000)',('BookmarkTitle',))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    bookmark=next(row for row in rows if row.get('record_type')=='mobile_firefox_bookmark')
+    assert bookmark['title']=='BookmarkTitle'
+    assert bookmark['url']=='https://example.com/bookmark'
+    assert bookmark['date_added_utc']=='2023-11-14T22:13:20+00:00'

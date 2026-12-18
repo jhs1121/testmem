@@ -943,6 +943,19 @@ def chromium_time(value: Any) -> str:
     return ""
 
 
+def unix_us_time(value: Any) -> str:
+    try:
+        number = int(value)
+    except Exception:
+        return ""
+    if number > 10_000_000_000_000:
+        try:
+            return datetime.fromtimestamp(number / 1_000_000, tz=timezone.utc).isoformat()
+        except (OSError, OverflowError, ValueError):
+            return ""
+    return chromium_time(number)
+
+
 def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 5000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
@@ -1002,6 +1015,33 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                     })
             except Exception:
                 pass
+        if "moz_bookmarks" in tables and "moz_places" in tables:
+            bookmark_cols = tables["moz_bookmarks"]
+            place_cols = tables["moz_places"]
+            if "fk" in bookmark_cols and "id" in place_cols and "url" in place_cols:
+                select_cols = [name for name in ["id", "type", "parent", "position", "title", "dateAdded", "lastModified"] if name.lower() in bookmark_cols]
+                try:
+                    query = f"SELECT {','.join('b.' + name for name in select_cols)},p.url,p.title AS place_title,p.visit_count,p.last_visit_date FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id=b.fk ORDER BY b.dateAdded DESC LIMIT ?"
+                    for values in conn.execute(query, (max_rows,)):
+                        names = select_cols + ["url", "place_title", "visit_count", "last_visit_date"]
+                        row = dict(zip(names, values))
+                        rows.append({
+                            "record_type": "mobile_firefox_bookmark",
+                            "database": relative,
+                            "bookmark_id": row.get("id"),
+                            "bookmark_type": row.get("type"),
+                            "parent_folder_id": row.get("parent"),
+                            "position": row.get("position"),
+                            "title": row.get("title") or row.get("place_title") or "",
+                            "url": row.get("url") or "",
+                            "visit_count": row.get("visit_count"),
+                            "date_added_utc": unix_us_time(row.get("dateAdded")),
+                            "last_modified_utc": unix_us_time(row.get("lastModified")),
+                            "last_visit_utc": unix_us_time(row.get("last_visit_date")),
+                            "manual_next_step": "Firefox mobile bookmark row joined to moz_places. Firefox timestamps are microseconds since Unix epoch; parent_folder_id can be walked through moz_bookmarks folders for exact folder reconstruction.",
+                        })
+                except Exception:
+                    pass
         if "downloads" in tables:
             cols = tables["downloads"]
             select_cols = [name for name in ["target_path", "tab_url", "url", "start_time", "end_time", "file_name", "mime_type"] if name in cols]

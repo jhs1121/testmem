@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic Firefox mobile places.sqlite moz_bookmarks/moz_places database",
+  "status": "validated",
+  "bookmark_title": "BookmarkTitle",
+  "url": "https://example.com/bookmark",
+  "date_added_utc": "2023-11-14T22:13:20+00:00",
+  "manual_handoff": "Firefox bookmark rows join bookmarks to places while preserving bookmark type, parent folder id, position, visit count, microsecond Unix timestamps and folder-reconstruction guidance."
+}
