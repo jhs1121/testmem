@@ -1,0 +1,214 @@
+from __future__ import annotations
+
+import hashlib
+import html
+import re
+import sqlite3
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+MESSAGE_TYPES = {
+    1: "text", 3: "image", 34: "voice", 43: "video", 47: "emoji", 48: "location",
+    49: "app/link/payment", 50: "voip", 62: "short-video", 10000: "system",
+}
+
+
+def timestamp_text(value: Any) -> str:
+    try:
+        number = int(value or 0)
+    except Exception:
+        return ""
+    if number > 10_000_000_000:
+        number //= 1000
+    if not 946684800 <= number <= 4102444800:
+        return ""
+    return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+
+
+def parse_xml_summary(content: str) -> dict[str, str]:
+    text = html.unescape(str(content or "")).strip()
+    if not text.startswith("<"):
+        return {}
+    try:
+        root = ET.fromstring(text[:1024 * 1024])
+    except Exception:
+        return {}
+    output: dict[str, str] = {}
+    appmsg = root.find(".//appmsg")
+    if appmsg is not None:
+        output["app_type"] = appmsg.attrib.get("type", "")
+        for tag in ["title", "des", "url", "type", "appname"]:
+            node = appmsg.find(tag)
+            if node is not None and node.text:
+                output[f"app_{tag}"] = node.text.strip()[:500]
+    refer = root.find(".//refermsg")
+    if refer is not None:
+        for tag in ["svrid", "fromusr", "displayname", "content"]:
+            node = refer.find(tag)
+            if node is not None and node.text:
+                output[f"quote_{tag}"] = node.text.strip()[:500]
+    pay = root.find(".//wcpayinfo")
+    if pay is not None:
+        for tag in ["paymsgid", "feedesc", "pay_memo", "receiver_username", "payer_username", "nativeurl"]:
+            node = pay.find(tag)
+            if node is not None and node.text:
+                output[f"payment_{tag}"] = node.text.strip()[:500]
+    record = root.find(".//recordxml")
+    if record is not None:
+        output["merged_forward_items"] = str(len(record.findall(".//dataitem")))
+    return output
+
+
+def safe_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except Exception:
+        return 0
+
+
+def table_columns(conn: sqlite3.Connection, table: str) -> list[str]:
+    try:
+        return [str(row[1]) for row in conn.execute(f'PRAGMA table_info("{table.replace(chr(34), chr(34)*2)}")')]
+    except Exception:
+        return []
+
+
+def quote_identifier(value: str) -> str:
+    return '"' + value.replace('"', '""') + '"'
+
+
+def normalize_message_row(source: str, table: str, row: sqlite3.Row, mapping: dict[str, str], platform_hint: str) -> dict[str, Any]:
+    data = dict(row)
+    get = lambda logical: data.get(mapping.get(logical, ""))
+    content = str(get("content") or "")
+    message_type = safe_int(get("type"))
+    output: dict[str, Any] = {
+        "record_type": "wechat_message",
+        "source_database": source,
+        "source_table": table,
+        "platform_hint": platform_hint,
+        "message_id": get("message_id"),
+        "server_message_id": get("server_message_id"),
+        "timestamp": timestamp_text(get("time")),
+        "talker": str(get("talker") or ""),
+        "sender_hint": "self" if safe_int(get("direction")) == 0 else "peer" if safe_int(get("direction")) == 1 else str(get("direction") or ""),
+        "message_type": MESSAGE_TYPES.get(message_type, str(message_type)),
+        "message_type_id": message_type,
+        "content": content[:4000],
+        "content_sha256": hashlib.sha256(content.encode()).hexdigest() if content else "",
+        "media_path": str(get("media_path") or ""),
+    }
+    output.update(parse_xml_summary(content))
+    output["manual_next_step"] = "Correlate talker/server_message_id with contacts and media_path with exported image2/voice2/video/FileStorage files. type=49 XML fields preserve payment, quote, link and merged-forward metadata for manual reconstruction."
+    return output
+
+
+def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+    except Exception:
+        return rows
+    try:
+        tables = [str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        table_set = set(tables)
+        contacts: dict[str, dict[str, str]] = {}
+        for contact_table in ["rcontact", "Contact", "contact"]:
+            if contact_table not in table_set:
+                continue
+            columns = table_columns(conn, contact_table)
+            username_col = next((item for item in columns if item.lower() in {"username", "user_name"}), "")
+            if not username_col:
+                continue
+            nickname_col = next((item for item in columns if item.lower() in {"nickname", "nicknameinit", "displayname"}), "")
+            remark_col = next((item for item in columns if item.lower() in {"conremark", "remark", "displayname"}), "")
+            try:
+                for row in conn.execute(f"SELECT * FROM {quote_identifier(contact_table)} LIMIT 5000"):
+                    data = dict(row)
+                    username = str(data.get(username_col) or "")
+                    if not username:
+                        continue
+                    contact = {"username": username, "nickname": str(data.get(nickname_col) or "") if nickname_col else "", "remark": str(data.get(remark_col) or "") if remark_col else ""}
+                    contacts[username] = contact
+                    rows.append({"record_type": "wechat_contact", "source_database": source, "source_table": contact_table, **contact, "manual_next_step": "Use username to correlate message talker values and MsgAttach MD5 buckets; remark is user-assigned and nickname is profile display text."})
+            except Exception:
+                pass
+
+        # Android decrypted EnMicroMsg.db.
+        if "message" in table_set:
+            columns = table_columns(conn, "message")
+            if {"createTime", "talker"}.issubset(set(columns)):
+                mapping = {
+                    "message_id": "msgId" if "msgId" in columns else "",
+                    "server_message_id": "msgSvrId" if "msgSvrId" in columns else "",
+                    "time": "createTime",
+                    "talker": "talker",
+                    "direction": "isSend" if "isSend" in columns else "",
+                    "type": "type" if "type" in columns else "",
+                    "content": "content" if "content" in columns else "",
+                    "media_path": "imgPath" if "imgPath" in columns else "",
+                }
+                order = "createTime"
+                try:
+                    query = f"SELECT * FROM message ORDER BY {order} DESC LIMIT {int(max_rows)}"
+                    for row in conn.execute(query):
+                        item = normalize_message_row(source, "message", row, mapping, "android-enmicromsg")
+                        contact = contacts.get(str(item.get("talker") or ""), {})
+                        item.update({"talker_nickname": contact.get("nickname", ""), "talker_remark": contact.get("remark", "")})
+                        # Android isSend uses 1 for self, unlike iOS Des semantics.
+                        item["sender_hint"] = "self" if str(row["isSend"] if "isSend" in row.keys() else "") == "1" else "peer"
+                        rows.append(item)
+                except Exception:
+                    pass
+
+        # iOS MM.sqlite stores one Chat_<md5(talker)> table per conversation.
+        for table in [name for name in tables if name.startswith("Chat_")][:250]:
+            columns = table_columns(conn, table)
+            if not {"CreateTime", "Message"}.issubset(set(columns)):
+                continue
+            mapping = {
+                "message_id": "MesLocalID" if "MesLocalID" in columns else "",
+                "server_message_id": "MesSvrID" if "MesSvrID" in columns else "",
+                "time": "CreateTime",
+                "talker": "Talker" if "Talker" in columns else "",
+                "direction": "Des" if "Des" in columns else "",
+                "type": "Type" if "Type" in columns else "",
+                "content": "Message",
+                "media_path": "ImgPath" if "ImgPath" in columns else "",
+            }
+            try:
+                for row in conn.execute(f"SELECT * FROM {quote_identifier(table)} ORDER BY CreateTime DESC LIMIT {int(max_rows // 4 or 1)}"):
+                    item = normalize_message_row(source, table, row, mapping, "ios-mm-sqlite")
+                    if not item.get("talker"):
+                        item["conversation_table"] = table
+                    rows.append(item)
+            except Exception:
+                pass
+
+        # PC WeChat MSG0.db-style MSG table.
+        if "MSG" in table_set:
+            columns = table_columns(conn, "MSG")
+            if {"CreateTime", "StrContent"}.issubset(set(columns)):
+                mapping = {
+                    "message_id": "localId" if "localId" in columns else "",
+                    "server_message_id": "MsgSvrID" if "MsgSvrID" in columns else "",
+                    "time": "CreateTime",
+                    "talker": "StrTalker" if "StrTalker" in columns else "",
+                    "direction": "IsSender" if "IsSender" in columns else "",
+                    "type": "Type" if "Type" in columns else "",
+                    "content": "StrContent",
+                    "media_path": "",
+                }
+                try:
+                    for row in conn.execute(f"SELECT * FROM MSG ORDER BY CreateTime DESC LIMIT {int(max_rows)}"):
+                        item = normalize_message_row(source, "MSG", row, mapping, "pc-wechat")
+                        item["sender_hint"] = "self" if str(row["IsSender"] if "IsSender" in row.keys() else "") == "1" else "peer"
+                        rows.append(item)
+                except Exception:
+                    pass
+    finally:
+        conn.close()
+    return rows[: max_rows * 3]

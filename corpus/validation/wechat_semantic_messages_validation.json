@@ -1,0 +1,16 @@
+{
+  "sample": "Synthetic decrypted Android EnMicroMsg-style SQLite with rcontact, text and type=49 transfer XML",
+  "status": "validated",
+  "semantic_rows": {
+    "contacts": 1,
+    "messages": 2
+  },
+  "validated_fields": [
+    "talker nickname/remark correlation",
+    "millisecond timestamp normalization",
+    "sender direction",
+    "type=49 appmsg XML",
+    "payment feedesc/paymsgid extraction"
+  ],
+  "manual_handoff": "wechat_message rows preserve database/table, IDs, timestamp, talker, direction, full content prefix/hash, media_path and decoded XML/payment fields so analysts can correlate contacts and exported media manually."
+}

@@ -20,6 +20,7 @@ from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
 from .wechat_dat import decrypt_wechat_dat
+from .wechat_sqlite import parse_wechat_sqlite_database
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -2169,6 +2170,11 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             media_rows = parse_android_media_store(path, relative)
             if media_rows:
                 specialized_rows.extend(media_rows)
+            lower_relative = relative.lower().replace("\\", "/")
+            if any(token in lower_relative for token in ["wechat", "weixin", "tencent.mm", "micromsg", "enmicromsg", "mm.sqlite", "msg0.db", "msg.db"]):
+                wechat_rows = parse_wechat_sqlite_database(path, relative)
+                if wechat_rows:
+                    specialized_rows.extend(wechat_rows)
         except Exception as exc:
             errors.append({"database": relative, "error": str(exc)[:500]})
     for path in files:

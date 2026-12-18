@@ -129,6 +129,31 @@ def test_wechat_key_material_extracts_imei_uin_and_derives_candidate():
         assert len(row['derived_key'])==7
 
 
+def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
+    import sqlite3
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';base=root/'data/data/com.tencent.mm/MicroMsg/abc'
+    base.mkdir(parents=True)
+    db=base/'EnMicroMsg-decrypted.sqlite'
+    conn=sqlite3.connect(db)
+    conn.execute('create table rcontact(username text,nickname text,conRemark text)')
+    conn.execute('insert into rcontact values(?,?,?)',('wxid_peer','Peer Nick','Peer Remark'))
+    conn.execute('create table message(msgId int,msgSvrId int,type int,isSend int,createTime int,talker text,content text,imgPath text)')
+    xml='<msg><appmsg type="2000"><title>transfer</title><wcpayinfo><paymsgid>p1</paymsgid><feedesc>￥100.00</feedesc></wcpayinfo></appmsg></msg>'
+    conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(1,99,49,0,1765500000000,'wxid_peer',xml,'img1'))
+    conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(2,100,1,1,1765500001000,'wxid_peer','hello',''))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    import json
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    messages=[row for row in rows if row.get('record_type')=='wechat_message']
+    assert len(messages)==2
+    payment=next(row for row in messages if row.get('server_message_id')==99)
+    assert payment['payment_feedesc']=='￥100.00'
+    assert payment['talker_nickname']=='Peer Nick'
+    assert payment['sender_hint']=='peer'
+
+
 def test_wechat_dat_xor_media_decode(tmp_path):
     from macdfir_sidecar.mobile_apps import scan_mobile_root
     root=tmp_path/'phone';cache=root/'data/data/com.tencent.mm/MicroMsg/x/FileStorage/Image'
