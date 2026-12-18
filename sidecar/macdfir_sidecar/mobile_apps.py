@@ -28,6 +28,7 @@ from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
 from .android_calendar import parse_android_calendar_database
+from .browser_bookmarks import scan_chromium_bookmarks
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2509,6 +2510,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
+    specialized_rows.extend(scan_chromium_bookmarks(root_path))
     if scan_browser_extensions is not None:
         try:
             specialized_rows.extend(scan_browser_extensions(root_path, output_dir))

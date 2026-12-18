@@ -23,6 +23,7 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     ext = root / "home/lha/.config/google-chrome/Default/Extensions/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/1.0_0"
     ext.mkdir(parents=True)
     (ext / "manifest.json").write_text('{"manifest_version":3,"name":"Linux Ext","version":"1.0","permissions":["tabs"],"host_permissions":["<all_urls>"]}', encoding="utf-8")
+    (root / "home/lha/.config/google-chrome/Default/Bookmarks").write_text('{"roots":{"bookmark_bar":{"type":"folder","name":"Bookmarks bar","children":[{"type":"url","id":"3","guid":"g1","name":"GitHub","url":"https://github.com","date_added":"13350000000000000"}]}}}', encoding="utf-8")
 
     output = tmp_path / "out"
     summary = scan_linux_root(root, output)
@@ -35,4 +36,8 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert any(row.get("interesting_values", {}).get("value") == "sk-test" and row.get("ai_config_hint") for row in sqlite_rows)
     extension_rows = [json.loads(line) for line in (output / "linux_browser_extensions.jsonl").read_text().splitlines() if line.strip()]
     assert extension_rows and extension_rows[0]["name"] == "Linux Ext"
-    assert "broad-or-sensitive-permission:<all_urls>" in extension_rows[0]["risk_indicators"]
+    assert "broad-or-sensitive-permission:<all_urls>" in extension_rows[0]["risk_indicators"] 
+    bookmark_rows = [json.loads(line) for line in (output / "linux_browser_bookmarks.jsonl").read_text().splitlines() if line.strip()]
+    bookmark = next(row for row in bookmark_rows if row.get("record_type") == "chromium_bookmark")
+    assert bookmark["name"] == "GitHub"
+    assert bookmark["date_added_utc"] == "2024-01-17T21:20:00+00:00"

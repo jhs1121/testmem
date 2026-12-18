@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-layout synthetic Chromium Bookmarks JSON plus Linux home integration",
+  "status": "validated",
+  "bookmark": "GitHub",
+  "folder": "Bookmarks bar",
+  "date_added_utc": "2024-01-17T21:20:00+00:00",
+  "manual_handoff": "Chromium bookmark rows preserve recursive folder/root names, ids/GUIDs, URLs, WebKit timestamps and source file hashes; Linux and mobile scans ingest the same row structure for manual correlation."
+}
