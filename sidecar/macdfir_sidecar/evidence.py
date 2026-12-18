@@ -266,7 +266,9 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         lowered = [name.lower() for name in names]
         if any(name.endswith("manifest.db") for name in lowered):
             return "ios_backup_archive", metadata
-        if any("private/var/db/dslocal/" in name or name.startswith("users/") or "/users/" in name or "system/library/coreservices/finder.app" in name for name in lowered):
+        if any(name.startswith("c/users/") or "ntuser.dat" in name or "usrclass.dat" in name or "windows/system32/config/" in name for name in lowered):
+            return "archive", metadata
+        if any("private/var/db/dslocal/" in name or name.startswith("users/") or "system/library/coreservices/finder.app" in name for name in lowered):
             return "macos_filesystem_archive", metadata
         if any("private/var/mobile/" in name or "private/var/mobile/library/" in name for name in lowered):
             return "ios_filesystem_archive", metadata

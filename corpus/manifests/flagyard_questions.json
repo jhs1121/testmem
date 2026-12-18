@@ -1,0 +1,3858 @@
+{
+  "created_at": "2026-12-18T08:22:42.034038Z",
+  "source_repository": "https://github.com/rniedson/flagyard",
+  "challenge_count": 165,
+  "with_files": 108,
+  "with_public_flag": 79,
+  "forensics_count": 25,
+  "rows": [
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Crypto",
+      "challenge_slug": "01-real-number-generator",
+      "name": "Real Number Generator",
+      "category": "Crypto",
+      "difficulty": "hard",
+      "points": 300,
+      "description": "Really realistic RNG using real numbers.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/01-real-number-generator/files/Real Number Generator.zip",
+          "relative_path": "files/Real Number Generator.zip",
+          "size_bytes": 817
+        }
+      ],
+      "public_flag": "FlagY{r34lly_n0t_g00d_RNG_9aedfc5b67}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/01-real-number-generator/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Crypto",
+      "challenge_slug": "02-quadratic-crt",
+      "name": "Quadratic CRT",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 150,
+      "description": "Do you know about quadratic integers?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/02-quadratic-crt/files/quadratic-crt.zip",
+          "relative_path": "files/quadratic-crt.zip",
+          "size_bytes": 697
+        }
+      ],
+      "public_flag": "FlagY{qu4dr4t1c_1nt3g3rs_ar3_fun_abc360fd85fae6c0b1adf0d678ac41}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/02-quadratic-crt/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Crypto",
+      "challenge_slug": "03-convergent-cipher",
+      "name": "Convergent Cipher",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "This block cipher is different to anything you've seen before.\n",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/03-convergent-cipher/files/Convergent_Cipher_server.zip",
+          "relative_path": "files/Convergent_Cipher_server.zip",
+          "size_bytes": 688
+        }
+      ],
+      "public_flag": "FlagY{m33t_1n_th3_m1ddl3_0r_d1ff3r3n714l?}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/03-convergent-cipher/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Crypto",
+      "challenge_slug": "04-incunabula",
+      "name": "incunabula",
+      "category": "Crypto",
+      "difficulty": "hard",
+      "points": 300,
+      "description": "Just another good and strong cryptosystem. Please, decrypt the flag.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/04-incunabula/files/incunabula.py",
+          "relative_path": "files/incunabula.py",
+          "size_bytes": 2103
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/04-incunabula/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Crypto",
+      "challenge_slug": "05-verifiable-delay",
+      "name": "verifiable delay",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 250,
+      "description": "it's just verifiable delay.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/05-verifiable-delay/files/chal.py",
+          "relative_path": "files/chal.py",
+          "size_bytes": 1254
+        }
+      ],
+      "public_flag": "FlagY{Wesolowski's_VDF_is_less_secure_in_Fiat-Shamir!}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Crypto/05-verifiable-delay/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Reversing",
+      "challenge_slug": "01-lunatic",
+      "name": "lunatic",
+      "category": "Reversing",
+      "difficulty": "hard",
+      "points": 300,
+      "description": "Am I going insane? (lua base `c33b1728aeb7dfeec4013562660e07d32697aa6b`)",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/01-lunatic/files/lua",
+          "relative_path": "files/lua",
+          "size_bytes": 288304
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/01-lunatic/files/lunatic.lua",
+          "relative_path": "files/lunatic.lua",
+          "size_bytes": 392
+        }
+      ],
+      "public_flag": "FlagY{Lua_backd00r_1s_co0l3r_:)}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/01-lunatic/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Reversing",
+      "challenge_slug": "02-pongping",
+      "name": "PongPing",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 250,
+      "description": "len(flag) = 44, Good luck",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/02-pongping/files/flagchecker",
+          "relative_path": "files/flagchecker",
+          "size_bytes": 903458
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/02-pongping/files/pingpong",
+          "relative_path": "files/pingpong",
+          "size_bytes": 18568
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/02-pongping/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Reversing",
+      "challenge_slug": "03-winter-is-coming",
+      "name": "Winter is coming",
+      "category": "Reversing",
+      "difficulty": "hard",
+      "points": 300,
+      "description": "Get ready, winter is coming",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/03-winter-is-coming/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 12161
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/03-winter-is-coming/files/winter_is_coming",
+          "relative_path": "files/winter_is_coming",
+          "size_bytes": 15512
+        }
+      ],
+      "public_flag": "FlagY{b5187dbe8b63fa270345bb1c4936d53c}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/03-winter-is-coming/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Competitive Reversing",
+      "challenge_slug": "04-locker",
+      "name": "locker",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 250,
+      "description": "Please unlock my flag",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/04-locker/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 8643
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/04-locker/files/flag.png",
+          "relative_path": "files/flag.png",
+          "size_bytes": 119996
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/04-locker/files/flag.png.enc",
+          "relative_path": "files/flag.png.enc",
+          "size_bytes": 119996
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/04-locker/files/locker",
+          "relative_path": "files/locker",
+          "size_bytes": 14472
+        }
+      ],
+      "public_flag": "FlagY{ins3rt_go0d_flag_text_h3re}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Competitive Reversing/04-locker/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "01-click-clack",
+      "name": "Click-Clack",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "clickclack means a single way you get me?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-click-clack/files/__MACOSX/clickclack/._clickclack.py",
+          "relative_path": "files/__MACOSX/clickclack/._clickclack.py",
+          "size_bytes": 469
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-click-clack/files/__MACOSX/clickclack/._output.txt",
+          "relative_path": "files/__MACOSX/clickclack/._output.txt",
+          "size_bytes": 469
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-click-clack/files/clickclack/clickclack.py",
+          "relative_path": "files/clickclack/clickclack.py",
+          "size_bytes": 2782
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-click-clack/files/clickclack/output.txt",
+          "relative_path": "files/clickclack/output.txt",
+          "size_bytes": 623
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-click-clack/files/clickclack.zip",
+          "relative_path": "files/clickclack.zip",
+          "size_bytes": 3225
+        }
+      ],
+      "public_flag": "FlagY{best_vuln_P3rf3ct_f0rw@rd_S3cr3cy_1mpl3m3nt3d}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-click-clack/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "01-hex-hex",
+      "name": "hex-hex",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "A witch hexed our RSA key.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-hex-hex/files/hexchall/chall.py",
+          "relative_path": "files/hexchall/chall.py",
+          "size_bytes": 1988
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-hex-hex/files/hexchall/output.txt",
+          "relative_path": "files/hexchall/output.txt",
+          "size_bytes": 905
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-hex-hex/files/hexchall.zip",
+          "relative_path": "files/hexchall.zip",
+          "size_bytes": 1904
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/01-hex-hex/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "02-league-lorem-legends",
+      "name": "League-Lorem-Legends",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "I’m not sure why I’m still playing League, even if it’s only occasionally—any idea why?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/League-Lorem-Legends_Medium_Cryptography_RI/.DS_Store",
+          "relative_path": "files/League-Lorem-Legends_Medium_Cryptography_RI/.DS_Store",
+          "size_bytes": 6148
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/League-Lorem-Legends_Medium_Cryptography_RI/output.txt",
+          "relative_path": "files/League-Lorem-Legends_Medium_Cryptography_RI/output.txt",
+          "size_bytes": 1544
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/League-Lorem-Legends_Medium_Cryptography_RI/server.py",
+          "relative_path": "files/League-Lorem-Legends_Medium_Cryptography_RI/server.py",
+          "size_bytes": 328
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/League-Lorem-Legends_Medium_Cryptography_RI.zip",
+          "relative_path": "files/League-Lorem-Legends_Medium_Cryptography_RI.zip",
+          "size_bytes": 3718
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/__MACOSX/League-Lorem-Legends_Medium_Cryptography_RI/._.DS_Store",
+          "relative_path": "files/__MACOSX/League-Lorem-Legends_Medium_Cryptography_RI/._.DS_Store",
+          "size_bytes": 120
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/__MACOSX/League-Lorem-Legends_Medium_Cryptography_RI/._output.txt",
+          "relative_path": "files/__MACOSX/League-Lorem-Legends_Medium_Cryptography_RI/._output.txt",
+          "size_bytes": 469
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/files/__MACOSX/League-Lorem-Legends_Medium_Cryptography_RI/._server.py",
+          "relative_path": "files/__MACOSX/League-Lorem-Legends_Medium_Cryptography_RI/._server.py",
+          "size_bytes": 469
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/02-league-lorem-legends/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "03-dahdi",
+      "name": "Dahdi",
+      "category": "Crypto",
+      "difficulty": "hard",
+      "points": 260,
+      "description": "My name is Dahdi, I have master degree in cryptography, and I can determine encryption modes by looking at the cipher text only.\n\nFlag format: FlagY{md5}",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/03-dahdi/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "04-alone",
+      "name": "Alone",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "Just me and my keys alone in the room can u get them back",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/04-alone/files/Alone.zip",
+          "relative_path": "files/Alone.zip",
+          "size_bytes": 1019
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/04-alone/files/player.py",
+          "relative_path": "files/player.py",
+          "size_bytes": 1780
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/04-alone/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "05-square-pea",
+      "name": "Square Pea",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "What do you call a pea squared?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/05-square-pea/files/SquarePea.zip",
+          "relative_path": "files/SquarePea.zip",
+          "size_bytes": 878
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/05-square-pea/files/challenge.py",
+          "relative_path": "files/challenge.py",
+          "size_bytes": 1208
+        }
+      ],
+      "public_flag": "FlagY{6355e6f764f00847af6befe1}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/05-square-pea/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "06-moving-on",
+      "name": "Moving On",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "A wise man once said: i like to move it, move it.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/06-moving-on/files/chall.sage",
+          "relative_path": "files/chall.sage",
+          "size_bytes": 603
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/06-moving-on/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 577
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/06-moving-on/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "07-normal-el-gamal",
+      "name": "Normal El-Gamal",
+      "category": "Crypto",
+      "difficulty": "hard",
+      "points": 280,
+      "description": "This is a totally normal ElGamal implementation, nothing can go wrong :D.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/07-normal-el-gamal/files/challenge.sage",
+          "relative_path": "files/challenge.sage",
+          "size_bytes": 3289
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/07-normal-el-gamal/files/challenge.zip",
+          "relative_path": "files/challenge.zip",
+          "size_bytes": 1274
+        }
+      ],
+      "public_flag": "FlagY{c7ca480f5d57627fa29d030dd4636a16}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/07-normal-el-gamal/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "08-cu29",
+      "name": "CU29",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "Good conductors carry secrets well. Can you extract the truth from this one?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/08-cu29/files/CU29.zip",
+          "relative_path": "files/CU29.zip",
+          "size_bytes": 1197
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/08-cu29/files/output.txt",
+          "relative_path": "files/output.txt",
+          "size_bytes": 1048
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/08-cu29/files/server.py",
+          "relative_path": "files/server.py",
+          "size_bytes": 525
+        }
+      ],
+      "public_flag": "FlagY{1_b17_7h15_w45_fun_n0nc0pr1m3_4nd_c0pp3r5m17h_mul71v4r1473_4774ck}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/08-cu29/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "09-fatboy",
+      "name": "FatBoy",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 110,
+      "description": "We stumbled upon a shady piracy site spoofing a popular repacker - except this one’s not serving games, it’s distributing malware. We managed to capture some network logs and a wierd function before the site vanished without a trace.\nThink you can analyze the traffic and uncover their little secret?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/09-fatboy/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 4237
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/09-fatboy/files/player.py",
+          "relative_path": "files/player.py",
+          "size_bytes": 217
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/09-fatboy/files/server_logs.json",
+          "relative_path": "files/server_logs.json",
+          "size_bytes": 6472
+        }
+      ],
+      "public_flag": "FlagY{hastad_broadcast_in_the_big_2025?}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/09-fatboy/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "10-secret-sum",
+      "name": "Secret Sum",
+      "category": "Crypto",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "Help me find the vulnerability in my secure sum.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/10-secret-sum/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 76060
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/10-secret-sum/files/output.txt",
+          "relative_path": "files/output.txt",
+          "size_bytes": 157344
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/10-secret-sum/files/server.py",
+          "relative_path": "files/server.py",
+          "size_bytes": 761
+        }
+      ],
+      "public_flag": "FlagY{p0w3r5_70_l1n34r_f0r_lll!}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/10-secret-sum/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "11-nobodys-fault",
+      "name": "Nobodys Fault",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "This is nobody's fault",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/11-nobodys-fault/files/challenge.py",
+          "relative_path": "files/challenge.py",
+          "size_bytes": 1130
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/11-nobodys-fault/files/challenge.zip",
+          "relative_path": "files/challenge.zip",
+          "size_bytes": 738
+        }
+      ],
+      "public_flag": "FlagY{54b4e51c72c5a1eab624d4db820a2b7b}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/11-nobodys-fault/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "12-partial-recovery",
+      "name": "partial_recovery",
+      "category": "Crypto",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "here is my partial private key can u get my factors?\n\nFlag format: FlagY{}",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/12-partial-recovery/files/challenge.zip",
+          "relative_path": "files/challenge.zip",
+          "size_bytes": 1641
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/12-partial-recovery/files/output.txt",
+          "relative_path": "files/output.txt",
+          "size_bytes": 1320
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/12-partial-recovery/files/server.py",
+          "relative_path": "files/server.py",
+          "size_bytes": 1220
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/12-partial-recovery/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "13-unstable",
+      "name": "Unstable",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 140,
+      "description": "Unstable, unbreakable cipher.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/13-unstable/files/Challenge.py",
+          "relative_path": "files/Challenge.py",
+          "size_bytes": 1525
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/13-unstable/files/Challenge.zip",
+          "relative_path": "files/Challenge.zip",
+          "size_bytes": 743
+        }
+      ],
+      "public_flag": "FlagY{66439c227ac76fc4a79b77b7d8bfd488}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/13-unstable/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "14-fastrsa",
+      "name": "FastRsa",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 90,
+      "description": "Are you fast enough to solve?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/14-fastrsa/files/chall.py",
+          "relative_path": "files/chall.py",
+          "size_bytes": 942
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/14-fastrsa/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 479
+        }
+      ],
+      "public_flag": "FlagY{b8f828b11e9150538b8fecb46e0e9cc1}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/14-fastrsa/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "15-simple-encryption",
+      "name": "Simple Encryption",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "Just a simple encryption algorithm based on basic arithmetic operations.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/15-simple-encryption/files/Simple Encryption.zip",
+          "relative_path": "files/Simple Encryption.zip",
+          "size_bytes": 1408
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/15-simple-encryption/files/chal.py",
+          "relative_path": "files/chal.py",
+          "size_bytes": 283
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/15-simple-encryption/files/output.txt",
+          "relative_path": "files/output.txt",
+          "size_bytes": 1818
+        }
+      ],
+      "public_flag": "FlagY{e4sy_3nc_3asy_d3c_a6cebdf01bf8a8feb61f}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/15-simple-encryption/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "16-ransomflag",
+      "name": "RansomFlag",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "The flag was encrypted using this python script, can you recover the flag ?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/16-ransomflag/files/crypto.py",
+          "relative_path": "files/crypto.py",
+          "size_bytes": 3287
+        }
+      ],
+      "public_flag": "FlagY{Hybr!d_Encryp7i0n_Fl4g}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/16-ransomflag/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "17-imageotp",
+      "name": "imageOTP",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "I used a one-time pad to encrypt two images. Can you recover them?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/17-imageotp/files/flag.bmp.enc",
+          "relative_path": "files/flag.bmp.enc",
+          "size_bytes": 196662
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/17-imageotp/files/tux.bmp.enc",
+          "relative_path": "files/tux.bmp.enc",
+          "size_bytes": 196662
+        }
+      ],
+      "public_flag": "FlagY{p4tt3rn_r3c0gn1tion}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/17-imageotp/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "18-astral-propagation",
+      "name": "astral propagation",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "CBC mode is vulnerable to padding oracle attacks, but what about PCBC?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/18-astral-propagation/files/server.py",
+          "relative_path": "files/server.py",
+          "size_bytes": 1045
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/18-astral-propagation/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "19-rsa-basics",
+      "name": "RSA-Basics",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "Going over some of the RSA basics",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/19-rsa-basics/files/chal.py",
+          "relative_path": "files/chal.py",
+          "size_bytes": 1320
+        }
+      ],
+      "public_flag": "FlagY{Studying_RSA_Basics!}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/19-rsa-basics/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "20-celestial-order",
+      "name": "celestial order",
+      "category": "Crypto",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "I slightly modified an [ed25519 implementation](https://github.com/pyca/ed25519) - can you forge a signature? Be sure to diff the code.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/20-celestial-order/files/ed25519.py",
+          "relative_path": "files/ed25519.py",
+          "size_bytes": 7912
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/20-celestial-order/files/server.py",
+          "relative_path": "files/server.py",
+          "size_bytes": 671
+        }
+      ],
+      "public_flag": "FlagY{d80917ef064243a6fc75c20f55cb0452}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/20-celestial-order/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Crypto",
+      "challenge_slug": "21-leakycrt",
+      "name": "leakycrt",
+      "category": "Crypto",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "I started signing a message, but gave up halfway through.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/21-leakycrt/files/out.txt",
+          "relative_path": "files/out.txt",
+          "size_bytes": 1975
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/21-leakycrt/files/setup.py",
+          "relative_path": "files/setup.py",
+          "size_bytes": 643
+        }
+      ],
+      "public_flag": "FlagY{f6fdd9f8ac38f5397731a3be3856c904}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Crypto/21-leakycrt/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "01-forensics-walkingdead",
+      "name": "[Forensics] WalkingDead",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/01-forensics-walkingdead/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "02-reversing-backtoc2",
+      "name": "[Reversing] BackToC2",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Our mission is to break the malware's kill chain.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/02-reversing-backtoc2/files/backtoc2.zip",
+          "relative_path": "files/backtoc2.zip",
+          "size_bytes": 29030
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/02-reversing-backtoc2/files/ex/backtoc2.exe",
+          "relative_path": "files/ex/backtoc2.exe",
+          "size_bytes": 80533
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/02-reversing-backtoc2/files/ex/dis.asm",
+          "relative_path": "files/ex/dis.asm",
+          "size_bytes": 217329
+        }
+      ],
+      "public_flag": "FlagY{1_C4N_8347_4NY_M41W4r3}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/02-reversing-backtoc2/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "03-forensics-ashes",
+      "name": "[Forensics] ashes",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Take your microscope... and dive through these memory ashes.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/03-forensics-ashes/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "04-reversing-l0gin",
+      "name": "[Reversing] L0gin",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Super secret login 1.1",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/04-reversing-l0gin/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 14464
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/04-reversing-l0gin/files/ex/Challenge.exe",
+          "relative_path": "files/ex/Challenge.exe",
+          "size_bytes": 30208
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/04-reversing-l0gin/files/ex/dis.asm",
+          "relative_path": "files/ex/dis.asm",
+          "size_bytes": 145885
+        }
+      ],
+      "public_flag": "FlagY{fcf1dea338f8746125d29a4f0f2816a3}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/04-reversing-l0gin/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "05-web-kermit-the-square",
+      "name": "[WEB] Kermit The Square",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "it's not the server, it's you.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/05-web-kermit-the-square/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "06-forensics-wave",
+      "name": "[Forensics] Wave",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Flag format FlagY{}\nNote: the answer should be in lowercase ",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/06-forensics-wave/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "07-pwn-notate",
+      "name": "[PWN] Notate",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "i wrote simple note taker app feel free to use it.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/07-pwn-notate/files/Notate.zip",
+          "relative_path": "files/Notate.zip",
+          "size_bytes": 5040413
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/07-pwn-notate/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "08-reversing-dynamicy",
+      "name": "[Reversing] Dynamicy",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "The only way to get the flag is to enter my brain, lool",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/Dynamicy.zip",
+          "relative_path": "files/Dynamicy.zip",
+          "size_bytes": 3427941
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Dynamicy.deps.json",
+          "relative_path": "files/ex/Dynamicy.deps.json",
+          "size_bytes": 12303
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Dynamicy.dll",
+          "relative_path": "files/ex/Dynamicy.dll",
+          "size_bytes": 9728
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Dynamicy.exe",
+          "relative_path": "files/ex/Dynamicy.exe",
+          "size_bytes": 154112
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Dynamicy.runtimeconfig.json",
+          "relative_path": "files/ex/Dynamicy.runtimeconfig.json",
+          "size_bytes": 242
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Microsoft.CodeAnalysis.CSharp.Scripting.dll",
+          "relative_path": "files/ex/Microsoft.CodeAnalysis.CSharp.Scripting.dll",
+          "size_bytes": 33952
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Microsoft.CodeAnalysis.Scripting.dll",
+          "relative_path": "files/ex/Microsoft.CodeAnalysis.Scripting.dll",
+          "size_bytes": 137480
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/files/ex/Microsoft.CodeAnalysis.dll",
+          "relative_path": "files/ex/Microsoft.CodeAnalysis.dll",
+          "size_bytes": 2868504
+        }
+      ],
+      "public_flag": "FlagY{F1N411Y_Y0U_4r3_H3r3_H4CK3r}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/08-reversing-dynamicy/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "09-forensics-hidden-in-the-shadows",
+      "name": "[Forensics]Hidden in The Shadows",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Find your way through the shadows of memory, unveil the hidden secrets.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/09-forensics-hidden-in-the-shadows/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "10-pwn-classic-rop",
+      "name": "[PWN] Classic rop",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "you have one shot can you make it.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/10-pwn-classic-rop/files/classic_rop.zip",
+          "relative_path": "files/classic_rop.zip",
+          "size_bytes": 5039774
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/10-pwn-classic-rop/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "11-web-space",
+      "name": "[WEB] Space",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Explore the beauty of space.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/11-web-space/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "12-web-cross-gpt",
+      "name": "[WEB] Cross-GPT",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "I created a website that has a special chat-bot I tried to make it same as CHATGPT so he will answer user behalf of me. Can you test it ?",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/12-web-cross-gpt/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "13-pwn-sandbox",
+      "name": "[PWN] sandbox",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "can you escape the sandbox?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/13-pwn-sandbox/files/sbx.zip",
+          "relative_path": "files/sbx.zip",
+          "size_bytes": 2710
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/13-pwn-sandbox/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "14-reversing-secret",
+      "name": "[Reversing] Secret",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Crack the secret and get the flag!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/14-reversing-secret/files/ex/secret/dis.asm",
+          "relative_path": "files/ex/secret/dis.asm",
+          "size_bytes": 144027
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/14-reversing-secret/files/ex/secret/secret.exe",
+          "relative_path": "files/ex/secret/secret.exe",
+          "size_bytes": 29696
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/14-reversing-secret/files/secret.zip",
+          "relative_path": "files/secret.zip",
+          "size_bytes": 15063
+        }
+      ],
+      "public_flag": "FlagY{bfea78a7bc43063c05bd33acae342570}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/14-reversing-secret/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "15-web-sign",
+      "name": "[WEB] Sign",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Just for authorized users.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/15-web-sign/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "16-pwn-tiny",
+      "name": "[PWN] tiny",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "try to find the right gadgets.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/16-pwn-tiny/files/tiny.zip",
+          "relative_path": "files/tiny.zip",
+          "size_bytes": 653
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/16-pwn-tiny/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2024",
+      "challenge_slug": "17-forensics-rans0myard",
+      "name": "[Forensics] Rans0mYard",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Can you help me, I was writing something, and by mistake,I opened ransomware I want to get my files back please.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2024/17-forensics-rans0myard/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "01-misc-finals-bullet",
+      "name": "[MISC] [Finals] Bullet",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Bullet: Where your Python commands are like boomerangs—throw them carefully, or they'll come back to bite you!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/01-misc-finals-bullet/files/Bullet.zip",
+          "relative_path": "files/Bullet.zip",
+          "size_bytes": 385
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/01-misc-finals-bullet/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "02-reversing-week1-r0ll",
+      "name": "[Reversing] [Week1] R0ll",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Just keep rolling.\n\nHint: How many Anti-Analysis techniques do you know?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/02-reversing-week1-r0ll/files/R0ll.zip",
+          "relative_path": "files/R0ll.zip",
+          "size_bytes": 5748
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/02-reversing-week1-r0ll/files/ex/R0ll.exe",
+          "relative_path": "files/ex/R0ll.exe",
+          "size_bytes": 12288
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/02-reversing-week1-r0ll/files/ex/dis.asm",
+          "relative_path": "files/ex/dis.asm",
+          "size_bytes": 47793
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/02-reversing-week1-r0ll/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "03-forensics-finals-infector",
+      "name": "[Forensics] [Finals] Infector",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "A forensic image of the affected system has been acquired and provided to you in the form of a mounted VHDX file. Your objective is to investigate and determine how the compromise occurred, what files were executed and identifying the malicious actions and retrieve the flag.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/03-forensics-finals-infector/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "04-forensics-week2-blackindex",
+      "name": "[Forensics] [Week2] BlackIndex",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "A critical system was recently compromised, and the attacker wiped key forensic evidence. The Windows Event Logs were cleared, leaving little trace of what happened.Your mission is to know what happend and extract the flag hidden inside.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/04-forensics-week2-blackindex/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "05-forensics-week1-historian",
+      "name": "[Forensics] [Week1] Historian",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "In this challenge, participants are tasked with analyzing a VHDX file to uncover stored conversations. The goal is to extract the flag hidden in any chats...",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/05-forensics-week1-historian/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "06-forensics-week1-exfiltrator",
+      "name": "[Forensics] [Week1] Exfiltrator",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "A secure system has been compromised. Investigators detected unauthorized sessions, but no files were transferred. However, traces suggest activity for data exfiltration,Follow the attacker’s steps and extract the hidden flag.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/06-forensics-week1-exfiltrator/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "07-reversing-week2-b451c5",
+      "name": "[Reversing] [Week2] B451c5",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Let's back to the basics again.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/07-reversing-week2-b451c5/files/B451c5.zip",
+          "relative_path": "files/B451c5.zip",
+          "size_bytes": 2439
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/07-reversing-week2-b451c5/files/ex/B451c5.dll",
+          "relative_path": "files/ex/B451c5.dll",
+          "size_bytes": 5120
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/07-reversing-week2-b451c5/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "08-forensics-week2-catchmeifyou",
+      "name": "[Forensics] [Week2] CatchMeIfYou",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "The challenge involves understanding and detecting persistence techniques used by attackers to maintain access on a compromised system. It highlights the importance of inspecting system files and services for unauthorized modifications.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/08-forensics-week2-catchmeifyou/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "09-web-week1-escaper",
+      "name": "[Web] [Week1] Escaper",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "I cannot escape my reality, can you escape it?",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/09-web-week1-escaper/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "10-web-week2-secureview",
+      "name": "[Web] [Week2] SecureView",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "We have launched our HTML Preview tool, designed to meet the highest standards of German security.\n\nHint: It’s not a 0day, but maybe an n-day exploit? Have you thought about why we’re using custom elements (lit-*) with template expression support?",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/10-web-week2-secureview/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "11-web-finals-stealer",
+      "name": "[Web] [Finals] Stealer",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Welcome to the Bookstore! We've recently implemented a new feature that allows sellers to add detailed descriptions to their books. Our admin bot regularly checks these descriptions for any inappropriate content or the out of stock items.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/11-web-finals-stealer/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "12-reversing-finals-f4k3r",
+      "name": "[Reversing] [Finals] F4k3r",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Not everything you see is real wait enough to see the truth.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/12-reversing-finals-f4k3r/files/F4k3r.zip",
+          "relative_path": "files/F4k3r.zip",
+          "size_bytes": 292
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/12-reversing-finals-f4k3r/files/ex/F4k3r.bin",
+          "relative_path": "files/ex/F4k3r.bin",
+          "size_bytes": 362
+        }
+      ],
+      "public_flag": "FlagY{R34L_Flag_I4m_The_Real_One_-_-}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/12-reversing-finals-f4k3r/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "13-web-week1-lms",
+      "name": "[Web] [Week1] LMS",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "- Who's the fastest man on Earth?\n= Whoooooooosh ( sound effect )",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/13-web-week1-lms/files/LMS_handout.zip",
+          "relative_path": "files/LMS_handout.zip",
+          "size_bytes": 5173
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/13-web-week1-lms/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "14-reversing-finals-kjrat",
+      "name": "[Reversing] [Finals] kjrat",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Something was leaked, can you help me to identify what was leaked? \n\nFiles password: infected",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/14-reversing-finals-kjrat/files/Kjrat.zip",
+          "relative_path": "files/Kjrat.zip",
+          "size_bytes": 92659
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/14-reversing-finals-kjrat/files/ex/Kjrat_Challenge_files.rar",
+          "relative_path": "files/ex/Kjrat_Challenge_files.rar",
+          "size_bytes": 92214
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/14-reversing-finals-kjrat/files/ex/Password.txt",
+          "relative_path": "files/ex/Password.txt",
+          "size_bytes": 21
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/14-reversing-finals-kjrat/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "15-forensics-week1-ransom",
+      "name": "[Forensics] [Week1] Ransom",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "A client experienced a ransomware attack and is now working to contain the breach while determining how the threat actor infiltrated their servers and what actions were taken afterward. Are you ready to take on this challenge?",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/15-forensics-week1-ransom/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "16-forensics-finals-detector",
+      "name": "[Forensics] [Finals] Detector",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "In this challenge, You're a digital forensic investigator called in to analyze a compromised system. The incident appears to involve sophisticated malware that managed to evade initial detection and even dropped payload. Your mission is to follow the digital trail, and ultimately extract the hidden flag.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/16-forensics-finals-detector/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "17-web-finals-lsc",
+      "name": "[Web] [Finals] LSC",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Welcome to the Lua Sandbox Challenge, where the only thing more isolated than this code is your social life! Can you break it, or will it break you first?",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/17-web-finals-lsc/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "18-web-week2-bobby",
+      "name": "[Web] [Week2] Bobby",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "My friend is a chess enthusiast. He has a website where he can analyse his friends games.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/18-web-week2-bobby/files/bobby.zip",
+          "relative_path": "files/bobby.zip",
+          "size_bytes": 4042
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/18-web-week2-bobby/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "19-reversing-week1-lu4",
+      "name": "[Reversing] [Week1] lu4",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Lua 5.1 is a beautiful language .",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/19-reversing-week1-lu4/files/ex/lu4.luac",
+          "relative_path": "files/ex/lu4.luac",
+          "size_bytes": 1405
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/19-reversing-week1-lu4/files/lu4.zip",
+          "relative_path": "files/lu4.zip",
+          "size_bytes": 894
+        }
+      ],
+      "public_flag": "FlagY{3001e07e84b017c280015a355f1e290a}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/19-reversing-week1-lu4/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "20-web-week1-templode",
+      "name": "[Web] [Week1] Templode",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "We don't trust any URL shortener, so we decided to make our own.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/20-web-week1-templode/files/Templode_handout.zip",
+          "relative_path": "files/Templode_handout.zip",
+          "size_bytes": 4404
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/20-web-week1-templode/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "21-reversing-week2-int3",
+      "name": "[Reversing] [Week2] Int3",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Do you think Int3 instruction will make a different?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/21-reversing-week2-int3/files/Int3.zip",
+          "relative_path": "files/Int3.zip",
+          "size_bytes": 5166
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/21-reversing-week2-int3/files/ex/Int3.exe",
+          "relative_path": "files/ex/Int3.exe",
+          "size_bytes": 9728
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/21-reversing-week2-int3/files/ex/dis.asm",
+          "relative_path": "files/ex/dis.asm",
+          "size_bytes": 1714
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/21-reversing-week2-int3/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "22-crypto-finals-uncpable",
+      "name": "[Crypto] [Finals] UnCPAble",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "You are a cryptanalyst working at a top research lab, tasked with analyzing a mysterious encryption module acquired from the grey market. Suspecting it secures sensitive communications, your team reverse-engineered the device, reprogramming it to encrypt chosen plaintexts while measuring its power consumption.\n\nAfter extensive profiling, you now have plaintexts, their corresponding ciphertexts, and power traces from the encryption process. The data suggests it uses AES, but the key remains unknown.\n\nYour mission: use side-channel analysis to recover the key. If successful, this breakthrough will allow you to decrypt future intercepted communications.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/22-crypto-finals-uncpable/files/data.zip",
+          "relative_path": "files/data.zip",
+          "size_bytes": 1574091
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/22-crypto-finals-uncpable/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "23-pwn-week2-houseofnothing",
+      "name": "[PWN] [Week2] HouseOfNothing",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "your ideas may be dangerous.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/23-pwn-week2-houseofnothing/files/HouseOfNothing.zip",
+          "relative_path": "files/HouseOfNothing.zip",
+          "size_bytes": 1072122
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/23-pwn-week2-houseofnothing/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "24-pwn-finals-subo",
+      "name": "[PWN] [Finals] Subo",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "can u manipulate the subo use?!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/24-pwn-finals-subo/files/Subo.zip",
+          "relative_path": "files/Subo.zip",
+          "size_bytes": 1073159
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/24-pwn-finals-subo/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "25-crypto-week2-babylll",
+      "name": "[Crypto] [Week2] BabyLLL",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "This is not LLL challenge!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/25-crypto-week2-babylll/files/BabyLLL.zip",
+          "relative_path": "files/BabyLLL.zip",
+          "size_bytes": 806
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/25-crypto-week2-babylll/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "26-pwn-week1-sighacked",
+      "name": "[PWN] [Week1] SigHacked",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "Manage student records in memory, but can you find a way to break the system?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/26-pwn-week1-sighacked/files/SigHacked.zip",
+          "relative_path": "files/SigHacked.zip",
+          "size_bytes": 3814
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/26-pwn-week1-sighacked/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "CyberNights CTF 2025",
+      "challenge_slug": "27-crypto-week1-double-proof",
+      "name": "[Crypto] [Week1] Double Proof",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 1,
+      "description": "One proof wasn't enough so I made it double.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/27-crypto-week1-double-proof/files/DoubleProof.zip",
+          "relative_path": "files/DoubleProof.zip",
+          "size_bytes": 907
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/CyberNights CTF 2025/27-crypto-week1-double-proof/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Discord",
+      "challenge_slug": "01-discord",
+      "name": "discord",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "join discord to get your flag: https://discord.gg/uZ8zQjHuqr",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Discord/01-discord/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "01-index-slip",
+      "name": "Index Slip",
+      "category": "Forensics",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "I remember opening a file containing all of my important stuff, now I don't even remember its name.\n\nFlag format: FlagY{md5(filename_without_extension)}",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "🟡 riddle, no file — index.dat/plum.sqlite both rejected, needs a better theory",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/01-index-slip/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "01-off-ledger",
+      "name": "Off-Ledger",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 240,
+      "description": "The gateway was bleeding. Find what walked out.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/01-off-ledger/files/Off_Ledger.zip",
+          "relative_path": "files/Off_Ledger.zip",
+          "size_bytes": 651336
+        }
+      ],
+      "public_flag": "FlagY{d82d0689b92048fa72e9d6e6d672ce51}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/01-off-ledger/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "02-roasted-vault",
+      "name": "Roasted Vault",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 290,
+      "description": "5 minutes is all it takes.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/02-roasted-vault/files/roasted.pcap.zip",
+          "relative_path": "files/roasted.pcap.zip",
+          "size_bytes": 415848
+        }
+      ],
+      "public_flag": "FlagY{42bcdddd8925ae620bfeb69eaaa9eda3}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/02-roasted-vault/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "03-mefactory",
+      "name": "MEfactory",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 300,
+      "description": "A decommissioned embedded device came in for analysis. The SPI flash was dumped before the unit was wiped. Engineering says there was a factory provisioning secret loaded during manufacturing — but nobody kept the paperwork. The firmware team swears it's in there somewhere.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{8b4e2d7c9f1a6e3b5d0f8c4a7e2b9d6f}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/03-mefactory/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "04-klay",
+      "name": "Klay",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 290,
+      "description": "You've come across an elusive process lurking deep within the system, its presence masked by a veil of secrecy. This process, known by a common name, seems harmless at first glance, but beneath its ordinary facade lies a labyrinth of deceptive techniques. Hidden in the shadows.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{abca84178286c08b45ef7ec93321b918}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/04-klay/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "05-sm",
+      "name": "SM",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "SM Company has fallen victim to a social engineering attack. The attackers used malicious Office documents to breach their systems. A memory dump from the compromised system has been provided to you to analyze it and reveal the hidden flag. But beware—this isn't your typical string search!",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{3b1e9a4dd62ad5fab35113ec57d7f690}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/05-sm/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "06-covid-19",
+      "name": "Covid-19",
+      "category": "Forensics",
+      "difficulty": "insane",
+      "points": 420,
+      "description": "PharmaMed Inc.'s IT department has identified unusual network activity originating from a critical research system involved in Covid-19 vaccine development. Suspicious communications suggest that sensitive data may have been exfiltrated by a sophisticated threat actor. Your task is to investigate the captured network traffic, system memory, and other artifacts to uncover the details of the breach and retrieve the exfiltrated data. The flag is hidden within the exfiltrated content..",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/06-covid-19/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 65536
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/06-covid-19/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "07-zoomheist",
+      "name": "ZoomHeist",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 170,
+      "description": "A Zoom-themed malvertising has been observed in the wild. Unsuspecting users who click on “Download Zoom Update” banners are silently redirected to GitHub Pages-hosted sites that serve weaponized installers. You are provided with a triage image for one of the machines that is suspected to be compromised that you need to analyze.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{91cd82470e920993df7e7abf394755c9}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/07-zoomheist/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "08-findtheleak",
+      "name": "FindTheLeak",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 180,
+      "description": "Sensitive information was exfiltrated from our systems—your mission is to discover exactly which data left the network.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{be4e0cad9bc94c1c78f390438020f457}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/08-findtheleak/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "09-captcha-me-if-you-can",
+      "name": "Captcha Me If You Can",
+      "category": "Forensics",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "In this challenge, investigators are provided with forensic access to a Windows workstation used by an employee. The user reportedly fell victim to a phishing campaign that used a fake CAPTCHA prompt to trick them into copying and executing a malicious command. Initial indicators point to interaction with a suspicious website and unusual activity shortly afterward. Your goal is to trace the execution chain, identify what was run, and recover the flag",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{09c307383d4aed505856a956476a6536}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/09-captcha-me-if-you-can/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "10-cloudyheist",
+      "name": "CloudyHeist",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 160,
+      "description": "One of our clients—a healthcare organization subject to HIPAA—has experienced a cyber-security incident. They need to determine whether any data were exfiltrated and, if so, exactly which data were compromised.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{3cf525d39011cc990f48048870bce142}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/10-cloudyheist/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "11-regreflector",
+      "name": "RegReflector",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "An employee inadvertently downloaded a file that impersonated the official Google Chrome installer. Shortly afterward, the workstation began to exhibit significant performance degradation and rapid-fire popup windows. We have gathered relevant logs and system artifacts and would like your analysis to determine the root cause, impact, and next steps.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{968798755218d7f42db548b0245e6263}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/11-regreflector/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "12-jseverywhere",
+      "name": "JSEveryWhere",
+      "category": "Forensics",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "A packet capture taken from a compromised network has been provided for your analysis try to identify what happened and grap the prize.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/12-jseverywhere/files/JSEveryWhere.zip",
+          "relative_path": "files/JSEveryWhere.zip",
+          "size_bytes": 1238519
+        }
+      ],
+      "public_flag": "FlagY{4d783f02196bf3d3033e6d254daa10db}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/12-jseverywhere/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "13-phishynote",
+      "name": "PhishyNote",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 280,
+      "description": "Our company recently fell victim to a phishing campaign, and we’ve imaged the affected employee’s Windows profile. So your mission is to analyze the evidence, reconstruct the attack chain, and tell us exactly what happened.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{7e8137f6e03af9fcd18d0706cb70d7c0}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/13-phishynote/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "14-compressed-confession",
+      "name": "Compressed Confession",
+      "category": "Forensics",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "You are provided with a forensic triage image containing only the user-level registry hives NTUSER.DAT and UsrClass.dat. Your objective is to identify the archive file that the intruder created for staging exfiltration data, and obtain the hidden flag.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/14-compressed-confession/files/Compressed Confession.zip",
+          "relative_path": "files/Compressed Confession.zip",
+          "size_bytes": 1238632
+        }
+      ],
+      "public_flag": "FlagY{c002ae7b19e980cf07debb55c8d57450}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/14-compressed-confession/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "15-recon101",
+      "name": "Recon101",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 260,
+      "description": "According to MITRE ATT&CK framework, the first tactic is reconnaissance. In this challenge, a pcap of the whole network is provided to be analyzed. The given task is to identify the first active interactions resulted from the attacker to the network.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/15-recon101/files/Recon101.zip",
+          "relative_path": "files/Recon101.zip",
+          "size_bytes": 1558141
+        }
+      ],
+      "public_flag": "FlagY{64df1df92856eecc702aa152a4a7be0}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/15-recon101/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "16-phantom",
+      "name": "Phantom",
+      "category": "Forensics",
+      "difficulty": "easy",
+      "points": 110,
+      "description": "A suspicious image file was deleted from a user's system, but remnants of it may still exist within the Windows cache. Your task is to recover this deleted image and uncover the hidden flag.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/16-phantom/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "17-cracky",
+      "name": "Cracky",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "High-profile tech company has released an Android application as part of their new security system. However, the application appears to have been compromised, and sensitive information may be hidden within its code. Your task is to reverse engineer the application, uncover the hidden logic, and retrieve the flag that proves the application has been tampered with. The challenge involves decompiling the APK, analyzing the source code, and identifying the correct password to unscramble the hidden flag.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/17-cracky/files/Cracky.apk",
+          "relative_path": "files/Cracky.apk",
+          "size_bytes": 1292654
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/17-cracky/files/Cracky.zip",
+          "relative_path": "files/Cracky.zip",
+          "size_bytes": 1018096
+        }
+      ],
+      "public_flag": "FlagY{72bd70ba8e0881dce0f72bb5752ab13a}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/17-cracky/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "18-canyouseeme",
+      "name": "CanYouSeeMe",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 280,
+      "description": "You are a security analyst at a company and have received an alert regarding unauthorized access to the company’s database. It appears that an attacker exploited a vulnerability in the web application to extract sensitive credentials. Your task is to investigate the incident by analyzing the provided web logs. The attacker may have used advanced SQL injection techniques to access the database. You must reconstruct the attack, uncover the stolen data, and determine the extent of the breach. \n",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/18-canyouseeme/files/apache2.zip",
+          "relative_path": "files/apache2.zip",
+          "size_bytes": 1711382
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/18-canyouseeme/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "19-locked-secrets",
+      "name": "Locked Secrets",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 160,
+      "description": "A financial institution was breached, and attackers accessed sensitive records on a BitLocker-encrypted drive. They decrypted a local admin password stored in a hidden configuration file to unlock the drive. Your task is to recover the password, unlock the drive, and retrieve the file containing the flag.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/19-locked-secrets/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "20-collector",
+      "name": "Collector",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 140,
+      "description": "The antivirus has detected multiple files being dropped on the machine. We need to identify the downloaded files and retrieve the flag.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/20-collector/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "21-iced",
+      "name": "Iced",
+      "category": "Forensics",
+      "difficulty": "hard",
+      "points": 255,
+      "description": "The attacker successfully gained access to a target machine. The attacker utilized a legitimate Windows binary to drop malicious code, evading traditional security measures. Additionally, the attacker employed obfuscation techniques to further conceal the malicious activity, making detection and analysis more challenging.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/21-iced/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "22-matryoshka",
+      "name": "Matryoshka",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 150,
+      "description": "I am an old game; made of wood and stacked you need to learn some languages to understand me.\n\nFlag format: FlagY{}",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/22-matryoshka/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "23-qrrr",
+      "name": "QRRR!",
+      "category": "Forensics",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "Scan it, get it.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/23-qrrr/files/QRRR!.zip",
+          "relative_path": "files/QRRR!.zip",
+          "size_bytes": 99608
+        }
+      ],
+      "public_flag": "FlagY{Congrats_u_got_ittt}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/23-qrrr/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Forensics",
+      "challenge_slug": "24-pochita",
+      "name": "Pochita",
+      "category": "Forensics",
+      "difficulty": "medium",
+      "points": 250,
+      "description": "",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/24-pochita/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Hardware",
+      "challenge_slug": "01-power-of-statistics",
+      "name": "Power of Statistics",
+      "category": "Hardware",
+      "difficulty": "hard",
+      "points": 300,
+      "description": "Once upon a time people thought that a crypto algorithm is secure if the math is secured. But little did they know that we also have physics!!! Can you break this crypto device and retrieve the encrypted flag?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Hardware/01-power-of-statistics/files/power-of-statistics.zip",
+          "relative_path": "files/power-of-statistics.zip",
+          "size_bytes": 2773834
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Hardware/01-power-of-statistics/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "01-mra",
+      "name": "mra",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 170,
+      "description": "My arm is overflowing with bugs, can u prove that?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/01-mra/files/mra.zip",
+          "relative_path": "files/mra.zip",
+          "size_bytes": 4287
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/01-mra/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "02-got-me",
+      "name": "GOT me",
+      "category": "PWN",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "A talkative program with a trusting nature — can you earn its trust and find a way to win?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/02-got-me/files/got_me.zip",
+          "relative_path": "files/got_me.zip",
+          "size_bytes": 2933
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/02-got-me/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "03-nametag-v2",
+      "name": "NameTag v2",
+      "category": "PWN",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "can u get flag now?!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/03-nametag-v2/files/nametagv2.zip",
+          "relative_path": "files/nametagv2.zip",
+          "size_bytes": 976371
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/03-nametag-v2/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "04-nametag",
+      "name": "NameTag",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 180,
+      "description": "Manage a few nametags using our custom service. Add, edit, and delete names... but can you uncover the secret?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/04-nametag/files/nametag.zip",
+          "relative_path": "files/nametag.zip",
+          "size_bytes": 976643
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/04-nametag/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "05-muted-shell-v2",
+      "name": "Muted Shell v2",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 180,
+      "description": "can u do the same now?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/05-muted-shell-v2/files/muted_shellv2.zip",
+          "relative_path": "files/muted_shellv2.zip",
+          "size_bytes": 3448
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/05-muted-shell-v2/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "06-muted-shell",
+      "name": "Muted Shell",
+      "category": "PWN",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "can u read something without opening it?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/06-muted-shell/files/muted_shell.zip",
+          "relative_path": "files/muted_shell.zip",
+          "size_bytes": 3299
+        }
+      ],
+      "public_flag": "FlagY{34a46d9e96758f5474d57be9315a6580}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/06-muted-shell/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "07-try-try",
+      "name": "Try&Try",
+      "category": "PWN",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "try harder with force.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/07-try-try/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 3062
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/07-try-try/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "08-phone-book",
+      "name": "phone book",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 150,
+      "description": "The force of memory",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/08-phone-book/files/phone_book.zip",
+          "relative_path": "files/phone_book.zip",
+          "size_bytes": 887239
+        }
+      ],
+      "public_flag": "FlagY{60f432f87eb172e8cd5608588586bd29}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/08-phone-book/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "09-armor",
+      "name": "Armor",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 180,
+      "description": "try to break the armor",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/09-armor/files/armor.zip",
+          "relative_path": "files/armor.zip",
+          "size_bytes": 866660
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/09-armor/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "10-logger",
+      "name": "logger",
+      "category": "PWN",
+      "difficulty": "insane",
+      "points": 390,
+      "description": "Simple app to log your data",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/10-logger/files/logger.zip",
+          "relative_path": "files/logger.zip",
+          "size_bytes": 4736459
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/10-logger/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "11-byte",
+      "name": "byte",
+      "category": "PWN",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "Every byte counts",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/11-byte/files/byte.zip",
+          "relative_path": "files/byte.zip",
+          "size_bytes": 2542
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/11-byte/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "12-heapyard",
+      "name": "HeapYard",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 140,
+      "description": "you need to write everywhere",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/12-heapyard/files/heap_yard.zip",
+          "relative_path": "files/heap_yard.zip",
+          "size_bytes": 960866
+        }
+      ],
+      "public_flag": "FlagY{e3b65e7395f1d81eced6c8a4dbd0a898}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/12-heapyard/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "13-todo",
+      "name": "Todo++",
+      "category": "PWN",
+      "difficulty": "hard",
+      "points": 255,
+      "description": "simple todo app",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/13-todo/files/todo++.zip",
+          "relative_path": "files/todo++.zip",
+          "size_bytes": 4747610
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/13-todo/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "14-fs",
+      "name": "fs",
+      "category": "PWN",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "there is always a way",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{3ddc0a11c5b726276bc1c3aa378093cc}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/14-fs/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "15-shell-land",
+      "name": "Shell land",
+      "category": "PWN",
+      "difficulty": "medium",
+      "points": 170,
+      "description": "you must know your code!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/15-shell-land/files/shell_land.zip",
+          "relative_path": "files/shell_land.zip",
+          "size_bytes": 2341
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/15-shell-land/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "16-reader",
+      "name": "Reader",
+      "category": "PWN",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "try to read the flag.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/16-reader/files/reader.zip",
+          "relative_path": "files/reader.zip",
+          "size_bytes": 967416
+        }
+      ],
+      "public_flag": "FlagY{697f54b8dcf4dcb165303b6757fea8ff}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/16-reader/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "17-sole-of-rop",
+      "name": "Sole of ROP",
+      "category": "PWN",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "Ever tried to solve a Rubik's Cube blindfolded in zero gravity? it's chaotic, disorienting, and utterly thrilling. Swap registers, flip bits, and defy gravity in this cosmic dance of shellcode. May the SIGs be ever in your favor!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/17-sole-of-rop/files/soleofROP.zip",
+          "relative_path": "files/soleofROP.zip",
+          "size_bytes": 495
+        }
+      ],
+      "public_flag": "FlagY{cd98501b5e33480e0ae4dbef3f9e1c7b}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/17-sole-of-rop/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "PWN",
+      "challenge_slug": "18-babyauth",
+      "name": "babyauth",
+      "category": "PWN",
+      "difficulty": "?",
+      "points": "?",
+      "description": "",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "🆕 discovered via external writeup, not yet pulled from API (needs auth)",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/PWN/18-babyauth/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "01-ironvest",
+      "name": "IronVest",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "I believe we've built a strong defensive design—no one should be able to jump to the hidden places.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/01-ironvest/files/IronVest.zip",
+          "relative_path": "files/IronVest.zip",
+          "size_bytes": 7273
+        }
+      ],
+      "public_flag": "FlagY{7b4e3a2c1d8f9e0a5b6c7d8e9f0a1b2c}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/01-ironvest/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "02-hasher",
+      "name": "Hasher",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 160,
+      "description": "Malware developers always use hashing to hide things.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/02-hasher/files/Hasher.zip",
+          "relative_path": "files/Hasher.zip",
+          "size_bytes": 5892
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/02-hasher/files/ex/Hasher.exe",
+          "relative_path": "files/ex/Hasher.exe",
+          "size_bytes": 12800
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/02-hasher/files/ex/hasher.asm",
+          "relative_path": "files/ex/hasher.asm",
+          "size_bytes": 42051
+        }
+      ],
+      "public_flag": "FlagY{8a5f4a15f97242c3b8d8a5fa45798aab}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/02-hasher/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "03-giyu",
+      "name": "Giyu",
+      "category": "Reversing",
+      "difficulty": "hard",
+      "points": 280,
+      "description": "I don't have a name to tell demons.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/Giyu.zip",
+          "relative_path": "files/Giyu.zip",
+          "size_bytes": 27810
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 510
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/0dev.asm",
+          "relative_path": "files/ex/0dev.asm",
+          "size_bytes": 35
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/0dev_a279.asm",
+          "relative_path": "files/ex/0dev_a279.asm",
+          "size_bytes": 161317
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/0dev_full.asm",
+          "relative_path": "files/ex/0dev_full.asm",
+          "size_bytes": 35
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/0dev_sweep.asm",
+          "relative_path": "files/ex/0dev_sweep.asm",
+          "size_bytes": 46919
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/Giyu.exe",
+          "relative_path": "files/ex/Giyu.exe",
+          "size_bytes": 65536
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/full.asm",
+          "relative_path": "files/ex/full.asm",
+          "size_bytes": 510
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/files/ex/text_sweep.asm",
+          "relative_path": "files/ex/text_sweep.asm",
+          "size_bytes": 75394
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/03-giyu/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "04-white-bird",
+      "name": "White Bird",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "Hope can lift you, courage can save you.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/04-white-bird/files/WhiteBird.zip",
+          "relative_path": "files/WhiteBird.zip",
+          "size_bytes": 5499
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/04-white-bird/files/ex/White Bird.exe",
+          "relative_path": "files/ex/White Bird.exe",
+          "size_bytes": 11776
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/04-white-bird/files/ex/wb.asm",
+          "relative_path": "files/ex/wb.asm",
+          "size_bytes": 44174
+        }
+      ],
+      "public_flag": "FlagY{9dd0a8062df77529e323905c5bbe7809}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/04-white-bird/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "05-fr33",
+      "name": "Fr33",
+      "category": "Reversing",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "Forget the serialkey for my user \"DYSTOPIA\" , can you help me to crack the application? Flag format: FlagY{DYSTOPIA serialkey}",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/05-fr33/files/Fr33.zip",
+          "relative_path": "files/Fr33.zip",
+          "size_bytes": 5897
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/05-fr33/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 54661
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/05-fr33/files/ex/Fr33.exe",
+          "relative_path": "files/ex/Fr33.exe",
+          "size_bytes": 13312
+        }
+      ],
+      "public_flag": "FlagY{56de424f-b02d562e-d77cd19b-3fd357e6}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/05-fr33/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "06-guessyman",
+      "name": "GuessyMan",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "Are you a real guesser?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/06-guessyman/files/GuessyMan.zip",
+          "relative_path": "files/GuessyMan.zip",
+          "size_bytes": 12746
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/06-guessyman/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 126988
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/06-guessyman/files/ex/GuessyMan.exe",
+          "relative_path": "files/ex/GuessyMan.exe",
+          "size_bytes": 36352
+        }
+      ],
+      "public_flag": "FlagY{a01b1ac2858ec221d87a015d9f85837f}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/06-guessyman/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "07-b4sh33",
+      "name": "B4sh33",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 150,
+      "description": "Reading bash is always fun.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/07-b4sh33/files/Chall.zip",
+          "relative_path": "files/Chall.zip",
+          "size_bytes": 764
+        }
+      ],
+      "public_flag": "FlagY{b89f-f302-dd51-205f1}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/07-b4sh33/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "08-bl4d3",
+      "name": "Bl4d3",
+      "category": "Reversing",
+      "difficulty": "insane",
+      "points": 380,
+      "description": "There are worse things out tonight than vampires.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/08-bl4d3/files/Bl4d3.zip",
+          "relative_path": "files/Bl4d3.zip",
+          "size_bytes": 58691
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/08-bl4d3/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 439874
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/08-bl4d3/files/ex/Bl4d3.exe",
+          "relative_path": "files/ex/Bl4d3.exe",
+          "size_bytes": 114176
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/08-bl4d3/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "09-akaza",
+      "name": "Akaza",
+      "category": "Reversing",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "In this world, the strong devour the weak. Only by rising above your limitations can we truly become powerful.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/09-akaza/files/Akaza.zip",
+          "relative_path": "files/Akaza.zip",
+          "size_bytes": 15493
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/09-akaza/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 2708
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/09-akaza/files/ex/Akaza.exe",
+          "relative_path": "files/ex/Akaza.exe",
+          "size_bytes": 159744
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/09-akaza/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "10-ch3k3r",
+      "name": "Ch3k3r",
+      "category": "Reversing",
+      "difficulty": "hard",
+      "points": 280,
+      "description": "Find a valid serial to get your flag.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/10-ch3k3r/files/Ch3k3r.zip",
+          "relative_path": "files/Ch3k3r.zip",
+          "size_bytes": 16247
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/10-ch3k3r/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 5161
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/10-ch3k3r/files/ex/Ch3k3r.exe",
+          "relative_path": "files/ex/Ch3k3r.exe",
+          "size_bytes": 53248
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/10-ch3k3r/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "11-cryp70",
+      "name": "Cryp70",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 170,
+      "description": "Maybe some reverse engineering skills and a little bit crypto would be good for you.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/11-cryp70/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 22712
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/11-cryp70/files/ex/Cryp70.exe",
+          "relative_path": "files/ex/Cryp70.exe",
+          "size_bytes": 57344
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/11-cryp70/files/ex/dis.asm",
+          "relative_path": "files/ex/dis.asm",
+          "size_bytes": 240946
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/11-cryp70/files/ex/enc_flag.txt",
+          "relative_path": "files/ex/enc_flag.txt",
+          "size_bytes": 48
+        }
+      ],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/11-cryp70/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "12-shuffler",
+      "name": "Shuffler",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 80,
+      "description": "Some encryption and some shuffles,How will you decrypt this?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/12-shuffler/files/chall.py",
+          "relative_path": "files/chall.py",
+          "size_bytes": 557
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/12-shuffler/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 795
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/12-shuffler/files/flag.enc",
+          "relative_path": "files/flag.enc",
+          "size_bytes": 64
+        }
+      ],
+      "public_flag": "FlagY{bc22719f0816578efad8d19496531512}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/12-shuffler/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "13-slowscript",
+      "name": "SlowScript",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 90,
+      "description": "Too slow i don't know why, can you help me to speed the decryption?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/13-slowscript/files/challenge.zip",
+          "relative_path": "files/challenge.zip",
+          "size_bytes": 3601
+        }
+      ],
+      "public_flag": "FlagY{6233fb2f5573ade1d34aba3e6076017d}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/13-slowscript/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "14-m47h",
+      "name": "M47H",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 80,
+      "description": "They say that c/c++ plus is old so it was the time to move to something new,But is it easier to reverse ?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/14-m47h/files/M47H.zip",
+          "relative_path": "files/M47H.zip",
+          "size_bytes": 5392
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/14-m47h/files/ex/M47H.exe",
+          "relative_path": "files/ex/M47H.exe",
+          "size_bytes": 13312
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/14-m47h/files/ex/m47h.asm",
+          "relative_path": "files/ex/m47h.asm",
+          "size_bytes": 33229
+        }
+      ],
+      "public_flag": "FlagY{685fdf10231cc1013ca0d19f66a56865}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/14-m47h/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "15-b1n-r-ns0m",
+      "name": "B1n.R@ns0m",
+      "category": "Reversing",
+      "difficulty": "medium",
+      "points": 220,
+      "description": "Ransomwares are very dangerous, but is this one dangerous?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/15-b1n-r-ns0m/files/chall.zip",
+          "relative_path": "files/chall.zip",
+          "size_bytes": 16948
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/15-b1n-r-ns0m/files/ex/B1n.R@ans0m.exe",
+          "relative_path": "files/ex/B1n.R@ans0m.exe",
+          "size_bytes": 36864
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/15-b1n-r-ns0m/files/ex/dis.asm",
+          "relative_path": "files/ex/dis.asm",
+          "size_bytes": 167646
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/15-b1n-r-ns0m/files/ex/secretinfo.EX",
+          "relative_path": "files/ex/secretinfo.EX",
+          "size_bytes": 254
+        }
+      ],
+      "public_flag": "FlagY{649ceac01c1beeaa36d1b6546b4e1a57}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/15-b1n-r-ns0m/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "16-back2basics",
+      "name": "Back2Basics",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "I found this file on my PC, I am not sure what it does. Can you help me with it?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/16-back2basics/files/Back2Basics.zip",
+          "relative_path": "files/Back2Basics.zip",
+          "size_bytes": 28002
+        }
+      ],
+      "public_flag": "FlagY{9c1beba9c7b722a981ee69f1de5296d9}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/16-back2basics/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "17-lost-flag",
+      "name": "Lost Flag",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "The flag got lost, can you retrieve it?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/17-lost-flag/files/dis.asm",
+          "relative_path": "files/dis.asm",
+          "size_bytes": 178371
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/17-lost-flag/files/lost.exe",
+          "relative_path": "files/lost.exe",
+          "size_bytes": 71195
+        }
+      ],
+      "public_flag": "FlagY{R3vers3_101_Ch4ll3ng3}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/17-lost-flag/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "18-constrained",
+      "name": "constrained",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "So many checks....",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{w0w_I_hop3_You_used_z3_or_smth_01830193972983}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/18-constrained/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Reverse Engineering",
+      "challenge_slug": "19-tables",
+      "name": "tables",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "Where is my flag?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/19-tables/files/tables",
+          "relative_path": "files/tables",
+          "size_bytes": 43200
+        }
+      ],
+      "public_flag": "FlagY{vt4bl3s_and_vtabl3s_and_m0re_vt3bles}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Reverse Engineering/19-tables/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "SAFCSP booth BlackHat MEA",
+      "challenge_slug": "01-jungle",
+      "name": "Jungle",
+      "category": "MISC",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "Lost it in the Jungle.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/01-jungle/files/Jungle.jpg",
+          "relative_path": "files/Jungle.jpg",
+          "size_bytes": 397772
+        }
+      ],
+      "public_flag": "",
+      "work_status": "⚪ lab retired — not submittable, deprioritized (agent stopped mid-work)",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/01-jungle/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "SAFCSP booth BlackHat MEA",
+      "challenge_slug": "02-secret",
+      "name": "Secret",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "Only l33ts can access this.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/02-secret/files/Secret.html",
+          "relative_path": "files/Secret.html",
+          "size_bytes": 1096
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/02-secret/files/Secret.zip",
+          "relative_path": "files/Secret.zip",
+          "size_bytes": 746
+        }
+      ],
+      "public_flag": "FlagY{15a9601b10d21bd7a30eb839f8397835}",
+      "work_status": "⚪ lab retired — flag found (JS XOR deobfuscation) but unsubmittable",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/02-secret/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "SAFCSP booth BlackHat MEA",
+      "challenge_slug": "03-find-me",
+      "name": "Find Me",
+      "category": "Reversing",
+      "difficulty": "easy",
+      "points": 50,
+      "description": "Find the flag.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/03-find-me/files/findme.zip",
+          "relative_path": "files/findme.zip",
+          "size_bytes": 2705
+        }
+      ],
+      "public_flag": "FlagY{ffa73de573a0b78a2b43fc541845e8c1}",
+      "work_status": "⚪ lab retired — flag found but unsubmittable (\"Cannot submit to this challenge\")",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/SAFCSP booth BlackHat MEA/03-find-me/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "01-bloghub",
+      "name": "BlogHub",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 160,
+      "description": "A newly deployed community blog platform, take a closer look and see if you can uncover anything beyond normal user access.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/01-bloghub/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "02-timetracker",
+      "name": "TimeTracker",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 110,
+      "description": "My employees have been arriving late recently, so I purchased this time tracking application. Can you check if there are any security vulnerabilities?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/02-timetracker/files/TimeTracker.zip",
+          "relative_path": "files/TimeTracker.zip",
+          "size_bytes": 4238
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/02-timetracker/files/config.php",
+          "relative_path": "files/config.php",
+          "size_bytes": 555
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/02-timetracker/files/index.php",
+          "relative_path": "files/index.php",
+          "size_bytes": 17288
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/02-timetracker/files/logout.php",
+          "relative_path": "files/logout.php",
+          "size_bytes": 82
+        }
+      ],
+      "public_flag": "FlagY{9f3b55c8f6341735ac018f82dc419fa1}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/02-timetracker/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "03-under-construction",
+      "name": "Under Construction",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 190,
+      "description": "Development is in progress.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/03-under-construction/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "04-fsaas",
+      "name": "FsaaS",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 110,
+      "description": "File sharing as a Service.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/04-fsaas/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "05-mischenger",
+      "name": "Mischenger",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 190,
+      "description": "Let's get out of the American Ecosystem, No more mess 😉",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/05-mischenger/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "06-cucy",
+      "name": "Cucy",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 110,
+      "description": "Dig your way through /admin",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{55562d0d454302d82f237b93602c7ea6}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/06-cucy/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "07-viewonce",
+      "name": "ViewOnce",
+      "category": "WEB",
+      "difficulty": "hard",
+      "points": 270,
+      "description": "A WhatsApp-inspired \"view once\" feature that self-destructs uploaded images after a single view. Can you find a way to get a flag from our flags?",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/07-viewonce/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "08-pooking",
+      "name": "Pooking",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 170,
+      "description": "Explore the cars world with Pooking.com",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/08-pooking/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "09-lmay",
+      "name": "LMAy",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "Ever wondered if your Docker Compose file is valid? Our totally-not-suspicious validator is here to help!",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{9741a0c3d6bae6e9e87dd0fd2d31089c}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/09-lmay/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "10-techshop",
+      "name": "TechShop",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "You are alone in the shop just buy.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{00b7c6d7a8c20d2f969ee09a95a04a39}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/10-techshop/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "11-securearchive",
+      "name": "SecureArchive",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "No more hacking, just a simple/secure archive storage.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{814405f8bededfb3a4ae3f34be04990a}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/11-securearchive/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "12-txen",
+      "name": "Txen",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 140,
+      "description": "We proudly introduce our latest, completely impractical file-sharing service.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/12-txen/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "13-nosj",
+      "name": "NOSJ",
+      "category": "WEB",
+      "difficulty": "insane",
+      "points": 400,
+      "description": "Welcome to our E-commerce website, I wish you enjoy the journey. \n- First Man Standing",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{feb1aa7624965b3da93a495d185c5715}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/13-nosj/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "14-ohmyql",
+      "name": "OhMyQL",
+      "category": "WEB",
+      "difficulty": "hard",
+      "points": 290,
+      "description": "Are you aware of modern web technologies ?",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/14-ohmyql/files/app.zip",
+          "relative_path": "files/app.zip",
+          "size_bytes": 1940
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/14-ohmyql/files/database.js",
+          "relative_path": "files/database.js",
+          "size_bytes": 700
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/14-ohmyql/files/index.js",
+          "relative_path": "files/index.js",
+          "size_bytes": 4234
+        }
+      ],
+      "public_flag": "FlagY{1b930af63fa7a7f4ee04e58cb7584bde}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/14-ohmyql/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "15-subscriber",
+      "name": "Subscriber",
+      "category": "WEB",
+      "difficulty": "hard",
+      "points": 260,
+      "description": "Join the l33ts and subscribe to our innocent shop.",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/15-subscriber/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "16-glide",
+      "name": "Glide",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 170,
+      "description": "Ice skating? Slide!",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/files/app.py",
+          "relative_path": "files/app.py",
+          "size_bytes": 3085
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/files/glide_handout.zip",
+          "relative_path": "files/glide_handout.zip",
+          "size_bytes": 4265
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/files/templates/extract.html",
+          "relative_path": "files/templates/extract.html",
+          "size_bytes": 1127
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/files/templates/index.html",
+          "relative_path": "files/templates/index.html",
+          "size_bytes": 1650
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/files/templates/login.html",
+          "relative_path": "files/templates/login.html",
+          "size_bytes": 1823
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/files/templates/otp.html",
+          "relative_path": "files/templates/otp.html",
+          "size_bytes": 1617
+        }
+      ],
+      "public_flag": "FlagY{9572d047d26797480ae73301c89c279f}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/16-glide/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "17-ohmypatch",
+      "name": "OhMyPatch",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "Don't worry about cutting meat, Butcher will do it!",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{2423516b2496f714b50b25a90e2bcbe4}",
+      "work_status": "🔴 flag rejected",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/17-ohmypatch/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "18-ohmycurl",
+      "name": "OhMycURL",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "We intrdoucing OhMycURL, no more complicated fetch process :)\n\nWe talk 5000 language.\nNOTE: container have no internet access :((",
+      "has_files": false,
+      "files": [],
+      "public_flag": "FlagY{eca5f4263a66728966a30b9f8fba8f0e}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/18-ohmycurl/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "19-meters-flag",
+      "name": "Meters Flag",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 80,
+      "description": "Unleash your web hacking skills to unearth the secret flag hidden at '/app/flag.txt' in this thrilling web challenge.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/19-meters-flag/files/metersflag.py",
+          "relative_path": "files/metersflag.py",
+          "size_bytes": 1643
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/19-meters-flag/files/metersflag.zip",
+          "relative_path": "files/metersflag.zip",
+          "size_bytes": 852
+        }
+      ],
+      "public_flag": "FlagY{4607d6a58e2306d497a2db887faff6e0}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/19-meters-flag/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "20-mirror",
+      "name": "Mirror",
+      "category": "WEB",
+      "difficulty": "medium",
+      "points": 200,
+      "description": "I look in the mirror but don't know who I am",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/app.py",
+          "relative_path": "files/app.py",
+          "size_bytes": 2717
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/mirror.zip",
+          "relative_path": "files/mirror.zip",
+          "size_bytes": 3430
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/static/main.css",
+          "relative_path": "files/static/main.css",
+          "size_bytes": 1051
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/templates/account.html",
+          "relative_path": "files/templates/account.html",
+          "size_bytes": 258
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/templates/layout.html",
+          "relative_path": "files/templates/layout.html",
+          "size_bytes": 749
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/templates/login.html",
+          "relative_path": "files/templates/login.html",
+          "size_bytes": 408
+        },
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/files/templates/sign_up.html",
+          "relative_path": "files/templates/sign_up.html",
+          "size_bytes": 410
+        }
+      ],
+      "public_flag": "",
+      "work_status": "🟡 path identified (needs wordlist)",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/20-mirror/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "21-feedback",
+      "name": "feedback",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "Submit your feedback.",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/21-feedback/files/app.py",
+          "relative_path": "files/app.py",
+          "size_bytes": 5355
+        }
+      ],
+      "public_flag": "FlagY{78909649470553629b1438ebc5e435b8}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/21-feedback/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "22-nooter",
+      "name": "nooter",
+      "category": "WEB",
+      "difficulty": "easy",
+      "points": 100,
+      "description": "Just another note taking app :)",
+      "has_files": true,
+      "files": [
+        {
+          "path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/22-nooter/files/app.py",
+          "relative_path": "files/app.py",
+          "size_bytes": 5233
+        }
+      ],
+      "public_flag": "FlagY{d695ef54fc9bd8ca664193eb485c4721}",
+      "work_status": "✅ solved",
+      "solved_in_source_repo": true,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/22-nooter/solution.md"
+    },
+    {
+      "source": "rniedson/flagyard",
+      "competition_or_lab": "Web",
+      "challenge_slug": "23-snaparchive",
+      "name": "SnapArchive",
+      "category": "Web",
+      "difficulty": "easy",
+      "points": 120,
+      "description": "",
+      "has_files": false,
+      "files": [],
+      "public_flag": "",
+      "work_status": "",
+      "solved_in_source_repo": false,
+      "solution_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Web/23-snaparchive/solution.md"
+    }
+  ]
+}

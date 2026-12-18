@@ -2773,7 +2773,421 @@ def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     return rows, indicators
 
 
-def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]]) -> None:
+def asn1_parse_one(data: bytes, position: int = 0) -> tuple[dict[str, Any], int]:
+    if position + 2 > len(data):
+        raise ValueError("short ASN.1 element")
+    first = data[position]
+    position += 1
+    tag_class = first >> 6
+    constructed = bool(first & 0x20)
+    tag = first & 0x1F
+    if tag == 0x1F:
+        tag = 0
+        while position < len(data):
+            value = data[position]
+            position += 1
+            tag = (tag << 7) | (value & 0x7F)
+            if not value & 0x80:
+                break
+    if position >= len(data):
+        raise ValueError("missing ASN.1 length")
+    length = data[position]
+    position += 1
+    if length & 0x80:
+        size = length & 0x7F
+        if size == 0 or position + size > len(data):
+            raise ValueError("unsupported ASN.1 length")
+        length = int.from_bytes(data[position:position + size], "big")
+        position += size
+    end = position + length
+    if end > len(data):
+        raise ValueError("truncated ASN.1 value")
+    value = data[position:end]
+    children = []
+    if constructed:
+        child_position = position
+        while child_position < end:
+            child, child_position = asn1_parse_one(data, child_position)
+            children.append(child)
+    return {"class": tag_class, "tag": tag, "constructed": constructed, "value": value, "children": children}, end
+
+
+def asn1_context(node: dict[str, Any] | None, tag: int) -> dict[str, Any] | None:
+    if not node:
+        return None
+    for child in node.get("children") or []:
+        if child.get("class") == 2 and child.get("tag") == tag:
+            return child.get("children", [None])[0] if child.get("children") else None
+    return None
+
+
+def asn1_int(node: dict[str, Any] | None) -> int | None:
+    if not node:
+        return None
+    if node.get("class") == 0 and node.get("tag") == 2:
+        return int.from_bytes(node.get("value") or b"", "big")
+    if node.get("class") == 2 and node.get("children"):
+        return asn1_int(node["children"][0])
+    return None
+
+
+def asn1_octets(node: dict[str, Any] | None) -> bytes:
+    if not node:
+        return b""
+    if node.get("class") == 0 and node.get("tag") == 4:
+        return bytes(node.get("value") or b"")
+    if node.get("class") == 2 and node.get("children"):
+        return asn1_octets(node["children"][0])
+    return b""
+
+
+def asn1_strings(node: dict[str, Any] | None) -> list[str]:
+    values: list[str] = []
+    def walk(item: dict[str, Any]) -> None:
+        if item.get("class") == 0 and item.get("tag") in {12, 19, 20, 22, 26, 27, 28, 30}:
+            try:
+                text = bytes(item.get("value") or b"").decode("utf-8")
+                if text:
+                    values.append(text)
+            except UnicodeDecodeError:
+                pass
+        for child in item.get("children") or []:
+            walk(child)
+    if node:
+        walk(node)
+    return values
+
+
+def asn1_first_application(node: dict[str, Any] | None, tag: int) -> dict[str, Any] | None:
+    if not node:
+        return None
+    if node.get("class") == 1 and node.get("tag") == tag:
+        return node
+    for child in node.get("children") or []:
+        found = asn1_first_application(child, tag)
+        if found:
+            return found
+    return None
+
+
+def kerberos_principal_text(node: dict[str, Any] | None) -> str:
+    return "/".join(asn1_strings(node))
+
+
+def kerberos_hashcat_rows(root: dict[str, Any], seq: dict[str, Any], message_type: int) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if message_type in {10, 12}:
+        body = asn1_context(seq, 4)
+        padata_container = asn1_context(seq, 3)
+        realm = (asn1_strings(asn1_context(body, 2)) or [""])[0] if body else ""
+        user = (asn1_strings(asn1_context(body, 1)) or [""])[0] if body else ""
+        etypes: list[int] = []
+        etype_container = asn1_context(body, 8)
+        if etype_container:
+            for child in etype_container.get("children") or []:
+                value = asn1_int(child)
+                if value is not None:
+                    etypes.append(value)
+        default_etype = etypes[0] if etypes else 0
+        for padata in (padata_container.get("children") or []) if padata_container else []:
+            padata_type = asn1_int(asn1_context(padata, 1))
+            cipher = asn1_octets(asn1_context(padata, 2))
+            if padata_type != 2 or len(cipher) < 16:
+                continue
+            etype = default_etype
+            formatted = ""
+            if etype in {17, 18}:
+                formatted = f"$krb5pa${etype}${user}${realm}${cipher.hex()}"
+            elif etype == 23:
+                checksum_hex = cipher[:16].hex()
+                timestamp_hex = cipher[16:].hex()
+                if len(cipher) == 52:
+                    formatted = f"$krb5pa$23${user}${realm}$${timestamp_hex}{checksum_hex}"
+                else:
+                    formatted = f"$mskrb5${user}${realm}${checksum_hex}${timestamp_hex}"
+            rows.append({
+                "kind": "kerberos_asreq_enc_timestamp",
+                "message_type": message_type,
+                "user": user,
+                "realm": realm,
+                "etype": etype,
+                "cipher_bytes": len(cipher),
+                "cipher_sha256": hashlib.sha256(cipher).hexdigest(),
+                "hashcat_format": formatted,
+                "format_confidence": "standard" if len(cipher) == 52 else "nonstandard_timestamp_length",
+                "cipher_layout": "checksum16+timestamp_ciphertext" if etype == 23 else "raw",
+            })
+    elif message_type in {11, 13}:
+        crealm = (asn1_strings(asn1_context(seq, 2)) or [""])[0]
+        cname = (asn1_strings(asn1_context(seq, 3)) or [""])[0]
+        enc_container = asn1_context(seq, 5)
+        enc_cipher = asn1_octets(asn1_context(enc_container, 2)) if enc_container else b""
+        enc_etype = asn1_int(asn1_context(enc_container, 0)) if enc_container else None
+        if message_type == 11 and len(enc_cipher) >= 16 and enc_etype == 23:
+            rows.append({
+                "kind": "kerberos_asrep_23",
+                "message_type": message_type,
+                "user": cname,
+                "realm": crealm,
+                "etype": enc_etype,
+                "cipher_bytes": len(enc_cipher),
+                "cipher_sha256": hashlib.sha256(enc_cipher).hexdigest(),
+                "hashcat_format": f"$krb5asrep$23${cname}@{crealm}:{enc_cipher[:16].hex()}${enc_cipher[16:].hex()}",
+                "format_confidence": "standard",
+            })
+        if message_type == 13:
+            ticket_container = asn1_context(seq, 4)
+            ticket_app = asn1_first_application(ticket_container, 1)
+            ticket_seq = (ticket_app.get("children") or [None])[0] if ticket_app else None
+            ticket_enc = asn1_context(ticket_seq, 3) if ticket_seq else None
+            ticket_cipher = asn1_octets(asn1_context(ticket_enc, 2)) if ticket_enc else b""
+            ticket_etype = asn1_int(asn1_context(ticket_enc, 0)) if ticket_enc else None
+            realm = (asn1_strings(asn1_context(ticket_seq, 1)) or [crealm])[0] if ticket_seq else crealm
+            spn = kerberos_principal_text(asn1_context(ticket_seq, 2)) if ticket_seq else ""
+            if len(ticket_cipher) >= 16 and ticket_etype == 23:
+                rows.append({
+                    "kind": "kerberos_tgsrep_23",
+                    "message_type": message_type,
+                    "user": cname,
+                    "realm": realm,
+                    "spn": spn,
+                    "etype": ticket_etype,
+                    "cipher_bytes": len(ticket_cipher),
+                    "cipher_sha256": hashlib.sha256(ticket_cipher).hexdigest(),
+                    "hashcat_format": f"$krb5tgs$23$*{cname}${realm}${spn}*${ticket_cipher[:16].hex()}${ticket_cipher[16:].hex()}",
+                    "format_confidence": "standard",
+                })
+    return rows
+
+
+def parse_kerberos_stream(data: bytes) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    offsets = [0, 4]
+    for offset in offsets:
+        position = offset
+        local_rows: list[dict[str, Any]] = []
+        valid = False
+        while position + 8 < len(data) and len(local_rows) < 24:
+            try:
+                root, end = asn1_parse_one(data, position)
+            except ValueError:
+                break
+            if root.get("class") != 1 or root.get("tag") not in {10, 11, 12, 13, 14, 30} or not root.get("children"):
+                break
+            seq = root["children"][0]
+            message_type = asn1_int(asn1_context(seq, 2))
+            if message_type not in {10, 11, 12, 13, 14, 30}:
+                break
+            valid = True
+            row_base = {"application_tag": root.get("tag"), "message_type": message_type, "pdu_offset": position, "pdu_bytes": end - position}
+            extracted = kerberos_hashcat_rows(root, seq, message_type)
+            if extracted:
+                for row in extracted:
+                    row.update(row_base)
+                    local_rows.append(row)
+            else:
+                strings = asn1_strings(seq)
+                local_rows.append({**row_base, "kind": "kerberos_message", "visible_strings": strings[:12]})
+            if end <= position:
+                break
+            position = end
+        if valid:
+            return local_rows
+    return rows
+
+
+def tls_grease_filtered(values: list[int]) -> list[int]:
+    return [value for value in values if (value & 0x0F0F) != 0x0A0A]
+
+
+def parse_tls_extensions(data: bytes) -> dict[str, Any]:
+    result: dict[str, Any] = {"extension_types": [], "server_name": "", "alpn": [], "supported_groups": [], "ec_point_formats": []}
+    position = 0
+    while position + 4 <= len(data):
+        ext_type, ext_len = struct.unpack_from("!HH", data, position)
+        position += 4
+        ext = data[position:position + ext_len]
+        if len(ext) != ext_len:
+            break
+        result["extension_types"].append(ext_type)
+        try:
+            if ext_type == 0 and len(ext) >= 5:
+                list_len = int.from_bytes(ext[:2], "big")
+                if list_len <= len(ext) - 2 and ext[2] == 0:
+                    name_len = int.from_bytes(ext[3:5], "big")
+                    try:
+                        result["server_name"] = ext[5:5 + name_len].decode("idna")
+                    except UnicodeError:
+                        result["server_name"] = ext[5:5 + name_len].decode("ascii", "replace")
+            elif ext_type == 16 and len(ext) >= 2:
+                total = int.from_bytes(ext[:2], "big")
+                pos = 2
+                end = min(len(ext), 2 + total)
+                while pos < end:
+                    size = ext[pos]
+                    pos += 1
+                    result["alpn"].append(ext[pos:pos + size].decode("ascii", "replace"))
+                    pos += size
+            elif ext_type == 10 and len(ext) >= 2:
+                total = int.from_bytes(ext[:2], "big")
+                result["supported_groups"] = [int.from_bytes(ext[pos:pos + 2], "big") for pos in range(2, min(len(ext), 2 + total) - 1, 2)]
+            elif ext_type == 11 and ext:
+                total = ext[0]
+                result["ec_point_formats"] = list(ext[1:1 + total])
+        except Exception:
+            pass
+        position += ext_len
+    return result
+
+
+def parse_tls_client_hello(body: bytes) -> dict[str, Any] | None:
+    if len(body) < 42:
+        return None
+    version = int.from_bytes(body[:2], "big")
+    pos = 34
+    session_len = body[pos]
+    pos += 1 + session_len
+    if pos + 2 > len(body):
+        return None
+    cipher_len = int.from_bytes(body[pos:pos + 2], "big")
+    pos += 2
+    if pos + cipher_len > len(body) or cipher_len % 2:
+        return None
+    ciphers = [int.from_bytes(body[index:index + 2], "big") for index in range(pos, pos + cipher_len, 2)]
+    pos += cipher_len
+    if pos >= len(body):
+        return None
+    compression_len = body[pos]
+    pos += 1 + compression_len
+    extensions: dict[str, Any] = {"extension_types": [], "server_name": "", "alpn": [], "supported_groups": [], "ec_point_formats": []}
+    if pos + 2 <= len(body):
+        ext_len = int.from_bytes(body[pos:pos + 2], "big")
+        pos += 2
+        extensions = parse_tls_extensions(body[pos:pos + ext_len])
+    filtered_ciphers = tls_grease_filtered(ciphers)
+    filtered_extensions = tls_grease_filtered(list(extensions.get("extension_types") or []))
+    filtered_groups = tls_grease_filtered(list(extensions.get("supported_groups") or []))
+    point_formats = [value for value in list(extensions.get("ec_point_formats") or []) if value < 128]
+    ja3 = ",".join([
+        str(version),
+        "-".join(str(value) for value in filtered_ciphers),
+        "-".join(str(value) for value in filtered_extensions),
+        "-".join(str(value) for value in filtered_groups),
+        "-".join(str(value) for value in point_formats),
+    ])
+    return {
+        "handshake": "client_hello",
+        "tls_version": hex(version),
+        "cipher_count": len(ciphers),
+        "cipher_suites": ciphers[:80],
+        "server_name": extensions.get("server_name", ""),
+        "alpn": extensions.get("alpn", []),
+        "extension_types": list(extensions.get("extension_types") or [])[:80],
+        "ja3": ja3,
+        "ja3_md5": hashlib.md5(ja3.encode()).hexdigest() if ja3 else "",
+    }
+
+
+def parse_tls_server_hello(body: bytes) -> dict[str, Any] | None:
+    if len(body) < 40:
+        return None
+    version = int.from_bytes(body[:2], "big")
+    pos = 34
+    session_len = body[pos]
+    pos += 1 + session_len
+    if pos + 3 > len(body):
+        return None
+    cipher = int.from_bytes(body[pos:pos + 2], "big")
+    compression = body[pos + 2]
+    pos += 3
+    extensions: dict[str, Any] = {"extension_types": [], "server_name": "", "alpn": [], "supported_groups": [], "ec_point_formats": []}
+    if pos + 2 <= len(body):
+        ext_len = int.from_bytes(body[pos:pos + 2], "big")
+        pos += 2
+        extensions = parse_tls_extensions(body[pos:pos + ext_len])
+    return {"handshake": "server_hello", "tls_version": hex(version), "selected_cipher": cipher, "selected_cipher_hex": hex(cipher), "compression": compression, "alpn": extensions.get("alpn", []), "extension_types": list(extensions.get("extension_types") or [])[:80]}
+
+
+def parse_tls_certificate(body: bytes) -> dict[str, Any] | None:
+    if len(body) < 7:
+        return None
+    pos = 3
+    certificates = []
+    while pos + 3 <= len(body) and len(certificates) < 8:
+        size = int.from_bytes(body[pos:pos + 3], "big")
+        pos += 3
+        cert_data = body[pos:pos + size]
+        if len(cert_data) != size or not cert_data:
+            break
+        row: dict[str, Any] = {"der_sha256": hashlib.sha256(cert_data).hexdigest(), "der_bytes": len(cert_data)}
+        try:
+            from cryptography import x509
+            cert = x509.load_der_x509_certificate(cert_data)
+            row.update({
+                "subject": cert.subject.rfc4514_string(),
+                "issuer": cert.issuer.rfc4514_string(),
+                "not_before": cert.not_valid_before_utc.isoformat() if hasattr(cert, "not_valid_before_utc") else cert.not_valid_before.isoformat(),
+                "not_after": cert.not_valid_after_utc.isoformat() if hasattr(cert, "not_valid_after_utc") else cert.not_valid_after.isoformat(),
+            })
+            try:
+                san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+                row["subject_alt_names"] = san.get_values_for_type(x509.DNSName)[:30]
+            except Exception:
+                pass
+        except Exception:
+            pass
+        certificates.append(row)
+        pos += size
+    if not certificates:
+        return None
+    return {"handshake": "certificate", "certificates": certificates}
+
+
+def parse_tls_stream(data: bytes) -> list[dict[str, Any]]:
+    rows = []
+    if len(data) < 9:
+        return rows
+    positions = [0]
+    if not (data[0] == 0x16 and data[1] == 0x03):
+        positions = list(range(min(len(data) - 5, 256)))
+    seen_positions = set()
+    for start in positions:
+        pos = start
+        local_rows = []
+        while pos + 5 <= len(data) and len(local_rows) < 12:
+            if data[pos] != 0x16 or data[pos + 1] != 0x03:
+                break
+            record_len = int.from_bytes(data[pos + 3:pos + 5], "big")
+            if record_len <= 0 or record_len > 18432 or pos + 5 + record_len > len(data):
+                break
+            record = data[pos + 5:pos + 5 + record_len]
+            hpos = 0
+            while hpos + 4 <= len(record):
+                htype = record[hpos]
+                hlen = int.from_bytes(record[hpos + 1:hpos + 4], "big")
+                body = record[hpos + 4:hpos + 4 + hlen]
+                if len(body) != hlen:
+                    break
+                parsed = None
+                if htype == 1:
+                    parsed = parse_tls_client_hello(body)
+                elif htype == 2:
+                    parsed = parse_tls_server_hello(body)
+                elif htype == 11:
+                    parsed = parse_tls_certificate(body)
+                if parsed:
+                    parsed["tls_record_offset"] = pos
+                    local_rows.append(parsed)
+                hpos += 4 + hlen
+            pos += 5 + record_len
+        if local_rows and start not in seen_positions:
+            seen_positions.add(start)
+            rows.extend(local_rows)
+            break
+    return rows
+
+
+def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None) -> None:
     """Write a compact handoff bundle for manual analyst continuation."""
     def rel(path_value: str) -> str:
         if not path_value:
@@ -2821,6 +3235,9 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
         "handoff_row_count": len(handoff_rows),
         "webshell_command_rows": len(webshell_rows),
         "custom_control_rows": len(custom_control_rows),
+        "tls_sessions": len(tls_rows or []),
+        "kerberos_rows": len(kerberos_rows or []),
+        "kerberos_hashes": sum(1 for row in (kerberos_rows or []) if row.get("hashcat_format")),
         "high_value_indicators": [row for row in indicators if row.get("answer_candidate") or row.get("severity") in {"critical", "high"}][:200],
         "rows": handoff_rows[:500],
     }
@@ -2862,6 +3279,35 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
         preview = row.get("preview", "").replace("`", "'")
         if preview:
             lines.append(f"- preview: `{preview[:240]}`")
+        lines.append("")
+    if tls_rows:
+        lines.extend(["## TLS session metadata", ""])
+        for row in tls_rows[:80]:
+            summary_parts = []
+            if row.get("server_name"):
+                summary_parts.append(f"SNI `{row['server_name']}`")
+            if row.get("ja3_md5"):
+                summary_parts.append(f"JA3 `{row['ja3_md5']}`")
+            if row.get("selected_cipher_hex"):
+                summary_parts.append(f"cipher `{row['selected_cipher_hex']}`")
+            if row.get("certificate_subjects"):
+                summary_parts.append("cert `" + str(row["certificate_subjects"][0])[:120] + "`")
+            lines.append(f"- `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}` " + "; ".join(summary_parts))
+        lines.append("")
+    if kerberos_rows:
+        lines.extend(["## Kerberos authentication artifacts", ""])
+        for row in kerberos_rows[:80]:
+            summary = f"`{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}` {row.get('kind', 'kerberos_message')}"
+            if row.get("user") or row.get("realm"):
+                summary += f"; principal `{row.get('user', '')}@{row.get('realm', '')}`"
+            if row.get("spn"):
+                summary += f"; SPN `{row.get('spn', '')}`"
+            if row.get("etype"):
+                summary += f"; etype `{row.get('etype')}`"
+            lines.append("- " + summary)
+            if row.get("hashcat_format"):
+                lines.append(f"  - hash material: `{str(row.get('hashcat_format'))[:500]}`")
+                lines.append("  - manual next step: feed this hash line to John/hashcat or validate it with the case dictionary; plaintext is intentionally not stored here.")
         lines.append("")
     answer_rows = [row for row in indicators if row.get("answer_candidate")]
     if answer_rows:
@@ -3892,6 +4338,8 @@ def main() -> int:
             if assembled_udp:
                 src, sport, dst, dport = direction
                 decoded_sources.append({"kind": "udp_stream", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": False, "payload": assembled_udp})
+    tls_observations: list[dict[str, Any]] = []
+    kerberos_rows: list[dict[str, Any]] = []
     for key, directions in tcp_streams.items():
         telnet_transcript_parts = []
         telnet_meta = {}
@@ -3899,6 +4347,15 @@ def main() -> int:
         telnet_truncated = False
         for direction, segments in directions.items():
             assembled_tcp, truncated_tcp = assemble_segments(segments)
+            if assembled_tcp:
+                src0, sport0, dst0, dport0 = direction
+                for tls_row in parse_tls_stream(assembled_tcp[:512 * 1024]):
+                    tls_row.update({"connection_key": repr(key), "src": src0, "dst": dst0, "sport": sport0, "dport": dport0, "timestamp": segments[0].get("timestamp", "")})
+                    tls_observations.append(tls_row)
+                if sport0 == 88 or dport0 == 88:
+                    for kerberos_row in parse_kerberos_stream(assembled_tcp[:2 * 1024 * 1024]):
+                        kerberos_row.update({"src": src0, "dst": dst0, "sport": sport0, "dport": dport0, "timestamp": segments[0].get("timestamp", "")})
+                        kerberos_rows.append(kerberos_row)
             if assembled_tcp and not HTTP_START.search(assembled_tcp[:4096]):
                 src, sport, dst, dport = direction
                 decoded_sources.append({"kind": "tcp_stream", "protocol": "TCP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": truncated_tcp, "payload": assembled_tcp})
@@ -3920,6 +4377,31 @@ def main() -> int:
             src, sport, dst, dport = first_direction
             decoded_sources.append({"kind": "telnet_interactive_session", "protocol": "TELNET", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": telnet_timestamp, "stream_truncated": telnet_truncated, "client_input_lines": client_lines[:200], "payload": transcript.encode("utf-8")})
             indicators.append({"timestamp": telnet_timestamp, "type": "interactive_terminal_recovered", "severity": "medium", "src": src, "dst": dst, "summary": f"Telnet 交互会话已还原，客户端输入 {len(client_lines)} 行"})
+    tls_session_map: dict[str, dict[str, Any]] = {}
+    for observation in tls_observations:
+        key_label = str(observation.get("connection_key") or "")
+        row = tls_session_map.setdefault(key_label, {
+            "timestamp": observation.get("timestamp", ""),
+            "src": observation.get("src", ""), "dst": observation.get("dst", ""),
+            "sport": observation.get("sport", ""), "dport": observation.get("dport", ""),
+            "server_name": "", "alpn": [], "ja3": "", "ja3_md5": "",
+            "cipher_count": 0, "selected_cipher_hex": "", "certificate_subjects": [], "certificate_issuers": [],
+        })
+        row["timestamp"] = row["timestamp"] or observation.get("timestamp", "")
+        if observation.get("handshake") == "client_hello":
+            row.update({"client_src": observation.get("src", ""), "client_sport": observation.get("sport", ""), "server_name": observation.get("server_name", ""), "alpn": observation.get("alpn", []), "ja3": observation.get("ja3", ""), "ja3_md5": observation.get("ja3_md5", ""), "cipher_count": observation.get("cipher_count", 0)})
+        elif observation.get("handshake") == "server_hello":
+            row["selected_cipher_hex"] = observation.get("selected_cipher_hex", "")
+            if not row.get("alpn") and observation.get("alpn"):
+                row["alpn"] = observation.get("alpn", [])
+        elif observation.get("handshake") == "certificate":
+            subjects = [cert.get("subject", "") for cert in observation.get("certificates", []) if cert.get("subject")]
+            issuers = [cert.get("issuer", "") for cert in observation.get("certificates", []) if cert.get("issuer")]
+            row["certificate_subjects"] = list(dict.fromkeys(row["certificate_subjects"] + subjects))[:20]
+            row["certificate_issuers"] = list(dict.fromkeys(row["certificate_issuers"] + issuers))[:20]
+    tls_rows = list(tls_session_map.values())
+    tls_rows.sort(key=lambda row: row.get("timestamp", ""))
+
     numeric_array_rows = []
     for direction, packets_numeric in numeric_packet_groups.items():
         packets_numeric.sort(key=lambda item: item[0])
@@ -4139,6 +4621,8 @@ def main() -> int:
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
+    write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
+    write_jsonl(output_dir / "network_kerberos.jsonl", kerberos_rows)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
     write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
@@ -4149,6 +4633,9 @@ def main() -> int:
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
+    stream_stats["tls_sessions"] = len(tls_rows)
+    stream_stats["kerberos_rows"] = len(kerberos_rows)
+    stream_stats["kerberos_hashes"] = sum(1 for row in kerberos_rows if row.get("hashcat_format"))
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
@@ -4190,7 +4677,7 @@ def main() -> int:
             indicators.append({"timestamp": next((row["first_seen"] for row in service_rows if row["server"] == server), ""), "type": "open_service_ports", "severity": "medium", "server": server, "ports": ports, "answer_candidate": ",".join(str(port) for port in ports), "evidence": "TCP SYN-ACK responses"})
     write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
     write_jsonl(indicators_path, indicators)
-    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows)
+    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows)
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)

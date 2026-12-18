@@ -9,6 +9,7 @@ import lzma
 import re
 import shutil
 import subprocess
+import struct
 import zlib
 import tarfile
 import time
@@ -340,6 +341,14 @@ def safe_extract_tar(archive_path: Path, destination: Path, max_files: int, max_
             raise
         truncated = True
     return extracted, skipped, extracted_bytes, truncated
+
+
+def zip_local_header_present(archive_path: Path) -> bool:
+    try:
+        with archive_path.open("rb") as handle:
+            return handle.read(4) == b"PK\x03\x04"
+    except OSError:
+        return False
 
 
 def looks_like_zip_archive(archive_path: Path) -> bool:
@@ -908,6 +917,98 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
     return merged[:limit]
 
 
+def extract_truncated_zip_local_members(archive_path: Path, payload_dir: Path, max_files: int, max_bytes: int) -> tuple[int, int, int]:
+    """Recover readable local members from truncated/damaged ZIP files without a central directory."""
+    try:
+        data = archive_path.read_bytes()
+    except OSError:
+        return 0, 0, 0
+    if not data.startswith(b"PK\x03\x04"):
+        return 0, 0, 0
+    extracted = 0
+    skipped = 0
+    extracted_bytes = 0
+    position = 0
+    while position + 30 <= len(data) and extracted < max_files and extracted_bytes < max_bytes:
+        if data[position:position + 4] != b"PK\x03\x04":
+            next_header = data.find(b"PK\x03\x04", position + 1)
+            if next_header < 0:
+                break
+            position = next_header
+        try:
+            _sig, _version, flags, method, _mtime, _date, _crc, compressed_size, uncompressed_size, name_len, extra_len = struct.unpack_from("<IHHHHHIIIHH", data, position)
+        except struct.error:
+            break
+        if name_len <= 0 or name_len > 4096 or extra_len > 65535:
+            break
+        name_bytes = data[position + 30:position + 30 + name_len]
+        try:
+            name = zip_member_display_name(name_bytes, flags)
+        except Exception:
+            name = name_bytes.decode("utf-8", "replace")
+        safe_parts = [part for part in name.replace("\\", "/").split("/") if part not in {"", ".", ".."}]
+        if not safe_parts:
+            skipped += 1
+            break
+        safe_name = "/".join(safe_parts)
+        body_start = position + 30 + name_len + extra_len
+        if body_start > len(data):
+            skipped += 1
+            break
+        compressed_input = data[body_start:]
+        if compressed_size and compressed_size <= len(compressed_input):
+            compressed_input = compressed_input[:compressed_size]
+        output = b""
+        complete = False
+        if method == 8:
+            decompressor = zlib.decompressobj(-15)
+            try:
+                output = decompressor.decompress(compressed_input, max_bytes - extracted_bytes + 1)
+                output += decompressor.flush()
+                complete = bool(decompressor.eof)
+            except zlib.error:
+                output = b""
+        elif method == 0:
+            if compressed_size:
+                output = compressed_input
+                complete = len(compressed_input) >= compressed_size
+            else:
+                descriptor = compressed_input.find(b"PK\x07\x08")
+                next_member = compressed_input.find(b"PK\x03\x04")
+                end_candidates = [value for value in (descriptor, next_member) if value >= 0]
+                end = min(end_candidates) if end_candidates else len(compressed_input)
+                output = compressed_input[:end]
+                complete = bool(end_candidates)
+        else:
+            skipped += 1
+            position = body_start + max(1, compressed_size)
+            continue
+        if uncompressed_size and len(output) > uncompressed_size:
+            output = output[:uncompressed_size]
+        if not output:
+            skipped += 1
+            break
+        target = payload_dir / safe_name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(output[:max_bytes - extracted_bytes])
+        written = min(len(output), max_bytes - extracted_bytes)
+        extracted += 1
+        extracted_bytes += written
+        if not complete:
+            # A truncated deflate stream consumes the remaining file; further
+            # local headers cannot be trusted after this point.
+            skipped += 1
+            break
+        # Locate the next local header after compressed data/descriptors. When
+        # sizes are unknown, scanning is acceptable because complete members are
+        # normally followed by either a data descriptor or another header.
+        next_position = data.find(b"PK\x03\x04", body_start + max(1, compressed_size))
+        if next_position < 0 or next_position <= position:
+            break
+        position = next_position
+    return extracted, skipped, extracted_bytes
+
+
 def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata: dict[str, Any], archive_path: Path) -> dict[str, int]:
     """Index extracted archive files for manual continuation."""
     rows = []
@@ -1018,14 +1119,21 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
     password_used = False
     mode = ""
     try:
-        if looks_like_zip_archive(archive_path):
+        if looks_like_zip_archive(archive_path) or (archive_path.suffix.lower() == ".zip" and zip_local_header_present(archive_path)):
             mode = "zip"
             aes_zip = False
             try:
                 with zipfile.ZipFile(archive_path) as probe:
                     aes_zip = any(member.compress_type == 99 for member in probe.infolist())
             except zipfile.BadZipFile:
-                aes_zip = False
+                recovered = extract_truncated_zip_local_members(archive_path, payload_dir, max_files, max_bytes)
+                if recovered[0]:
+                    extracted, skipped, extracted_bytes = recovered
+                    password_used = False
+                    mode = "zip-local-stream-partial"
+                    aes_zip = False
+                else:
+                    aes_zip = False
             if aes_zip:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
@@ -1039,6 +1147,8 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                             raise
                         extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
                         mode = "zip-aes-john-cracked"
+            elif mode == "zip-local-stream-partial":
+                pass
             else:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)

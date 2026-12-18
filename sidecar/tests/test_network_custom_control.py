@@ -87,3 +87,20 @@ def test_godzilla_gzip_request_decrypts_through_form_extraction():
     encoded = base64.b64encode(xor_cycle(gzip.compress(plain), key)).decode()
     rows = extract_webshell_cryptopayloads("POST", "/shell.php", {"pass": encoded}, b"pass=" + encoded.encode(), b"", {"passwords": {secret}, "keys": set()})
     assert any(row["kind"] == "godzilla_xor_base64_decoded" and row["payload"] == plain and "gzip" in row["transforms"] for row in rows)
+
+
+def test_tls_client_hello_metadata_and_ja3_parse():
+    from macdfir_sidecar.network_worker import parse_tls_stream
+    server_name = b"example.com"
+    sni_value = (1 + 2 + len(server_name)).to_bytes(2, "big") + b"\x00" + len(server_name).to_bytes(2, "big") + server_name
+    sni_ext = b"\x00\x00" + len(sni_value).to_bytes(2, "big") + sni_value
+    groups = b"\x00\x02\x00\x1d"
+    groups_ext = b"\x00\x0a" + len(groups).to_bytes(2, "big") + groups
+    ext_data = sni_ext + groups_ext
+    body = b"\x03\x03" + b"\x01" * 32 + b"\x00" + b"\x00\x04\x13\x01\x13\x02" + b"\x01\x00" + len(ext_data).to_bytes(2, "big") + ext_data
+    handshake = b"\x01" + len(body).to_bytes(3, "big") + body
+    record = b"\x16\x03\x01" + len(handshake).to_bytes(2, "big") + handshake
+    rows = parse_tls_stream(record)
+    assert rows[0]["server_name"] == "example.com"
+    assert rows[0]["ja3_md5"]
+    assert rows[0]["cipher_count"] == 2

@@ -4,36 +4,98 @@
   "implemented_handoffs": [
     {
       "domain": "network",
-      "files": ["network_analyst_handoff.md", "network_analyst_handoff.json"],
-      "manual_context": ["exported decoded files", "endpoint and port pairs", "packet index ranges", "timestamps", "transform chains", "SHA256", "archive members", "password-source labels", "short previews"]
+      "files": [
+        "network_analyst_handoff.md",
+        "network_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "exported decoded files",
+        "endpoint and port pairs",
+        "packet index ranges",
+        "timestamps",
+        "transform chains",
+        "SHA256",
+        "archive members",
+        "password-source labels",
+        "short previews",
+        "TLS SNI/ALPN/JA3/cipher/certificate metadata",
+        "Kerberos AS-REQ/TGS hash material and principal/SPN context"
+      ]
     },
     {
       "domain": "media",
-      "files": ["media_analyst_handoff.md", "media_analyst_handoff.json"],
-      "manual_context": ["bit-plane images", "OCR/QR outputs", "LSB payloads", "Arnold/ocr candidates", "authenticity findings", "suggested visual continuation"]
+      "files": [
+        "media_analyst_handoff.md",
+        "media_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "bit-plane images",
+        "OCR/QR outputs",
+        "LSB payloads",
+        "Arnold/ocr candidates",
+        "authenticity findings",
+        "suggested visual continuation"
+      ]
     },
     {
       "domain": "archive",
-      "files": ["archive_analyst_handoff.md", "archive_analyst_handoff.json"],
-      "manual_context": ["extracted file relative paths", "sizes", "SHA256", "nested archive markers", "media/database hints", "password used boolean without plaintext"]
+      "files": [
+        "archive_analyst_handoff.md",
+        "archive_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "extracted file relative paths",
+        "sizes",
+        "SHA256",
+        "nested archive markers",
+        "media/database hints",
+        "password used boolean without plaintext"
+      ]
     },
     {
       "domain": "file carving",
-      "files": ["carving_analyst_handoff.md", "carving_analyst_handoff.json"],
-      "manual_context": ["carved file paths", "original evidence byte offsets", "end offsets", "sizes", "SHA256", "type-specific manual next steps"]
+      "files": [
+        "carving_analyst_handoff.md",
+        "carving_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "carved file paths",
+        "original evidence byte offsets",
+        "end offsets",
+        "sizes",
+        "SHA256",
+        "type-specific manual next steps"
+      ]
     },
     {
       "domain": "disk extracted tree",
-      "files": ["disk_tree_analyst_handoff.md", "disk_tree_analyst_handoff.json"],
-      "manual_context": ["filesystem tree paths", "sizes", "SHA256", "Windows/mobile/database/nested-archive notes"]
+      "files": [
+        "disk_tree_analyst_handoff.md",
+        "disk_tree_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "filesystem tree paths",
+        "sizes",
+        "SHA256",
+        "Windows/mobile/database/nested-archive notes"
+      ]
     },
     {
       "domain": "memory",
-      "files": ["memory_analyst_handoff.md", "memory_analyst_handoff.json"],
-      "manual_context": ["normalized row previews", "plugin-generated dump files", "sizes", "SHA256", "raw stdout/stderr references"]
+      "files": [
+        "memory_analyst_handoff.md",
+        "memory_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "normalized row previews",
+        "plugin-generated dump files",
+        "sizes",
+        "SHA256",
+        "raw stdout/stderr references"
+      ]
     }
   ],
   "ui_integration": "Structured artifact view includes an Open intermediates button that opens the selected artifact output directory using the host file manager.",
   "report_integration": "Report generation writes exports/analyst-handoff-<timestamp>.md indexing all job-level *_analyst_handoff.md files.",
-  "validation": "Synthetic handoff smoke tests were run for network, media, archive and carving helpers; full pytest and frontend/Rust builds are run before commit."
+  "validation": "FlagYard forensic validation: 9/9 local file-bearing challenges triaged without errors; 8/9 produced job-level analyst handoffs; QRRR exact public flag hit with 199 intermediate files; Covid truncated ZIP recovered into network handoff; compressed registry archive recursively extracted and parsed. Full pytest and frontend/Rust builds are run before commit."
 }

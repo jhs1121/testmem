@@ -1,0 +1,1736 @@
+{
+  "validated_at": "2026-12-18T08:38:24Z",
+  "source": "rniedson/flagyard Forensics challenges",
+  "challenge_count": 9,
+  "status_counts": {
+    "ok": 9
+  },
+  "exact_public_flag_hits": 1,
+  "with_any_flag_candidate": 1,
+  "with_analyst_handoff": 8,
+  "seconds": 117.13,
+  "results": [
+    {
+      "challenge_slug": "01-off-ledger",
+      "name": "Off-Ledger",
+      "difficulty": "medium",
+      "points": 240,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/01-off-ledger/files/Off_Ledger.zip",
+      "evidence_bytes": 651336,
+      "public_flag": "FlagY{d82d0689b92048fa72e9d6e6d672ce51}",
+      "case_path": "/tmp/flagyard-validation/01-off-ledger",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "binary-static",
+          "artifact_type": "program_binary",
+          "count": 1,
+          "rows": 954
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 5,
+          "rows": 99
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 6,
+          "rows": 1271
+        },
+        {
+          "parser": "detection-engine",
+          "artifact_type": "security_detection",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_files",
+          "count": 2,
+          "rows": 1
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_telemetry",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_attachments",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_files",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_messages",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "fragment-scan",
+          "artifact_type": "fragment_reassembly",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_commits",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_objects",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_patches",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_reflog",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_refs",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_server",
+          "count": 2,
+          "rows": 2
+        },
+        {
+          "parser": "log-correlation",
+          "artifact_type": "log_correlation",
+          "count": 2,
+          "rows": 2
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 6,
+          "rows": 0
+        },
+        {
+          "parser": "midi-forensics",
+          "artifact_type": "midi_forensics",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "office-worker",
+          "artifact_type": "office_document",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "pdf-forensics",
+          "artifact_type": "pdf_forensics",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_entries",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_files",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 2,
+          "rows": 14
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 2,
+          "rows": 1
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 2,
+          "rows": 181
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "scapy",
+          "artifact_type": "network_analysis",
+          "count": 16,
+          "rows": 1332
+        },
+        {
+          "parser": "sensitive-data-scan",
+          "artifact_type": "sensitive_data",
+          "count": 2,
+          "rows": 2
+        },
+        {
+          "parser": "tabular-scan",
+          "artifact_type": "tabular_data",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_artifact_sources",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "windows-behavior",
+          "artifact_type": "windows_behavior",
+          "count": 2,
+          "rows": 0
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_13/media_analyst_handoff.md",
+        "artifacts/job_14/media_analyst_handoff.md",
+        "artifacts/job_15/media_analyst_handoff.md",
+        "artifacts/job_28/network_analyst_handoff.md",
+        "artifacts/job_40/media_analyst_handoff.md",
+        "artifacts/job_41/media_analyst_handoff.md",
+        "artifacts/job_42/media_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 213,
+      "seconds": 7.21
+    },
+    {
+      "challenge_slug": "02-roasted-vault",
+      "name": "Roasted Vault",
+      "difficulty": "hard",
+      "points": 290,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/02-roasted-vault/files/roasted.pcap.zip",
+      "evidence_bytes": 415848,
+      "public_flag": "FlagY{42bcdddd8925ae620bfeb69eaaa9eda3}",
+      "case_path": "/tmp/flagyard-validation/02-roasted-vault",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "binary-static",
+          "artifact_type": "program_binary",
+          "count": 1,
+          "rows": 6
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 6,
+          "rows": 533
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 7,
+          "rows": 2422
+        },
+        {
+          "parser": "detection-engine",
+          "artifact_type": "security_detection",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_files",
+          "count": 3,
+          "rows": 28
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_telemetry",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_attachments",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_files",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_messages",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "fragment-scan",
+          "artifact_type": "fragment_reassembly",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_commits",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_objects",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_patches",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_reflog",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_refs",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_server",
+          "count": 3,
+          "rows": 3
+        },
+        {
+          "parser": "log-correlation",
+          "artifact_type": "log_correlation",
+          "count": 3,
+          "rows": 3
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 9,
+          "rows": 0
+        },
+        {
+          "parser": "midi-forensics",
+          "artifact_type": "midi_forensics",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "office-worker",
+          "artifact_type": "office_document",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "pdf-forensics",
+          "artifact_type": "pdf_forensics",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_entries",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_files",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 3,
+          "rows": 126
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 3,
+          "rows": 1
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 3,
+          "rows": 3
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "scapy",
+          "artifact_type": "network_analysis",
+          "count": 16,
+          "rows": 2580
+        },
+        {
+          "parser": "sensitive-data-scan",
+          "artifact_type": "sensitive_data",
+          "count": 3,
+          "rows": 307
+        },
+        {
+          "parser": "tabular-scan",
+          "artifact_type": "tabular_data",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_artifact_sources",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "windows-behavior",
+          "artifact_type": "windows_behavior",
+          "count": 3,
+          "rows": 0
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_13/media_analyst_handoff.md",
+        "artifacts/job_14/media_analyst_handoff.md",
+        "artifacts/job_15/media_analyst_handoff.md",
+        "artifacts/job_31/network_analyst_handoff.md",
+        "artifacts/job_43/media_analyst_handoff.md",
+        "artifacts/job_44/media_analyst_handoff.md",
+        "artifacts/job_45/media_analyst_handoff.md",
+        "artifacts/job_68/media_analyst_handoff.md",
+        "artifacts/job_69/media_analyst_handoff.md",
+        "artifacts/job_70/media_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 426,
+      "seconds": 6.62
+    },
+    {
+      "challenge_slug": "06-covid-19",
+      "name": "Covid-19",
+      "difficulty": "insane",
+      "points": 420,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/06-covid-19/files/chall.zip",
+      "evidence_bytes": 65536,
+      "public_flag": "",
+      "case_path": "/tmp/flagyard-validation/06-covid-19",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 1,
+          "rows": 20
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 2,
+          "rows": 622
+        },
+        {
+          "parser": "scapy",
+          "artifact_type": "network_analysis",
+          "count": 16,
+          "rows": 637
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_2/network_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 31,
+      "seconds": 1.33
+    },
+    {
+      "challenge_slug": "12-jseverywhere",
+      "name": "JSEveryWhere",
+      "difficulty": "easy",
+      "points": 100,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/12-jseverywhere/files/JSEveryWhere.zip",
+      "evidence_bytes": 1238519,
+      "public_flag": "FlagY{4d783f02196bf3d3033e6d254daa10db}",
+      "case_path": "/tmp/flagyard-validation/12-jseverywhere",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 3,
+          "rows": 183
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 4,
+          "rows": 10963
+        },
+        {
+          "parser": "detection-engine",
+          "artifact_type": "security_detection",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_files",
+          "count": 2,
+          "rows": 9
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_telemetry",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_attachments",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_files",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_messages",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "fragment-scan",
+          "artifact_type": "fragment_reassembly",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_commits",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_objects",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_patches",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_reflog",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_refs",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_server",
+          "count": 2,
+          "rows": 2
+        },
+        {
+          "parser": "log-correlation",
+          "artifact_type": "log_correlation",
+          "count": 2,
+          "rows": 2
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 6,
+          "rows": 0
+        },
+        {
+          "parser": "midi-forensics",
+          "artifact_type": "midi_forensics",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "office-worker",
+          "artifact_type": "office_document",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "pdf-forensics",
+          "artifact_type": "pdf_forensics",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_entries",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_files",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 2,
+          "rows": 9
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "scapy",
+          "artifact_type": "network_analysis",
+          "count": 16,
+          "rows": 11282
+        },
+        {
+          "parser": "sensitive-data-scan",
+          "artifact_type": "sensitive_data",
+          "count": 2,
+          "rows": 59
+        },
+        {
+          "parser": "tabular-scan",
+          "artifact_type": "tabular_data",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_artifact_sources",
+          "count": 2,
+          "rows": 0
+        },
+        {
+          "parser": "windows-behavior",
+          "artifact_type": "windows_behavior",
+          "count": 2,
+          "rows": 0
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_14/media_analyst_handoff.md",
+        "artifacts/job_15/media_analyst_handoff.md",
+        "artifacts/job_16/media_analyst_handoff.md",
+        "artifacts/job_2/network_analyst_handoff.md",
+        "artifacts/job_39/media_analyst_handoff.md",
+        "artifacts/job_40/media_analyst_handoff.md",
+        "artifacts/job_41/media_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 219,
+      "seconds": 9.82
+    },
+    {
+      "challenge_slug": "14-compressed-confession",
+      "name": "Compressed Confession",
+      "difficulty": "easy",
+      "points": 120,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/14-compressed-confession/files/Compressed Confession.zip",
+      "evidence_bytes": 1238632,
+      "public_flag": "FlagY{c002ae7b19e980cf07debb55c8d57450}",
+      "case_path": "/tmp/flagyard-validation/14-compressed-confession",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "binary-static",
+          "artifact_type": "program_binary",
+          "count": 1,
+          "rows": 15
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 2,
+          "rows": 297
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 3,
+          "rows": 8653
+        },
+        {
+          "parser": "detection-engine",
+          "artifact_type": "security_detection",
+          "count": 1,
+          "rows": 3
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_telemetry",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_attachments",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_messages",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "fragment-scan",
+          "artifact_type": "fragment_reassembly",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_commits",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_objects",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_patches",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_reflog",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_refs",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_server",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "log-correlation",
+          "artifact_type": "log_correlation",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "midi-forensics",
+          "artifact_type": "midi_forensics",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "office-worker",
+          "artifact_type": "office_document",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "pdf-forensics",
+          "artifact_type": "pdf_forensics",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_entries",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 1,
+          "rows": 20
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "sensitive-data-scan",
+          "artifact_type": "sensitive_data",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "tabular-scan",
+          "artifact_type": "tabular_data",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_artifact_sources",
+          "count": 1,
+          "rows": 9
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_registry",
+          "count": 1,
+          "rows": 8653
+        },
+        {
+          "parser": "windows-behavior",
+          "artifact_type": "windows_behavior",
+          "count": 1,
+          "rows": 6
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_13/media_analyst_handoff.md",
+        "artifacts/job_14/media_analyst_handoff.md",
+        "artifacts/job_15/media_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 118,
+      "seconds": 6.01
+    },
+    {
+      "challenge_slug": "15-recon101",
+      "name": "Recon101",
+      "difficulty": "hard",
+      "points": 260,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/15-recon101/files/Recon101.zip",
+      "evidence_bytes": 1558141,
+      "public_flag": "FlagY{64df1df92856eecc702aa152a4a7be0}",
+      "case_path": "/tmp/flagyard-validation/15-recon101",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 2,
+          "rows": 150
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 3,
+          "rows": 25019
+        },
+        {
+          "parser": "detection-engine",
+          "artifact_type": "security_detection",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_files",
+          "count": 1,
+          "rows": 80
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_telemetry",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_attachments",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_messages",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "fragment-scan",
+          "artifact_type": "fragment_reassembly",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_commits",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_objects",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_patches",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_reflog",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_refs",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_server",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "log-correlation",
+          "artifact_type": "log_correlation",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "midi-forensics",
+          "artifact_type": "midi_forensics",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "office-worker",
+          "artifact_type": "office_document",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "pdf-forensics",
+          "artifact_type": "pdf_forensics",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_entries",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 1,
+          "rows": 120
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "scapy",
+          "artifact_type": "network_analysis",
+          "count": 16,
+          "rows": 24828
+        },
+        {
+          "parser": "sensitive-data-scan",
+          "artifact_type": "sensitive_data",
+          "count": 1,
+          "rows": 4084
+        },
+        {
+          "parser": "tabular-scan",
+          "artifact_type": "tabular_data",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_artifact_sources",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "windows-behavior",
+          "artifact_type": "windows_behavior",
+          "count": 1,
+          "rows": 0
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_14/media_analyst_handoff.md",
+        "artifacts/job_15/media_analyst_handoff.md",
+        "artifacts/job_16/media_analyst_handoff.md",
+        "artifacts/job_2/network_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 435,
+      "seconds": 13.14
+    },
+    {
+      "challenge_slug": "17-cracky",
+      "name": "Cracky",
+      "difficulty": "hard",
+      "points": 270,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/17-cracky/files/Cracky.apk",
+      "evidence_bytes": 1292654,
+      "public_flag": "FlagY{72bd70ba8e0881dce0f72bb5752ab13a}",
+      "case_path": "/tmp/flagyard-validation/17-cracky",
+      "status": "ok",
+      "evidence_type": "android_apk",
+      "triage_category": "mobile_apk",
+      "artifact_count": 15,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "androguard",
+          "artifact_type": "apk_certificates",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "androguard",
+          "artifact_type": "apk_components",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "androguard",
+          "artifact_type": "apk_files",
+          "count": 1,
+          "rows": 425
+        },
+        {
+          "parser": "androguard",
+          "artifact_type": "apk_interesting_strings",
+          "count": 1,
+          "rows": 28
+        },
+        {
+          "parser": "androguard",
+          "artifact_type": "apk_permissions",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "androguard",
+          "artifact_type": "apk_summary",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 1,
+          "rows": 35
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 1,
+          "rows": 95
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "yara",
+          "artifact_type": "yara_scan",
+          "count": 1,
+          "rows": 0
+        }
+      ],
+      "analyst_handoffs": [],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 24,
+      "seconds": 1.73
+    },
+    {
+      "challenge_slug": "18-canyouseeme",
+      "name": "CanYouSeeMe",
+      "difficulty": "hard",
+      "points": 280,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/18-canyouseeme/files/apache2.zip",
+      "evidence_bytes": 1711382,
+      "public_flag": "",
+      "case_path": "/tmp/flagyard-validation/18-canyouseeme",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 5,
+          "rows": 57
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 6,
+          "rows": 10906
+        },
+        {
+          "parser": "detection-engine",
+          "artifact_type": "security_detection",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_files",
+          "count": 1,
+          "rows": 4
+        },
+        {
+          "parser": "drone-telemetry",
+          "artifact_type": "drone_telemetry",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_attachments",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "email-forensics",
+          "artifact_type": "email_messages",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "fragment-scan",
+          "artifact_type": "fragment_reassembly",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_commits",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_objects",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_patches",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_reflog",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "git-forensics",
+          "artifact_type": "git_refs",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_server",
+          "count": 5,
+          "rows": 5
+        },
+        {
+          "parser": "log-correlation",
+          "artifact_type": "log_correlation",
+          "count": 5,
+          "rows": 10919
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "midi-forensics",
+          "artifact_type": "midi_forensics",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "office-worker",
+          "artifact_type": "office_document",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "pdf-forensics",
+          "artifact_type": "pdf_forensics",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_entries",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "plist-scan",
+          "artifact_type": "plist_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 1,
+          "rows": 3
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_metadata",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "document_text",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_files",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_imports",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_strings",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "reverse-static",
+          "artifact_type": "reverse_xor",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "sensitive-data-scan",
+          "artifact_type": "sensitive_data",
+          "count": 1,
+          "rows": 10861
+        },
+        {
+          "parser": "sleuthkit",
+          "artifact_type": "disk_files",
+          "count": 4,
+          "rows": 0
+        },
+        {
+          "parser": "sleuthkit",
+          "artifact_type": "disk_hidden_data",
+          "count": 4,
+          "rows": 0
+        },
+        {
+          "parser": "sleuthkit",
+          "artifact_type": "disk_partitions",
+          "count": 4,
+          "rows": 4
+        },
+        {
+          "parser": "tabular-scan",
+          "artifact_type": "tabular_data",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_artifact_sources",
+          "count": 1,
+          "rows": 0
+        },
+        {
+          "parser": "windows-behavior",
+          "artifact_type": "windows_behavior",
+          "count": 1,
+          "rows": 0
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_13/media_analyst_handoff.md",
+        "artifacts/job_14/media_analyst_handoff.md",
+        "artifacts/job_15/media_analyst_handoff.md"
+      ],
+      "flag_candidates": [],
+      "public_flag_exact_hit": false,
+      "any_flag_candidate": false,
+      "intermediate_file_count": 182,
+      "seconds": 60.94
+    },
+    {
+      "challenge_slug": "23-qrrr",
+      "name": "QRRR!",
+      "difficulty": "easy",
+      "points": 50,
+      "evidence_path": "/tmp/public-forensic-corpus/git/rniedson__flagyard/challenges/Forensics/23-qrrr/files/QRRR!.zip",
+      "evidence_bytes": 99608,
+      "public_flag": "FlagY{Congrats_u_got_ittt}",
+      "case_path": "/tmp/flagyard-validation/23-qrrr",
+      "status": "ok",
+      "evidence_type": "archive",
+      "triage_category": "archive",
+      "artifact_count": 2,
+      "errors": [],
+      "artifacts": [
+        {
+          "parser": "binary-static",
+          "artifact_type": "program_binary",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "archive_extraction",
+          "count": 1,
+          "rows": 1
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "ioc_extraction",
+          "count": 2,
+          "rows": 62
+        },
+        {
+          "parser": "builtin",
+          "artifact_type": "timeline",
+          "count": 3,
+          "rows": 0
+        },
+        {
+          "parser": "media-tools",
+          "artifact_type": "media_analysis",
+          "count": 3,
+          "rows": 3
+        },
+        {
+          "parser": "polyglot-scan",
+          "artifact_type": "polyglot_forensics",
+          "count": 1,
+          "rows": 3
+        }
+      ],
+      "analyst_handoffs": [
+        "artifacts/job_1/archive_analyst_handoff.md",
+        "artifacts/job_2/media_analyst_handoff.md",
+        "artifacts/job_3/media_analyst_handoff.md",
+        "artifacts/job_4/media_analyst_handoff.md"
+      ],
+      "flag_candidates": [
+        "FlagY{Congrats_u_got_ittt}",
+        "FlagY{aospkdposakd_siodfjsdfsodf_sooooeeeee___eifjoaisj!}",
+        "FlagY{apsdk7p6woks_dosjf6_doisjdoifjs!}",
+        "FlagY{apskodpaksd_idsajdf56!}",
+        "FlagY{askdpoakd_66765_sodif6666!}",
+        "FlagY{d6caopksdpoaskdRRR!}",
+        "FlagY{dfgdgfdgirjer_disdpf_dfdf!}",
+        "FlagY{doaskdpoaskdaskdpoas_aosdjsaijdoaisjdoi_asssass!}",
+        "FlagY{doaspokdsa7!}",
+        "FlagY{dsfghtgfgfdse_ff!}",
+        "FlagY{iisdfsd_kdsjksd_djsds!}",
+        "FlagY{jhkdlfsdla_sdposdpds_5678765dddd!}",
+        "FlagY{not_the_flaaaaaaaaaaaaggggg!}",
+        "FlagY{not_the_flag_wallah!}",
+        "FlagY{odsp2gd!}",
+        "FlagY{odsp2gdsdfsd!}",
+        "FlagY{saldaoskdsapokdaaospkd!}",
+        "FlagY{skjdkjs_dsod_dsfjsdfs!}",
+        "FlagY{xkdfkospkfso_sdsdsdsdsddsds!}",
+        "FlagY{yaspdkopsakdpoakds6!}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 199,
+      "seconds": 10.23
+    }
+  ]
+}

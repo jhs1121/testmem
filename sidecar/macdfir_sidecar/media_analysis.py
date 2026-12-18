@@ -1431,6 +1431,19 @@ try:
 
     qr_detector = {"value": None, "failed": False}
 
+    def rot13_text(value):
+        import codecs
+        try:
+            return codecs.decode(str(value or ""), "rot13")
+        except Exception:
+            return ""
+
+    def qr_rot13_candidate(value):
+        decoded = rot13_text(value)
+        if decoded and decoded != value and re.fullmatch(r"[A-Za-z0-9_]{2,32}\{[^\s{}]{4,160}\}", decoded):
+            return decoded
+        return ""
+
     def analyze_qr(path):
         if qr_detector["failed"]:
             return []
@@ -1462,7 +1475,11 @@ try:
                         if not text or text in seen_texts:
                             continue
                         seen_texts.add(text)
-                        decoded.append({"text": text[:4000], "length": len(text), "variant": label, "index": index})
+                        qr_row = {"text": text[:4000], "length": len(text), "variant": label, "index": index}
+                        rot13_decoded = qr_rot13_candidate(text)
+                        if rot13_decoded:
+                            qr_row["rot13_decoded"] = rot13_decoded[:4000]
+                        decoded.append(qr_row)
                 except Exception:
                     continue
                 if decoded:
@@ -1779,6 +1796,51 @@ try:
                 row["arnold_cat_flag_candidates"] = deduped[:40]
         return row
 
+    def analyze_animated_gif(path, image):
+        if str(getattr(image, "format", "") or "").upper() != "GIF":
+            return {}
+        try:
+            frame_count = int(getattr(image, "n_frames", 1) or 1)
+        except Exception:
+            frame_count = 1
+        if frame_count <= 1:
+            return {}
+        result = {"gif_frame_count": frame_count}
+        frame_dir = os.path.join(output_dir, "gif_frames_" + os.path.basename(path).replace("/", "_").replace(" ", "_"))
+        os.makedirs(frame_dir, exist_ok=True)
+        frame_paths = []
+        qr_rows = []
+        seen_frame_qr = set()
+        try:
+            from PIL import ImageSequence
+            for frame_index, frame in enumerate(ImageSequence.Iterator(image)):
+                if frame_index >= 160:
+                    break
+                frame_path = os.path.join(frame_dir, f"frame_{frame_index:04d}.png")
+                frame.convert("RGB").save(frame_path)
+                frame_paths.append(frame_path)
+                for qr_row in analyze_qr(frame_path):
+                    key = (qr_row.get("text", ""), qr_row.get("rot13_decoded", ""))
+                    if key in seen_frame_qr:
+                        continue
+                    seen_frame_qr.add(key)
+                    enriched = dict(qr_row)
+                    enriched["frame_index"] = frame_index
+                    enriched["frame_path"] = frame_path
+                    qr_rows.append(enriched)
+        except Exception as exc:
+            result["gif_frame_error"] = str(exc)[:300]
+        result["gif_frame_paths"] = frame_paths[:160]
+        if qr_rows:
+            result["gif_qr_codes"] = qr_rows[:120]
+            texts = []
+            for qr_row in qr_rows:
+                for value in (qr_row.get("rot13_decoded", ""), qr_row.get("text", "")):
+                    if value and value not in texts:
+                        texts.append(value)
+            result["gif_qr_text_joined"] = "\n".join(texts)[:8000]
+        return result
+
     def analyze_lsb(path, image):
         import numpy as np
         rgb = image.convert("RGB")
@@ -1793,7 +1855,13 @@ try:
         qr_rows = analyze_qr(path)
         if qr_rows:
             row["qr_codes"] = qr_rows
-            row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
+            qr_texts = []
+            for item in qr_rows:
+                for value in (item.get("rot13_decoded", ""), item.get("text", "")):
+                    if value and value not in qr_texts:
+                        qr_texts.append(value)
+            row["qr_text_joined"] = "\n".join(qr_texts)[:4000]
+        row.update(analyze_animated_gif(path, image))
         try:
             row.update(analyze_arnold_cat(path, image))
         except Exception as exc:
@@ -1957,7 +2025,13 @@ try:
         qr_rows = analyze_qr(path)
         if qr_rows:
             row["qr_codes"] = qr_rows
-            row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
+            qr_texts = []
+            for item in qr_rows:
+                for value in (item.get("rot13_decoded", ""), item.get("text", "")):
+                    if value and value not in qr_texts:
+                        qr_texts.append(value)
+            row["qr_text_joined"] = "\n".join(qr_texts)[:4000]
+        row.update(analyze_animated_gif(path, image))
         rows.append(row)
 
     av_seen = 0
@@ -2050,7 +2124,7 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
             value = row.get(key)
             if value:
                 text_bits.append(f"{key}={str(value)[:600]}")
-        for key in ("qr_codes", "arnold_cat_flag_candidates", "ocr_reconstructed_candidates", "rgb_lsb_decoded_candidates", "steghide_decoded_candidates"):
+        for key in ("qr_codes", "gif_qr_codes", "arnold_cat_flag_candidates", "ocr_reconstructed_candidates", "rgb_lsb_decoded_candidates", "steghide_decoded_candidates"):
             value = row.get(key)
             if value:
                 text_bits.append(f"{key}={json.dumps(value, ensure_ascii=False)[:900]}")
