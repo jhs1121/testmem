@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic ~/.ssh authorized_keys and client config",
+  "status": "validated",
+  "authorized_key": "ssh-ed25519 attacker@host fingerprinted without full derived key duplication",
+  "config": "Host evil HostName 10.0.0.8 IdentityFile directive parsed",
+  "manual_handoff": "SSH inventories preserve fingerprints, comments, host directives, private-key presence/encryption metadata and original paths for controlled exact-key comparison and infrastructure correlation."
+}

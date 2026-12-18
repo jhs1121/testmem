@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import hashlib
 import re
 import shlex
 import subprocess
@@ -50,6 +51,7 @@ LINUX_TABLES = {
     "linux_browser_sqlite.jsonl": ("linux_browser_sqlite", "Linux Browser SQLite Records"),
     "linux_journal.jsonl": ("linux_journal", "Linux systemd Journal Entries"),
     "linux_audit.jsonl": ("linux_audit", "Linux auditd Events"),
+    "linux_ssh.jsonl": ("linux_ssh", "Linux SSH Keys and Configuration"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -96,6 +98,8 @@ def is_linux_candidate(relative: str) -> bool:
     if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history", ".ssh_config"}:
         return True
     if lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")):
+        return True
+    if "/.ssh/" in lowered and name in {"authorized_keys", "known_hosts", "config", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "id_rsa.pub", "id_ed25519.pub", "id_ecdsa.pub"}:
         return True
     if "/docker/" in lowered or "/containerd/" in lowered or lowered.startswith(("/etc/kubernetes/", "/var/lib/kubelet/")):
         return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config"))
@@ -912,6 +916,44 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         elif lowered.startswith(("var/log/sunlogin", "var/log/todesk")) or name.startswith(("sunlogin", "todesk")):
             software = "sunlogin" if "sunlogin" in lowered else "todesk"
             tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
+        elif "/.ssh/" in lowered or lowered.endswith("/.ssh/config"):
+            ssh_file = lowered.rsplit("/.ssh/",1)[-1]
+            if ssh_file == "authorized_keys":
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped_line=line.strip()
+                    if not stripped_line or stripped_line.startswith("#"):continue
+                    parts=stripped_line.split()
+                    key_index=next((idx for idx,part in enumerate(parts) if part.startswith("ssh-") or part.startswith("ecdsa-") or part.startswith("sk-")),None)
+                    if key_index is None or key_index+1>=len(parts):continue
+                    key_type=parts[key_index];key_body=parts[key_index+1];comment=" ".join(parts[key_index+2:])
+                    fingerprint=""
+                    try:
+                        import base64
+                        fingerprint="SHA256:"+base64.b64encode(hashlib.sha256(base64.b64decode(key_body+"="*((4-len(key_body)%4)%4))).digest()).decode().rstrip("=")
+                    except Exception:pass
+                    tables["linux_ssh.jsonl"].append({"record_type":"ssh_authorized_key","path":full_path,"line_number":line_number,"key_type":key_type,"fingerprint_sha256":fingerprint,"comment":comment[:500],"options":" ".join(parts[:key_index])[:500],"key_sha256":hashlib.sha256(key_body.encode()).hexdigest(),"manual_next_step":"SSH authorized key inventoried without duplicating full public key material in derived output. Use fingerprint/comment/options to correlate with client infrastructure and return to original file for exact key comparison."})
+            elif ssh_file == "known_hosts":
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped_line=line.strip()
+                    if not stripped_line or stripped_line.startswith("#"):continue
+                    parts=stripped_line.split()
+                    if len(parts)>=3:
+                        tables["linux_ssh.jsonl"].append({"record_type":"ssh_known_host","path":full_path,"line_number":line_number,"hosts":parts[0][:500],"key_type":parts[1],"key_sha256":hashlib.sha256(parts[2].encode()).hexdigest(),"hashed_host":parts[0].startswith("|1|"),"manual_next_step":"known_hosts row. Preserve hashed host marker as evidence; correlate key fingerprint and host list rather than assuming hostname visibility."})
+            elif ssh_file == "config":
+                host=""
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    stripped_line=line.strip()
+                    if not stripped_line or stripped_line.startswith("#"):continue
+                    key_value=stripped_line.split(None,1)
+                    if len(key_value)<2:continue
+                    key,value=key_value[0].lower(),key_value[1]
+                    if key=="host":host=value
+                    if key in {"host","hostname","user","port","identityfile","proxyjump","proxycommand"}:
+                        tables["linux_ssh.jsonl"].append({"record_type":"ssh_client_config","path":full_path,"line_number":line_number,"host":host,"directive":key,"value":value[:500],"manual_next_step":"SSH client config directive. IdentityFile/ProxyJump/ProxyCommand reveal authentication material and pivot infrastructure; preserve host context when reconstructing access."})
+            elif ssh_file in {"id_rsa","id_ed25519","id_ecdsa","id_dsa"} or ssh_file.endswith((".pem",".key")):
+                tables["linux_ssh.jsonl"].append({"record_type":"ssh_private_key_file","path":full_path,"line_number":1,"size_bytes":len(data),"encrypted":"ENCRYPTED" in text[:500],"key_sha256":hashlib.sha256(data).hexdigest(),"manual_next_step":"Private SSH key file detected. Presence/hash/encryption status only is exported; controlled use of the original key requires case authorization and is not automated here."})
+            elif ssh_file.endswith(".pub"):
+                tables["linux_ssh.jsonl"].append({"record_type":"ssh_public_key_file","path":full_path,"line_number":1,"key_sha256":hashlib.sha256(text.strip().encode()).hexdigest(),"preview":text.strip()[:160],"manual_next_step":"Public key file detected; compare comment/fingerprint against authorized_keys and known_hosts inventories."})
         elif name == "audit.log":
             audit_events = []
             for line_number, line in enumerate(text.splitlines(), 1):
