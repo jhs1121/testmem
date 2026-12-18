@@ -37,12 +37,14 @@ def test_plaintext_realm_string_handoff(tmp_path):
         pytest.skip("public crush-forensics Realm fixture unavailable")
     root = tmp_path / "case"
     root.mkdir()
-    shutil.copy(FIXTURE, root / "default.realm")
+    logical_fixture = FIXTURE.with_name("all_types_v24.realm")
+    shutil.copy(logical_fixture, root / "default.realm")
     scan_mobile_root(root, root / "out")
     rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
     row = next(item for item in rows if item.get("record_type") == "realm_database")
-    assert "class_Evidence" in row["table_name_candidates"]
+    assert "class_AllTypesRecord" in row["table_name_candidates"]
     assert Path(row["strings_export"]).exists()
+    assert row["logical_table_count"] >= 1
 
 
 def test_encrypted_realm_hmac_decrypts_with_raw_key(tmp_path):
