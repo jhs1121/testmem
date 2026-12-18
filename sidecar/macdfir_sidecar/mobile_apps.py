@@ -41,6 +41,7 @@ from .ios_notes import parse_ios_notes_database
 from .ios_photos import parse_ios_photos_database
 from .ios_safari import parse_ios_safari_bookmarks
 from .ios_location import parse_ios_location_database
+from .ios_knowledgec import parse_ios_knowledgec_database
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2690,6 +2691,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
             if "location" in relative.lower() or path.name.lower() in {"cache_encrypteda.db", "consolidated.db", "cache_encrypted.db"}:
                 specialized_rows.extend(parse_ios_location_database(path, relative))
+            if path.name.lower() in {"knowledgec.db", "knowledgec"} or "knowledgec" in relative.lower():
+                specialized_rows.extend(parse_ios_knowledgec_database(path, relative))
             if path.name.lower() in {"bookmarks.db", "safari_bookmarks.db"}:
                 specialized_rows.extend(parse_ios_safari_bookmarks(path, relative))
             if path.name.lower() in {"photos.sqlite", "photos.db"}:

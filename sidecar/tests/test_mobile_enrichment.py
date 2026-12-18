@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from macdfir_sidecar.geointel import enrich_location_row
+from macdfir_sidecar.ios_knowledgec import parse_ios_knowledgec_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -888,3 +889,17 @@ def test_ios_safari_history_exact_visits(tmp_path: Path):
     assert visit["url"] == "https://evil.example/flag" and visit["title"] == "flag page"
     assert visit["visit_time_utc"] == "2023-12-18T23:17:12+00:00"
 
+def test_ios_knowledgec_usage_events(tmp_path: Path):
+    db = tmp_path / "knowledgeC.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE ZOBJECT(Z_PK integer primary key,ZSTARTDATE real,ZENDDATE real,ZSTREAMNAME text,ZVALUESTRING text,ZSTRUCTUREDMETADATA integer,ZSOURCE integer)")
+    conn.execute("CREATE TABLE ZSTRUCTUREDMETADATA(Z_PK integer primary key,Z_BUNDLEIDENTIFIER text)")
+    conn.execute("CREATE TABLE ZSOURCE(Z_PK integer primary key,ZBUNDLEID text,ZDEVICEID text)")
+    conn.execute("INSERT INTO ZSTRUCTUREDMETADATA VALUES(5,'com.evil.app')")
+    conn.execute("INSERT INTO ZSOURCE VALUES(7,'com.evil.app','iphone-1')")
+    conn.execute("INSERT INTO ZOBJECT VALUES(9,724634000.0,724634060.0,'/app/usage','foreground',5,7)")
+    conn.commit(); conn.close()
+    rows = parse_ios_knowledgec_database(db, "knowledgeC.db")
+    row = next(row for row in rows if row.get("record_type") == "ios_knowledgec_event")
+    assert row["bundle_identifier"] == "com.evil.app" and row["stream_name"] == "/app/usage"
+    assert row["start_time_utc"] == "2023-12-18T23:13:20+00:00" and row["device_id"] == "iphone-1"
