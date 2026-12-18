@@ -34,6 +34,7 @@ from .vault_media import scan_vault_media_files
 from .android_users import scan_android_user_xml
 from .ios_diagnostics import scan_ios_diagnostic_files
 from .opus_voice import scan_mobile_opus_files
+from .android_bugreport import scan_android_bugreports
 from .safari_forensics import scan_safari_root
 from .ios_reminders import parse_ios_reminders_database
 from .android_samsung_secure_folder import parse_samsung_secure_folder_historylog
@@ -5061,6 +5062,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_popular_sqlcipher_recovery(files, root_path, output_dir))
     specialized_rows.extend(scan_douyin_aweme_ids(files, root_path))
     specialized_rows.extend(scan_android_lock_files(files, root_path))
+    specialized_rows.extend(scan_android_bugreports(files, root_path, output_dir))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
     specialized_rows.extend(scan_chromium_bookmarks(root_path))
     if scan_browser_extensions is not None:

@@ -1,0 +1,96 @@
+"""Android bugreport/dumpstate targeted evidence projection."""
+from __future__ import annotations
+
+import hashlib
+import re
+from datetime import datetime,timezone
+from pathlib import Path
+from typing import Any
+
+SECTION_RE=re.compile(r"^DUMP OF SERVICE ([A-Za-z0-9_.-]+):",re.M)
+
+
+def epoch_ms_time(value:str)->str:
+    try:number=int(value)
+    except Exception:return ""
+    if 946684800000<=number<=4102444800000:return datetime.fromtimestamp(number/1000,timezone.utc).isoformat()
+    return ""
+
+
+def service_sections(text:str)->dict[str,str]:
+    matches=list(SECTION_RE.finditer(text));output={}
+    for index,match in enumerate(matches):
+        end=matches[index+1].start() if index+1<len(matches) else min(len(text),match.start()+2_000_000)
+        output[match.group(1)]=text[match.end():end]
+    return output
+
+
+def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=1000)->list[dict[str,Any]]:
+    try:
+        if path.stat().st_size>200*1024*1024:return []
+        text=path.read_text(encoding="utf-8",errors="replace")
+    except OSError:return []
+    if "DUMP OF SERVICE " not in text and "== dumpstate:" not in text[:5000]:return []
+    sha=hashlib.sha256(text.encode()).hexdigest();sections=service_sections(text)
+    def prop(name:str)->str:
+        match=re.search(r"^\["+re.escape(name)+r"\]:\s*\[([^\]]*)\]",text,re.M)
+        return match.group(1) if match else ""
+    build=re.search(r"^Build fingerprint:\s*'([^']+)'",text,re.M)
+    dumpdate=re.search(r"^== dumpstate:\s*([^\n]+)",text,re.M)
+    rows=[{"record_type":"android_bugreport_summary","source_file":source,"sha256":sha,"dumpstate_time":dumpdate.group(1).strip() if dumpdate else "","build_fingerprint":build.group(1) if build else "","android_sdk_version":(re.search(r"^Android SDK version:\s*(\d+)",text,re.M) or [None,""])[1],"device_serial":prop("ro.boot.serialno") or (re.search(r"androidboot\.serialno=([^\s]+)",text).group(1) if re.search(r"androidboot\.serialno=([^\s]+)",text) else ""),"locale":prop("persist.sys.locale"),"timezone":prop("persist.sys.timezone"),"boot_reason":prop("ro.boot.bootreason"),"service_count":len(sections),"service_names":sorted(sections)[:200],"manual_next_step":"Android bugreport/dumpstate summary. Controlled section excerpts preserve exact text; targeted rows are projections requiring validation against the excerpt because dump formats vary by Android version/OEM."}]
+    export_root=output_dir/"android_bugreport_sections";exported={}
+    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops"}
+    for name,content in sections.items():
+        if name not in interesting:continue
+        export_root.mkdir(parents=True,exist_ok=True)
+        target=export_root/(re.sub(r"[^A-Za-z0-9_.-]+","_",source)[-80:]+"."+name+".txt")
+        target.write_text(content[:500_000],encoding="utf-8")
+        exported[name]=str(target)
+    rows[0]["section_exports"]=exported
+
+    account=sections.get("account","")
+    for match in re.finditer(r"Account \{name=([^,]+), type=([^}]+)\}",account):
+        rows.append({"record_type":"android_bugreport_account","source_file":source,"account_name":match.group(1),"account_type":match.group(2),"section_export":exported.get("account",""),"manual_next_step":"Account row copied from dumpsys account structure. Correlate user context in nearby section export before attribution."})
+    for match in re.finditer(r"^\s*-?\d+,(action_[^,]+),((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d),(\d+),([^,\n]+),([^\n]+)$",account,re.M):
+        rows.append({"record_type":"android_bugreport_account_history","source_file":source,"action":match.group(1),"timestamp_local":match.group(2),"uid":int(match.group(3)),"table":match.group(4),"history_key":match.group(5),"section_export":exported.get("account",""),"manual_next_step":"Account lifecycle event. Timestamp is device-local bugreport text, not normalized UTC; correlate timezone in summary."})
+        if len(rows)>=max_rows:return rows
+
+    usersec=sections.get("user","")
+    for match in re.finditer(r"UserInfo\{(\d+):([^:}]+):([^}]+)\}[^\n]*\n((?:\s{4}[^\n]*\n){0,12})",usersec):
+        details=match.group(4)
+        state=(re.search(r"State:\s*([^\n]+)",details) or [None,""])[1].strip()
+        flags=(re.search(r"Flags:\s*([^\n]+)",details) or [None,""])[1].strip()
+        rows.append({"record_type":"android_bugreport_user","source_file":source,"user_id":match.group(1),"user_name":match.group(2),"user_flags_hex":match.group(3),"state":state,"flags":flags,"section_export":exported.get("user",""),"manual_next_step":"UserInfo row with nearby state/flags. RUNNING_LOCKED private/work profiles indicate data may exist but remain class-key protected."})
+
+    backup=sections.get("backup","")
+    destination=re.search(r"destination:\s*([^\n]+)",backup)
+    if destination:rows.append({"record_type":"android_bugreport_backup_transport","source_file":source,"destination":destination.group(1).strip(),"section_export":exported.get("backup",""),"manual_next_step":"Configured backup transport destination; verify account context in account section before treating as cloud account evidence."})
+    for match in re.finditer(r"^\s*(\d{12,15})\s*:\s*([^\s]+)\s*$",backup,re.M):
+        rows.append({"record_type":"android_bugreport_backup_queue","source_file":source,"package":match.group(2),"scheduled_time_utc":epoch_ms_time(match.group(1)),"epoch_ms":int(match.group(1)),"section_export":exported.get("backup",""),"manual_next_step":"Backup queue package/timestamp projection. Validate epoch meaning in exact section text because Android dump formats differ."})
+
+    battery=sections.get("battery","")
+    battery_state={}
+    for key in ("status","health","level","scale","voltage","temperature","technology"):
+        match=re.search(r"^\s*"+key+r":\s*([^\n]+)",battery,re.M)
+        if match:battery_state[key]=match.group(1).strip()
+    if battery_state:rows.append({"record_type":"android_bugreport_battery_state","source_file":source,**battery_state,"section_export":exported.get("battery",""),"manual_next_step":"Battery service key/value projection. Temperature is usually tenths of degrees Celsius but OEM-specific formatting must be checked in source excerpt."})
+
+    content=sections.get("content","")
+    for match in re.finditer(r"^\s*#\s*\d+\s*:\s*((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d)\s+([^\n]{1,500})$",content,re.M):
+        rows.append({"record_type":"android_bugreport_sync_history","source_file":source,"timestamp_local":match.group(1),"sync_line":match.group(0).strip()[:1000],"section_export":exported.get("content",""),"manual_next_step":"Sync history line exported nearly verbatim. Device-local time and account/application attribution must be manually interpreted in surrounding section context."})
+        if len(rows)>=max_rows:break
+    return rows[:max_rows]
+
+
+def scan_android_bugreports(files:list[Path],root_path:Path,output_dir:Path,max_files:int=20)->list[dict[str,Any]]:
+    rows=[];count=0;root_is_file=root_path.is_file()
+    for path in files:
+        if count>=max_files:break
+        if path.suffix.lower() not in {".txt",".log",""}:continue
+        lowered=str(path).lower()
+        if not any(token in lowered for token in ("bugreport","dumpstate","dumpsys")):continue
+        try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:relative=str(path)
+        parsed=parse_android_bugreport(path,relative,output_dir)
+        if parsed:count+=1;rows.extend(parsed)
+    return rows

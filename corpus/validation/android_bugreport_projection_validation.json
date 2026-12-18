@@ -1,0 +1,18 @@
+{
+  "artifact": "android_bugreport_projection",
+  "status": "validated",
+  "scope": "Android bugreport/dumpstate targeted account/user/backup/battery/sync projection with controlled section excerpts",
+  "validated_paths": [
+    "dumpstate/build/device/boot metadata",
+    "dumpsys account records and account lifecycle timestamps",
+    "multi-user/work-profile locked state projection",
+    "backup transport/queue and battery state",
+    "verbatim controlled section exports for manual continuation",
+    "public ALEAPP bugreport fixture scan: 48 rows across two synthetic reports"
+  ],
+  "real_sample": "danjethh/sectratek-lab-artifacts bugreportAccountsPower synthetic fixtures",
+  "test_result": "1 passed plus public fixture scan",
+  "limitations": [
+    "device-local timestamps are not blindly converted to UTC; OEM/version-specific dump semantics require validation against preserved excerpts"
+  ]
+}
