@@ -333,6 +333,14 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
         row={"record_type":f"{app}_sqlcipher_key_recovery","database":relative,"identity_material_present":{key:bool(value) for key,value in prefs.items()},"candidates_tried":len(candidates),"key_formula":used_formula,"derived_key_sha256":used_hash,"manual_next_step":"Popular Chinese-app SQLCipher key recovery is authenticated by database page MAC. The secret itself is redacted; validate the application version before relying on any public key formula or MMKV key interpretation."}
         if result:
             selected=result.get("selected") or {};row.update({"status":"decrypted","profile":selected.get("profile",""),"plaintext_output_path":selected.get("output_path",""),"verified_hmac_pages":selected.get("verified_hmac_pages",0)})
+            plaintext_path=Path(str(selected.get("output_path") or ""))
+            if plaintext_path.exists():
+                try:
+                    projected=parse_popular_app_database(plaintext_path,relative)
+                    rows.extend(projected)
+                    row["projected_rows_after_decrypt"]=len(projected)
+                except Exception as exc:
+                    row["projection_error_after_decrypt"]=str(exc)[:300]
         else:
             row.update({"status":"not-authenticated","error":"no bounded early-version key candidate authenticated; modern MMKV/Keystore or version-specific key material remains manual"})
         rows.append(row)

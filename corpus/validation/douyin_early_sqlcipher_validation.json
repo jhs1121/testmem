@@ -11,7 +11,8 @@
     "binary MMKV key-material reuse as in-memory SQLCipher passphrase candidates",
     "binary application secrets redacted to SHA256 and MMKV hex previews truncated",
     "Kuaishou/Taobao MMKV binary key candidates generalized with page-MAC authentication",
-    "32-byte MMKV candidates additionally authenticated as raw AES-256 SQLCipher keys without KDF"
+    "32-byte MMKV candidates additionally authenticated as raw AES-256 SQLCipher keys without KDF",
+    "authenticated decrypted databases are immediately re-projected into schema-preserving/semantic rows"
   ],
   "test_result": "1 passed; existing sqlcipher tests 4 passed",
   "limitations": [
