@@ -173,6 +173,22 @@ def parse_popular_app_database(path:Path,relative:str,max_rows_per_table:int=200
     return rows
 
 
+def behavior_key_facts(event:dict[str,Any])->dict[str,str]:
+    facts={};interesting=("aweme","video","keyword","search","query","url","title","order","amount","price","user","uid","author","city","lat","lng","longitude","latitude","duration","page","enter")
+    def walk(value:Any,path:str=""):
+        if len(facts)>=30:return
+        if isinstance(value,dict):
+            for key,child in value.items():
+                label=path+"/"+str(key) if path else str(key)
+                if any(token in str(key).lower() for token in interesting) and isinstance(child,(str,int,float)):
+                    facts[label]=str(child)[:500]
+                walk(child,label)
+        elif isinstance(value,list):
+            for index,child in enumerate(value[:10]):walk(child,path+f"[{index}]")
+    walk(event)
+    return facts
+
+
 def parse_json_event_lines(path:Path,relative:str,max_rows:int=300)->list[dict[str,Any]]:
     lowered=relative.lower().replace("\\","/")
     app=app_for_path(relative)
@@ -194,7 +210,7 @@ def parse_json_event_lines(path:Path,relative:str,max_rows:int=300)->list[dict[s
         for key in ("timestamp","time","ts","event_time","local_time_ms"):
             ts=timestamp_guess(event.get(key))
             if ts:break
-        rows.append({"record_type":f"{app}_behavior_event","app":app,"source_file":relative,"timestamp_utc_guess":ts,"event_name":event.get("event") or event.get("event_v3") or event.get("type") or event.get("name") or "","page":event.get("page") or event.get("page_name") or "","params_sha256":hashlib.sha256(json.dumps(event.get("params") or event.get("param") or {},ensure_ascii=False,sort_keys=True).encode()).hexdigest(),"event_preview":json.dumps(event,ensure_ascii=False)[:2000],"manual_next_step":"Client behavior log JSON projected conservatively. Review full source line for exact aweme/order/location identifiers; event semantics are application-version-specific."})
+        rows.append({"record_type":f"{app}_behavior_event","app":app,"source_file":relative,"timestamp_utc_guess":ts,"event_name":event.get("event") or event.get("event_v3") or event.get("type") or event.get("name") or "","page":event.get("page") or event.get("page_name") or "","params_sha256":hashlib.sha256(json.dumps(event.get("params") or event.get("param") or {},ensure_ascii=False,sort_keys=True).encode()).hexdigest(),"key_facts":behavior_key_facts(event),"event_preview":json.dumps(event,ensure_ascii=False)[:2000],"manual_next_step":"Client behavior log JSON projected conservatively. Key facts are flattened path/value hints, not authoritative schema names; review full source line for exact aweme/order/location identifiers because event semantics are application-version-specific."})
     if raw_lines:
         rows.insert(0,{"record_type":f"{app}_behavior_log_inventory","source_file":relative,"json_lines_seen":raw_lines,"events_projected":len(rows),"manual_next_step":"Behavior log inventory. JSON lines often contain complete browsing/click/playback traces and are a fallback when encrypted message databases cannot be opened."})
     return rows
@@ -245,6 +261,36 @@ def douyin_sqlcipher_key_candidates(values:dict[str,list[str]],max_candidates:in
     return candidates
 
 
+
+def douyin_mmkv_binary_key_candidates(files:list[Path],root_path:Path,max_entries:int=20)->list[tuple[bytes,str]]:
+    from .mmkv_forensics import iter_mmkv_candidates,parse_mmkv_file
+    output=[];seen=set();root_is_file=root_path.is_file()
+    for path in iter_mmkv_candidates(files,root_path,max_files=100):
+        try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:continue
+        lowered=relative.lower()
+        if app_for_path(relative)!="douyin" or not any(token in lowered for token in ("im","message","sqlcipher","sqlite","db")):continue
+        rows,_=parse_mmkv_file(path,relative)
+        for row in rows:
+            if row.get("record_type")!="mmkv_entry":continue
+            key=str(row.get("key") or "")
+            # Exact bytes are intentionally used only in memory. Hex previews in
+            # normal MMKV rows are not enough to reconstruct full binary secrets.
+            value=row.get("_value_bytes")
+            if value is None:
+                # parse_mmkv_file deliberately removes exact bytes before output;
+                # re-read just this entry's physical value range from the source.
+                try:
+                    raw=path.read_bytes();start,end=(row.get("value_range") or [0,0])[:2];value=raw[int(start):int(end)]
+                except Exception:value=b""
+            if len(value) in {16,24,32,64}:
+                digest=hashlib.sha256(value).hexdigest()
+                if digest not in seen:
+                    seen.add(digest);output.append((bytes(value),f"mmkv-binary-{len(value)}-{key or 'unnamed'}"))
+            if len(output)>=max_entries:return output
+    return output
+
+
 def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:Path,max_databases:int=2,max_candidates:int=12)->list[dict[str,Any]]:
     """Try version-scoped public key derivations for early Douyin IM databases.
 
@@ -253,7 +299,9 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
     """
     from .sqlcipher import decrypt_sqlcipher_auto,is_probable_sqlcipher
     rows=[];root_is_file=root_path.is_file();prefs=parse_shared_pref_values(files,root_path,"douyin")
-    candidates=douyin_sqlcipher_key_candidates(prefs,max_candidates)
+    text_candidates=douyin_sqlcipher_key_candidates(prefs,max_candidates)
+    binary_candidates=douyin_mmkv_binary_key_candidates(files,root_path)
+    candidates=text_candidates+binary_candidates
     if not candidates:return rows
     tried=0
     allowed={"sqlcipher2-p4096","sqlcipher2-p1024","android-wechat-legacy-no-hmac-p4096","android-wechat-legacy-no-hmac-p1024","sqlcipher3-p4096","sqlcipher3-p1024"}
@@ -272,7 +320,7 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
         for candidate,formula in candidates:
             attempt=decrypt_sqlcipher_auto(path,target_dir,passphrase=candidate,profile_filter=allowed)
             if attempt.get("status")=="decrypted":
-                result=attempt;used_formula=formula;used_hash=hashlib.sha256(candidate.encode()).hexdigest();break
+                result=attempt;used_formula=formula;used_hash=hashlib.sha256(candidate if isinstance(candidate,bytes) else candidate.encode()).hexdigest();break
         row={"record_type":"douyin_sqlcipher_key_recovery","database":relative,"identity_material_present":{key:bool(value) for key,value in prefs.items()},"candidates_tried":len(candidates),"key_formula":used_formula,"derived_key_sha256":used_hash,"manual_next_step":"Early-version Douyin SQLCipher key recovery is authenticated by database page MAC. The derived secret itself is redacted; validate the application version before relying on any public key formula."}
         if result:
             selected=result.get("selected") or {};row.update({"status":"decrypted","profile":selected.get("profile",""),"plaintext_output_path":selected.get("output_path",""),"verified_hmac_pages":selected.get("verified_hmac_pages",0)})

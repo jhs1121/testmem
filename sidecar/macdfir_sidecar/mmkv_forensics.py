@@ -100,7 +100,7 @@ def decode_value(value: bytes) -> dict[str, Any]:
             except Exception:
                 pass
     else:
-        output["value_hex_preview"] = value[:256].hex()
+        output["value_hex_preview"] = value[:16].hex()
         if len(value) in {4, 8}:
             output["value_uint64_le"] = int.from_bytes(value, "little")
     # MMKV does not store a type tag. Preserve exact bytes and mark semantics as heuristic.

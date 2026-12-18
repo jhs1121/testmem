@@ -295,10 +295,10 @@ def sqlcipher_profile_candidates(passphrase: str, raw_key_hex: str | None = None
     return expanded
 
 
-def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: str = "", raw_key_hex: str = "", profile_filter: set[str] | None = None) -> dict[str, Any]:
+def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: str | bytes = "", raw_key_hex: str = "", profile_filter: set[str] | None = None) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     attempts = []
-    passphrase_candidates = [("", "raw-key")] if raw_key_hex else sqlcipher_passphrase_candidates(passphrase)
+    passphrase_candidates = [("", "raw-key")] if raw_key_hex else ([(bytes(passphrase), "literal-binary")] if isinstance(passphrase, (bytes, bytearray)) else sqlcipher_passphrase_candidates(passphrase))
     for passphrase_value, derivation in passphrase_candidates:
         for profile in sqlcipher_profile_candidates(passphrase_value, raw_key_hex or None):
             if profile_filter and profile["name"] not in profile_filter:
@@ -306,11 +306,11 @@ def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: s
             output = output_dir / f"{encrypted_path.name}.{profile['name']}.sqlite"
             kwargs = {key: profile[key] for key in ["page_size", "kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt", "use_hmac"] if key in profile}
             try:
-                probe_ok, probe_error = probe_sqlcipher_first_page(encrypted_path, str(profile["passphrase"]), **kwargs)
+                probe_ok, probe_error = probe_sqlcipher_first_page(encrypted_path, profile["passphrase"], **kwargs)
                 if not probe_ok:
                     pages, verified, valid, table_count, error = 0, 0, False, 0, probe_error
                 else:
-                    pages, verified = decrypt_sqlcipher_db(str(encrypted_path), str(profile["passphrase"]), str(output), **kwargs)
+                    pages, verified = decrypt_sqlcipher_db(str(encrypted_path), profile["passphrase"], str(output), **kwargs)
                     valid, table_count, error = sqlite_output_valid(output) if verified else (False, 0, "no page HMACs verified")
             except Exception as exc:
                 pages, verified, valid, table_count, error = 0, 0, False, 0, str(exc)[:300]

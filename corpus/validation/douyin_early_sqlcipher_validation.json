@@ -7,10 +7,13 @@
     "bounded MD5(device_id+iid+uid) full/truncated candidate derivation",
     "SQLCipher2/legacy/3 page-MAC authentication before controlled plaintext output",
     "derived-key redaction with SHA256 matching evidence",
-    "legacy SQLCipher profiles prioritized before expensive SQLCipher4"
+    "legacy SQLCipher profiles prioritized before expensive SQLCipher4",
+    "binary MMKV key-material reuse as in-memory SQLCipher passphrase candidates",
+    "binary application secrets redacted to SHA256 and MMKV hex previews truncated"
   ],
   "test_result": "1 passed; existing sqlcipher tests 4 passed",
   "limitations": [
-    "modern random MMKV/Keystore keys and SQLCipher4 migrations are not bypassed; version-specific formulas require corroboration"
+    "modern random MMKV/Keystore keys and SQLCipher4 migrations are not bypassed; version-specific formulas require corroboration",
+    "MMKV key names/types are heuristic; encrypted MMKV blobs are not decrypted without their own cryptKey"
   ]
 }
