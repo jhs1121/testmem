@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -8,12 +9,13 @@ from typing import Any
 from .db import connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
-from .toolchain import tool_python
+from .toolchain import tool_python, toolchain_root
 
 RUNNER_TEMPLATE = r'''
 import glob
 import json
 import os
+import re
 import string
 import subprocess
 import traceback
@@ -25,6 +27,7 @@ rows_output = __ROWS_OUTPUT__
 output_dir = __OUTPUT_DIR__
 mode = __MODE__
 max_files = int(__MAX_FILES__)
+steghide_bin = __STEGHIDE_BIN__
 
 result = {"ok": False, "error": "", "files": 0, "rows": 0}
 try:
@@ -132,6 +135,135 @@ try:
             candidates.append({"symbol_ms": symbol_ms, "offset": offset, "text": text[:2000], "decoded": decoded[:8]})
         return candidates
 
+    def decode_dtmf(samples, rate):
+        import numpy as np
+        if len(samples) < int(rate * 0.15):
+            return {}
+        frame = max(256, int(rate * 0.04))
+        hop = max(128, int(rate * 0.02))
+        lows = [697, 770, 852, 941]
+        highs = [1209, 1336, 1477, 1633]
+        keys = [["1", "2", "3", "A"], ["4", "5", "6", "B"], ["7", "8", "9", "C"], ["*", "0", "#", "D"]]
+        window = np.hanning(frame)
+        rows = []
+        for start in range(0, len(samples) - frame + 1, hop):
+            segment = samples[start:start + frame] * window
+            rms = float(np.sqrt(np.mean(segment * segment)))
+            if rms < 0.008:
+                rows.append("")
+                continue
+            spectrum = np.abs(np.fft.rfft(segment))
+            freqs = np.fft.rfftfreq(frame, 1.0 / rate)
+            def energy(target):
+                width = max(1, int(round(18 * frame / rate)))
+                center = int(np.argmin(np.abs(freqs - target)))
+                lo = max(0, center - width)
+                hi = min(len(spectrum), center + width + 1)
+                return float(np.max(spectrum[lo:hi]))
+            low_values = [energy(freq) for freq in lows]
+            high_values = [energy(freq) for freq in highs]
+            low_index = int(np.argmax(low_values))
+            high_index = int(np.argmax(high_values))
+            total = float(np.sum(spectrum)) + 1e-9
+            low_ratio = low_values[low_index] / total
+            high_ratio = high_values[high_index] / total
+            if low_ratio < 0.015 or high_ratio < 0.015 or (low_ratio + high_ratio) < 0.08:
+                rows.append("")
+            else:
+                rows.append(keys[low_index][high_index])
+        compact = []
+        previous = ""
+        count = 0
+        for value in rows + [""]:
+            if value == previous:
+                count += 1
+                continue
+            if previous and count >= 1:
+                compact.append(previous)
+            previous = value
+            count = 1
+        digits = "".join(compact)
+        if len(digits) < 4:
+            return {}
+        output = {"dtmf_digits": digits, "dtmf_length": len(digits)}
+        candidates = []
+        def add(kind, raw):
+            try:
+                text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+                text = text.strip("\x00\r\n ")
+                if len(text) >= 3 and text not in candidates and sum(ch.isprintable() for ch in text) / len(text) > 0.8:
+                    candidates.append(text[:240])
+            except Exception:
+                pass
+        numeric = "".join(ch for ch in digits if ch.isdigit())
+        if len(numeric) >= 4:
+            add("hex", bytes.fromhex(numeric if len(numeric) % 2 == 0 else numeric[:-1]))
+            add("decimal-pairs", bytes(int(numeric[index:index+2]) for index in range(0, len(numeric) - 1, 2) if int(numeric[index:index+2]) < 256))
+            triplets = []
+            for index in range(0, len(numeric) - 2, 3):
+                value = int(numeric[index:index+3])
+                if value > 255:
+                    break
+                triplets.append(value)
+            if len(triplets) >= len(numeric) // 3:
+                add("decimal-triplets", bytes(triplets))
+        if candidates:
+            output["dtmf_decoded_candidates"] = candidates[:8]
+        return output
+
+    def decode_morse_audio(samples, rate):
+        import numpy as np
+        if len(samples) < rate:
+            return {}
+        frame = max(64, int(rate * 0.01))
+        count = len(samples) // frame
+        if count < 100:
+            return {}
+        energy = np.array([float(np.sqrt(np.mean(samples[index*frame:(index+1)*frame] ** 2))) for index in range(count)])
+        positive = energy[energy > 0]
+        if len(positive) < 20:
+            return {}
+        threshold = max(float(np.percentile(positive, 70)) * 0.35, 0.003)
+        active = energy > threshold
+        runs = []
+        current = bool(active[0])
+        length = 1
+        for value in active[1:]:
+            value = bool(value)
+            if value == current:
+                length += 1
+            else:
+                runs.append((current, length))
+                current = value
+                length = 1
+        runs.append((current, length))
+        tone_lengths = [length for is_tone, length in runs if is_tone]
+        if len(tone_lengths) < 5:
+            return {}
+        unit = max(1, int(round(float(np.percentile(tone_lengths, 25)))))
+        morse = []
+        for is_tone, length in runs:
+            if is_tone:
+                morse.append("." if length <= unit * 1.8 else "-")
+            elif length >= unit * 5.5:
+                morse.append(" / ")
+            elif length >= unit * 2.2:
+                morse.append(" ")
+        code = "".join(morse).strip()
+        table = {
+            ".-":"A","-...":"B","-.-.":"C","-..":"D",".":"E","..-.":"F","--.":"G","....":"H","..":"I",".---":"J","-.-":"K",".-..":"L","--":"M","-.":"N","---":"O",".--.":"P","--.-":"Q",".-.":"R","...":"S","-":"T","..-":"U","...-":"V",".--":"W","-..-":"X","-.--":"Y","--..":"Z",
+            "-----":"0",".----":"1","..---":"2","...--":"3","....-":"4",".....":"5","-....":"6","--...":"7","---..":"8","----.":"9",
+        }
+        words = []
+        for word in code.split(" / "):
+            letters = [table.get(letter, "?") for letter in word.split() if letter]
+            if letters:
+                words.append("".join(letters))
+        text = " ".join(words).strip()
+        if len(text) < 3 or text.count("?") > max(2, len(text) // 2):
+            return {}
+        return {"morse_code": code[:2000], "morse_text": text[:2000]}
+
     def audio_features(path):
         import numpy as np
         pcm = decode_pcm(path)
@@ -162,6 +294,8 @@ try:
         tone_rows = tone_nibble_candidates(samples, 22050)
         if tone_rows:
             row["tone_nibble_candidates"] = tone_rows
+        row.update(decode_dtmf(samples, 22050))
+        row.update(decode_morse_audio(samples, 22050))
         try:
             sstv_rows = decode_sstv_images(path)
             if sstv_rows:
@@ -174,6 +308,10 @@ try:
                 row["audio_bitplane_candidates"] = bitplane_rows
         except Exception as exc:
             row["audio_bitplane_error"] = str(exc)[:300]
+        try:
+            row.update(analyze_steghide(path, None, []))
+        except Exception as exc:
+            row["steghide_error"] = str(exc)[:300]
         return row
 
     def decode_sstv_images(path):
@@ -1028,6 +1166,165 @@ try:
             qr_detector["failed"] = True
             return []
 
+    def steghide_candidates(path, image, ocr_texts):
+        candidates = []
+
+        def add(value):
+            value = str(value or "").strip().strip("'\"`")
+            if len(value) <= 120 and value not in candidates:
+                candidates.append(value)
+
+        add("")
+        combined = []
+        try:
+            combined.extend(str(value) for value in image.info.values() if isinstance(value, (str, bytes)))
+            exif = image.getexif()
+            combined.extend(str(value) for value in exif.values())
+        except Exception:
+            pass
+        try:
+            raw_strings = re.findall(rb"[\x20-\x7e]{5,200}", open(path, "rb").read(2 * 1024 * 1024))
+            combined.extend(item.decode("utf-8", "replace") for item in raw_strings[:200])
+        except Exception:
+            pass
+        import re as local_re
+        for text in combined:
+            match = local_re.search(r"(?:password|passphrase|secret(?:\s+key)?)\s*(?:is|:|=)?\s*([^\s,;]+)", str(text), local_re.I)
+            if match:
+                add(match.group(1))
+        for text in ocr_texts or []:
+            for match in local_re.finditer(r"\b[A-Za-z][A-Za-z0-9_@#%^+=.-]{2,40}\b", str(text)):
+                token = match.group(0).strip("._-")
+                if token.lower() not in {"password", "secret", "flag", "the", "and", "image"}:
+                    add(token)
+        stem = os.path.splitext(os.path.basename(path))[0]
+        for token in local_re.split(r"[^A-Za-z0-9]+", stem):
+            if len(token) >= 3:
+                add(token)
+                add(token.lower())
+        for value in ["password", "123456", "pass123", "password123", "flag", "secret", "admin", "test", "ctf", "steg", "steghide"]:
+            add(value)
+        return candidates[:40]
+
+    def analyze_steghide(path, image, ocr_texts):
+        if not steghide_bin or not os.path.exists(steghide_bin):
+            return {}
+        if str((image.format if image else "") or "").upper() not in {"JPEG", "PNG", "BMP"} and not path.lower().endswith((".jpg", ".jpeg", ".wav", ".bmp", ".au")):
+            return {}
+        # Steghide supports JPEG/BMP/WAV/AU. PNG is not supported, but keeping
+        # the extension gate permissive costs only one fast probe on malformed files.
+        output_base = os.path.join(output_dir, f"steghide_{os.path.basename(path)}.bin".replace("/", "_"))
+        attempts = []
+        for password in steghide_candidates(path, image, ocr_texts):
+            try:
+                if os.path.exists(output_base):
+                    os.unlink(output_base)
+                completed = subprocess.run([steghide_bin, "extract", "-sf", path, "-xf", output_base, "-p", password, "-f"], capture_output=True, text=True, timeout=20)
+                attempts.append({"password_supplied": bool(password), "returncode": completed.returncode})
+                if completed.returncode == 0 and os.path.exists(output_base) and os.path.getsize(output_base) > 0:
+                    payload = open(output_base, "rb").read(10 * 1024 * 1024)
+                    printable_count = sum(byte in printable for byte in payload[:4096])
+                    row = {
+                        "steghide_extracted": True,
+                        "steghide_password_supplied": bool(password),
+                        "steghide_payload_path": output_base,
+                        "steghide_payload_size": os.path.getsize(output_base),
+                        "steghide_payload_preview": payload[:240].decode("utf-8", "replace"),
+                        "steghide_payload_printable_ratio": round(printable_count / max(1, min(len(payload), 4096)), 4),
+                    }
+                    candidates = recursive_text_candidates(payload[:1024 * 1024])
+                    if candidates:
+                        row["steghide_decoded_candidates"] = candidates
+                    return row
+            except Exception as exc:
+                attempts.append({"password_supplied": bool(password), "error": str(exc)[:160]})
+        return {"steghide_extracted": False, "steghide_attempts": len(attempts)} if attempts else {}
+
+    def interesting_encoded_text(text):
+        if len(text) < 8:
+            return False
+        if re.search(r"(?:[A-Za-z0-9_]*(?:ctf|flag)[A-Za-z0-9_]*|[A-Z0-9_]{2,32})\{[^\s}]{4,160}\}", text):
+            return True
+        compact = re.sub(r"\s+", "", text)
+        if len(compact) >= 12 and re.fullmatch(r"[A-Za-z0-9+/=_-]+", compact) and len(compact) % 4 in (0, 1):
+            return True
+        if len(compact) >= 16 and re.fullmatch(r"[0-9a-fA-F]+", compact):
+            return True
+        return False
+
+    def analyze_png_bitplanes(path, image):
+        if str(image.format or "").upper() != "PNG":
+            return {}
+        try:
+            import numpy as np
+            rgba = np.asarray(image.convert("RGBA"), dtype=np.uint8)
+            total_pixels = int(rgba.shape[0] * rgba.shape[1])
+            if total_pixels > 4_000_000:
+                return {"png_zsteg_skipped": "image too large for exhaustive bitplane scan"}
+            results = []
+            channel_orders = {
+                "rgb": [0, 1, 2], "bgr": [2, 1, 0], "rgba": [0, 1, 2, 3], "abgr": [3, 2, 1, 0],
+            }
+            scan_orders = {"xy": rgba, "yx": np.transpose(rgba, (1, 0, 2))}
+            interesting_magic = [(b"PK\x03\x04", "zip"), (b"7z\xbc\xaf", "7z"), (b"\x89PNG", "png"), (b"\xff\xd8\xff", "jpeg"), (b"flag{", "flag"), (b"CTF{", "flag"), (b"SQLite format 3", "sqlite")]
+            for scan_name, arr in scan_orders.items():
+                flat = arr.reshape(-1, 4)
+                for channels_name, channels in channel_orders.items():
+                    values = flat[:, channels]
+                    for bit_count in (1, 2, 3, 4):
+                        if total_pixels * len(channels) * bit_count < 64:
+                            continue
+                        masks = []
+                        for bit in range(bit_count):
+                            masks.append(((values >> bit) & 1).reshape(-1))
+                        bits = np.concatenate(masks) if bit_count == 1 else np.stack(masks, axis=1).reshape(-1)
+                        for bit_order in ("msb", "lsb"):
+                            usable = len(bits) // 8 * 8
+                            packed_bits = bits[:usable].reshape(-1, 8)
+                            if bit_order == "msb":
+                                weights = np.array([128, 64, 32, 16, 8, 4, 2, 1], dtype=np.uint8)
+                            else:
+                                weights = np.array([1, 2, 4, 8, 16, 32, 64, 128], dtype=np.uint8)
+                            payload = np.packbits(packed_bits, axis=1, bitorder="little" if bit_order == "lsb" else "big")
+                            # np.packbits already implements MSB ordering; use weighted sum for exact LSB control.
+                            if bit_order == "lsb":
+                                data = np.sum(packed_bits * weights, axis=1).astype(np.uint8).tobytes()
+                            else:
+                                data = payload.tobytes()
+                            if not data:
+                                continue
+                            strings = re.findall(rb"[\x20-\x7e]{8,240}", data[:1024 * 1024])
+                            magic_hits = []
+                            for magic, kind in interesting_magic:
+                                pos = data.find(magic)
+                                if pos >= 0:
+                                    magic_hits.append({"type": kind, "offset": pos})
+                            texts = []
+                            for item in strings[:80]:
+                                text = item.decode("utf-8", "replace")
+                                if interesting_encoded_text(text) or re.search(r"(?:flag|ctf|key|pass|secret)", text, re.I):
+                                    texts.append(text[:240])
+                            if not texts and not magic_hits:
+                                continue
+                            score = len(magic_hits) * 10 + sum(2 if re.search(r"(?:flag|ctf)\{", text, re.I) else 1 for text in texts)
+                            results.append({
+                                "scan_order": scan_name,
+                                "channels": channels_name,
+                                "bits": bit_count,
+                                "bit_order": bit_order,
+                                "payload_size": len(data),
+                                "score": score,
+                                "magic_hits": magic_hits[:8],
+                                "text_candidates": texts[:8],
+                                "payload_preview": data[:160].decode("utf-8", "replace"),
+                            })
+            results.sort(key=lambda row: (row["score"], len(row.get("text_candidates") or [])), reverse=True)
+            if results:
+                return {"png_bitplane_zsteg_candidates": results[:10]}
+        except Exception as exc:
+            return {"png_bitplane_zsteg_error": str(exc)[:240]}
+        return {}
+
     def analyze_lsb(path, image):
         rgb = image.convert("RGB")
         pixels = list(rgb.getdata())
@@ -1041,6 +1338,8 @@ try:
         if qr_rows:
             row["qr_codes"] = qr_rows
             row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
+        row.update(analyze_steghide(path, image, ocr_texts))
+        row.update(analyze_png_bitplanes(path, image))
         bits = []
         for channel_name, values in zip(["red", "green", "blue"], channels):
             lsb = [value & 1 for value in values]
@@ -1051,11 +1350,30 @@ try:
             row[f"{channel_name}_lsb_transition_ratio"] = round(transitions / max(1, total - 1), 6)
             if channel_name == "red":
                 bits = lsb[:min(len(lsb), 32768)]
-                plane = bytes(255 if bit else 0 for bit in lsb)
-                plane_path = os.path.join(output_dir, f"bitplane_red_{os.path.basename(path)}.png".replace("/", "_"))
-                plane_image = Image.frombytes("L", rgb.size, plane)
-                plane_image.save(plane_path)
-                row["red_lsb_bitplane"] = plane_path
+            channel_index = {"red": 0, "green": 1, "blue": 2}[channel_name]
+            bitplane_qr_rows = []
+            bitplane_paths = []
+            for bit_index in range(4):
+                try:
+                    plane = bytes(255 if ((value >> bit_index) & 1) else 0 for value in values)
+                    plane_path = os.path.join(output_dir, f"bitplane_{channel_name}{bit_index}_{os.path.basename(path)}.png".replace("/", "_"))
+                    plane_image = Image.frombytes("L", rgb.size, plane)
+                    plane_image.save(plane_path)
+                    bitplane_paths.append(plane_path)
+                    qr_rows = analyze_qr(plane_path)
+                    for qr_row in qr_rows:
+                        qr_row["bitplane_channel"] = channel_name
+                        qr_row["bitplane_bit"] = bit_index
+                        qr_row["bitplane_path"] = plane_path
+                        bitplane_qr_rows.append(qr_row)
+                except Exception:
+                    pass
+            if channel_name == "red":
+                row["red_lsb_bitplane"] = bitplane_paths[0] if bitplane_paths else ""
+            if bitplane_paths:
+                row[f"{channel_name}_bitplanes"] = bitplane_paths
+            if bitplane_qr_rows:
+                row[f"{channel_name}_bitplane_qr_codes"] = bitplane_qr_rows
         extracted = bytearray()
         for index in range(0, len(bits) - 7, 8):
             byte = 0
@@ -1146,6 +1464,14 @@ print(json.dumps(result, ensure_ascii=False))
 '''
 
 
+def steghide_binary() -> str:
+    bundled = toolchain_root() / "binaries" / "steghide" / "steghide"
+    if bundled.exists():
+        return str(bundled)
+    found = shutil.which("steghide")
+    return found or ""
+
+
 def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", timeout: int = 1200, max_files: int = 1000, target_path: str = "") -> dict[str, Any]:
     if mode not in {"exif", "steg", "ocr", "aiforensics"}:
         raise ValueError("mode 必须是 exif、ocr、steg 或 aiforensics")
@@ -1170,6 +1496,7 @@ def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", tim
         .replace("__OUTPUT_DIR__", repr(str(output_dir)))
         .replace("__MODE__", repr(mode))
         .replace("__MAX_FILES__", repr(int(max_files)))
+        .replace("__STEGHIDE_BIN__", repr(steghide_binary()))
     )
     runner.write_text(source, encoding="utf-8")
     command = [str(python), str(runner)]

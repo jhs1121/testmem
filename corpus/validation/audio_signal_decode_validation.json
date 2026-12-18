@@ -1,0 +1,26 @@
+{
+  "dataset": "synthetic DTMF and Morse WAV fixtures",
+  "validated_at": "2026-12-18",
+  "implementation": [
+    "ffmpeg PCM normalization",
+    "Goertzel-like DTMF dual-frequency frame decoding",
+    "silence-separated repeated digit handling",
+    "hex/decimal-pair/decimal-triplet decoding candidates",
+    "adaptive Morse energy envelope, dot/dash and inter-character/inter-word gap decoding",
+    "single-tone DTMF false-positive suppression"
+  ],
+  "results": [
+    {
+      "fixture": "DTMF ASCII decimal triplets",
+      "raw_digits": "102108097103123100116109102125",
+      "exact_text": "flag{dtmf}",
+      "triage_errors": []
+    },
+    {
+      "fixture": "Morse audio",
+      "exact_text": "FLAG MORSE TEST",
+      "dtmf_false_positive": false,
+      "triage_errors": []
+    }
+  ]
+}

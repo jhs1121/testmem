@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 import platform
@@ -16,7 +17,7 @@ from .runtime import managed_python, sha256_file
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST_DIR = PROJECT_ROOT / "toolchain" / "manifests"
-AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "docker-build", "vol3-symbols", "memnixfs-docker"}
+AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "deb-bundle", "docker-build", "vol3-symbols", "memnixfs-docker"}
 
 
 def toolchain_root() -> Path:
@@ -380,6 +381,107 @@ def install_download(tool: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def extract_deb_archive(archive: Path, destination: Path) -> None:
+    data = archive.read_bytes()
+    if not data.startswith(b"!<arch>\n"):
+        raise RuntimeError(f"不是 Debian ar 包：{archive.name}")
+    offset = 8
+    payload = None
+    payload_name = ""
+    while offset + 60 <= len(data):
+        header = data[offset:offset + 60]
+        if header[58:60] != b"`\n":
+            break
+        name = header[:16].decode("utf-8", "replace").strip()
+        try:
+            size = int(header[48:58].decode("ascii", "replace").strip())
+        except ValueError:
+            break
+        body = data[offset + 60:offset + 60 + size]
+        if name.startswith("data.tar"):
+            payload = body
+            payload_name = name
+            break
+        offset += 60 + size + (size % 2)
+    if payload is None:
+        raise RuntimeError(f"Debian 包缺少 data.tar：{archive.name}")
+    destination.mkdir(parents=True, exist_ok=True)
+    base = destination.resolve()
+    if payload_name.endswith(".zst"):
+        zstd = shutil.which("zstd")
+        if not zstd:
+            raise RuntimeError("解压 zst Debian 包需要系统 zstd")
+        completed = subprocess.run([zstd, "-q", "-d", "-c"], input=payload, capture_output=True, timeout=60)
+        if completed.returncode != 0:
+            raise RuntimeError("zst Debian data.tar 解压失败")
+        payload = completed.stdout
+        mode = "r:"
+    else:
+        mode = "r:xz" if payload_name.endswith(".xz") else "r:gz" if payload_name.endswith(".gz") else "r:*"
+    with tarfile.open(fileobj=io.BytesIO(payload), mode=mode) as tar:
+        members = []
+        for member in tar.getmembers():
+            target = (destination / member.name).resolve()
+            if not target.is_relative_to(base):
+                raise RuntimeError(f"Debian 包包含不安全路径：{member.name}")
+            if member.isdev():
+                continue
+            if member.islnk() or member.issym():
+                link_target = Path(member.linkname)
+                if link_target.is_absolute() or ".." in link_target.parts:
+                    continue
+            members.append(member)
+        tar.extractall(destination, members=members)
+
+
+def install_deb_bundle(tool: dict[str, Any]) -> dict[str, Any]:
+    install = tool.get("install", {})
+    system = platform.system().lower()
+    if system != "linux":
+        raise RuntimeError(f"{tool['name']} 的 deb-bundle 当前仅支持 Linux；macOS 使用 Homebrew/源码构建适配")
+    packages = install.get("packages") or []
+    if not packages:
+        raise RuntimeError(f"{tool['name']} manifest 缺少 packages")
+    target = toolchain_root() / "binaries" / tool["id"]
+    archive_dir = toolchain_root() / "downloads"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True, exist_ok=True)
+    hashes = []
+    for package in packages:
+        url = str(package.get("url") or "")
+        archive = archive_dir / Path(url.split("?")[0]).name
+        if not archive.exists():
+            download_file(url, archive)
+        expected = str(package.get("sha256") or "")
+        actual = sha256_file(archive)
+        if expected and actual.lower() != expected.lower():
+            raise RuntimeError(f"{tool['name']} 包 {archive.name} SHA256 校验失败")
+        extract_deb_archive(archive, target)
+        hashes.append({"file": archive.name, "sha256": actual})
+    executable_name = str(install.get("executable") or "")
+    real_executable = target / str(install.get("real_executable") or "usr/bin/" + executable_name)
+    if executable_name and real_executable.exists():
+        real_executable.chmod(real_executable.stat().st_mode | 0o111)
+        library_dir = target / "usr" / "lib" / "x86_64-linux-gnu"
+        wrapper = target / executable_name
+        wrapper.write_text(f"#!/bin/sh\nLD_LIBRARY_PATH={library_dir}:$LD_LIBRARY_PATH exec {real_executable} \"$@\"\n", encoding="utf-8")
+        wrapper.chmod(0o755)
+    ok, message = smoke_test(tool)
+    if not ok:
+        raise RuntimeError(f"{tool['name']} 安装后 smoke test 失败：{message}")
+    return write_install_state(
+        tool,
+        {
+            "version": install.get("version", tool.get("version", "deb-bundle")),
+            "smoke": message,
+            "install_path": str(target),
+            "package_sha256": hashes,
+        },
+    )
+
+
 def install_memnixfs_docker(tool: dict[str, Any]) -> dict[str, Any]:
     install = tool.get("install", {})
     if not shutil.which("docker"):
@@ -518,6 +620,8 @@ def install_tool(tool_id: str, force: bool = False) -> dict[str, Any]:
         data = install_python_git(tool)
     elif install_type == "download":
         data = install_download(tool)
+    elif install_type == "deb-bundle":
+        data = install_deb_bundle(tool)
     elif install_type == "docker-build":
         data = install_docker_build(tool)
     elif install_type == "vol3-symbols":

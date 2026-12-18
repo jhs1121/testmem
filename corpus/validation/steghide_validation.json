@@ -1,0 +1,45 @@
+{
+  "dataset": "TryHackMe c4ptur3th3fl4g/stegosteg.jpg plus synthetic JPEG/WAV fixtures",
+  "validated_at": "2026-12-18",
+  "toolchain": {
+    "type": "deb-bundle",
+    "steghide_version": "0.5.1-15",
+    "packages": [
+      "steghide",
+      "libmcrypt4",
+      "libmhash2"
+    ],
+    "sha256_verified": true
+  },
+  "real_sample": {
+    "input": "tryhackme/c4ptur3th3fl4g/stegosteg.jpg",
+    "pipeline": [
+      "media steg analysis",
+      "steghide empty/common/candidate password extraction",
+      "payload preview and recursive decoding",
+      "artifact indexing"
+    ],
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 1.53,
+      "extracted_payload": "SpaghettiSteg"
+    }
+  },
+  "synthetic_wav": {
+    "input": "3-second PCM WAV with steghide payload",
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 0.66,
+      "exact_flag": "flag{wav-steghide-test}"
+    }
+  },
+  "synthetic_jpeg": {
+    "input": "generated JPEG with steghide payload",
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 1.05,
+      "exact_flag": "flag{steghide-real-test}"
+    }
+  },
+  "password_handling": "candidate passwords are tried transiently and are not written into artifact rows; rows record only whether a password was supplied."
+}

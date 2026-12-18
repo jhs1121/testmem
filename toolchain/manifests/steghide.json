@@ -1,0 +1,31 @@
+{
+  "id": "steghide",
+  "name": "Steghide JPEG/WAV Steganography",
+  "purpose": "JPEG/WAV/BMP/AU steghide 嵌入检测、口令候选提取和隐藏 payload 导出",
+  "risk": "低",
+  "install": {
+    "type": "deb-bundle",
+    "version": "0.5.1-15",
+    "executable": "steghide",
+    "real_executable": "usr/bin/steghide",
+    "packages": [
+      {
+        "url": "http://archive.ubuntu.com/ubuntu/pool/main/m/mhash/libmhash2_0.9.9.9-9build2_amd64.deb",
+        "sha256": "007d595daa7423b44576344b90bc818fa963a9038dd3dce8ae18bb0eb89cc951"
+      },
+      {
+        "url": "http://archive.ubuntu.com/ubuntu/pool/universe/libm/libmcrypt/libmcrypt4_2.5.8-7_amd64.deb",
+        "sha256": "712c70d5dcbb7aca878e91621b3fe1605601621b31fb123dd9d29613b183f8e7"
+      },
+      {
+        "url": "http://archive.ubuntu.com/ubuntu/pool/universe/s/steghide/steghide_0.5.1-15_amd64.deb",
+        "sha256": "b094a4dc71b6d950be88b850a80a9de8bc55a6c53298e919e6bb086eb86c59f3"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/steghide/steghide", "--version"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

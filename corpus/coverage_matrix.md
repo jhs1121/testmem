@@ -188,6 +188,29 @@
 
 
 
+
+
+
+## DTMF 与 Morse 音频信号解码
+
+- 音频分流新增 DTMF 双音多频识别：帧级双频能量检测、静音分隔、重复数字恢复，并自动尝试 hex、十进制两位/三位 ASCII 解码。
+- 新增 Morse 音频解码：自适应能量包络、点/划、字母间隔与单词间隔识别。
+- 合成 DTMF 样本自动恢复 `flag{dtmf}`；合成 Morse 样本自动恢复 `FLAG MORSE TEST`，且单音 Morse 不再误报为 DTMF。结果见 `corpus/validation/audio_signal_decode_validation.json`。
+
+## PNG zsteg 风格位平面隐写与位平面 QR
+
+- 新增 PNG 位平面综合扫描：RGB/BGR/RGBA/ABGR 通道顺序、1–4 bit、xy/yx 扫描、MSB/LSB 打包、嵌入文件 magic 与可读字符串评分。
+- 每个 RGB 通道自动生成 bit0–bit3 位平面图，并对位平面图执行 QR 解码；同时保留 zsteg 式字节流文本候选。
+- RSTCON 2026 `Low Bit Levee` 真实样本恢复 `rstcon{least_significant_secret_bits}`；TJCTF 2025 `hidden_message` 真实样本恢复 `tjctf{steganography_is_fun}`；合成 RGB LSB 样本恢复 `flag{png-zsteg-unit}`。
+- IOC flag 识别支持小写赛事前缀（如 `rstcon{...}`），同时继续抑制短 code-like `hello{notflag}` 误报。结果见 `corpus/validation/png_bitplane_validation.json`。
+
+## Steghide JPEG/WAV 隐写提取
+
+- 新增 `steghide` 一键工具链：Ubuntu 官方 `steghide/libmcrypt/libmhash` deb 包 SHA256 校验、无系统包管理器依赖的 ar/tar 解包、私有库路径 wrapper 和 smoke test。
+- 媒体分流自动对 JPEG/BMP/WAV/AU 尝试空口令、常见口令、文件名 token、EXIF/二进制可见 `Password:` 线索和 OCR token；成功 payload 写为 artifact 并进入文本递归解码、IOC/flag 索引。
+- 口令值不写入 artifact；结果只记录是否使用了口令。
+- TryHackMe `c4ptur3th3fl4g/stegosteg.jpg` 真实样本自动提取 `SpaghettiSteg`；合成 JPEG/WAV 分别恢复 `flag{steghide-real-test}` 和 `flag{wav-steghide-test}`，端到端无分流错误。结果见 `corpus/validation/steghide_validation.json`。
+
 ## Polyglot / 附加压缩包与嵌入文件雕刻
 
 - 新增非零偏移文件魔数扫描：ZIP、7z、RAR、gzip、XZ、SQLite、PDF、ELF、PE；媒体、PDF 和通用目录分流自动执行。

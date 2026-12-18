@@ -99,7 +99,7 @@
     "result": {
       "triage_errors": [],
       "elapsed_seconds": 2.41,
-      "exif_password": "super_secret_recovery_key_2026",
+      "exif_password": "<redacted: image EXIF password>",
       "extracted_member": "flag.txt",
       "exact_flag": "RAM{m3t4d4t4_n0t_c13an3d}"
     },

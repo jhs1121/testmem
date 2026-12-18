@@ -428,6 +428,8 @@ open(out,"wb").write(data)
         found = scan_bytes(b"RAM{m3t4d4t4_n0t_c13an3d} hello{notflag}")
         self.assertIn(("flag", "RAM{m3t4d4t4_n0t_c13an3d}"), found)
         self.assertNotIn(("flag", "hello{notflag}"), found)
+        lowercase_event = scan_bytes(b"%rstcon{least_significant_secret_bits}$")
+        self.assertIn(("flag", "rstcon{least_significant_secret_bits}"), lowercase_event)
 
     def test_ioc_checksum_validation_reduces_false_positives(self):
         self.assertTrue(valid_btc_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"))

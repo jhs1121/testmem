@@ -523,6 +523,26 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
             token = match.group(1)
             if token.lower() not in {"password", "required", "unknown", "none", "true", "false"}:
                 add(token)
+        # OCR artifacts often contain a visual password as a bare word rather
+        # than a "Password: ..." label. Parse OCR rows structurally and add
+        # compact tokens after explicit password hits, keeping the total bounded.
+        try:
+            for line in text.splitlines()[:20000]:
+                if "ocr_text" not in line:
+                    continue
+                row = json.loads(line)
+                values = []
+                if isinstance(row.get("ocr_text"), list):
+                    values.extend(str(item) for item in row["ocr_text"])
+                if row.get("ocr_text_joined"):
+                    values.append(str(row["ocr_text_joined"]))
+                for value in values:
+                    for match in re.finditer(r"\b[A-Za-z][A-Za-z0-9_@#%^+=.-]{2,40}\b", value):
+                        token = match.group(0).strip("._-")
+                        if token.lower() not in {"password", "secret", "flag", "the", "and", "image"}:
+                            add(token)
+        except Exception:
+            pass
     return candidates[:limit]
 
 

@@ -1,0 +1,40 @@
+{
+  "dataset": "public PNG bit-plane steganography challenges",
+  "validated_at": "2026-12-18",
+  "implementation": [
+    "PNG RGB/BGR/RGBA/ABGR channel-order scan",
+    "1-4 bit planes",
+    "xy/yx scan orders",
+    "MSB/LSB bit packing",
+    "embedded magic/text scoring",
+    "RGB channel bit-plane image extraction",
+    "QR decoding across bit-plane images"
+  ],
+  "results": [
+    {
+      "challenge": "RSTCON 2026 Low Bit Levee",
+      "input": "levee.png",
+      "triage_errors": [],
+      "exact_flag": "rstcon{least_significant_secret_bits}",
+      "detection": "PNG zsteg-style xy/rgb/1-bit/MSB payload text, then artifact IOC extraction"
+    },
+    {
+      "challenge": "TJCTF 2025 hidden_message",
+      "input": "suspicious.png",
+      "triage_errors": [],
+      "exact_flag": "tjctf{steganography_is_fun}",
+      "detection": "PNG zsteg-style bit-plane payload text and artifact IOC extraction"
+    },
+    {
+      "challenge": "synthetic RGB LSB fixture",
+      "exact_flag": "flag{png-zsteg-unit}",
+      "detection": "pytest end-to-end triage"
+    },
+    {
+      "challenge": "ScriptCTF 2025 Off By One",
+      "input": "hidden.png",
+      "status": "outer QR decoded; per-channel bit-plane QR images generated and decoded, inner QR transform still unsolved"
+    }
+  ],
+  "ioc_improvement": "lowercase event prefixes such as rstcon{...} are recognized when payload length is at least 8; short code-like hello{notflag} remains rejected"
+}
