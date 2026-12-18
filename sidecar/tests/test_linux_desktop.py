@@ -36,6 +36,7 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     etc_dir = root / "etc"; etc_dir.mkdir(parents=True)
     (etc_dir / "shadow").write_text('alice:$6$rounds=5000$saltsalt$abcdef:19600:0:99999:7:::\n', encoding="utf-8")
     (etc_dir / "sudoers").write_text('alice ALL=(ALL) NOPASSWD: /bin/bash\n', encoding="utf-8")
+    (root / ".env").write_text('DB_PASSWORD=supersecret123\n', encoding="utf-8")
     apt_dir = root / "var/log/apt"; apt_dir.mkdir(parents=True)
     (apt_dir / "history.log").write_text('Start-Date: 2023-11-14  22:13:20\nCommandline: apt install evilpkg\nInstall: evilpkg:amd64 (1.0, automatic)\nEnd-Date: 2023-11-14  22:13:30\n\n', encoding="utf-8")
     dpkg_dir = root / "var/lib/dpkg"; dpkg_dir.mkdir(parents=True)
@@ -98,4 +99,6 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert shadow["name"]=="alice" and shadow["password_hash_algorithm"]=="sha512crypt" and "abcdef" not in json.dumps(shadow)
     assert any(row.get("type")=="sudoers_rule" and row.get("nopasswd") is True for row in account_rows) 
     container_rows=[json.loads(line) for line in (output / "linux_containers.jsonl").read_text().splitlines() if line.strip()]
-    assert any(row.get("record_type")=="docker_container_log" and "flag{docker-log}" in row.get("log","") for row in container_rows)
+    assert any(row.get("record_type")=="docker_container_log" and "flag{docker-log}" in row.get("log","") for row in container_rows) 
+    env_row=next(row for row in config_rows if row.get("config_type")=="application_config")
+    assert "supersecret123" not in json.dumps(env_row) and env_row.get("secret_redacted") is True and env_row.get("secret_length")==14

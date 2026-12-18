@@ -863,6 +863,16 @@ def parse_elasticsearch_rows(path: str, name: str, text: str, data: bytes, max_r
     return rows
 
 
+def redact_secret_assignment(text_value: str) -> tuple[str, dict[str, Any]]:
+    """Redact obvious secret assignment values while retaining correlation metadata."""
+    match = re.search(r"(?i)(password|passwd|secret|token|api[_-]?key|private[_-]?key)([A-Za-z0-9_.-]*)\s*[:=]\s*([^\s;#]+)", text_value)
+    if not match:
+        return text_value, {}
+    value = match.group(3).strip().strip('"\'')
+    replacement = "<redacted sha256=" + hashlib.sha256(value.encode(errors="ignore")).hexdigest()[:16] + " len=" + str(len(value)) + ">"
+    return text_value[:match.start(3)] + replacement + text_value[match.end(3):], {"secret_redacted": True, "secret_key": match.group(1) + match.group(2), "secret_length": len(value), "secret_sha256": hashlib.sha256(value.encode(errors="ignore")).hexdigest()}
+
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
@@ -1168,7 +1178,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                     "created": config.get("Created", ""),
                     "cmd": container_config.get("Cmd", ""),
                     "entrypoint": container_config.get("Entrypoint", ""),
-                    "env": container_config.get("Env", []),
+                    "env": [redact_secret_assignment(str(item))[0] for item in (container_config.get("Env", []) if isinstance(container_config.get("Env"), list) else [])],
                     "working_dir": container_config.get("WorkingDir", ""),
                     "user": container_config.get("User", ""),
                     "running": state.get("Running", ""),
@@ -1203,7 +1213,8 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 if not stripped or stripped.startswith(("#", "//")):
                     continue
                 if any(token in stripped.upper() for token in ["DB_", "DATABASE", "REDIS", "PASSWORD", "USER", "HOST", "PORT", "SECRET", "KEY"]):
-                    tables["linux_config_rows.jsonl"].append({"config_type": "application_config", "path": full_path, "line_number": line_number, "raw": stripped[:500]})
+                    safe_raw, secret_meta_row = redact_secret_assignment(stripped[:500])
+                    tables["linux_config_rows.jsonl"].append({"config_type": "application_config", "path": full_path, "line_number": line_number, "raw": safe_raw, **secret_meta_row, "manual_next_step": "Application configuration secret assignments are redacted in derived rows; return to original evidence for controlled recovery. Non-secret configuration values remain inline." if secret_meta_row else "Application configuration row."})
         elif lowered.endswith(("my.cnf", "binlog.index", "mysql-bin.index")):
             for line_number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()
