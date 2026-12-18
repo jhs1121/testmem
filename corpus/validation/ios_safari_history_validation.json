@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic iOS/macOS Safari History.db history_items/history_visits schema",
+  "status": "validated",
+  "url": "https://evil.example/flag",
+  "title": "flag page",
+  "visit_time_utc": "2023-12-18T23:17:12+00:00",
+  "manual_handoff": "Safari exact visits preserve history item linkage, domain expansion, status codes, load/synthesized/origin/score metadata and Apple 2001-epoch conversion caveats."
+}

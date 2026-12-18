@@ -36,7 +36,7 @@ from .android_clock import parse_android_deskclock
 from .android_gmail import parse_android_gmail_database
 from .ios_keychain import parse_ios_keychain_backup
 from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
-from .ios_telephony import parse_ios_telephony_database
+from .ios_telephony import parse_ios_telephony_database, apple_time
 from .ios_notes import parse_ios_notes_database
 from .ios_photos import parse_ios_photos_database
 from .ios_safari import parse_ios_safari_bookmarks
@@ -978,6 +978,23 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
         return rows
     try:
         tables = {row[0]: [col[1].lower() for col in conn.execute(f'PRAGMA table_info("{row[0]}")')] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        safari_items: dict[Any, dict[str, Any]] = {}
+        if "history_items" in tables and "url" in tables["history_items"]:
+            item_cols=[name for name in ["id","url","domain_expansion","visit_count","status_code"] if name in tables["history_items"]]
+            try:
+                for values in conn.execute("SELECT "+",".join(item_cols)+" FROM history_items ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                    item=dict(zip(item_cols,values))
+                    safari_items[item.get("id")]=item
+                    rows.append({"record_type":"ios_safari_history_item","database":relative,"item_id":item.get("id"),"url":item.get("url") or "","domain":item.get("domain_expansion") or "","visit_count":item.get("visit_count"),"status_code":item.get("status_code"),"manual_next_step":"Safari history_items row. Exact visit times live in history_visits; aggregate item rows preserve domain expansion/count/status metadata for pivoting."})
+            except Exception:pass
+        if "history_visits" in tables and "history_items" in tables:
+            visit_cols=[name for name in ["id","history_item","visit_time","title","load_successful","synthesized","origin","score"] if name in tables["history_visits"]]
+            if visit_cols:
+                try:
+                    for values in conn.execute("SELECT "+",".join(visit_cols)+" FROM history_visits ORDER BY visit_time DESC LIMIT ?",(max_rows,)):
+                        item=dict(zip(visit_cols,values));linked=safari_items.get(item.get("history_item"),{})
+                        rows.append({"record_type":"ios_safari_visit","database":relative,"visit_id":item.get("id"),"history_item_id":item.get("history_item"),"url":linked.get("url") or "","title":item.get("title") or "","visit_time_utc":apple_time(item.get("visit_time")),"load_successful":bool(item.get("load_successful")),"synthesized":bool(item.get("synthesized")),"origin":item.get("origin"),"score":item.get("score"),"manual_next_step":"Safari exact visit row. visit_time is Apple/Core Animation seconds since 2001-01-01 UTC; older schemas may omit status_code/origin, so preserve raw ids and linked item metadata."})
+                except Exception:pass
         urls: dict[int, dict[str, Any]] = {}
         if "urls" in tables and "url" in tables["urls"]:
             cols = tables["urls"]

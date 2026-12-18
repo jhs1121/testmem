@@ -6,7 +6,7 @@ from pathlib import Path
 
 from macdfir_sidecar.geointel import enrich_location_row
 from macdfir_sidecar.leapp import flatten_cached_json
-from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database
+from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
 
 
@@ -873,3 +873,18 @@ def test_mobile_chromium_download_enriched_metadata(tmp_path):
     assert download['target_path']=='/sdcard/Download/evil.apk'
     assert download['download_hash_hex']=='0102' and download['opened'] is True
     assert download['end_time_utc']=='2024-01-17T21:30:00+00:00'
+
+def test_ios_safari_history_exact_visits(tmp_path: Path):
+    db = tmp_path / "History.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE history_items(id integer primary key,url text,domain_expansion text,visit_count integer,status_code integer)")
+    conn.execute("CREATE TABLE history_visits(id integer primary key,history_item integer,visit_time real,title text,load_successful integer,synthesized integer,origin integer,score real)")
+    conn.execute("INSERT INTO history_items VALUES(1,?,?,2,200)",("https://evil.example/flag","evil.example"))
+    conn.execute("INSERT INTO history_visits VALUES(10,1,724634232.0,?,1,0,0,5.5)",("flag page",))
+    conn.commit(); conn.close()
+    rows = parse_mobile_browser_database(db, "History.db")
+    assert any(row.get("record_type") == "ios_safari_history_item" and row.get("domain") == "evil.example" for row in rows)
+    visit = next(row for row in rows if row.get("record_type") == "ios_safari_visit")
+    assert visit["url"] == "https://evil.example/flag" and visit["title"] == "flag page"
+    assert visit["visit_time_utc"] == "2023-12-18T23:17:12+00:00"
+
