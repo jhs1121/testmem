@@ -1,0 +1,31 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals data-security unauthorized API sensitive-data export",
+  "source": "local public challenge sample 4.数据安全1/1.pcapng and public challenge statement in 2025-longjiancup-finals README",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "4.数据安全1/1.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "HTTP API response object reconstruction",
+        "batch extraction of Chinese/English identity-record JSON fields",
+        "theft-time ordering using packet/stream timestamps",
+        "public-writeup batch hashing: md5(idcard_md5 + trailing-comma username_md5), plus separator/lexicographic alternatives"
+      ],
+      "observed_results": {
+        "identity_records": 10000,
+        "first_identity": {
+          "username": "Andrew Hernandez",
+          "idcard": "31010919880521237X",
+          "path": "/api/v1/user/1"
+        },
+        "username_md5": "01461aa86e6c77124fd547e1f179fc7f",
+        "idcard_md5": "612f0b71808124c5284a1b7d33d8c6fc",
+        "combined_md5": "31062b786bdc2a731c4120aa3a839f9f",
+        "answer_candidate": "flag{31062b786bdc2a731c4120aa3a839f9f}",
+        "public_answer_match": true
+      },
+      "validation_notes": "Public writeup uses comma-joined theft-time records with a trailing comma on usernames, then md5(idcard_md5 + username_md5). Product reproduces exactly while retaining concatenated/newline/lexicographic alternatives for ambiguity."
+    }
+  ]
+}

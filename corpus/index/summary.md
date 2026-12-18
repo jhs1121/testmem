@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：22690
-- 题目/挑战单元：26792
-- 比赛/组织数：1331
-- 附件文件数：8123338
-- 附件体量：2793.01 GiB
-- 仅外链附件的挑战：4263
+- 索引条目：23737
+- 题目/挑战单元：27839
+- 比赛/组织数：1459
+- 附件文件数：8134017
+- 附件体量：2794.04 GiB
+- 仅外链附件的挑战：4280
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 10240 |
-| stego_media | 6910 |
-| encrypted_archive | 5508 |
-| ics_ot | 5469 |
-| server_linux | 5288 |
-| disk | 5095 |
-| memory | 4880 |
-| email | 4498 |
-| vehicle | 4336 |
-| program_reverse | 4001 |
-| other | 2859 |
-| windows | 2257 |
-| mobile | 2030 |
-| database | 1790 |
-| iot | 558 |
-| cloud | 479 |
-| macos_host | 229 |
-| drone | 180 |
+| network | 10848 |
+| stego_media | 7226 |
+| ics_ot | 5844 |
+| encrypted_archive | 5642 |
+| server_linux | 5602 |
+| disk | 5364 |
+| memory | 5201 |
+| email | 4926 |
+| vehicle | 4783 |
+| program_reverse | 4149 |
+| other | 2907 |
+| windows | 2519 |
+| mobile | 2174 |
+| database | 1879 |
+| iot | 605 |
+| cloud | 508 |
+| drone | 283 |
+| macos_host | 264 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 16852 |
+|  | 17899 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 208932 |
-| png | 12570 |
-| py | 8074 |
-| no_extension | 6455 |
-| json | 6007 |
-| txt | 4147 |
-| js | 3878 |
-| html | 2499 |
-| jpg | 2489 |
-| ts | 2105 |
-| php | 1848 |
-| zip | 1746 |
-| h | 1352 |
-| csv | 1182 |
+| md | 219201 |
+| png | 13084 |
+| py | 8621 |
+| json | 7130 |
+| no_extension | 6901 |
+| js | 4530 |
+| txt | 4319 |
+| html | 2575 |
+| jpg | 2549 |
+| ts | 2524 |
+| php | 1860 |
+| zip | 1766 |
+| h | 1357 |
+| csv | 1261 |
+| sh | 1111 |
 | c | 1066 |
-| sh | 1005 |
-| pdf | 996 |
-| pcap | 817 |
-| yml | 692 |
+| pdf | 1040 |
+| yml | 841 |
+| pcap | 831 |
+| pbf | 768 |
+| tsx | 671 |
 | com | 650 |
 | cpp | 593 |
-| xml | 549 |
-| mjs | 492 |
+| xml | 551 |
+| mjs | 528 |
+| css | 526 |
 | pm | 492 |
-| gif | 489 |
-| css | 452 |
-| yaml | 417 |
-| tsx | 400 |
-| log | 303 |
-| evtx | 293 |
+| gif | 491 |
+| yaml | 476 |
+| log | 333 |
 
 ## 挑战数最多的来源
 

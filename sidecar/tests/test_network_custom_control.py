@@ -43,3 +43,20 @@ def test_custom_go_control_channel_decrypts_commands(tmp_path):
     assert summary["encryption_function_candidate"] == "aesECBEncrypt"
     assert rows[0]["command"] == "cat flag"
     assert rows[0]["response"] == "flag{testflag}"
+
+
+def test_godzilla_aes_ecb_gzip_response_decrypts():
+    import gzip
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from macdfir_sidecar.network_worker import decrypt_godzilla_response_payload
+    key = b"0ca63845f8997771"
+    plain = gzip.compress(b"flag{fake_flag}")
+    pad_len = 16 - len(plain) % 16
+    padded = plain + bytes([pad_len]) * pad_len
+    cipher = Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(padded)
+    body = b"5396300497f5540f" + base64.b64encode(cipher) + b"6fec9b8c211a7d2c"
+    out, transforms = decrypt_godzilla_response_payload(body, key)
+    assert out == b"flag{fake_flag}"
+    assert "aes-ecb" in transforms
+    assert "gzip" in transforms

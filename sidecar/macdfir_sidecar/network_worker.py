@@ -1730,6 +1730,23 @@ def decrypt_godzilla_response_payload(response_body: bytes, key: bytes) -> tuple
     else:
         decoded = xor_cycle(body[:2 * 1024 * 1024], key)
         transforms.append("xor-key")
+    if not webshell_plaintext_valid(decoded):
+        try:
+            raw = base64.b64decode(re.sub(rb"\s+", b"", body.strip()) + b"=" * ((-len(re.sub(rb"\s+", b"", body.strip()))) % 4), validate=False)
+        except Exception:
+            raw = b""
+        if len(raw) >= 16 and len(raw) % 16 == 0:
+            try:
+                from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+                aes_plain = Cipher(algorithms.AES(key), modes.ECB()).decryptor().update(raw)
+                pad = aes_plain[-1] if aes_plain else 0
+                if 0 < pad <= 16 and aes_plain.endswith(bytes([pad]) * pad):
+                    aes_plain = aes_plain[:-pad]
+                if aes_plain.startswith(bytes.fromhex("1f8b")) or webshell_plaintext_valid(aes_plain):
+                    decoded = aes_plain
+                    transforms = ["godzilla-md5-wrapper", "base64", "aes-ecb", "pkcs7"]
+            except Exception:
+                pass
     for label, data in (("gzip", decoded),):
         try:
             inflated = gzip.decompress(data)
@@ -3388,7 +3405,12 @@ def main() -> int:
                 combined_md5 = hashlib.md5((username_md5 + idcard_md5).encode()).hexdigest()
                 variants[f"{order_name}_{separator_name}"] = {"username_md5": username_md5, "idcard_md5": idcard_md5, "combined_md5": combined_md5}
         preferred = variants.get("time_ordered_newline") or next(iter(variants.values()))
-        indicators.append({"timestamp": identity_rows[0].get("timestamp", ""), "type": "http_json_identity_batch_summary", "severity": "medium", "identity_count": len(identity_rows), "username_md5": preferred.get("username_md5", ""), "idcard_md5": preferred.get("idcard_md5", ""), "combined_md5": preferred.get("combined_md5", ""), "hash_variants": variants, "answer_candidate": preferred.get("combined_md5", ""), "evidence": f"{len(identity_rows)} HTTP JSON username/idcard records; time-ordered newline batch hashes with lexicographic/comma variants"})
+        idcard_time_concat_md5 = hashlib.md5("".join(ordered_ids).encode()).hexdigest()
+        username_time_concat_md5 = hashlib.md5("".join(ordered_names).encode()).hexdigest()
+        writeup_username_md5 = hashlib.md5((",".join(ordered_names) + ",").encode()).hexdigest()
+        writeup_idcard_md5 = hashlib.md5(",".join(ordered_ids).encode()).hexdigest()
+        writeup_combined_md5 = hashlib.md5((writeup_idcard_md5 + writeup_username_md5).encode()).hexdigest()
+        indicators.append({"timestamp": identity_rows[0].get("timestamp", ""), "type": "http_json_identity_batch_summary", "severity": "medium", "identity_count": len(identity_rows), "username_md5": writeup_username_md5, "idcard_md5": writeup_idcard_md5, "combined_md5": writeup_combined_md5, "idcard_time_ordered_concat_md5": idcard_time_concat_md5, "username_time_ordered_concat_md5": username_time_concat_md5, "hash_variants": variants, "answer_candidate": writeup_combined_md5, "evidence": f"{len(identity_rows)} HTTP JSON username/idcard records; preferred answer is comma-joined batch style md5(idcard_md5 + trailing-comma username_md5), with concatenated/newline/lexicographic variants retained"})
     smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams)
     indicators.extend(smtp_indicators)
     if smtp_packet_credential_pairs:

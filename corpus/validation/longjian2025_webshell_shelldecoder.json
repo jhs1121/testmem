@@ -48,7 +48,10 @@
         "cookie-carried webshell command decoding",
         "GBK/GB18030 Windows command output decoding",
         "numbered hex fragment reassembly into ZIP",
-        "HTTP object export"
+        "HTTP object export",
+        "dictionary-fed Godzilla key inference",
+        "AES-ECB/PKCS7/GZIP Godzilla response decryption",
+        "Godzilla decoy-output and host-command output reconstruction"
       ],
       "observed_results": {
         "webshell_decrypted_payloads": 33,
@@ -61,9 +64,24 @@
         "zip_member": "key.txt",
         "fragment_zero_suffix": "-49bf-90f6-04ee62eacb06}",
         "unique_embedded_hex_candidate": "da2daa7f",
-        "zip_password_validated_sha256": "46f5026ea107a61a8231d98f8672f66152d2d567d68f56f5788926b48a82c9b5"
+        "zip_password_validated_sha256": "46f5026ea107a61a8231d98f8672f66152d2d567d68f56f5788926b48a82c9b5",
+        "godzilla_password_sha256": "redacted-in-validation",
+        "godzilla_transport_key": "0ca63845f8997771",
+        "godzilla_aes_response_rows": 10,
+        "decoy_flag_output": "flag{fake_flag}",
+        "encoded_password_like_output": "MyNnfCk2LkBEdWYsayQ2Uy9OOnRuJV5UczJzfUJVSXhENVJTRC40IUV2WD4melJDNWgxZ0g9LS0pNQ==",
+        "nested_decoded_password_sha256": "b3ba46c56f09298027daa528528a4ec19bfc2be8c1fe89c1c48695134f86295f",
+        "host_outputs_recovered": [
+          "getBasicsInfo",
+          "directory listing",
+          "tasklist",
+          "working directory",
+          "ipconfig",
+          "ping"
+        ],
+        "strong_final_flag_candidate": "flag{da2daa7f-49bf-90f6-04ee62eacb06}"
       },
-      "notes": "Public writeup confirms the recovered ZIP is a dictionary for a later Godzilla key; automatic cross-artifact use of that dictionary remains a future enhancement."
+      "notes": "Dictionary-fed key inference now decrypts AES-ECB/PKCS7/GZIP Godzilla responses. The strong final flag candidate combines the hidden da2daa7f prefix embedded in the dictionary with the type 0.txt suffix; the public writeup does not finish the final-stage proof, so it remains a high-confidence inference rather than externally confirmed."
     },
     {
       "name": "10.数据安全2/2.pcapng",
@@ -112,5 +130,18 @@
     "Password values are intentionally recorded only as hashes or booleans here; extracted evidence may still contain them as original artifact content.",
     "Artifact-derived wordlist evidence is now used as bounded password material for archives and network webshell key inference.",
     "Binary Godzilla plaintext is preserved in decoded payload rows instead of being dropped as non-text."
-  ]
+  ],
+  "godzilla_response_crypto_validation": {
+    "status": "validated",
+    "method": "Derived dictionary key 1p79u0ztp -> md5 prefix 0ca63845f8997771; strip md5(pass.key) wrapper, Base64 decode, AES-ECB decrypt, remove PKCS7 padding, gunzip.",
+    "observed_outputs": [
+      "ok",
+      "getBasicsInfo host inventory",
+      "flag{fake_flag} decoy",
+      "GBK directory/tasklist/ipconfig/ping output",
+      "working directory",
+      "80-character encoded password-like value"
+    ],
+    "note": "Response plaintext values are validation evidence; plaintext password/key values are intentionally hashed or omitted except challenge-public key examples."
+  }
 }
