@@ -131,21 +131,33 @@ john --show --pot=/work/john.pot /work/hash.txt > /work/show.txt 2>/work/show.er
     except OSError:
         pass
     cracked = parse_john_show(show)
-    result = {
+    # John pot/show files and imported password candidates contain plaintext
+    # credentials. They are process inputs/outputs only, not forensic artifacts;
+    # remove them before the job directory is retained or exported.
+    for sensitive_name in ("john.pot", "show.txt", "candidates.txt", "john.log"):
+        try:
+            (output_dir / sensitive_name).unlink(missing_ok=True)
+        except OSError:
+            pass
+    redacted_result = {
         "output_dir": str(output_dir),
         "candidates": len(candidates),
         "converter": converter,
         "mask": mask or "",
         "cracked": bool(cracked),
-        "password": cracked if cracked else None,
-        "show": show[-1000:],
+        "password_sha256": hashlib.sha256(cracked.encode()).hexdigest() if cracked else "",
+        "passwords_redacted": True,
     }
+    # The direct function return intentionally carries the plaintext only in
+    # memory so automated triage can immediately try decryption. It is not
+    # written to the job result, audit row, pot/show files, or artifacts.
+    result = {**redacted_result, "password": cracked if cracked else None}
     if cracked:
-        update_job(conn, job_id, status="completed", progress=100, message="口令破解成功", result=result)
+        update_job(conn, job_id, status="completed", progress=100, message="口令破解成功", result=redacted_result)
         audit(conn, "password.crack", {"job_id": job_id, "cracked": True})
         return {"job_id": job_id, "status": "completed", **result}
     message = "自动字典未命中"
-    update_job(conn, job_id, status="completed", progress=100, message=message, result=result)
+    update_job(conn, job_id, status="completed", progress=100, message=message, result=redacted_result)
     audit(conn, "password.crack", {"job_id": job_id, "cracked": False})
     return {"job_id": job_id, "status": "completed", **result}
 

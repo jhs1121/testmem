@@ -33,6 +33,7 @@ OUTPUT_TABLES = {
     "windows_shellbags.jsonl": ("windows_shellbags", "Explorer ShellBag Folder Views"),
     "windows_jumplist_entries.jsonl": ("windows_jumplist_entries", "Windows Jump List File Access"),
     "windows_registry_activity.jsonl": ("windows_registry_activity", "Windows Registry User Activity"),
+    "windows_sam_accounts.jsonl": ("windows_sam_accounts", "Windows SAM Account Hashes"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

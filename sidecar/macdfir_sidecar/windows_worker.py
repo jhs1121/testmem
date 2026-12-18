@@ -77,6 +77,8 @@ def candidate_kind(path: Path) -> str:
     name = path.name.lower()
     if header.startswith(b"ElfFile\x00") or path.suffix.lower() == ".evtx":
         return "evtx"
+    if name == "sam" and header.startswith(b"regf") and any((path.parent / candidate).is_file() for candidate in ("system", "SYSTEM")):
+        return "sam_hive"
     if header.startswith(b"regf") or path.name.upper() in REGISTRY_NAMES:
         return "registry"
     if header.startswith(b"SQLite format 3\x00") and name == "wpndatabase.db":
@@ -2625,6 +2627,45 @@ def parse_dpapi_masterkey_file(path: Path) -> tuple[list[dict[str, Any]], str]:
 
 
 
+def parse_sam_hive_accounts(path: Path) -> tuple[list[dict[str, Any]], str]:
+    system_path = next((path.parent / candidate for candidate in ("system", "SYSTEM") if (path.parent / candidate).is_file()), None)
+    if system_path is None:
+        return [], "SAM hive found without sibling SYSTEM hive; boot key cannot be derived"
+    secrets: list[str] = []
+    try:
+        from impacket.examples.secretsdump import LocalOperations, SAMHashes  # type: ignore
+        boot_key = LocalOperations(str(system_path)).getBootKey()
+        sam = SAMHashes(str(path), boot_key, isRemote=False, perSecretCallback=lambda secret: secrets.append(secret), pwdLastSet=True)
+        sam.dump()
+    except Exception as exc:
+        return [], str(exc)[:400]
+    rows: list[dict[str, Any]] = []
+    for secret in secrets:
+        match = re.match(r"([^:]+):(\d+):([0-9a-fA-F]{32}):([0-9a-fA-F]{32}):::\s*(?:\(pwdLastSet=([^)]+)\))?", secret)
+        if not match:
+            rows.append({"record_type": "sam_account_raw", "raw_secret_format": secret, "source_file": str(path), "system_hive": str(system_path)})
+            continue
+        username, rid, lm_hash, nt_hash, pwd_last_set = match.groups()
+        empty_lm = lm_hash.lower() == "aad3b435b51404eeaad3b435b51404ee"
+        empty_nt = nt_hash.lower() == "31d6cfe0d16ae931b73c59d7e0c089c0"
+        rows.append({
+            "record_type": "sam_account",
+            "username": username,
+            "rid": int(rid),
+            "lm_hash": "" if empty_lm else lm_hash.lower(),
+            "nt_hash": "" if empty_nt else nt_hash.lower(),
+            "lm_hash_empty": empty_lm,
+            "nt_hash_empty": empty_nt,
+            "password_last_set": "" if pwd_last_set == "never" else (pwd_last_set or ""),
+            "hashcat_nt_mode": 1000 if not empty_nt else "",
+            "source_file": str(path),
+            "system_hive": str(system_path),
+            "bootkey_sha256": hashlib.sha256(boot_key).hexdigest(),
+            "manual_next_step": "NT hashes are crackable offline with hashcat mode 1000 or John nt/nt2. Password hashes are evidence credentials: keep them inside the controlled case workspace and never commit them to git.",
+        })
+    return rows, ""
+
+
 THUMBCACHE_SIGNATURE = b"CMMM"
 THUMBCACHE_VERSIONS = {20: "Windows Vista", 21: "Windows 7", 30: "Windows 8", 31: "Windows 8.1", 32: "Windows 10/11"}
 THUMBCACHE_TYPES = {
@@ -3071,6 +3112,7 @@ def main() -> int:
         "shellbags": output_dir / "windows_shellbags.jsonl",
         "jumplists": output_dir / "windows_jumplist_entries.jsonl",
         "registry_activity": output_dir / "windows_registry_activity.jsonl",
+        "sam_accounts": output_dir / "windows_sam_accounts.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -3088,7 +3130,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -3118,6 +3160,10 @@ def main() -> int:
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
+        elif kind == "sam_hive":
+            rows, error = parse_sam_hive_accounts(path)
+            row_counts["sam_accounts"] += append_jsonl(output_paths["sam_accounts"], iter(rows))
+            source_info["rows"] = len(rows)
         elif kind == "dpapi_masterkey":
             rows, error = parse_dpapi_masterkey_file(path)
             row_counts["dpapi"] += append_jsonl(output_paths["dpapi"], iter(rows))
@@ -3297,6 +3343,7 @@ def main() -> int:
         "shellbag_rows": row_counts["shellbags"],
         "jumplist_entry_rows": row_counts["jumplists"],
         "registry_activity_rows": row_counts["registry_activity"],
+        "sam_account_rows": row_counts["sam_accounts"],
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],

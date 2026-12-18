@@ -1,0 +1,60 @@
+{
+  "sample": "DragosCTF2026 Privilege Escalation & Persistence / What's Simple About This / hives.zip public SAM+SYSTEM hives",
+  "status": "validated",
+  "sam_rows": 8,
+  "accounts": [
+    {
+      "username": "Administrator",
+      "rid": 500,
+      "nt_hash_present": false,
+      "password_last_set": ""
+    },
+    {
+      "username": "Guest",
+      "rid": 501,
+      "nt_hash_present": false,
+      "password_last_set": ""
+    },
+    {
+      "username": "DefaultAccount",
+      "rid": 503,
+      "nt_hash_present": false,
+      "password_last_set": ""
+    },
+    {
+      "username": "WDAGUtilityAccount",
+      "rid": 504,
+      "nt_hash_present": true,
+      "password_last_set": "2025-08-29 18:12:21"
+    },
+    {
+      "username": "matches",
+      "rid": 1000,
+      "nt_hash_present": true,
+      "password_last_set": "2026-04-23 20:41:41"
+    },
+    {
+      "username": "morty",
+      "rid": 1001,
+      "nt_hash_present": true,
+      "password_last_set": "2025-09-16 03:03:18"
+    },
+    {
+      "username": "operator01",
+      "rid": 1002,
+      "nt_hash_present": true,
+      "password_last_set": "2026-04-30 03:03:40"
+    },
+    {
+      "username": "svc_historian",
+      "rid": 1006,
+      "nt_hash_present": true,
+      "password_last_set": "2026-04-30 03:04:11"
+    }
+  ],
+  "shimcache_rows": 442,
+  "registry_rows_limited": 10000,
+  "errors": 0,
+  "plaintext_passwords_recorded": false,
+  "manual_handoff": "Rows preserve usernames, RIDs, NT hash material in the controlled case workspace, pwdLastSet, hashcat mode 1000 and bootkey SHA256 provenance. Analysts can crack hashes offline without needing the original hives."
+}
