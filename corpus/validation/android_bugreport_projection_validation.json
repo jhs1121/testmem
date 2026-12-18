@@ -24,7 +24,8 @@
     "current window focus and display on/off/brightness events",
     "public sensors/media window-focus fixture scan: 43 rows including accessibility/input/display evidence",
     "UsageStats Last-24-hour events from both service-dump and CHECKIN forms with epoch/wall-clock caveats",
-    "SettingsProvider per-user setting change history with old/new/package/caller"
+    "SettingsProvider per-user setting change history with old/new/package/caller",
+    "persist.sys.boot.reason.history boot/reboot reason entries with plausible epoch conversion"
   ],
   "real_sample": "danjethh/sectratek-lab-artifacts bugreportAccountsPower synthetic fixtures",
   "test_result": "1 passed plus public fixture scan",

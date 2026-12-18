@@ -108,3 +108,16 @@ time:10-25 03:07:36.010 mode:update oldValue:0 newValue:1 package:com.android.sh
     assert row["setting_name"] == "adb_enabled"
     assert row["new_value"] == "1"
     assert row["namespace"] == "secure"
+
+
+def test_android_bugreport_boot_reason_projection(tmp_path):
+    root = tmp_path / "extracted"; root.mkdir()
+    (root / "bugreport-test.txt").write_text("""== dumpstate: 2024-01-02 03:04:05
+[persist.sys.boot.reason.history]: [reboot,userrequested,1704153600]
+""")
+    out = tmp_path / "out"; scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "android_bugreport_boot_reason")
+    assert row["reason"] == "reboot"
+    assert row["sub_reason"] == "userrequested"
+    assert row["timestamp_utc"].startswith("2024-01-02T00:00")

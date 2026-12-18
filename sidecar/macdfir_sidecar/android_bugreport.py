@@ -173,6 +173,26 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     for match in re.finditer(r"^\s*#\s*\d+\s*:\s*((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d)\s+([^\n]{1,500})$",content,re.M):
         rows.append({"record_type":"android_bugreport_sync_history","source_file":source,"timestamp_local":match.group(1),"sync_line":match.group(0).strip()[:1000],"section_export":exported.get("content",""),"manual_next_step":"Sync history line exported nearly verbatim. Device-local time and account/application attribution must be manually interpreted in surrounding section context."})
         if len(rows)>=max_rows:break
+    boot_history=re.search(r"^\[persist\.sys\.boot\.reason\.history\]:\s*\[([^\n]*(?:\n(?!\[)[^\n]*){0,20})",text,re.M)
+    if boot_history:
+        continuation=boot_history.group(1)
+        entries=[]
+        first=continuation.splitlines()[0].rstrip("]")
+        if first.strip():entries.append(first.strip())
+        entries.extend(line.strip().rstrip("]") for line in continuation.splitlines()[1:] if line.strip().rstrip("]"))
+        for position,entry in enumerate(entries[:100]):
+            parts=[part.strip() for part in entry.split(",")]
+            epoch=parts[-1] if len(parts)>1 and parts[-1].isdigit() else ""
+            words=parts[:-1] if epoch else parts
+            timestamp=""
+            if epoch:
+                try:
+                    number=int(epoch)
+                    if 946684800<=number<=4102444800:timestamp=datetime.fromtimestamp(number,timezone.utc).isoformat()
+                except Exception:pass
+            rows.append({"record_type":"android_bugreport_boot_reason","source_file":source,"position":position,"entry":entry[:300],"reason":words[0] if words else "","sub_reason":",".join(words[1:]) if len(words)>1 else "","epoch_seconds":epoch,"timestamp_utc":timestamp,"manual_next_step":"Boot reason history entry. The trailing integer is interpreted as epoch seconds when plausible; platform reason strings are preserved undecoded and do not explain why a reboot occurred."})
+
+    settings=sections.get("settings","")
     settings=sections.get("settings","")
     namespace="";settings_user="";history_key=""
     table_names={"GLOBAL SETTINGS":"global","SECURE SETTINGS":"secure","SYSTEM SETTINGS":"system","CONFIG SETTINGS":"config"}
