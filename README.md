@@ -75,7 +75,7 @@ src-tauri/target/release/bundle/appimage/
 
 ## 公开题库与验证规模
 
-仓库持续索引公开国内外 CTF/DFIR 题目、writeup、样本与远程数据集清单。当前压缩索引已超过 62,000 个条目，覆盖内存、磁盘、Windows、Linux、macOS、手机、浏览器、流量、工控、车辆、无人机、勒索软件、隐写、数据库和中文比赛题型。大型证据文件保留在 `/tmp/public-forensic-corpus` 等一次性本机目录，不提交 git；仓库提交下载 manifest、哈希索引、覆盖矩阵、验证摘要、脚本和产品修复。
+仓库持续索引公开国内外 CTF/DFIR 题目、writeup、样本与远程数据集清单。当前压缩索引已超过 62,000 个条目 / 66,000 个题目单元，覆盖内存、磁盘、Windows、Linux、macOS、手机、浏览器、流量、工控、车辆、无人机、勒索软件、隐写、数据库和中文比赛题型。大型证据文件保留在 `/tmp/public-forensic-corpus` 等一次性本机目录，不提交 git；仓库提交下载 manifest、哈希索引、覆盖矩阵、验证摘要、脚本和产品修复。
 
 ## 典型比赛流程
 
@@ -122,7 +122,7 @@ sudo avml --compress --source /proc/kcore memory.avml
 
 已在 Linux x86_64 离线环境验证：
 
-- 203 项 Python sidecar tests 通过、12 项按外部依赖跳过、TypeScript production build、Rust cargo check
+- 211 项 Python sidecar tests 通过、12 项按外部依赖跳过、TypeScript production build、Rust cargo check
 - Windows 7 / Server 2008 内存：Volatility 2/3、MemProcFS forensic、IOC、时间线
 - Alpine Linux 1GB QEMU raw 内存：MemNixFS 一键分流、124 个 artifact / 162,550 行
 - Windows EVTX/注册表/浏览器 artifact、行为摘要、安全检测
