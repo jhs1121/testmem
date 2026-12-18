@@ -1,0 +1,11 @@
+{
+  "sample": "ImaginaryCTF 2025 Digital Forensics nightcore public MP3 plus Bikini Bottoms grid-frequency XLSX references",
+  "status": "validated",
+  "enf_peak_hz": 49.36364,
+  "best_reference": "Grid frequency data - BB.xlsx",
+  "reference_median_step_seconds": 10,
+  "top_timestamp_candidate": 1731129360,
+  "top_timestamp_utc": "2024-11-09T05:16:00+00:00",
+  "public_flag_timestamp_match": true,
+  "manual_handoff": "Rows include whole-file FFT peak, nominal 50/60Hz candidates, per-window ENF CSV, XLSX reference row counts/steps, exact interpolation endpoints, trend and UTC timestamps. Analysts can validate the curve manually rather than trusting the ranked candidate."
+}

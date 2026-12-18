@@ -268,6 +268,173 @@ try:
             return {}
         return {"morse_code": code[:2000], "morse_text": text[:2000]}
 
+    def parse_xlsx_frequency_reference(path):
+        import xml.etree.ElementTree as ET
+        import zipfile
+        try:
+            zf = zipfile.ZipFile(path)
+            ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+            shared = []
+            if "xl/sharedStrings.xml" in zf.namelist():
+                root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+                for si in root.findall("m:si", ns):
+                    shared.append("".join(node.text or "" for node in si.iter() if node.tag.endswith("}t")))
+            sheet_names = sorted(name for name in zf.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name))
+            if not sheet_names:
+                return [], {"error": "no worksheet xml"}
+            root = ET.fromstring(zf.read(sheet_names[0]))
+            table_rows = []
+            for xml_row in root.findall(".//m:row", ns):
+                values = {}
+                for cell in xml_row.findall("m:c", ns):
+                    ref = str(cell.attrib.get("r") or "")
+                    col_match = re.match(r"[A-Z]+", ref)
+                    if not col_match:
+                        continue
+                    value_node = cell.find("m:v", ns)
+                    value = "" if value_node is None or value_node.text is None else value_node.text
+                    if cell.attrib.get("t") == "s" and value:
+                        try:
+                            value = shared[int(value)]
+                        except Exception:
+                            pass
+                    elif cell.attrib.get("t") == "inlineStr":
+                        value = "".join(node.text or "" for node in cell.iter() if node.tag.endswith("}t"))
+                    values[col_match.group(0)] = value
+                if values:
+                    table_rows.append(values)
+            if len(table_rows) < 2:
+                return [], {"error": "not enough worksheet rows"}
+            header = table_rows[0]
+            time_col = ""
+            freq_col = ""
+            for col, name in header.items():
+                lowered = str(name).lower()
+                if not time_col and re.search(r"unix|epoch|time|timestamp", lowered):
+                    time_col = col
+                elif not freq_col and col != time_col:
+                    freq_col = col
+            if not time_col:
+                time_col = sorted(header)[0]
+            if not freq_col:
+                freq_col = next((col for col in sorted(header) if col != time_col), "")
+            points = []
+            for row in table_rows[1:]:
+                try:
+                    timestamp = float(row.get(time_col, ""))
+                    frequency = float(row.get(freq_col, ""))
+                except (TypeError, ValueError):
+                    continue
+                if 20 <= frequency <= 80 and timestamp > 0:
+                    points.append((timestamp, frequency))
+            return points, {"time_column": time_col, "frequency_column": freq_col, "frequency_column_name": str(header.get(freq_col, "")), "rows": len(points)}
+        except Exception as exc:
+            return [], {"error": str(exc)[:240]}
+
+    def correlate_enf_references(path, peak_frequency):
+        import datetime
+        search_roots = []
+        if os.path.isdir(target_path):
+            search_roots.append(target_path)
+        search_roots.append(os.path.dirname(path))
+        spreadsheets = []
+        seen_paths = set()
+        for root in search_roots:
+            for candidate in glob.glob(os.path.join(root, "**", "*.xlsx"), recursive=True)[:80]:
+                if candidate not in seen_paths and os.path.getsize(candidate) < 32 * 1024 * 1024:
+                    seen_paths.add(candidate)
+                    spreadsheets.append(candidate)
+                if len(spreadsheets) >= 8:
+                    break
+        matches = []
+        reference_rows = []
+        for spreadsheet in spreadsheets:
+            points, metadata = parse_xlsx_frequency_reference(spreadsheet)
+            if len(points) < 2:
+                continue
+            crossings = []
+            for (t1, f1), (t2, f2) in zip(points, points[1:]):
+                if f1 == f2:
+                    continue
+                if (f1 - peak_frequency) * (f2 - peak_frequency) <= 0:
+                    ratio = (peak_frequency - f1) / (f2 - f1)
+                    timestamp = t1 + ratio * (t2 - t1)
+                    rounded_timestamp = int(round(timestamp))
+                    crossings.append({
+                        "timestamp": rounded_timestamp,
+                        "timestamp_utc": datetime.datetime.fromtimestamp(rounded_timestamp, datetime.timezone.utc).isoformat(),
+                        "trend": "decreasing" if f2 < f1 else "increasing",
+                        "frequency_before": round(f1, 8),
+                        "frequency_after": round(f2, 8),
+                    })
+            steps = [points[index + 1][0] - points[index][0] for index in range(min(len(points) - 1, 200)) if points[index + 1][0] > points[index][0]]
+            median_step = sorted(steps)[len(steps) // 2] if steps else 0
+            reference_rows.append({"reference_file": spreadsheet, **metadata, "median_step_seconds": median_step, "crossing_count": len(crossings)})
+            for crossing in crossings[:12]:
+                matches.append({"reference_file": spreadsheet, "reference_median_step_seconds": median_step, **crossing})
+        matches.sort(key=lambda row: (row.get("reference_median_step_seconds") or 999999, row.get("timestamp") or 0))
+        return matches[:24], reference_rows
+
+    def analyze_enf(samples, rate, path):
+        import numpy as np
+        if len(samples) < rate * 2:
+            return {}
+        window = np.hanning(len(samples))
+        spectrum = np.abs(np.fft.rfft(samples * window))
+        frequencies = np.fft.rfftfreq(len(samples), 1.0 / rate)
+        maximum = float(np.max(spectrum)) + 1e-12
+        candidates = []
+        for nominal in (50.0, 60.0):
+            mask = (frequencies >= nominal - 5.0) & (frequencies <= nominal + 5.0)
+            if not np.any(mask):
+                continue
+            band_freqs = frequencies[mask]
+            band_power = spectrum[mask]
+            order = np.argsort(band_power)[-5:][::-1]
+            peaks = [{"frequency_hz": round(float(band_freqs[index]), 5), "relative_power": round(float(band_power[index] / maximum), 5)} for index in order]
+            candidates.append({"nominal_hz": nominal, "peaks": peaks, "peak_frequency_hz": peaks[0]["frequency_hz"], "peak_relative_power": peaks[0]["relative_power"]})
+        if not candidates:
+            return {}
+        best = max(candidates, key=lambda row: row.get("peak_relative_power") or 0)
+        peak_frequency = float(best.get("peak_frequency_hz") or 0)
+        series = []
+        window_seconds = 2.0
+        width = int(rate * window_seconds)
+        if width >= 256 and len(samples) >= width:
+            nominal = float(best.get("nominal_hz") or 50.0)
+            low = nominal - 1.5
+            high = nominal + 1.5
+            for start in range(0, min(len(samples) - width + 1, int(rate * 360)), width):
+                segment = samples[start:start + width] * np.hanning(width)
+                segment_spectrum = np.abs(np.fft.rfft(segment))
+                segment_freqs = np.fft.rfftfreq(width, 1.0 / rate)
+                mask = (segment_freqs >= low) & (segment_freqs <= high)
+                if not np.any(mask):
+                    continue
+                local_freqs = segment_freqs[mask]
+                local_power = segment_spectrum[mask]
+                index = int(np.argmax(local_power))
+                series.append({"offset_seconds": round(start / rate, 3), "frequency_hz": round(float(local_freqs[index]), 4), "relative_power": round(float(local_power[index] / (float(np.max(segment_spectrum)) + 1e-12)), 4)})
+        csv_path = ""
+        if series:
+            csv_path = os.path.join(output_dir, f"enf_series_{os.path.basename(path)}.csv".replace("/", "_"))
+            with open(csv_path, "w", encoding="utf-8") as handle:
+                handle.write("offset_seconds,frequency_hz,relative_power\n")
+                for item in series:
+                    handle.write(f"{item['offset_seconds']},{item['frequency_hz']},{item['relative_power']}\n")
+        matches, references = correlate_enf_references(path, peak_frequency)
+        return {
+            "enf_nominal_hz": best.get("nominal_hz"),
+            "enf_peak_frequency_hz": peak_frequency,
+            "enf_peak_relative_power": best.get("peak_relative_power"),
+            "enf_peak_candidates": candidates,
+            "enf_frequency_series": series[:180],
+            "enf_series_csv": csv_path,
+            "enf_timestamp_candidates": matches,
+            "enf_frequency_references": references,
+            "enf_manual_next_step": "Electric Network Frequency analysis recovered the dominant mains-frequency trace. Compare enf_series_csv or the precise whole-file peak with a reference grid-frequency dataset; when a sibling XLSX reference is present, interpolated timestamp candidates are already supplied with trend and before/after frequencies.",
+        }
+
     def audio_features(path):
         import numpy as np
         pcm = decode_pcm(path)
@@ -312,6 +479,10 @@ try:
             row["tone_nibble_candidates"] = tone_rows
         row.update(decode_dtmf(samples, 22050))
         row.update(decode_morse_audio(samples, 22050))
+        try:
+            row.update(analyze_enf(samples, 22050, path))
+        except Exception as exc:
+            row["enf_error"] = str(exc)[:300]
         try:
             sstv_rows = decode_sstv_images(path)
             if sstv_rows:
