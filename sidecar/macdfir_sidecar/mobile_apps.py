@@ -3895,12 +3895,25 @@ def wcdb_blob_text(value: Any, zstd_cache: dict[bytes, str] | None = None) -> tu
     if raw.startswith(b"\x28\xb5\x2f\xfd"):
         if zstd_cache is not None and raw in zstd_cache:return zstd_cache[raw],"zstd-cached"
         try:
+            import ctypes,ctypes.util
+            libname=ctypes.util.find_library("zstd")
+            if libname:
+                lib=ctypes.CDLL(libname);lib.ZSTD_getFrameContentSize.restype=ctypes.c_ulonglong
+                size=int(lib.ZSTD_getFrameContentSize(raw,len(raw)))
+                if 0<size<256*1024*1024:
+                    output=ctypes.create_string_buffer(size);written=int(lib.ZSTD_decompress(output,size,raw,len(raw)))
+                    if written==size:
+                        text=output.raw.decode("utf-8","replace")
+                        if zstd_cache is not None:zstd_cache[raw]=text
+                        return text,"zstd-libzstd"
+        except Exception:pass
+        try:
             import subprocess
             proc=subprocess.run(["zstd","-q","-d","-c"],input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=5,check=False)
             if proc.returncode==0 and proc.stdout:
                 text=proc.stdout.decode("utf-8","replace")
                 if zstd_cache is not None:zstd_cache[raw]=text
-                return text,"zstd"
+                return text,"zstd-cli"
         except Exception:pass
         return "",f"zstd-compressed-{len(raw)}-bytes-manual-decode-required"
     return raw.decode("utf-8","replace"),"plain-bytes"

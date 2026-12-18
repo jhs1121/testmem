@@ -55,6 +55,9 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     root = tmp_path / "case"
     db_dir = root / "xwechat_files" / "wxid_test" / "db_storage" / "message"
     db_dir.mkdir(parents=True)
+    import subprocess
+    compressed = subprocess.run(["zstd", "-q", "-c"], input=b"compressed hello", stdout=subprocess.PIPE, check=True).stdout
+    compressed_sql = b"x'" + compressed.hex().upper().encode() + b"'"
     plain = sqlite_with_reserve(tmp_path / "plain.db", 80, [
         b'create table contact(username text,remark text,nick_name text,alias text)',
         b"insert into contact values('wxid_friend','Friend','Nick','alias')",
@@ -62,6 +65,7 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
         b"insert into Name2Id values('wxid_friend')",
         b'create table Msg_x(local_id integer,server_id integer,local_type integer,real_sender_id integer,create_time integer,message_content blob)',
         b"insert into Msg_x values(1,99,1,1,1700000000,'hello wechat')",
+        b"insert into Msg_x values(2,100,1,1,1700000060," + compressed_sql + b")",
         b'create table VoiceInfo(local_id integer,create_time integer,chat_name_id integer,voice_data blob)',
         b"insert into VoiceInfo values(1,1700000000,1,x'02232153494C4B5F5633040061626364')",
     ])
@@ -75,10 +79,13 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     assert row["hmac_verified_pages"] == row["pages"]
     semantic = row["semantic_analysis"]
     assert semantic["contact_rows"] == 1
-    assert semantic["message_rows"] == 1
+    assert semantic["message_rows"] == 2
     message_file = next(iter(semantic["message_exports"].values()))["path"]
-    message = json.loads(Path(message_file).read_text().splitlines()[0])
+    exported_messages = [json.loads(line) for line in Path(message_file).read_text().splitlines()]
+    message = exported_messages[0]
     assert message["content"] == "hello wechat"
+    assert exported_messages[1]["content"] == "compressed hello"
+    assert exported_messages[1]["content_encoding"].startswith("zstd")
     assert message["sender_wxid"] == "wxid_friend"
     voice = semantic["voice_analysis"]
     assert voice["voice_rows"] == 1
