@@ -1277,6 +1277,27 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             tables["linux_journal.jsonl"].append({"record_type":"systemd_journal_error","journal_file":relative,"error":str(exc)[:400]})
     tables["linux_server_indicators.jsonl"].append({**indicators, "root_path": str(root_path)})
     output_dir.mkdir(parents=True, exist_ok=True)
+    artifact_counts={filename.removesuffix(".jsonl"):len(rows) for filename,rows in tables.items() if rows}
+    review_rows=[]
+    for filename in ("linux_config_rows.jsonl","linux_audit.jsonl","linux_ssh.jsonl","linux_journal.jsonl","linux_persistence.jsonl","linux_authlog.jsonl","linux_browser_sqlite.jsonl","linux_browser_cache.jsonl","linux_browser_bookmarks.jsonl"):
+        for row in tables.get(filename,[]):
+            text_value=row.get("command") or row.get("message") or row.get("raw") or row.get("url") or row.get("title") or row.get("value") or ""
+            interesting=row.get("interesting") or row.get("suspicious") or row.get("answer_candidate") or any(token in str(text_value).lower() for token in ["curl ","wget ","ssh ","base64","nc ","chmod +x","kubectl","docker ","veracrypt","cryptsetup"])
+            if interesting or len(review_rows)<30:
+                review_rows.append({"table":filename.removesuffix(".jsonl"),"timestamp_utc":row.get("timestamp_utc") or row.get("visit_time_utc") or row.get("last_visit_time_utc") or "","path":row.get("path") or row.get("journal_file") or row.get("database") or row.get("source_file") or "","summary":str(text_value)[:500],"record_type":row.get("record_type") or row.get("config_type") or ""})
+    review_rows=review_rows[:300]
+    handoff_payload={"evidence_root":str(root_path),"artifact_counts":artifact_counts,"review_rows":review_rows,"notes":"JSONL files beside this handoff are primary row-level evidence. Original config/log/database paths are preserved in rows for manual return-to-evidence."}
+    (output_dir/"linux_analyst_handoff.json").write_text(json.dumps(handoff_payload,ensure_ascii=False,indent=2),encoding="utf-8")
+    lines=["# Linux analyst handoff","","## Artifact counts"]
+    for table,count in sorted(artifact_counts.items()):
+        lines.append(f"- `{table}` — `{count}` rows")
+    lines.extend(["","## High-value review rows"])
+    for row in review_rows[:120]:
+        lines.append(f"- `{row['table']}` `{row['timestamp_utc']}` `{row['path']}` — `{row['summary']}`")
+    lines.extend(["","## Manual continuation notes","","- Shell history timestamps depend on shell configuration; untimed rows preserve original line order.","- auditd `serial` values group syscall/process/EXECVE records into one event.","- systemd journals are parsed read-only and capped per file; original `.journal` remains authoritative.","- Browser rows use browser-specific epoch conventions documented in each row; validate before attribution."])
+    (output_dir/"linux_analyst_handoff.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+    tables["linux_artifact_sources.jsonl"].append({"path":str(output_dir/"linux_analyst_handoff.md"),"kind":"analyst_handoff","size_bytes":(output_dir/"linux_analyst_handoff.md").stat().st_size})
+    tables["linux_artifact_sources.jsonl"].append({"path":str(output_dir/"linux_analyst_handoff.json"),"kind":"analyst_handoff","size_bytes":(output_dir/"linux_analyst_handoff.json").stat().st_size})
     counts = {}
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)

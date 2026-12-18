@@ -1,0 +1,10 @@
+{
+  "sample": "Synthetic Linux root scan generating linux_analyst_handoff.md/json",
+  "status": "validated",
+  "sections": [
+    "artifact counts",
+    "high-value review rows",
+    "manual continuation notes"
+  ],
+  "manual_handoff": "Linux scans now produce a case-level analyst handoff that pivots across shell history, auditd, SSH, systemd journal, persistence, auth logs and browser artifacts while retaining row-level JSONL and original evidence paths."
+}
