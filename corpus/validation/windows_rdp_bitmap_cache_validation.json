@@ -1,0 +1,13 @@
+{
+  "sample": "dissect.target public Cache0000.bin and bcache24.bmc fixtures",
+  "status": "validated",
+  "bin_tiles": 254,
+  "bin_pixel_md5": "7e7a88aa54efd92b3ab8e4f7b29afe3f",
+  "bmc_tiles": 40,
+  "bmc_pixel_md5": "3fb7c485c7ee83e0d5d748d2e1c9d206",
+  "collages": {
+    "Cache0000.bin": "4096x256 PNG",
+    "bcache24.bmc": "2560x64 PNG"
+  },
+  "manual_handoff": "Exports collage.png plus individual tile PNGs with tile index/key/offset/pixel SHA256 so an analyst can visually reconstruct remote session content."
+}

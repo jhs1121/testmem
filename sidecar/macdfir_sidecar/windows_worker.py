@@ -88,6 +88,8 @@ def candidate_kind(path: Path) -> str:
         return "everything_config"
     if name.endswith(".rdp"):
         return "rdp_config"
+    if header.startswith(RDP_CACHE_MAGIC) or (name.startswith("bcache") and name.endswith(".bmc")):
+        return "rdp_bitmap_cache"
     if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite", "cookies", "cookies.sqlite", "login data", "web data", "formhistory.sqlite"}:
         return "browser"
     if header.startswith(b"SQLite format 3\x00") and name.endswith((".db", ".sqlite", ".sqlite3", ".db3")):
@@ -2617,6 +2619,145 @@ def parse_dpapi_masterkey_file(path: Path) -> tuple[list[dict[str, Any]], str]:
         return [], str(exc)[:300]
 
 
+
+RDP_CACHE_MAGIC = b"RDP8bmp\x00"
+RDP_CACHE_SLOT = 64
+RDP_CACHE_COLLAGE_COLUMNS = 64
+
+
+def rdp_cache_tile_image(tile: dict[str, Any]):
+    from PIL import Image  # type: ignore
+    return Image.frombuffer("RGB", (tile["width"], tile["height"]), tile["bgrx"], "raw", "BGRX", 0, -1)
+
+
+def rdp_cache_opaque(pixels: bytes) -> bytes:
+    out = bytearray(pixels)
+    out[3::4] = b"\xff" * (len(out) // 4)
+    return bytes(out)
+
+
+def rdp_cache_565_to_bgrx(pixels: bytes) -> bytes:
+    out = bytearray()
+    for (value,) in struct.iter_unpack("<H", pixels[:len(pixels) & ~1]):
+        red, green, blue = value >> 11, (value >> 5) & 0x3F, value & 0x1F
+        out.extend(((blue << 3) | (blue >> 2), (green << 2) | (green >> 4), (red << 3) | (red >> 2), 255))
+    return bytes(out)
+
+
+def parse_rdp_bitmap_cache(path: Path) -> tuple[dict[str, Any], str]:
+    """Parse Windows RDP bitmap caches.
+
+    Format follows the public ANSSI/dissect.target documentation also used by
+    MIT-licensed TRACE: Cache*.bin is RDP8bmp/version followed by key/width/
+    height and BGRX top-down tiles; older .bmc files contain 20-byte tile
+    headers and fixed-size slots, with pixels stored bottom-up.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return {}, str(exc)
+    tiles: list[dict[str, Any]] = []
+    compressed = 0
+    cache_format = ""
+    version: int | None = None
+    if data.startswith(RDP_CACHE_MAGIC):
+        cache_format = "bin"
+        if len(data) < 12:
+            return {}, "truncated RDP8bmp header"
+        version = struct.unpack_from("<I", data, 8)[0]
+        offset = 12
+        while offset + 12 <= len(data):
+            key1, key2, width, height = struct.unpack_from("<IIHH", data, offset)
+            header_offset = offset
+            offset += 12
+            length = width * height * 4
+            if not width or width > RDP_CACHE_SLOT or not height or height > RDP_CACHE_SLOT or offset + length > len(data):
+                break
+            pixels = data[offset:offset + length]
+            offset += length
+            rows = [pixels[index * width * 4:(index + 1) * width * 4] for index in range(height)]
+            tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": rdp_cache_opaque(b"".join(reversed(rows)))})
+    else:
+        cache_format = "bmc"
+        offset = 0
+        while offset + 20 <= len(data):
+            header_offset = offset
+            key1, key2, width, height, length, flags = struct.unpack_from("<IIHHII", data, offset)
+            offset += 20
+            if not width or width > RDP_CACHE_SLOT or not height or height > RDP_CACHE_SLOT:
+                break
+            if flags & 0x08:
+                compressed += 1
+                offset += length
+                continue
+            if not length or length % (width * height):
+                break
+            bpp = length // (width * height)
+            if bpp not in {2, 4} or offset + width * height * bpp > len(data):
+                break
+            pixels = data[offset:offset + width * height * bpp]
+            offset += RDP_CACHE_SLOT * RDP_CACHE_SLOT * bpp
+            tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": rdp_cache_opaque(pixels) if bpp == 4 else rdp_cache_565_to_bgrx(pixels)})
+    if not tiles and not compressed:
+        return {}, "not a supported RDP bitmap cache"
+    return {"format": cache_format, "version": version, "tiles": tiles, "compressed": compressed, "bytes": len(data)}, ""
+
+
+def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path, max_tiles: int = 600) -> tuple[list[dict[str, Any]], str]:
+    rows: list[dict[str, Any]] = []
+    tiles = parsed.get("tiles") or []
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:80]
+    cache_dir = output_dir / "rdp_cache_tiles" / safe
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        from PIL import Image  # type: ignore
+    except Exception as exc:
+        return [{"record_type": "windows_rdp_bitmap_cache", "source_file": str(path), "cache_format": parsed.get("format", ""), "tile_count": len(tiles), "compressed_tiles": parsed.get("compressed", 0), "error": f"Pillow unavailable: {exc}"}], ""
+    try:
+        exported_tiles: list[str] = []
+        for tile in tiles[:max_tiles]:
+            target = cache_dir / f"tile_{tile['index']:04d}_{tile['key']}.png"
+            rdp_cache_tile_image(tile).save(target)
+            exported_tiles.append(str(target))
+        columns = max(1, min(RDP_CACHE_COLLAGE_COLUMNS, len(tiles)))
+        collage = Image.new("RGB", (columns * RDP_CACHE_SLOT, -(-len(tiles) // columns) * RDP_CACHE_SLOT), "white")
+        for index, tile in enumerate(tiles):
+            collage.paste(rdp_cache_tile_image(tile), ((index % columns) * RDP_CACHE_SLOT, (index // columns) * RDP_CACHE_SLOT))
+        collage_path = cache_dir / "collage.png"
+        collage.save(collage_path)
+        rows.append({
+            "record_type": "windows_rdp_bitmap_cache",
+            "source_file": str(path),
+            "cache_format": parsed.get("format", ""),
+            "cache_version": parsed.get("version"),
+            "cache_bytes": parsed.get("bytes", 0),
+            "tile_count": len(tiles),
+            "compressed_tiles": parsed.get("compressed", 0),
+            "collage_path": str(collage_path),
+            "collage_sha256": hashlib.sha256(collage_path.read_bytes()).hexdigest(),
+            "exported_tile_count": len(exported_tiles),
+            "exported_tiles_limited": len(tiles) > max_tiles,
+            "first_exported_tiles": exported_tiles[:20],
+            "manual_next_step": "Review collage.png first, then individual tile PNGs. Tiles are 64x64 maximum fragments in cache order; neighboring fragments often reconstruct windows, text and passwords visually. RDP event rows provide session time/source IP context.",
+        })
+        for tile in tiles[:50]:
+            target = cache_dir / f"tile_{tile['index']:04d}_{tile['key']}.png"
+            rows.append({
+                "record_type": "windows_rdp_cache_tile",
+                "source_file": str(path),
+                "tile_index": tile["index"],
+                "tile_key": tile["key"],
+                "tile_offset": tile["offset"],
+                "width": tile["width"],
+                "height": tile["height"],
+                "image_path": str(target) if target.exists() else "",
+                "pixel_sha256": hashlib.sha256(tile["bgrx"]).hexdigest(),
+            })
+        return rows, ""
+    except Exception as exc:
+        return [{"record_type": "windows_rdp_bitmap_cache", "source_file": str(path), "tile_count": len(tiles), "compressed_tiles": parsed.get("compressed", 0), "error": str(exc)}], str(exc)
+
+
 def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not evtx_jsonl.exists():
@@ -2694,12 +2835,13 @@ def main() -> int:
         "everything_history": output_dir / "windows_everything_history.jsonl",
         "generic_sqlite": output_dir / "windows_generic_sqlite.jsonl",
         "rdp_configs": output_dir / "windows_rdp_connections.jsonl",
+        "rdp_bitmap_cache": output_dir / "windows_rdp_cache.jsonl",
         "dpapi": output_dir / "windows_dpapi.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -2736,6 +2878,14 @@ def main() -> int:
         elif kind == "rdp_config":
             rows, error = parse_rdp_config_file(path)
             row_counts["rdp_configs"] += append_jsonl(output_paths["rdp_configs"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "rdp_bitmap_cache":
+            parsed_cache, error = parse_rdp_bitmap_cache(path)
+            rows = []
+            if parsed_cache:
+                rows, export_error = export_rdp_cache_images(path, parsed_cache, output_dir)
+                error = error or export_error
+            row_counts["rdp_bitmap_cache"] += append_jsonl(output_paths["rdp_bitmap_cache"], iter(rows))
             source_info["rows"] = len(rows)
         elif kind == "generic_sqlite":
             rows, error = parse_generic_sqlite_file(path, max_rows)
@@ -2863,6 +3013,7 @@ def main() -> int:
         "windows_shellbags.jsonl": row_counts["shellbags"],
         "windows_dpapi.jsonl": row_counts["dpapi"],
         "windows_rdp_events.jsonl": len(rdp_event_rows),
+        "windows_rdp_cache.jsonl": row_counts["rdp_bitmap_cache"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -2898,6 +3049,7 @@ def main() -> int:
         "everything_history_rows": row_counts["everything_history"],
         "generic_sqlite_rows": row_counts["generic_sqlite"],
         "rdp_connection_rows": row_counts["rdp_configs"],
+        "rdp_bitmap_cache_rows": row_counts["rdp_bitmap_cache"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

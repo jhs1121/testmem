@@ -5,7 +5,7 @@
   "risk": "低",
   "install": {
     "type": "python-venv",
-    "packages": ["evtx", "regipy", "mft", "pycryptodome", "olefile", "impacket"]
+    "packages": ["evtx", "regipy", "mft", "pycryptodome", "olefile", "impacket", "Pillow"]
   },
   "smoke": {
     "command": ["{python}", "-c", "import evtx, regipy, mft, impacket; print('windows artifact parsers import ok')"],
