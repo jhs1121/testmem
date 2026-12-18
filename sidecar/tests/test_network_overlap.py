@@ -27,3 +27,9 @@ def test_tcp_overlap_keeps_bad_checksums_without_conflict():
     ]
     assembled, truncated = assemble_segments(segments)
     assert assembled == b"offloaded-data"
+
+
+def test_microsoft_gpp_cpassword_decrypts_with_published_key():
+    from macdfir_sidecar.network_worker import decrypt_gpp_cpassword
+    encrypted = "dAw7VQvfj9rs53A8t4PudTVf85Ca5cmC1Xjx6TpI/cS8WD4D8DXbKiWIZslihdJw3Rf+ijboX7FgLW7pF0K6x7dfhQ8gxLq34ENGjN8eTOI="
+    assert decrypt_gpp_cpassword(encrypted) == "swampCTF{4v3r463_w1nd0w5_53cur17y}"

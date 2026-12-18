@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-17",
+  "source": "Diephho/SwampCTF2025-Forensics public GitHub samples",
+  "validations": [
+    {
+      "sample": "/tmp/public-forensic-corpus/git/Diephho__SwampCTF2025-Forensics/PlanetaryStorage.zip",
+      "capability": "archive -> LevelDB/OrbitDB nested base64 IOC recovery",
+      "expected": "swampCTF{1pf5-b453d-d474b453}",
+      "status": "exact_validated"
+    },
+    {
+      "sample": "/tmp/public-forensic-corpus/git/Diephho__SwampCTF2025-Forensics/gpnightmare.pcap",
+      "capability": "SMB/GPP cpassword extraction and fixed-key AES decryption",
+      "expected": "swampCTF{4v3r463_w1nd0w5_53cur17y}",
+      "status": "exact_validated"
+    }
+  ]
+}

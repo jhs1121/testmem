@@ -1620,6 +1620,30 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     return transactions, indicators, dict(stats)
 
 
+GPP_AES_KEY = bytes.fromhex("4e9906e8fcb66cc9faf49310620ffee8f496e806cc057990209b09a433b66c1b")
+
+
+def decrypt_gpp_cpassword(encoded: str) -> str:
+    """Decrypt a Microsoft Group Policy Preferences cpassword value."""
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    except Exception:
+        return ""
+    try:
+        encrypted = base64.b64decode(encoded, validate=True)
+        if not encrypted or len(encrypted) % 16:
+            return ""
+        decryptor = Cipher(algorithms.AES256(GPP_AES_KEY), modes.CBC(b"\x00" * 16)).decryptor()
+        padded = decryptor.update(encrypted) + decryptor.finalize()
+        padding = padded[-1]
+        if 0 < padding <= 16 and padded.endswith(bytes([padding]) * padding):
+            padded = padded[:-padding]
+        plaintext = padded.decode("utf-16le", errors="strict").rstrip("\x00")
+        return plaintext if plaintext and all(char.isprintable() or char in "\r\n\t" for char in plaintext) else ""
+    except Exception:
+        return ""
+
+
 def printable_score(data: bytes) -> float:
     if not data:
         return 0.0
@@ -2297,6 +2321,21 @@ def main() -> int:
         row.update(extra)
         row["payload"] = plaintext
         decoded_sources.append(row)
+
+    gpp_seen: set[str] = set()
+    for source in list(decoded_sources):
+        payload = bytes(source.get("payload") or b"")
+        if b"cpassword" not in payload.lower():
+            continue
+        text = payload.decode("latin1", "ignore")
+        for match in re.finditer(r'(?i)cpassword=["\']([A-Za-z0-9+/=]{16,1024})["\']', text):
+            plaintext = decrypt_gpp_cpassword(match.group(1))
+            if not plaintext or plaintext in gpp_seen:
+                continue
+            gpp_seen.add(plaintext)
+            meta = {key: source.get(key) for key in ("protocol", "src", "dst", "sport", "dport", "timestamp", "host", "path") if source.get(key) not in {None, ""}}
+            decoded_sources.append({"kind": "gpp_cpassword_plaintext", **meta, "payload": plaintext.encode("utf-8")})
+            indicators.append({"timestamp": source.get("timestamp", ""), "type": "gpp_cpassword_decrypted", "severity": "critical", "src": source.get("src", ""), "dst": source.get("dst", ""), "answer_candidate": plaintext if re.fullmatch(r"[\w.-]{2,32}\{[^\s{}]{4,160}\}", plaintext) else "", "evidence": plaintext[:500]})
 
     decoded_sources.extend(fragmented_udp_payloads)
     decoded_sources.extend(dns_answer_sources)

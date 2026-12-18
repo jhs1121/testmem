@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：13137
-- 题目/挑战单元：17239
-- 比赛/组织数：782
-- 附件文件数：8009759
-- 附件体量：2783.32 GiB
-- 仅外链附件的挑战：3912
+- 索引条目：15062
+- 题目/挑战单元：19164
+- 比赛/组织数：878
+- 附件文件数：8039333
+- 附件体量：2784.61 GiB
+- 仅外链附件的挑战：3975
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 5538 |
-| stego_media | 3610 |
-| encrypted_archive | 3177 |
-| ics_ot | 3108 |
-| server_linux | 2652 |
-| disk | 2466 |
-| memory | 2345 |
-| program_reverse | 2042 |
-| email | 2012 |
-| vehicle | 1895 |
-| other | 1872 |
-| mobile | 1376 |
-| windows | 1191 |
-| database | 942 |
-| iot | 298 |
-| cloud | 224 |
-| drone | 150 |
-| macos_host | 146 |
+| network | 6668 |
+| stego_media | 4139 |
+| ics_ot | 3842 |
+| encrypted_archive | 3571 |
+| disk | 3206 |
+| server_linux | 3131 |
+| memory | 2735 |
+| email | 2470 |
+| vehicle | 2362 |
+| program_reverse | 2303 |
+| other | 2092 |
+| mobile | 1510 |
+| windows | 1403 |
+| database | 1103 |
+| iot | 361 |
+| cloud | 266 |
+| macos_host | 163 |
+| drone | 159 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 7299 |
+|  | 9224 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 36293 |
-| png | 4167 |
-| py | 2624 |
-| json | 2420 |
-| no_extension | 2159 |
-| js | 2008 |
-| jpg | 1917 |
-| txt | 1679 |
-| zip | 1318 |
-| html | 1221 |
-| php | 1025 |
-| pcap | 714 |
-| pdf | 512 |
+| md | 59246 |
+| png | 5531 |
+| py | 3427 |
+| json | 2694 |
+| js | 2651 |
+| no_extension | 2627 |
+| jpg | 2085 |
+| txt | 1820 |
+| html | 1620 |
+| zip | 1379 |
+| csv | 1082 |
+| php | 1036 |
+| pcap | 729 |
+| pdf | 633 |
+| sh | 572 |
 | xml | 501 |
-| sh | 494 |
-| h | 476 |
-| c | 430 |
-| ts | 355 |
-| gif | 325 |
-| yml | 306 |
-| evtx | 285 |
-| log | 252 |
-| css | 224 |
+| h | 477 |
+| c | 442 |
+| yml | 430 |
+| ts | 361 |
+| gif | 328 |
+| evtx | 287 |
+| css | 264 |
+| log | 255 |
+| woff2 | 219 |
 | so | 208 |
-| yaml | 202 |
-| woff2 | 132 |
-| woff | 130 |
-| db | 129 |
-| pptx | 127 |
-| bin | 108 |
+| yaml | 208 |
+| woff | 195 |
+| scss | 184 |
+| db | 131 |
 
 ## 挑战数最多的来源
 
@@ -109,6 +109,7 @@
 | GitHub Public DFIR/CTF Repositories | 473 |
 | cylab-academy-writeups | 400 |
 | CTF-Archives China 2024-ISCC-ANALYSIS | 361 |
+| SackOfHacks__ICS-PCAP-Challenges | 334 |
 | ICS/OT PCAP Challenges | 331 |
 | NIST CFReDS Portal | 272 |
 | CyberDefenders BlueYard Labs | 271 |
@@ -118,21 +119,20 @@
 | CyberDefenders Writeups | 209 |
 | 盘古石杯 2026 初赛 | 185 |
 | 数证杯 2025 决赛 | 182 |
+| DigiForensics__DigiForensics-Wiki | 169 |
 | digiforensics-wiki | 169 |
 | rniedson__flagyard | 167 |
+| disaster-offsec__ctf-writeups | 163 |
 | ctflearn-writeups | 146 |
 | 电子数据取证理论题库 | 137 |
+| Naga5aki__dsh-forensics | 134 |
 | Malware Traffic Analysis Exercises | 122 |
 | 能力验证 2025 培训 | 120 |
 | 美亚杯 2022 | 112 |
 | tryhackmewriteups | 105 |
+| winter646258__forensics-standard-ragflow | 104 |
 | 盘古石杯 2025 决赛 | 104 |
+| WatchlistCTF__Watchlist-CTF | 102 |
 | MVS 2025 | 100 |
 | 数证杯 2025 初赛 | 100 |
-| ctf-write-ups | 99 |
-| picoctf | 99 |
-| 2022 dfjk | 91 |
-| hackathon-national-cyber-drill-2026 | 91 |
-| FIC 2025 决赛 | 90 |
-| CTF-Archives China CTF-DOCKER-TEMPLATE | 84 |
-| rif-x43__ruet-ctf-2k27-archive | 81 |
+| PS-003R32__picoCTF | 99 |

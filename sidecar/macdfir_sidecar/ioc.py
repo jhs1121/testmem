@@ -123,6 +123,55 @@ def valid_flag_candidate(value: str) -> bool:
     )
 
 
+def nested_base64_flag_candidates(data: bytes, depth: int = 0, seen: set[bytes] | None = None) -> list[str]:
+    """Recover flags behind nested base64 JSON/container wrappers.
+
+    CTF evidence frequently stores one base64 document inside another (for
+    example OrbitDB/LevelDB `payload` -> `value` -> JSON). Decode only bounded
+    tokens, memoize by digest, and recurse to a shallow depth so large memory
+    images do not explode into repeated decoding work.
+    """
+    if seen is None:
+        seen = set()
+    if depth >= 3 or not data:
+        return []
+    found: list[str] = []
+    token_count = 0
+    for match in re.finditer(rb"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{20,2000}={0,2})(?![A-Za-z0-9+/=])", data):
+        token_count += 1
+        if token_count > 200:
+            break
+        token = match.group(1)
+        if len(token) % 4:
+            continue
+        try:
+            decoded = base64.b64decode(token, validate=True)
+        except Exception:
+            continue
+        digest = hashlib.sha256(decoded).digest()
+        if len(decoded) < 8 or digest in seen:
+            continue
+        seen.add(digest)
+        interpretations = [decoded]
+        for encoding in ("utf-16le", "utf-16be"):
+            try:
+                text = decoded.decode(encoding, errors="strict")
+            except Exception:
+                continue
+            printable = sum(char.isprintable() or char in "\r\n\t" for char in text)
+            if len(text) >= 8 and printable / len(text) >= 0.85:
+                interpretations.append(text.encode("utf-8"))
+        for variant in interpretations:
+            for flag_match in COMPILED["flag"].finditer(variant):
+                value = flag_match.group(0).decode("utf-8", "replace")
+                if valid_flag_candidate(value) and value not in found:
+                    found.append(value)
+            for nested in nested_base64_flag_candidates(variant, depth + 1, seen):
+                if nested not in found:
+                    found.append(nested)
+    return found
+
+
 def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     found: Counter[tuple[str, str]] = Counter()
     for name, pattern in COMPILED.items():
@@ -165,35 +214,10 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
         value = match.group(0).decode("utf-8", "replace")
         if valid_flag_candidate(value):
             found[("flag", value)] += 1
-    # PowerShell `-enc` payloads are base64-encoded UTF-16LE. Logs and parsed
-    # artifacts often keep the base64 blob but not the decoded command, so scan
-    # bounded tokens through UTF-8/UTF-16 interpretations for flag patterns.
-    token_count = 0
-    for match in re.finditer(rb"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{20,2000}={0,2})(?![A-Za-z0-9+/=])", data):
-        token_count += 1
-        if token_count > 200:
-            break
-        token = match.group(1)
-        if len(token) % 4:
-            continue
-        try:
-            decoded = base64.b64decode(token, validate=True)
-        except Exception:
-            continue
-        interpretations = [decoded]
-        for encoding in ("utf-16le", "utf-16be"):
-            try:
-                text = decoded.decode(encoding, errors="strict")
-            except Exception:
-                continue
-            printable = sum(char.isprintable() or char in "\r\n\t" for char in text)
-            if len(text) >= 8 and printable / len(text) >= 0.85:
-                interpretations.append(text.encode("utf-8"))
-        for variant in interpretations:
-            for flag_match in COMPILED["flag"].finditer(variant):
-                value = flag_match.group(0).decode("utf-8", "replace")
-                if valid_flag_candidate(value):
-                    found[("flag", value)] += 1
+    # PowerShell `-enc` payloads are base64-encoded UTF-16LE, and structured
+    # challenge formats often nest base64 documents several layers deep.
+    for value in nested_base64_flag_candidates(data):
+        found[("flag", value)] += 1
     return found
 
 
