@@ -20,7 +20,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
-from .sqlcipher import decrypt_sqlcipher_auto, entropy as byte_entropy, is_probable_sqlcipher
+from .sqlcipher import decrypt_sqlcipher_auto, entropy as byte_entropy, is_probable_sqlcipher, decrypt_sqlcipher_db, sqlite_output_valid
 from .wechat_dat import decrypt_wechat_dat
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
@@ -52,7 +52,7 @@ from .android_bugle import parse_google_messages_bugle
 from .android_clock import parse_android_deskclock
 from .android_notifications import parse_android_notification_database
 from .android_gmail import parse_android_gmail_database
-from .ios_keychain import parse_ios_keychain_backup
+from .ios_keychain import parse_ios_keychain_backup, plaintext_keychain_entries
 from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
 from .ios_telephony import parse_ios_telephony_database, apple_time
 from .ios_notes import parse_ios_notes_database
@@ -3017,6 +3017,100 @@ def scan_signal_backups(files: list[Path], root_path: Path, output_dir: Path, ma
     return rows
 
 
+
+def keychain_text(value: Any) -> str:
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).decode("utf-8", "ignore").rstrip("\x00")
+    return str(value) if value is not None else ""
+
+
+def grdb_keychain_specs(files: list[Path], root_path: Path) -> dict[str, list[dict[str, Any]]]:
+    """Load 48-byte GRDB SQLCipher key specs from supported exported keychains."""
+    specs={"signal":[], "session":[]}
+    wanted={
+        "signal":("org.whispersystems.signal","GRDBDatabaseCipherKeySpec"),
+        "session":("com.loki-project.loki-messenger","GRDBDatabaseCipherKeySpec"),
+    }
+    for path in files:
+        if path.name not in ("backup_keychain_v2.plist","keychain-backup.plist"):
+            continue
+        for entry in plaintext_keychain_entries(path):
+            secret=entry.get("v_Data")
+            if isinstance(secret,str):secret=secret.encode("utf-8")
+            if not isinstance(secret,(bytes,bytearray)) or len(bytes(secret)) != 48:continue
+            access=keychain_text(entry.get("agrp"));account=keychain_text(entry.get("acct"))
+            for app,(access_needle,account_needle) in wanted.items():
+                if access_needle.lower() in access.lower() and account_needle.lower() in account.lower():
+                    copied={"key":bytes(secret)[:32],"salt":bytes(secret)[32:48],"source_keychain":path.name,"account":account,"access_group":access}
+                    if not any(existing["key"]==copied["key"] and existing["salt"]==copied["salt"] for existing in specs[app]):specs[app].append(copied)
+    return specs
+
+
+def export_sqlite_table_jsonl(db_path: Path, output_dir: Path, table_patterns: tuple[str, ...], max_tables: int = 12, max_rows: int = 1000) -> dict[str, Any]:
+    exports={}
+    try:
+        conn=sqlite3.connect(f"file:{db_path}?mode=ro",uri=True)
+        conn.row_factory=sqlite3.Row
+        names=[row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+        selected=[]
+        for name in names:
+            lowered=name.lower()
+            if any(pattern in lowered for pattern in table_patterns):selected.append(name)
+        for name in selected[:max_tables]:
+            target=output_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",name)+".jsonl")
+            count=0
+            with target.open("w",encoding="utf-8") as handle:
+                for row in conn.execute(f'SELECT * FROM "{name.replace(chr(34), chr(34)*2)}" LIMIT ?',(max_rows,)):
+                    item=dict(row)
+                    def clean(value:Any)->Any:
+                        if isinstance(value,(bytes,bytearray)):
+                            raw=bytes(value)
+                            try:return raw.decode("utf-8")
+                            except Exception:return {"bytes_length":len(raw),"hex_preview":raw[:64].hex(),"sha256":hashlib.sha256(raw).hexdigest()}
+                        return value
+                    handle.write(json.dumps({k:clean(v) for k,v in item.items()},ensure_ascii=False)+"\n");count+=1
+            exports[name]={"path":str(target),"rows_exported":count}
+        conn.close()
+    except Exception as exc:
+        exports["error"]=str(exc)[:300]
+    return exports
+
+
+def scan_ios_secure_messaging_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 10) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]]=[]
+    candidates=[]
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower().replace("\\","/")
+        if lowered.endswith(("-wal","-shm","-journal")):continue
+        if path.name=="signal.sqlite":app="signal"
+        elif path.name.lower()=="session.sqlite":app="session"
+        else:continue
+        candidates.append((path,relative,app))
+    if not candidates:return rows
+    specs=grdb_keychain_specs(files,root_path)
+    secure_dir=output_dir/"ios_secure_messaging"
+    for path,relative,app in candidates[:max_databases]:
+        row={"record_type":f"ios_{app}_sqlcipher_database","file":relative,"app":app,"size_bytes":path.stat().st_size,"keychain_key_candidates":len(specs.get(app,[])),"manual_next_step":"GRDB SQLCipher database requires the 48-byte key spec exported from the iOS keychain. If no exported keychain is available, manually obtain GRDBDatabaseCipherKeySpec; plaintext output must stay controlled."}
+        for index,spec in enumerate(specs.get(app,[])):
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+".sqlite")
+            try:
+                pages,verified=decrypt_sqlcipher_db(str(path),spec["key"],str(target),kdf_iterations=1,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=True,external_salt=spec["salt"],plaintext_header_size=32)
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if not pages or not verified or not valid:continue
+                table_export_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables")
+                table_export_dir.mkdir(parents=True,exist_ok=True)
+                patterns=("interaction","thread","profile","recipient","contact") if app=="session" else ("interaction","thread","recipient","contact")
+                exports=export_sqlite_table_jsonl(target,table_export_dir,patterns)
+                row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":verified,"table_count":table_count,"decrypted_database":str(target),"keychain_source":spec["source_keychain"],"keychain_candidate_index":index,"table_exports":exports,"manual_next_step":"Encrypted GRDB SQLCipher database authenticated and decrypted using the exported keychain key spec. Review the decrypted SQLite and per-table JSONL exports in the controlled output directory; key material is not recorded. Validate timestamps and app-specific enum semantics before attribution."})
+                break
+            except Exception as exc:
+                row["last_decrypt_error"]=str(exc)[:300]
+        rows.append(row)
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -3034,6 +3128,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_signal_backups(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"Signal backup scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_ios_secure_messaging_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"iOS secure messaging scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:

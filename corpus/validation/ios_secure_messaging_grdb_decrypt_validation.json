@@ -1,0 +1,15 @@
+{
+  "sample": "Synthetic Signal iOS GRDB SQLCipher database plus UFED/KeychainDump v2 keychain containing a 48-byte GRDBDatabaseCipherKeySpec",
+  "status": "validated",
+  "validated_paths": [
+    "KeychainDump v2 AES-GCM entry decryption",
+    "48-byte GRDB key spec selection by Signal access group/account",
+    "external salt SQLCipher decryption with 32-byte plaintext header",
+    "HMAC verification on every page",
+    "decrypted SQLite opening",
+    "interaction table JSONL export for manual continuation"
+  ],
+  "roundtrip": "hello encrypted signal",
+  "manual_handoff": "decrypted SQLite and per-table JSONL remain in controlled artifact output; key material is not written",
+  "also_supported": "Session iOS uses the same GRDB key shape with com.loki-project.loki-messenger access group"
+}

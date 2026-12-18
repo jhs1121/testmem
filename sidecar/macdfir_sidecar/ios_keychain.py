@@ -260,3 +260,24 @@ def parse_ios_keychain_backup(path:Path,source:str,max_rows:int=10000,output_dir
             for index,child in enumerate(value):walk(child,path_parts+[str(index)])
     walk(data,[])
     return rows
+
+
+def plaintext_keychain_entries(path: Path) -> list[dict[str, Any]]:
+    """Return in-memory plaintext entries for supported exported keychain formats."""
+    try:
+        parsed = plistlib.loads(path.read_bytes())
+    except Exception:
+        return []
+    if not isinstance(parsed, dict):
+        return []
+    if isinstance(parsed.get("keychainEntries"), list):
+        entries, _meta = decrypt_wrapped_keychain_entries(parsed)
+        return entries
+    entries=[]
+    for table in ("genp","inet","keys"):
+        values=parsed.get(table)
+        if isinstance(values,list):
+            for item in values:
+                if isinstance(item,dict):
+                    copied=dict(item);copied["_table"]=table;entries.append(copied)
+    return entries
