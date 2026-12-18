@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import json
 import hashlib
 import re
@@ -68,6 +69,15 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
             handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
 
+def rotated_log_base(name: str) -> str:
+    lowered = name.lower()
+    if lowered.endswith(".gz"):
+        lowered = lowered[:-3]
+    while lowered.rsplit(".", 1)[-1].isdigit() and "." in lowered:
+        lowered = lowered.rsplit(".", 1)[0]
+    return lowered
+
+
 def safe_rel_path(path: str) -> str:
     parts = [part for part in path.replace("\\", "/").split("/") if part not in {"", ".", ".."}]
     return "/".join(parts)
@@ -101,7 +111,7 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if lowered.startswith(("/var/log/auth.log", "/var/log/secure", "/var/log/syslog", "/var/log/messages")):
         return True
-    if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log", "audit.log"}:
+    if rotated_log_base(name) in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log", "audit.log"}:
         return True
     if lowered in {"/var/log/apt/history.log", "/var/lib/dpkg/status"}:
         return True
@@ -955,6 +965,8 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         tables["linux_artifact_sources.jsonl"].append(source_row)
         lowered = normalized.lower()
         name = lowered.rsplit("/", 1)[-1]
+        if name.endswith(".gz"):
+            source_row["gzip_compressed"] = True
         if "docker" in lowered:
             indicators["docker_files"] += 1
         if "kubernetes" in lowered or "kubelet" in lowered:
@@ -971,6 +983,12 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             effective_limit = 256 * 1024 * 1024 if name == "modsec_audit.log" else max_file_bytes
             with path.open("rb") as handle:
                 data = handle.read(effective_limit + 1)
+            compressed_source = name.endswith(".gz")
+            if compressed_source:
+                try:
+                    data = gzip.decompress(data)
+                except Exception:
+                    pass
             text = data[:effective_limit].decode("utf-8", "replace")
         except OSError:
             continue
@@ -984,7 +1002,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             tables["linux_elasticsearch.jsonl"].extend(parse_elasticsearch_rows(full_path, name, text, data[:max_file_bytes]))
         elif lowered in {"etc/synoinfo.conf", "etc.defaults/synoinfo.conf", "etc/smb.conf", "etc/config/smb.conf", "etc/config/user.conf"} or lowered.startswith(("var/log/synolog/", "volume1/@appstore/")):
             tables["linux_nas.jsonl"].extend(parse_nas_rows(full_path, name, text))
-        elif name == "modsec_audit.log":
+        elif rotated_log_base(name) == "modsec_audit.log":
             blind_rows, blind_stats = reconstruct_blind_sqli_from_modsec(full_path, text)
             tables["linux_blind_sql_injection.jsonl"].extend(blind_rows)
             handoff = write_blind_sqli_handoff(output_dir, blind_rows, blind_stats)
@@ -1017,7 +1035,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                         key,value=raw_line.split(":",1);fields[key.strip()]=value.strip()
                 if fields.get("Package"):
                     tables["linux_packages.jsonl"].append({"record_type":"dpkg_installed_package","path":full_path,"package":fields.get("Package",""),"version":fields.get("Version",""),"status":fields.get("Status",""),"architecture":fields.get("Architecture",""),"section":fields.get("Section",""),"description":fields.get("Description","")[:300],"manual_next_step":"dpkg status inventory row. Status should normally be 'install ok installed'; unusual half-installed/config-files states are evidence of failed or removed package operations."})
-        elif lowered == "var/log/apt/history.log":
+        elif lowered.rsplit("/",1)[-1].startswith("history.log") or lowered == "var/log/apt/history.log":
             block={}
             def flush_apt(block):
                 if not block:return
@@ -1072,7 +1090,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 tables["linux_ssh.jsonl"].append({"record_type":"ssh_private_key_file","path":full_path,"line_number":1,"size_bytes":len(data),"encrypted":"ENCRYPTED" in text[:500],"key_sha256":hashlib.sha256(data).hexdigest(),"manual_next_step":"Private SSH key file detected. Presence/hash/encryption status only is exported; controlled use of the original key requires case authorization and is not automated here."})
             elif ssh_file.endswith(".pub"):
                 tables["linux_ssh.jsonl"].append({"record_type":"ssh_public_key_file","path":full_path,"line_number":1,"key_sha256":hashlib.sha256(text.strip().encode()).hexdigest(),"preview":text.strip()[:160],"manual_next_step":"Public key file detected; compare comment/fingerprint against authorized_keys and known_hosts inventories."})
-        elif name == "audit.log":
+        elif rotated_log_base(name) == "audit.log":
             audit_events = []
             for line_number, line in enumerate(text.splitlines(), 1):
                 if line_number > 20000:

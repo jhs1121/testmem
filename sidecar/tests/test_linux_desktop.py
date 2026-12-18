@@ -56,6 +56,8 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (dpkg_dir / "status").write_text('Package: evilpkg\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\nDescription: test package\n\n', encoding="utf-8")
     audit_dir = root / "var/log/audit"; audit_dir.mkdir(parents=True)
     (audit_dir / "audit.log").write_text('type=EXECVE msg=audit(1700000000.123:456): argc=3 a0="bash" a1="-c" a2=6563686f20666c6167\n', encoding="utf-8")
+    import gzip
+    (audit_dir / "audit.log.1.gz").write_bytes(gzip.compress(b'type=EXECVE msg=audit(1700000060.123:457): argc=2 a0="cat" a1=2f6574632f736861646f77\n'))
     utmp_fmt="<h2xi32s4s32s256shhiii4i20s"
     rec=struct.pack(utmp_fmt,7,1234,b"pts/0",b"tty0",b"alice",b"10.0.0.8",0,0,99,1700000000,0,0,0,0,0,b"")
     (root / "var/log/wtmp").write_bytes(rec)
@@ -119,4 +121,5 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert leveldb_rows and leveldb_rows[0]["application_hint"]=="discord" and leveldb_rows[0]["storage_context"]=="session_storage" 
     leveldb_record_rows=[json.loads(line) for line in (output / "linux_leveldb_records.jsonl").read_text().splitlines() if line.strip()] if (output / "linux_leveldb_records.jsonl").exists() else []
     assert any("flag{leveldb}" in str(row) for row in leveldb_record_rows) 
-    assert any(row.get("record_type")=="linux_lastlog_record" and row.get("user")=="root" and row.get("host")=="192.0.2.9" for row in login_rows)
+    assert any(row.get("record_type")=="linux_lastlog_record" and row.get("user")=="root" and row.get("host")=="192.0.2.9" for row in login_rows) 
+    assert any(row.get("serial")=="457" and row.get("command")=="cat /etc/shadow" for row in audit_rows)

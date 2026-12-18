@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic gzip-rotated audit.log.1.gz",
+  "status": "validated",
+  "recovered_command": "cat /etc/shadow",
+  "coverage": "gzip rotated audit/auth/syslog/messages/APT history and other Linux log candidates are transparently decompressed before parsing; source inventory marks gzip_compressed"
+}
