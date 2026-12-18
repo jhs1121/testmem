@@ -62,6 +62,8 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
         b"insert into Name2Id values('wxid_friend')",
         b'create table Msg_x(local_id integer,server_id integer,local_type integer,real_sender_id integer,create_time integer,message_content blob)',
         b"insert into Msg_x values(1,99,1,1,1700000000,'hello wechat')",
+        b'create table VoiceInfo(local_id integer,create_time integer,chat_name_id integer,voice_data blob)',
+        b"insert into VoiceInfo values(1,1700000000,1,x'02232153494C4B5F5633040061626364')",
     ])
     secret = os.urandom(32)
     (db_dir / "message_0.db").write_bytes(encrypt_sqlcipher4(plain, secret, os.urandom(16)))
@@ -78,6 +80,11 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     message = json.loads(Path(message_file).read_text().splitlines()[0])
     assert message["content"] == "hello wechat"
     assert message["sender_wxid"] == "wxid_friend"
+    voice = semantic["voice_analysis"]
+    assert voice["voice_rows"] == 1
+    standard = Path(voice["silk_files"][0]).read_bytes()
+    assert standard.startswith(b"#!SILK_V3")
+    assert standard.endswith(b"\xff\xff")
 
 
 def test_wechat4_segmented_media_decrypts_with_kvcomm_code_and_wxid(tmp_path):

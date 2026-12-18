@@ -3927,6 +3927,50 @@ def parse_wechat4_xml_content(text: str,msg_type: int) -> tuple[str,str]:
     except Exception:return default,text
 
 
+
+def standardize_wechat_silk(data: bytes) -> tuple[bytes,dict[str,Any]]:
+    if data.startswith(b"\x02#!SILK_V3"):rest=data[len(b"\x02#!SILK_V3"):]
+    elif data.startswith(b"#!SILK_V3"):rest=data[len(b"#!SILK_V3"):]
+    else:rest=data
+    frames=[];offset=0
+    while offset+2<=len(rest):
+        size=int.from_bytes(rest[offset:offset+2],"little");offset+=2
+        if size==0:break
+        if offset+size>len(rest):break
+        frames.append(rest[offset:offset+size]);offset+=size
+    if not frames:raise ValueError("no SILK frames parsed")
+    output=bytearray(b"#!SILK_V3")
+    for frame in frames:output.extend(len(frame).to_bytes(2,"little")+frame)
+    output.extend(b"\xff\xff")
+    return bytes(output),{"frames":len(frames),"duration_ms":len(frames)*20,"payload_bytes":sum(len(frame) for frame in frames)}
+
+
+def extract_wechat4_voice_rows(conn: sqlite3.Connection, safe: str, semantic_dir: Path, max_rows: int = 500) -> dict[str, Any]:
+    result={"voice_rows":0,"voice_export":"","silk_files":[]}
+    try:
+        names={row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "VoiceInfo" not in names:return result
+        columns={row[1] for row in conn.execute('PRAGMA table_info("VoiceInfo")')}
+        if "voice_data" not in columns:return result
+        select_cols=[name for name in ("local_id","create_time","chat_name_id","voice_data") if name in columns]
+        export=semantic_dir/(safe+".voice.jsonl");voice_dir=semantic_dir/"voice";voice_dir.mkdir(parents=True,exist_ok=True)
+        count=0
+        with export.open("w",encoding="utf-8") as handle:
+            for row in conn.execute(f'SELECT {",".join(select_cols)} FROM VoiceInfo LIMIT ?',(max_rows,)):
+                values=dict(zip(select_cols,row));blob=values.pop("voice_data",None)
+                item=dict(values);item["raw_sha256"]=hashlib.sha256(bytes(blob)).hexdigest() if isinstance(blob,(bytes,bytearray)) else "";item["raw_bytes"]=len(blob) if isinstance(blob,(bytes,bytearray)) else 0
+                if isinstance(blob,(bytes,bytearray)):
+                    try:
+                        standard,meta=standardize_wechat_silk(bytes(blob))
+                        name=f"{safe}.voice.{count:04d}.silk";target=voice_dir/name;target.write_bytes(standard)
+                        item.update(meta);item["standard_silk"]=str(target);result["silk_files"].append(str(target))
+                    except Exception as exc:item["silk_error"]=str(exc)[:120]
+                handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
+        result.update({"voice_rows":count,"voice_export":str(export)})
+    except Exception as exc:result["error"]=str(exc)[:200]
+    return result
+
+
 def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path, max_rows_per_table: int = 2000) -> dict[str, Any]:
     result={"contacts_export":"","message_exports":{},"message_rows":0,"contact_rows":0}
     try:
@@ -3962,6 +4006,7 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw)
                     handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
             result["message_exports"][table]={"path":str(export),"rows_exported":count};result["message_rows"]+=count
+        result["voice_analysis"]=extract_wechat4_voice_rows(conn,safe,semantic_dir)
         conn.close()
     except Exception as exc:result["error"]=str(exc)[:300]
     return result
