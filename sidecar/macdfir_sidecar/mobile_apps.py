@@ -21,7 +21,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
-from .sqlcipher import decrypt_sqlcipher_auto, entropy as byte_entropy, is_probable_sqlcipher, decrypt_sqlcipher_db, sqlite_output_valid
+from .sqlcipher import decrypt_sqlcipher_auto, entropy as byte_entropy, is_probable_sqlcipher, decrypt_sqlcipher_db, sqlite_output_valid, probe_sqlcipher_first_page
 from .wechat_dat import decrypt_wechat_dat
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
@@ -3770,6 +3770,125 @@ def realm_key_candidates(files: list[Path], output_dir: Path) -> list[dict[str, 
     return candidates
 
 
+
+def iter_json_objects(value: Any):
+    if isinstance(value,dict):
+        yield value
+        for child in value.values():yield from iter_json_objects(child)
+    elif isinstance(value,list):
+        for child in value:yield from iter_json_objects(child)
+
+
+def qqnt_config_key_candidates(files: list[Path], target_salt: bytes, target_name: str, max_files: int = 200) -> list[dict[str, Any]]:
+    candidates=[];seen=set();salt_hex=target_salt.hex().lower()
+    def add_hex(text: str,source: str):
+        compact=text.strip().lower().removeprefix("0x")
+        if not re.fullmatch(r"[0-9a-f]{64}",compact):return
+        key=bytes.fromhex(compact)
+        if key in seen:return
+        seen.add(key);candidates.append({"key":key,"source":source,"key_sha256":hashlib.sha256(key).hexdigest()})
+    for path in files:
+        try:
+            if path.stat().st_size>2*1024*1024 or len(candidates)>=30:continue
+            lowered=path.name.lower()
+            if path.suffix.lower()==".json":
+                data=json.loads(path.read_text(encoding="utf-8",errors="ignore"))
+                for obj in iter_json_objects(data):
+                    key=obj.get("key") or obj.get("db_key") or obj.get("sqlcipher_key")
+                    salt=str(obj.get("salt") or "").lower()
+                    if isinstance(key,str) and (not salt or salt==salt_hex):add_hex(key,f"json-config:{path.name}")
+            if any(token in lowered for token in ("config","key","secret","qqnt","nt_msg","profile_info")):
+                text=path.read_text(encoding="utf-8",errors="ignore")[:200000]
+                for match in re.finditer(r"(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])",text):add_hex(match.group(0),f"text-config:{path.name}")
+        except Exception:continue
+    return candidates
+
+
+def memory_file_key_candidates(files: list[Path], target_salt: bytes, max_files: int = 4, max_bytes: int = 4*1024*1024*1024) -> list[dict[str, Any]]:
+    """Find QQ NT x'<64-hex key><32-hex salt>' memory artifacts in dumps.
+
+    The needle arrangement is public QQ NT forensic knowledge: SQLCipher raw
+    key and salt survive as one ASCII SQL blob in process memory. The target
+    salt makes the search evidence-specific and page-HMAC verification later
+    prevents false positives.
+    """
+    salt_ascii=target_salt.hex().lower().encode("ascii")
+    candidates=[];seen=set()
+    memory_like=[]
+    for path in files:
+        try:size=path.stat().st_size
+        except OSError:continue
+        lowered=path.name.lower()
+        if size<len(salt_ascii)+68 or size>max_bytes:continue
+        if path.suffix.lower() in {".dmp",".dump",".raw",".mem",".img",".bin"} or any(token in lowered for token in ("memory","ram","process","qq","dump")):memory_like.append(path)
+    for path in memory_like[:max_files]:
+        if len(candidates)>=20:break
+        overlap=160;carry=b"";base=0
+        try:
+            with path.open("rb") as handle:
+                while len(candidates)<20:
+                    chunk=handle.read(8*1024*1024)
+                    if not chunk:break
+                    data=carry+chunk;start=0
+                    while True:
+                        index=data.lower().find(salt_ascii,start)
+                        if index<0:break
+                        key_start=index-64
+                        if key_start>=66 and data[key_start-2:key_start]==b"x'":
+                            key_hex=data[key_start:index]
+                            if re.fullmatch(rb"[0-9a-fA-F]{64}",key_hex):
+                                key=bytes.fromhex(key_hex.decode("ascii"))
+                                if key not in seen:
+                                    seen.add(key);candidates.append({"key":key,"source":f"memory-pattern:{path.name}","memory_offset":base+key_start,"key_sha256":hashlib.sha256(key).hexdigest()})
+                        start=index+1
+                    carry=data[-overlap:];base+=len(chunk)
+        except OSError:continue
+    return candidates
+
+
+def scan_qqnt_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 10) -> list[dict[str, Any]]:
+    rows=[]
+    candidates=[]
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower().replace("\\","/")
+        if lowered.endswith(("-wal","-shm","-journal")):continue
+        if path.suffix.lower() not in {".db",".sqlite",".sqlite3"}:continue
+        try:
+            if path.stat().st_size<1024+4096:continue
+            with path.open("rb") as handle:handle.seek(1024);page1=handle.read(4096)
+        except OSError:continue
+        if len(page1)<4096 or page1.startswith(b"SQLite format 3\x00"):continue
+        contextual=("nt_db" in lowered or "nt_qq" in lowered or "tencent files" in lowered or path.name in {"nt_msg.db","profile_info.db"})
+        if not contextual:continue
+        candidates.append((path,relative,page1[:16]))
+    secure_dir=output_dir/"qqnt_sqlcipher"
+    for path,relative,salt in candidates[:max_databases]:
+        row={"record_type":"qqnt_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,"private_header_bytes":1024,"salt_sha256":hashlib.sha256(salt).hexdigest(),"sqlcipher_profile":"raw 32-byte key, SQLCipher v4 page format, PBKDF2-HMAC-SHA512 fast KDF, HMAC-SHA1, reserve48, page4096","manual_next_step":"QQ NT uses per-database raw AES keys recovered from live process memory or a prior extraction config. No key is derivable from the user's QQ password; inspect memory for x'<64hex-key><32hex-salt>' or supply exported keys."}
+        keys=qqnt_config_key_candidates(files,salt,path.name)
+        keys.extend(memory_file_key_candidates(files,salt))
+        row["key_candidates"]=len(keys)
+        verified=[]
+        for index,item in enumerate(keys[:30]):
+            ok,message=probe_sqlcipher_first_page(path,item["key"],input_offset=1024,page_size=4096,kdf_iterations=1,hmac_algorithm="sha1",kdf_algorithm="sha512",raw_key=True)
+            if ok:verified.append((index,item,message))
+        if verified:
+            index,item,message=verified[0]
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
+            try:
+                pages,pages_verified=decrypt_sqlcipher_db(str(path),item["key"],str(target),page_size=4096,input_offset=1024,kdf_iterations=1,hmac_algorithm="sha1",kdf_algorithm="sha512",raw_key=True)
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if valid:
+                    table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
+                    exports=export_sqlite_table_jsonl(target,table_dir,("",),max_tables=20,max_rows=2000)
+                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_memory_offset":item.get("memory_offset"),"key_candidate_index":index,"table_exports":exports,"manual_next_step":"QQ NT database authenticated by page HMAC and decrypted with the raw per-database key. Review controlled SQLite/table JSONL; QQ NT message bodies often remain protobuf/binary blobs that need schema-aware manual decoding. Key bytes are not recorded."})
+                else:row["last_decrypt_error"]=sqlite_error or "decrypted output is not structurally valid SQLite"
+            except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
+        rows.append(row)
+    return rows
+
+
 def scan_realm_databases(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 30) -> list[dict[str, Any]]:
     rows=[];encrypted=[]
     for path in files:
@@ -3951,6 +4070,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_realm_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"Realm scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_qqnt_sqlcipher_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"QQ NT SQLCipher scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:

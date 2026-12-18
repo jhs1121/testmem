@@ -1,0 +1,17 @@
+{
+  "sample": "Synthetic SQLCipher QQ NT database generated with SQLite reserved-byte file control and inverse AES-CBC/HMAC-SHA1 page encryption",
+  "status": "validated",
+  "reference": "public Tokisaki-Galaxy/im-forensics QQ NT format documentation and Yeadear/sqlcipher parameter notes",
+  "validated_paths": [
+    "1024-byte QQ NT private header exclusion",
+    "raw 32-byte per-database key handling",
+    "PBKDF2-HMAC-SHA512 fast key derivation despite SHA1 page HMAC",
+    "HMAC-SHA1 authentication with reserve48/page4096",
+    "config.json salt+key recovery",
+    "process-memory x<64hex-key><32hex-salt> pattern recovery",
+    "decrypted SQLite structural validation",
+    "table JSONL analyst handoff including protobuf/blob evidence"
+  ],
+  "test_result": "2 passed in 0.14s",
+  "caveat": "message payload protobuf semantics are not yet fully decoded; exports preserve rows/blobs for manual continuation and never record key bytes"
+}

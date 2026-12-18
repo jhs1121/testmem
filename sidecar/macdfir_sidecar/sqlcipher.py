@@ -116,12 +116,13 @@ def wal_pages(wal_path: str, page_size: int) -> tuple[dict[int, bytes], int]:
     return committed, database_pages
 
 
-def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, plaintext_header_size: int = 0, external_salt: bytes | None = None, use_hmac: bool = True) -> tuple[bool, str]:
+def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size: int = 4096, input_offset: int = 0, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, plaintext_header_size: int = 0, external_salt: bytes | None = None, use_hmac: bool = True) -> tuple[bool, str]:
     """Cheaply reject wrong SQLCipher keys/profiles before decrypting every page."""
     if AES is None:
         return False, "pycryptodome unavailable"
     try:
         with encrypted_path.open("rb") as handle:
+            handle.seek(input_offset)
             page = handle.read(page_size)
         if len(page) < page_size:
             return False, "short first page"
@@ -143,12 +144,12 @@ def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size:
         return False, str(exc)[:300]
 
 
-def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, apply_wal: bool = True, plaintext_header_size: int = 0, external_salt: bytes | None = None, use_hmac: bool = True) -> tuple[int, int]:
+def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str, page_size: int = 4096, input_offset: int = 0, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, apply_wal: bool = True, plaintext_header_size: int = 0, external_salt: bytes | None = None, use_hmac: bool = True) -> tuple[int, int]:
     if AES is None:
         raise RuntimeError("SQLCipher 解密需要 pycryptodome；请安装 Windows Artifact Parsers 或使用完整核心环境")
     hmac_length = HMAC_LENGTHS[hmac_algorithm] if use_hmac else 0
     reserve = reserve_size(hmac_length) if use_hmac else IV_LENGTH
-    raw = Path(encrypted_path).read_bytes()
+    raw = Path(encrypted_path).read_bytes()[input_offset:]
     if len(raw) < page_size:
         return 0, 0
     salt = external_salt if external_salt else raw[:16]
