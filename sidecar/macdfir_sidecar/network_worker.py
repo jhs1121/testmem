@@ -4049,6 +4049,147 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
 
 
 
+
+CS_BEACON_COMMANDS = {
+    3: "EXIT", 4: "SLEEP", 5: "CD", 6: "DATA_JITTER", 8: "CHECKIN", 11: "DOWNLOAD", 12: "EXECUTE", 13: "SPAWN_FEATURES", 27: "GETUID", 28: "REVERT_TOKEN", 32: "LIST_PROCESSES", 33: "KILL", 39: "PWD", 40: "PIPE_COMMAND", 41: "JOBS", 48: "IP_CONFIG", 53: "LIST_FILES", 54: "MKDIR", 55: "DRIVES", 56: "RM", 62: "PIPE_COMMAND", 72: "SETENV", 73: "CP", 74: "MV", 77: "GETPRIVS", 78: "RUN", 80: "DLLLOAD", 85: "ARGUE", 95: "GETSYSTEM",
+}
+CS_BEACON_OUTPUT = {
+    1: "OUTPUT_KEYSTROKES", 2: "DOWNLOAD_START", 3: "OUTPUT_SCREENSHOT", 8: "DOWNLOAD_WRITE", 9: "DOWNLOAD_COMPLETE", 12: "BEACON_CHECKIN", 13: "BEACON_ERROR", 16: "BEACON_GETUID", 17: "BEACON_OUTPUT_PS", 19: "BEACON_GETCWD", 20: "BEACON_OUTPUT_JOBS", 22: "OUTPUT_TEXT_ALT", 24: "BEACON_OUTPUT_NET", 25: "BEACON_OUTPUT_PORTSCAN", 26: "BEACON_EXIT", 30: "OUTPUT",
+}
+
+
+def cs_payload_variants(data: bytes) -> list[tuple[bytes, str]]:
+    variants = [(data, "raw")]
+    stripped = data.strip()
+    if len(stripped) >= 32 and re.fullmatch(rb"[A-Za-z0-9+/=]+", stripped):
+        try:
+            variants.append((base64.b64decode(stripped), "base64"))
+        except Exception:
+            pass
+    if len(stripped) >= 32 and re.fullmatch(rb"[A-Za-z0-9_\-=]+", stripped):
+        try:
+            variants.append((base64.urlsafe_b64decode(stripped + b"=" * (-len(stripped) % 4)), "base64url"))
+        except Exception:
+            pass
+    return variants
+
+
+def cs_decrypt_raw(rawkey_hex: str, data: bytes) -> tuple[bytes, str] | None:
+    try:
+        from Crypto.Cipher import AES
+        rawkey = bytes.fromhex(rawkey_hex)
+    except Exception:
+        return None
+    digest = hashlib.sha256(rawkey).digest()
+    aeskey, hmackey = digest[:16], digest[16:]
+    for candidate, transform in cs_payload_variants(data):
+        if len(candidate) < 32 or len(candidate) % 16 not in {0, 15}:  # ciphertext+HMAC is ciphertext blocks plus 16 bytes
+            continue
+        encrypted, signature = candidate[:-16], candidate[-16:]
+        expected = hmac.new(hmackey, encrypted, hashlib.sha256).digest()[:16]
+        if not hmac.compare_digest(signature, expected):
+            continue
+        try:
+            plaintext = AES.new(aeskey, AES.MODE_CBC, b"abcdefghijklmnop").decrypt(encrypted)
+        except Exception:
+            continue
+        return plaintext, transform
+    return None
+
+
+def cs_readable(data: bytes, limit: int = 1000) -> str:
+    return "".join(chr(byte) if 32 <= byte < 127 or byte in (9, 10, 13) else "." for byte in data[:limit])
+
+
+def parse_cs_task_plaintext(data: bytes) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if data.startswith(b"MZ"):
+        return [{"type": "payload", "payload_type": "pe_mz", "md5": hashlib.md5(data).hexdigest(), "size": len(data)}]
+    if len(data) < 8:
+        return rows
+    timestamp, datasize = struct.unpack(">II", data[:8])
+    cursor = 8
+    end = min(len(data), 8 + datasize)
+    while cursor + 8 <= end:
+        command, argslen = struct.unpack(">II", data[cursor:cursor + 8])
+        cursor += 8
+        payload = data[cursor:cursor + argslen]
+        row: dict[str, Any] = {"type": "task", "task_timestamp": timestamp, "command_id": command, "command": CS_BEACON_COMMANDS.get(command, "UNKNOWN"), "args_length": argslen, "args_preview": cs_readable(payload, 500), "args_md5": hashlib.md5(payload).hexdigest() if payload else ""}
+        if command == 78 and len(payload) >= 8:
+            command_len = struct.unpack(">I", payload[:4])[0]
+            command_text = payload[4:4 + command_len]
+            pos = 4 + command_len
+            args_text = b""
+            if pos + 4 <= len(payload):
+                arg_len = struct.unpack(">I", payload[pos:pos + 4])[0]
+                args_text = payload[pos + 4:pos + 4 + arg_len]
+            row["run_command"] = command_text.decode("utf-8", "replace")
+            row["run_arguments"] = args_text.decode("utf-8", "replace")
+        rows.append(row)
+        cursor += max(argslen, 0)
+    return rows
+
+
+def parse_cs_output_plaintext(data: bytes) -> list[dict[str, Any]]:
+    if len(data) < 8:
+        return []
+    counter = struct.unpack(">I", data[:4])[0]
+    length = struct.unpack(">I", data[4:8])[0]
+    callback_blob = data[8:8 + length]
+    if len(callback_blob) < 4:
+        return []
+    callback = struct.unpack(">I", callback_blob[:4])[0]
+    payload = callback_blob[4:]
+    return [{"type": "output", "counter": counter, "callback_id": callback, "callback": CS_BEACON_OUTPUT.get(callback, "UNKNOWN"), "payload_size": len(payload), "payload_preview": cs_readable(payload, 1200), "payload_md5": hashlib.md5(payload).hexdigest() if payload else ""}]
+
+
+def decrypt_cobaltstrike_task_traffic(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rawkey = next((str(row.get("raw_key") or "") for row in rows if re.fullmatch(r"[0-9a-fA-F]{32}", str(row.get("raw_key") or ""))), "")
+    if not rawkey:
+        return rows
+    for row in rows:
+        decoded_tasks: list[dict[str, Any]] = []
+        decoded_outputs: list[dict[str, Any]] = []
+        transforms: list[str] = []
+        response_hex = str(row.get("response_body_hex") or "")
+        if response_hex:
+            decrypted = cs_decrypt_raw(rawkey, bytes.fromhex(response_hex))
+            if decrypted:
+                plaintext, transform = decrypted
+                transforms.append("response:" + transform)
+                decoded_tasks.extend(parse_cs_task_plaintext(plaintext))
+        request_hex = str(row.get("request_body_hex") or "")
+        if request_hex:
+            raw = bytes.fromhex(request_hex)
+            # CS POST data is a sequence of big-endian length-prefixed encrypted chunks.
+            for candidate, outer_transform in cs_payload_variants(raw):
+                cursor = 0
+                decoded_any = False
+                while cursor + 4 <= len(candidate) and len(decoded_outputs) < 50:
+                    chunk_len = struct.unpack(">I", candidate[cursor:cursor + 4])[0]
+                    cursor += 4
+                    if chunk_len <= 0 or cursor + chunk_len > len(candidate):
+                        break
+                    chunk = candidate[cursor:cursor + chunk_len]
+                    cursor += chunk_len
+                    decrypted = cs_decrypt_raw(rawkey, chunk)
+                    if not decrypted:
+                        continue
+                    plaintext, transform = decrypted
+                    transforms.append("request:" + outer_transform + "/" + transform)
+                    decoded_outputs.extend(parse_cs_output_plaintext(plaintext))
+                    decoded_any = True
+                if decoded_any:
+                    break
+        if decoded_tasks or decoded_outputs:
+            row["decoded_tasks"] = decoded_tasks
+            row["decoded_outputs"] = decoded_outputs
+            row["traffic_decryption_status"] = "decrypted"
+            row["traffic_transforms"] = transforms
+            row["manual_next_step"] = "Cobalt Strike task/output cryptography was validated by HMAC and decrypted with the recovered raw key. decoded_tasks contains server commands; decoded_outputs contains victim callbacks/command output with exact packet metadata."
+    return rows
+
+
 def decrypt_cobaltstrike_metadata_rows(rows: list[dict[str, Any]], max_attempts: int = 20, timeout: int = 10) -> list[dict[str, Any]]:
     script = Path(__file__).with_name("vendor_cs_decrypt_metadata.py")
     if not script.exists():
@@ -4326,6 +4467,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                         "encrypted_metadata_candidates": metadata_candidates[:5],
                         "request_body_hex": request_body[:4096].hex(),
                         "request_body_size": len(request_body),
+                        "response_body_hex": response_body[:1024 * 1024].hex(),
                         "response_body_size": len(response_body),
                         "manual_next_step": "Encrypted Cobalt Strike metadata/tasks are preserved exactly. If .cobaltstrike.beacon_keys or an RSA private key is available, decrypt metadata first to obtain raw key, then derive AES/HMAC keys and decode subsequent task/output traffic.",
                     })
@@ -4551,7 +4693,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         if object_dir is not None:
             write_jsonl(object_dir.parent / "network_cobaltstrike_configs.jsonl", cobaltstrike_rows)
     if object_dir is not None:
-        cobaltstrike_traffic_rows = decrypt_cobaltstrike_metadata_rows(cobaltstrike_traffic_rows)
+        cobaltstrike_traffic_rows = decrypt_cobaltstrike_task_traffic(decrypt_cobaltstrike_metadata_rows(cobaltstrike_traffic_rows))
     for traffic_row in cobaltstrike_traffic_rows:
         if traffic_row.get("decryption_status") == "metadata_decrypted":
             first = (traffic_row.get("decrypted_metadata") or [{}])[0]

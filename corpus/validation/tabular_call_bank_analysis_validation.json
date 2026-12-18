@@ -1,0 +1,16 @@
+{
+  "sample": "synthetic Chinese-header call detail and bank-flow CSV fixtures matching 2025 数证杯 finals data-analysis shape",
+  "status": "validated",
+  "call_pair_total_duration_seconds": 300.0,
+  "night_2_6_count": 1,
+  "bank_card_inflow_amount": 3500000.0,
+  "inflow_ratio": 0.999971,
+  "possible_parking_card_detected": true,
+  "validated_fields": [
+    "Chinese caller/callee/duration/time column detection",
+    "per-pair call count/duration/night/weekend aggregation",
+    "party-level communication summaries",
+    "bank payer-payee transfer totals and weekend counts",
+    "inflow/outflow/total/ratio card summaries with parking-card heuristic"
+  ]
+}

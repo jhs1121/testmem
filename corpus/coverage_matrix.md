@@ -346,4 +346,5 @@
 - USBSTOR 已结构化提取 vendor/product/revision/serial number 和 key timestamp，并与 MountedDevices/MFT/ShellBags 交接（对应移动硬盘序列号题型）。
 - 口令破解后端补充 KeePass `.kdb/.kdbx` 与 TrueCrypt/VeraCrypt `.tc/.hc` 哈希提取格式（John Jumbo `keepass2john`/`truecrypt2john.py`），仍通过候选口令中间产物交接。
 
-- 网络入侵取证新补 WebLogic XMLDecoder/ProcessBuilder 命令提取、PowerShell 解码、MSF/CS 长随机 stage URI、Cobalt Strike URI checksum（92/93）与 public-domain 1768 Beacon 配置解析；真实 beacon.dll 已提取 license-id `987654321`、C2 `3.78.244.11,/dot.gif`、端口 `8080`；并集成 metadata RSA 解密/raw key/AES/HMAC key 提取（公开示例已恢复 raw key `caeab4f452fe41182d504aa24966fbd0`）。
+- 网络入侵取证新补 WebLogic XMLDecoder/ProcessBuilder 命令提取、PowerShell 解码、MSF/CS 长随机 stage URI、Cobalt Strike URI checksum（92/93）与 public-domain 1768 Beacon 配置解析；真实 beacon.dll 已提取 license-id `987654321`、C2 `3.78.244.11,/dot.gif`、端口 `8080`；并集成 metadata RSA 解密/raw key/AES/HMAC key 提取（公开示例已恢复 raw key `caeab4f452fe41182d504aa24966fbd0`，且 HMAC 验证后解密/解析 CS task/output 帧，实测恢复 `netsh advfirewall show allprofiles` 和命令输出）。
+- 表格数据分析已从“结构画像”升级为话单/资金流聚合：自动识别中英文主被叫、时长、收付款卡号、金额、时间列，预计算通话时长/次数/凌晨/周末、转账排名、流入流出比和资金沉淀卡候选。

@@ -19,5 +19,9 @@
   "metadata_decryption_validated": true,
   "validated_raw_key": "caeab4f452fe41182d504aa24966fbd0",
   "validated_username": "maxwell.carter",
-  "validated_computer_name": "DESKTOP-Q21RU7A"
+  "validated_computer_name": "DESKTOP-Q21RU7A",
+  "full_task_output_decryption_validated": true,
+  "validated_decrypted_command": "netsh advfirewall show allprofiles",
+  "validated_decrypted_output": "command output flag{cs}",
+  "decryption_method": "recover raw key from RSA metadata, derive AES/HMAC keys as sha256(raw_key)[0:16]/[16:32], HMAC-verify ciphertext, AES-CBC decrypt fixed IV, parse big-endian task/output frames"
 }
