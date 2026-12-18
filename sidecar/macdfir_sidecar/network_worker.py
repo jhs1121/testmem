@@ -2130,6 +2130,38 @@ def analyze_webshell_form(form: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def extract_json_identity(data: bytes) -> dict[str, str]:
+    """Extract username/idcard-like identity fields from a JSON HTTP body."""
+    if not data or len(data) > 1024 * 1024 or not data.lstrip().startswith((b"{", b"[")):
+        return {}
+    try:
+        parsed = json.loads(data.decode("utf-8", "replace"))
+    except Exception:
+        return {}
+    found: dict[str, str] = {}
+
+    def walk(value: Any) -> None:
+        if found.get("username") and found.get("idcard"):
+            return
+        if isinstance(value, dict):
+            username = value.get("username") or value.get("name") or value.get("realname") or value.get("real_name")
+            idcard = value.get("idcard") or value.get("id_card") or value.get("identity") or value.get("identity_card")
+            if username and not found.get("username"):
+                found["username"] = str(username)
+            if idcard and not found.get("idcard"):
+                found["idcard"] = str(idcard)
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value[:200]:
+                walk(child)
+
+    walk(parsed)
+    if re.fullmatch(r"[0-9]{15,18}[0-9Xx]?", found.get("idcard", "")) or found.get("username"):
+        return found
+    return {}
+
+
 def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Extract SMTP envelopes, message bodies and credential-looking fields."""
     rows: list[dict[str, Any]] = []
@@ -2311,6 +2343,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 form = parse_form_fields(request["headers"], request_body)
                 host = request["headers"].get("host", "")
                 combined_text = (target + "\n" + clean_text(request_body, 4000) + "\n" + clean_text(response_body, 4000)).lower()
+                identity = extract_json_identity(response_body)
                 row = {
                     "timestamp": first_seen,
                     "src": src,
@@ -2334,6 +2367,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "response_content_decoding": response_transforms,
                     "response_headers": response_headers,
                     "stream_truncated": truncated,
+                    "identity_username": identity.get("username", ""),
+                    "identity_idcard": identity.get("idcard", ""),
                 }
                 for decoded_row in extract_webshell_cryptopayloads(method, path, form, request_body, response_body, webshell_key_material):
                     if len(webshell_decoded_rows) >= 500:
@@ -2957,6 +2992,27 @@ def main() -> int:
                 fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
                 counts["reassembled_ipv4_fragments"] += len(fragments)
     transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    identity_rows = []
+    for transaction in transactions:
+        username = str(transaction.get("identity_username") or "")
+        idcard = str(transaction.get("identity_idcard") or "")
+        if username or idcard:
+            identity_rows.append({"timestamp": transaction.get("timestamp", ""), "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "host": transaction.get("host", ""), "path": transaction.get("path", ""), "username": username, "idcard": idcard})
+    identity_rows.sort(key=lambda row: str(row.get("timestamp") or ""))
+    for ordinal, row in enumerate(identity_rows, 1):
+        row["ordinal"] = ordinal
+    if len(identity_rows) >= 10:
+        ordered_names = [row["username"] for row in identity_rows if row.get("username")]
+        ordered_ids = [row["idcard"] for row in identity_rows if row.get("idcard")]
+        variants = {}
+        for order_name, names, ids in (("time_ordered", ordered_names, ordered_ids), ("lexicographic", sorted(ordered_names), sorted(ordered_ids))):
+            for separator_name, separator in (("comma", ","), ("newline", "\n"), ("concat", "")):
+                username_md5 = hashlib.md5(separator.join(names).encode()).hexdigest()
+                idcard_md5 = hashlib.md5(separator.join(ids).encode()).hexdigest()
+                combined_md5 = hashlib.md5((username_md5 + idcard_md5).encode()).hexdigest()
+                variants[f"{order_name}_{separator_name}"] = {"username_md5": username_md5, "idcard_md5": idcard_md5, "combined_md5": combined_md5}
+        preferred = variants.get("time_ordered_newline") or next(iter(variants.values()))
+        indicators.append({"timestamp": identity_rows[0].get("timestamp", ""), "type": "http_json_identity_batch_summary", "severity": "medium", "identity_count": len(identity_rows), "username_md5": preferred.get("username_md5", ""), "idcard_md5": preferred.get("idcard_md5", ""), "combined_md5": preferred.get("combined_md5", ""), "hash_variants": variants, "answer_candidate": preferred.get("combined_md5", ""), "evidence": f"{len(identity_rows)} HTTP JSON username/idcard records; time-ordered newline batch hashes with lexicographic/comma variants"})
     smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams)
     indicators.extend(smtp_indicators)
     if smtp_packet_credential_pairs:
@@ -3440,6 +3496,7 @@ def main() -> int:
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
     write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
+    write_jsonl(output_dir / "network_identity_records.jsonl", identity_rows)
     stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
@@ -3449,6 +3506,7 @@ def main() -> int:
     stream_stats["smtp_messages"] = len(smtp_rows)
     stream_stats["smtp_credential_messages"] = sum(1 for row in smtp_rows if row.get("credential_username") or row.get("credential_password"))
     stream_stats["smtp_packet_credential_pairs"] = len(smtp_packet_credential_pairs)
+    stream_stats["http_json_identity_records"] = len(identity_rows)
     stream_stats["service_inference"] = len(service_rows) if "service_rows" in locals() else 0
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"

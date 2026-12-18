@@ -45,6 +45,7 @@ from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
 from .reverse_analysis import run_reverse_analysis
+from .sensitive_data import run_sensitive_data_scan
 from .sqlite_extract import extract_sqlite_database
 from .sqldump import run_sqldump_parse
 from .tabular import run_tabular_scan
@@ -107,6 +108,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("fragment_scan", "part/fragment 分片重组", "识别 part1/part2、fragmentN 等跨文件分片并按序号拼接，恢复跨分区或跨目录拆分的 flag/密钥。", "high")
         add("plist_scan", "plist/配置文件结构化扫描", "递归解析 plist 键值和 FeatureFlags 统计。", "medium")
         add("git_scan", "Git 历史/删除内容恢复", "提取 commit、reflog、unreachable/dangling blob 内容，适合回滚、删除文件和工单号线索。", "high")
+        add("sensitive_scan", "混合敏感数据批量提取", "从混合文本中提取邮箱、IP、手机号/证件号/长数字，并按比赛常见顺序计算批量 MD5。", "high")
         add("reverse_scan", "程序/APK/文档静态分析", "提取 PE imports/sections、APK manifest/权限/组件、可疑字符串、单字节 XOR 候选和 PDF/Office/邮件/日历文本。", "high")
         add("office_scan", "Office/WPS/VBA 文档分析", "递归解析 OOXML/OLE 隐藏内容、外部链接、嵌入对象和宏代码。", "high")
         add("pdf_scan", "PDF 结构/隐藏内容分析", "递归解析 PDF 对象、stream、增量更新、加密文本和嵌入 payload。", "high")
@@ -224,6 +226,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("recursive_triage", "解包内容递归分流", "解包后自动重新识别证据类型，并执行对应手机/macOS/网络/数据库/通用流程。", "high")
     else:
         category = "generic"
+        add("sensitive_scan", "混合敏感数据批量提取", "提取邮箱、IP、手机号/证件号/长数字，并按原始顺序计算逗号连接批量 MD5。", "high")
         add("reverse_scan", "程序/文档静态分析", "未知二进制、PE/APK/Office/PDF/邮件/日历自动提取结构、imports、字符串、XOR 候选和文本。", "high")
         add("ioc", "IOC/flag 自动提取", "通用文件/目录先扫描 URL、IP、邮箱、哈希、密钥和 flag。", "high")
         add("yara", "内置 YARA 比赛规则", "使用内置 flag、私钥、PowerShell 和 webshell 指标扫描未知文件。", "high")
@@ -463,6 +466,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("plist_scan", run_plist_scan, case_path, evidence_id)
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
+        attempt("sensitive_scan", run_sensitive_data_scan, case_path, evidence_id)
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
         attempt("media_ocr", run_media_analysis, case_path, evidence_id, "ocr", 900, 200)
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics", 900, 500)
@@ -617,6 +621,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             except Exception as exc:
                 result["errors"].append({"action": "recursive_triage", "error": str(exc)[-1000:]})
     elif category == "generic":
+        attempt("sensitive_scan", run_sensitive_data_scan, case_path, evidence_id)
         attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("yara_builtin", run_yara_scan, case_path, evidence_id)

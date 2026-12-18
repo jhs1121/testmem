@@ -41,3 +41,9 @@ def test_smtp_batch_hash_summary_uses_ordered_pairs():
     assert summary["username_md5"] == hashlib.md5(",".join(users).encode()).hexdigest()
     assert summary["password_md5"] == hashlib.md5(",".join(passwords).encode()).hexdigest()
     assert summary["combined_md5"] == hashlib.md5((summary["username_md5"] + summary["password_md5"]).encode()).hexdigest()
+
+
+def test_http_json_identity_extraction():
+    from macdfir_sidecar.network_worker import extract_json_identity
+    body = b'{"request_id":"x","user":{"username":"Andrew Hernandez","idcard":"31010919880521237X","age":37}}'
+    assert extract_json_identity(body) == {"username": "Andrew Hernandez", "idcard": "31010919880521237X"}

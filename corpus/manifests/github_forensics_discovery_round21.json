@@ -1,0 +1,411 @@
+{
+  "created_at": "2026-12-18T06:26:55.526868Z",
+  "discovery_round": 21,
+  "queries": [
+    {
+      "query": "memory forensics challenge writeup",
+      "results": 4
+    },
+    {
+      "query": "pcap analysis challenge writeup",
+      "results": 2
+    },
+    {
+      "query": "android forensic challenge writeup",
+      "results": 0
+    },
+    {
+      "query": "ios forensics challenge writeup",
+      "results": 0
+    },
+    {
+      "query": "incident response challenge writeup",
+      "results": 15
+    },
+    {
+      "query": "windows artifact forensics ctf",
+      "results": 3
+    },
+    {
+      "query": "forensic artifact challenge ctf",
+      "results": 8
+    },
+    {
+      "query": "磁盘子系统 取证 题目",
+      "results": 0
+    },
+    {
+      "query": "内存取证 题目 writeup",
+      "results": 0
+    },
+    {
+      "query": "流量分析 取证 writeup",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 32,
+  "selected_for_clone": 32,
+  "cloned": 32,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "codelassey/Incident-Responder-LetsDefend",
+      "clone_url": "https://github.com/codelassey/Incident-Responder-LetsDefend.git",
+      "dest": "/tmp/public-forensic-corpus/git/codelassey__Incident-Responder-LetsDefend",
+      "size_kb": 16,
+      "description": "Complete notes, lab writeups, and challenge walkthroughs for the LetsDefend Incident Responder Path. This covers DFIR, memory forensics, Windows Event Log analysis, Active Directory attack hunting, malware triage and more!",
+      "stars": 5,
+      "updated_at": "2026-11-28T11:05:20Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "W4W1R3/MOBILE-FORENSICS",
+      "clone_url": "https://github.com/W4W1R3/MOBILE-FORENSICS.git",
+      "dest": "/tmp/public-forensic-corpus/git/W4W1R3__MOBILE-FORENSICS",
+      "size_kb": 12379,
+      "description": "Mobile forensics Capture The Flag (CTF) competitions are designed to test participants' skills and knowledge in extracting and analyzing data from mobile devices. These challenges usually involve investigating various aspects of mobile forensics, such as recovering deleted data, analyzing app artifacts anddeciphering encrypted data.",
+      "stars": 5,
+      "updated_at": "2026-01-07T19:24:44Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "abubakar-shahid/HackTheBox-Sherlocks-Writeups",
+      "clone_url": "https://github.com/abubakar-shahid/HackTheBox-Sherlocks-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/abubakar-shahid__HackTheBox-Sherlocks-Writeups",
+      "size_kb": 2472,
+      "description": "A collection of detailed writeups for HTB Sherlock challenges, focusing on Digital Forensics and Incident Response (DFIR). Designed to enhance forensic skills, share knowledge and collaboration.",
+      "stars": 4,
+      "updated_at": "2026-06-26T07:42:31Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mfscpayload-690/vyuham26_CTF",
+      "clone_url": "https://github.com/mfscpayload-690/vyuham26_CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/mfscpayload-690__vyuham26_CTF",
+      "size_kb": 114353,
+      "description": "An archive of challenge artifacts, forensic investigations, custom exploit tooling, and writeups produced by team BinaryBandits during the CTF competition.",
+      "stars": 4,
+      "updated_at": "2026-11-25T10:05:37Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "irish-bug/grokwell-writeup",
+      "clone_url": "https://github.com/irish-bug/grokwell-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/irish-bug__grokwell-writeup",
+      "size_kb": 26880,
+      "description": "Grokwell: an OT/ICS incident-response challenge -- story, technical writeup, and hardware design",
+      "stars": 2,
+      "updated_at": "2026-08-24T04:17:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "qerelhasiq/cyberdefenders-writeups",
+      "clone_url": "https://github.com/qerelhasiq/cyberdefenders-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/qerelhasiq__cyberdefenders-writeups",
+      "size_kb": 62,
+      "description": "Personal write-ups for CyberDefenders challenges documenting my learning process in blue team operations, digital forensics, and incident response.",
+      "stars": 2,
+      "updated_at": "2026-05-28T13:37:50Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ang3lo-azevedo/ctfs",
+      "clone_url": "https://github.com/ang3lo-azevedo/ctfs.git",
+      "dest": "/tmp/public-forensic-corpus/git/ang3lo-azevedo__ctfs",
+      "size_kb": 131625,
+      "description": "Personal collection of CTF write-ups, forensics artifacts, challenges, and security tooling.",
+      "stars": 1,
+      "updated_at": "2026-11-06T18:44:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "EvaLiisaAibast/tunnel-without-walls-dfir",
+      "clone_url": "https://github.com/EvaLiisaAibast/tunnel-without-walls-dfir.git",
+      "dest": "/tmp/public-forensic-corpus/git/EvaLiisaAibast__tunnel-without-walls-dfir",
+      "size_kb": 843,
+      "description": "DFIR writeup and memory-forensics artifacts from the Hack The Box \"Tunnel Without Walls\" challenge (retired). Volatility 3 analysis of a Lime memory dump: covert NAT/proxy tunnel, hidden unsigned kernel module (Nullincrevenge), credential theft via /etc/shadow.",
+      "stars": 0,
+      "updated_at": "2026-12-13T11:35:52Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "yuanfangdeshanlaoou/ctf-writeups",
+      "clone_url": "https://github.com/yuanfangdeshanlaoou/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/yuanfangdeshanlaoou__ctf-writeups",
+      "size_kb": 27,
+      "description": "COMPFEST18 CTF writeups — 4 solved challenges (400pts/170th): generalized Wiener RSA, memory forensics + unicorn emulation, hand-rolled ECDSA+RLP on-chain exploit, Heavens Gate reversing. Each writeup ends with a real-world offensive mapping.",
+      "stars": 0,
+      "updated_at": "2026-08-30T07:47:53Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Pugazhendii22/keepass-exfil-forensics",
+      "clone_url": "https://github.com/Pugazhendii22/keepass-exfil-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Pugazhendii22__keepass-exfil-forensics",
+      "size_kb": 1411,
+      "description": "Network forensics writeup + tooling for a TryHackMe DFIR challenge: reverses a hex→Base64→XOR exfiltration chain from PCAP traffic, then recovers a KeePass master password from a process memory dump via CVE-2023-32784.",
+      "stars": 0,
+      "updated_at": "2026-08-14T06:20:32Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "shauryarathore357-hub/SecLeaf-CTF-Writeup",
+      "clone_url": "https://github.com/shauryarathore357-hub/SecLeaf-CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/shauryarathore357-hub__SecLeaf-CTF-Writeup",
+      "size_kb": 9,
+      "description": "Writeups for 13 SecLeaf Q4 CTF challenges by 5h1kh4r: reversing (ELF + custom VM), crypto (Hensel lifting, ECDSA nonce recovery), pcap forensics (DNS exfiltration, DDoS), signal analysis and web. Methods, solve scripts and flags included.",
+      "stars": 0,
+      "updated_at": "2026-11-06T18:05:16Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "me-gurpreetsaini/incident-investigation-writeups",
+      "clone_url": "https://github.com/me-gurpreetsaini/incident-investigation-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/me-gurpreetsaini__incident-investigation-writeups",
+      "size_kb": 7140,
+      "description": "Professional incident investigation reports: timelines, IOCs, root cause analysis and recommendations, based on public blue team challenges and PCAP exercises.",
+      "stars": 0,
+      "updated_at": "2026-10-05T04:43:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "abdullah-talib/dfir-writeups",
+      "clone_url": "https://github.com/abdullah-talib/dfir-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/abdullah-talib__dfir-writeups",
+      "size_kb": 4,
+      "description": "Digital forensics and incident response write-ups from public challenges, written in incident report format.",
+      "stars": 0,
+      "updated_at": "2026-12-07T21:31:09Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Cymerican/ctf-writeups",
+      "clone_url": "https://github.com/Cymerican/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cymerican__ctf-writeups",
+      "size_kb": 4,
+      "description": "Writeups from MSU Cyber Club CTF challenges: Linux forensics, log analysis, and incident response.",
+      "stars": 0,
+      "updated_at": "2026-11-23T15:42:12Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Miyu7x/BTLO-WriteUps",
+      "clone_url": "https://github.com/Miyu7x/BTLO-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/Miyu7x__BTLO-WriteUps",
+      "size_kb": 28676,
+      "description": "Blue Team Labs Online investigation write-ups and challenge documentation. Focused on defensive security, incident response, and threat analysis.",
+      "stars": 0,
+      "updated_at": "2026-08-15T23:04:32Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Anthonymcqueen21/SOC-Simulator",
+      "clone_url": "https://github.com/Anthonymcqueen21/SOC-Simulator.git",
+      "dest": "/tmp/public-forensic-corpus/git/Anthonymcqueen21__SOC-Simulator",
+      "size_kb": 427,
+      "description": "Real-world SOC investigations and incident response writeups from TryHackMe's SOC Simulator. Easy to Hard challenges i will upload once completed to prove my SOC abilities one challenge at a time to future companies.",
+      "stars": 0,
+      "updated_at": "2026-08-02T20:42:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "devremangesh16/boss-of-the-soc-writeup",
+      "clone_url": "https://github.com/devremangesh16/boss-of-the-soc-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/devremangesh16__boss-of-the-soc-writeup",
+      "size_kb": 67,
+      "description": "oss of the SOC (BOTS) challenge write-up demonstrating SOC analyst skills including SIEM investigation, threat hunting, log analysis, IOC identification, alert triage, and incident response using Splunk.",
+      "stars": 0,
+      "updated_at": "2026-06-01T05:41:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "invaderAs/blue-team-labs",
+      "clone_url": "https://github.com/invaderAs/blue-team-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/invaderAs__blue-team-labs",
+      "size_kb": 9029,
+      "description": "This repository contains my investigation writeups from various blue team cybersecurity labs and incident response challenges.",
+      "stars": 0,
+      "updated_at": "2026-04-20T01:00:52Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AhmedGabr74/CTF-Writeups",
+      "clone_url": "https://github.com/AhmedGabr74/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/AhmedGabr74__CTF-Writeups",
+      "size_kb": 461,
+      "description": "Hands-on cybersecurity writeups covering CTF challenges, incident response, and digital forensics labs from TryHackMe and beyond.",
+      "stars": 0,
+      "updated_at": "2026-04-18T12:31:38Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "nirilo/Mobile-and-Wireless-Communications-Security",
+      "clone_url": "https://github.com/nirilo/Mobile-and-Wireless-Communications-Security.git",
+      "dest": "/tmp/public-forensic-corpus/git/nirilo__Mobile-and-Wireless-Communications-Security",
+      "size_kb": 11410,
+      "description": "Coursework repo for Mobile and Wireless Communications Security: Solidity smart contracts & DApps, a TLS/HTTPS Node.js challenge (cert generation + server), and security writeups (forensics, incident response). Educational use only; not production-audited.",
+      "stars": 0,
+      "updated_at": "2026-01-22T17:11:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "francescacraievich/cybersecurity",
+      "clone_url": "https://github.com/francescacraievich/cybersecurity.git",
+      "dest": "/tmp/public-forensic-corpus/git/francescacraievich__cybersecurity",
+      "size_kb": 13186,
+      "description": "Cybersecurity portfolio: Google certification labs, CTF challenges, TryHackMe writeups, ret2libc exploitation, incident response, and security audits",
+      "stars": 0,
+      "updated_at": "2025-12-08T11:15:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shoganaich/blue-journal",
+      "clone_url": "https://github.com/shoganaich/blue-journal.git",
+      "dest": "/tmp/public-forensic-corpus/git/shoganaich__blue-journal",
+      "size_kb": 3350,
+      "description": "My personal journal of CTF writeups, threat hunting investigations, and KQL experiments. Raw logs, step-by-step notes, and lessons learned from hands-on blue team and incident response challenges.",
+      "stars": 0,
+      "updated_at": "2026-03-22T15:07:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Mohammadalmousawe/Cyberdefenders-LABs-Write-UP",
+      "clone_url": "https://github.com/Mohammadalmousawe/Cyberdefenders-LABs-Write-UP.git",
+      "dest": "/tmp/public-forensic-corpus/git/Mohammadalmousawe__Cyberdefenders-LABs-Write-UP",
+      "size_kb": 6020,
+      "description": "🛡 Cybersecurity DFIR Writeups & Blue Team Labs  This repository contains detailed write-ups and solutions for blue team and DFIR (Digital Forensics & Incident Response) challenges from platforms like:  - 🧩 CyberDefenders - 🕵️‍♂️ TryHackMe (Blue team/DFIR paths) - 💥 Blue Team Labs Online",
+      "stars": 0,
+      "updated_at": "2025-07-24T19:34:49Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Krono-Git/blue-team-writeups",
+      "clone_url": "https://github.com/Krono-Git/blue-team-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Krono-Git__blue-team-writeups",
+      "size_kb": 3,
+      "description": "A collection of blue team cybersecurity challenge writeups focused on defensive techniques, log analysis, SIEM investigations, and incident response. Includes hands-on labs from platforms like TryHackMe and other SOC-level scenarios.",
+      "stars": 0,
+      "updated_at": "2025-07-16T13:22:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "JonD4242/digital-forensics-lab",
+      "clone_url": "https://github.com/JonD4242/digital-forensics-lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/JonD4242__digital-forensics-lab",
+      "size_kb": 28332,
+      "description": "Memory forensics lab using Volatility 3 and Impacket against a Windows 7 memory image (MemLabs Lab 1) — process/cmdline triage, artifact carving, registry hive extraction, and NTLM hash recovery. Phase 1 of a broader digital forensics lab (disk + timeline analysis planned next)",
+      "stars": 0,
+      "updated_at": "2026-12-10T00:55:24Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis",
+      "size_kb": 3,
+      "description": "Explore Learn SecByte Windows digital forensics labs covering event logs, registry artifacts, Prefetch, Amcache, Shimcache, MFT, LNK files, Jump Lists, ShellBags, timelines, and KAPE evidence collection.",
+      "stars": 0,
+      "updated_at": "2026-10-11T18:27:44Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs",
+      "size_kb": 3,
+      "description": "A curated collection of hands-on cybersecurity CTF labs covering Windows timeline analysis, malware forensics, IOC hunting, registry artifacts, file integrity, USB and SMB investigations, RDP logins, startup behavior, and task triage.",
+      "stars": 0,
+      "updated_at": "2026-10-10T19:13:01Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "GULJAR-E-MOSTAFA/Awesome-Forensics-toolkit",
+      "clone_url": "https://github.com/GULJAR-E-MOSTAFA/Awesome-Forensics-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/GULJAR-E-MOSTAFA__Awesome-Forensics-toolkit",
+      "size_kb": 0,
+      "description": "Command-first cheatsheet for CTF digital forensics & media/metadata challenges — organized by topic and subtopic (disk/host artifacts, image/audio/video stego, GEOINT) so you always know the exact next command to run.",
+      "stars": 0,
+      "updated_at": "2026-12-18T05:30:05Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "SahilKanawade/Ghost-CI",
+      "clone_url": "https://github.com/SahilKanawade/Ghost-CI.git",
+      "dest": "/tmp/public-forensic-corpus/git/SahilKanawade__Ghost-CI",
+      "size_kb": 3590,
+      "description": "GhostCorp CI — A multi-stage CI/CD security CTF challenge with artifact forensics, exposed Git history, encrypted secrets, and prompt injection.",
+      "stars": 0,
+      "updated_at": "2026-11-29T06:56:51Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Cmose-source/CTF---Basic-Forensic",
+      "clone_url": "https://github.com/Cmose-source/CTF---Basic-Forensic.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cmose-source__CTF---Basic-Forensic",
+      "size_kb": 221,
+      "description": "This project contains a collection of basic digital forensics challenges designed for Capture The Flag (CTF) competitions and cybersecurity learning. The lab introduces fundamental forensic investigation techniques, including file analysis, metadata examination, file recovery, steganography, and artifact investigation.",
+      "stars": 0,
+      "updated_at": "2026-11-27T15:29:55Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "D1n0sXIX/Analisis-Forense",
+      "clone_url": "https://github.com/D1n0sXIX/Analisis-Forense.git",
+      "dest": "/tmp/public-forensic-corpus/git/D1n0sXIX__Analisis-Forense",
+      "size_kb": 2747,
+      "description": "Digital forensics CTF challenges — evidence analysis, artifact investigation & flag hunting.",
+      "stars": 0,
+      "updated_at": "2026-08-12T15:31:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ashokkumarmohanp/dig-for-art-17CTF",
+      "clone_url": "https://github.com/ashokkumarmohanp/dig-for-art-17CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/ashokkumarmohanp__dig-for-art-17CTF",
+      "size_kb": 0,
+      "description": "digital forensics artifacts CTF challenge @KLU CF lab 27-28 Sep. 2017",
+      "stars": 0,
+      "updated_at": "2017-09-17T11:52:24Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 17928, \"question_units\": 22030, \"modalities\": {\"network\": 8003, \"ics_ot\": 4494, \"program_reverse\": 2840, \"stego_media\": 5173, \"encrypted_archive\": 4401, \"server_linux\": 3975, \"disk\": 3880, \"other\": 2217, \"vehicle\": 3207, \"memory\": 3377, \"mobile\": 1751, \"database\": 1301, \"email\": 3237, \"drone\": 166, \"windows\": 1791, \"iot\": 455, \"macos_host\": 200, \"cloud\": 415}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 21 expands practical memory, PCAP, Android/iOS, incident-response, Windows artifact and Chinese traffic/memory/disk writeup corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

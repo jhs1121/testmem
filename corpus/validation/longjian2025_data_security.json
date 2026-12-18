@@ -1,0 +1,87 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals data security",
+  "source": "CTF-Archives/2025-LongjianCup-Finals plus public writeup https://xz.aliyun.com/news/18957",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "4.数据安全1/1.pcapng",
+      "status": "validated",
+      "capability": "HTTP JSON username/idcard identity extraction and multi-variant batch MD5 derivation",
+      "observed_results": {
+        "packets": 140425,
+        "http_transactions": 10065,
+        "identity_records": 10000,
+        "hash_variants": {
+          "time_ordered_comma": {
+            "username_md5": "32c95bbadf39a98d0ac7c583bce521e4",
+            "idcard_md5": "612f0b71808124c5284a1b7d33d8c6fc",
+            "combined_md5": "0e6a5b49e24b8d36aa23f5195a75bc6a"
+          },
+          "time_ordered_newline": {
+            "username_md5": "efcc3cad2a17c96a45f224f8a75d613b",
+            "idcard_md5": "c38e8e41a9a3bebd4ff88d11129a732a",
+            "combined_md5": "a35ab40ae14f5c537ec2d2a587b91690"
+          },
+          "time_ordered_concat": {
+            "username_md5": "0b6139146f288a5c882f6ce9edc936df",
+            "idcard_md5": "22f0478916408f8026b4eb61204ab930",
+            "combined_md5": "23a4152616a95887f9268adace6d44a3"
+          },
+          "lexicographic_comma": {
+            "username_md5": "5526ebde5b7c920bd52befbe6a7f74d6",
+            "idcard_md5": "1e7935af6a9dd18f2f2fa42bf230150b",
+            "combined_md5": "d38ac7d2af1dba50a261e5eaab3bf012"
+          },
+          "lexicographic_newline": {
+            "username_md5": "582f2c8a7b2ee32cf725b52f568038b6",
+            "idcard_md5": "b214c2a06004ce473e580ecd773e6bb9",
+            "combined_md5": "15d1f39f0b8ca1f1c76fcc8064ca0b5b"
+          },
+          "lexicographic_concat": {
+            "username_md5": "b3098fd2ba392d04b5e294e22a45cfb4",
+            "idcard_md5": "0c8f0fc0b5d5e8acd60a5ffcb6401251",
+            "combined_md5": "bf7bd45e95e3ff7d82658f80b3f4739b"
+          }
+        }
+      },
+      "public_expected_answer": "not published in the writeup excerpt; all plausible order/separator variants are now surfaced",
+      "privacy_note": "Names and identity-card values are intentionally omitted; only aggregate hashes/counts are recorded."
+    },
+    {
+      "name": "10.数据安全2/2.pcapng",
+      "status": "validated",
+      "capability": "SMTP DATA extraction and packet-level adjacent credential batching",
+      "observed_results": {
+        "packets": 353349,
+        "smtp_messages": 10000,
+        "smtp_credential_messages": 10000,
+        "packet_level_credential_pairs": 10009,
+        "username_md5": "c3e3c938eb1327a83ac69d0167e76cc2",
+        "password_md5": "6d66f31928790f1610b6ae6d41d8eb1d",
+        "combined_md5": "9d4b43e0aad4fe44c3b48e967d32ef77",
+        "public_answer_match": true
+      },
+      "public_expected_answer": "flag{9d4b43e0aad4fe44c3b48e967d32ef77}",
+      "privacy_note": "Credential values are intentionally omitted; only aggregate hashes/counts are recorded."
+    },
+    {
+      "name": "13.数据安全4/mixed_sensitive_data.txt",
+      "status": "validated",
+      "capability": "mixed sensitive-data extraction with overlapping 11-15 digit and 15-18 digit classes plus ordered comma-joined MD5 aggregation",
+      "observed_results": {
+        "email_count": 3200,
+        "ipv4_count": 2400,
+        "phone_or_id_11_15_count": 5500,
+        "long_digit_15_18_count": 2500,
+        "email_md5": "f38c000082df8dfca899667ce3432c7b",
+        "ipv4_md5": "df8252f7c036f524676f813971c25726",
+        "phone_or_id_11_15_md5": "cbf53decfd380f8c82c7121751e8e41d",
+        "long_digit_15_18_md5": "e180c2054b998940a522c77095602607",
+        "combined_md5": "e5d9b32f324ac311b1accde377629e15",
+        "public_answer_match": true
+      },
+      "public_expected_answer": "flag{e5d9b32f324ac311b1accde377629e15}",
+      "privacy_note": "Individual sensitive values are not duplicated in the validation record."
+    }
+  ]
+}
