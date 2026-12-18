@@ -17,6 +17,7 @@ from macdfir_sidecar.android_samsung_secure_folder import parse_samsung_secure_f
 from macdfir_sidecar.ios_accounts import parse_ios_accounts_database
 from macdfir_sidecar.ios_wifi import parse_ios_wifi_plist
 from macdfir_sidecar.ios_bluetooth import parse_ios_bluetooth_plist
+from macdfir_sidecar.ios_device_plist import parse_ios_device_plist
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -1026,3 +1027,11 @@ def test_ios_bluetooth_plist_rows(tmp_path: Path):
     rows = parse_ios_bluetooth_plist(plist_path, "com.apple.Bluetooth.plist")
     row = next(row for row in rows if row.get("record_type") == "ios_bluetooth_device")
     assert row["address"] == "AA:BB:CC:DD:EE:01" and row["name"] == "Car Stereo"
+
+def test_ios_device_plist_scalars_and_redaction(tmp_path: Path):
+    plist_path = tmp_path / "data_ark.plist"
+    plist_path.write_bytes(plistlib.dumps({"DeviceName":"Berg iPhone","TimeZone":"America/New_York","PasswordToken":"secret123"}))
+    rows = parse_ios_device_plist(plist_path, "data_ark.plist")
+    assert any(row.get("plist_key")=="DeviceName" and row.get("value")=="Berg iPhone" for row in rows)
+    token = next(row for row in rows if row.get("plist_key")=="PasswordToken")
+    assert token["secret_redacted"] is True and "secret123" not in json.dumps(token)

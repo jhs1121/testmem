@@ -29,6 +29,7 @@ from .android_samsung_secure_folder import parse_samsung_secure_folder_historylo
 from .ios_accounts import parse_ios_accounts_database
 from .ios_wifi import parse_ios_wifi_plist
 from .ios_bluetooth import parse_ios_bluetooth_plist
+from .ios_device_plist import parse_ios_device_plist
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -2718,6 +2719,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_ios_wifi_plist(path, relative))
             if path.name.lower() in {"com.apple.bluetooth.plist", "bluetooth.plist"} or "bluetooth" in relative.lower():
                 specialized_rows.extend(parse_ios_bluetooth_plist(path, relative))
+            if path.name.lower() in {"data_ark.plist", "com.apple.mobile.lockdown.plist", "activation_record.plist", "pairing_record.plist"}:
+                specialized_rows.extend(parse_ios_device_plist(path, relative))
             if path.name.lower() in {"reminders.sqlite", "reminders.db"} or "reminders" in relative.lower():
                 specialized_rows.extend(parse_ios_reminders_database(path, relative))
             if "historylog" in path.name.lower() or "securefolder" in relative.lower() or "secure_folder" in relative.lower():

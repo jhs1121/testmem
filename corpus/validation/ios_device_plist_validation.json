@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic iOS data_ark.plist device metadata plus sensitive token",
+  "status": "validated",
+  "device": "Berg iPhone",
+  "redaction": "PasswordToken length/sha256 only",
+  "manual_handoff": "Device/lockdown plist scalar inventory preserves exact plist keys, scalar/binary types, timezone/device metadata and redacted secret fingerprints for controlled original-evidence recovery."
+}
