@@ -4058,6 +4058,83 @@ def scan_wechat4_sqlcipher_databases(files: list[Path], root_path: Path, output_
     return rows
 
 
+
+def protobuf_varint(data: bytes,offset: int) -> tuple[int,int]:
+    value=0;shift=0
+    while offset<len(data) and shift<70:
+        byte=data[offset];offset+=1;value|=(byte&0x7f)<<shift
+        if not byte&0x80:return value,offset
+        shift+=7
+    return value,offset
+
+
+def protobuf_fields(data: bytes) -> list[tuple[int,int,Any]]:
+    fields=[];offset=0
+    while offset<len(data):
+        tag_wire,offset=protobuf_varint(data,offset);tag=tag_wire>>3;wire=tag_wire&7
+        if wire==0:value,offset=protobuf_varint(data,offset)
+        elif wire==1:value=data[offset:offset+8];offset+=8
+        elif wire==2:
+            size,offset=protobuf_varint(data,offset);value=data[offset:offset+size];offset=min(len(data),offset+size)
+        elif wire==5:value=data[offset:offset+4];offset+=4
+        else:break
+        fields.append((tag,wire,value))
+    return fields
+
+
+def parse_qqnt_message_blob(blob: bytes) -> dict[str,Any]:
+    elements=[]
+    for tag,wire,value in protobuf_fields(blob):
+        if tag!=40800 or wire!=2:continue
+        item={}
+        for subtag,subwire,subvalue in protobuf_fields(value):
+            if subtag==45002 and subwire==0:item["element_type"]=subvalue
+            elif subtag==45101 and subwire==2:item["text"]=bytes(subvalue).decode("utf-8","replace")
+            elif subtag==45402 and subwire==2:item["filename"]=bytes(subvalue).decode("utf-8","replace")
+            elif subtag==45403 and subwire==0:item["filesize"]=subvalue
+            elif subtag==45815 and subwire==2:item["summary"]=bytes(subvalue).decode("utf-8","replace")
+            elif subtag==45302 and subwire==0:item["face_index"]=subvalue
+        if "text" in item:item["type"]="text";display=item["text"]
+        elif item.get("element_type")==2 or str(item.get("filename","")).lower().endswith((".jpg",".png",".gif",".webp")):item["type"]="image";display=item.get("summary") or f"[图片:{item.get('filename','')}]"
+        elif item.get("element_type")==6 or "face_index" in item:item["type"]="face";display=f"[表情{item.get('face_index','')}]"
+        elif item.get("element_type")==3 or item.get("filename"):item["type"]="file";display=f"[文件:{item.get('filename','')}]"
+        elif item.get("summary"):item["type"]="other";display=f"[{item['summary']}]"
+        else:continue
+        item["display"]=display;elements.append(item)
+    return {"elements":elements,"display_text":"".join(str(item.get("display","")) for item in elements),"text_only":"".join(str(item.get("text","")) for item in elements if item.get("type")=="text")}
+
+
+def extract_qqnt_semantic_rows(db_path: Path,relative: str,output_dir: Path,max_rows:int=5000) -> dict[str,Any]:
+    result={"message_rows":0,"contact_rows":0,"message_export":"","contact_export":""}
+    try:
+        conn=sqlite3.connect(f"file:{db_path}?mode=ro",uri=True);conn.row_factory=sqlite3.Row
+        names={row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        semantic_dir=output_dir/"qqnt_semantic";semantic_dir.mkdir(parents=True,exist_ok=True);safe=re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:90]
+        if "profile_info_v6" in names:
+            export=semantic_dir/(safe+".contacts.jsonl");count=0
+            with export.open("w",encoding="utf-8") as handle:
+                try:
+                    for row in conn.execute('SELECT "1002" uin,"1000" uid,"20002" nick,"20009" remark,"1001" qid FROM profile_info_v6 WHERE "1002" IS NOT NULL LIMIT ?',(max_rows,)):
+                        item=dict(row);item["display_name"]=item.get("remark") or item.get("nick") or str(item.get("uin") or "")
+                        handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
+                except Exception:pass
+            result.update({"contact_rows":count,"contact_export":str(export)})
+        if "c2c_msg_table" in names:
+            export=semantic_dir/(safe+".messages.jsonl");count=0
+            with export.open("w",encoding="utf-8") as handle:
+                try:
+                    for row in conn.execute('SELECT "40001" msg_id,"40050" msg_time,"40013" direction,"40030" peer_uin,"40033" sender_uin,"40011" msg_type,"40800" blob FROM c2c_msg_table LIMIT ?',(max_rows,)):
+                        blob=row["blob"];parsed=parse_qqnt_message_blob(bytes(blob) if isinstance(blob,(bytes,bytearray)) else b"")
+                        ts=int(row["msg_time"] or 0)
+                        item={k:row[k] for k in row.keys() if k!="blob"};item.update({"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","is_self":row["direction"] in (1,2),"is_system":row["direction"]==3,"display_text":parsed["display_text"],"text_only":parsed["text_only"],"elements":parsed["elements"],"raw_sha256":hashlib.sha256(bytes(blob)).hexdigest() if isinstance(blob,(bytes,bytearray)) else ""})
+                        handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
+                except Exception as exc:result["message_error"]=str(exc)[:200]
+            result.update({"message_rows":count,"message_export":str(export)})
+        conn.close()
+    except Exception as exc:result["error"]=str(exc)[:300]
+    return result
+
+
 def scan_qqnt_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 10) -> list[dict[str, Any]]:
     rows=[]
     candidates=[]
@@ -4094,7 +4171,8 @@ def scan_qqnt_sqlcipher_databases(files: list[Path], root_path: Path, output_dir
                 if valid:
                     table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
                     exports=export_sqlite_table_jsonl(target,table_dir,("",),max_tables=20,max_rows=2000)
-                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_memory_offset":item.get("memory_offset"),"key_candidate_index":index,"table_exports":exports,"manual_next_step":"QQ NT database authenticated by page HMAC and decrypted with the raw per-database key. Review controlled SQLite/table JSONL; QQ NT message bodies often remain protobuf/binary blobs that need schema-aware manual decoding. Key bytes are not recorded."})
+                    semantic=extract_qqnt_semantic_rows(target,relative,output_dir)
+                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_memory_offset":item.get("memory_offset"),"key_candidate_index":index,"table_exports":exports,"semantic_analysis":semantic,"manual_next_step":"QQ NT database authenticated by page HMAC and decrypted with the raw per-database key. Review controlled SQLite/table JSONL and semantic contact/message JSONL; uncommon protobuf element types still require manual schema validation. Key bytes are not recorded."})
                 else:row["last_decrypt_error"]=sqlite_error or "decrypted output is not structurally valid SQLite"
             except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
         rows.append(row)

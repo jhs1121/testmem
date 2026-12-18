@@ -14,6 +14,31 @@ from Crypto.Cipher import AES
 from macdfir_sidecar.mobile_apps import scan_mobile_root
 
 
+def pb_varint(value: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        if value:
+            out.append(byte | 0x80)
+        else:
+            out.append(byte)
+            return bytes(out)
+
+
+def pb_field(field: int, wire: int, value: bytes | int) -> bytes:
+    head = pb_varint((field << 3) | wire)
+    if wire == 0:
+        return head + pb_varint(int(value))
+    raw = bytes(value)
+    return head + pb_varint(len(raw)) + raw
+
+
+def qq_text_blob(text: str) -> bytes:
+    element = pb_field(45002, 0, 1) + pb_field(45101, 2, text.encode())
+    return pb_field(40800, 2, element)
+
+
 def make_reserved_sqlite(path: Path) -> bytes:
     libname = ctypes.util.find_library("sqlite3")
     if not libname:
@@ -28,8 +53,9 @@ def make_reserved_sqlite(path: Path) -> bytes:
         reserve = ctypes.c_int(48)
         if lib.sqlite3_file_control(db, b"main", 38, ctypes.byref(reserve)) != 0:
             pytest.skip("sqlite reserve-bytes file control unavailable")
-        lib.sqlite3_exec(db, b'create table c2c_msg_table("40030" text,"40800" blob)', None, None, None)
-        lib.sqlite3_exec(db, b"insert into c2c_msg_table values('10001','hello')", None, None, None)
+        lib.sqlite3_exec(db, b'create table c2c_msg_table("40001" integer,"40050" integer,"40013" integer,"40030" integer,"40033" integer,"40011" integer,"40800" blob)', None, None, None)
+        blob_sql = b"x'" + qq_text_blob("hello").hex().upper().encode() + b"'"
+        lib.sqlite3_exec(db, b"insert into c2c_msg_table values(1,1700000000,2,10001,10002,1," + blob_sql + b")", None, None, None)
     finally:
         lib.sqlite3_close(db)
     data = path.read_bytes()
@@ -76,8 +102,13 @@ def test_qqnt_config_key_decrypts_private_header_database(tmp_path):
     row = qq_row(root)
     assert row["decrypted"] is True
     assert row["hmac_verified_pages"] == row["pages"]
-    assert sqlite3.connect(row["decrypted_database"]).execute("select * from c2c_msg_table").fetchone() == ("10001", "hello")
+    assert sqlite3.connect(row["decrypted_database"]).execute('select "40030" from c2c_msg_table').fetchone() == (10001,)
     assert row["table_exports"]["c2c_msg_table"]["rows_exported"] == 1
+    semantic = row["semantic_analysis"]
+    assert semantic["message_rows"] == 1
+    message = json.loads(Path(semantic["message_export"]).read_text().splitlines()[0])
+    assert message["display_text"] == "hello"
+    assert message["elements"][0]["type"] == "text"
 
 
 def test_qqnt_memory_pattern_recovers_and_hmac_verifies_key(tmp_path):
