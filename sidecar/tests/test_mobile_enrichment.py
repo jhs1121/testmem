@@ -14,6 +14,7 @@ from macdfir_sidecar.ios_calendar import parse_ios_calendar_database
 from macdfir_sidecar.ios_appstate import parse_ios_application_state_database
 from macdfir_sidecar.ios_reminders import parse_ios_reminders_database
 from macdfir_sidecar.android_samsung_secure_folder import parse_samsung_secure_folder_historylog
+from macdfir_sidecar.ios_accounts import parse_ios_accounts_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -995,3 +996,14 @@ def test_samsung_secure_folder_historylog_pairing(tmp_path: Path):
     row = next(row for row in rows if row.get("record_type") == "samsung_secure_folder_transfer")
     assert row["status"] == "paired" and row["source_app"] == "Gallery" and row["moved_count"] == 3
     assert row["transferred_paths"] == ["/storage/emulated/150/DCIM/Screenshots"]
+
+def test_ios_accounts3_rows(tmp_path: Path):
+    db = tmp_path / "Accounts3.sqlite"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE ZACCOUNTS(Z_PK integer primary key,ZUSERNAME text,ZACCOUNTDESCRIPTION text,ZDATE real,ZOWNINGBUNDLEID text,ZACCOUNTTYPE integer)")
+    conn.execute("INSERT INTO ZACCOUNTS VALUES(2,'user@example.com','iCloud',724634000.0,'com.apple.account',9)")
+    conn.commit(); conn.close()
+    rows = parse_ios_accounts_database(db, "Accounts3.sqlite")
+    row = next(row for row in rows if row.get("record_type") == "ios_account")
+    assert row["username"] == "user@example.com" and row["description"] == "iCloud"
+    assert row["date_utc"] == "2023-12-18T23:13:20+00:00"

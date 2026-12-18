@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic iOS Accounts3.sqlite ZACCOUNTS row",
+  "status": "validated",
+  "username": "user@example.com",
+  "description": "iCloud",
+  "manual_handoff": "Account rows preserve username/description/date/bundle/type/parent identifiers without implying credential possession; account type ids require explicit original-database joins."
+}
