@@ -753,3 +753,22 @@ def test_android_deskclock_templates_instances_cities(tmp_path):
     city=next(row for row in rows if row.get('record_type')=='android_clock_city')
     assert template['time_local']=='08:30' and template['days_of_week']==31
     assert instance['local_date']=='2023-08-12' and city['timezone_name']=='Asia/Shanghai'
+
+
+def test_mobile_chromium_credit_cards_inventory_redacts_ciphertext(tmp_path):
+    import sqlite3,json,hashlib
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'browser';root.mkdir()
+    conn=sqlite3.connect(root/'Web Data')
+    conn.execute('create table masked_credit_cards(id text,status text,name_on_card text,type text,last_four text,exp_month integer,exp_year integer)')
+    conn.execute('insert into masked_credit_cards values(?,?,?,?,?,?,?)',('id1','active','Alice Smith','visa','4242',12,2030))
+    conn.execute('create table credit_cards(guid text,name_on_card text,expiration_month integer,expiration_year integer,card_number_encrypted blob,use_count integer,use_date integer)')
+    conn.execute('insert into credit_cards values(?,?,?,?,?,?,?)',('g1','Alice Smith',12,2030,b'encrypted-card',5,13350000100000000))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    masked=next(row for row in rows if row.get('record_type')=='mobile_chromium_masked_credit_card')
+    inventory=next(row for row in rows if row.get('record_type')=='mobile_chromium_credit_card_inventory')
+    assert masked['last_four']=='4242' and masked['card_type']=='visa'
+    assert inventory['encrypted_card_sha256']==hashlib.sha256(b'encrypted-card').hexdigest()
+    assert 'encrypted-card' not in json.dumps(rows)

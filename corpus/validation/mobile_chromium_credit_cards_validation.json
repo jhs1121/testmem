@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic mobile Chromium masked_credit_cards and credit_cards tables",
+  "status": "validated",
+  "masked": "Alice Smith visa 4242 12/2030",
+  "encrypted_handling": "card ciphertext hash/length-only; plaintext never duplicated",
+  "manual_handoff": "Credit-card artifacts preserve masked metadata, expiration/use/unmask counters, encrypted blob hashes/lengths and controlled-decryption caveats, enabling behavioral reconstruction without falsely exposing full PANs."
+}

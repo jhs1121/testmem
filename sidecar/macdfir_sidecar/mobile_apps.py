@@ -1045,6 +1045,27 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                         row=dict(zip(select_cols,values))
                         rows.append({"record_type":"mobile_chromium_autofill_profile","database":relative,"guid":row.get("guid") or "","full_name":row.get("full_name") or "","company_name":row.get("company_name") or "","street_address":row.get("street_address") or "","city":row.get("city") or "","state":row.get("state") or "","zip_code":row.get("zip_code") or "","country_code":row.get("country_code") or "","email_address":row.get("email_address") or "","phone_number":row.get("phone_number") or "","date_modified_utc":chromium_time(row.get("date_modified")),"manual_next_step":"Chromium autofill profile row. Personal identity/address fields are preserved because they are the forensic evidence itself; validate profile columns because older Chromium versions store names/emails/phones in auxiliary tables."})
                 except Exception:pass
+        if "masked_credit_cards" in tables:
+            cols=tables["masked_credit_cards"]
+            select_cols=[name for name in ["id","status","name_on_card","type","last_four","exp_month","exp_year"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM masked_credit_cards ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({"record_type":"mobile_chromium_masked_credit_card","database":relative,"card_id":row.get("id") or "","status":row.get("status") or "","name_on_card":row.get("name_on_card") or "","card_type":row.get("type") or "","last_four":row.get("last_four") or "","exp_month":row.get("exp_month"),"exp_year":row.get("exp_year"),"manual_next_step":"Masked credit card metadata only. Full encrypted card material is not exposed by this table; validate type/status constants and expiration fields manually."})
+                except Exception:pass
+        for table_name in ["credit_cards","unmasked_credit_cards"]:
+            if table_name not in tables:continue
+            cols=tables[table_name]
+            select_cols=[name for name in ["id","guid","name_on_card","expiration_month","expiration_year","card_number_encrypted","date_modified","origin","use_count","use_date","unmask_date"] if name.lower() in cols]
+            if not select_cols:continue
+            try:
+                for values in conn.execute("SELECT " + ",".join(select_cols) + " FROM " + chr(34) + table_name + chr(34) + " ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                    row=dict(zip(select_cols,values))
+                    encrypted=row.get("card_number_encrypted") or b""
+                    if isinstance(encrypted,memoryview):encrypted=encrypted.tobytes()
+                    rows.append({"record_type":"mobile_chromium_credit_card_inventory","database":relative,"table":table_name,"card_id":row.get("id") or row.get("guid") or "","name_on_card":row.get("name_on_card") or "","expiration_month":row.get("expiration_month"),"expiration_year":row.get("expiration_year"),"encrypted_card_length":len(encrypted) if isinstance(encrypted,(bytes,bytearray,str)) else 0,"encrypted_card_sha256":hashlib.sha256(bytes(encrypted) if isinstance(encrypted,(bytes,bytearray)) else str(encrypted).encode()).hexdigest() if encrypted else "","date_modified_utc":chromium_time(row.get("date_modified")),"use_count":row.get("use_count"),"use_date_utc":chromium_time(row.get("use_date")),"unmask_date_utc":chromium_time(row.get("unmask_date")),"manual_next_step":"Chromium credit-card inventory. Card number ciphertext is hash/length-only and never duplicated; use_count/use/unmask metadata may support behavior reconstruction but plaintext requires controlled key decryption."})
+            except Exception:pass
         if "logins" in tables:
             cols=tables["logins"]
             select_cols=[name for name in ["origin_url","action_url","username_element","username_value","password_element","password_value","submit_element","signon_realm","date_created","date_last_used","date_password_modified","times_used","scheme","display_name"] if name.lower() in cols]
