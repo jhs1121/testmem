@@ -2085,6 +2085,85 @@ def scan_amarok_hidden_files(files: list[Path], root_path: Path, output_dir: Pat
     return rows
 
 
+INTERESTING_PREF_KEYWORDS = (
+    "account", "login", "user", "uid", "uin", "wxid", "qq", "sec_uid", "token", "session", "device", "imei", "androidid", "android_id",
+    "phone", "mobile", "email", "nick", "name", "search", "history", "install_id", "iid", "openid", "uuid", "key",
+)
+SENSITIVE_PREF_KEYWORDS = ("token", "session", "password", "secret", "key")
+
+
+def parse_shared_prefs_file(path: Path, relative: str, max_entries: int = 400) -> list[dict[str, Any]]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return []
+    if "<map" not in text[:2000] and "<?xml" not in text[:200]:
+        return []
+    rows: list[dict[str, Any]] = []
+    package = ""
+    parts = relative.replace("\\", "/").split("/")
+    if "data" in parts:
+        for index, part in enumerate(parts):
+            if part in {"data", "user_de"} and index + 1 < len(parts) and "." in parts[index + 1]:
+                package = parts[index + 1]
+                break
+            if part == "0" and index + 1 < len(parts) and "." in parts[index + 1]:
+                package = parts[index + 1]
+                break
+    pattern = re.compile(r"<(?P<tag>string|int|long|boolean|float|double)\s+name=\"(?P<name>[^\"]+)\"(?:\s+value=\"(?P<attr>[^\"]*)\")?\s*(?:/>|>(?P<body>.*?)</(?P=tag)>)", re.DOTALL)
+    for match in pattern.finditer(text):
+        name = html_unescape(match.group("name") or "")
+        value = html_unescape(match.group("attr") if match.group("attr") is not None else (match.group("body") or ""))
+        lowered = name.lower()
+        if not any(keyword in lowered for keyword in INTERESTING_PREF_KEYWORDS):
+            continue
+        sensitive = any(keyword in lowered for keyword in SENSITIVE_PREF_KEYWORDS)
+        rows.append({
+            "record_type": "mobile_shared_preference",
+            "source_file": relative,
+            "package": package,
+            "preference_name": name,
+            "preference_type": match.group("tag"),
+            "value": value[:4000],
+            "value_length": len(value),
+            "value_sha256": hashlib.sha256(value.encode()).hexdigest() if value else "",
+            "sensitive_hint": sensitive,
+            "manual_next_step": "SharedPreferences XML value. Correlate account identifiers/device IDs with encrypted databases and MMKV key candidates; JSON-looking values may contain search/login history arrays.",
+        })
+        if len(rows) >= max_entries:
+            break
+    return rows
+
+
+def html_unescape(value: str) -> str:
+    import html
+    return html.unescape(str(value or ""))
+
+
+def scan_shared_prefs_files(files: list[Path], root_path: Path, max_files: int = 500) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    count = 0
+    root_is_file = root_path.is_file()
+    for path in files:
+        if count >= max_files or not path.is_file() or path.suffix.lower() != ".xml":
+            continue
+        lowered = str(path).lower().replace("\\", "/")
+        if "shared_prefs" not in lowered:
+            continue
+        try:
+            if path.stat().st_size > 8 * 1024 * 1024:
+                continue
+            relative = path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        count += 1
+        try:
+            rows.extend(parse_shared_prefs_file(path, relative))
+        except Exception:
+            continue
+    return rows
+
+
 def scan_wechat_dat_files(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 300) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     decoded_dir = output_dir / "wechat_dat_decoded"
@@ -2198,6 +2277,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     for mmkv_path in iter_mmkv_candidates(files, root_path):
         try:
             relative_mmkv = mmkv_path.name if root_path.is_file() else mmkv_path.relative_to(root_path).as_posix()

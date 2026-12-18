@@ -154,6 +154,19 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     assert payment['sender_hint']=='peer'
 
 
+def test_shared_prefs_account_identity_extraction(tmp_path):
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';prefs=root/'data/data/com.ss.android.ugc.aweme/shared_prefs';prefs.mkdir(parents=True)
+    (prefs/'aweme_user.xml').write_text('<map><string name="uid">123456</string><string name="sec_uid">secabc</string><string name="access_token">tok</string><string name="noise">ignore</string></map>')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    import json
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    prefs_rows=[row for row in rows if row.get('record_type')=='mobile_shared_preference']
+    assert {row['preference_name'] for row in prefs_rows}>={'uid','sec_uid','access_token'}
+    assert all(row['package']=='com.ss.android.ugc.aweme' for row in prefs_rows)
+    assert next(row for row in prefs_rows if row['preference_name']=='access_token')['sensitive_hint'] is True
+
+
 def test_mmkv_physical_writes_and_delete_history(tmp_path):
     import struct
     from macdfir_sidecar.mobile_apps import scan_mobile_root

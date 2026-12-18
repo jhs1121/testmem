@@ -1,0 +1,11 @@
+{
+  "sample": "Synthetic Douyin shared_prefs/aweme_user.xml account identity fixture",
+  "status": "validated",
+  "extracted_keys": [
+    "uid",
+    "sec_uid",
+    "access_token"
+  ],
+  "filtered_noise": true,
+  "manual_handoff": "mobile_shared_preference rows preserve package, source XML path, key/type/value, hashes and sensitivity hints so investigators can correlate uid/sec_uid/device identifiers with encrypted IM databases, MMKV state and network activity."
+}
