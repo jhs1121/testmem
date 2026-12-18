@@ -2421,7 +2421,7 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
             lines.append(f"- `{row.get('database')}` status `{row.get('status')}`; key `{row.get('key_file', '')}` sha256 `{str(row.get('key_file_sha256', ''))[:16]}`; output `{row.get('output_path', '')}` output_sha256 `{str(row.get('output_sha256', ''))[:16]}`")
             if row.get("manual_next_step"):
                 lines.append(f"  - Next step: {row.get('manual_next_step')}")
-    secure_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_signal_sqlcipher_database", "ios_session_sqlcipher_database", "android_signal_sqlcipher_database", "signal_android_encrypted_backup"}]
+    secure_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_signal_sqlcipher_database", "ios_session_sqlcipher_database", "android_signal_sqlcipher_database", "signal_android_encrypted_backup", "plaintext_header_sqlcipher_database", "ios_findmy_page_aes_ofb_database", "android_samsung_sqlcipher_database"}]
     if secure_rows:
         lines.extend(["", "## Secure messaging decryption workbench"])
         for row in secure_rows[:40]:
@@ -2434,6 +2434,12 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
                 lines.append(f"  - attachments decrypted `{analysis.get('decrypted_attachments')}`, failed `{analysis.get('failed_attachments')}`, unreferenced `{analysis.get('unreferenced_files')}`")
             if row.get("manual_next_step"):
                 lines.append(f"  - Next step: {row.get('manual_next_step')}")
+    backup_rows=[row for row in specialized_rows if row.get("record_type")=="itunes_encrypted_backup"]
+    if backup_rows:
+        lines.extend(["", "## Encrypted iTunes/Finder backup reconstruction"])
+        for row in backup_rows[:20]:
+            lines.append(f"- `{row.get('backup_root')}` status `{row.get('status')}` files `{row.get('decrypted_files')}/{row.get('encrypted_files')}`; reconstructed root `{row.get('reconstructed_root','')}`; inventory `{row.get('file_inventory','')}`")
+            if row.get("decrypted_manifest"):lines.append(f"  - decrypted Manifest `{row.get('decrypted_manifest')}` sha256 `{str(row.get('manifest_sha256',''))[:16]}`")
     keychain_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_keychain_encrypted_dump_summary", "ios_keychain_decrypted_item", "itunes_keychain_backup"}]
     if keychain_rows:
         lines.extend(["", "## iOS keychain controlled plaintext exports"])
