@@ -1,0 +1,13 @@
+{
+  "sample": "Project Helix public Windows SYSTEM/SECURITY/SAM hives",
+  "status": "validated",
+  "lsa_rows": 3,
+  "record_types": [
+    "lsa_secret_metadata"
+  ],
+  "dpapi_system_detected": true,
+  "sam_rows": 6,
+  "plaintext_lsa_secrets_recorded": false,
+  "errors": 0,
+  "manual_handoff": "LSA plaintext is redacted from case JSONL with SHA256/length/type provenance; analysts can rerun impacket secretsdump in a controlled workspace when DPAPI_SYSTEM, service account or machine-account plaintext key material is required."
+}

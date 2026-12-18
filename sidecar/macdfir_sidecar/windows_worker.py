@@ -79,6 +79,8 @@ def candidate_kind(path: Path) -> str:
         return "evtx"
     if name == "sam" and header.startswith(b"regf") and any((path.parent / candidate).is_file() for candidate in ("system", "SYSTEM")):
         return "sam_hive"
+    if name == "security" and header.startswith(b"regf") and any((path.parent / candidate).is_file() for candidate in ("system", "SYSTEM")):
+        return "security_hive"
     if header.startswith(b"regf") or path.name.upper() in REGISTRY_NAMES:
         return "registry"
     if header.startswith(b"SQLite format 3\x00") and name == "wpndatabase.db":
@@ -2666,6 +2668,40 @@ def parse_sam_hive_accounts(path: Path) -> tuple[list[dict[str, Any]], str]:
     return rows, ""
 
 
+def parse_security_hive_lsa(path: Path) -> tuple[list[dict[str, Any]], str]:
+    system_path = next((path.parent / candidate for candidate in ("system", "SYSTEM") if (path.parent / candidate).is_file()), None)
+    if system_path is None:
+        return [], "SECURITY hive found without sibling SYSTEM hive; boot key cannot be derived"
+    secrets: list[tuple[str, str]] = []
+    try:
+        from impacket.examples.secretsdump import LocalOperations, LSASecrets  # type: ignore
+        boot_key = LocalOperations(str(system_path)).getBootKey()
+        lsa = LSASecrets(str(path), boot_key, isRemote=False, perSecretCallback=lambda secret_type, secret: secrets.append((int(secret_type), str(secret))))
+        lsa.dumpCachedHashes()
+        lsa.dumpSecrets()
+    except Exception as exc:
+        return [], str(exc)[:400]
+    rows: list[dict[str, Any]] = []
+    type_names = {0: "LSA", 1: "LSA_HASHED", 2: "LSA_RAW", 3: "LSA_KERBEROS"}
+    for secret_type, secret in secrets:
+        encoded = secret.encode("utf-8", "replace")
+        base = {
+            "secret_type": type_names.get(secret_type, str(secret_type)),
+            "source_file": str(path),
+            "system_hive": str(system_path),
+            "secret_sha256": hashlib.sha256(encoded).hexdigest(),
+            "secret_bytes": len(encoded),
+            "bootkey_sha256": hashlib.sha256(boot_key).hexdigest(),
+        }
+        if secret_type == 1 or "$DCC2$" in secret:
+            parts = secret.split(":", 1)
+            rows.append({**base, "record_type": "lsa_cached_domain_hash", "domain_user": parts[0], "dcc2_hash_format": parts[1].split(":", 1)[0] if len(parts) > 1 else secret, "hashcat_dcc2_mode": 2100, "manual_next_step": "Domain Cached Credentials v2 are slow hashes; crack offline with hashcat mode 2100 or John mscash2 using a targeted dictionary."})
+        else:
+            label = secret.split(":", 1)[0][:160]
+            rows.append({**base, "record_type": "lsa_secret_metadata", "secret_label": label, "plaintext_redacted": True, "manual_next_step": "LSA plaintext secrets, service-account passwords, DPAPI_SYSTEM keys and machine-account material are intentionally redacted from case JSONL. Re-run impacket secretsdump in a controlled analyst workspace when the plaintext key material is required."})
+    return rows, ""
+
+
 THUMBCACHE_SIGNATURE = b"CMMM"
 THUMBCACHE_VERSIONS = {20: "Windows Vista", 21: "Windows 7", 30: "Windows 8", 31: "Windows 8.1", 32: "Windows 10/11"}
 THUMBCACHE_TYPES = {
@@ -3113,6 +3149,7 @@ def main() -> int:
         "jumplists": output_dir / "windows_jumplist_entries.jsonl",
         "registry_activity": output_dir / "windows_registry_activity.jsonl",
         "sam_accounts": output_dir / "windows_sam_accounts.jsonl",
+        "lsa_secrets": output_dir / "windows_lsa_secrets.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -3130,7 +3167,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -3163,6 +3200,10 @@ def main() -> int:
         elif kind == "sam_hive":
             rows, error = parse_sam_hive_accounts(path)
             row_counts["sam_accounts"] += append_jsonl(output_paths["sam_accounts"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "security_hive":
+            rows, error = parse_security_hive_lsa(path)
+            row_counts["lsa_secrets"] += append_jsonl(output_paths["lsa_secrets"], iter(rows))
             source_info["rows"] = len(rows)
         elif kind == "dpapi_masterkey":
             rows, error = parse_dpapi_masterkey_file(path)
@@ -3344,6 +3385,7 @@ def main() -> int:
         "jumplist_entry_rows": row_counts["jumplists"],
         "registry_activity_rows": row_counts["registry_activity"],
         "sam_account_rows": row_counts["sam_accounts"],
+        "lsa_secret_rows": row_counts["lsa_secrets"],
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],
