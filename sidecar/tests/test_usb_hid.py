@@ -42,5 +42,22 @@ class UsbHidTest(unittest.TestCase):
         shutil.rmtree(output, ignore_errors=True)
 
 
+    def test_usbmon_keyboard_cursor_editing(self):
+        python = Path("/home/ubuntu/.macdfir/toolchain/venvs/network-tools/bin/python")
+        source = Path("/tmp/public-forensic-corpus/git/BarSides__TRISS_CTF_2026/Forensics/Advanced/files/keyboard.pcap")
+        if not python.exists() or not source.exists():
+            self.skipTest("TRISS USB keyboard fixture or network toolchain unavailable")
+        output = Path("/tmp/macdfir-usbhid-cursor-unit")
+        shutil.rmtree(output, ignore_errors=True)
+        output.mkdir()
+        completed = subprocess.run([str(python), str(Path(__file__).resolve().parents[1] / "macdfir_sidecar" / "network_worker.py"), str(source), str(output)], capture_output=True, text=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr[-500:])
+        rows = [json.loads(line) for line in (output / "network_usb_hid.jsonl").read_text().splitlines() if line.strip()]
+        typed = next(row.get("typed_text", "") for row in rows if row.get("kind") == "usb_hid_keyboard_stream")
+        self.assertIn("Monongahela_R1ver!1758", typed)
+        self.assertNotIn("Monongahlae_R1ver", typed)
+        shutil.rmtree(output, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

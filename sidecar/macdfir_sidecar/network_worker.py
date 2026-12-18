@@ -1326,7 +1326,7 @@ def parse_iec104_stream(data: bytes) -> list[dict[str, Any]]:
 USB_HID_KEYMAP = {
     **{code: chr(ord("a") + code - 0x04) for code in range(0x04, 0x1E)},
     0x1E: "1", 0x1F: "2", 0x20: "3", 0x21: "4", 0x22: "5", 0x23: "6", 0x24: "7", 0x25: "8", 0x26: "9", 0x27: "0",
-    0x28: "\n", 0x29: "\n", 0x2A: "\b", 0x2B: "\t", 0x2C: " ", 0x2D: "-", 0x2E: "=", 0x2F: "[", 0x30: "]", 0x31: "\\",
+    0x28: "\n", 0x2A: "\b", 0x2B: "\t", 0x2C: " ", 0x2D: "-", 0x2E: "=", 0x2F: "[", 0x30: "]", 0x31: "\\",
     0x33: ";", 0x34: "'", 0x35: "`", 0x36: ",", 0x37: ".", 0x38: "/",
     0x54: "/", 0x55: "*", 0x56: "-", 0x57: "+", 0x58: "\n", 0x59: "1", 0x5A: "2", 0x5B: "3", 0x5C: "4", 0x5D: "5", 0x5E: "6", 0x5F: "7", 0x60: "8", 0x61: "9", 0x62: "0", 0x63: ".",
 }
@@ -1557,26 +1557,63 @@ def finalize_usb_hid_streams(usb_reports: list[dict[str, Any]]) -> list[dict[str
     rows: list[dict[str, Any]] = []
     for (bus, device, endpoint), reports in sorted(grouped.items()):
         active: set[int] = set()
-        output: list[str] = []
+        # Model keyboard input as editable terminal lines rather than a pure
+        # append-only stream. USB keyboard forensics cases routinely use
+        # Left/Right/Home/End/Backspace to rewrite passwords or commands; an
+        # append-only reconstruction silently produces plausible but wrong text.
+        lines: list[list[str]] = [[]]
+        cursor = 0
         key_press_rows: list[dict[str, Any]] = []
+        control_names={0x29:"escape",0x4A:"home",0x4B:"pageup",0x4C:"delete",0x4D:"end",0x4E:"pagedown",0x4F:"right",0x50:"left",0x51:"down",0x52:"up"}
         for report in sorted(reports, key=lambda item: int(item.get("packet_index", 0))):
             keys = [int(value) for value in report.get("keys", [])]
             key_set = set(keys)
             new_keys = [key for key in keys if key not in active]
             modifiers = int(report.get("modifiers", 0))
             for key in new_keys:
-                char = usb_hid_character(key, modifiers)
-                if char == "\b":
-                    if output:
-                        output.pop()
+                control=control_names.get(key,"")
+                char = "" if control else usb_hid_character(key, modifiers)
+                line=lines[-1]
+                if key==0x28:  # Enter: finish current line and start another.
+                    lines.append([]);cursor=0;display="\n"
+                elif control=="escape":display="[escape]"
+                elif control=="home":cursor=0;display="[home]"
+                elif control=="end":cursor=len(line);display="[end]"
+                elif control=="left":cursor=max(0,cursor-1);display="[left]"
+                elif control=="right":cursor=min(len(line),cursor+1);display="[right]"
+                elif control=="delete":
+                    if cursor<len(line):line.pop(cursor)
+                    display="[delete]"
+                elif control in {"pageup","pagedown","down","up"}:display=f"[{control}]"
+                elif char == "\b":
+                    if cursor>0:
+                        line.pop(cursor-1);cursor-=1
+                    display="[backspace]"
+                elif char == "\t":
+                    line.insert(cursor,"\t");cursor+=1;display="\t"
                 elif char:
-                    output.append(char)
-                if char:
-                    key_press_rows.append({"packet_index": report.get("packet_index", 0), "timestamp": report.get("timestamp", ""), "keycode": key, "modifiers": modifiers, "char": char.replace("\n", "\\n").replace("\t", "\\t")})
+                    line.insert(cursor,char);cursor+=1;display=char
+                else:display=""
+                if display:
+                    key_press_rows.append({"packet_index": report.get("packet_index", 0), "timestamp": report.get("timestamp", ""), "keycode": key, "modifiers": modifiers, "char": display.replace("\t", "\\t"), "cursor_after": cursor, "line_after": "".join(lines[-1])[:300]})
             active = key_set
-        typed = "".join(output)
+        typed = "\n".join("".join(line) for line in lines)
+        typed_lines=[line for line in typed.splitlines() if line.strip()]
+        archive_candidates=[]
+        counts_by_line={}
+        for line in typed_lines:
+            counts_by_line[line]=counts_by_line.get(line,0)+1
+        for line,count in counts_by_line.items():
+            if count>=2 and 6<=len(line)<=160 and not line.strip().startswith(("cd ","ls","rm ","history","exit","zip ","7z ","gpg ","openssl ")):
+                archive_candidates.append(line)
+        for index,line in enumerate(typed_lines[:-1]):
+            if re.search(r"(?:^|\s)(?:zip|7z|gpg|openssl)\s",line) and (" -e" in line or " -p" in line or "encrypt" in line.lower()):
+                follower=typed_lines[index+1].strip()
+                if 3<=len(follower)<=160 and follower not in archive_candidates:
+                    archive_candidates.append(follower)
         row = {
             "kind": "usb_hid_keyboard_stream",
+            "archive_password_candidates": archive_candidates[:20],
             "bus": bus,
             "device": device,
             "endpoint": endpoint,

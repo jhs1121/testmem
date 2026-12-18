@@ -1,0 +1,19 @@
+{
+  "artifact": "triss2026_usb_keyboard_vault",
+  "status": "validated",
+  "source": "BarSides/TRISS_CTF_2026 public repository Forensics/Advanced keyboard.pcap + vault.zip",
+  "validated_paths": [
+    "Linux usbmon mmaped linktype-220 frames parsed without Wireshark/tshark",
+    "8-byte HID keyboard reports grouped by bus/device/endpoint",
+    "cursor-aware reconstruction handles Left/Right/End/Backspace editing rather than append-only text",
+    "both password-entry repetitions reconstruct identically after cursor editing",
+    "repeated command-line entry emitted as archive_password_candidates for downstream archive decryption",
+    "recovered candidate opens vault.zip/ledger.txt and content matches the public walkthrough/flag",
+    "mouse noise stream separated and exported as movement trace intermediate"
+  ],
+  "test_result": "network worker output contained exact archive candidate; zip extraction returned ledger.txt; pytest test_usb_hid cursor regression passed",
+  "limitations": [
+    "control-key emulation is terminal-line oriented; complex readline/tab-completion/window editing still requires manual review",
+    "archive candidate heuristic is evidence-derived and not a general password cracker"
+  ]
+}
