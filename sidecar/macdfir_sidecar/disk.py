@@ -8,6 +8,8 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import zipfile
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -425,6 +427,88 @@ def scan_apfs_rows(analysis_path: Path, max_rows: int, timeout: int = 600) -> tu
         return rows, errors, completed.stderr or None
 
 
+def qnxprobe_script() -> Path:
+    return Path(__file__).resolve().parents[1] / "vendor" / "qnxprobe" / "qnxprobe.py"
+
+
+def run_qnxprobe_enrichment(image_path: Path, output_dir: Path, timeout: int = 900, extract_limit_bytes: int = 512 * 1024 * 1024) -> dict[str, Any]:
+    script = qnxprobe_script()
+    result: dict[str, Any] = {"attempted": False, "rows": 0, "volume_count": 0, "errors": []}
+    if not script.exists() or not image_path.is_file():
+        return result
+    result["attempted"] = True
+    zip_path = output_dir / "qnxprobe_extract.zip"
+    report_path = output_dir / "qnxprobe.stdout.txt"
+    stderr_path = output_dir / "qnxprobe.stderr.txt"
+    size_bytes = image_path.stat().st_size
+    try:
+        if size_bytes <= extract_limit_bytes:
+            command = [sys.executable, str(script), "--extract", str(zip_path), str(image_path)]
+        else:
+            command = [sys.executable, str(script), "--list", "--depth", "3", "--list-max", "2000", str(image_path)]
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+        report_path.write_text(completed.stdout or "", encoding="utf-8", errors="replace")
+        stderr_path.write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+        result["returncode"] = completed.returncode
+        if completed.returncode != 0:
+            result["errors"].append((completed.stderr or completed.stdout or "qnxprobe failed")[-800:])
+    except subprocess.TimeoutExpired:
+        result["errors"].append(f"qnxprobe exceeded {timeout} seconds")
+        return result
+    except Exception as exc:
+        result["errors"].append(str(exc)[:800])
+        return result
+
+    volume_rows: list[dict[str, Any]] = []
+    file_rows: list[dict[str, Any]] = []
+    volumes_path = output_dir / "qnxprobe_volumes.jsonl"
+    files_path = output_dir / "qnxprobe_files.jsonl"
+    if zip_path.exists():
+        try:
+            with zipfile.ZipFile(zip_path) as archive:
+                try:
+                    metadata = json.loads(archive.read("volumes.json").decode("utf-8", "replace"))
+                    for volume in metadata.get("volumes") or []:
+                        volume_rows.append({"record_type": "qnxprobe_volume", **volume, "manual_next_step": "qnxprobe extracted this filesystem into qnxprobe_extract.zip with byte-preserving paths and provenance. Use volumes.json inside the zip and this JSONL row to map extracted files back to the source image/LBA before manual analysis."})
+                except Exception as exc:
+                    result["errors"].append(f"volumes.json parse: {str(exc)[:300]}")
+                for info in archive.infolist():
+                    if info.filename == "volumes.json" or info.is_dir():
+                        continue
+                    parts = info.filename.split("/", 1)
+                    file_rows.append({
+                        "record_type": "qnxprobe_extracted_file",
+                        "volume": parts[0] if len(parts) > 1 else "",
+                        "path": "/" + (parts[1] if len(parts) > 1 else info.filename),
+                        "zip_member": info.filename,
+                        "size_bytes": info.file_size,
+                        "compressed_bytes": info.compress_size,
+                        "crc32": f"{info.CRC:08x}",
+                        "modified": str(info.date_time),
+                        "extracted_zip": str(zip_path),
+                        "manual_next_step": "File bytes are available inside qnxprobe_extract.zip. The zip member path, volume, CRC32 and size are provenance for manual continuation; qnxprobe is a logical filesystem reader, not proof of original allocation timestamps.",
+                    })
+        except Exception as exc:
+            result["errors"].append(f"extract zip parse: {str(exc)[:500]}")
+    for path, rows in [(volumes_path, volume_rows), (files_path, file_rows)]:
+        with path.open("w", encoding="utf-8") as handle:
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+    handoff = {
+        "source_image": str(image_path),
+        "source_size_bytes": size_bytes,
+        "qnxprobe_zip": str(zip_path) if zip_path.exists() else "",
+        "extracted_files": len(file_rows),
+        "volumes": volume_rows,
+        "limit": "Extraction attempted only for images up to 512 MiB; larger images receive list-mode output unless manually rerun with qnxprobe.",
+        "suggested_next_steps": ["Open qnxprobe_extract.zip and inspect recovered files directly.", "Use qnxprobe.stdout.txt to see detected filesystem types, offsets, labels and volumes the Sleuth Kit may not support.", "For QNX/embedded flash/XFS/Btrfs/F2FS/ReFS/HFS+ cases, treat qnxprobe output as the primary logical handoff and preserve the original image hash."],
+    }
+    (output_dir / "qnxprobe_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output_dir / "qnxprobe_analyst_handoff.md").write_text("# qnxprobe analyst handoff\n\n" + "\n".join(f"- {step}" for step in handoff["suggested_next_steps"]) + f"\n\nExtracted files: {len(file_rows)}; volumes: {len(volume_rows)}\n", encoding="utf-8")
+    result.update({"rows": len(file_rows), "volume_count": len(volume_rows), "zip_path": str(zip_path) if zip_path.exists() else "", "volumes_path": str(volumes_path), "files_path": str(files_path), "handoff_path": str(output_dir / "qnxprobe_analyst_handoff.md")})
+    return result
+
+
 def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_rows: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -508,6 +592,13 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         for row in hidden_rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+    qnxprobe_result = {"attempted": False, "rows": 0, "volume_count": 0, "errors": []}
+    try:
+        if errors or not rows or analysis_path.stat().st_size <= 512 * 1024 * 1024:
+            qnxprobe_result = run_qnxprobe_enrichment(analysis_path, output_dir, timeout=min(timeout, 900))
+    except Exception as exc:
+        qnxprobe_result = {"attempted": True, "rows": 0, "volume_count": 0, "errors": [str(exc)[:500]]}
+
     files_path = output_dir / "disk_files.jsonl"
     with files_path.open("w", encoding="utf-8") as handle:
         for row in rows:
@@ -518,21 +609,27 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     artifact_ids = []
-    for artifact_type, name, path, count in [
-        ("disk_partitions", "Disk Partitions", partitions_path, len(partition_results)),
-        ("disk_files", "Disk Filesystem Entries", files_path, len(rows)),
-        ("disk_hidden_data", "Disk Hidden/Partition-Channel Data", hidden_path, len(hidden_rows)),
-    ]:
+    artifact_rows = [
+        ("disk_partitions", "Disk Partitions", partitions_path, len(partition_results), "sleuthkit"),
+        ("disk_files", "Disk Filesystem Entries", files_path, len(rows), "sleuthkit"),
+        ("disk_hidden_data", "Disk Hidden/Partition-Channel Data", hidden_path, len(hidden_rows), "sleuthkit"),
+    ]
+    if qnxprobe_result.get("attempted"):
+        artifact_rows.extend([
+            ("disk_qnxprobe_volumes", "qnxprobe Filesystem Volumes", Path(qnxprobe_result.get("volumes_path") or output_dir / "qnxprobe_volumes.jsonl"), int(qnxprobe_result.get("volume_count") or 0), "qnxprobe"),
+            ("disk_qnxprobe_files", "qnxprobe Extracted Files", Path(qnxprobe_result.get("files_path") or output_dir / "qnxprobe_files.jsonl"), int(qnxprobe_result.get("rows") or 0), "qnxprobe"),
+        ])
+    for artifact_type, name, path, count, parser in artifact_rows:
         cur = conn.execute(
             """
             INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
             VALUES(?,?,?,?,?,?,?,?,?,?)
             """,
-            (case_id, evidence_id, job_id, artifact_type, "sleuthkit", name, count, str(path), utc_now(), json.dumps({"errors": errors}, ensure_ascii=False)),
+            (case_id, evidence_id, job_id, artifact_type, parser, name, count, str(path), utc_now(), json.dumps({"errors": errors + list(qnxprobe_result.get("errors") or [])}, ensure_ascii=False)),
         )
         artifact_ids.append(int(cur.lastrowid))
     conn.commit()
-    status = "completed" if rows or not errors else "failed"
+    status = "completed" if rows or qnxprobe_result.get("rows") or not errors else "failed"
     result = {
         "job_id": job_id,
         "status": status,
@@ -544,9 +641,10 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         "errors": errors,
         "output_dir": str(output_dir),
         "conversion": conversion,
+        "qnxprobe": qnxprobe_result,
     }
     update_job(conn, job_id, status=status, progress=100, message=f"完成，{len(rows)} 个文件系统条目" if status == "completed" else "磁盘扫描失败", result=result, error="; ".join(errors)[-2000:] if errors else None)
-    audit(conn, "disk.scan", {"job_id": job_id, "rows": len(rows), "partitions": len(partition_results), "errors": len(errors)})
+    audit(conn, "disk.scan", {"job_id": job_id, "rows": len(rows), "partitions": len(partition_results), "errors": len(errors), "qnxprobe_rows": qnxprobe_result.get("rows", 0)})
     return result
 
 
