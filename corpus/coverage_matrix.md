@@ -362,3 +362,4 @@
 - 逆向中间产物补强：所有可疑字符串现在带文件偏移、PowerShell/自删除/密钥/URL/IP/flag 分类和反汇编接手建议，避免只做字符串堆砌。
 
 - Office/WPS 加密文档口令破解链路已接入 John Jumbo `office2john.py`（doc/docx/xls/xlsx/ppt/pptx/odt/ods/odp），可利用手工口令或候选字典，不再只解析未加密 OOXML。
+- 加密 Office/WPS 文档解密已实装：检测 `EncryptionInfo/EncryptedPackage`，用案件内 Hawk2/浏览器/文本线索自动生成候选，经 msoffcrypto 验证后导出解密 OOXML/OLE 并递归做隐藏内容分析；明文口令不写入结果行。

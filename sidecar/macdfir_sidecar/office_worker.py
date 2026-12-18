@@ -324,6 +324,74 @@ def analyze_vba(path: Path) -> list[dict]:
     return rows
 
 
+
+def read_password_file(path_text: str, limit: int = 1000) -> list[str]:
+    if not path_text:
+        return []
+    output: list[str] = []
+    seen = set()
+    try:
+        for raw in Path(path_text).read_text(encoding="utf-8", errors="replace").splitlines():
+            value = raw.strip("\r\n")
+            if value and len(value) <= 256 and value not in seen:
+                seen.add(value)
+                output.append(value)
+            if len(output) >= limit:
+                break
+    except OSError:
+        pass
+    return output
+
+
+def decrypt_encrypted_office(path: Path, output_dir: Path, passwords: list[str], max_bytes: int = 256 * 1024 * 1024) -> tuple[list[dict], Path | None]:
+    rows: list[dict] = []
+    try:
+        import io
+        import msoffcrypto
+    except Exception as exc:
+        return [{"kind": "office_encrypted_error", "file": str(path), "error": f"msoffcrypto unavailable: {exc}"}], None
+    try:
+        with open(path, "rb") as handle:
+            office = msoffcrypto.OfficeFile(handle)
+            encrypted = bool(office.is_encrypted())
+    except Exception as exc:
+        return [{"kind": "office_encrypted_error", "file": str(path), "error": str(exc)}], None
+    if not encrypted:
+        return rows, None
+    rows.append({"kind": "office_encrypted", "file": str(path), "container": "ole_cfb_encrypted_package", "password_candidates": len(passwords), "file_size": path.stat().st_size})
+    for index, password in enumerate(passwords):
+        try:
+            decrypted = io.BytesIO()
+            with open(path, "rb") as handle:
+                office = msoffcrypto.OfficeFile(handle)
+                office.load_key(password=password, verify_password=True)
+                office.decrypt(decrypted)
+            data = decrypted.getvalue()
+            if len(data) > max_bytes:
+                raise ValueError("decrypted office file exceeds safety limit")
+            safe = re.sub(r"[^A-Za-z0-9_.\-\u4e00-\u9fff]+", "_", path.name)[:100]
+            decrypted_dir = output_dir / "decrypted_office"
+            decrypted_dir.mkdir(parents=True, exist_ok=True)
+            decrypted_path = decrypted_dir / f"{safe}.decrypted{path.suffix.lower()}"
+            decrypted_path.write_bytes(data)
+            rows.append({
+                "kind": "office_decrypted",
+                "file": str(path),
+                "password_candidate_index": index,
+                "decrypted_path": str(decrypted_path),
+                "decrypted_sha256": __import__("hashlib").sha256(data).hexdigest(),
+                "decrypted_size": len(data),
+                "manual_next_step": "The decrypted OOXML/OLE payload was exported and recursively analyzed. Password plaintext is not stored in the row; password_candidate_index only refers to the candidate file order.",
+            })
+            return rows, decrypted_path
+        except Exception as exc:
+            if index == len(passwords) - 1:
+                rows.append({"kind": "office_decrypt_failed", "file": str(path), "password_candidates": len(passwords), "last_error": str(exc)[:300], "manual_next_step": "Encrypted Office evidence is preserved. Recover the password using office2john/hashcat or correlate credentials from other evidence, then rerun Office scan with the recovered candidate in the password file."})
+    if not any(row.get("kind") == "office_decrypt_failed" for row in rows):
+        rows.append({"kind": "office_decrypt_failed", "file": str(path), "password_candidates": len(passwords), "manual_next_step": "No supplied password decrypted the file; use office2john/hashcat or credentials recovered from mobile/browser artifacts."})
+    return rows, None
+
+
 def analyze_ole(path: Path, output_dir: Path) -> list[dict]:
     rows = []
     try:
@@ -384,11 +452,13 @@ def main() -> int:
     parser.add_argument("rows_output")
     parser.add_argument("output_dir")
     parser.add_argument("--max-files", type=int, default=1000)
+    parser.add_argument("--password-file", default="")
     args = parser.parse_args()
     target = Path(args.target)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     rows = []
+    passwords = read_password_file(args.password_file)
     files = office_files(target)[:args.max_files]
     for path in files:
         try:
@@ -396,8 +466,15 @@ def main() -> int:
                 rows.extend(analyze_ooxml(path))
                 rows.extend(analyze_vba(path))
             elif path.read_bytes()[:8] == bytes.fromhex("d0cf11e0a1b11ae1"):
-                rows.extend(analyze_ole(path, output_dir))
-                rows.extend(analyze_vba(path))
+                decrypt_rows, decrypted_path = decrypt_encrypted_office(path, output_dir, passwords)
+                rows.extend(decrypt_rows)
+                analysis_path = decrypted_path or path
+                if decrypted_path and zipfile.is_zipfile(decrypted_path):
+                    rows.extend(analyze_ooxml(decrypted_path))
+                    rows.extend(analyze_vba(decrypted_path))
+                else:
+                    rows.extend(analyze_ole(analysis_path, output_dir))
+                    rows.extend(analyze_vba(analysis_path))
             else:
                 rows.append({"kind": "office_error", "file": str(path), "error": "not OOXML ZIP or OLE CFB"})
         except Exception as exc:

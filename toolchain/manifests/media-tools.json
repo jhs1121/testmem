@@ -12,6 +12,7 @@
       "sstv",
       "olefile",
       "oletools",
+      "msoffcrypto-tool",
       "pypdf",
       "opencv-python-headless"
     ]

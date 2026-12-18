@@ -1,0 +1,10 @@
+{
+  "sample": "public HashHelm office-2010.xlsx encrypted Office fixture",
+  "status": "validated",
+  "known_public_password": "Password1234_",
+  "outcome": "encrypted OLE package detected, msoffcrypto verified the password, exported a decrypted OOXML payload, and recursively parsed the OOXML container",
+  "decrypted_sha256": "4dd9dd0ccbfc7fb8769f1f3307830d3cc4c5042e32d619f4b2835fada89d13c6",
+  "decrypted_size": 8369,
+  "ooxml_parts": 10,
+  "manual_handoff": "Rows preserve candidate index, decrypted path, size, SHA256 and retry guidance without writing the plaintext password into artifact rows."
+}
