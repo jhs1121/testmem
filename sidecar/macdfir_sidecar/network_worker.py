@@ -1763,6 +1763,65 @@ def decrypt_godzilla_response_payload(response_body: bytes, key: bytes) -> tuple
     return decoded, "/".join(transforms)
 
 
+def aes_key_variants(secret: bytes) -> list[bytes]:
+    """Derive bounded AES keys used by customized webshell second layers."""
+    variants: list[bytes] = []
+    seen: set[bytes] = set()
+
+    def add(value: bytes) -> None:
+        if len(value) in {16, 24, 32} and value not in seen:
+            seen.add(value)
+            variants.append(value)
+
+    add(secret)
+    for size in (16, 24, 32):
+        if secret:
+            add(secret.ljust(size, b"\x00")[:size])
+    if re.fullmatch(rb"[0-9a-fA-F]{32,64}", secret) and len(secret) % 2 == 0:
+        try:
+            add(bytes.fromhex(secret.decode()))
+        except Exception:
+            pass
+    md5_digest = hashlib.md5(secret).digest()
+    sha256_digest = hashlib.sha256(secret).digest()
+    add(md5_digest)
+    add(hashlib.md5(secret).hexdigest()[:16].encode())
+    add(sha256_digest[:16])
+    add(sha256_digest[:24])
+    add(sha256_digest[:32])
+    return variants[:20]
+
+
+def decrypt_inner_aes_ecb_payload(data: bytes, secret: bytes) -> tuple[bytes, str]:
+    if len(data) < 32 or len(data) % 16 or len(data) > 2 * 1024 * 1024:
+        return b"", ""
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    except Exception:
+        return b"", ""
+    for candidate in aes_key_variants(secret):
+        try:
+            plain = Cipher(algorithms.AES(candidate), modes.ECB()).decryptor().update(data)
+        except Exception:
+            continue
+        variants = [plain]
+        pad = plain[-1] if plain else 0
+        if 0 < pad <= 16 and plain.endswith(bytes([pad]) * pad):
+            variants.insert(0, plain[:-pad])
+        for item in variants:
+            decoded = item
+            transform = "aes-ecb/pkcs7"
+            if decoded.startswith(bytes.fromhex("1f8b")):
+                try:
+                    decoded = gzip.decompress(decoded)
+                    transform += "/gzip"
+                except Exception:
+                    pass
+            if webshell_plaintext_valid(decoded, request_side=True):
+                return decoded, transform
+    return b"", ""
+
+
 def decrypt_eval_xor_base64_wrapper(value: str) -> bytes:
     match = re.search(r"eval\s*\(\s*base64_decode\s*\(\s*strrev\s*\(\s*urldecode\s*\(\s*'([^']{16,2000000})'\s*\)\s*\)\s*\)", value, re.I | re.S)
     if not match:
@@ -1855,13 +1914,32 @@ def update_webshell_key_material(text: str | bytes, key_material: dict[str, set[
             key_material.setdefault("passwords", set()).add(match.group(1).decode("latin1", "ignore"))
 
 
-def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any], request_body: bytes, response_body: bytes, key_material: dict[str, set[str]] | None = None) -> list[dict[str, Any]]:
+def update_webshell_secret_tokens(text: str | bytes, key_material: dict[str, set[str]] | None) -> None:
+    """Collect bounded high-entropy secrets exposed in decoded webshell traffic."""
+    if key_material is None or not text:
+        return
+    data = text if isinstance(text, bytes) else text.encode("latin1", "ignore")
+    passwords = key_material.setdefault("passwords", set())
+    if len(passwords) >= 256:
+        return
+    for match in re.finditer(rb"(?:PHPSESSID|JSESSIONID|ASPSESSIONID[A-Z0-9]*|sessionid)=([A-Za-z0-9,_-]{16,96})", data, re.I):
+        passwords.add(match.group(1).decode("latin1", "ignore"))
+    for match in re.finditer(rb"(?<![A-Za-z0-9_@#%^+=./-])([A-Za-z0-9_@#%^+=./-]{16,96})(?![A-Za-z0-9_@#%^+=./-])", data[:512 * 1024]):
+        token = match.group(1)
+        classes = [bool(re.search(rb"[a-z]", token)), bool(re.search(rb"[A-Z]", token)), bool(re.search(rb"\d", token)), bool(re.search(rb"[_@#%^+=./-]", token))]
+        if sum(classes) >= 3 and len(passwords) < 256:
+            passwords.add(token.decode("latin1", "ignore"))
+
+
+def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any], request_body: bytes, response_body: bytes, key_material: dict[str, set[str]] | None = None, request_headers: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Try bounded default/candidate-key decryption for Godzilla and Behinder traffic."""
     rows: list[dict[str, Any]] = []
     if len(request_body) > 2 * 1024 * 1024 or len(response_body) > 2 * 1024 * 1024:
         return rows
     update_webshell_key_material(path, key_material)
     update_webshell_key_material(request_body[:512 * 1024], key_material)
+    if request_headers:
+        update_webshell_secret_tokens(str(request_headers.get("cookie", "")), key_material)
     seen_keys = set()
 
     def add_row(kind: str, direction: str, payload: bytes, key_label: str, transforms: str) -> None:
@@ -1925,6 +2003,10 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
             if webshell_plaintext_valid(plaintext, request_side=True):
                 add_row("godzilla_xor_base64_decoded", "request", plaintext, key_label, "base64/xor-key")
                 break
+            inner_plaintext, inner_transforms = decrypt_inner_aes_ecb_payload(plaintext, key)
+            if inner_plaintext:
+                add_row("godzilla_aes_request_decoded", "request", inner_plaintext, key_label, "base64/xor-key/" + inner_transforms)
+                break
 
     # Behinder POSTs are usually a raw base64 AES-ECB blob without form keys.
     if method == "POST" and len(request_body.strip()) >= 48 and not form:
@@ -1943,6 +2025,7 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
             for key_label, key in keys[:48]:
                 plaintext, transforms = decrypt_godzilla_response_payload(response_text, key)
                 if webshell_plaintext_valid(plaintext):
+                    update_webshell_secret_tokens(plaintext[:512 * 1024], key_material)
                     add_row("godzilla_response_decoded", "response", plaintext, key_label, transforms)
                     break
         looks_base64_blob = len(response_text) >= 48 and re.fullmatch(rb"[A-Za-z0-9+/=\s]+", response_text[: min(len(response_text), 2 * 1024 * 1024)]) is not None
@@ -2755,7 +2838,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "identity_username": identity.get("username", ""),
                     "identity_idcard": identity.get("idcard", ""),
                 }
-                for decoded_row in extract_webshell_cryptopayloads(method, path, form, request_body, response_body, webshell_key_material):
+                for decoded_row in extract_webshell_cryptopayloads(method, path, form, request_body, response_body, webshell_key_material, request["headers"]):
                     if len(webshell_decoded_rows) >= 500:
                         break
                     decoded_row.update({"timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host})

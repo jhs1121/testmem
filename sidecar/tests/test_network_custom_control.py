@@ -60,3 +60,17 @@ def test_godzilla_aes_ecb_gzip_response_decrypts():
     assert out == b"flag{fake_flag}"
     assert "aes-ecb" in transforms
     assert "gzip" in transforms
+
+
+def test_godzilla_inner_aes_ecb_request_decrypts():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from macdfir_sidecar.network_worker import decrypt_inner_aes_ecb_payload, xor_cycle
+    key = b"0ca63845f8997771"
+    plain = b"methodName\x02\x0b\x00\x00\x00execCommandcmdLine\x02\x06\x00\x00\x00whoami"
+    pad_len = 16 - len(plain) % 16
+    padded = plain + bytes([pad_len]) * pad_len
+    encrypted = Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(padded)
+    out, transforms = decrypt_inner_aes_ecb_payload(encrypted, key)
+    assert out == plain
+    assert "aes-ecb" in transforms
