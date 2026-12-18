@@ -1,0 +1,14 @@
+{
+  "sample": "UCTF 2023 Deleted_Message Android data directory",
+  "status": "validated",
+  "databases": 62,
+  "tables": 414,
+  "semantic_records": 701,
+  "carved_text": 4919,
+  "specialized_records": 498,
+  "embedded_media_records": 77,
+  "embedded_media_databases_scanned": 61,
+  "errors": 1,
+  "main_source": "com.android.launcher3/databases/app_icons.db icons.icon and icon_low_res BLOBs",
+  "manual_handoff": "77 application icon images exported byte-for-byte with database/table/rowid/column/payload SHA256 provenance for manual review; prior specialized parsers also recover deleted Google Messages and shared preferences"
+}
