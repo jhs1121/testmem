@@ -1,0 +1,202 @@
+{
+  "created_at": "2026-12-18T06:34:19.096338Z",
+  "discovery_round": 24,
+  "queries": [
+    {
+      "query": "email forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "sqlite forensics challenge writeup",
+      "results": 0
+    },
+    {
+      "query": "drone forensics challenge writeup",
+      "results": 0
+    },
+    {
+      "query": "vehicle forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "deepfake forensics ctf",
+      "results": 0
+    },
+    {
+      "query": "blockchain forensics ctf writeup",
+      "results": 11
+    },
+    {
+      "query": "cloud incident response ctf writeup",
+      "results": 1
+    },
+    {
+      "query": "browser forensics ctf writeup",
+      "results": 1
+    },
+    {
+      "query": "wireless forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "kubernetes forensics ctf writeup",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 13,
+  "selected_for_clone": 13,
+  "cloned": 13,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "ushoxa/HI-Cyber-Con-2026-CTF",
+      "clone_url": "https://github.com/ushoxa/HI-Cyber-Con-2026-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/ushoxa__HI-Cyber-Con-2026-CTF",
+      "size_kb": 72426,
+      "description": "Complete HI Cyber Con 2026 / HI CyberCon CTF collection: all 69 challenges documented with writeups, credited solution summaries & solver scripts. Fr4ctur3 (Only_AI), 2nd of 1,119 teams. Web, pwn, crypto, reverse engineering, forensics, OSINT, steg, blockchain, hardware & AI.",
+      "stars": 14,
+      "updated_at": "2026-12-03T17:25:11Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ygormendesx/Writeups-CTF2026",
+      "clone_url": "https://github.com/ygormendesx/Writeups-CTF2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/ygormendesx__Writeups-CTF2026",
+      "size_kb": 333,
+      "description": "CTF writeups across Web, Pwn, Crypto, Reverse Engineering, Blockchain, Forensics, OSINT, and more. A growing collection of technical analyses and exploits.",
+      "stars": 2,
+      "updated_at": "2026-11-30T16:34:58Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "0xl0v3l4c3/ctf-writeups",
+      "clone_url": "https://github.com/0xl0v3l4c3/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xl0v3l4c3__ctf-writeups",
+      "size_kb": 20,
+      "description": "CTF write-ups by L0v3l4c3 — solo and with team f0rk(3);. Web, pwn, reverse engineering, cryptography, forensics, steganography, OSINT, AI/ML, car hacking, blockchain, secure coding, misc and more. Flags partially redacted.",
+      "stars": 2,
+      "updated_at": "2026-12-10T18:25:43Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "S-kkipie/cyber-apocalypse-2026-the-salt-crown",
+      "clone_url": "https://github.com/S-kkipie/cyber-apocalypse-2026-the-salt-crown.git",
+      "dest": "/tmp/public-forensic-corpus/git/S-kkipie__cyber-apocalypse-2026-the-salt-crown",
+      "size_kb": 420,
+      "description": "Writeups for HackTheBox Cyber Apocalypse CTF 2026 — The Salt Crown (pwn, crypto, blockchain/ZK, web, forensics, ML/AI)",
+      "stars": 2,
+      "updated_at": "2026-08-02T02:36:05Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "KiwKNR/CTF-Vault",
+      "clone_url": "https://github.com/KiwKNR/CTF-Vault.git",
+      "dest": "/tmp/public-forensic-corpus/git/KiwKNR__CTF-Vault",
+      "size_kb": 621,
+      "description": "CTF knowledge vault: web, crypto, reverse engineering, pwn, forensics, OSINT, blockchain and more, with tools, cheatsheets and writeup templates.",
+      "stars": 2,
+      "updated_at": "2026-07-26T13:47:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hax1ng/KubSTU-CTF-2026",
+      "clone_url": "https://github.com/hax1ng/KubSTU-CTF-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/hax1ng__KubSTU-CTF-2026",
+      "size_kb": 1710,
+      "description": "Writeups and solutions for KubSTU CTF 2026 — 36 solved challenges across web, crypto, forensics, OSINT, PPC, rev, stego, blockchain, and misc.",
+      "stars": 1,
+      "updated_at": "2026-10-14T20:07:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hax1ng/compfest-ctf-2026",
+      "clone_url": "https://github.com/hax1ng/compfest-ctf-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/hax1ng__compfest-ctf-2026",
+      "size_kb": 201,
+      "description": "🥇 1st place (Team W4llz) — writeups, solve scripts, and exploits for COMPFEST CTF 2026 (COMPFEST18): blockchain, crypto, forensics, pwn, rev, web.",
+      "stars": 1,
+      "updated_at": "2026-12-02T16:24:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Victor-MR-V/CTF-WRITEUP",
+      "clone_url": "https://github.com/Victor-MR-V/CTF-WRITEUP.git",
+      "dest": "/tmp/public-forensic-corpus/git/Victor-MR-V__CTF-WRITEUP",
+      "size_kb": 2,
+      "description": "CTF writeup and solution for the 'History Lesson' forensics challenge, demonstrating how to analyze system, shell, or browser history logs to trace malicious attacker activities.",
+      "stars": 1,
+      "updated_at": "2026-08-13T19:44:55Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "tttaufiqqq/ctf-writeups",
+      "clone_url": "https://github.com/tttaufiqqq/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/tttaufiqqq__ctf-writeups",
+      "size_kb": 4133,
+      "description": "CTF writeups from HackTheBox, TryHackMe and CyberOps UTeM: forensics, reverse engineering, cloud, hardware, ICS, blockchain, crypto, OSINT and pentest",
+      "stars": 0,
+      "updated_at": "2026-12-11T04:50:31Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "yuanfangdeshanlaoou/ctf-writeups",
+      "clone_url": "https://github.com/yuanfangdeshanlaoou/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/yuanfangdeshanlaoou__ctf-writeups",
+      "size_kb": 27,
+      "description": "COMPFEST18 CTF writeups — 4 solved challenges (400pts/170th): generalized Wiener RSA, memory forensics + unicorn emulation, hand-rolled ECDSA+RLP on-chain exploit, Heavens Gate reversing. Each writeup ends with a real-world offensive mapping.",
+      "stars": 0,
+      "updated_at": "2026-08-30T07:47:53Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "roberttk01/Null-CTF-2025",
+      "clone_url": "https://github.com/roberttk01/Null-CTF-2025.git",
+      "dest": "/tmp/public-forensic-corpus/git/roberttk01__Null-CTF-2025",
+      "size_kb": 14430,
+      "description": "CTF writeups and solve scripts for Null CTF 2025 — Crypto, Web, Pwn, Reverse, Forensics, Blockchain, Misc, Threat Hunting",
+      "stars": 0,
+      "updated_at": "2025-12-06T22:05:54Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Hacktogone/SharkyCTF-2020",
+      "clone_url": "https://github.com/Hacktogone/SharkyCTF-2020.git",
+      "dest": "/tmp/public-forensic-corpus/git/Hacktogone__SharkyCTF-2020",
+      "size_kb": 3471,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2020-05-15T13:26:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "gopalakrishnsak/OFFSEC-DunePhantom-CTF",
+      "clone_url": "https://github.com/gopalakrishnsak/OFFSEC-DunePhantom-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/gopalakrishnsak__OFFSEC-DunePhantom-CTF",
+      "size_kb": 73,
+      "description": "OffSec Grimoires CTF season writeups — cloud forensics, Active Directory attack chains, AI/RAG incident response",
+      "stars": 0,
+      "updated_at": "2026-07-14T17:50:28Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 18400, \"question_units\": 22502, \"modalities\": {\"network\": 8194, \"ics_ot\": 4602, \"program_reverse\": 2954, \"stego_media\": 5361, \"encrypted_archive\": 4498, \"server_linux\": 4089, \"disk\": 4006, \"other\": 2262, \"vehicle\": 3328, \"memory\": 3532, \"mobile\": 1776, \"database\": 1339, \"email\": 3367, \"drone\": 169, \"windows\": 1837, \"iot\": 470, \"macos_host\": 202, \"cloud\": 427}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 24 expands email, SQLite, drone, vehicle, deepfake, blockchain, cloud, browser, wireless and Kubernetes forensic corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

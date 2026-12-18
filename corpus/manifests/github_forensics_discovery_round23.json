@@ -1,0 +1,411 @@
+{
+  "created_at": "2026-12-18T06:32:21.027784Z",
+  "discovery_round": 23,
+  "queries": [
+    {
+      "query": "CyberDefenders writeup forensics",
+      "results": 19
+    },
+    {
+      "query": "HTB Sherlock writeup forensics",
+      "results": 8
+    },
+    {
+      "query": "Huntress CTF forensics writeup",
+      "results": 2
+    },
+    {
+      "query": "DownUnderCTF forensics writeup",
+      "results": 1
+    },
+    {
+      "query": "Cyber Apocalypse forensics writeup",
+      "results": 2
+    },
+    {
+      "query": "陇剑杯 writeup",
+      "results": 0
+    },
+    {
+      "query": "数证杯 writeup",
+      "results": 0
+    },
+    {
+      "query": "蓝帽杯 writeup",
+      "results": 0
+    },
+    {
+      "query": "长安杯 取证 writeup",
+      "results": 0
+    },
+    {
+      "query": "美亚杯 取证 writeup",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 32,
+  "selected_for_clone": 32,
+  "cloned": 32,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "tim-barc/ctf_writeups",
+      "clone_url": "https://github.com/tim-barc/ctf_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/tim-barc__ctf_writeups",
+      "size_kb": 85558,
+      "description": "This repository contains detailed Capture The Flag (CTF) writeups for challenges completed on CyberDefenders, TryHackMe, BTLO, and more. The writeups are provided in PDF format and cover areas such as digital forensics, malware analysis, network analysis and much more. ",
+      "stars": 67,
+      "updated_at": "2026-11-21T22:03:50Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "h0ny/HackTheBox-Sherlocks-Writeups",
+      "clone_url": "https://github.com/h0ny/HackTheBox-Sherlocks-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/h0ny__HackTheBox-Sherlocks-Writeups",
+      "size_kb": 32037,
+      "description": "HackTheBox Sherlocks Writeups",
+      "stars": 4,
+      "updated_at": "2026-10-01T21:07:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "abubakar-shahid/HackTheBox-Sherlocks-Writeups",
+      "clone_url": "https://github.com/abubakar-shahid/HackTheBox-Sherlocks-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/abubakar-shahid__HackTheBox-Sherlocks-Writeups",
+      "size_kb": 2472,
+      "description": "A collection of detailed writeups for HTB Sherlock challenges, focusing on Digital Forensics and Incident Response (DFIR). Designed to enhance forensic skills, share knowledge and collaboration.",
+      "stars": 4,
+      "updated_at": "2026-06-26T07:42:31Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "henriksb/CTF-Writeups",
+      "clone_url": "https://github.com/henriksb/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/henriksb__CTF-Writeups",
+      "size_kb": 133003,
+      "description": "My solutions to CTF challenges. Some Norwegian",
+      "stars": 4,
+      "updated_at": "2026-04-27T19:06:06Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "qerelhasiq/cyberdefenders-writeups",
+      "clone_url": "https://github.com/qerelhasiq/cyberdefenders-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/qerelhasiq__cyberdefenders-writeups",
+      "size_kb": 62,
+      "description": "Personal write-ups for CyberDefenders challenges documenting my learning process in blue team operations, digital forensics, and incident response.",
+      "stars": 2,
+      "updated_at": "2026-05-28T13:37:50Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Sweatzer/Lab-WriteUps",
+      "clone_url": "https://github.com/Sweatzer/Lab-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sweatzer__Lab-WriteUps",
+      "size_kb": 13494,
+      "description": "Technical security writeups: SOC triage & detection engineering, DFIR (HTB Sherlocks), network forensics, HTB pentest CTFs, Active Directory & Linux privilege escalation, web exploitation, and home lab builds — mapped to MITRE ATT&CK, OWASP, and CVE frameworks.",
+      "stars": 2,
+      "updated_at": "2026-08-15T18:09:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "S-kkipie/cyber-apocalypse-2026-the-salt-crown",
+      "clone_url": "https://github.com/S-kkipie/cyber-apocalypse-2026-the-salt-crown.git",
+      "dest": "/tmp/public-forensic-corpus/git/S-kkipie__cyber-apocalypse-2026-the-salt-crown",
+      "size_kb": 420,
+      "description": "Writeups for HackTheBox Cyber Apocalypse CTF 2026 — The Salt Crown (pwn, crypto, blockchain/ZK, web, forensics, ML/AI)",
+      "stars": 2,
+      "updated_at": "2026-08-02T02:36:05Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DAV0H/ctf-writeups",
+      "clone_url": "https://github.com/DAV0H/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/DAV0H__ctf-writeups",
+      "size_kb": 13,
+      "description": "My write-ups of forensics, DFIR and blue-team challenges from TryHackMe, CyberDefenders and Blue Team Labs Online, with ATT&CK mapping and detection notes. No flags.",
+      "stars": 1,
+      "updated_at": "2026-12-07T08:53:00Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ManhVD2004/SOC-BlueTeam-WriteUp",
+      "clone_url": "https://github.com/ManhVD2004/SOC-BlueTeam-WriteUp.git",
+      "dest": "/tmp/public-forensic-corpus/git/ManhVD2004__SOC-BlueTeam-WriteUp",
+      "size_kb": 84932,
+      "description": "A comprehensive collection of CyberDefenders lab writeups. Focuses on Blue Team operations, including DFIR, Network Forensics, Malware Analysis, and Threat Intelligence.",
+      "stars": 1,
+      "updated_at": "2026-11-08T15:07:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "FrancisVillalon/cyberdefender-writeups",
+      "clone_url": "https://github.com/FrancisVillalon/cyberdefender-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/FrancisVillalon__cyberdefender-writeups",
+      "size_kb": 35077,
+      "description": "Personal writeups for CyberDefenders blue team CTF challenges",
+      "stars": 1,
+      "updated_at": "2026-08-04T17:52:35Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "heraclescap/blueteam-writeups",
+      "clone_url": "https://github.com/heraclescap/blueteam-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/heraclescap__blueteam-writeups",
+      "size_kb": 12871,
+      "description": "Recueil de writeups Blue Team couvrant investigation forensique, threat intelligence et analyse de malware, réalisés sur les plateformes CyberDefenders et HackTheBox.",
+      "stars": 1,
+      "updated_at": "2026-06-16T10:15:24Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "disaster-offsec/ctf-writeups",
+      "clone_url": "https://github.com/disaster-offsec/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/disaster-offsec__ctf-writeups",
+      "size_kb": 168137,
+      "description": "Offensive security practice log: CTF writeups for PortSwigger, HTB, CyberDefenders, SolarCTF, Flare-On (pentest / RE / DFIR).",
+      "stars": 0,
+      "updated_at": "2026-12-16T11:21:25Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Abdelhalim-Mostafa/retailbreach-lab-writeup",
+      "clone_url": "https://github.com/Abdelhalim-Mostafa/retailbreach-lab-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Abdelhalim-Mostafa__retailbreach-lab-writeup",
+      "size_kb": 4171,
+      "description": "Blue team lab write-ups: network forensics, log analysis and incident investigation using Wireshark, Wazuh, Sysmon and Splunk. Mapped to MITRE ATT&CK.",
+      "stars": 0,
+      "updated_at": "2026-12-13T19:50:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "SwagatoBose/cyberdefenders-writeups",
+      "clone_url": "https://github.com/SwagatoBose/cyberdefenders-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/SwagatoBose__cyberdefenders-writeups",
+      "size_kb": 828,
+      "description": "Blue Team & SOC Level 1 investigation write-ups covering endpoint forensics, SIEM, and network traffic analysis.",
+      "stars": 0,
+      "updated_at": "2026-12-05T11:13:52Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Cavid-7/CyberDefenders-Writeups",
+      "clone_url": "https://github.com/Cavid-7/CyberDefenders-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cavid-7__CyberDefenders-Writeups",
+      "size_kb": 6088,
+      "description": "SOC, DFIR and Network Forensics lab write-ups (CyberDefenders): investigation methodology, MITRE ATT&CK mapping, IOCs, detection rules.",
+      "stars": 0,
+      "updated_at": "2026-12-04T20:19:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "agusfar45/cyberdefenders-lockdown",
+      "clone_url": "https://github.com/agusfar45/cyberdefenders-lockdown.git",
+      "dest": "/tmp/public-forensic-corpus/git/agusfar45__cyberdefenders-lockdown",
+      "size_kb": 11,
+      "description": "Write-up del lab Lockdown de CyberDefenders: red (scapy), memoria (Volatility 3) y malware (AgentTesla)",
+      "stars": 0,
+      "updated_at": "2026-11-23T19:00:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Abdelhalim-Mostafa/CyberDefenders-PacketMaze-Writeup",
+      "clone_url": "https://github.com/Abdelhalim-Mostafa/CyberDefenders-PacketMaze-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Abdelhalim-Mostafa__CyberDefenders-PacketMaze-Writeup",
+      "size_kb": 2904,
+      "description": "Network forensics write-up for the PacketMaze lab using Wireshark",
+      "stars": 0,
+      "updated_at": "2026-11-21T20:47:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ManyaDawar/CyberDefenders-Investigations",
+      "clone_url": "https://github.com/ManyaDawar/CyberDefenders-Investigations.git",
+      "dest": "/tmp/public-forensic-corpus/git/ManyaDawar__CyberDefenders-Investigations",
+      "size_kb": 4,
+      "description": "A collection of hands-on cybersecurity investigations documenting phishing analysis, malware analysis, digital forensics, threat intelligence, and SOC investigations using CyberDefenders labs.  Each writeup focuses on evidence discovery, technical analysis, attack reconstruction, IOC extraction, and investigation findings.",
+      "stars": 0,
+      "updated_at": "2026-11-20T07:24:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zahra-ali-SOC/cyberdefenders-redline-memory-forensics",
+      "clone_url": "https://github.com/zahra-ali-SOC/cyberdefenders-redline-memory-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/zahra-ali-SOC__cyberdefenders-redline-memory-forensics",
+      "size_kb": 789,
+      "description": "Memory forensics writeup of the CyberDefenders RedLine lab: finding a malicious process, C2 IP and IOCs in a Windows memory dump with Volatility 3.",
+      "stars": 0,
+      "updated_at": "2026-09-19T08:22:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AriGits1/cybersecurity-writeups",
+      "clone_url": "https://github.com/AriGits1/cybersecurity-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/AriGits1__cybersecurity-writeups",
+      "size_kb": 0,
+      "description": "Practical cybersecurity portfolio focused on SOC, digital forensics, incident response (DFIR), CyberDefenders write-ups, and security scripts.",
+      "stars": 0,
+      "updated_at": "2026-09-09T02:29:35Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cyberingsecurity/Cyberdefender-lab-writeups",
+      "clone_url": "https://github.com/cyberingsecurity/Cyberdefender-lab-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/cyberingsecurity__Cyberdefender-lab-writeups",
+      "size_kb": 0,
+      "description": "Collection of incident response and forensic analysis write-ups for CyberDefenders labs.",
+      "stars": 0,
+      "updated_at": "2026-08-11T10:56:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "angelrishunakoti-debug/dfir-writeups",
+      "clone_url": "https://github.com/angelrishunakoti-debug/dfir-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/angelrishunakoti-debug__dfir-writeups",
+      "size_kb": 6,
+      "description": "Digital forensics & incident response writeups — TryHackMe rooms, CyberDefenders cases, and hands-on DFIR practice notes.",
+      "stars": 0,
+      "updated_at": "2026-07-12T08:53:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "aabdelbariee/Memory-Forensics-Writeups-cyberdefenders",
+      "clone_url": "https://github.com/aabdelbariee/Memory-Forensics-Writeups-cyberdefenders.git",
+      "dest": "/tmp/public-forensic-corpus/git/aabdelbariee__Memory-Forensics-Writeups-cyberdefenders",
+      "size_kb": 0,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-04-15T11:07:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Mohammadalmousawe/Cyberdefenders-LABs-Write-UP",
+      "clone_url": "https://github.com/Mohammadalmousawe/Cyberdefenders-LABs-Write-UP.git",
+      "dest": "/tmp/public-forensic-corpus/git/Mohammadalmousawe__Cyberdefenders-LABs-Write-UP",
+      "size_kb": 6020,
+      "description": "🛡 Cybersecurity DFIR Writeups & Blue Team Labs  This repository contains detailed write-ups and solutions for blue team and DFIR (Digital Forensics & Incident Response) challenges from platforms like:  - 🧩 CyberDefenders - 🕵️‍♂️ TryHackMe (Blue team/DFIR paths) - 💥 Blue Team Labs Online",
+      "stars": 0,
+      "updated_at": "2025-07-24T19:34:49Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Ashish-Bhushan-Singh/HTB-Sherlocks-Writeups",
+      "clone_url": "https://github.com/Ashish-Bhushan-Singh/HTB-Sherlocks-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ashish-Bhushan-Singh__HTB-Sherlocks-Writeups",
+      "size_kb": 7609,
+      "description": "My Hack The Box Sherlocks writeups – SOC investigations, threat hunting, DFIR, SIEM analysis, Windows event logs, and network forensics.  Blue Team SOC DFIR Threat Hunting HTB",
+      "stars": 0,
+      "updated_at": "2026-11-10T13:49:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Gamassaki/HTB-Sherlocks-Writeups",
+      "clone_url": "https://github.com/Gamassaki/HTB-Sherlocks-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Gamassaki__HTB-Sherlocks-Writeups",
+      "size_kb": 16,
+      "description": "Hack The Box Sherlocks writeups, focusing on Blue Team operations, digital forensics, log analysis and incident response.",
+      "stars": 0,
+      "updated_at": "2026-11-08T11:32:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Ju4n1337/htb-writeups",
+      "clone_url": "https://github.com/Ju4n1337/htb-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ju4n1337__htb-writeups",
+      "size_kb": 0,
+      "description": "HTB Sherlocks (DFIR) and retired Machines write-ups, with forensic artifacts, detection logic, and MITRE ATT&CK mapping.",
+      "stars": 0,
+      "updated_at": "2026-10-31T02:44:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Ather26/HTB-DFIR-Writeups",
+      "clone_url": "https://github.com/Ather26/HTB-DFIR-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ather26__HTB-DFIR-Writeups",
+      "size_kb": 901,
+      "description": "DFIR walkthroughs and investigation notes for Hack The Box Sherlocks, covering ShellBags, Windows forensics, timelines, evidence analysis, and incident reconstruction.",
+      "stars": 0,
+      "updated_at": "2026-09-10T09:13:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alitastann/htb-sherlocks-writeups",
+      "clone_url": "https://github.com/alitastann/htb-sherlocks-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/alitastann__htb-sherlocks-writeups",
+      "size_kb": 0,
+      "description": "Digital Forensics & Incident Response writeups showcasing real investigation workflows and analytical skills.",
+      "stars": 0,
+      "updated_at": "2026-02-13T12:51:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DarCampbell/HuntressCTF2026Writeups",
+      "clone_url": "https://github.com/DarCampbell/HuntressCTF2026Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/DarCampbell__HuntressCTF2026Writeups",
+      "size_kb": 47,
+      "description": "Python automation pipeline for Huntress CTF 2026 (91st of 2,304, top 4%). A daily Windows scheduled task pulls challenges from the game API, solves them across forensics, malware/script analysis, binary, web, and mobile categories, and generates a write-up for each solve.",
+      "stars": 0,
+      "updated_at": "2026-11-04T20:35:18Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "rstacks/DownUnderCTF2024-writeup",
+      "clone_url": "https://github.com/rstacks/DownUnderCTF2024-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/rstacks__DownUnderCTF2024-writeup",
+      "size_kb": 2153,
+      "description": "Writeups for the challenges I attempted at DownUnderCTF 2024.",
+      "stars": 0,
+      "updated_at": "2024-07-12T21:02:33Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "boymirza-rejavaliyev/cyber-apocalypse-2026-writeups",
+      "clone_url": "https://github.com/boymirza-rejavaliyev/cyber-apocalypse-2026-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/boymirza-rejavaliyev__cyber-apocalypse-2026-writeups",
+      "size_kb": 38,
+      "description": "Writeups for HackTheBox Cyber Apocalypse CTF 2026 — 92/136 flags captured solo across Web, Pwn, Crypto, Reversing, Forensics, OSINT, Cloud, Mobile, Hardware and Secure Coding challenges.",
+      "stars": 0,
+      "updated_at": "2026-07-31T14:20:18Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 18206, \"question_units\": 22308, \"modalities\": {\"network\": 8123, \"ics_ot\": 4556, \"program_reverse\": 2898, \"stego_media\": 5301, \"encrypted_archive\": 4446, \"server_linux\": 4037, \"disk\": 3968, \"other\": 2250, \"vehicle\": 3280, \"memory\": 3456, \"mobile\": 1765, \"database\": 1315, \"email\": 3316, \"drone\": 168, \"windows\": 1819, \"iot\": 459, \"macos_host\": 200, \"cloud\": 421}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 23 expands CyberDefenders/HTB/Huntress/DownUnder and domestic Longjian/Shuzheng/Lanmao/Changan/Meiya writeup corpora. Evidence remains outside git; only provenance and indexes are committed."
+}
