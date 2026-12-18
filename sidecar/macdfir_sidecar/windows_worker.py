@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import binascii
 import json
 import re
@@ -50,8 +51,12 @@ def candidate_kind(path: Path) -> str:
         return "evtx"
     if header.startswith(b"regf") or path.name.upper() in REGISTRY_NAMES:
         return "registry"
-    if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite"}:
+    if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite", "cookies", "cookies.sqlite", "login data", "web data", "formhistory.sqlite"}:
         return "browser"
+    if name in {"bookmarks", "logins.json", "local state"}:
+        return "browser"
+    if name.endswith(".lnk") or (len(header) >= 4 and header[:4] == b"L\x00\x00\x00"):
+        return "lnk"
     if name.startswith("$mft") or (header.startswith(b"FILE") and path.stat().st_size >= 1024):
         return "mft"
     if name == "$j" or "usnjrnl" in name:
@@ -353,6 +358,15 @@ def chrome_time(value: Any) -> Any:
         return value
 
 
+def unix_time(value: Any) -> Any:
+    if not isinstance(value, (int, float)) or value <= 0:
+        return value
+    try:
+        return datetime.fromtimestamp(value, tz=timezone.utc).isoformat()
+    except (OverflowError, ValueError):
+        return value
+
+
 def unix_micro_time(value: Any) -> Any:
     if not isinstance(value, (int, float)) or value <= 0:
         return value
@@ -457,20 +471,300 @@ def parse_firefox_history(conn: sqlite3.Connection, source: Path, max_rows: int)
     return history, []
 
 
-def parse_browser_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+
+def blob_evidence(value: Any) -> dict[str, Any]:
+    if not isinstance(value, (bytes, bytearray)) or not value:
+        return {}
+    data = bytes(value)
+    return {"encrypted_sha256": hashlib.sha256(data).hexdigest(), "encrypted_base64": base64.b64encode(data[:8192]).decode(), "encrypted_bytes": len(data)}
+
+
+def parse_browser_extras(conn: sqlite3.Connection, source: Path, max_rows: int) -> dict[str, list[dict[str, Any]]]:
+    extras: dict[str, list[dict[str, Any]]] = {"cookies": [], "credentials": [], "autofill": []}
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    if "cookies" in tables:
+        columns = table_columns(conn, "cookies")
+        select = ", ".join(f'"{column}"' for column in sorted(columns))
+        for row in conn.execute(f"SELECT {select} FROM cookies LIMIT ?", (max_rows,)).fetchall():
+            encrypted = row["encrypted_value"] if "encrypted_value" in row.keys() else b""
+            extras["cookies"].append({
+                "browser": "chromium",
+                "host_key": row["host_key"] if "host_key" in row.keys() else "",
+                "name": row["name"] if "name" in row.keys() else "",
+                "path": row["path"] if "path" in row.keys() else "",
+                "value_present": bool(row["value"]) if "value" in row.keys() else False,
+                "expires": chrome_time(row["expires_utc"]) if "expires_utc" in row.keys() else "",
+                "last_access": chrome_time(row["last_access_utc"]) if "last_access_utc" in row.keys() else "",
+                "is_secure": row["is_secure"] if "is_secure" in row.keys() else "",
+                "is_httponly": row["is_httponly"] if "is_httponly" in row.keys() else "",
+                **blob_evidence(encrypted),
+                "source_file": str(source),
+            })
+    if "moz_cookies" in tables:
+        for row in conn.execute("SELECT * FROM moz_cookies LIMIT ?", (max_rows,)).fetchall():
+            extras["cookies"].append({
+                "browser": "firefox",
+                "host_key": row["host"] if "host" in row.keys() else "",
+                "name": row["name"] if "name" in row.keys() else "",
+                "path": row["path"] if "path" in row.keys() else "",
+                "value_preview": compact_value(row["value"]) if "value" in row.keys() else "",
+                "expires": unix_time(row["expiry"]) if "expiry" in row.keys() else "",
+                "last_access": unix_micro_time(row["lastAccessed"]) if "lastAccessed" in row.keys() else "",
+                "is_secure": row["isSecure"] if "isSecure" in row.keys() else "",
+                "is_httponly": row["isHttpOnly"] if "isHttpOnly" in row.keys() else "",
+                "source_file": str(source),
+            })
+    if "logins" in tables:
+        for row in conn.execute("SELECT * FROM logins LIMIT ?", (max_rows,)).fetchall():
+            encrypted = row["password_value"] if "password_value" in row.keys() else b""
+            extras["credentials"].append({
+                "browser": "chromium",
+                "origin_url": row["origin_url"] if "origin_url" in row.keys() else "",
+                "action_url": row["action_url"] if "action_url" in row.keys() else "",
+                "username": row["username_value"] if "username_value" in row.keys() else "",
+                "date_created": chrome_time(row["date_created"]) if "date_created" in row.keys() else "",
+                "date_last_used": chrome_time(row["date_last_used"]) if "date_last_used" in row.keys() else "",
+                **blob_evidence(encrypted),
+                "encrypted_password_note": "DPAPI/AES-GCM encrypted bytes preserved for offline decryption; plaintext is not inferred",
+                "source_file": str(source),
+            })
+    if "autofill" in tables:
+        for row in conn.execute("SELECT * FROM autofill LIMIT ?", (max_rows,)).fetchall():
+            extras["autofill"].append({
+                "browser": "chromium",
+                "name": row["name"] if "name" in row.keys() else "",
+                "value": compact_value(row["value"]) if "value" in row.keys() else "",
+                "count": row["count"] if "count" in row.keys() else "",
+                "date_created": chrome_time(row["date_created"]) if "date_created" in row.keys() else "",
+                "date_last_used": chrome_time(row["date_last_used"]) if "date_last_used" in row.keys() else "",
+                "source_file": str(source),
+            })
+    if "moz_formhistory" in tables:
+        for row in conn.execute("SELECT * FROM moz_formhistory LIMIT ?", (max_rows,)).fetchall():
+            extras["autofill"].append({
+                "browser": "firefox",
+                "name": row["fieldname"] if "fieldname" in row.keys() else "",
+                "value": compact_value(row["value"]) if "value" in row.keys() else "",
+                "count": row["timesUsed"] if "timesUsed" in row.keys() else "",
+                "date_created": unix_micro_time(row["firstUsed"]) if "firstUsed" in row.keys() else "",
+                "date_last_used": unix_micro_time(row["lastUsed"]) if "lastUsed" in row.keys() else "",
+                "source_file": str(source),
+            })
+    return extras
+
+
+def walk_bookmark_nodes(node: Any, folder: str, source: Path, output: list[dict[str, Any]], max_rows: int) -> None:
+    if len(output) >= max_rows or not isinstance(node, dict):
+        return
+    name = str(node.get("name") or "")
+    node_type = str(node.get("type") or "")
+    next_folder = f"{folder}/{name}" if folder and name and node_type == "folder" else (name if node_type == "folder" else folder)
+    if node_type == "url":
+        output.append({"browser": "chromium", "name": name, "url": node.get("url", ""), "folder": folder, "date_added": chrome_time(node.get("date_added")), "source_file": str(source)})
+    for child in node.get("children") or []:
+        walk_bookmark_nodes(child, next_folder, source, output, max_rows)
+
+
+def parse_browser_json_file(path: Path, max_rows: int) -> tuple[dict[str, list[dict[str, Any]]], str]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception as exc:
+        return {"cookies": [], "credentials": [], "autofill": [], "bookmarks": []}, str(exc)[:500]
+    output: dict[str, list[dict[str, Any]]] = {"cookies": [], "credentials": [], "autofill": [], "bookmarks": []}
+    if path.name.lower() == "bookmarks" and isinstance(data, dict):
+        roots = data.get("roots") or {}
+        for root_name, root_node in roots.items():
+            if isinstance(root_node, dict):
+                walk_bookmark_nodes(root_node, str(root_name), path, output["bookmarks"], max_rows)
+    if path.name.lower() == "logins.json" and isinstance(data, dict):
+        for row in data.get("logins") or []:
+            if not isinstance(row, dict):
+                continue
+            output["credentials"].append({
+                "browser": "firefox",
+                "origin_url": row.get("hostname", ""),
+                "username": row.get("encryptedUsername", "")[:0],
+                "username_encrypted": row.get("encryptedUsername", ""),
+                "encrypted_base64": row.get("encryptedPassword", ""),
+                "encrypted_password_note": "NSS encrypted login preserved for offline decryption; plaintext is not inferred",
+                "date_created": unix_time((int(row.get("timeCreated") or 0)) / 1000) if row.get("timeCreated") else "",
+                "date_last_used": unix_time((int(row.get("timeLastUsed") or 0)) / 1000) if row.get("timeLastUsed") else "",
+                "times_used": row.get("timesUsed", ""),
+                "source_file": str(path),
+            })
+            if len(output["credentials"]) >= max_rows:
+                break
+    if path.name.lower() == "local state" and isinstance(data, dict):
+        os_crypt = data.get("os_crypt") if isinstance(data.get("os_crypt"), dict) else {}
+        encrypted_key = str(os_crypt.get("encrypted_key") or "")
+        if encrypted_key:
+            try:
+                encrypted_raw = base64.b64decode(encrypted_key)
+                key_sha = hashlib.sha256(encrypted_raw).hexdigest()
+                key_len = len(encrypted_raw)
+            except Exception:
+                key_sha = ""
+                key_len = 0
+            output["credentials"].append({
+                "browser": "chromium",
+                "credential_type": "os_crypt_encrypted_master_key",
+                "origin_url": "",
+                "encrypted_base64": encrypted_key,
+                "encrypted_sha256": key_sha,
+                "encrypted_bytes": key_len,
+                "audit_enabled": os_crypt.get("audit_enabled", ""),
+                "browser_version": (data.get("browser") or {}).get("last_version", "") if isinstance(data.get("browser"), dict) else "",
+                "encrypted_password_note": "Chromium os_crypt master key preserved exactly as base64; decrypt with DPAPI/user master keys before decrypting cookies or login data",
+                "source_file": str(path),
+            })
+    return output, ""
+
+
+def parse_browser_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, list[dict[str, Any]]], str]:
+    if path.name.lower() in {"bookmarks", "logins.json", "local state"}:
+        extras, error = parse_browser_json_file(path, max_rows)
+        return [], [], extras, error
     try:
         conn = connect_sqlite_readonly(path)
         try:
             tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             if "moz_places" in tables:
                 history, downloads = parse_firefox_history(conn, path, max_rows)
-            else:
+            elif "urls" in tables or "downloads" in tables:
                 history, downloads = parse_chrome_history(conn, path, max_rows)
-            return history, downloads, ""
+            else:
+                history, downloads = [], []
+            extras = parse_browser_extras(conn, path, max_rows)
+            return history, downloads, extras, ""
         finally:
             conn.close()
     except Exception as exc:
-        return [], [], str(exc)[-1000:]
+        return [], [], {"cookies": [], "credentials": [], "autofill": [], "bookmarks": []}, str(exc)[-1000:]
+
+
+
+def windows_filetime(value: int) -> str:
+    if not value:
+        return ""
+    try:
+        return (datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=value // 10)).isoformat()
+    except (OverflowError, ValueError):
+        return ""
+
+
+def read_c_string(data: bytes, offset: int, unicode_text: bool = False) -> str:
+    if offset <= 0 or offset >= len(data):
+        return ""
+    try:
+        if unicode_text:
+            end = data.find(b"\x00\x00", offset)
+            if end < 0:
+                end = len(data)
+            return data[offset:end].decode("utf-16le", "replace").rstrip("\x00")
+        end = data.find(b"\x00", offset)
+        if end < 0:
+            end = len(data)
+        return data[offset:end].decode("mbcs" if sys.platform == "win32" else "cp1252", "replace").rstrip("\x00")
+    except Exception:
+        return ""
+
+
+def read_counted_lnk_string(data: bytes, position: int, unicode_text: bool) -> tuple[str, int]:
+    if position + 2 > len(data):
+        return "", position
+    count = int.from_bytes(data[position:position + 2], "little")
+    position += 2
+    byte_count = count * (2 if unicode_text else 1)
+    raw = data[position:position + byte_count]
+    encoding = "utf-16le" if unicode_text else "cp1252"
+    return raw.decode(encoding, "replace"), position + byte_count
+
+
+def parse_link_info(block: bytes) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    if len(block) < 0x1C:
+        return result
+    try:
+        size = int.from_bytes(block[0:4], "little")
+        header_size = int.from_bytes(block[4:8], "little")
+        volume_flags = int.from_bytes(block[8:12], "little")
+        volume_id_offset = int.from_bytes(block[12:16], "little")
+        local_base_offset = int.from_bytes(block[16:20], "little")
+        network_share_offset = int.from_bytes(block[20:24], "little")
+        suffix_offset = int.from_bytes(block[24:28], "little") if len(block) >= 28 else 0
+        result["volume_flags"] = volume_flags
+        result["local_base_path"] = read_c_string(block, local_base_offset)
+        result["common_path_suffix"] = read_c_string(block, suffix_offset)
+        if header_size >= 0x24 and len(block) >= 0x24:
+            local_unicode_offset = int.from_bytes(block[28:32], "little")
+            suffix_unicode_offset = int.from_bytes(block[32:36], "little") if len(block) >= 36 else 0
+            result["local_base_path_unicode"] = read_c_string(block, local_unicode_offset, True)
+            result["common_path_suffix_unicode"] = read_c_string(block, suffix_unicode_offset, True)
+        if volume_flags & 1 and volume_id_offset and volume_id_offset + 16 <= len(block):
+            volume = block[volume_id_offset:]
+            drive_types = {0: "unknown", 1: "no-root", 2: "removable", 3: "fixed", 4: "remote", 5: "cdrom", 6: "ramdisk"}
+            result["drive_type"] = drive_types.get(int.from_bytes(volume[4:8], "little"), str(int.from_bytes(volume[4:8], "little")))
+            result["drive_serial_number"] = f"{int.from_bytes(volume[8:12], 'little'):08x}"
+            label_offset = int.from_bytes(volume[12:16], "little")
+            result["volume_label"] = read_c_string(volume, label_offset)
+            if label_offset == 0x14 and len(volume) >= 20:
+                result["volume_label_unicode"] = read_c_string(volume, int.from_bytes(volume[16:20], "little"), True)
+        if volume_flags & 2 and network_share_offset and network_share_offset + 20 <= len(block):
+            share = block[network_share_offset:]
+            name_offset = int.from_bytes(share[8:12], "little")
+            result["network_share_name"] = read_c_string(share, name_offset)
+            if name_offset == 0x14 and len(share) >= 24:
+                result["network_share_name_unicode"] = read_c_string(share, int.from_bytes(share[16:20], "little"), True)
+    except Exception:
+        pass
+    return result
+
+
+def parse_lnk_file(path: Path) -> tuple[dict[str, Any], str]:
+    try:
+        data = path.read_bytes()
+        if len(data) < 76 or data[:4] != b"L\x00\x00\x00":
+            return {"source_file": str(path)}, "not a Windows shortcut"
+        flags = int.from_bytes(data[20:24], "little")
+        created = int.from_bytes(data[28:36], "little")
+        accessed = int.from_bytes(data[36:44], "little")
+        modified = int.from_bytes(data[44:52], "little")
+        result: dict[str, Any] = {
+            "source_file": str(path),
+            "link_flags_hex": f"{flags:08x}",
+            "file_attributes_hex": f"{int.from_bytes(data[24:28], 'little'):08x}",
+            "created": windows_filetime(created),
+            "accessed": windows_filetime(accessed),
+            "modified": windows_filetime(modified),
+            "target_file_size": int.from_bytes(data[52:56], "little"),
+            "icon_index": int.from_bytes(data[56:60], "little", signed=True),
+            "show_command": int.from_bytes(data[60:64], "little"),
+        }
+        position = 76
+        if flags & 0x1:
+            if position + 2 > len(data):
+                return result, "truncated link target id list"
+            id_size = int.from_bytes(data[position:position + 2], "little")
+            result["link_target_id_list_bytes"] = id_size
+            position += 2 + id_size
+        if flags & 0x2:
+            if position + 4 <= len(data):
+                info_size = int.from_bytes(data[position:position + 4], "little")
+                result.update(parse_link_info(data[position:position + info_size]))
+                position += info_size
+        unicode_text = bool(flags & 0x80)
+        string_fields = [(0x4, "description"), (0x8, "relative_path"), (0x10, "working_directory"), (0x20, "arguments"), (0x40, "icon_location")]
+        for bit, name in string_fields:
+            if flags & bit:
+                value, position = read_counted_lnk_string(data, position, unicode_text)
+                result[name] = value
+        trailing = data[position:position + 4096]
+        strings = re.findall(rb"[ -~]{6,}", trailing)
+        if strings:
+            result["extra_printable_strings"] = [item.decode("cp1252", "replace")[:300] for item in strings[:20]]
+        return result, ""
+    except Exception as exc:
+        return {"source_file": str(path)}, str(exc)[:500]
 
 
 def flatten_mft_entry(raw: str, source: Path) -> dict[str, Any]:
@@ -614,7 +908,7 @@ USN_REASONS = [
 
 def filetime_iso(value: int) -> str:
     try:
-        return (datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=value / 10)).isoformat()
+        return (datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=value // 10)).isoformat()
     except (OverflowError, ValueError):
         return ""
 
@@ -758,14 +1052,19 @@ def main() -> int:
         "registry": output_dir / "windows_registry_keys.jsonl",
         "browser": output_dir / "browser_history.jsonl",
         "downloads": output_dir / "browser_downloads.jsonl",
+        "cookies": output_dir / "browser_cookies.jsonl",
+        "credentials": output_dir / "browser_credentials.jsonl",
+        "autofill": output_dir / "browser_autofill.jsonl",
+        "bookmarks": output_dir / "browser_bookmarks.jsonl",
         "mft": output_dir / "windows_mft_entries.jsonl",
         "usn": output_dir / "windows_usn_journal.jsonl",
         "registry_logs": output_dir / "windows_registry_transaction_logs.jsonl",
+        "lnk": output_dir / "windows_lnk_files.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -785,10 +1084,17 @@ def main() -> int:
             row_counts["registry"] += append_jsonl(output_paths["registry"], iter(rows))
             source_info["rows"] = len(rows)
         elif kind == "browser":
-            history, downloads, error = parse_browser_file(path, max_rows)
+            history, downloads, extras, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
             row_counts["downloads"] += append_jsonl(output_paths["downloads"], iter(downloads))
-            source_info["rows"] = len(history) + len(downloads)
+            for extra_kind in ["cookies", "credentials", "autofill", "bookmarks"]:
+                row_counts[extra_kind] += append_jsonl(output_paths[extra_kind], iter(extras.get(extra_kind) or []))
+            source_info["rows"] = len(history) + len(downloads) + sum(len(extras.get(extra_kind) or []) for extra_kind in ["cookies", "credentials", "autofill", "bookmarks"])
+        elif kind == "lnk":
+            row, error = parse_lnk_file(path)
+            rows = [row]
+            row_counts["lnk"] += append_jsonl(output_paths["lnk"], iter(rows))
+            source_info["rows"] = 1
         elif kind == "usn":
             rows, error = parse_usn_journal(path, max_rows)
             row_counts["usn"] += append_jsonl(output_paths["usn"], iter(rows))
@@ -823,9 +1129,14 @@ def main() -> int:
         "windows_registry_keys.jsonl": row_counts["registry"],
         "browser_history.jsonl": row_counts["browser"],
         "browser_downloads.jsonl": row_counts["downloads"],
+        "browser_cookies.jsonl": row_counts["cookies"],
+        "browser_credentials.jsonl": row_counts["credentials"],
+        "browser_autofill.jsonl": row_counts["autofill"],
+        "browser_bookmarks.jsonl": row_counts["bookmarks"],
         "windows_mft_entries.jsonl": row_counts["mft"],
         "windows_usn_journal.jsonl": row_counts["usn"],
         "windows_registry_transaction_logs.jsonl": row_counts["registry_logs"],
+        "windows_lnk_files.jsonl": row_counts["lnk"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -835,9 +1146,14 @@ def main() -> int:
         "registry_keys": row_counts["registry"],
         "browser_history_rows": row_counts["browser"],
         "browser_download_rows": row_counts["downloads"],
+        "browser_cookie_rows": row_counts["cookies"],
+        "browser_credential_rows": row_counts["credentials"],
+        "browser_autofill_rows": row_counts["autofill"],
+        "browser_bookmark_rows": row_counts["bookmarks"],
         "mft_entries": row_counts["mft"],
         "usn_records": row_counts["usn"],
         "registry_transaction_log_rows": row_counts["registry_logs"],
+        "lnk_files": row_counts["lnk"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**35,851 个条目 / 39,953 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**37,050 个条目 / 41,152 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，35,851 道挑战/实验/题解/数据集条目、39,953 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，37,050 道挑战/实验/题解/数据集条目、41,152 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -58,7 +58,7 @@
 | memory | 412 | Volatility 2/3、MemProcFS、MemNixFS，自定义符号目录随证据自动发现；Linux AltView 自定义内核样本 Volatility 3 `linux.pslist` 127 行；Volatility 2 legacy fallback 已接入，VirtualBox ELF dump 在 Volatility 3 进程为空时可用 Win7SP1x64 恢复 38 行进程 |
 | server_linux | 631 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
 | program_reverse | 316 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 315 | EVTX、注册表、浏览器历史、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
+| windows | 315 | EVTX、注册表、浏览器历史/下载/Cookie/登录凭据加密材料/自动填充/书签、LNK 目标路径/参数/时间戳/卷序列号、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
 | mobile | 325 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、androguard 4.1.4 APK 静态分析（manifest/权限/组件/证书/文件/DEX URL、IP、域名、凭据、flag 线索）、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；真实 `Misc-maze_game.apk` 与 `app-debug.apk` 端到端无错误；国产应用语义仍需扩展 |
 | database | 197 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
@@ -74,6 +74,7 @@
 - 合成 Covenant C2 全链路验证：PCAP 中提取 Type0/任务消息，内存中恢复对齐 raw SetupAESKey，按模数/素数布局重建 RSA 私钥，OAEP 恢复 SessionKey，解密任务输出并恢复 flag；输出 `covenant_messages.jsonl`、`covenant_decrypted/` 和 `covenant_analyst_handoff.md`。
 - TCP 部分重叠规避修复：checksum-invalid 短零前缀不再覆盖 checksum-valid TLS/RDP 记录头，Covid 样本客户端方向 TLS record prefix 从 0 恢复为 80 条；加密流导出更适合人工续作。
 - 移动应用与 Windows artifact 新增 `mobile_analyst_handoff` / `windows_analyst_handoff`：保留数据库/EVTX/注册表/浏览器源文件路径、SHA256、表/行数、加密库提示和人工续作查询重点。
+- Windows 浏览器取证扩展：Chromium/Firefox Cookie、登录凭据加密 blob、自动填充、书签和历史/下载统一导出；`.lnk` 快捷方式解析 relative path、arguments、FILETIME 时间戳、target size 和卷/共享信息，凭据只保留加密材料不臆造明文。
 
 ## 下一步能力优先级
 

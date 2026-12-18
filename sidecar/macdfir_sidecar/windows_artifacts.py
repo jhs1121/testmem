@@ -16,9 +16,14 @@ OUTPUT_TABLES = {
     "windows_registry_keys.jsonl": ("windows_registry", "Windows Registry Keys"),
     "browser_history.jsonl": ("browser_history", "Browser History"),
     "browser_downloads.jsonl": ("browser_history", "Browser Downloads"),
+    "browser_cookies.jsonl": ("browser_cookies", "Browser Cookies"),
+    "browser_credentials.jsonl": ("browser_credentials", "Browser Credential Metadata"),
+    "browser_autofill.jsonl": ("browser_autofill", "Browser Autofill"),
+    "browser_bookmarks.jsonl": ("browser_bookmarks", "Browser Bookmarks"),
     "windows_mft_entries.jsonl": ("windows_mft", "Windows MFT Entries"),
     "windows_usn_journal.jsonl": ("windows_usn", "Windows USN Journal"),
     "windows_registry_transaction_logs.jsonl": ("windows_registry_transaction_log", "Registry Transaction Log Strings"),
+    "windows_lnk_files.jsonl": ("windows_lnk", "Windows Shortcut Files"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 
@@ -90,6 +95,7 @@ def write_windows_analyst_handoff(output_dir: Path, summary: dict[str, Any]) -> 
             "Open registry hives directly for keys not represented in flattened rows; transaction-log handoff may contain uncommitted strings absent from committed hives.",
             "Open browser History/places.sqlite files directly when URL rows need visit counts, typed counts, transitions or timestamps beyond the flattened export.",
             "Correlate windows_mft_entries.jsonl with windows_usn_journal.jsonl by record_number/path to reconstruct creation, rename and deletion order.",
+            "Use windows_lnk_files.jsonl for shortcut target paths, arguments, timestamps and volume serials; browser credential rows preserve encrypted DPAPI/NSS blobs for manual offline decryption.",
         ],
     }
     (output_dir / "windows_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -112,7 +118,8 @@ def write_windows_analyst_handoff(output_dir: Path, summary: dict[str, Any]) -> 
         "- Filter Security EVTX for event IDs 4624/4625/4634/4688/4697/7045 to reconstruct logons, processes, services and persistence.",
         "- Inspect registry transaction-log handoff before committed hive keys; deleted/uncommitted UTF-16LE strings often only survive in `.LOG1/.LOG2`.",
         "- Correlate MFT `record_number` and USN events by path/record number for create-rename-delete ordering.",
-        "- Open browser SQLite files directly when flattened rows omit transition/typed-count details needed by the question.",
+        "- Open browser SQLite files directly when flattened rows omit transition/typed-count details needed by the question; browser credential rows preserve DPAPI/NSS encrypted blobs for offline key recovery rather than plaintext.",
+        "- Correlate `.lnk` relative paths, arguments, timestamps and volume serials with MFT/USN/USB evidence for execution and removable-media reconstruction.",
     ])
     (output_dir / "windows_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"sources": len(enriched)}

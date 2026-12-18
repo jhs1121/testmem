@@ -1,0 +1,83 @@
+import json
+import sqlite3
+import tempfile
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("evtx")
+from macdfir_sidecar.windows_worker import parse_browser_file
+
+
+def test_chromium_cookie_login_and_autofill_exports_encrypted_material_without_plaintext():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        cookies = root / "Cookies"
+        conn = sqlite3.connect(cookies)
+        conn.execute("CREATE TABLE cookies(host_key TEXT,name TEXT,value TEXT,path TEXT,expires_utc INTEGER,last_access_utc INTEGER,is_secure INTEGER,is_httponly INTEGER,encrypted_value BLOB)")
+        conn.execute("INSERT INTO cookies VALUES('.example.com','session','','/',13300000000000000,13300000000000000,1,1,?)",(b"dpapi-encrypted-cookie",))
+        conn.commit();conn.close()
+        _history,_downloads,extras,error=parse_browser_file(cookies,10)
+        assert not error
+        assert extras["cookies"][0]["host_key"] == ".example.com"
+        assert extras["cookies"][0]["encrypted_bytes"] == len(b"dpapi-encrypted-cookie")
+        assert "encrypted_base64" in extras["cookies"][0]
+
+        logins = root / "Login Data"
+        conn = sqlite3.connect(logins)
+        conn.execute("CREATE TABLE logins(origin_url TEXT,action_url TEXT,username_value TEXT,password_value BLOB,date_created INTEGER,date_last_used INTEGER)")
+        conn.execute("INSERT INTO logins VALUES('https://example.com','https://example.com/login','alice',?,13300000000000000,13300000000000000)",(b"encrypted-password",))
+        conn.commit();conn.close()
+        _history,_downloads,extras,error=parse_browser_file(logins,10)
+        assert extras["credentials"][0]["username"] == "alice"
+        assert extras["credentials"][0]["encrypted_bytes"] == len(b"encrypted-password")
+        assert "encrypted-password" not in str(extras)
+
+
+def test_chromium_bookmarks_and_firefox_logins_json():
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        bookmarks=root/"Bookmarks"
+        bookmarks.write_text(json.dumps({"roots":{"bookmark_bar":{"name":"Bookmarks bar","type":"folder","children":[{"name":"CTF","type":"url","url":"https://ctf.example","date_added":"13300000000000000"}]}}}),encoding="utf-8")
+        _h,_d,extras,error=parse_browser_file(bookmarks,10)
+        assert not error
+        assert extras["bookmarks"][0]["url"] == "https://ctf.example"
+
+        logins=root/"logins.json"
+        logins.write_text(json.dumps({"logins":[{"hostname":"https://example.com","encryptedUsername":"encuser","encryptedPassword":"encpass","timeCreated":1700000000000,"timeLastUsed":1700000001000,"timesUsed":3}]}),encoding="utf-8")
+        _h,_d,extras,error=parse_browser_file(logins,10)
+        assert extras["credentials"][0]["origin_url"] == "https://example.com"
+        assert extras["credentials"][0]["encrypted_base64"] == "encpass"
+
+
+def test_windows_lnk_shortcut_parse():
+    from macdfir_sidecar.windows_worker import parse_lnk_file
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/"evil.lnk"
+        flags=0x8|0x20|0x80
+        header=bytearray(76)
+        header[:4]=(76).to_bytes(4,'little')
+        header[20:24]=flags.to_bytes(4,'little')
+        header[28:36]=(133000000000000000).to_bytes(8,'little')
+        header[52:56]=(1234).to_bytes(4,'little')
+        def counted(text):
+            return len(text).to_bytes(2,'little')+text.encode('utf-16le')
+        path.write_bytes(bytes(header)+counted('..\\payload.exe')+counted('-silent'))
+        row,error=parse_lnk_file(path)
+        assert not error
+        assert row['relative_path']=='..\\payload.exe'
+        assert row['arguments']=='-silent'
+        assert row['target_file_size']==1234
+
+
+def test_chromium_local_state_preserves_os_crypt_master_key():
+    import base64
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/"Local State"
+        encoded=base64.b64encode(b"DPAPI encrypted key").decode()
+        path.write_text(json.dumps({"os_crypt":{"encrypted_key":encoded,"audit_enabled":True},"browser":{"last_version":"120.0"}}),encoding="utf-8")
+        _h,_d,extras,error=parse_browser_file(path,10)
+        row=extras["credentials"][0]
+        assert row["credential_type"]=="os_crypt_encrypted_master_key"
+        assert row["encrypted_base64"]==encoded
+        assert row["encrypted_bytes"]==len(b"DPAPI encrypted key")

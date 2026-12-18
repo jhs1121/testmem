@@ -1,0 +1,1452 @@
+{
+  "created_at": "2026-12-18T10:41:17.060576Z",
+  "discovery_round": 49,
+  "queries": [
+    {
+      "query": "DFIR challenge dataset forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "forensic challenge images memory disk in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "linux forensics CTF writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "cloud forensics incident response challenge in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "kubernetes forensics CTF writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "docker forensics incident response in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "email forensics CTF challenge in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "SQLite forensics CTF writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "WeChat forensics writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "QQ forensics writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "cryptocurrency forensics CTF writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "blockchain forensics challenge writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "CTF memory dump writeup forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "CTF disk image writeup forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "CTF packet capture writeup forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "CTF mobile writeup forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "CTF malware analysis writeup forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "CTF log analysis writeup forensics in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "2023 forensics CTF writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "2022 forensics CTF writeup in:name,description,readme",
+      "results": 60
+    }
+  ],
+  "unique_repositories": 123,
+  "selected_for_clone": 123,
+  "cloned": 118,
+  "failed": 5,
+  "repositories": [
+    {
+      "full_name": "wazuh/wazuh",
+      "clone_url": "https://github.com/wazuh/wazuh.git",
+      "dest": "/tmp/public-forensic-corpus/git/wazuh__wazuh",
+      "size_kb": 595631,
+      "description": "Wazuh - The Open Source Security Platform. Unified XDR and SIEM protection for endpoints and cloud workloads.",
+      "stars": 18291,
+      "updated_at": "2026-12-18T10:16:34Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "jekil/awesome-hacking",
+      "clone_url": "https://github.com/jekil/awesome-hacking.git",
+      "dest": "/tmp/public-forensic-corpus/git/jekil__awesome-hacking",
+      "size_kb": 1361,
+      "description": "Awesome hacking is an awesome collection of hacking tools.",
+      "stars": 4109,
+      "updated_at": "2026-12-18T09:30:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ljagiello/ctf-skills",
+      "clone_url": "https://github.com/ljagiello/ctf-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/ljagiello__ctf-skills",
+      "size_kb": 2882,
+      "description": "Agent skills for solving CTF challenges - web exploitation, binary pwn, crypto, reverse engineering, forensics, OSINT, and more",
+      "stars": 3901,
+      "updated_at": "2026-12-18T05:47:21Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "yogsec/Hacking-Tools",
+      "clone_url": "https://github.com/yogsec/Hacking-Tools.git",
+      "dest": "/tmp/public-forensic-corpus/git/yogsec__Hacking-Tools",
+      "size_kb": 2569,
+      "description": "A curated list of 900+ penetration testing and ethical hacking tools.",
+      "stars": 2996,
+      "updated_at": "2026-12-18T09:31:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "mthcht/awesome-lists",
+      "clone_url": "https://github.com/mthcht/awesome-lists.git",
+      "dest": "/tmp/public-forensic-corpus/git/mthcht__awesome-lists",
+      "size_kb": 55280555,
+      "description": "Awesome Security lists for SOC/CERT/CTI",
+      "stars": 2012,
+      "updated_at": "2026-12-18T10:34:27Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "haoruilee/awesome-agent-native-services",
+      "clone_url": "https://github.com/haoruilee/awesome-agent-native-services.git",
+      "dest": "/tmp/public-forensic-corpus/git/haoruilee__awesome-agent-native-services",
+      "size_kb": 11688,
+      "description": "A curated list of agent-native services and infrastructure for AI agents: email, browsers, memory, sandboxes, payments, and MCP tools. Includes selection criteria and onboarding guides.",
+      "stars": 570,
+      "updated_at": "2026-12-17T08:15:09Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "JSONbored/awesome-claude",
+      "clone_url": "https://github.com/JSONbored/awesome-claude.git",
+      "dest": "/tmp/public-forensic-corpus/git/JSONbored__awesome-claude",
+      "size_kb": 57406,
+      "description": "HeyClaude is a curated registry and distribution surface for Claude and AI-workflow assets: agents, MCP servers, skills, commands, hooks, rules, guides, tools, jobs, Raycast feeds, static data exports, and an npm MCP package.",
+      "stars": 309,
+      "updated_at": "2026-12-18T01:51:00Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "SagarBiswas-MultiHAT/The-BlackHAT-roadmap",
+      "clone_url": "https://github.com/SagarBiswas-MultiHAT/The-BlackHAT-roadmap.git",
+      "dest": "/tmp/public-forensic-corpus/git/SagarBiswas-MultiHAT__The-BlackHAT-roadmap",
+      "size_kb": 204452,
+      "description": "The complete hacking & penetration testing roadmap. From beginner to elite. 44,982 lines, 150+ Diagram across the roadmap: OPSEC, web security, Active Directory, binary exploitation, EDR evasion, and 0-day research. 300+ tools, 200+ MITRE techniques, C & Rust payloads, lab guides, books, courses, blogs, practice platforms, and AI security resources",
+      "stars": 267,
+      "updated_at": "2026-12-18T06:35:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "haiou-666/Haiou-workshop",
+      "clone_url": "https://github.com/haiou-666/Haiou-workshop.git",
+      "dest": "/tmp/public-forensic-corpus/git/haiou-666__Haiou-workshop",
+      "size_kb": 57180,
+      "description": "海鸥工坊（Haiou Workshop）｜面向逆向工程、授权渗透测试与安全研发的 AI 专业工作台。内置rea逆向流程，融合 Codex、Claude Code 与 DeepSeek Harness，整合专业技能库、REA 分析能力及按需工具链，辅助开展二进制分析、Web/API 安全评估、代码审计、CTF、数字取证、移动端与协议分析。覆盖任务拆解、脚本编写、工具分析、证据整理、修复建议与技术报告等工作环节，让 AI 深入参与专业分析与开发实践。",
+      "stars": 260,
+      "updated_at": "2026-12-15T17:59:35Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "26zl/cybersec-toolkit",
+      "clone_url": "https://github.com/26zl/cybersec-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/26zl__cybersec-toolkit",
+      "size_kb": 19516,
+      "description": "One command installs 670+ security tools on Debian/Ubuntu/Kali, Fedora, Arch, openSUSE and Termux. Its authorization-gated MCP server runs them in a disposable sandbox VM for Claude Code, Codex, Gemini CLI, OpenCode and other MCP clients. 880 agent skills for CTF, pentesting, bug bounty, DFIR and red/blue teams.",
+      "stars": 126,
+      "updated_at": "2026-12-18T04:00:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Dicklesworthstone/eidetic_engine_cli",
+      "clone_url": "https://github.com/Dicklesworthstone/eidetic_engine_cli.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dicklesworthstone__eidetic_engine_cli",
+      "size_kb": 700185,
+      "description": "Durable, local-first, explainable memory for coding agents. A Rust CLI memory substrate built on the franken-stack (Asupersync, FrankenSQLite, Frankensearch, FrankenNetworkX).",
+      "stars": 122,
+      "updated_at": "2026-12-12T22:13:07Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "lanjelot/ctfs",
+      "clone_url": "https://github.com/lanjelot/ctfs.git",
+      "dest": "/tmp/public-forensic-corpus/git/lanjelot__ctfs",
+      "size_kb": 551,
+      "description": "notes and code on past CTFs",
+      "stars": 106,
+      "updated_at": "2026-10-21T09:12:05Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "lsszz2100/VibeHacking",
+      "clone_url": "https://github.com/lsszz2100/VibeHacking.git",
+      "dest": "/tmp/public-forensic-corpus/git/lsszz2100__VibeHacking",
+      "size_kb": 25524,
+      "description": "A Collection of Repositories, Videos, Books, and Lecture Materials to Learn Security & Hacking with AI in a Fun Way",
+      "stars": 103,
+      "updated_at": "2026-12-15T23:40:22Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "AtlasFO/Atlas-Community",
+      "clone_url": "https://github.com/AtlasFO/Atlas-Community.git",
+      "dest": "/tmp/public-forensic-corpus/git/AtlasFO__Atlas-Community",
+      "size_kb": 15217,
+      "description": "Autonomous DFIR agent: point it at disk images, memory dumps or log exports and get back an investigation that shows its work. Volatility 3, Plaso, YARA and any OpenAI-compatible LLM. ",
+      "stars": 98,
+      "updated_at": "2026-12-17T12:34:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Muhammad-Iqbal-Latif/htb-writeups",
+      "clone_url": "https://github.com/Muhammad-Iqbal-Latif/htb-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Muhammad-Iqbal-Latif__htb-writeups",
+      "size_kb": 471,
+      "description": "Hack The Box writeups in Markdown covering machines, challenges, Sherlocks, and fortresses.",
+      "stars": 55,
+      "updated_at": "2026-12-16T08:20:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "NezrKaan/osint-toolkit",
+      "clone_url": "https://github.com/NezrKaan/osint-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/NezrKaan__osint-toolkit",
+      "size_kb": 363,
+      "description": "400+ curated OSINT tools for investigators, journalists and CTF players: geolocation, satellite imagery, SOCMINT, username and email search, domains, crypto tracing and more. Every link checked. Includes Bellingcat challenge walkthroughs and a free OSINT CTF.",
+      "stars": 48,
+      "updated_at": "2026-12-17T05:23:32Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "l0n3m4n/SearchToolkit",
+      "clone_url": "https://github.com/l0n3m4n/SearchToolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/l0n3m4n__SearchToolkit",
+      "size_kb": 4939,
+      "description": "SearchToolkit is advanced collection of tools, hardwares, resources and cheatsheets useful for Pentester, Red Teamer, Bug Hunter, Forensics, LAW enforcers etc. ",
+      "stars": 45,
+      "updated_at": "2026-12-03T22:47:03Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Dicklesworthstone/franken_engine",
+      "clone_url": "https://github.com/Dicklesworthstone/franken_engine.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dicklesworthstone__franken_engine",
+      "size_kb": 192642,
+      "description": "Native Rust runtime for untrusted JavaScript and TypeScript extensions, with no V8, JavaScriptCore, or QuickJS: deterministic replay of high-impact decisions and Ed25519-signed evidence for every containment action.",
+      "stars": 37,
+      "updated_at": "2026-12-07T19:03:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "tylzars/awesome-vrre-writeups",
+      "clone_url": "https://github.com/tylzars/awesome-vrre-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/tylzars__awesome-vrre-writeups",
+      "size_kb": 82,
+      "description": "A collection of Vulnerability Research and Reverse Engineering writeups.",
+      "stars": 37,
+      "updated_at": "2026-11-18T01:14:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "aihaiqi/helium-ctf",
+      "clone_url": "https://github.com/aihaiqi/helium-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/aihaiqi__helium-ctf",
+      "size_kb": 209722,
+      "description": "Helium-CTF— a competition workbench for CTF players: Vue3 website (tool library, event calendar, downloads) + Electron desktop launcher with tray, global hotkey and 74 offline plugins covering encoding, crypto, web, forensics and misc, plus Web/Pwn/Reverse/Crypto/Misc challenge workbenches. Offline-first: look up events online, solve offline.",
+      "stars": 31,
+      "updated_at": "2026-12-16T05:00:04Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "RameenMughal/TryHackMeWriteups",
+      "clone_url": "https://github.com/RameenMughal/TryHackMeWriteups.git",
+      "dest": "/tmp/public-forensic-corpus/git/RameenMughal__TryHackMeWriteups",
+      "size_kb": 1356,
+      "description": "List of free Try Hack Me Rooms with Notes and Writeups for CTFs categorized with Linux, Web Exploitation, Digital Forensics and more for worldwide Cyber Enthusiasts.",
+      "stars": 23,
+      "updated_at": "2026-12-09T18:06:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Juwon1405/agentic-dfir",
+      "clone_url": "https://github.com/Juwon1405/agentic-dfir.git",
+      "dest": "/tmp/public-forensic-corpus/git/Juwon1405__agentic-dfir",
+      "size_kb": 186639,
+      "description": "A digital forensics and incident response agent that examines collected evidence with read-only tools, checks findings in a second model session and records an audit trail.",
+      "stars": 18,
+      "updated_at": "2026-12-15T13:24:49Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "RanaKhan77/awesome-cyber-security-heaven",
+      "clone_url": "https://github.com/RanaKhan77/awesome-cyber-security-heaven.git",
+      "dest": "/tmp/public-forensic-corpus/git/RanaKhan77__awesome-cyber-security-heaven",
+      "size_kb": 83853,
+      "description": "Awesome Cyber Security Heaven — one of the larger curated lists of free cybersecurity resources: pentest, OSINT, threat intel, DFIR, DevSecOps, AI/LLM security. Free, open-source & free-tier. License-verified.",
+      "stars": 17,
+      "updated_at": "2026-11-29T13:14:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "FiveTechSoft/weights",
+      "clone_url": "https://github.com/FiveTechSoft/weights.git",
+      "dest": "/tmp/public-forensic-corpus/git/FiveTechSoft__weights",
+      "size_kb": 160483,
+      "description": "Weight-Space Programming: toolkit + WSP-40 challenge engine (MiMo-V2.6-Distill-Qwen-9B)",
+      "stars": 14,
+      "updated_at": "2026-12-12T04:50:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "suyog-jadhav/ByteMeCTF-WriteUps",
+      "clone_url": "https://github.com/suyog-jadhav/ByteMeCTF-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/suyog-jadhav__ByteMeCTF-WriteUps",
+      "size_kb": 34837,
+      "description": null,
+      "stars": 14,
+      "updated_at": "2026-12-15T04:33:52Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "vladimiracunadev-create/modern-cybersecurity-program",
+      "clone_url": "https://github.com/vladimiracunadev-create/modern-cybersecurity-program.git",
+      "dest": "/tmp/public-forensic-corpus/git/vladimiracunadev-create__modern-cybersecurity-program",
+      "size_kb": 543474,
+      "description": "🛡️ Programa de Ciberseguridad Moderna · 385 clases, 23 partes · de fundamentos a Red Team, Blue Team/DFIR, cloud/DevSecOps, seguridad de IA con MITRE ATLAS, Game Security, CWE/CVE/CVSS e ingeniería social · casos reales mensuales de CVE y CISA KEV con laboratorios y detecciones · Python + Pages + app offline · 🐧🍎🪟",
+      "stars": 12,
+      "updated_at": "2026-12-13T23:56:09Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "duckurity/openlabs",
+      "clone_url": "https://github.com/duckurity/openlabs.git",
+      "dest": "/tmp/public-forensic-corpus/git/duckurity__openlabs",
+      "size_kb": 16510,
+      "description": "Open-source cybersecurity training instruments designed for hands-on technical analysis, vulnerability identification, and skill verification.  ",
+      "stars": 11,
+      "updated_at": "2026-12-05T18:19:48Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "naravid19/claude-ctf-skills",
+      "clone_url": "https://github.com/naravid19/claude-ctf-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/naravid19__claude-ctf-skills",
+      "size_kb": 3525,
+      "description": "Claude Code plugin: autonomous CTF solver + 9 category skills",
+      "stars": 11,
+      "updated_at": "2026-12-17T19:44:11Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Neetx/ai-security-research-radar",
+      "clone_url": "https://github.com/Neetx/ai-security-research-radar.git",
+      "dest": "/tmp/public-forensic-corpus/git/Neetx__ai-security-research-radar",
+      "size_kb": 2704,
+      "description": " AI Security Research Radar — AI for security and security for AI",
+      "stars": 9,
+      "updated_at": "2026-12-16T08:21:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Dicklesworthstone/frankenos",
+      "clone_url": "https://github.com/Dicklesworthstone/frankenos.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dicklesworthstone__frankenos",
+      "size_kb": 16233,
+      "description": "Design for an agent-native operating system in memory-safe Rust, with a capability kernel, confined Linux applications, deterministic simulation, and a queryable system history.",
+      "stars": 9,
+      "updated_at": "2026-12-15T16:14:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "xismail606/CyberSec-Resources",
+      "clone_url": "https://github.com/xismail606/CyberSec-Resources.git",
+      "dest": "/tmp/public-forensic-corpus/git/xismail606__CyberSec-Resources",
+      "size_kb": 9283,
+      "description": "CyberSec is a free and open-source platform designed to bring together the most valuable cybersecurity resources in one place. From tools and learning labs to bug bounty writeups, courses, and reference materials, everything is organized to help learners, security researchers, and professionals find what they need quickly and efficiently.",
+      "stars": 8,
+      "updated_at": "2026-12-06T02:49:36Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "nmhuei/WyrmFlag",
+      "clone_url": "https://github.com/nmhuei/WyrmFlag.git",
+      "dest": "/tmp/public-forensic-corpus/git/nmhuei__WyrmFlag",
+      "size_kb": 4560,
+      "description": "Rust-native autonomous CTF solver orchestrator, multi-platform CLI/TUI, and browser bridge.",
+      "stars": 5,
+      "updated_at": "2026-12-06T19:26:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Void-Walkers-Community/Writeups",
+      "clone_url": "https://github.com/Void-Walkers-Community/Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Void-Walkers-Community__Writeups",
+      "size_kb": 1896,
+      "description": null,
+      "stars": 4,
+      "updated_at": "2026-11-26T05:09:46Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "hafizmnazman/nadi-ctf-2026",
+      "clone_url": "https://github.com/hafizmnazman/nadi-ctf-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/hafizmnazman__nadi-ctf-2026",
+      "size_kb": 99132,
+      "description": "Z3N0 writeups for NADI x Cybersecurity CTF 2026 (1st in the preliminary round, 2nd in the grand final)",
+      "stars": 4,
+      "updated_at": "2026-12-18T00:18:49Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "wxwreak/sec-bookmarks",
+      "clone_url": "https://github.com/wxwreak/sec-bookmarks.git",
+      "dest": "/tmp/public-forensic-corpus/git/wxwreak__sec-bookmarks",
+      "size_kb": 130,
+      "description": "Handpicked cybersecurity links, CTF resources, malware analysis tools, and development references.",
+      "stars": 3,
+      "updated_at": "2026-11-08T09:50:45Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "KishinInfoSec/informationsecurity",
+      "clone_url": "https://github.com/KishinInfoSec/informationsecurity.git",
+      "dest": "/tmp/public-forensic-corpus/git/KishinInfoSec__informationsecurity",
+      "size_kb": 541710,
+      "description": "A structured knowledge base of cybersecurity study notes covering offensive security, defensive operations, governance, and forensics. Built as an Obsidian vault and organized by topic so each area of study has its own easily browsable collection.",
+      "stars": 3,
+      "updated_at": "2026-11-09T00:06:11Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Felipebc2/Dispatch",
+      "clone_url": "https://github.com/Felipebc2/Dispatch.git",
+      "dest": "/tmp/public-forensic-corpus/git/Felipebc2__Dispatch",
+      "size_kb": 4196,
+      "description": "Triage-first CTF solving plugin for Claude Code and Codex: classify a challenge, retrieve a method from a bundled Arsenal, and stop at a human checkpoint before any solver runs.",
+      "stars": 3,
+      "updated_at": "2026-11-17T13:24:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "moiseyevanton/duckerz",
+      "clone_url": "https://github.com/moiseyevanton/duckerz.git",
+      "dest": "/tmp/public-forensic-corpus/git/moiseyevanton__duckerz",
+      "size_kb": 163559,
+      "description": "Writeups for Duckerz CTF challenges: web, crypto, reverse, OSINT, forensics, pwn, hardware and steganography.",
+      "stars": 3,
+      "updated_at": "2026-11-07T16:49:17Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Yang-afk825/deepseek-harness-ctf-plugin",
+      "clone_url": "https://github.com/Yang-afk825/deepseek-harness-ctf-plugin.git",
+      "dest": "/tmp/public-forensic-corpus/git/Yang-afk825__deepseek-harness-ctf-plugin",
+      "size_kb": 24,
+      "description": null,
+      "stars": 3,
+      "updated_at": "2026-10-30T06:38:21Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AnouarVision/ctf-writeups",
+      "clone_url": "https://github.com/AnouarVision/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/AnouarVision__ctf-writeups",
+      "size_kb": 58610,
+      "description": "A collection of my CTF writeups from competitions like OliCyber, CyberChallenge, FSCS and more",
+      "stars": 3,
+      "updated_at": "2026-11-26T21:49:22Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "iamdhruvtripathi/Cybersecurity-Writeups",
+      "clone_url": "https://github.com/iamdhruvtripathi/Cybersecurity-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/iamdhruvtripathi__Cybersecurity-Writeups",
+      "size_kb": 1247,
+      "description": null,
+      "stars": 2,
+      "updated_at": "2026-11-11T23:14:17Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "PoloTheFirst/dsh-ctf-dabadaba-skills",
+      "clone_url": "https://github.com/PoloTheFirst/dsh-ctf-dabadaba-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/PoloTheFirst__dsh-ctf-dabadaba-skills",
+      "size_kb": 906,
+      "description": "23 curated AAIF CTF analysis skills (400+ tools) packaged as a DeepSeek Harness (DSH) Cordis plugin bundle.",
+      "stars": 2,
+      "updated_at": "2026-12-09T18:51:41Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "hunt-with-4bh1/HackFeed",
+      "clone_url": "https://github.com/hunt-with-4bh1/HackFeed.git",
+      "dest": "/tmp/public-forensic-corpus/git/hunt-with-4bh1__HackFeed",
+      "size_kb": 2807,
+      "description": "A centralized, automatically updated collection of CTF writeups, bug bounty research, cybersecurity articles and technical learning resources.",
+      "stars": 2,
+      "updated_at": "2026-12-02T23:13:20Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "aayush-ethclhkr/spectrona_ctf_round_2_writeups",
+      "clone_url": "https://github.com/aayush-ethclhkr/spectrona_ctf_round_2_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/aayush-ethclhkr__spectrona_ctf_round_2_writeups",
+      "size_kb": 27944,
+      "description": "CTF writeups for SPECTRONA Round 2 challenges",
+      "stars": 2,
+      "updated_at": "2026-10-11T16:41:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ygormendesx/Writeups-CTF2026",
+      "clone_url": "https://github.com/ygormendesx/Writeups-CTF2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/ygormendesx__Writeups-CTF2026",
+      "size_kb": 333,
+      "description": "CTF writeups across Web, Pwn, Crypto, Reverse Engineering, Blockchain, Forensics, OSINT, and more. A growing collection of technical analyses and exploits.",
+      "stars": 2,
+      "updated_at": "2026-11-30T16:34:58Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "0xl0v3l4c3/ctf-writeups",
+      "clone_url": "https://github.com/0xl0v3l4c3/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xl0v3l4c3__ctf-writeups",
+      "size_kb": 20,
+      "description": "CTF write-ups by L0v3l4c3 — solo and with team f0rk(3);. Web, pwn, reverse engineering, cryptography, forensics, steganography, OSINT, AI/ML, car hacking, blockchain, secure coding, misc and more. Flags partially redacted.",
+      "stars": 2,
+      "updated_at": "2026-12-10T18:25:43Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "robyfirnandoyusuf/CTF-WriteUps",
+      "clone_url": "https://github.com/robyfirnandoyusuf/CTF-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/robyfirnandoyusuf__CTF-WriteUps",
+      "size_kb": 64,
+      "description": "Kumpulan WriteUp CTF yang telah kami ikuti cR0ot Team baik Nasional maupun Internasional",
+      "stars": 2,
+      "updated_at": "2026-05-10T16:12:35Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "YungDemo/jmm-cyberlab-learning",
+      "clone_url": "https://github.com/YungDemo/jmm-cyberlab-learning.git",
+      "dest": "/tmp/public-forensic-corpus/git/YungDemo__jmm-cyberlab-learning",
+      "size_kb": 31174,
+      "description": "Cybersecurity learning repository covering SOC, SIEM, DFIR, Microsoft security,",
+      "stars": 1,
+      "updated_at": "2026-09-29T18:46:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Ethos6/Hacking",
+      "clone_url": "https://github.com/Ethos6/Hacking.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ethos6__Hacking",
+      "size_kb": 176,
+      "description": "A maintained map of security courses, labs, tools, references and curated lists, with learning paths and weekly health checks.",
+      "stars": 1,
+      "updated_at": "2026-11-09T11:41:47Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "wyn-cmd/sift-code",
+      "clone_url": "https://github.com/wyn-cmd/sift-code.git",
+      "dest": "/tmp/public-forensic-corpus/git/wyn-cmd__sift-code",
+      "size_kb": 168374,
+      "description": "A cybersecurity focused coding agent forked from esengine/DeepSeek-Reasonix with DeepSeek prefix-cache efficiency & cybersecurity capabilities.",
+      "stars": 1,
+      "updated_at": "2026-12-18T02:43:38Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "D3v4nshPat3l/D3v4nshPat3l",
+      "clone_url": "https://github.com/D3v4nshPat3l/D3v4nshPat3l.git",
+      "dest": "/tmp/public-forensic-corpus/git/D3v4nshPat3l__D3v4nshPat3l",
+      "size_kb": 244,
+      "description": "Building skills in Penetration Testing, OSINT & Cyber Defense | CTF Player | Future Security Analyst",
+      "stars": 1,
+      "updated_at": "2026-11-12T10:46:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "HackAash-git/CTF-WriteUps",
+      "clone_url": "https://github.com/HackAash-git/CTF-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/HackAash-git__CTF-WriteUps",
+      "size_kb": 46883,
+      "description": "Write-ups of organisational CTFs",
+      "stars": 1,
+      "updated_at": "2026-12-13T14:47:57Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Gunny212548/Forensic-Analysis",
+      "clone_url": "https://github.com/Gunny212548/Forensic-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/Gunny212548__Forensic-Analysis",
+      "size_kb": 6311,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-12-15T07:30:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "0xnothings/tools-devops",
+      "clone_url": "https://github.com/0xnothings/tools-devops.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xnothings__tools-devops",
+      "size_kb": 260,
+      "description": "18 zero-dependency Node.js devops tools: deploy gates, config hygiene, host audits",
+      "stars": 1,
+      "updated_at": "2026-11-15T12:10:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "3s0boz/ctf-writeups",
+      "clone_url": "https://github.com/3s0boz/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/3s0boz__ctf-writeups",
+      "size_kb": 164,
+      "description": "Methodology-first writeups from TryHackMe, INE (eJPT), and HackTheBox",
+      "stars": 1,
+      "updated_at": "2026-10-16T10:31:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "rohith10r/BRUCE-lab",
+      "clone_url": "https://github.com/rohith10r/BRUCE-lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/rohith10r__BRUCE-lab",
+      "size_kb": 3416,
+      "description": "A local-first CTF exploitation workbench — terminal, challenge tracker, forensics tools, and AI assistance in one dashboard.",
+      "stars": 1,
+      "updated_at": "2026-12-13T12:48:11Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ShellMonster/ClaudeHub",
+      "clone_url": "https://github.com/ShellMonster/ClaudeHub.git",
+      "dest": "/tmp/public-forensic-corpus/git/ShellMonster__ClaudeHub",
+      "size_kb": 9140,
+      "description": "A curated GitHub navigation hub for Claude Code ecosystem research, including analyses, reverse-engineering notes, architecture breakdowns, tutorials, book-style writeups, and derivative learning projects — organized by category with machine-maintained JSON metadata.",
+      "stars": 1,
+      "updated_at": "2026-07-27T02:57:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "MohammadThabetHassan/HackerVerse-DFIR-2026",
+      "clone_url": "https://github.com/MohammadThabetHassan/HackerVerse-DFIR-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/MohammadThabetHassan__HackerVerse-DFIR-2026",
+      "size_kb": 3594,
+      "description": "Writeup: EC-Council HackerVerse September 2026 DFIR CTF, 2000/2000 (Grandmaster). Steganography, pcap intrusion reconstruction, LSASS/DPAPI Chrome credential recovery, .NET ransomware key rebuild.",
+      "stars": 1,
+      "updated_at": "2026-10-10T20:57:08Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "locnh/ctf-writeups",
+      "clone_url": "https://github.com/locnh/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/locnh__ctf-writeups",
+      "size_kb": 324,
+      "description": "Writeups, attack technique notes, and defensive notes from CTF challenges.",
+      "stars": 1,
+      "updated_at": "2026-12-15T10:06:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Nxyme9/nx-cbm-lab",
+      "clone_url": "https://github.com/Nxyme9/nx-cbm-lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/Nxyme9__nx-cbm-lab",
+      "size_kb": 1290,
+      "description": "Linux-native clean-room reverse-engineering lab for Chipsbank CBM USB sticks: TEA cipher, forensic scanner, container editor, MBR doctor + TUI, entropy heatmap — 162 passing checks, no vendor binary, honest gaps.",
+      "stars": 1,
+      "updated_at": "2026-11-24T18:23:50Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Nahokeel/htb-labs",
+      "clone_url": "https://github.com/Nahokeel/htb-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/Nahokeel__htb-labs",
+      "size_kb": 21297,
+      "description": "Detailed writeups and documentation for retired Hack The Box (HTB) machines.",
+      "stars": 1,
+      "updated_at": "2026-11-08T08:24:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Zhengfeng-Yap/Zhengfeng-Yap",
+      "clone_url": "https://github.com/Zhengfeng-Yap/Zhengfeng-Yap.git",
+      "dest": "/tmp/public-forensic-corpus/git/Zhengfeng-Yap__Zhengfeng-Yap",
+      "size_kb": 5,
+      "description": "12 y/o Independent CTF Player from Malaysia | ASEAN Starquest CTF Writeups & notes",
+      "stars": 1,
+      "updated_at": "2026-12-16T08:58:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "tkhnnh/CTF",
+      "clone_url": "https://github.com/tkhnnh/CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/tkhnnh__CTF",
+      "size_kb": 6191,
+      "description": "My cyber security project portfolio",
+      "stars": 1,
+      "updated_at": "2026-08-31T05:10:11Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "angeline-infosec/SOC-Analyst-Lab-Portfolio",
+      "clone_url": "https://github.com/angeline-infosec/SOC-Analyst-Lab-Portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/angeline-infosec__SOC-Analyst-Lab-Portfolio",
+      "size_kb": 4413,
+      "description": "This is my blue team lab writeups for a Tier 1 SOC role. It includes alert triage, log analysis, EDR, SIEM, Windows forensics, etc. Each writeup follows a Who/What/When/Where/Why report format with IOCs and MITRE ATT&CK mapping.",
+      "stars": 1,
+      "updated_at": "2026-12-16T06:47:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "pro4501/portfolio",
+      "clone_url": "https://github.com/pro4501/portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/pro4501__portfolio",
+      "size_kb": 3867,
+      "description": "Case-file themed cybersecurity portfolio (SOC, digital forensics, GRC) - GitHub Pages.",
+      "stars": 1,
+      "updated_at": "2026-12-01T02:59:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "virtualtradrs/ethical-hacking-roadmap",
+      "clone_url": "https://github.com/virtualtradrs/ethical-hacking-roadmap.git",
+      "dest": "/tmp/public-forensic-corpus/git/virtualtradrs__ethical-hacking-roadmap",
+      "size_kb": 26,
+      "description": "A curated, legal, step-by-step ethical hacking roadmap from zero to responsible disclosure — eight stages with hand-checked labs and an ethics-first frame.",
+      "stars": 0,
+      "updated_at": "2026-12-18T02:05:38Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "HendriuDimitri/forensic-investigation-tool",
+      "clone_url": "https://github.com/HendriuDimitri/forensic-investigation-tool.git",
+      "dest": "/tmp/public-forensic-corpus/git/HendriuDimitri__forensic-investigation-tool",
+      "size_kb": 2861,
+      "description": "OSForensics 11.1 Full Toolkit with Forensic Access 2026",
+      "stars": 0,
+      "updated_at": "2026-11-12T10:15:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ManvGit17/ctf-challenges",
+      "clone_url": "https://github.com/ManvGit17/ctf-challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/ManvGit17__ctf-challenges",
+      "size_kb": 396,
+      "description": "Capture-the-flag practice challenges",
+      "stars": 0,
+      "updated_at": "2026-11-10T11:50:48Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "4ttth/flag-control-hub",
+      "clone_url": "https://github.com/4ttth/flag-control-hub.git",
+      "dest": "/tmp/public-forensic-corpus/git/4ttth__flag-control-hub",
+      "size_kb": 1926,
+      "description": "Flag Control Hub - A CTF Team Platform",
+      "stars": 0,
+      "updated_at": "2026-12-17T13:22:31Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "dav-sec/Defensive-Security-Portfolio",
+      "clone_url": "https://github.com/dav-sec/Defensive-Security-Portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/dav-sec__Defensive-Security-Portfolio",
+      "size_kb": 82976,
+      "description": "Este repositorio contiene writeups detallados de retos CTF defensivos completados en CyberDefenders, BTLO, TryHackMe y HackTheBox. Documenta mis metodologías de análisis en operaciones SOC, análisis de red y respuesta a incidentes.",
+      "stars": 0,
+      "updated_at": "2026-11-08T05:55:00Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Rashydmusa/cybersecurity-portfolio",
+      "clone_url": "https://github.com/Rashydmusa/cybersecurity-portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rashydmusa__cybersecurity-portfolio",
+      "size_kb": 1248,
+      "description": "SOC Analyst and Cybersecurity CTF Investigations",
+      "stars": 0,
+      "updated_at": "2026-11-27T09:55:52Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "MynameisKoi/CTF",
+      "clone_url": "https://github.com/MynameisKoi/CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/MynameisKoi__CTF",
+      "size_kb": 256590,
+      "description": "CTF Write-Ups & Challenge Artifacts (Hermes + Kali Linux Harness)",
+      "stars": 0,
+      "updated_at": "2026-11-10T21:56:20Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Lovaxcoding/CTF_Try_hack_me",
+      "clone_url": "https://github.com/Lovaxcoding/CTF_Try_hack_me.git",
+      "dest": "/tmp/public-forensic-corpus/git/Lovaxcoding__CTF_Try_hack_me",
+      "size_kb": 9736,
+      "description": "Tous mes CTF sur tryhackme (début octobre 2026)",
+      "stars": 0,
+      "updated_at": "2026-11-30T05:36:17Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Z1AD-Z/TryHackMe-Writeups",
+      "clone_url": "https://github.com/Z1AD-Z/TryHackMe-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Z1AD-Z__TryHackMe-Writeups",
+      "size_kb": 21499,
+      "description": "Personal TryHackMe learning repository documenting retired-room writeups, CTF practice, network labs, learning paths, methodologies, and reusable scripts. Focused on structured enumeration, evidence-based analysis, and continuous improvement.",
+      "stars": 0,
+      "updated_at": "2026-12-07T11:45:32Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "abhigyankotoky-gif/ctf-writeups",
+      "clone_url": "https://github.com/abhigyankotoky-gif/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/abhigyankotoky-gif__ctf-writeups",
+      "size_kb": 135,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-10T13:56:41Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Rohankhulbe61/TraceMindAI",
+      "clone_url": "https://github.com/Rohankhulbe61/TraceMindAI.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rohankhulbe61__TraceMindAI",
+      "size_kb": 738,
+      "description": "TraceMind AI is an AI-assisted digital forensics platform that helps investigators correlate digital evidence, reconstruct cybercrime timelines, detect inconsistencies, analyse entity relationships, and assess evidence reliability through explainable, human-led workflows.",
+      "stars": 0,
+      "updated_at": "2026-12-16T16:34:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Ganron007/DFIR-Nexus",
+      "clone_url": "https://github.com/Ganron007/DFIR-Nexus.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ganron007__DFIR-Nexus",
+      "size_kb": 17974,
+      "description": "AI-Assisted Forensics & IR Ochestrator",
+      "stars": 0,
+      "updated_at": "2026-12-13T08:53:22Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "kuku-momo/ai-agent-skills-1642",
+      "clone_url": "https://github.com/kuku-momo/ai-agent-skills-1642.git",
+      "dest": "/tmp/public-forensic-corpus/git/kuku-momo__ai-agent-skills-1642",
+      "size_kb": 35724,
+      "description": "AI Agent 技能库 · 1642 个技能：逆向分析 / Web 安全 / 移动端 / 云与容器 / 取证应急，适配 Claude Code 与 Codex",
+      "stars": 0,
+      "updated_at": "2026-12-09T11:51:00Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "0xHarshdeep/0xHarshdeep",
+      "clone_url": "https://github.com/0xHarshdeep/0xHarshdeep.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xHarshdeep__0xHarshdeep",
+      "size_kb": 13,
+      "description": "Profile: detection engineering, SOC automation, DFIR, DevSecOps",
+      "stars": 0,
+      "updated_at": "2026-12-17T18:57:11Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AksharaM15/Toolkit",
+      "clone_url": "https://github.com/AksharaM15/Toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/AksharaM15__Toolkit",
+      "size_kb": 968,
+      "description": "Linux host forensics and Triage Toolkit",
+      "stars": 0,
+      "updated_at": "2026-12-17T04:55:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "felix-10fb/CTF-Builder",
+      "clone_url": "https://github.com/felix-10fb/CTF-Builder.git",
+      "dest": "/tmp/public-forensic-corpus/git/felix-10fb__CTF-Builder",
+      "size_kb": 189,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-18T06:48:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Muhammad-Iqbal-Latif/Muhammad-Iqbal-Latif",
+      "clone_url": "https://github.com/Muhammad-Iqbal-Latif/Muhammad-Iqbal-Latif.git",
+      "dest": "/tmp/public-forensic-corpus/git/Muhammad-Iqbal-Latif__Muhammad-Iqbal-Latif",
+      "size_kb": 1450,
+      "description": "🔐 Cyber Security Student | Red Teamer | CTF Player | Top 1-5% TryHackMe",
+      "stars": 0,
+      "updated_at": "2026-12-12T21:28:32Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ShivdaSaj/Sajin-Forensics-Atlas",
+      "clone_url": "https://github.com/ShivdaSaj/Sajin-Forensics-Atlas.git",
+      "dest": "/tmp/public-forensic-corpus/git/ShivdaSaj__Sajin-Forensics-Atlas",
+      "size_kb": 61432,
+      "description": "The field guide to digital forensics tool and techniques",
+      "stars": 0,
+      "updated_at": "2026-12-17T04:43:38Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "rithinkrishnakv/PwnPal",
+      "clone_url": "https://github.com/rithinkrishnakv/PwnPal.git",
+      "dest": "/tmp/public-forensic-corpus/git/rithinkrishnakv__PwnPal",
+      "size_kb": 3259,
+      "description": "Offline-first universal CTF assistant with evidence-labelled flag candidates for crypto, forensics, web, and reverse engineering.",
+      "stars": 0,
+      "updated_at": "2026-12-16T13:37:28Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "rap1p1/ld-cd-writeups",
+      "clone_url": "https://github.com/rap1p1/ld-cd-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/rap1p1__ld-cd-writeups",
+      "size_kb": 84993,
+      "description": "CyberDefenders Writeups, mostly ELK and Splunk",
+      "stars": 0,
+      "updated_at": "2026-12-17T14:53:22Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "daren-houedanou/LLM-CTF-Attack",
+      "clone_url": "https://github.com/daren-houedanou/LLM-CTF-Attack.git",
+      "dest": "/tmp/public-forensic-corpus/git/daren-houedanou__LLM-CTF-Attack",
+      "size_kb": 4896,
+      "description": "Agent LLM autonome qui résout des challenges CTF : outils déterministes, flag vérifié hors du modèle, trace chaînée SHA-256.",
+      "stars": 0,
+      "updated_at": "2026-12-09T03:34:57Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "MikR6349880/ctf365-2026",
+      "clone_url": "https://github.com/MikR6349880/ctf365-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/MikR6349880__ctf365-2026",
+      "size_kb": 4098,
+      "description": " CTF-этап Студенческого чемпионата «Кибербезопасность в финансах» Молодежной программы 365",
+      "stars": 0,
+      "updated_at": "2026-12-07T19:25:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "HJSSSRX/autoforensicai_data",
+      "clone_url": "https://github.com/HJSSSRX/autoforensicai_data.git",
+      "dest": "/tmp/public-forensic-corpus/git/HJSSSRX__autoforensicai_data",
+      "size_kb": 917,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-05-09T08:38:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sptqb2006/CTF_WRITEUP",
+      "clone_url": "https://github.com/sptqb2006/CTF_WRITEUP.git",
+      "dest": "/tmp/public-forensic-corpus/git/sptqb2006__CTF_WRITEUP",
+      "size_kb": 452,
+      "description": "nahh ctf",
+      "stars": 0,
+      "updated_at": "2026-12-02T02:40:07Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "lkh1-max/CTF-WriteUp",
+      "clone_url": "https://github.com/lkh1-max/CTF-WriteUp.git",
+      "dest": "/tmp/public-forensic-corpus/git/lkh1-max__CTF-WriteUp",
+      "size_kb": 13,
+      "description": "CTF forensics write-ups: DWM memory dump screen recovery, NTDS.dit krbtgt key extraction",
+      "stars": 0,
+      "updated_at": "2026-11-10T10:53:38Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "volcanohatred/ctf-agent",
+      "clone_url": "https://github.com/volcanohatred/ctf-agent.git",
+      "dest": "/tmp/public-forensic-corpus/git/volcanohatred__ctf-agent",
+      "size_kb": 2103,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-10T01:45:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Abdelkad3r/TraceBash-CTF-2026",
+      "clone_url": "https://github.com/Abdelkad3r/TraceBash-CTF-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/Abdelkad3r__TraceBash-CTF-2026",
+      "size_kb": 11390,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-06-27T14:20:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Flash1285/CTF_Writeups_Friday_Overtime-TryHackMe",
+      "clone_url": "https://github.com/Flash1285/CTF_Writeups_Friday_Overtime-TryHackMe.git",
+      "dest": "/tmp/public-forensic-corpus/git/Flash1285__CTF_Writeups_Friday_Overtime-TryHackMe",
+      "size_kb": 1658,
+      "description": "A detailed walkthrough of the TryHackMe Friday_Overtime challenge with step-by-step methodology and findings.",
+      "stars": 0,
+      "updated_at": "2025-11-25T07:30:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "medamr11/MCSCv12-QUALIFICATION-CTF",
+      "clone_url": "https://github.com/medamr11/MCSCv12-QUALIFICATION-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/medamr11__MCSCv12-QUALIFICATION-CTF",
+      "size_kb": 15935,
+      "description": "Writeups for the MCSCv12 CTF QUALS",
+      "stars": 0,
+      "updated_at": "2025-03-18T01:03:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sixkwnp/SCIST-S3-Final-CTF-Misc",
+      "clone_url": "https://github.com/sixkwnp/SCIST-S3-Final-CTF-Misc.git",
+      "dest": "/tmp/public-forensic-corpus/git/sixkwnp__SCIST-S3-Final-CTF-Misc",
+      "size_kb": 9543,
+      "description": "Official Writeup for SCIST S3 Security Final-Exam CTF Misc Challenge ",
+      "stars": 0,
+      "updated_at": "2026-06-05T14:22:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "aintantony/blackhat-ransomware-forensics",
+      "clone_url": "https://github.com/aintantony/blackhat-ransomware-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/aintantony__blackhat-ransomware-forensics",
+      "size_kb": 16,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-08T02:30:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Alyaesub/writeups",
+      "clone_url": "https://github.com/Alyaesub/writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Alyaesub__writeups",
+      "size_kb": 27,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-15T17:57:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "exploitcartel/ecsc-albania-2026-internal-selection-writeup",
+      "clone_url": "https://github.com/exploitcartel/ecsc-albania-2026-internal-selection-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/exploitcartel__ecsc-albania-2026-internal-selection-writeup",
+      "size_kb": 1167,
+      "description": "ECSC Albania 2026 Internal Selection write-up: flash loan oracle poisoning, XOR trust token, Jinja2 SSTI WAF bypass, ret2libc and Modbus 0x6f forensics",
+      "stars": 0,
+      "updated_at": "2026-12-16T08:32:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "aminuzz/tryhackme-walkthroughs",
+      "clone_url": "https://github.com/aminuzz/tryhackme-walkthroughs.git",
+      "dest": "/tmp/public-forensic-corpus/git/aminuzz__tryhackme-walkthroughs",
+      "size_kb": 43916,
+      "description": "This repository contains detailed walkthroughs for the TryHackMe challenges I've completed. The content is organized by topic (Web Exploitation, CVE & RCE, Steganography, OSINT, and more), with each room labeled by difficulty, and every challenge has its own walkthrough documenting the methodology, tools, and steps I used to solve it.",
+      "stars": 0,
+      "updated_at": "2026-12-05T20:11:35Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "tttaufiqqq/ctf-writeups",
+      "clone_url": "https://github.com/tttaufiqqq/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/tttaufiqqq__ctf-writeups",
+      "size_kb": 4133,
+      "description": "CTF writeups from HackTheBox, TryHackMe and CyberOps UTeM: forensics, reverse engineering, cloud, hardware, ICS, blockchain, crypto, OSINT and pentest",
+      "stars": 0,
+      "updated_at": "2026-12-11T04:50:31Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "parvbajaj10/parvsec",
+      "clone_url": "https://github.com/parvbajaj10/parvsec.git",
+      "dest": "/tmp/public-forensic-corpus/git/parvbajaj10__parvsec",
+      "size_kb": 1218,
+      "description": "Multi-lane security agent for Claude Code: source-code review (10+ languages), authorization-gated blackbox web/API testing, and autonomous CTF solving. One engine, swappable per-engagement context pack. 475 tests.",
+      "stars": 0,
+      "updated_at": "2026-12-10T08:14:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "LeoGenz/CyLab-Academy---CTF-Writeups",
+      "clone_url": "https://github.com/LeoGenz/CyLab-Academy---CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/LeoGenz__CyLab-Academy---CTF-Writeups",
+      "size_kb": 2713,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-02T15:14:08Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "hunterground/hg-toolkit",
+      "clone_url": "https://github.com/hunterground/hg-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/hunterground__hg-toolkit",
+      "size_kb": 534,
+      "description": "Command-line toolkit for authoring HunterGround challenges and contests: scaffold, lint, build, run the challenge.",
+      "stars": 0,
+      "updated_at": "2026-11-05T21:04:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "owasppccoe/BytemeCTF2026-Writeups",
+      "clone_url": "https://github.com/owasppccoe/BytemeCTF2026-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/owasppccoe__BytemeCTF2026-Writeups",
+      "size_kb": 30711,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-17T13:02:25Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Emon095/HTB-Forensics-Ambassadors-CTF26-Writeups",
+      "clone_url": "https://github.com/Emon095/HTB-Forensics-Ambassadors-CTF26-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Emon095__HTB-Forensics-Ambassadors-CTF26-Writeups",
+      "size_kb": 4400,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-10T16:39:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Oscar-Villalona/The-Yeti-s-Video-Message-CTF-Writeup",
+      "clone_url": "https://github.com/Oscar-Villalona/The-Yeti-s-Video-Message-CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Oscar-Villalona__The-Yeti-s-Video-Message-CTF-Writeup",
+      "size_kb": 24,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-05T20:59:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "guardianep/Project-Cypress",
+      "clone_url": "https://github.com/guardianep/Project-Cypress.git",
+      "dest": "/tmp/public-forensic-corpus/git/guardianep__Project-Cypress",
+      "size_kb": 2240,
+      "description": "CTF tool",
+      "stars": 0,
+      "updated_at": "2026-12-02T16:37:12Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "2nieGarcia/ctf-writeups",
+      "clone_url": "https://github.com/2nieGarcia/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/2nieGarcia__ctf-writeups",
+      "size_kb": 778,
+      "description": "Team CTF writeups",
+      "stars": 0,
+      "updated_at": "2026-12-05T08:13:31Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "avadhut-kapurkar/Advent-of-Cyber-2026",
+      "clone_url": "https://github.com/avadhut-kapurkar/Advent-of-Cyber-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/avadhut-kapurkar__Advent-of-Cyber-2026",
+      "size_kb": 9435,
+      "description": "My 24-day TryHackMe Advent of Cyber 2026 journey, writeups, screenshots and cybersecurity learnings.",
+      "stars": 0,
+      "updated_at": "2026-12-02T05:29:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Ghost-Protocol-Lab/Damn_Practical_Writeups-public-",
+      "clone_url": "https://github.com/Ghost-Protocol-Lab/Damn_Practical_Writeups-public-.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ghost-Protocol-Lab__Damn_Practical_Writeups-public-",
+      "size_kb": 20,
+      "description": "👻 Practical, hands-on write-ups across every field of cybersecurity: web, network, AD, red team, forensics, malware, cloud, and more.",
+      "stars": 0,
+      "updated_at": "2026-12-13T01:41:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "torjan0/rta-mcp-ctf",
+      "clone_url": "https://github.com/torjan0/rta-mcp-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/torjan0__rta-mcp-ctf",
+      "size_kb": 7282,
+      "description": "Self-hosted mini CTF on attacking AI agents and MCP servers. Docker Compose, CTFd, ten simulated challenges.",
+      "stars": 0,
+      "updated_at": "2026-11-24T21:44:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "patorsiang/ctf-writeups",
+      "clone_url": "https://github.com/patorsiang/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/patorsiang__ctf-writeups",
+      "size_kb": 95731,
+      "description": "CTF practice archive — writeups, notes, and a consistent format for recording solutions.",
+      "stars": 0,
+      "updated_at": "2026-10-31T10:52:42Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ParthJPatel-Portfolio/TryHackMe-CTF-Writeups",
+      "clone_url": "https://github.com/ParthJPatel-Portfolio/TryHackMe-CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ParthJPatel-Portfolio__TryHackMe-CTF-Writeups",
+      "size_kb": 52,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-08-11T16:53:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "J01Nux/ctf-writeups",
+      "clone_url": "https://github.com/J01Nux/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/J01Nux__ctf-writeups",
+      "size_kb": 7955,
+      "description": "Cybersecurity CTF writeups - methodology, tools and evidence.",
+      "stars": 0,
+      "updated_at": "2026-12-15T21:01:45Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ZouCherif/CTF-Writeups",
+      "clone_url": "https://github.com/ZouCherif/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ZouCherif__CTF-Writeups",
+      "size_kb": 8821,
+      "description": "Technical writeups documenting CTF challenges, exploitation techniques, security analysis, and defensive insights.",
+      "stars": 0,
+      "updated_at": "2026-11-12T17:29:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Drakie14/CTF-WU",
+      "clone_url": "https://github.com/Drakie14/CTF-WU.git",
+      "dest": "/tmp/public-forensic-corpus/git/Drakie14__CTF-WU",
+      "size_kb": 83842,
+      "description": "CTF WU of Drakie14",
+      "stars": 0,
+      "updated_at": "2026-11-12T11:00:01Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "OwlRC/tryhackme-learning-notes",
+      "clone_url": "https://github.com/OwlRC/tryhackme-learning-notes.git",
+      "dest": "/tmp/public-forensic-corpus/git/OwlRC__tryhackme-learning-notes",
+      "size_kb": 296,
+      "description": "TryHackMe room writeups categorized by difficulty — by OwlRC",
+      "stars": 0,
+      "updated_at": "2026-12-16T15:45:08Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "hoangviet47206/ctf-writeups",
+      "clone_url": "https://github.com/hoangviet47206/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/hoangviet47206__ctf-writeups",
+      "size_kb": 29618,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-08T07:12:11Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Emmanuel-Mwangi/CTF-WriteUps",
+      "clone_url": "https://github.com/Emmanuel-Mwangi/CTF-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/Emmanuel-Mwangi__CTF-WriteUps",
+      "size_kb": 3,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-16T06:39:36Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ShahJabir/CTF-Writeups-Walkthroughs",
+      "clone_url": "https://github.com/ShahJabir/CTF-Writeups-Walkthroughs.git",
+      "dest": "/tmp/public-forensic-corpus/git/ShahJabir__CTF-Writeups-Walkthroughs",
+      "size_kb": 243,
+      "description": "This repo is for CTF that I played with my own writeup.",
+      "stars": 0,
+      "updated_at": "2026-12-12T19:31:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "xC0D3F4TH3R/HCLtech-CTF-WRITEUP",
+      "clone_url": "https://github.com/xC0D3F4TH3R/HCLtech-CTF-WRITEUP.git",
+      "dest": "/tmp/public-forensic-corpus/git/xC0D3F4TH3R__HCLtech-CTF-WRITEUP",
+      "size_kb": 37,
+      "description": "Professional writeups for 6 CTF challenges solved using systematic methodology, reverse engineering, network forensics, and web exploitation techniques.",
+      "stars": 0,
+      "updated_at": "2026-12-18T07:02:29Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "HumbleOp/WriteUps",
+      "clone_url": "https://github.com/HumbleOp/WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/HumbleOp__WriteUps",
+      "size_kb": 1841,
+      "description": "CTF and lab writeups focused on the mechanism behind each vulnerability, with a detection & defence angle.",
+      "stars": 0,
+      "updated_at": "2026-11-23T10:24:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "nishan-paul-2022/hackathon-national-cyber-drill-2026",
+      "clone_url": "https://github.com/nishan-paul-2022/hackathon-national-cyber-drill-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/nishan-paul-2022__hackathon-national-cyber-drill-2026",
+      "size_kb": 54995,
+      "description": "🛡️ CTF problem & solution pairs for National Cyber Drill 2026 (Team SAYFSEC), spanning 11 categories — forensics, web, crypto, reversing, pwn, OSINT, IR, VAPT and more. Every challenge is fully reproducible and solvable inside our self-contained CLI Kali Docker lab (96 tools, one image, host stays clean).",
+      "stars": 0,
+      "updated_at": "2026-12-09T10:30:48Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 37050, \"question_units\": 41152, \"modalities\": {\"network\": 18032, \"ics_ot\": 9228, \"program_reverse\": 7729, \"stego_media\": 12339, \"encrypted_archive\": 8160, \"server_linux\": 10254, \"disk\": 9460, \"other\": 3344, \"vehicle\": 9153, \"memory\": 9436, \"mobile\": 3983, \"database\": 3416, \"email\": 9311, \"drone\": 352, \"windows\": 5080, \"iot\": 1555, \"macos_host\": 612, \"cloud\": 1208}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 47 broadens year-specific and domestic/international competition corpora across QiangWang, LongJian, XihuLunjian, WangDing, XiangYun, PengCheng, Anheng, Meiya, Shuzheng, XCTF, N1CTF, UIUCTF, NahamCon, PatriotCTF, SunshineCTF, LACTF and BuckeyeCTF. Evidence remains outside git; only provenance and indexes are committed."
+}
