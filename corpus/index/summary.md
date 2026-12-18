@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：43170
-- 题目/挑战单元：47272
-- 比赛/组织数：2386
-- 附件文件数：8425249
-- 附件体量：2796.61 GiB
-- 仅外链附件的挑战：5579
+- 索引条目：44113
+- 题目/挑战单元：48215
+- 比赛/组织数：2413
+- 附件文件数：8435929
+- 附件体量：2797.28 GiB
+- 仅外链附件的挑战：5586
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 20959 |
-| stego_media | 14262 |
-| server_linux | 12337 |
-| email | 11700 |
-| memory | 11352 |
-| vehicle | 11333 |
-| ics_ot | 11083 |
-| disk | 10793 |
-| encrypted_archive | 9486 |
-| program_reverse | 8747 |
-| windows | 6018 |
-| database | 4487 |
-| mobile | 4412 |
-| other | 3711 |
-| iot | 1943 |
-| cloud | 1558 |
-| macos_host | 709 |
-| drone | 358 |
+| network | 21486 |
+| stego_media | 14888 |
+| server_linux | 12736 |
+| email | 12156 |
+| vehicle | 11653 |
+| memory | 11639 |
+| ics_ot | 11409 |
+| disk | 10999 |
+| encrypted_archive | 9991 |
+| program_reverse | 8960 |
+| windows | 6179 |
+| database | 4577 |
+| mobile | 4503 |
+| other | 3736 |
+| iot | 2016 |
+| cloud | 1615 |
+| macos_host | 750 |
+| drone | 360 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 37771 |
+|  | 38714 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 594189 |
-| png | 29962 |
-| py | 23780 |
-| json | 21796 |
-| no_extension | 12624 |
-| txt | 8270 |
-| js | 7941 |
-| jpg | 6256 |
-| html | 5554 |
-| ts | 4956 |
-| php | 3544 |
-| yml | 3457 |
-| sh | 3029 |
-| yaml | 2550 |
-| zip | 2336 |
-| pdf | 1868 |
-| csv | 1683 |
-| tsx | 1638 |
-| mjs | 1622 |
-| c | 1359 |
-| css | 1181 |
-| toml | 1115 |
-| log | 1105 |
-| h | 1086 |
-| pem | 1056 |
+| md | 607377 |
+| png | 30865 |
+| py | 24940 |
+| json | 22084 |
+| no_extension | 12748 |
+| txt | 8383 |
+| js | 8029 |
+| jpg | 6312 |
+| html | 5636 |
+| ts | 5032 |
+| php | 3551 |
+| yml | 3468 |
+| sh | 3069 |
+| zip | 2687 |
+| yaml | 2567 |
+| pdf | 1887 |
+| csv | 1700 |
+| tsx | 1674 |
+| mjs | 1625 |
+| c | 1381 |
+| css | 1220 |
+| toml | 1133 |
+| log | 1110 |
+| h | 1091 |
+| pem | 1058 |
 | emlx | 1020 |
-| pcap | 980 |
+| pcap | 981 |
 | pbf | 768 |
-| xml | 711 |
-| sol | 671 |
+| xml | 739 |
+| sol | 674 |
 
 ## 挑战数最多的来源
 
@@ -116,6 +116,7 @@
 | cylab-academy-writeups | 400 |
 | lionelsabdani36-ai__cylab-ctf-writeups | 400 |
 | kalink0__4n6-notes | 344 |
+| qays3__Forensic-Sample-Blueprint | 344 |
 | AnouarVision__ctf-writeups | 338 |
 | SackOfHacks__ICS-PCAP-Challenges | 334 |
 | harshit-jain52__ctf | 333 |
@@ -135,4 +136,3 @@
 | 盘古石杯 2026 初赛 | 185 |
 | henriksb__CTF-Writeups | 183 |
 | f4zzie__MyNotes | 182 |
-| 数证杯 2025 决赛 | 182 |

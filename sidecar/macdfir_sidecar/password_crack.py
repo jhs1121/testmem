@@ -18,6 +18,10 @@ CONVERTERS = {
     ".rar": "rar2john",
     ".7z": "7z2john.pl",
     ".ab": "androidbackup2john.py",
+    ".kdbx": "keepass2john",
+    ".kdb": "keepass2john",
+    ".hc": "truecrypt2john.py",
+    ".tc": "truecrypt2john.py",
 }
 
 

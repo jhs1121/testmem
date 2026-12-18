@@ -610,7 +610,7 @@ def parse_remote_access_rows(path: str, software: str, text: str, max_rows: int 
         if not stripped:
             continue
         endpoints = ip_pattern.findall(stripped)
-        filenames = filename_pattern.findall(stripped)
+        filenames = [re.sub(r"^(?:\d{1,2}\s+)?(?:(?:recv|send|download|upload|file|transfer)\s+)+", "", item, flags=re.I).strip() for item in filename_pattern.findall(stripped)]
         lowered = stripped.lower()
         interesting = endpoints or filenames or any(token in lowered for token in ["connect", "login", "remote", "control", "file", "transfer", "recv", "send", "session"])
         if not interesting:

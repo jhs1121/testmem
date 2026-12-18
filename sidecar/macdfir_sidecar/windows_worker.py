@@ -78,12 +78,20 @@ def candidate_kind(path: Path) -> str:
         return "evtx"
     if header.startswith(b"regf") or path.name.upper() in REGISTRY_NAMES:
         return "registry"
+    if header.startswith(b"SQLite format 3\x00") and name == "wpndatabase.db":
+        return "windows_notifications"
+    lowered_path = str(path).replace("\\", "/").lower()
+    if name.endswith(".xml") and "/wlansvc/profiles/" in lowered_path:
+        return "wifi_profile"
     if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite", "cookies", "cookies.sqlite", "login data", "web data", "formhistory.sqlite"}:
         return "browser"
     if name in {"bookmarks", "logins.json", "local state"}:
         return "browser"
     if name.startswith(("session_", "tabs_", "sessionstore")):
         return "browser_session"
+    lowered_path = str(path).replace("\\", "/").lower()
+    if any(token in lowered_path for token in ("sunlogin", "todesk", "anydesk", "rustdesk", "teamviewer")) and (name.endswith((".log", ".txt", ".1", ".2", ".3", ".4", ".5", ".6", ".7", ".8", ".9")) or ".log" in name):
+        return "remote_access_log"
     if name.endswith(".lnk") or (len(header) >= 4 and header[:4] == b"L\x00\x00\x00"):
         return "lnk"
     if name.endswith(".automaticdestinations-ms") or name.endswith(".customdestinations-ms"):
@@ -744,10 +752,38 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
                     texts = [str(value.get("value"))]
                 for text in texts[:5]:
                     registry_activity.append({"activity_type": artifact_type, "item_name": text, "value_name": name, "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source, "manual_next_step": "MRU binary order and shell item metadata are preserved in registry rows; correlate item_name with LNK, JumpLists, ShellBags and MFT."})
-        if "usbstor" in lower_key and values:
+        if "usbstor" in lower_key:
             value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
-            if any(value_map.get(name) for name in ("friendlyname", "device desc", "devicedesc", "service")):
-                registry_activity.append({"activity_type": "usb_device_registry", "device_key": re.split(r"[\\/]", key_path)[-1], "friendly_name": value_map.get("friendlyname", ""), "device_description": value_map.get("devicedesc", value_map.get("device desc", "")), "service": value_map.get("service", ""), "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source})
+            enum_match = re.search(r"enum[\\/]usbstor[\\/](.+)$", key_path, re.I)
+            if enum_match:
+                segments = [segment for segment in re.split(r"[\\/]", enum_match.group(1)) if segment]
+                class_key = segments[0] if segments else ""
+                serial_number = segments[1] if len(segments) > 1 else ""
+                vendor = product = revision = ""
+                vendor_match = re.search(r"ven_([^&]+)", class_key, re.I)
+                product_match = re.search(r"prod_([^&]+)", class_key, re.I)
+                revision_match = re.search(r"rev_([^&]+)", class_key, re.I)
+                if vendor_match:
+                    vendor = vendor_match.group(1).replace("_", " ").strip()
+                if product_match:
+                    product = product_match.group(1).replace("_", " ").strip()
+                if revision_match:
+                    revision = revision_match.group(1).replace("_", " ").strip()
+                registry_activity.append({
+                    "activity_type": "usb_device_registry",
+                    "device_key": class_key,
+                    "serial_number": serial_number,
+                    "vendor": vendor,
+                    "product": product,
+                    "revision": revision,
+                    "friendly_name": value_map.get("friendlyname", ""),
+                    "device_description": value_map.get("devicedesc", value_map.get("device desc", "")),
+                    "service": value_map.get("service", ""),
+                    "registry_key": key_path,
+                    "key_timestamp": key_timestamp,
+                    "source_file": source,
+                    "manual_next_step": "USBSTOR class key, serial number and key timestamps are extracted; correlate with MountedDevices volume GUID/signature and ShellBags/MFT for exact drive letter and file access.",
+                })
         if lower_key.endswith("mounteddevices"):
             for value in values:
                 name = str(value.get("name") or "")
@@ -1522,6 +1558,169 @@ def parse_jumplist_file(path: Path) -> tuple[list[dict[str, Any]], str]:
 
 
 
+
+
+def decode_wpn_payload(payload: Any) -> tuple[str, list[str], list[str]]:
+    if isinstance(payload, bytes):
+        raw = payload
+    elif isinstance(payload, str):
+        raw = payload.encode("utf-8", "replace")
+    else:
+        return "", [], []
+    text = ""
+    for encoding in ("utf-8", "utf-16le", "utf-16be"):
+        try:
+            candidate = raw.decode(encoding, "replace")
+        except Exception:
+            continue
+        if "<toast" in candidate or "<tile" in candidate or "<text" in candidate:
+            text = candidate
+            break
+    if not text:
+        text = raw.decode("utf-8", "replace")
+    texts = [re.sub(r"\s+", " ", match).strip() for match in re.findall(r"<text[^>]*>(.*?)</text>", text, re.I | re.S)]
+    texts = [re.sub(r"<[^>]+>", "", item) for item in texts if item.strip()]
+    images = re.findall(r"<image[^>]+src=[\"']([^\"']+)[\"']", text, re.I)
+    return text[:4000], texts[:20], images[:10]
+
+
+
+def parse_wifi_profile_file(path: Path) -> tuple[list[dict[str, Any]], str]:
+    try:
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(path.read_bytes())
+    except Exception as exc:
+        return [], str(exc)[:300]
+    def text_of_tag(local: str) -> str:
+        for element in root.iter():
+            if element.tag.rsplit("}", 1)[-1] == local and element.text:
+                return element.text.strip()
+        return ""
+    key_material_present = bool(text_of_tag("keyMaterial"))
+    row = {
+        "record_type": "windows_wifi_profile",
+        "profile_name": text_of_tag("name"),
+        "ssid": text_of_tag("SSID") or text_of_tag("name"),
+        "authentication": text_of_tag("authentication"),
+        "encryption": text_of_tag("encryption"),
+        "shared_key_type": text_of_tag("keyType"),
+        "key_material_present": key_material_present,
+        "key_material_sha256": hashlib.sha256(text_of_tag("keyMaterial").encode()).hexdigest() if key_material_present else "",
+        "password_protected": key_material_present,
+        "source_file": str(path),
+        "manual_next_step": "WLAN profile XML preserves SSID/authentication/encryption and whether keyMaterial exists. Plaintext keys are not copied into artifacts; inspect the referenced source evidence or DPAPI context if password recovery is required.",
+    }
+    if not row["ssid"]:
+        return [], "not a WLAN profile XML"
+    return [row], ""
+
+
+def parse_windows_notifications_db(path: Path, max_rows: int = 5000) -> tuple[list[dict[str, Any]], str]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    except Exception as exc:
+        return rows, str(exc)[:300]
+    try:
+        table_names = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"Notification", "NotificationHandler"}.issubset(table_names):
+            return rows, "not a recognized Windows notification database"
+        query = """
+        SELECT Notification.Id, Notification."Order", Notification.HandlerId,
+               NotificationHandler.PrimaryId, NotificationHandler.ParentId, NotificationHandler.HandlerType,
+               Notification.Type, Notification.Payload, Notification.PayloadType, Notification.Tag, Notification."Group",
+               Notification.ArrivalTime, Notification.ExpiryTime, NotificationHandler.CreatedTime, NotificationHandler.ModifiedTime,
+               NotificationHandler.WNSId, NotificationHandler.WNFEventName, WNSPushChannel.ChannelId, WNSPushChannel.Uri,
+               WNSPushChannel.CreatedTime, WNSPushChannel.ExpiryTime, hex(Notification.ActivityId)
+        FROM Notification
+        JOIN NotificationHandler ON NotificationHandler.RecordId = Notification.HandlerId
+        LEFT JOIN WNSPushChannel ON WNSPushChannel.HandlerId = NotificationHandler.RecordId
+        ORDER BY Notification.Id DESC LIMIT ?
+        """
+        for values in conn.execute(query, (max_rows,)):
+            (notification_id, order, handler_id, application, parent, handler_type, notification_type, payload, payload_type,
+             tag, group, arrival, expiry, handler_created, handler_modified, wns_id, wnf_event, channel_id, uri,
+             channel_created, channel_expiry, activity_id) = values
+            payload_text, notification_texts, image_sources = decode_wpn_payload(payload)
+            rows.append({
+                "record_type": "windows_notification",
+                "notification_id": notification_id,
+                "order": order,
+                "handler_id": handler_id,
+                "application": application or "",
+                "parent": parent or "",
+                "handler_type": handler_type or "",
+                "notification_type": notification_type or "",
+                "tag": tag or "",
+                "group": group or "",
+                "arrival_time": windows_filetime(arrival) if isinstance(arrival, int) else "",
+                "expiry_time": windows_filetime(expiry) if isinstance(expiry, int) and expiry else ("expired" if expiry == 0 else ""),
+                "handler_created": windows_filetime(handler_created) if isinstance(handler_created, int) else "",
+                "handler_modified": windows_filetime(handler_modified) if isinstance(handler_modified, int) else "",
+                "wns_id": wns_id or "",
+                "wnf_event_name": wnf_event or "",
+                "channel_id": channel_id or "",
+                "uri": uri or "",
+                "channel_created": windows_filetime(channel_created) if isinstance(channel_created, int) else "",
+                "channel_expiry": windows_filetime(channel_expiry) if isinstance(channel_expiry, int) else "",
+                "activity_id": "" if str(activity_id or "").strip("0") == "" else activity_id,
+                "notification_texts": notification_texts,
+                "title": notification_texts[0] if notification_texts else "",
+                "body": " | ".join(notification_texts[1:]) if len(notification_texts) > 1 else "",
+                "image_sources": image_sources,
+                "payload_type": payload_type or "",
+                "payload_text": payload_text,
+                "event_time": windows_filetime(arrival) if isinstance(arrival, int) else "",
+                "source_file": str(path),
+                "manual_next_step": "Windows notification payloads preserve toast XML including app, title/body and sometimes image paths. Wi-Fi, browser, messaging and security alerts can survive even when the originating application data is gone.",
+            })
+        return rows, ""
+    except Exception as exc:
+        return rows, str(exc)[:400]
+    finally:
+        conn.close()
+
+
+def parse_remote_access_log_file(path: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return []
+    text = raw.decode("utf-8", "replace") if b"\x00" not in raw[:4096] else raw.decode("utf-16le", "replace")
+    lowered_source = str(path).lower()
+    software = next((token for token in ("sunlogin", "todesk", "anydesk", "rustdesk", "teamviewer") if token in lowered_source), "remote_access")
+    ip_pattern = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b")
+    filename_pattern = re.compile(r"[\w\u4e00-\u9fff .()（）_-]+\.(?:docx?|xlsx?|pptx?|pdf|txt|zip|rar|7z|jpg|jpeg|png|exe|dll|apk|csv|json|mxt)", re.I)
+    ts_pattern = re.compile(r"(20\d{2}[-/]\d{1,2}[-/]\d{1,2}[T ]\d{1,2}:\d{2}:\d{2}(?:\.\d+)?)")
+    rows: list[dict[str, Any]] = []
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if len(rows) >= max_rows:
+            break
+        stripped = line.strip()
+        if not stripped:
+            continue
+        endpoints = ip_pattern.findall(stripped)
+        filenames = [re.sub(r"^(?:\d{1,2}\s+)?(?:(?:recv|send|download|upload|file|transfer)\s+)+", "", item, flags=re.I).strip() for item in filename_pattern.findall(stripped)]
+        lowered = stripped.lower()
+        if not (endpoints or filenames or any(token in lowered for token in ["connect", "login", "remote", "control", "file", "transfer", "recv", "send", "session"])):
+            continue
+        timestamp_match = ts_pattern.search(stripped)
+        rows.append({
+            "record_type": "windows_remote_access_log_event",
+            "software": software,
+            "timestamp_text": timestamp_match.group(1) if timestamp_match else "",
+            "event_type": "file_transfer" if filenames and any(token in lowered for token in ["file", "transfer", "recv", "send", "download", "upload"]) else "remote_control_event",
+            "endpoints": endpoints[:12],
+            "public_endpoint": endpoints[0] if endpoints else "",
+            "filenames": filenames[:12],
+            "raw": stripped[:1000],
+            "source_file": str(path),
+            "line_number": line_number,
+            "manual_next_step": "Remote-access logs answer controller endpoint, session time and transferred filenames. Sort by timestamp/source/line number and correlate with network connections, execution artifacts and received-file locations.",
+        })
+    return rows
+
+
 def lz4_decompress_until_end(data: bytes, max_output: int = 20 * 1024 * 1024) -> bytes:
     """Best-effort LZ4 block decompressor for forensic containers with unknown output size."""
     output = bytearray()
@@ -2191,11 +2390,14 @@ def main() -> int:
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
+        "remote_access": output_dir / "windows_remote_access.jsonl",
+        "notifications": output_dir / "windows_notifications.jsonl",
+        "wifi_profiles": output_dir / "windows_wifi_profiles.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -2206,6 +2408,7 @@ def main() -> int:
             continue
         counts["candidate_files"] += 1
         source_info: dict[str, Any] = {"path": str(path), "kind": kind, "size_bytes": path.stat().st_size}
+        error = ""
         if kind == "evtx":
             rows, error = parse_evtx_file(path, max_rows)
             row_counts["evtx"] += append_jsonl(output_paths["evtx"], iter(rows))
@@ -2224,6 +2427,19 @@ def main() -> int:
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
+        elif kind == "wifi_profile":
+            rows, error = parse_wifi_profile_file(path)
+            row_counts["wifi_profiles"] += append_jsonl(output_paths["wifi_profiles"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "windows_notifications":
+            rows, error = parse_windows_notifications_db(path, max_rows)
+            row_counts["notifications"] += append_jsonl(output_paths["notifications"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "remote_access_log":
+            rows = parse_remote_access_log_file(path)
+            row_counts["remote_access"] += append_jsonl(output_paths["remote_access"], iter(rows))
+            if not rows:
+                error = "no remote access events recognized"
         elif kind == "browser_session":
             rows, error = extract_browser_session_rows(path)
             if error and not rows:
@@ -2354,6 +2570,9 @@ def main() -> int:
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],
+        "remote_access_rows": row_counts["remote_access"],
+        "notification_rows": row_counts["notifications"],
+        "wifi_profile_rows": row_counts["wifi_profiles"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

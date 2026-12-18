@@ -8,7 +8,20 @@
     "CUPS cups-files.conf PageLog and DocumentRoot directives",
     "CUPS page_log printer/user/job/time/copies/pages/host/job name",
     "Sunlogin timestamped controller public endpoint ip:port",
-    "Sunlogin transferred filename extraction"
+    "Sunlogin transferred filename extraction",
+    "Windows Sunlogin log endpoint and cleaned transferred filename",
+    "wpndatabase.db toast application/title/body/arrival time extraction",
+    "Wlansvc XML SSID/authentication/encryption/keyMaterial presence",
+    "USBSTOR vendor/product/revision/serial extraction"
   ],
-  "notes": "Rows include path and line_number plus manual_next_step so analysts can pivot into original logs."
+  "notes": "Rows include path and line_number plus manual_next_step so analysts can pivot into original logs. Windows paths under Program Files/Oray/SunLogin are detected by windows_worker.",
+  "windows_remote_access_rows": 2,
+  "windows_notification_rows": 1,
+  "windows_wifi_profile_rows": 1,
+  "usbstor_semantic_validation": {
+    "device_key": "Disk&Ven_SanDisk&Prod_Ultra&Rev_1.00",
+    "serial_number": "1234567890ABCDEF",
+    "vendor": "SanDisk",
+    "product": "Ultra"
+  }
 }
