@@ -9,7 +9,8 @@
       "Pillow",
       "numpy",
       "rapidocr-onnxruntime",
-      "sstv"
+      "sstv",
+      "olefile"
     ]
   },
   "smoke": {

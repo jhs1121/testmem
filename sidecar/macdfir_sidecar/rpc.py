@@ -37,6 +37,7 @@ from .mobile_apps import run_mobile_app_scan
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_download_iocs, run_mvt_scan
 from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
+from .office import run_office_scan
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .password_crack import crack_password
 from .plist_scan import run_plist_scan
@@ -191,6 +192,7 @@ METHODS: dict[str, Handler] = {
     "competition.export_answers": export_answer_sheet,
     "harmonyos.scan": run_harmonyos_scan,
     "vehicle.scan": run_vehicle_scan,
+    "office.scan": run_office_scan,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,
     "detections.scan": scan_detections,

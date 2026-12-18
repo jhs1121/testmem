@@ -31,6 +31,7 @@ from .mobile_acquisition import run_mobile_acquisition_metadata
 from .mvtscan import run_mvt_decrypt_backup, run_mvt_scan
 from .mysql_forensics import run_mysql_forensics
 from .network import run_network_analysis
+from .office import run_office_scan
 from .password_crack import crack_password
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
@@ -118,6 +119,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
         add("media_ai_forensics", "AI 鉴伪/内容溯源元数据分析", "识别扩展名魔数冲突、ContentProducer/C2PA/JUMBF、PNG 文本块、ComfyUI/Stable Diffusion seed/workflow、EXIF 注入异常和厂商拍摄链。", "high")
         add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
+    elif evidence_type == "office_document":
+        category = "office_document"
+        add("office_scan", "Office/WPS 隐藏内容分析", "解析 OOXML/OLE 元数据、隐藏工作表/行列/文字、批注、修订、外部链接、嵌入对象和 WPS Shape 点阵编码。", "high")
+        add("media_exif", "文档内嵌媒体 EXIF", "提取文档内嵌图片并检查 EXIF、生成式 AI 元数据和异常。", "medium")
     elif evidence_type == "vehicle_can_log":
         category = "vehicle_can"
         add("vehicle_scan", "车辆 CAN/UDS 日志解析", "解析 candump/ASC 帧、按 arbitration ID 聚合速率/熵/唯一 payload，识别 UDS 诊断扫描、安全访问、写入和高频异常。", "high")
@@ -253,6 +258,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("mvt_ios", run_mvt_scan, case_path, analysis_evidence_id, "ios")
         elif analysis_path.suffix.lower() == ".zip":
             attempt("mobile_zip_surface_scan", run_mobile_zip_scan, case_path, analysis_evidence_id)
+    elif category == "office_document":
+        attempt("office_scan", run_office_scan, case_path, evidence_id)
     elif category == "vehicle_can":
         attempt("vehicle_scan", run_vehicle_scan, case_path, evidence_id)
     elif category == "mobile_harmonyos":
@@ -344,7 +351,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:

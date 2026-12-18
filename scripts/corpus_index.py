@@ -219,6 +219,12 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name == "ctf-dfir-steganography":
         for path in sorted(repo.glob("*.zip")):
             rows.append(("DFIR Steganography CTF", "", "stego_media", path))
+    elif name == "awesome-aigc-image-detection":
+        rows.append(("AI-Generated Image Detection Resources", "", "ai_image_detection", repo / "README.md"))
+    elif name == "cifake-alok":
+        rows.append(("CIFAKE AI Image Detector", "", "ai_image_detection", repo))
+    elif name == "br-gen":
+        rows.append(("BR-Gen Localized AI Generation Dataset Code", "2026", "ai_image_detection", repo))
     elif name == "dji-flightrecord-parsinglib":
         rows.append(("DJI FlightRecord Parsing Library", "", "drone_tooling", repo))
     elif name == "dji-data-parser":

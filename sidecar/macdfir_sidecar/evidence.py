@@ -176,6 +176,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "windows_event_log", {"extension": suffix}
     if path.name.upper() in {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}:
         return "windows_registry_hive", {"filename": path.name}
+    if suffix in {".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}:
+        return "office_document", {"extension": suffix}
     if suffix in NETWORK_EXTENSIONS:
         return "network_capture", {"extension": suffix}
     if suffix in MEMORY_EXTENSIONS:

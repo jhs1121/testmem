@@ -55,6 +55,7 @@ BACKGROUND_METHODS = {
     "vol2.run_quick",
     "competition.grade",
     "vehicle.scan",
+    "office.scan",
     "harmonyos.scan",
     "sqldump.parse",
 }

@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**7,350 个条目 / 11,452 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**7,353 个条目 / 11,455 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7350 道挑战/实验/题解/数据集单元、11,452 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7353 道挑战/实验/题解/数据集单元、11,455 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -172,6 +172,15 @@
 
 
 
+
+
+## Office / WPS 文档取证
+
+- 自动识别 `.docx/.xlsx/.pptx/.wps/.et/.dps/.doc/.xls/.ppt` 为 `office_document`，并纳入嵌套证据递归分流。
+- OOXML ZIP 文档提取核心/应用/自定义元数据、隐藏工作表、隐藏行列、隐藏文字、批注、修订、外部链接、嵌入对象、媒体文件和 VBA 工程。
+- OLE CFB 文档/表格（包括 WPS `.et/.wps`）枚举 stream、提取 ASCII/UTF-16 字符串、定位 AlternativeText/密码/保险柜/flag 等高价值文本。
+- 针对 2026 FIC WPS Shape 点阵编码实现逆变换 `x=((value//1000)^85)-100`、`y=((value%1000)^85)-100`，可将数字坐标渲染为点阵图并调用 OCR 辅助识别。
+- 已用合成隐藏工作表/隐藏行测试与真实公开 DOCX 样本验证；真实 FIC `.et` 证据未公开下载，点阵解码目前是按公开 writeup 公式实现的支持能力。
 
 ## 无人机取证语料
 
