@@ -19,7 +19,12 @@
         "password-source labels",
         "short previews",
         "TLS SNI/ALPN/JA3/cipher/certificate metadata",
-        "Kerberos AS-REQ/TGS hash material and principal/SPN context"
+        "Kerberos AS-REQ/TGS hash material and principal/SPN context",
+        "full POST/PUT/PATCH request-body exports",
+        "Kerberos AS-REP crack status without plaintext disclosure",
+        "vault-sync decrypted plaintext exports",
+        "embedded secret-document exports",
+        "flag-recipe files and standalone derivation solver"
       ]
     },
     {
@@ -93,9 +98,38 @@
         "SHA256",
         "raw stdout/stderr references"
       ]
+    },
+    {
+      "domain": "apk reverse engineering",
+      "files": [
+        "apk_analyst_handoff.md",
+        "apk_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "application-class Smali-like disassembly files",
+        "hard-coded constants and password checks",
+        "encoded/encrypted flag strings",
+        "derived Caesar/base64 candidates",
+        "method and instruction counts"
+      ]
+    },
+    {
+      "domain": "generic job outputs",
+      "files": [
+        "job_analyst_handoff.md",
+        "job_analyst_handoff.json"
+      ],
+      "manual_context": [
+        "every output file path",
+        "sizes",
+        "small-file SHA256",
+        "text previews",
+        "truncation marker",
+        "generated automatically for jobs without a domain-specific handoff when reports are produced"
+      ]
     }
   ],
   "ui_integration": "Structured artifact view includes an Open intermediates button that opens the selected artifact output directory using the host file manager.",
   "report_integration": "Report generation writes exports/analyst-handoff-<timestamp>.md indexing all job-level *_analyst_handoff.md files.",
-  "validation": "FlagYard forensic validation: 9/9 local file-bearing challenges triaged without errors; 8/9 produced job-level analyst handoffs; QRRR exact public flag hit with 199 intermediate files; Covid truncated ZIP recovered into network handoff; compressed registry archive recursively extracted and parsed. Full pytest and frontend/Rust builds are run before commit."
+  "validation": "FlagYard forensic validation: 9/9 local file-bearing challenges triaged without errors; 4/9 exact public flag hits (QRRR, Recon101, JSEveryWhere, Cracky); analyst handoffs now cover network, APK, archive, media, memory, carving, disk-tree and generic jobs. Network handoffs surface decoded payload flag candidates, Kerberos hash material/crack status, TLS metadata, SYN covert-channel plaintext, JS deobfuscated PowerShell, full HTTP request bodies, exported object paths and transform chains. Roasted Vault additionally produces decrypted vault plaintext, embedded secret documents, recipe text, and a standalone derive_vault_flag.py solver so an analyst can manually read the visual phrase and finish the multi-step encoding derivation."
 }

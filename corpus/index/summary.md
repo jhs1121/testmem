@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：25609
-- 题目/挑战单元：29711
-- 比赛/组织数：1739
-- 附件文件数：8160412
-- 附件体量：2784.80 GiB
+- 索引条目：26579
+- 题目/挑战单元：30681
+- 比赛/组织数：1796
+- 附件文件数：8181574
+- 附件体量：2785.79 GiB
 - 仅外链附件的挑战：4253
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 11880 |
-| stego_media | 8079 |
-| ics_ot | 6492 |
-| server_linux | 6422 |
-| disk | 6194 |
-| memory | 6112 |
-| email | 5843 |
-| vehicle | 5808 |
-| encrypted_archive | 5731 |
-| program_reverse | 4781 |
-| windows | 3124 |
-| other | 2649 |
-| mobile | 2623 |
-| database | 2178 |
-| iot | 694 |
-| cloud | 691 |
-| macos_host | 419 |
-| drone | 291 |
+| network | 12311 |
+| stego_media | 8401 |
+| server_linux | 6837 |
+| ics_ot | 6694 |
+| disk | 6431 |
+| memory | 6377 |
+| encrypted_archive | 6080 |
+| email | 6061 |
+| vehicle | 5972 |
+| program_reverse | 5101 |
+| windows | 3295 |
+| mobile | 2815 |
+| other | 2726 |
+| database | 2406 |
+| iot | 815 |
+| cloud | 704 |
+| macos_host | 453 |
+| drone | 294 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 20206 |
+|  | 21176 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 252162 |
-| png | 15625 |
-| py | 11293 |
-| no_extension | 7941 |
-| json | 5223 |
-| txt | 4997 |
-| js | 4740 |
-| ts | 2976 |
-| html | 2765 |
-| php | 1866 |
-| zip | 1804 |
-| jpg | 1697 |
-| sh | 1420 |
-| yaml | 1389 |
-| h | 1367 |
+| md | 274558 |
+| png | 17069 |
+| py | 12279 |
+| no_extension | 8408 |
+| json | 7948 |
+| js | 5916 |
+| txt | 5150 |
+| ts | 2979 |
+| html | 2815 |
+| jpg | 2029 |
+| php | 1920 |
+| zip | 1832 |
+| sh | 1502 |
+| yaml | 1422 |
+| h | 1372 |
 | csv | 1302 |
-| tsx | 1254 |
-| c | 1128 |
-| pdf | 1102 |
+| tsx | 1256 |
+| c | 1139 |
+| pdf | 1115 |
 | emlx | 1020 |
-| yml | 926 |
+| yml | 973 |
 | pcap | 814 |
 | pbf | 768 |
 | com | 649 |
-| cpp | 599 |
-| xml | 592 |
-| css | 547 |
-| mjs | 534 |
-| gif | 494 |
-| pm | 492 |
+| mjs | 621 |
+| cpp | 600 |
+| xml | 596 |
+| css | 557 |
+| toml | 553 |
+| gif | 505 |
 
 ## 挑战数最多的来源
 
@@ -134,5 +134,5 @@
 | 电子数据取证理论题库 | 137 |
 | Naga5aki__dsh-forensics | 134 |
 | sroman0__shattered-bytes | 130 |
+| ClassicXTx__dsh-plugin-ctf | 128 |
 | Malware Traffic Analysis Exercises | 122 |
-| 能力验证 2025 培训 | 120 |

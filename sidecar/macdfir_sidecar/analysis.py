@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import fcntl
+import hashlib
 import html
 import json
 import re
@@ -728,6 +729,75 @@ def reset_analysis(case_path: str) -> dict[str, Any]:
     return result
 
 
+def write_generic_job_handoffs(root: Path) -> list[Path]:
+    artifacts_root = root / "artifacts"
+    if not artifacts_root.exists():
+        return []
+    written: list[Path] = []
+    for job_dir in sorted(path for path in artifacts_root.glob("job_*") if path.is_dir()):
+        if list(job_dir.glob("*_analyst_handoff.md")):
+            continue
+        files = []
+        total_size = 0
+        for path in sorted(item for item in job_dir.rglob("*") if item.is_file()):
+            if path.name in {"job_analyst_handoff.md", "job_analyst_handoff.json"}:
+                continue
+            try:
+                size = path.stat().st_size
+            except OSError:
+                continue
+            total_size += size
+            files.append((path, size))
+        if not files:
+            continue
+        rows = []
+        for path, size in files[:160]:
+            rel = path.relative_to(job_dir).as_posix()
+            sha256 = ""
+            if size <= 20 * 1024 * 1024:
+                try:
+                    sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+                except OSError:
+                    pass
+            preview = ""
+            if size <= 2 * 1024 * 1024 and path.suffix.lower() in {".txt", ".log", ".json", ".jsonl", ".csv", ".md", ".xml", ".html", ".htm", ".sql", ".py", ".js"}:
+                try:
+                    preview = re.sub(r"\s+", " ", path.read_text(encoding="utf-8", errors="replace")[:360]).strip()
+                except OSError:
+                    pass
+            rows.append({"file": rel, "size": size, "sha256": sha256, "preview": preview})
+        payload = {
+            "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "job_directory": job_dir.name,
+            "file_count": len(files),
+            "total_bytes": total_size,
+            "truncated": len(files) > len(rows),
+            "files": rows,
+        }
+        (job_dir / "job_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        lines = [
+            "# Generic Analyst Handoff",
+            "",
+            f"- job directory: `{job_dir.name}`",
+            f"- files: {len(files)}",
+            f"- total bytes: {total_size}",
+            "",
+            "This task did not have a domain-specific handoff, so this index preserves every output path, size, small-file SHA256, and a short text preview. Open the listed files directly or use `rows.jsonl`/JSON output as the starting point for manual continuation.",
+            "",
+            "| file | size | sha256 | preview |",
+            "|---|---:|---|---|",
+        ]
+        for row in rows:
+            preview = str(row.get("preview") or "").replace("|", "\\|").replace("`", "'")[:120]
+            lines.append(f"| `{row['file']}` | {row['size']} | `{row.get('sha256', '')}` | {preview} |")
+        if len(files) > len(rows):
+            lines.append(f"| … |  |  | truncated after {len(rows)} files; see job_analyst_handoff.json and the job directory |")
+        md_path = job_dir / "job_analyst_handoff.md"
+        md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        written.append(md_path)
+    return written
+
+
 def generate_report(case_path: str, title: str = "取证分析报告") -> dict[str, Any]:
     conn = connect(case_path)
     case = conn.execute("SELECT * FROM cases ORDER BY id LIMIT 1").fetchone()
@@ -787,6 +857,7 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
             evidence_ids = ",".join(str(value) for value in item.get("evidence_ids", []))
             lines.append(f"| {item['score']} | {item['type']} | `{md_cell(item['value'], 110)}` | {item['occurrences']} | {evidence_ids} |")
 
+    write_generic_job_handoffs(root)
     handoff_files = sorted((root / "artifacts").glob("job_*/*_analyst_handoff.md")) if (root / "artifacts").exists() else []
     case_handoff_path = export_dir / f"analyst-handoff-{stamp}.md"
     if handoff_files:

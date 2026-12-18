@@ -1,0 +1,419 @@
+{
+  "created_at": "2026-12-18T08:48:45.984239Z",
+  "discovery_round": 41,
+  "queries": [
+    {
+      "query": "kerberos forensic pcap ctf in:name,description",
+      "results": 0
+    },
+    {
+      "query": "active directory forensic ctf in:name,description",
+      "results": 10
+    },
+    {
+      "query": "windows registry forensic ctf in:name,description",
+      "results": 9
+    },
+    {
+      "query": "evtx attack dataset forensics in:name,description",
+      "results": 0
+    },
+    {
+      "query": "browser forensic artifacts ctf in:name,description",
+      "results": 1
+    },
+    {
+      "query": "sqlcipher forensic ctf in:name,description",
+      "results": 0
+    },
+    {
+      "query": "ios backup forensic ctf in:name,description",
+      "results": 0
+    },
+    {
+      "query": "android backup forensic ctf in:name,description",
+      "results": 0
+    },
+    {
+      "query": "usb forensic challenge ctf in:name,description",
+      "results": 3
+    },
+    {
+      "query": "ransomware forensic ctf in:name,description",
+      "results": 10
+    },
+    {
+      "query": "office document forensic ctf in:name,description",
+      "results": 0
+    },
+    {
+      "query": "email forensic challenge ctf in:name,description",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 32,
+  "selected_for_clone": 32,
+  "cloned": 32,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "Michel-DV/holmes-ctf-2026-reichenbach-directive",
+      "clone_url": "https://github.com/Michel-DV/holmes-ctf-2026-reichenbach-directive.git",
+      "dest": "/tmp/public-forensic-corpus/git/Michel-DV__holmes-ctf-2026-reichenbach-directive",
+      "size_kb": 2071,
+      "description": "HOLMES CTF 2026 — The Reichenbach Directive. A 104/111-task DFIR investigation spanning malware analysis, XMPP, Android, UAV forensics, Active Directory and Kerberos.",
+      "stars": 2,
+      "updated_at": "2026-11-14T13:41:51Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Sweatzer/Lab-WriteUps",
+      "clone_url": "https://github.com/Sweatzer/Lab-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sweatzer__Lab-WriteUps",
+      "size_kb": 13494,
+      "description": "Technical security writeups: SOC triage & detection engineering, DFIR (HTB Sherlocks), network forensics, HTB pentest CTFs, Active Directory & Linux privilege escalation, web exploitation, and home lab builds — mapped to MITRE ATT&CK, OWASP, and CVE frameworks.",
+      "stars": 2,
+      "updated_at": "2026-08-15T18:09:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "aysec0/aysec-cheatsheets",
+      "clone_url": "https://github.com/aysec0/aysec-cheatsheets.git",
+      "dest": "/tmp/public-forensic-corpus/git/aysec0__aysec-cheatsheets",
+      "size_kb": 66,
+      "description": "Free cybersecurity cheatsheets — pentesting, web exploitation, Active Directory, privilege escalation, network & forensics. Practice on free CTF challenges at aysec.tech.",
+      "stars": 2,
+      "updated_at": "2026-11-22T15:29:25Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ziadelboshy/writeups",
+      "clone_url": "https://github.com/ziadelboshy/writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ziadelboshy__writeups",
+      "size_kb": 13005,
+      "description": "A well-curated collection of redacted cybersecurity writeups from authorized labs, CTFs, and platforms. It documents evidence-led investigation, validation, and lessons across web, cloud, forensics, Active Directory, mobile, cryptography, reverse engineering, and network security—built for responsible, reproducible learning and practical reporting.",
+      "stars": 1,
+      "updated_at": "2026-08-10T16:38:47Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Justuswhyte/Digital-Forensics",
+      "clone_url": "https://github.com/Justuswhyte/Digital-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Justuswhyte__Digital-Forensics",
+      "size_kb": 5476,
+      "description": "Digital Forensic Examination Report | Case CARTEL-USB-2026-08 | NIST SP 800-86 analysis of a wiped USB image from a 24-Hour DFIR CTF Challenge",
+      "stars": 1,
+      "updated_at": "2026-08-05T17:16:37Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "0xmra/Rapid-Scripts",
+      "clone_url": "https://github.com/0xmra/Rapid-Scripts.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xmra__Rapid-Scripts",
+      "size_kb": 22,
+      "description": "Rapid Scripts is a project that offers automated scripts for quickly setting up live USB systems tailored to various projects, including malware analysis, penetration testing, programming, SDK development, CTF challenges, forensic analysis, memory analysis and more.",
+      "stars": 1,
+      "updated_at": "2026-03-13T08:39:52Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "grhmmckean33/SOC_Ransomware_CTF_Investigation",
+      "clone_url": "https://github.com/grhmmckean33/SOC_Ransomware_CTF_Investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/grhmmckean33__SOC_Ransomware_CTF_Investigation",
+      "size_kb": 319,
+      "description": "SOC DFIR investigation of a simulated enterprise ransomware attack using Wireshark, Splunk and Sysmon. Demonstrates evidence based network forensics, SMB analysis, threat hunting and professional incident response reporting.",
+      "stars": 1,
+      "updated_at": "2026-08-28T20:15:14Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "DarthWakamiya/ctf-writeup",
+      "clone_url": "https://github.com/DarthWakamiya/ctf-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/DarthWakamiya__ctf-writeup",
+      "size_kb": 41752,
+      "description": "A collection of my cybersecurity CTF writeups covering web exploitation, reverse engineering, forensics, OSINT and active directory",
+      "stars": 0,
+      "updated_at": "2026-11-18T14:20:34Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Cybersecurity-CTF-Labs-Collection-Windows-Linux-OS-Internals-Forensics-Active-Directory",
+      "clone_url": "https://github.com/sifatnotes/Cybersecurity-CTF-Labs-Collection-Windows-Linux-OS-Internals-Forensics-Active-Directory.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Cybersecurity-CTF-Labs-Collection-Windows-Linux-OS-Internals-Forensics-Active-Directory",
+      "size_kb": 6,
+      "description": "A curated, searchable index of hands-on CTF labs covering Windows fundamentals, registry recon, event log forensics, service abuse, privilege escalation, Active Directory attack paths, Linux security essentials, and PowerShell defender workflows from Learn SecByte.",
+      "stars": 0,
+      "updated_at": "2026-12-14T09:37:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Digital Forensics Incident Response (memory forensics via Volatility, raw disk imaging, NTFS filesystem timeline reconstruction, network PCAP packet tracing, email inbox forensics, host incident triage) alongside Active Directory domain attack surface mapping , advanced binary exploitation .",
+      "stars": 0,
+      "updated_at": "2026-12-14T09:37:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "uzairshahidgithub/cs101-offline-ctf",
+      "clone_url": "https://github.com/uzairshahidgithub/cs101-offline-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/uzairshahidgithub__cs101-offline-ctf",
+      "size_kb": 74,
+      "description": "CS101 Offline CTF Playground: a beginner-friendly, fully offline cybersecurity capture-the-flag lab for Kali Linux practice with Wireshark, digital forensics, Linux, Windows, Active Directory, cryptography, and incident response.",
+      "stars": 0,
+      "updated_at": "2026-08-23T14:18:03Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "bukantarci88-cpu/TryHackMe-CTF-Writeups",
+      "clone_url": "https://github.com/bukantarci88-cpu/TryHackMe-CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/bukantarci88-cpu__TryHackMe-CTF-Writeups",
+      "size_kb": 0,
+      "description": "Write-ups and notes from TryHackMe Capture The Flag (CTF) challenges, covering enumeration, exploitation, privilege escalation, web security, Active Directory, reverse engineering, and digital forensics.",
+      "stars": 0,
+      "updated_at": "2026-08-06T18:36:09Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "gopalakrishnsak/OFFSEC-DunePhantom-CTF",
+      "clone_url": "https://github.com/gopalakrishnsak/OFFSEC-DunePhantom-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/gopalakrishnsak__OFFSEC-DunePhantom-CTF",
+      "size_kb": 73,
+      "description": "OffSec Grimoires CTF season writeups — cloud forensics, Active Directory attack chains, AI/RAG incident response",
+      "stars": 0,
+      "updated_at": "2026-07-14T17:50:28Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/secbyte-windows-internals-kernel-forensics-boot-sequence-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-windows-internals-kernel-forensics-boot-sequence-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-windows-internals-kernel-forensics-boot-sequence-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Windows system internals, kernel architecture (ETW, Object Manager, Threads, Tokens, API syscalls, Working Sets), process forensics (Process Hollowing, Registry Hive analysis), Linux /proc internals, and OS boot sequence mechanics (UEFI, Bootmgr, Winlogon).",
+      "stars": 0,
+      "updated_at": "2026-11-01T07:31:51Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-CTF-Labs-Collection-Multi-Format-Binary-Forensics-Network-Protocol-Analysis",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-CTF-Labs-Collection-Multi-Format-Binary-Forensics-Network-Protocol-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-CTF-Labs-Collection-Multi-Format-Binary-Forensics-Network-Protocol-Analysis",
+      "size_kb": 5,
+      "description": "A curated collection of hands-on cybersecurity CTF labs covering PE/ELF/Mach-O Binary Forensics, Static Analysis Fundamentals, Network Protocol Reconnaissance (TCP/IP), Windows Registry, File System Mechanics, and Memory Management from Learn SecByte.",
+      "stars": 0,
+      "updated_at": "2026-10-13T18:47:05Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Windows-Forensics-CTF-Labs-Memory-Dumps-Registry-Analysis-Event-Logs-WinDbg",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Windows-Forensics-CTF-Labs-Memory-Dumps-Registry-Analysis-Event-Logs-WinDbg.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Windows-Forensics-CTF-Labs-Memory-Dumps-Registry-Analysis-Event-Logs-WinDbg",
+      "size_kb": 3,
+      "description": "A curated collection of Learn SecByte Windows cybersecurity labs covering memory analysis, process dumps, registry forensics, event logs, debugging, startup monitoring, and Windows system monitoring tools.",
+      "stars": 0,
+      "updated_at": "2026-10-11T18:42:09Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis",
+      "size_kb": 3,
+      "description": "Explore Learn SecByte Windows digital forensics labs covering event logs, registry artifacts, Prefetch, Amcache, Shimcache, MFT, LNK files, Jump Lists, ShellBags, timelines, and KAPE evidence collection.",
+      "stars": 0,
+      "updated_at": "2026-10-11T18:27:44Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs",
+      "size_kb": 3,
+      "description": "A curated collection of hands-on cybersecurity CTF labs covering Windows timeline analysis, malware forensics, IOC hunting, registry artifacts, file integrity, USB and SMB investigations, RDP logins, startup behavior, and task triage.",
+      "stars": 0,
+      "updated_at": "2026-10-10T19:13:01Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "clone_url": "https://github.com/sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "size_kb": 4,
+      "description": "Hands-on cybersecurity and CTF labs covering email forensics, Windows Registry and Shimcache analysis, PST/OST triage, mobile verification, authorized OSINT, partition recovery, SQL injection, SSRF, and CVSS v3.1 assessment.",
+      "stars": 0,
+      "updated_at": "2026-09-25T06:09:03Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Free-Cybersecurity-Labs-CTF-Practice",
+      "clone_url": "https://github.com/sifatnotes/Free-Cybersecurity-Labs-CTF-Practice.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Free-Cybersecurity-Labs-CTF-Practice",
+      "size_kb": 8,
+      "description": "Additional hands-on cybersecurity labs covering OSINT, source-code reconnaissance, endpoint detection and response, cloud workload security, container security, EDR, TLS auditing, browser-cache forensics, and Windows Registry forensics.",
+      "stars": 0,
+      "updated_at": "2026-08-29T10:42:24Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "tanks3c/CTF-Windows-Registry-Forensics",
+      "clone_url": "https://github.com/tanks3c/CTF-Windows-Registry-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/tanks3c__CTF-Windows-Registry-Forensics",
+      "size_kb": 16463,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-06-01T20:03:47Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "fx5sec/fx5sec.github.io",
+      "clone_url": "https://github.com/fx5sec/fx5sec.github.io.git",
+      "dest": "/tmp/public-forensic-corpus/git/fx5sec__fx5sec.github.io",
+      "size_kb": 3208,
+      "description": "Digital forensics articles, browser artifact guides, and CTF write-ups built with Zensical.",
+      "stars": 0,
+      "updated_at": "2026-09-22T15:06:22Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "omarebeid24/hiddenForensics",
+      "clone_url": "https://github.com/omarebeid24/hiddenForensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/omarebeid24__hiddenForensics",
+      "size_kb": 1,
+      "description": "A beginner-friendly cyber forensics CTF challenge focused on detecting and recovering a hidden USB partition to extract a secret flag.",
+      "stars": 0,
+      "updated_at": "2025-04-13T19:27:42Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "j-karn/Sisterhood-of-the-Traveling-Packets-CTF",
+      "clone_url": "https://github.com/j-karn/Sisterhood-of-the-Traveling-Packets-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/j-karn__Sisterhood-of-the-Traveling-Packets-CTF",
+      "size_kb": 4,
+      "description": "Sisterhood of the Traveling Packets CTF, powered by Flare & SANS. You’ll infiltrate a careless ransomware collective’s dark web leak site, uncovering their OPSEC failures through forensics, exploitation, and decoding to turn the hunters into the hunted.",
+      "stars": 0,
+      "updated_at": "2026-11-23T05:50:05Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering proactive endpoint & network threat hunting (Windows event logs, Linux auditing, behavioral anomaly detection, persistence hunting) and comprehensive malware analysis (ransomware recovery, worm outbreak containment, Trojan triage, Linux malware hunting, quarantine desk operations).",
+      "stars": 0,
+      "updated_at": "2026-11-02T16:20:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "IzumiYuna/Ransomware-CTF-horizon-",
+      "clone_url": "https://github.com/IzumiYuna/Ransomware-CTF-horizon-.git",
+      "dest": "/tmp/public-forensic-corpus/git/IzumiYuna__Ransomware-CTF-horizon-",
+      "size_kb": 20,
+      "description": "Realistic ransomware simulation for cybersecurity training. Students analyze a compromised Windows VM, locate hidden decryptors, extract keys from Alternate Data Streams, and recover encrypted files. Covers PowerShell forensics, hybrid crypto, and IR. Full setup + solution guide.",
+      "stars": 0,
+      "updated_at": "2026-10-30T11:59:35Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection",
+      "size_kb": 3,
+      "description": "A curated collection of Learn SecByte cybersecurity CTF labs covering USB data exfiltration, ransomware forensics, crypto-miner detection, reverse shells, web vulnerabilities, SQL injection, XSS, web-shell detection, and Kerberos ticket investigation.",
+      "stars": 0,
+      "updated_at": "2026-10-10T08:06:58Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "RishuBurnwal/Hackerverse-DFIR",
+      "clone_url": "https://github.com/RishuBurnwal/Hackerverse-DFIR.git",
+      "dest": "/tmp/public-forensic-corpus/git/RishuBurnwal__Hackerverse-DFIR",
+      "size_kb": 28,
+      "description": "EC Council HackerVerse September 2026 CTF - Complete Writeups (Levels 1-4): Steganography, Network Forensics, Windows Credential Forensics and Ransomware Analysis.",
+      "stars": 0,
+      "updated_at": "2026-10-05T18:16:22Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "CYBjava/Ransomware_Case_CTF",
+      "clone_url": "https://github.com/CYBjava/Ransomware_Case_CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/CYBjava__Ransomware_Case_CTF",
+      "size_kb": 2899,
+      "description": "This is a digital forensic CTF",
+      "stars": 0,
+      "updated_at": "2026-06-30T18:25:19Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "AhmadEbaid001/OtterCTF2018-Forensics",
+      "clone_url": "https://github.com/AhmadEbaid001/OtterCTF2018-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/AhmadEbaid001__OtterCTF2018-Forensics",
+      "size_kb": 15423,
+      "description": "Memory forensics investigation of a ransomware-compromised Windows 7 system — OtterCTF 2018 dataset",
+      "stars": 0,
+      "updated_at": "2026-06-01T17:00:41Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "jon-brandy/abyssos",
+      "clone_url": "https://github.com/jon-brandy/abyssos.git",
+      "dest": "/tmp/public-forensic-corpus/git/jon-brandy__abyssos",
+      "size_kb": 98,
+      "description": "Abyssos is a research-oriented malware sample, specifically a ransomware, used to support digital forensics, incident response training, and CTF-style forensic challenges. ",
+      "stars": 0,
+      "updated_at": "2026-02-08T13:00:01Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Anjai7/TryHack3M-Bricks-Heist",
+      "clone_url": "https://github.com/Anjai7/TryHack3M-Bricks-Heist.git",
+      "dest": "/tmp/public-forensic-corpus/git/Anjai7__TryHack3M-Bricks-Heist",
+      "size_kb": 1731,
+      "description": "TryHackMe CTF writeup — WordPress RCE via CVE-2024-25600, crypto miner forensics, and LockBit ransomware group identification",
+      "stars": 0,
+      "updated_at": "2026-03-27T06:50:37Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 25609, \"question_units\": 29711, \"modalities\": {\"network\": 11880, \"ics_ot\": 6492, \"program_reverse\": 4781, \"stego_media\": 8079, \"encrypted_archive\": 5731, \"server_linux\": 6422, \"disk\": 6194, \"other\": 2649, \"vehicle\": 5808, \"memory\": 6112, \"mobile\": 2623, \"database\": 2178, \"email\": 5843, \"drone\": 291, \"windows\": 3124, \"iot\": 694, \"macos_host\": 419, \"cloud\": 691}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 41 targets Kerberos/Active Directory, Windows registry/EVTX, browser artifacts, mobile backup, USB, ransomware, Office and email forensic challenge corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

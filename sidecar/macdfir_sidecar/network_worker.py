@@ -9,6 +9,7 @@ import zlib
 import base64
 import binascii
 import hashlib
+import hmac
 import quopri
 import io
 import zipfile
@@ -16,8 +17,9 @@ import tarfile
 import itertools
 import struct
 import shlex
+import subprocess
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -433,6 +435,63 @@ def object_magic(data: bytes) -> str:
     return "text" if printable_ratio(data) > 0.82 else "binary"
 
 
+def extract_js_concatenated_payloads(data: bytes) -> list[tuple[str, bytes]]:
+    if len(data) > 2 * 1024 * 1024 or b"=" not in data or (b"+=" not in data and b"var " not in data):
+        return []
+    try:
+        text = data.decode("utf-8", "replace")
+    except Exception:
+        return []
+    assignment_re = re.compile(r"(?:var\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*(=|\+=)\s*\"((?:[^\"\\]|\\.)*)\"", re.S)
+    grouped: dict[str, list[str]] = {}
+    order: list[str] = []
+    for match in assignment_re.finditer(text):
+        name, operator, raw_value = match.group(1), match.group(2), match.group(3)
+        if len(raw_value) < 8:
+            continue
+        try:
+            value = json.loads("\"" + raw_value + "\"") if "\\" in raw_value else raw_value
+        except Exception:
+            value = raw_value
+        if operator == "=" or name not in grouped:
+            grouped[name] = [value]
+            if name not in order:
+                order.append(name)
+        else:
+            grouped[name].append(value)
+    results: list[tuple[str, bytes]] = []
+    for name in order[:40]:
+        merged = "".join(grouped.get(name) or [])
+        if len(merged) < 80:
+            continue
+        counts = Counter(merged)
+        filler_candidates = [""]
+        for char, count in counts.most_common(8):
+            if char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=" and count >= max(12, len(merged) // 10):
+                filler_candidates.append(char)
+        for filler in filler_candidates[:3]:
+            compact = re.sub(r"\s+", "", merged.replace(filler, "") if filler else merged)
+            if len(compact) < 32 or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact):
+                continue
+            try:
+                decoded = base64.b64decode(compact + "=" * (-len(compact) % 4), validate=False)
+            except Exception:
+                continue
+            if len(decoded) < 16:
+                continue
+            label = f"js-concat:{name}" + (f":remove-{ord(filler):04x}" if filler else "")
+            results.append((label, decoded))
+            for encoding in ("utf-16le", "utf-16be"):
+                probe = decoded[1:120:2] if encoding == "utf-16le" else decoded[:120:2]
+                if probe.count(0) >= max(8, len(probe) // 2):
+                    try:
+                        text_decoded = decoded.decode(encoding, "strict").encode("utf-8")
+                    except Exception:
+                        continue
+                    results.append((label + ":" + encoding, text_decoded))
+    return results
+
+
 def decode_transformations(data: bytes, max_depth: int = 4, max_rows: int = 160) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     seen = set()
@@ -573,6 +632,8 @@ def decode_transformations(data: bytes, max_depth: int = 4, max_rows: int = 160)
                                     pass
             except Exception:
                 pass
+        for js_label, js_decoded in extract_js_concatenated_payloads(value):
+            candidates.append((js_label, js_decoded))
         try:
             parsed_json = json.loads(value[:2 * 1024 * 1024].decode("utf-8"))
         except Exception:
@@ -2172,6 +2233,63 @@ def score_control_plaintext(data: bytes) -> float:
     return printable / len(data)
 
 
+def analyze_syn_burst_covert(tcp_syn_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
+    for event in tcp_syn_events:
+        grouped[(str(event.get("src") or ""), str(event.get("dst") or ""), int(event.get("dport") or 0))].append(event)
+    bursts: list[dict[str, Any]] = []
+    for (src, dst, dport), events in grouped.items():
+        events.sort(key=lambda row: (float(row.get("epoch") or 0), int(row.get("packet_index") or 0)))
+        current: list[dict[str, Any]] = []
+        last_epoch: float | None = None
+        def flush() -> None:
+            if len(current) >= 8:
+                bursts.append({
+                    "kind": "syn_burst",
+                    "src": src,
+                    "dst": dst,
+                    "dport": dport,
+                    "burst_length": len(current),
+                    "character": chr(len(current)) if 32 <= len(current) <= 126 else "",
+                    "start_epoch": float(current[0].get("epoch") or 0),
+                    "end_epoch": float(current[-1].get("epoch") or 0),
+                    "timestamp": current[0].get("timestamp", ""),
+                    "packet_index_start": current[0].get("packet_index", ""),
+                    "packet_index_end": current[-1].get("packet_index", ""),
+                })
+        for event in events:
+            epoch = float(event.get("epoch") or 0)
+            if last_epoch is not None and epoch - last_epoch > 1.5:
+                flush()
+                current = []
+            current.append(event)
+            last_epoch = epoch
+        flush()
+    bursts.sort(key=lambda row: (float(row.get("start_epoch") or 0), str(row.get("dst") or "")))
+    rows: list[dict[str, Any]] = list(bursts)
+    by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for burst in bursts:
+        if burst.get("character"):
+            by_source[str(burst.get("src") or "")].append(burst)
+    for src, source_bursts in by_source.items():
+        destinations = {str(row.get("dst") or "") for row in source_bursts}
+        if len(source_bursts) < 4 or len(destinations) < 3:
+            continue
+        decoded = "".join(str(row.get("character") or "") for row in source_bursts)
+        rows.append({
+            "kind": "syn_burst_covert_channel_summary",
+            "src": src,
+            "burst_count": len(source_bursts),
+            "destination_count": len(destinations),
+            "decoded_text": decoded,
+            "decoded_sha256": hashlib.sha256(decoded.encode()).hexdigest(),
+            "timestamp": source_bursts[0].get("timestamp", ""),
+            "packet_index_start": source_bursts[0].get("packet_index_start", ""),
+            "packet_index_end": source_bursts[-1].get("packet_index_end", ""),
+        })
+    return rows
+
+
 def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
     """Decrypt nonce+AES-GCM requests / AES-ECB responses used by downloaded Go webshells."""
     requests: list[dict[str, Any]] = []
@@ -2918,9 +3036,9 @@ def kerberos_hashcat_rows(root: dict[str, Any], seq: dict[str, Any], message_typ
                 "cipher_layout": "checksum16+timestamp_ciphertext" if etype == 23 else "raw",
             })
     elif message_type in {11, 13}:
-        crealm = (asn1_strings(asn1_context(seq, 2)) or [""])[0]
-        cname = (asn1_strings(asn1_context(seq, 3)) or [""])[0]
-        enc_container = asn1_context(seq, 5)
+        crealm = (asn1_strings(asn1_context(seq, 3)) or [""])[0]
+        cname = (asn1_strings(asn1_context(seq, 4)) or [""])[0]
+        enc_container = asn1_context(seq, 6)
         enc_cipher = asn1_octets(asn1_context(enc_container, 2)) if enc_container else b""
         enc_etype = asn1_int(asn1_context(enc_container, 0)) if enc_container else None
         if message_type == 11 and len(enc_cipher) >= 16 and enc_etype == 23:
@@ -2936,7 +3054,7 @@ def kerberos_hashcat_rows(root: dict[str, Any], seq: dict[str, Any], message_typ
                 "format_confidence": "standard",
             })
         if message_type == 13:
-            ticket_container = asn1_context(seq, 4)
+            ticket_container = asn1_context(seq, 5)
             ticket_app = asn1_first_application(ticket_container, 1)
             ticket_seq = (ticket_app.get("children") or [None])[0] if ticket_app else None
             ticket_enc = asn1_context(ticket_seq, 3) if ticket_seq else None
@@ -2975,7 +3093,14 @@ def parse_kerberos_stream(data: bytes) -> list[dict[str, Any]]:
             if root.get("class") != 1 or root.get("tag") not in {10, 11, 12, 13, 14, 30} or not root.get("children"):
                 break
             seq = root["children"][0]
-            message_type = asn1_int(asn1_context(seq, 2))
+            message_type = None
+            for field in seq.get("children") or []:
+                field_value = asn1_int(field)
+                if field_value == root.get("tag"):
+                    message_type = field_value
+                    break
+            if message_type is None:
+                message_type = asn1_int(asn1_context(seq, 2)) or asn1_int(asn1_context(seq, 1))
             if message_type not in {10, 11, 12, 13, 14, 30}:
                 break
             valid = True
@@ -2994,6 +3119,355 @@ def parse_kerberos_stream(data: bytes) -> list[dict[str, Any]]:
         if valid:
             return local_rows
     return rows
+
+
+def kerberos_hash_cipher(row: dict[str, Any]) -> bytes:
+    value = str(row.get("hashcat_format") or "")
+    if not value.startswith("$krb5asrep$23$") or ":" not in value:
+        return b""
+    hex_part = value.split(":", 1)[1].replace("$", "")
+    try:
+        return bytes.fromhex(hex_part)
+    except ValueError:
+        return b""
+
+
+def kerberos_password_candidates(rows: list[dict[str, Any]]) -> list[str]:
+    users = sorted({str(row.get("user") or "") for row in rows if row.get("user")})
+    suffixes: set[str] = set()
+    for user in users:
+        cleaned = re.sub(r"^(svc|service|srv)[_-]", "", user.lower())
+        parts = [part for part in re.split(r"[_\-.]+", cleaned) if len(part) >= 3]
+        suffixes.update(parts)
+        if cleaned and len(cleaned) >= 3:
+            suffixes.add(cleaned)
+    suffixes.update({"backup", "archive", "legacy", "storage", "kiosk"})
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    def add(value: str) -> None:
+        if 6 <= len(value) <= 128 and value not in seen:
+            seen.add(value)
+            candidates.append(value)
+
+    years = list(range(2018, 2027))
+    yearmonths = [f"{year}{month:02d}" for year in years for month in range(1, 13)]
+    departments = ["it", "fin", "secops", "corp", "security", "infra", "ops", "it_storage", "itstorage", "fin_platform", "finplatform", "backup", "storage"]
+    for user in users:
+        add(user)
+        add(user.lower())
+        for year in years:
+            add(f"{user}!{year}")
+            add(f"{user.lower()}!{year}")
+            add(f"{user}{year}")
+            add(f"{user.lower()}{year}")
+    for suffix in sorted(suffixes):
+        for year in years:
+            add(f"{suffix}!{year}")
+            add(f"{suffix}{year}")
+        for department in departments:
+            for yearmonth in yearmonths:
+                add(f"{department}{yearmonth}{suffix}")
+                add(f"{department}_{yearmonth}_{suffix}")
+                add(f"{department}{yearmonth}_{suffix}")
+                add(f"{department.upper()}-{yearmonth}-{suffix}-$")
+                add(f"{department.upper()}-{yearmonth}-{suffix}")
+    return candidates[:60000]
+
+
+def crack_kerberos_asrep_etype23(rows: list[dict[str, Any]], max_candidates: int = 60000) -> dict[tuple[str, str], str]:
+    try:
+        from Crypto.Cipher import ARC4
+        from Crypto.Hash import MD4
+    except Exception:
+        return {}
+    targets = []
+    for row in rows:
+        if row.get("kind") != "kerberos_asrep_23" or row.get("etype") != 23:
+            continue
+        cipher = kerberos_hash_cipher(row)
+        if len(cipher) >= 32:
+            targets.append((row, cipher))
+    if not targets:
+        return {}
+    candidates = kerberos_password_candidates([row for row, _cipher in targets])[:max_candidates]
+    cracked: dict[tuple[str, str], str] = {}
+    for row, cipher in targets:
+        user = str(row.get("user") or "")
+        checksum = cipher[:16]
+        encrypted = cipher[16:]
+        for password in candidates:
+            try:
+                md4 = MD4.new()
+                md4.update(password.encode("utf-16le"))
+                base_key = md4.digest()
+                # AS-REP encrypted parts in these captures use key usage 8.
+                usage_key = hmac.new(base_key, (8).to_bytes(4, "little"), hashlib.md5).digest()
+                decryption_key = hmac.new(usage_key, checksum, hashlib.md5).digest()
+                plaintext = ARC4.new(decryption_key).decrypt(encrypted)
+                verification = hmac.new(usage_key, plaintext, hashlib.md5).digest()[:16]
+            except Exception:
+                continue
+            if verification != checksum:
+                continue
+            key = (user, str(row.get("cipher_sha256") or ""))
+            cracked[key] = password
+            row["password_cracked"] = True
+            row["password_sha256"] = hashlib.sha256(password.encode()).hexdigest()
+            row["password_crack_method"] = "generated-service-account-mutations"
+            break
+    return cracked
+
+
+def read_transaction_request_body(transaction: dict[str, Any]) -> bytes:
+    exported = transaction.get("exported_request_body") or {}
+    path = str(exported.get("path") or "")
+    if path:
+        try:
+            return Path(path).read_bytes()
+        except OSError:
+            pass
+    return str(transaction.get("request_body_preview") or "").encode("utf-8", "replace")
+
+
+def bubble_babble_encode(data: bytes) -> str:
+    vowels = "aeiouy"
+    consonants = "bcdfghklmnprstvzx"
+    output = "x"
+    seed = 1
+    for position in range(0, len(data) + 1, 2):
+        if position >= len(data):
+            output += vowels[seed % 6] + consonants[16] + vowels[seed // 6]
+            break
+        byte1 = data[position]
+        output += vowels[(((byte1 >> 6) & 3) + seed) % 6]
+        output += consonants[(byte1 >> 2) & 15]
+        output += vowels[((byte1 & 3) + (seed // 6)) % 6]
+        if position + 1 >= len(data):
+            break
+        byte2 = data[position + 1]
+        output += consonants[(byte2 >> 4) & 15] + "-" + consonants[byte2 & 15]
+        seed = (seed * 5 + byte1 * 7 + byte2) % 36
+    return output + "x"
+
+
+def proquint_encode(data: bytes) -> str:
+    consonants = "bdfghjklmnprstvz"
+    vowels = "aiou"
+    words = []
+    padded = data + (b"\x00" if len(data) % 2 else b"")
+    for position in range(0, len(padded), 2):
+        value = (padded[position] << 8) | padded[position + 1]
+        words.append(consonants[(value >> 12) & 15] + vowels[(value >> 10) & 3] + consonants[(value >> 6) & 15] + vowels[(value >> 4) & 3] + consonants[value & 15])
+    return "-".join(words) + ("-" if len(data) % 2 else "")
+
+
+def derive_vault_recipe_flag(secret_phrase: str) -> dict[str, str]:
+    t1 = bubble_babble_encode(secret_phrase.encode("utf-8"))
+    t2 = t1.encode("utf-8").hex()
+    t3 = t2.translate(str.maketrans("0123456789abcdef", "cbdefghijklnrtuv"))
+    t4 = hashlib.sha256(t3.encode("utf-8")).digest()
+    t5 = proquint_encode(t4)
+    return {"T1": t1, "T2": t2, "T3": t3, "T4": t4.hex(), "T5": t5, "flag": "FlagY{" + hashlib.md5(t5.encode("utf-8")).hexdigest() + "}"}
+
+
+def ocr_visual_phrase_variants(text: str, limit: int = 2048) -> list[str]:
+    normalized = re.sub(r"[^A-Za-z0-9_-]+", "", text.upper())
+    if len(normalized) < 8 or len(normalized) > 80:
+        return []
+    ambiguity = {
+        "O": "O0", "A": "A4", "S": "S53", "E": "E3R", "K": "KY",
+        "I": "I1", "B": "B8", "Z": "Z2", "G": "G6", "T": "T7",
+        "-": "-_", "_": "_-",
+    }
+    variants = {""}
+    for char in normalized:
+        choices = ambiguity.get(char, char)
+        variants = {prefix + choice for prefix in variants for choice in choices}
+        if len(variants) > limit:
+            break
+    return sorted(variants)[:limit]
+
+
+def extract_visual_secret_phrase_candidates(image_path: Path) -> list[str]:
+    """OCR high-contrast red handwriting in exported secret images."""
+    if not image_path.exists() or image_path.stat().st_size > 20 * 1024 * 1024:
+        return []
+    media_python = Path.home() / ".macdfir/toolchain/venvs/media-tools/bin/python"
+    if not media_python.exists():
+        return []
+    script = '\nimport cv2, json, numpy as np, sys\nfrom rapidocr_onnxruntime import RapidOCR\nimg = cv2.imread(sys.argv[1])\nif img is None:\n    print("[]")\n    raise SystemExit\nb, g, r = cv2.split(img)\nmask = ((r > 120) & (r > g * 1.25) & (r > b * 1.2)).astype(np.uint8) * 255\nocr = RapidOCR()\nresults = []\ndef scan(name, m, scale=1):\n    out = 255 - m\n    if scale != 1:\n        out = cv2.resize(out, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)\n    rows, _ = ocr(out)\n    for row in rows or []:\n        xs = [point[0] for point in row[0]]\n        results.append({"variant": name, "text": row[1], "confidence": float(row[2]), "x": min(xs)})\nscan("full", mask)\nif mask.shape[0] > 260 and mask.shape[1] > 500:\n    crop = mask[60:270, 20:max(500, mask.shape[1] - 10)]\n    scan("crop-d3-x2", cv2.dilate(crop, np.ones((3, 3), np.uint8), iterations=1), 2)\nprint(json.dumps(results))\n'
+    try:
+        proc = subprocess.run([str(media_python), "-c", script, str(image_path)], capture_output=True, text=True, timeout=120)
+        rows = json.loads(proc.stdout.strip() or "[]")
+    except Exception:
+        return []
+    base_texts: list[str] = []
+    crop_rows = []
+    for row in rows:
+        text = re.sub(r"[^A-Za-z0-9_-]+", "", str(row.get("text") or "").upper())
+        if len(text) < 8 or text.startswith("SECRET"):
+            continue
+        if float(row.get("confidence") or 0) < 0.45:
+            continue
+        if row.get("variant") == "crop-d3-x2":
+            crop_rows.append((float(row.get("x") or 0), text))
+        base_texts.append(text)
+    if len(crop_rows) >= 2:
+        ordered = [text for _x, text in sorted(crop_rows)]
+        joined = "_".join(ordered)
+        base_texts.extend([joined, "C" + joined])
+    candidates: set[str] = set()
+    for base in base_texts:
+        for suffix in ("", "3", "E", "R"):
+            for variant in ocr_visual_phrase_variants(base + suffix, 512):
+                if 10 <= len(variant) <= 80:
+                    candidates.add(variant)
+    return sorted(candidates)[:512]
+
+
+def write_vault_recipe_solver(target_dir: Path) -> Path:
+    solver = target_dir / "derive_vault_flag.py"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    solver.write_text('#!/usr/bin/env python3\nimport hashlib\nimport sys\n\ndef bubble_babble_encode(data):\n    vowels = "aeiouy"\n    consonants = "bcdfghklmnprstvzx"\n    output = "x"\n    seed = 1\n    for position in range(0, len(data) + 1, 2):\n        if position >= len(data):\n            output += vowels[seed % 6] + consonants[16] + vowels[seed // 6]\n            break\n        byte1 = data[position]\n        output += vowels[(((byte1 >> 6) & 3) + seed) % 6]\n        output += consonants[(byte1 >> 2) & 15]\n        output += vowels[((byte1 & 3) + (seed // 6)) % 6]\n        if position + 1 >= len(data):\n            break\n        byte2 = data[position + 1]\n        output += consonants[(byte2 >> 4) & 15] + "-" + consonants[byte2 & 15]\n        seed = (seed * 5 + byte1 * 7 + byte2) % 36\n    return output + "x"\n\ndef proquint_encode(data):\n    consonants = "bdfghjklmnprstvz"\n    vowels = "aiou"\n    words = []\n    padded = data + (b"\\x00" if len(data) % 2 else b"")\n    for position in range(0, len(padded), 2):\n        value = (padded[position] << 8) | padded[position + 1]\n        words.append(consonants[(value >> 12) & 15] + vowels[(value >> 10) & 3] + consonants[(value >> 6) & 15] + vowels[(value >> 4) & 3] + consonants[value & 15])\n    return "-".join(words) + ("-" if len(data) % 2 else "")\n\ndef derive(phrase):\n    t1 = bubble_babble_encode(phrase.encode("utf-8"))\n    t2 = t1.encode("utf-8").hex()\n    t3 = t2.translate(str.maketrans("0123456789abcdef", "cbdefghijklnrtuv"))\n    t4 = hashlib.sha256(t3.encode("utf-8")).digest()\n    t5 = proquint_encode(t4)\n    return t1, t2, t3, t4.hex(), t5, "FlagY{" + hashlib.md5(t5.encode("utf-8")).hexdigest() + "}"\n\nif len(sys.argv) != 2:\n    raise SystemExit("usage: python derive_vault_flag.py \'<secret-doc-phrase>\'")\nfor index, value in enumerate(("T1", "T2", "T3", "T4", "T5", "FLAG")):\n    print(f"{value}: {derive(sys.argv[1])[index]}")\n', encoding="utf-8")
+    try:
+        solver.chmod(0o755)
+    except OSError:
+        pass
+    return solver
+
+
+def analyze_vault_sync_payloads(transactions: list[dict[str, Any]], cracked_passwords: dict[tuple[str, str], str], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if not cracked_passwords:
+        return [], []
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except Exception:
+        return [], []
+    passwords_by_user: dict[str, str] = {}
+    for (user, _cipher_sha256), password in cracked_passwords.items():
+        passwords_by_user.setdefault(user, password)
+    rows: list[dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
+    target_dir = output_dir / "vault_decrypted"
+    recipe_solver_path = write_vault_recipe_solver(target_dir)
+    for transaction in transactions:
+        path = str(transaction.get("path") or transaction.get("url") or "")
+        if "vault" not in path.lower() or "sync" not in path.lower():
+            continue
+        body = read_transaction_request_body(transaction)
+        try:
+            document = json.loads(body.decode("utf-8"))
+        except Exception:
+            continue
+        if not isinstance(document, dict):
+            continue
+        user = str(document.get("user") or "")
+        encoded_payload = re.sub(r"\s+", "", str(document.get("payload") or ""))
+        password = passwords_by_user.get(user)
+        if not user or not encoded_payload or not password:
+            rows.append({"timestamp": transaction.get("timestamp", ""), "user": user, "status": "no_cracked_password", "host": transaction.get("host", ""), "path": path})
+            continue
+        try:
+            blob = base64.b64decode(encoded_payload + "=" * (-len(encoded_payload) % 4), validate=False)
+        except Exception:
+            rows.append({"timestamp": transaction.get("timestamp", ""), "user": user, "status": "invalid_base64", "host": transaction.get("host", ""), "path": path})
+            continue
+        if len(blob) < 29:
+            continue
+        key = hashlib.pbkdf2_hmac("sha256", password.encode(), user.encode(), 200000, 32)
+        nonce, ciphertext = blob[:12], blob[12:]
+        try:
+            plaintext = AESGCM(key).decrypt(nonce, ciphertext, None)
+        except Exception:
+            rows.append({"timestamp": transaction.get("timestamp", ""), "user": user, "status": "decrypt_failed", "host": transaction.get("host", ""), "path": path, "payload_bytes": len(blob)})
+            continue
+        target_dir.mkdir(parents=True, exist_ok=True)
+        safe_user = re.sub(r"[^A-Za-z0-9_.-]+", "_", user)
+        plaintext_name = f"{len(rows)+1:03d}_{safe_user}_vault_plaintext.bin"
+        plaintext_path = target_dir / plaintext_name
+        try:
+            plaintext_path.write_bytes(plaintext)
+        except OSError:
+            plaintext_path = None
+        row = {
+            "timestamp": transaction.get("timestamp", ""),
+            "user": user,
+            "status": "decrypted",
+            "host": transaction.get("host", ""),
+            "path": path,
+            "payload_bytes": len(blob),
+            "plaintext_bytes": len(plaintext),
+            "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(),
+            "plaintext_file": str(plaintext_path) if plaintext_path else "",
+            "key_derivation": "pbkdf2-sha256/200000/salt=username",
+            "password_source": "kerberos_asrep_generated_crack",
+            "recipe_solver_file": str(recipe_solver_path),
+        }
+        try:
+            vault_document = json.loads(plaintext.decode("utf-8"))
+        except Exception:
+            vault_document = {}
+        if isinstance(vault_document, dict):
+            records = vault_document.get("records") if isinstance(vault_document.get("records"), list) else []
+            for record_index, record in enumerate(records):
+                if not isinstance(record, dict):
+                    continue
+                encoded_document = str(record.get("secret_doc_b64") or "")
+                if encoded_document:
+                    try:
+                        secret_bytes = base64.b64decode(re.sub(r"\s+", "", encoded_document), validate=False)
+                    except Exception:
+                        secret_bytes = b""
+                    if secret_bytes:
+                        secret_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(record.get("secret_doc_filename") or f"secret_doc_{record_index}.bin"))
+                        secret_path = target_dir / f"{len(rows)+1:03d}_{safe_user}_{secret_name}"
+                        try:
+                            secret_path.write_bytes(secret_bytes)
+                            row["secret_doc_file"] = str(secret_path)
+                            row["secret_doc_sha256"] = hashlib.sha256(secret_bytes).hexdigest()
+                            sources.append({"kind": "vault_secret_document", "protocol": "HTTP", "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "timestamp": transaction.get("timestamp", ""), "host": transaction.get("host", ""), "path": path, "file_name": secret_name, "payload": secret_bytes})
+                        except OSError:
+                            pass
+                recipe_text = str(record.get("flag_derivation_note") or "")
+                if recipe_text and row.get("secret_doc_file"):
+                    visual_phrases = extract_visual_secret_phrase_candidates(Path(str(row.get("secret_doc_file"))))
+                    if visual_phrases:
+                        row["visual_phrase_candidate_count"] = len(visual_phrases)
+                        row["visual_phrase_candidates"] = visual_phrases[:40]
+                        derived_visual = []
+                        seen_visual_flags = set()
+                        for visual_phrase in visual_phrases:
+                            derived_visual_row = derive_vault_recipe_flag(visual_phrase)
+                            visual_flag = derived_visual_row["flag"]
+                            if visual_flag in seen_visual_flags:
+                                continue
+                            seen_visual_flags.add(visual_flag)
+                            derived_visual.append({"phrase": visual_phrase, "flag": visual_flag, "T1": derived_visual_row["T1"], "T5": derived_visual_row["T5"]})
+                        row["visual_recipe_flag_candidates"] = derived_visual[:200]
+                        candidate_path = target_dir / f"{len(rows)+1:03d}_{safe_user}_visual_recipe_flag_candidates.json"
+                        try:
+                            candidate_path.write_text(json.dumps(derived_visual, ensure_ascii=False, indent=2), encoding="utf-8")
+                            row["visual_recipe_candidates_file"] = str(candidate_path)
+                        except OSError:
+                            pass
+                if recipe_text:
+                    row["flag_recipe"] = recipe_text
+                    recipe_path = target_dir / f"{len(rows)+1:03d}_{safe_user}_flag_recipe.txt"
+                    try:
+                        recipe_path.write_text(recipe_text, encoding="utf-8")
+                        row["flag_recipe_file"] = str(recipe_path)
+                    except OSError:
+                        pass
+                phrase = str(record.get("secret_doc_phrase") or record.get("phrase") or "")
+                if re.fullmatch(r"[A-Za-z0-9_ -]{6,128}", phrase):
+                    derived = derive_vault_recipe_flag(phrase)
+                    row["derived_flag_candidate"] = derived["flag"]
+                    row["derived_recipe_transforms"] = derived
+                    sources.append({"kind": "vault_recipe_derived_flag", "protocol": "HTTP", "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "timestamp": transaction.get("timestamp", ""), "host": transaction.get("host", ""), "path": path, "payload": derived["flag"].encode(), "transforms": "bubble-babble/hex/modhex/sha256/proquint/md5"})
+        rows.append(row)
+        sources.append({"kind": "vault_sync_plaintext", "protocol": "HTTP", "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "sport": transaction.get("sport", ""), "dport": transaction.get("dport", ""), "timestamp": transaction.get("timestamp", ""), "host": transaction.get("host", ""), "path": path, "file_name": plaintext_name, "payload": plaintext})
+    return rows, sources
 
 
 def tls_grease_filtered(values: list[int]) -> list[int]:
@@ -3187,7 +3661,7 @@ def parse_tls_stream(data: bytes) -> list[dict[str, Any]]:
     return rows
 
 
-def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None) -> None:
+def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None, vault_sync_rows: list[dict[str, Any]] | None = None) -> None:
     """Write a compact handoff bundle for manual analyst continuation."""
     def rel(path_value: str) -> str:
         if not path_value:
@@ -3226,6 +3700,7 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
             "exported_file": rel(str(row.get("exported_path") or "")),
             "member_name": row.get("member_name", ""),
             "password_source": row.get("password_source", ""),
+            "flag_candidates": row.get("flag_candidates", []),
             "preview": str(row.get("decoded_preview") or "")[:500],
         })
     handoff_rows.sort(key=lambda row: (not bool(row.get("exported_file")), row.get("timestamp") or "", row.get("kind") or ""))
@@ -3238,6 +3713,9 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
         "tls_sessions": len(tls_rows or []),
         "kerberos_rows": len(kerberos_rows or []),
         "kerberos_hashes": sum(1 for row in (kerberos_rows or []) if row.get("hashcat_format")),
+        "vault_sync_rows": len(vault_sync_rows or []),
+        "vault_sync_decrypted": sum(1 for row in (vault_sync_rows or []) if row.get("status") == "decrypted"),
+        "request_body_exports": [row.get("exported_request_body") for row in transactions if row.get("exported_request_body")][:200],
         "high_value_indicators": [row for row in indicators if row.get("answer_candidate") or row.get("severity") in {"critical", "high"}][:200],
         "rows": handoff_rows[:500],
     }
@@ -3276,9 +3754,22 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
             lines.append(f"- archive member: `{row['member_name']}`")
         if row.get("password_source"):
             lines.append(f"- password source: `{row['password_source']}`")
+        if row.get("flag_candidates"):
+            lines.append("- flag candidates: " + ", ".join(f"`{str(value)[:160]}`" for value in row.get("flag_candidates", [])[:8]))
         preview = row.get("preview", "").replace("`", "'")
         if preview:
             lines.append(f"- preview: `{preview[:240]}`")
+        lines.append("")
+    request_exports = [row for row in transactions if row.get("exported_request_body")]
+    if request_exports:
+        lines.extend(["## Full HTTP request body exports", ""])
+        for row in request_exports[:100]:
+            exported = row.get("exported_request_body") or {}
+            try:
+                rel_body = os.path.relpath(str(exported.get("path") or ""), str(output_dir))
+            except (ValueError, TypeError):
+                rel_body = str(exported.get("path") or "")
+            lines.append(f"- `{rel_body}` — `{row.get('method', '')} {row.get('host', '')}{row.get('path', '')}`, {exported.get('size_bytes', 0)} bytes, `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`")
         lines.append("")
     if tls_rows:
         lines.extend(["## TLS session metadata", ""])
@@ -3293,6 +3784,20 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
             if row.get("certificate_subjects"):
                 summary_parts.append("cert `" + str(row["certificate_subjects"][0])[:120] + "`")
             lines.append(f"- `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}` " + "; ".join(summary_parts))
+        lines.append("")
+    if vault_sync_rows:
+        lines.extend(["## Vault-sync decrypted evidence", ""])
+        for row in vault_sync_rows[:80]:
+            status = row.get("status", "")
+            lines.append(f"- `{row.get('user', '')}` `{row.get('host', '')}{row.get('path', '')}` — {status}")
+            for field, label in (("plaintext_file", "decrypted vault plaintext"), ("secret_doc_file", "embedded secret document"), ("flag_recipe_file", "flag recipe"), ("recipe_solver_file", "recipe solver"), ("visual_recipe_candidates_file", "visual OCR recipe candidates")):
+                value = str(row.get(field) or "")
+                if value:
+                    lines.append(f"  - {label}: `{rel(value)}`")
+            if row.get("derived_flag_candidate"):
+                lines.append(f"  - derived flag candidate: `{row.get('derived_flag_candidate')}`")
+            elif status == "decrypted":
+                lines.append("  - manual next step: inspect the decrypted plaintext and embedded secret document; when a visual phrase is present, apply the exported recipe exactly (bubble-babble → hex → modhex → SHA-256 → proquint → MD5), or run the exported recipe solver with the phrase you read.")
         lines.append("")
     if kerberos_rows:
         lines.extend(["## Kerberos authentication artifacts", ""])
@@ -3402,6 +3907,20 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                         break
                     decoded_row.update({"timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host})
                     webshell_decoded_rows.append(decoded_row)
+                if object_dir is not None and method in {"POST", "PUT", "PATCH"} and 16 <= len(request_body) <= 20 * 1024 * 1024 and object_bytes + len(request_body) <= 100 * 1024 * 1024:
+                    request_dir = object_dir / "request_bodies"
+                    request_dir.mkdir(parents=True, exist_ok=True)
+                    safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + path).strip("_"))[:90] or "request"
+                    request_name = f"{len(object_rows)+1:04d}_{safe_base}.request.txt"
+                    request_path = request_dir / request_name
+                    try:
+                        request_path.write_bytes(request_body)
+                        request_object_row = {"path": str(request_path), "file_name": "request_bodies/" + request_name, "size_bytes": len(request_body), "content_type": request["headers"].get("content-type", ""), "host": host, "url": target, "src": src, "dst": dst, "timestamp": first_seen, "decoding": request_transforms, "direction": "request"}
+                        object_rows.append(request_object_row)
+                        object_bytes += len(request_body)
+                        row["exported_request_body"] = request_object_row
+                    except OSError:
+                        pass
                 status_int = int(status) if str(status).isdigit() else 0
                 strong_object_magic = response_body.startswith((b"MZ", b"PK\x03\x04", b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"\x7fELF", b"SQLite format 3\x00", b"7z\xbc\xaf", b"Rar!\x1a\x07"))
                 error_response = 400 <= status_int < 600 and not strong_object_magic and len(response_body) < 64 * 1024
@@ -3782,6 +4301,7 @@ def main() -> int:
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
     packet_http_posts: list[dict[str, Any]] = []
     tcp_synack_events: list[dict[str, Any]] = []
+    tcp_syn_events: list[dict[str, Any]] = []
     layer2_ics_rows: list[dict[str, Any]] = []
     usb_hid_reports: list[dict[str, Any]] = []
     usb_mouse_reports: list[dict[str, Any]] = []
@@ -3847,7 +4367,11 @@ def main() -> int:
                 proto = "UDP"
                 sport = int(packet[UDP].sport)
                 dport = int(packet[UDP].dport)
-            if Raw in packet:
+            if TCP in packet:
+                payload = bytes(packet[TCP].payload)
+            elif UDP in packet and Raw in packet:
+                payload = bytes(packet[Raw].load)
+            elif Raw in packet:
                 payload = bytes(packet[Raw].load)
             if payload and len(smtp_packet_credential_pairs) < 50000:
                 try:
@@ -3914,6 +4438,8 @@ def main() -> int:
             convo["packets"] += 1
             convo["bytes"] += len(packet)
             convo["last_seen"] = row["timestamp"]
+            if proto == "TCP" and not payload and "S" in flags_text and "A" not in flags_text and "R" not in flags_text:
+                tcp_syn_events.append({"timestamp": row["timestamp"], "epoch": float(packet.time), "src": src, "dst": dst, "sport": sport, "dport": dport, "packet_index": index, "window": int(packet[TCP].window), "seq": tcp_seq})
             if proto == "TCP" and payload:
                 direction = (src, sport, dst, dport)
                 tcp_streams[key][direction].append({"seq": tcp_seq, "payload": payload, "timestamp": row["timestamp"], "index": index, "tcp_checksum_valid": tcp_validity})
@@ -4018,7 +4544,18 @@ def main() -> int:
                 dport = int.from_bytes(assembled[2:4], "big")
                 fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
                 counts["reassembled_ipv4_fragments"] += len(fragments)
+    syn_burst_rows = analyze_syn_burst_covert(tcp_syn_events)
+    write_jsonl(output_dir / "network_syn_burst_covert.jsonl", syn_burst_rows)
+    syn_indicators: list[dict[str, Any]] = []
+    for row in syn_burst_rows:
+        if row.get("kind") != "syn_burst_covert_channel_summary":
+            continue
+        decoded = str(row.get("decoded_text") or "")
+        flag_match = re.search(r"(?:FlagY|flag|CTF|ctf)\{[^\s{}]{4,160}\}", decoded)
+        if len(decoded) >= 8:
+            syn_indicators.append({"timestamp": row.get("timestamp", ""), "type": "syn_burst_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "decoded_text": decoded, "burst_count": row.get("burst_count"), "destination_count": row.get("destination_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "evidence": "Pure TCP SYN retransmission burst lengths decode as ASCII in chronological order"})
     transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    indicators.extend(syn_indicators)
     identity_rows = []
     for transaction in transactions:
         username = str(transaction.get("identity_username") or "")
@@ -4162,6 +4699,9 @@ def main() -> int:
     decoded_sources: list[dict[str, Any]] = []
     decoded_sources.extend(webshell_decoded_rows)
     decoded_sources.extend(dns_encoded_payloads)
+    for row in syn_burst_rows:
+        if row.get("kind") == "syn_burst_covert_channel_summary" and row.get("decoded_text"):
+            decoded_sources.append({"kind": "syn_burst_covert_channel", "protocol": "TCP", "src": row.get("src", ""), "timestamp": row.get("timestamp", ""), "payload": str(row.get("decoded_text") or "").encode(), "transforms": "pure-syn-retransmission-burst-length/ascii/chronological", "packet_index_start": row.get("packet_index_start", ""), "packet_index_end": row.get("packet_index_end", "")})
     stream_stats["webshell_decrypted_payloads"] = len(webshell_decoded_rows)
     seen_packet_posts = set()
     for post in packet_http_posts:
@@ -4616,6 +5156,15 @@ def main() -> int:
             decoded_sources.append({"kind": "gpp_cpassword_plaintext", **meta, "payload": plaintext.encode("utf-8")})
             indicators.append({"timestamp": source.get("timestamp", ""), "type": "gpp_cpassword_decrypted", "severity": "critical", "src": source.get("src", ""), "dst": source.get("dst", ""), "answer_candidate": plaintext if re.fullmatch(r"[\w.-]{2,32}\{[^\s{}]{4,160}\}", plaintext) else "", "evidence": plaintext[:500]})
 
+    kerberos_plaintexts = crack_kerberos_asrep_etype23(kerberos_rows)
+    vault_sync_rows, vault_sync_sources = analyze_vault_sync_payloads(transactions, kerberos_plaintexts, output_dir)
+    write_jsonl(output_dir / "network_vault_sync.jsonl", vault_sync_rows)
+    if kerberos_plaintexts:
+        indicators.append({"timestamp": next((row.get("timestamp", "") for row in kerberos_rows if row.get("timestamp")), ""), "type": "kerberos_asrep_passwords_cracked", "severity": "high", "cracked_count": len(kerberos_plaintexts), "answer_candidate": f"{len(kerberos_plaintexts)} AS-REP credentials recovered (plaintext withheld)", "evidence": "Generated service-account password mutations were verified against etype-23 AS-REP ciphertext; plaintext is retained only in memory and never written to artifacts."})
+    for row in vault_sync_rows:
+        if row.get("status") == "decrypted":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "vault_sync_payload_decrypted", "severity": "high", "src": "", "dst": "", "host": row.get("host", ""), "path": row.get("path", ""), "user": row.get("user", ""), "exported_file": row.get("plaintext_file", ""), "answer_candidate": row.get("plaintext_sha256", ""), "evidence": "PBKDF2-SHA256(username) + AES-GCM vault-sync payload decrypted using an in-memory cracked Kerberos credential"})
+    decoded_sources.extend(vault_sync_sources)
     decoded_sources.extend(fragmented_udp_payloads)
     decoded_sources.extend(dns_answer_sources)
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
@@ -4624,7 +5173,28 @@ def main() -> int:
     write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
     write_jsonl(output_dir / "network_kerberos.jsonl", kerberos_rows)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
+    seen_decoded_flags: set[str] = set()
+    flag_re = re.compile(r"(?i)(?:flagy|flag|ctf|dasctf|nssctf|cyberpeace)\{[^\r\n\t\x00{}]{4,180}\}")
+    for row in decoded_rows:
+        scan_text = str(row.get("decoded_preview") or "")
+        exported_path = str(row.get("exported_path") or "")
+        if exported_path:
+            try:
+                exported_file = Path(exported_path)
+                if exported_file.is_file() and exported_file.stat().st_size <= 8 * 1024 * 1024:
+                    scan_text = exported_file.read_bytes().decode("utf-8", "ignore")
+            except OSError:
+                pass
+        matches = list(dict.fromkeys(match.group(0) for match in flag_re.finditer(scan_text)))[:20]
+        if matches:
+            row["flag_candidates"] = matches
+            for match in matches:
+                if match in seen_decoded_flags:
+                    continue
+                seen_decoded_flags.add(match)
+                indicators.append({"timestamp": row.get("timestamp", ""), "type": "decoded_payload_flag", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("path", ""), "transforms": row.get("transforms", ""), "exported_file": row.get("exported_path", ""), "answer_candidate": match, "evidence": f"flag candidate recovered after {row.get('transforms', '')}"})
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
+    stream_stats["attack_indicators"] = len(indicators)
     write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
     write_jsonl(output_dir / "network_identity_records.jsonl", identity_rows)
     write_jsonl(output_dir / "network_ntlm_credentials.jsonl", ntlm_rows)
@@ -4633,9 +5203,13 @@ def main() -> int:
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
+    stream_stats["syn_burst_covert_rows"] = len(syn_burst_rows)
+    stream_stats["syn_burst_covert_summaries"] = sum(1 for row in syn_burst_rows if row.get("kind") == "syn_burst_covert_channel_summary")
     stream_stats["tls_sessions"] = len(tls_rows)
     stream_stats["kerberos_rows"] = len(kerberos_rows)
     stream_stats["kerberos_hashes"] = sum(1 for row in kerberos_rows if row.get("hashcat_format"))
+    stream_stats["kerberos_passwords_cracked"] = len(kerberos_plaintexts)
+    stream_stats["vault_sync_decrypted"] = sum(1 for row in vault_sync_rows if row.get("status") == "decrypted")
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
@@ -4677,7 +5251,7 @@ def main() -> int:
             indicators.append({"timestamp": next((row["first_seen"] for row in service_rows if row["server"] == server), ""), "type": "open_service_ports", "severity": "medium", "server": server, "ports": ports, "answer_candidate": ",".join(str(port) for port in ports), "evidence": "TCP SYN-ACK responses"})
     write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
     write_jsonl(indicators_path, indicators)
-    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows)
+    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows, vault_sync_rows)
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)

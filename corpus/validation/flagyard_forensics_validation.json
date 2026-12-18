@@ -1,14 +1,14 @@
 {
-  "validated_at": "2026-12-18T08:38:24Z",
+  "validated_at": "2026-12-18T09:28:36Z",
   "source": "rniedson/flagyard Forensics challenges",
   "challenge_count": 9,
   "status_counts": {
     "ok": 9
   },
-  "exact_public_flag_hits": 1,
-  "with_any_flag_candidate": 1,
-  "with_analyst_handoff": 8,
-  "seconds": 117.13,
+  "exact_public_flag_hits": 5,
+  "with_any_flag_candidate": 5,
+  "with_analyst_handoff": 9,
+  "seconds": 190.04,
   "results": [
     {
       "challenge_slug": "01-off-ledger",
@@ -255,8 +255,8 @@
       "flag_candidates": [],
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
-      "intermediate_file_count": 213,
-      "seconds": 7.21
+      "intermediate_file_count": 216,
+      "seconds": 6.88
     },
     {
       "challenge_slug": "02-roasted-vault",
@@ -289,13 +289,13 @@
           "parser": "builtin",
           "artifact_type": "ioc_extraction",
           "count": 6,
-          "rows": 533
+          "rows": 560
         },
         {
           "parser": "builtin",
           "artifact_type": "timeline",
           "count": 7,
-          "rows": 2422
+          "rows": 2448
         },
         {
           "parser": "detection-engine",
@@ -307,7 +307,7 @@
           "parser": "drone-telemetry",
           "artifact_type": "drone_files",
           "count": 3,
-          "rows": 28
+          "rows": 33
         },
         {
           "parser": "drone-telemetry",
@@ -385,7 +385,7 @@
           "parser": "media-tools",
           "artifact_type": "media_analysis",
           "count": 9,
-          "rows": 0
+          "rows": 12
         },
         {
           "parser": "midi-forensics",
@@ -421,7 +421,7 @@
           "parser": "polyglot-scan",
           "artifact_type": "polyglot_forensics",
           "count": 3,
-          "rows": 126
+          "rows": 231
         },
         {
           "parser": "reverse-static",
@@ -463,13 +463,13 @@
           "parser": "scapy",
           "artifact_type": "network_analysis",
           "count": 16,
-          "rows": 2580
+          "rows": 2602
         },
         {
           "parser": "sensitive-data-scan",
           "artifact_type": "sensitive_data",
           "count": 3,
-          "rows": 307
+          "rows": 327
         },
         {
           "parser": "tabular-scan",
@@ -503,11 +503,52 @@
         "artifacts/job_69/media_analyst_handoff.md",
         "artifacts/job_70/media_analyst_handoff.md"
       ],
-      "flag_candidates": [],
-      "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 426,
-      "seconds": 6.62
+      "flag_candidates": [
+        "FlagY{\" + hashlib.md5(t5.encode(\"utf-8\")).hexdigest() + \"}",
+        "FlagY{00da4a5d766106dbf3fa4d35dc35647a}",
+        "FlagY{01b8485ecc980af787fd57c8f6025a50}",
+        "FlagY{0262f04524f14cb66152ae0bad64a738}",
+        "FlagY{032160390857508035eba41e158cd01e}",
+        "FlagY{0611f3890f9a351e436b1b27d6fbbc97}",
+        "FlagY{0e0a47daee0fc40da384fea294acd7a4}",
+        "FlagY{0e5e3a1143a3358e295b024ef5fc077f}",
+        "FlagY{0eeb1e6dbb2cdd01a443a76596a4b57f}",
+        "FlagY{101eec4975a5f25f5883962da04bbd21}",
+        "FlagY{11fe6e438da5eed4e268b06f7e8db33f}",
+        "FlagY{1234337ec5a0f3fdc7ac594f1d3c680b}",
+        "FlagY{1274674e75e66bcbd8b99b75554a5544}",
+        "FlagY{15c444372b8d21e5b44786977784d638}",
+        "FlagY{1bd84fa9c6832948e6b626097e5e5b27}",
+        "FlagY{1cd59e4e8d02e428775af31e1088e2dd}",
+        "FlagY{1ce65a9bbe331d15315e46071769cc5f}",
+        "FlagY{1edb633064c45805b73647d678f92f4b}",
+        "FlagY{2072df5ca77747c47cd283393e50e97d}",
+        "FlagY{20de6997ccfc80fbd93500788ae40c5c}",
+        "FlagY{226a8c5970e00d3ff1197bc7bb3fb443}",
+        "FlagY{22924df23f2d3522c675cef558a083b4}",
+        "FlagY{2311dce9464593e39b6bdfcf98709df1}",
+        "FlagY{23edeac665b16f800a1e4f3f9c6e7eaf}",
+        "FlagY{245362218c99dbcfc0e61410adf6652b}",
+        "FlagY{29c19acffe80eec8423df4044d6d6f86}",
+        "FlagY{2cb242e78be4c95022dfe8d600d713ae}",
+        "FlagY{2e66ce63d0815915282d99d37483b58b}",
+        "FlagY{2f67ad30728c784943645e04af9a892a}",
+        "FlagY{30e5f64badcb64d31a241695ecaf8dc3}",
+        "FlagY{318e5b2bcda574d01576da78c6628611}",
+        "FlagY{332a00d23c688ed4a6e091e5eff4e180}",
+        "FlagY{34241af9fbff176a37a75e90bcc7c197}",
+        "FlagY{3547a3963e3a4f3591d092fce491c6e0}",
+        "FlagY{363abb34000c1a3b1a25580602fbfa99}",
+        "FlagY{3699fb256523e5ffd217a9f1486938e8}",
+        "FlagY{39d5006e05d1615ff6adf10dff79952c}",
+        "FlagY{3a573e01b33bf558149e21391478cf6f}",
+        "FlagY{3a83a5ddf73078278d2aec347669fcb4}",
+        "FlagY{405355eb9c743a3c3d54ab0099590c7b}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 528,
+      "seconds": 81.61
     },
     {
       "challenge_slug": "06-covid-19",
@@ -556,8 +597,8 @@
       "flag_candidates": [],
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
-      "intermediate_file_count": 31,
-      "seconds": 1.33
+      "intermediate_file_count": 34,
+      "seconds": 1.31
     },
     {
       "challenge_slug": "12-jseverywhere",
@@ -584,13 +625,13 @@
           "parser": "builtin",
           "artifact_type": "ioc_extraction",
           "count": 3,
-          "rows": 183
+          "rows": 180
         },
         {
           "parser": "builtin",
           "artifact_type": "timeline",
           "count": 4,
-          "rows": 10963
+          "rows": 10943
         },
         {
           "parser": "detection-engine",
@@ -602,7 +643,7 @@
           "parser": "drone-telemetry",
           "artifact_type": "drone_files",
           "count": 2,
-          "rows": 9
+          "rows": 3
         },
         {
           "parser": "drone-telemetry",
@@ -716,7 +757,7 @@
           "parser": "polyglot-scan",
           "artifact_type": "polyglot_forensics",
           "count": 2,
-          "rows": 9
+          "rows": 3
         },
         {
           "parser": "reverse-static",
@@ -758,13 +799,13 @@
           "parser": "scapy",
           "artifact_type": "network_analysis",
           "count": 16,
-          "rows": 11282
+          "rows": 11276
         },
         {
           "parser": "sensitive-data-scan",
           "artifact_type": "sensitive_data",
           "count": 2,
-          "rows": 59
+          "rows": 14
         },
         {
           "parser": "tabular-scan",
@@ -795,11 +836,13 @@
         "artifacts/job_40/media_analyst_handoff.md",
         "artifacts/job_41/media_analyst_handoff.md"
       ],
-      "flag_candidates": [],
-      "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 219,
-      "seconds": 9.82
+      "flag_candidates": [
+        "FlagY{4d783f02196bf3d3033e6d254daa10db}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 212,
+      "seconds": 9.03
     },
     {
       "challenge_slug": "14-compressed-confession",
@@ -1043,7 +1086,7 @@
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
       "intermediate_file_count": 118,
-      "seconds": 6.01
+      "seconds": 6.61
     },
     {
       "challenge_slug": "15-recon101",
@@ -1076,7 +1119,7 @@
           "parser": "builtin",
           "artifact_type": "timeline",
           "count": 3,
-          "rows": 25019
+          "rows": 24681
         },
         {
           "parser": "detection-engine",
@@ -1244,13 +1287,13 @@
           "parser": "scapy",
           "artifact_type": "network_analysis",
           "count": 16,
-          "rows": 24828
+          "rows": 24730
         },
         {
           "parser": "sensitive-data-scan",
           "artifact_type": "sensitive_data",
           "count": 1,
-          "rows": 4084
+          "rows": 2294
         },
         {
           "parser": "tabular-scan",
@@ -1278,11 +1321,13 @@
         "artifacts/job_16/media_analyst_handoff.md",
         "artifacts/job_2/network_analyst_handoff.md"
       ],
-      "flag_candidates": [],
-      "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 435,
-      "seconds": 13.14
+      "flag_candidates": [
+        "FlagY{64df1df92856eecc702aa152a4a7be0}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 338,
+      "seconds": 12.12
     },
     {
       "challenge_slug": "17-cracky",
@@ -1296,7 +1341,7 @@
       "status": "ok",
       "evidence_type": "android_apk",
       "triage_category": "mobile_apk",
-      "artifact_count": 15,
+      "artifact_count": 16,
       "errors": [],
       "artifacts": [
         {
@@ -1313,6 +1358,12 @@
         },
         {
           "parser": "androguard",
+          "artifact_type": "apk_disassembly",
+          "count": 1,
+          "rows": 6
+        },
+        {
+          "parser": "androguard",
           "artifact_type": "apk_files",
           "count": 1,
           "rows": 425
@@ -1321,7 +1372,7 @@
           "parser": "androguard",
           "artifact_type": "apk_interesting_strings",
           "count": 1,
-          "rows": 28
+          "rows": 29
         },
         {
           "parser": "androguard",
@@ -1339,7 +1390,7 @@
           "parser": "builtin",
           "artifact_type": "ioc_extraction",
           "count": 1,
-          "rows": 35
+          "rows": 39
         },
         {
           "parser": "builtin",
@@ -1390,12 +1441,16 @@
           "rows": 0
         }
       ],
-      "analyst_handoffs": [],
-      "flag_candidates": [],
-      "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 24,
-      "seconds": 1.73
+      "analyst_handoffs": [
+        "artifacts/job_1/apk_analyst_handoff.md"
+      ],
+      "flag_candidates": [
+        "FlagY{72bd70ba8e0881dce0f72bb5752ab13a}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 33,
+      "seconds": 4.01
     },
     {
       "challenge_slug": "18-canyouseeme",
@@ -1645,7 +1700,7 @@
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
       "intermediate_file_count": 182,
-      "seconds": 60.94
+      "seconds": 56.33
     },
     {
       "challenge_slug": "23-qrrr",
@@ -1730,7 +1785,7 @@
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
       "intermediate_file_count": 199,
-      "seconds": 10.23
+      "seconds": 12.02
     }
   ]
 }

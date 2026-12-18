@@ -104,3 +104,66 @@ def test_tls_client_hello_metadata_and_ja3_parse():
     assert rows[0]["server_name"] == "example.com"
     assert rows[0]["ja3_md5"]
     assert rows[0]["cipher_count"] == 2
+
+
+def test_syn_burst_covert_channel_decodes_ascii_lengths():
+    from macdfir_sidecar.network_worker import analyze_syn_burst_covert
+    events = []
+    packet_index = 1
+    epoch = 1000.0
+    for host_octet, char in zip((10, 11, 12, 13, 14, 15), "FlagY{"):
+        for repeat in range(ord(char)):
+            events.append({"timestamp": "t", "epoch": epoch + repeat, "src": "1.2.3.4", "dst": f"192.168.1.{host_octet}", "sport": 5000, "dport": 1433, "packet_index": packet_index, "window": 1480, "seq": 1})
+            packet_index += 1
+        epoch += 100.0
+    rows = analyze_syn_burst_covert(events)
+    summary = next(row for row in rows if row["kind"] == "syn_burst_covert_channel_summary")
+    assert summary["decoded_text"] == "FlagY{"
+    assert summary["destination_count"] == 6
+
+
+def test_js_concatenated_filler_payload_decodes_utf16_powershell():
+    from macdfir_sidecar.network_worker import decode_transformations, extract_js_concatenated_payloads
+    powershell = "Write-Output 'FlagY{4d783f02196bf3d3033e6d254daa10db}'"
+    encoded = base64.b64encode(powershell.encode("utf-16le")).decode()
+    filler = "ԥ"
+    obfuscated = filler.join(encoded)
+    midpoint = len(obfuscated) // 2
+    script = f'var effected = "{obfuscated[:midpoint]}";\neffected += "{obfuscated[midpoint:]}";'.encode()
+    extracted = extract_js_concatenated_payloads(script)
+    assert any(payload == powershell.encode() for _label, payload in extracted)
+    rows = decode_transformations(script)
+    assert any(b"FlagY{4d783f02196bf3d3033e6d254daa10db}" in row.get("decoded_data", b"") for row in rows)
+
+
+def test_vault_recipe_derivation_reproduces_public_chain():
+    from macdfir_sidecar.network_worker import derive_vault_recipe_flag
+    derived = derive_vault_recipe_flag("CH40S_3V3RYWH3R3")
+    assert derived["T1"] == "xibog-matef-byguh-zasuh-kysoh-dokah-ledef-fugof-fuxox"
+    assert derived["T5"].startswith("bomom-sodah-")
+    assert derived["flag"] == "FlagY{42bcdddd8925ae620bfeb69eaaa9eda3}"
+
+
+def test_kerberos_asrep_etype23_generated_candidate_crack():
+    import hashlib
+    import hmac
+    try:
+        from Crypto.Cipher import ARC4
+        from Crypto.Hash import MD4
+    except Exception:
+        return
+    from macdfir_sidecar.network_worker import crack_kerberos_asrep_etype23
+    password = "it202402backup"
+    plaintext = b"generated-asrep-plaintext"
+    md4 = MD4.new()
+    md4.update(password.encode("utf-16le"))
+    base_key = md4.digest()
+    usage_key = hmac.new(base_key, (8).to_bytes(4, "little"), hashlib.md5).digest()
+    checksum = hmac.new(usage_key, plaintext, hashlib.md5).digest()[:16]
+    encrypted = ARC4.new(hmac.new(usage_key, checksum, hashlib.md5).digest()).encrypt(plaintext)
+    cipher = (checksum + encrypted).hex()
+    row = {"kind": "kerberos_asrep_23", "user": "svc_backup", "etype": 23, "hashcat_format": f"$krb5asrep$23$svc_backup@CORP.LOCAL:{cipher[:32]}${cipher[32:]}"}
+    cracked = crack_kerberos_asrep_etype23([row])
+    assert cracked[("svc_backup", "")] == password
+    assert row["password_cracked"] is True
+    assert "password_sha256" in row
