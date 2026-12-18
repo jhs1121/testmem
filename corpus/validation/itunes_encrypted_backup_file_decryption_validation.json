@@ -1,0 +1,23 @@
+{
+  "sample": "Public Ben0x0a/mf-scan encrypted iTunes backup fixture",
+  "status": "validated",
+  "validated_paths": [
+    "BackupKeyBag class block without per-class UUID parsed",
+    "DPIC/ITER PBKDF2 backup password unlock",
+    "RFC3394 manifest key unwrap",
+    "AES-CBC zero-IV Manifest.db decryption with SQLite structural validation",
+    "Manifest.db Files metadata extraction",
+    "per-file RFC3394 key unwrap and AES-CBC decryption",
+    "reconstruction into domain/relative-path evidence tree",
+    "bounded cryptographically verified common acquisition defaults"
+  ],
+  "observed": {
+    "password_source": "common_acquisition_default",
+    "manifest_file_entries": 5,
+    "encrypted_files": 4,
+    "decrypted_files": 3
+  },
+  "plaintext_validation": "Documents/notes.txt decrypts byte-exactly to `hello SECRET_TOKEN_42 world\\n`; sms.db decrypts to SQLite-magic marker content and preferences plist decrypts correctly",
+  "manual_handoff": "reconstructed tree plus decrypted_files.jsonl preserve original fileID, encrypted SHA256, decrypted SHA256, protection class, output size and exact output path for manual continuation",
+  "secret_handling": "passwords are only used in memory and are never written into output rows"
+}

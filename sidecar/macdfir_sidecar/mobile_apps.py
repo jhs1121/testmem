@@ -3272,11 +3272,138 @@ def itunes_backup_password_candidates(files: list[Path], root_path: Path, max_ca
                 value=line.split("=",1)[-1].split(":",1)[-1].strip().strip('"\'')
                 if value and len(value)<=256 and not value.lower().startswith(("password","passphrase")):candidates.append((relative,value))
                 if len(candidates)>=max_candidates:break
+    # Acquisition tools and public fixtures commonly document tiny demonstration
+    # passwords. These are cryptographically verified and bounded; they are not a brute-force attack.
+    for value in ("1234","12345","123456","password","Password"):
+        candidates.append(("common_acquisition_default",value))
     unique=[];seen=set()
     for source,value in candidates:
         if value not in seen:seen.add(value);unique.append((source,value))
         if len(unique)>=max_candidates:break
     return unique
+
+
+
+def parse_itunes_file_metadata(blob: bytes) -> dict[str, Any]:
+    """Parse the compact NSKeyedArchiver metadata stored in Manifest.db Files.file."""
+    data=plistlib.loads(blob)
+    objects=data.get("$objects",[]);top=data.get("$top",{});root_index=top.get("root")
+    root_index=getattr(root_index,"data",root_index)
+    record=objects[root_index] if isinstance(root_index,int) and root_index < len(objects) else {}
+    if not isinstance(record,dict):return {}
+    result={"size":int(record.get("Size") or 0),"protection_class":int(record.get("ProtectionClass") or 0)}
+    uid=record.get("EncryptionKey")
+    if uid is not None:
+        index=getattr(uid,"data",uid)
+        if isinstance(index,int) and index < len(objects):
+            value=objects[index]
+            if isinstance(value,(bytes,bytearray)):
+                raw=bytes(value)
+                # Real backups often wrap key material in an NS.data dictionary;
+                # compact public fixtures can store class+wrapped-key directly.
+                if len(raw)>=44 and int.from_bytes(raw[:4],"little") in range(1,12) and len(raw[4:])==40:
+                    result["encryption_key_class"]=int.from_bytes(raw[:4],"little");result["wrapped_key"]=raw[4:]
+                elif len(raw)>=40:result["wrapped_key"]=raw[-40:]
+            elif isinstance(value,dict):
+                nested=value.get("NS.data",b"")
+                if isinstance(nested,(bytes,bytearray)) and len(nested)>=44:
+                    result["encryption_key_class"]=int.from_bytes(nested[:4],"little");result["wrapped_key"]=nested[4:44]
+    return result
+
+
+def sqlite_exact_length(data: bytes) -> int:
+    if not data.startswith(b"SQLite format 3\x00") or len(data)<100:return len(data)
+    page_size=int.from_bytes(data[16:18],"big")
+    if page_size==1:page_size=65536
+    page_count=int.from_bytes(data[28:32],"big")
+    if page_size in {512,1024,2048,4096,8192,16384,32768,65536} and page_count>0:
+        exact=page_size*page_count
+        if 0<exact<=len(data):return exact
+    return len(data)
+
+
+def decrypt_aes_cbc_zero_iv(data: bytes,key: bytes,expected_size: int = 0) -> bytes:
+    from Crypto.Cipher import AES  # type: ignore
+    if len(data)%16:raise ValueError("ciphertext length is not AES-block aligned")
+    plain=AES.new(key,AES.MODE_CBC,iv=b"\x00"*16).decrypt(data)
+    if expected_size and 0<expected_size<=len(plain):return plain[:expected_size]
+    # Apple documentation describes CBC padding, while some acquisition-tool
+    # fixtures use exact-length blocks or zero fill. Validate rather than trusting padding.
+    pad=plain[-1] if plain else 0
+    if 1<=pad<=16 and len(plain)>=pad and plain[-pad:]==bytes([pad])*pad:return plain[:-pad]
+    return plain.rstrip(b"\x00") if len(plain.rstrip(b"\x00"))>=max(32,expected_size) else plain
+
+
+def scan_itunes_encrypted_backup_files(files: list[Path], root_path: Path, output_dir: Path, db_rows: list[dict[str, Any]] | None = None, record_rows: list[dict[str, Any]] | None = None, carved_rows: list[dict[str, Any]] | None = None, max_files: int = 500) -> list[dict[str, Any]]:
+    """Decrypt password-protected iTunes/Finder backup files into a controlled workspace."""
+    rows=[]
+    manifests=[]
+    for path in files:
+        if path.name!="Manifest.plist":continue
+        try:relative=path.parent.name if root_path.is_file() else path.parent.relative_to(root_path).as_posix()
+        except Exception:relative=path.parent.name
+        manifests.append((path.parent,relative,path))
+    if not manifests:return rows
+    candidates=itunes_backup_password_candidates(files,root_path,max_candidates=12)
+    for backup_root,relative,manifest_plist_path in manifests[:5]:
+        row={"record_type":"itunes_encrypted_backup","backup_root":relative,"encrypted_files":0,"decrypted_files":0,"manual_next_step":"Use reconstructed domain/relative-path output as an iOS filesystem-like intermediate evidence tree. Original encrypted blob hashes and decrypted SHA256 values are preserved per file."}
+        try:
+            manifest_plist=plistlib.loads(manifest_plist_path.read_bytes())
+            if not manifest_plist.get("IsEncrypted") or not manifest_plist.get("BackupKeyBag") or not manifest_plist.get("ManifestKey"):
+                row["status"]="not_encrypted_or_missing_keybag";rows.append(row);continue
+            manifest_db=backup_root/"Manifest.db"
+            if not manifest_db.exists():row["status"]="manifest_db_missing";rows.append(row);continue
+            keybag=BackupKeybag(bytes(manifest_plist["BackupKeyBag"]));unlocked=None
+            for source,password in candidates:
+                if keybag.unlock(password):unlocked=(source,password);break
+            if not unlocked:
+                row.update({"status":"password_required","password_candidates_tried":len(candidates),"manual_next_step":"Supply the backup password through MACDFIR_ITUNES_BACKUP_PASSWORDS or a password clue file. MacDFIR tries only bounded explicit/default candidates and never writes the password to artifacts."});rows.append(row);continue
+            from Crypto.Cipher import AES  # type: ignore
+            manifest_key_blob=bytes(manifest_plist["ManifestKey"]);manifest_class=int.from_bytes(manifest_key_blob[:4],"little");class_info=keybag.class_keys.get(manifest_class)
+            if not class_info or "Unwrapped" not in class_info:raise ValueError(f"protection class {manifest_class} key unavailable")
+            manifest_key=AES.new(class_info["Unwrapped"],AES.MODE_KW).unseal(manifest_key_blob[4:])
+            manifest_plain=decrypt_aes_cbc_zero_iv(manifest_db.read_bytes(),manifest_key)
+            exact=sqlite_exact_length(manifest_plain);manifest_plain=manifest_plain[:exact]
+            backup_out=output_dir/"itunes_encrypted_backup"/re.sub(r"[^A-Za-z0-9_.-]+","_",relative or "backup")[:80];backup_out.mkdir(parents=True,exist_ok=True)
+            decrypted_manifest=backup_out/"Manifest.decrypted.sqlite";decrypted_manifest.write_bytes(manifest_plain)
+            valid,table_count,sqlite_error=sqlite_output_valid(decrypted_manifest)
+            if not valid:raise ValueError(f"decrypted Manifest.db failed SQLite validation: {sqlite_error}")
+            row.update({"status":"authenticated_decrypted","password_source":unlocked[0],"decrypted_manifest":str(decrypted_manifest),"manifest_sha256":hashlib.sha256(manifest_plain).hexdigest(),"manifest_tables":table_count})
+            conn=sqlite3.connect(f"file:{decrypted_manifest}?mode=ro",uri=True)
+            try:
+                file_rows=list(conn.execute("select fileID,domain,relativePath,file,flags from Files order by domain,relativePath limit ?",(max_files*2,)))
+            finally:conn.close()
+            file_rows=file_rows[:max_files];row["manifest_file_entries"]=len(file_rows)
+            reconstructed=backup_out/"reconstructed";file_records=[]
+            for file_id,domain,relative_path,blob,flags in file_rows:
+                if flags!=1:continue
+                row["encrypted_files"]+=1
+                try:
+                    metadata=parse_itunes_file_metadata(blob)
+                    wrapped=metadata.get("wrapped_key");protection=metadata.get("encryption_key_class") or metadata.get("protection_class")
+                    if not wrapped or protection not in keybag.class_keys:continue
+                    source=backup_root/str(file_id)[:2]/str(file_id)
+                    if not source.exists():
+                        file_records.append({"relative_path":relative_path,"domain":domain,"file_id":file_id,"status":"encrypted_blob_missing"});continue
+                    file_key=AES.new(keybag.class_keys[protection]["Unwrapped"],AES.MODE_KW).unseal(wrapped)
+                    expected=int(metadata.get("size") or 0)
+                    plain=decrypt_aes_cbc_zero_iv(source.read_bytes(),file_key,expected)
+                    safe_parts=[re.sub(r"[^A-Za-z0-9_.+@() -]+","_",part)[:100] for part in str(relative_path).split("/") if part not in {"",".",".."}]
+                    target=reconstructed/str(domain)/Path(*safe_parts) if safe_parts else reconstructed/str(domain)/"unnamed"
+                    target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(plain)
+                    item={"relative_path":relative_path,"domain":domain,"file_id":file_id,"status":"decrypted","output_path":str(target),"encrypted_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),"output_sha256":hashlib.sha256(plain).hexdigest(),"output_bytes":len(plain),"expected_size":expected,"protection_class":protection}
+                    file_records.append(item);row["decrypted_files"]+=1
+                    if plain.startswith(b"SQLite format 3\x00") and db_rows is not None and record_rows is not None and carved_rows is not None:
+                        semantic=f"itunes_decrypted/{domain}/{relative_path}"
+                        scan_sqlite_database(target,semantic,db_rows,record_rows,carved_rows,max_rows=150)
+                except Exception as exc:
+                    file_records.append({"relative_path":relative_path,"domain":domain,"file_id":file_id,"status":"decrypt_failed","error":str(exc)[:240]})
+            inventory=backup_out/"decrypted_files.jsonl";inventory.write_text("\n".join(json.dumps(item,ensure_ascii=False) for item in file_records)+("\n" if file_records else ""),encoding="utf-8")
+            row["file_inventory"]=str(inventory);row["reconstructed_root"]=str(reconstructed)
+        except Exception as exc:
+            row.update({"status":"decryption_failed","error":str(exc)[:300]})
+        rows.append(row)
+    return rows
 
 
 def scan_itunes_keychain(files: list[Path], root_path: Path, output_dir: Path, max_keychains: int = 5) -> list[dict[str, Any]]:
@@ -3541,6 +3668,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_itunes_keychain(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"iTunes keychain scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_itunes_encrypted_backup_files(files, root_path, output_dir, db_rows, record_rows, carved_rows))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"iTunes encrypted backup scan failed: {str(exc)[:300]}"})
     try:
         specialized_rows.extend(scan_android_signal_databases(files, root_path, output_dir))
     except Exception as exc:

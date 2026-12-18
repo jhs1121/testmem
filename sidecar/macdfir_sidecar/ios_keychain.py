@@ -305,6 +305,9 @@ class BackupKeybag:
                 if current and "CLAS" in current:self.class_keys[current["CLAS"]]=current
                 current={"UUID":value}
             elif tag in {b"CLAS",b"WRAP",b"WPKY",b"KTYP",b"PBKY"}:
+                # Some produced backup keybags omit the per-class UUID and start
+                # directly with CLAS; still treat that as a valid class block.
+                if current is None and tag==b"CLAS":current={}
                 if current is not None:current[tag.decode("ascii","ignore")]=converted
             else:
                 self.attrs[tag]=converted
