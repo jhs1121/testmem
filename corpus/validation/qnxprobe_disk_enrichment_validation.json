@@ -7,5 +7,7 @@
   "extracted_path": "/photos/vacation.png",
   "manual_handoff": "qnxprobe_extract.zip plus qnxprobe_analyst_handoff.md/json preserve zip member, volume, CRC32, size, stdout detection report and next steps",
   "coverage_added": "QNX6/QNX4/ETFS/EFS/IFS, SquashFS/JFFS2/UBI/UBIFS/YAFFS, XFS/Btrfs/F2FS/ReFS/HFS+, ext2/3/4, FAT/exFAT/NTFS/APFS, L01/Lx01/AD1 logical extraction fallback/enrichment",
-  "upstream": "MIT-licensed qnxprobe 1.88 by Alexis Brignoni vendored unmodified with LICENSE"
+  "upstream": "MIT-licensed qnxprobe 1.88 by Alexis Brignoni vendored unmodified with LICENSE",
+  "recursive_triage": "validated: qnxprobe_extract.zip imported as child archive evidence and triaged with zero errors on public ext2 sample",
+  "recursive_triage_artifact_count": 12
 }

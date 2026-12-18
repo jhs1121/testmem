@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -588,6 +589,19 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 if child_id:
                     child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
                     result["results"].append({"action": "extracted_tree_triage", "ok": not child_result.get("errors"), "output": {"child_evidence_id": int(child_id), "child_category": child_result.get("category"), "child_artifact_count": child_result.get("artifact_count"), "child_errors": child_result.get("errors", [])}})
+        qnxprobe_info = ((disk_result.get("output") or {}).get("qnxprobe") or {}) if isinstance(disk_result, dict) else {}
+        qnx_zip = Path(str(qnxprobe_info.get("zip_path") or ""))
+        if qnx_zip.exists() and depth < 3:
+            try:
+                member_count = 0
+                with zipfile.ZipFile(qnx_zip) as archive:
+                    member_count = sum(1 for info in archive.infolist() if not info.is_dir() and info.filename != "volumes.json")
+                if 0 < member_count <= 500 and qnx_zip.stat().st_size <= 100 * 1024 * 1024:
+                    child = import_evidence(case_path, str(qnx_zip), f"qnxprobe logical extraction evidence-{evidence_id}", "archive")
+                    child_result = triage_evidence(case_path, int(child["id"]), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    result["results"].append({"action": "qnxprobe_logical_triage", "ok": not child_result.get("errors"), "output": {"child_evidence_id": int(child["id"]), "child_category": child_result.get("category"), "child_artifact_count": child_result.get("artifact_count"), "member_count": member_count, "child_errors": child_result.get("errors", [])}})
+            except Exception as exc:
+                result["errors"].append({"action": "qnxprobe_logical_triage", "error": str(exc)[-500:]})
         attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
         attempt("carve", carve_evidence, case_path, evidence_id)
     elif category == "macos_host":
