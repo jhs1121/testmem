@@ -49,6 +49,7 @@ LINUX_TABLES = {
     "linux_browser_bookmarks.jsonl": ("linux_browser_bookmarks", "Linux Browser Bookmarks"),
     "linux_browser_sqlite.jsonl": ("linux_browser_sqlite", "Linux Browser SQLite Records"),
     "linux_journal.jsonl": ("linux_journal", "Linux systemd Journal Entries"),
+    "linux_audit.jsonl": ("linux_audit", "Linux auditd Events"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -90,7 +91,7 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if lowered.startswith(("/var/log/auth.log", "/var/log/secure", "/var/log/syslog", "/var/log/messages")):
         return True
-    if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log"}:
+    if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log", "audit.log"}:
         return True
     if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history", ".ssh_config"}:
         return True
@@ -911,6 +912,44 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         elif lowered.startswith(("var/log/sunlogin", "var/log/todesk")) or name.startswith(("sunlogin", "todesk")):
             software = "sunlogin" if "sunlogin" in lowered else "todesk"
             tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
+        elif name == "audit.log":
+            for line_number, line in enumerate(text.splitlines(), 1):
+                if line_number > 20000:
+                    break
+                if not line.startswith("type="):
+                    continue
+                fields: dict[str, str] = {}
+                for token in line.split():
+                    if "=" in token:
+                        key, value = token.split("=", 1)
+                        fields[key] = value
+                timestamp_utc = ""
+                serial = ""
+                msg = fields.get("msg", "")
+                match = re.search(r"audit\((\d+)(?:\.\d+)?:(\d+)\)", msg)
+                if match:
+                    serial = match.group(2)
+                    try:
+                        timestamp_utc = datetime.fromtimestamp(int(match.group(1)), tz=timezone.utc).isoformat()
+                    except (OverflowError, ValueError):
+                        timestamp_utc = ""
+                record_type = fields.get("type", "")
+                row = {"record_type": "linux_auditd_event", "path": full_path, "line_number": line_number, "audit_type": record_type, "timestamp_utc": timestamp_utc, "serial": serial, "node": fields.get("node", ""), "pid": fields.get("pid", ""), "uid": fields.get("uid", ""), "auid": fields.get("auid", ""), "euid": fields.get("euid", ""), "comm": fields.get("comm", "").strip(chr(34)), "exe": fields.get("exe", "").strip(chr(34)), "command": fields.get("cmd", "").strip(chr(34)), "syscall": fields.get("syscall", ""), "success": fields.get("success", ""), "terminal": fields.get("terminal", ""), "raw": line[:2000], "manual_next_step": "Linux auditd event. Fields are key/value decoded conservatively; EXECVE argv entries and hex-encoded cmd/exe values may require concatenating adjacent audit records sharing the same serial number for complete reconstruction."}
+                if record_type == "EXECVE":
+                    argv = []
+                    numbered = sorted((int(key[1:]), value) for key, value in fields.items() if re.fullmatch(r"a\d+", key))
+                    for _, value in numbered:
+                        if len(value) % 2 == 0 and re.fullmatch(r"[0-9A-Fa-f]+", value or ""):
+                            try:
+                                decoded = bytes.fromhex(value).decode("utf-8", "replace")
+                                argv.append(decoded if decoded.isprintable() else value)
+                            except ValueError:
+                                argv.append(value)
+                        else:
+                            argv.append(value.strip(chr(34)))
+                    row["argv"] = argv
+                    row["command"] = " ".join(argv)
+                tables["linux_audit.jsonl"].append(row)
         elif lowered.startswith(("etc/cups/", "var/log/cups/")):
             tables["linux_cups_printing.jsonl"].extend(parse_cups_rows(full_path, name, text))
         elif lowered in {"proc/mounts", "proc/version", "proc/sys/kernel/osrelease", "etc/issue", "etc/banner"}:

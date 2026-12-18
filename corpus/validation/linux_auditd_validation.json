@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic Linux auditd EXECVE record with hex-encoded argv",
+  "status": "validated",
+  "command": "bash -c echo flag",
+  "timestamp_utc": "2023-11-14T22:13:20+00:00",
+  "manual_handoff": "auditd rows preserve serial numbers for multi-record joins, syscall/uid/euid/terminal/process metadata, decoded EXECVE argv including hex decoding where printable, raw lines and complete-reconstruction caveats."
+}

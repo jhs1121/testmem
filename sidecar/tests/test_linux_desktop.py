@@ -28,6 +28,8 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (root / "home/lha/.bash_history").write_text('#1700000100\nveracrypt secret.vc\n', encoding="utf-8")
     fish_dir = root / "home/lha/.local/share/fish"; fish_dir.mkdir(parents=True)
     (fish_dir / "fish_history").write_text('- cmd: kubectl delete pod x\n  when: 1700000120\n', encoding="utf-8")
+    audit_dir = root / "var/log/audit"; audit_dir.mkdir(parents=True)
+    (audit_dir / "audit.log").write_text('type=EXECVE msg=audit(1700000000.123:456): argc=3 a0="bash" a1="-c" a2=6563686f20666c6167\n', encoding="utf-8")
     journal_dir = root / "var/log/journal/test"; journal_dir.mkdir(parents=True)
     (journal_dir / "system.journal").write_bytes(b"not-a-real-journal")
     conn = sqlite3.connect(root / "home/lha/.config/google-chrome/Default/History")
@@ -61,4 +63,8 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert any(row.get("command")=="veracrypt secret.vc" and row.get("timestamp_utc")=="2023-11-14T22:15:00+00:00" for row in shell_rows) 
     assert any(row.get("command")=="kubectl delete pod x" and row.get("timestamp_utc")=="2023-11-14T22:15:20+00:00" for row in shell_rows) 
     journal_rows=[json.loads(line) for line in (output / "linux_journal.jsonl").read_text().splitlines() if line.strip()]
-    assert journal_rows and journal_rows[0]["record_type"]=="systemd_journal_error"
+    assert journal_rows and journal_rows[0]["record_type"]=="systemd_journal_error" 
+    audit_rows=[json.loads(line) for line in (output / "linux_audit.jsonl").read_text().splitlines() if line.strip()]
+    audit_row=next(row for row in audit_rows if row.get("audit_type")=="EXECVE")
+    assert audit_row["serial"]=="456" and audit_row["timestamp_utc"]=="2023-11-14T22:13:20+00:00"
+    assert audit_row["command"]=="bash -c echo flag"
