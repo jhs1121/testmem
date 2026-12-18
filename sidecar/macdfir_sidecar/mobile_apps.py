@@ -2423,7 +2423,7 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
             lines.append(f"- `{row.get('database')}` status `{row.get('status')}`; key `{row.get('key_file', '')}` sha256 `{str(row.get('key_file_sha256', ''))[:16]}`; output `{row.get('output_path', '')}` output_sha256 `{str(row.get('output_sha256', ''))[:16]}`")
             if row.get("manual_next_step"):
                 lines.append(f"  - Next step: {row.get('manual_next_step')}")
-    secure_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_signal_sqlcipher_database", "ios_session_sqlcipher_database", "android_signal_sqlcipher_database", "signal_android_encrypted_backup", "plaintext_header_sqlcipher_database", "ios_findmy_page_aes_ofb_database", "android_samsung_sqlcipher_database"}]
+    secure_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_signal_sqlcipher_database", "ios_session_sqlcipher_database", "android_signal_sqlcipher_database", "signal_android_encrypted_backup", "plaintext_header_sqlcipher_database", "ios_findmy_page_aes_ofb_database", "android_samsung_sqlcipher_database", "qqnt_sqlcipher_database", "wechat4_sqlcipher_database"}]
     if secure_rows:
         lines.extend(["", "## Secure messaging decryption workbench"])
         for row in secure_rows[:40]:
@@ -2434,8 +2434,20 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
             if row.get("attachment_analysis"):
                 analysis=row["attachment_analysis"]
                 lines.append(f"  - attachments decrypted `{analysis.get('decrypted_attachments')}`, failed `{analysis.get('failed_attachments')}`, unreferenced `{analysis.get('unreferenced_files')}`")
+            semantic=row.get("semantic_analysis") or {}
+            if semantic:
+                lines.append(f"  - semantic messages `{semantic.get('message_rows', 0)}`, contacts `{semantic.get('contact_rows', 0)}`; export `{semantic.get('message_export') or semantic.get('contacts_export', '')}`")
+                for table,export in list((semantic.get("message_exports") or {}).items())[:4]:
+                    lines.append(f"  - message table `{table}` JSONL `{export.get('path')}` rows `{export.get('rows_exported')}`")
             if row.get("manual_next_step"):
                 lines.append(f"  - Next step: {row.get('manual_next_step')}")
+    media_rows=[row for row in specialized_rows if row.get("record_type")=="wechat4_dat_media"]
+    if media_rows:
+        lines.extend(["", "## WeChat 4.x segmented media"])
+        for row in media_rows[:30]:
+            lines.append(f"- `{row.get('source_file')}` decrypted `{bool(row.get('decrypted'))}` output `{row.get('decoded_path','')}` type `{row.get('decoded_type','')}` sha256 `{str(row.get('decoded_sha256',''))[:16]}` wxid `{row.get('wxid','')}`")
+            if row.get("hevc_stream"):lines.append(f"  - embedded HEVC stream `{row.get('hevc_stream')}`")
+            if row.get("manual_next_step"):lines.append(f"  - Next step: {row.get('manual_next_step')}")
     backup_rows=[row for row in specialized_rows if row.get("record_type")=="itunes_encrypted_backup"]
     if backup_rows:
         lines.extend(["", "## Encrypted iTunes/Finder backup reconstruction"])
@@ -4130,7 +4142,7 @@ def scan_wechat4_sqlcipher_databases(files: list[Path], root_path: Path, output_
                     table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
                     exports=export_sqlite_table_jsonl(target,table_dir,("",),max_tables=20,max_rows=2000)
                     semantic=extract_wechat4_semantic_rows(target,relative,output_dir)
-                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_candidate_index":index,"key_mode":"raw-per-database-key" if raw_mode else "account-passphrase-pbkdf2","table_exports":exports,"semantic_analysis":semantic,"manual_next_step":"WeChat 4.x database authenticated by page HMAC and decrypted with the shared 32-byte passphrase. Review controlled SQLite/table JSONL and semantic contact/message JSONL; media and uncommon protobuf payloads still require manual correlation. Passphrase bytes are not recorded."})
+                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_candidate_index":index,"key_mode":"raw-per-database-key" if raw_mode else "account-passphrase-pbkdf2","table_exports":exports,"semantic_analysis":semantic,"manual_next_step":"WeChat 4.x database authenticated by page HMAC and decrypted with the shared passphrase or per-database raw key. Review controlled SQLite/table JSONL and semantic contact/message JSONL; media and uncommon protobuf payloads still require manual correlation. Passphrase bytes are not recorded."})
                 else:row["last_decrypt_error"]=sqlite_error or "decrypted output is not structurally valid SQLite"
             except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
         rows.append(row)

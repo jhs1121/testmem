@@ -92,6 +92,9 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     assert exported_messages[2]["content"] == "group hello"
     assert exported_messages[2]["group_sender_wxid"] == "wxid_sender"
     assert semantic["chatroom_member_rows"] == 1
+    handoff = (root / "out" / "mobile_analyst_handoff.md").read_text()
+    assert "Secure messaging decryption workbench" in handoff
+    assert "semantic messages" in handoff
     assert message["sender_wxid"] == "wxid_friend"
     voice = semantic["voice_analysis"]
     assert voice["voice_rows"] == 1
