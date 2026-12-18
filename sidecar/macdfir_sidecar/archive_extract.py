@@ -483,8 +483,10 @@ def extraction_content_root(payload_dir: Path) -> Path:
 
 
 def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: Path, supplied_password: str | None = None, timeout: int = 20) -> str:
-    if supplied_password:
-        return ""
+    # `supplied_password` may contain automatically inferred candidates rather
+    # than a user-confirmed password. If those fail, still allow the John
+    # workflow to try its bounded wordlist instead of treating inference as
+    # proof that cracking is impossible.
     try:
         from .password_crack import crack_password, converter_for
         if not converter_for(archive_path):
@@ -494,9 +496,42 @@ def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: P
     except Exception:
         return ""
 
+def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
+    candidates: list[str] = []
+
+    def add(value: str) -> None:
+        value = value.strip().strip("'\"`")
+        if value and len(value) <= 200 and value not in candidates:
+            candidates.append(value)
+
+    try:
+        conn = connect(case_path)
+        rows = conn.execute("SELECT storage_path FROM artifacts ORDER BY id DESC LIMIT 80").fetchall()
+    except Exception:
+        return []
+    for row in rows:
+        if len(candidates) >= limit:
+            break
+        try:
+            path = Path(row[0])
+            if not path.is_file() or path.stat().st_size > 32 * 1024 * 1024:
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")[:8 * 1024 * 1024]
+        except Exception:
+            continue
+        for match in re.finditer(r"(?:password|passphrase|secret(?:\s+key)?|密钥|密码|口令)\s*(?:is|为|是|:|：|=)?\s*[`'\"]?([^\s`'\"，。；;]{3,120})", text, re.IGNORECASE):
+            token = match.group(1)
+            if token.lower() not in {"password", "required", "unknown", "none", "true", "false"}:
+                add(token)
+    return candidates[:limit]
+
+
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 100 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     archive_path = Path(evidence["path"]).expanduser().resolve()
+    inferred_passwords = artifact_password_candidates(case_path)
+    if inferred_passwords:
+        password = "\n".join(([password] if password else []) + inferred_passwords)
     if archive_path.suffix.lower() == ".z01":
         final_part = archive_path.with_suffix(".zip")
         if final_part.exists():

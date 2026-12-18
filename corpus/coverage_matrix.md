@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**7,884 个条目 / 11,986 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**8,832 个条目 / 12,934 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7884 道挑战/实验/题解/数据集单元、11,986 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，8832 道挑战/实验/题解/数据集单元、12,934 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -187,11 +187,19 @@
 
 
 
+
+## Polyglot / 附加压缩包与嵌入文件雕刻
+
+- 新增非零偏移文件魔数扫描：ZIP、7z、RAR、gzip、XZ、SQLite、PDF、ELF、PE；媒体、PDF 和通用目录分流自动执行。
+- ZIP 不按“到文件尾部”粗略截断，而是定位首个合法 EOCD 并精确裁剪；已验证 span 内的后续 local header 不再重复登记为子证据，避免同一压缩包被反复递归。
+- 只有 ZIP 可打开、gzip 可解压、SQLite 有表结构等验证通过的雕刻对象才登记为 child evidence；随后自动走原有压缩包解包、目录分流、IOC、全文索引和报告链路。
+- Josh Brunty CTF Training 真实 `evidence.jpg` 验证：2,908 字节 JPEG 中自动定位 0x9e1 的附加 ZIP，恢复 `recovered/secret.txt` 并命中精确 flag `CTF{h1dd3n_1n_pl41n_s1ght}`；端到端 2.21 秒、无分流错误。结果见 `corpus/validation/polyglot_embedded_archive_validation.json`。7 个公开 polyglot 样本批量验证全部无分流错误，生成 16 个证据对象/76 个 artifact，并正确识别 5 个 ZIP 与 1 个嵌入 PE；加密 ZIP 会进入密码工作流而不是误报明文。RAMunchers Pixel Perfect 样本进一步验证了“图片 EXIF `Password:` → AES-ZIP 自动试口令 → 解包 flag.txt → 事件前缀 flag IOC”闭环，精确命中 `RAM{m3t4d4t4_n0t_c13an3d}`。
+
 ## QR 码识别与损坏 PNG 修复
 
 - 媒体分析新增 OpenCV QR 解码：原图、灰度、反色和小图放大变体；识别结果进入 OCR/LSB artifact，进而被全文索引、IOC 和报告覆盖。公开 BUUCTF QR 样本端到端恢复 `secret is here`；“a-bad-qr-code.png” 可解出 phishing redirect URL 及 Base64 jump 参数。
 - 新增 PNG 修复预处理器：逐 chunk 校验 CRC、重组合法 chunk、解压 IDAT 推算 scanline 长度，自动推断被篡改的 IHDR width/height，修复错误 CRC，并在少量非法 filter byte 时归一化。
-- VuwCTF 2026 barcode PNG 真实样本验证：原 IHDR CRC 错误且尺寸被写为 29x29；自动根据 3,393 字节解压数据修复为 116x29 并生成可打开 PNG。自定义 barcode 语义仍需后续专用解码，但文件修复和后续分析链路已打通。结果见 `corpus/validation/qr_png_repair_validation.json`。
+- VuwCTF 2026 barcode PNG 真实样本验证：原 IHDR CRC 错误且尺寸被写为 29x29；自动根据 3,393 字节解压数据修复为 116x29 并生成可打开 PNG。自定义 barcode 语义仍需后续专用解码，但文件修复和后续分析链路已打通。PNG 修复同时覆盖 magic bytes 损坏：CYBERGON 2023 `Cybergon.jpg` 内嵌 ZIP 解压出的 `flag.png` 同时存在 magic、IHDR CRC 和尺寸三层损坏，自动修复为 1500x1500 后 OCR 命中 `CyberGonCTF{D1m3N510N_c0rRuP73d}`。结果见 `corpus/validation/qr_png_repair_validation.json`。
 
 ## PDF 文档结构、加密与隐藏内容取证
 

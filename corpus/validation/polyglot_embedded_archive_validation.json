@@ -1,0 +1,108 @@
+{
+  "dataset": "Josh Brunty CTF Training 06-Forensics/evidence.jpg",
+  "validated_at": "2026-12-18",
+  "input": {
+    "size_bytes": 2908,
+    "embedded_zip_offset": 2529,
+    "embedded_zip_offset_hex": "0x9e1"
+  },
+  "pipeline": [
+    "nonzero file-magic scan",
+    "exact ZIP end-of-central-directory trimming",
+    "ZIP validation and member inventory",
+    "child evidence registration",
+    "archive extraction",
+    "recursive directory triage",
+    "IOC/full-text indexing"
+  ],
+  "result": {
+    "triage_errors": [],
+    "elapsed_seconds": 2.21,
+    "evidence_chain": [
+      "media_file",
+      "archive",
+      "directory"
+    ],
+    "artifact_count": 36,
+    "embedded_members": [
+      "recovered/secret.txt",
+      "recovered/readme.txt"
+    ],
+    "recovered_flag": "CTF{h1dd3n_1n_pl41n_s1ght}"
+  },
+  "deduplication": "ZIP carving trims at the first valid end-of-central-directory record and suppresses signatures contained inside an already validated carved span, avoiding duplicate child archives.",
+  "cybergon_malfunctioning_file": {
+    "input": "CYBERGON 2023 forensic/Malfunctioning_File/Cybergon.jpg",
+    "pipeline": [
+      "embedded ZIP carving",
+      "archive extraction",
+      "corrupted PNG magic repair",
+      "IHDR CRC repair",
+      "IDAT dimension inference",
+      "OCR"
+    ],
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 6.34,
+      "original_png_dimensions": [
+        528,
+        972
+      ],
+      "repaired_png_dimensions": [
+        1500,
+        1500
+      ],
+      "decompressed_bytes": 6751500,
+      "ocr_flag": "CyberGonCTF{D1m3N510N_c0rRuP73d}"
+    },
+    "note": "The extracted PNG had corrupted magic bytes, incorrect IHDR CRC and wrong dimensions; all three layers were repaired automatically before OCR."
+  },
+  "batch_validation": {
+    "inputs": [
+      "evidence.jpg",
+      "challenge.jpg",
+      "catch.png",
+      "chall.png",
+      "Cybergon.jpg",
+      "pass.png",
+      "JinMianZhao.jpg"
+    ],
+    "result": {
+      "files": 7,
+      "triage_error_count": 0,
+      "evidence_objects": 17,
+      "artifact_count": 87,
+      "valid_carved_children": [
+        "5 ZIP archives",
+        "1 embedded PE executable"
+      ],
+      "encrypted_aes_or_zipcrypto_members_present": true,
+      "exact_flags_confirmed": [
+        "CTF{h1dd3n_1n_pl41n_s1ght}",
+        "RAM{m3t4d4t4_n0t_c13an3d}",
+        "CyberGonCTF{D1m3N510N_c0rRuP73d}"
+      ]
+    },
+    "caveat": "Several embedded ZIPs are intentionally encrypted and require challenge-derived passwords; they are detected, validated and handed to the archive/password workflow rather than falsely reported as plaintext."
+  },
+  "pixel_perfect_encrypted_zip": {
+    "input": "RAMunchers 2026 forensic/Pixel_Perfect/challenge.jpg",
+    "pipeline": [
+      "embedded ZIP carving",
+      "source binary printable-string password clue extraction",
+      "EXIF password discovery propagation",
+      "AES-ZIP password probing with 7-Zip",
+      "archive extraction",
+      "recursive file evidence registration",
+      "expanded event-prefix flag IOC"
+    ],
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 2.41,
+      "exif_password": "super_secret_recovery_key_2026",
+      "extracted_member": "flag.txt",
+      "exact_flag": "RAM{m3t4d4t4_n0t_c13an3d}"
+    },
+    "note": "Password material is copied only as an internal case-workdir clue file for automated archive extraction; it is not placed on command lines or committed to the repository."
+  }
+}

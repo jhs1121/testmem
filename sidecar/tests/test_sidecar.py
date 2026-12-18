@@ -424,6 +424,11 @@ open(out,"wb").write(data)
             self.assertGreaterEqual(highlights["flag_count"], 1)
             self.assertEqual(highlights["items"][0]["type"], "flag")
 
+    def test_event_prefix_flag_detection(self):
+        found = scan_bytes(b"RAM{m3t4d4t4_n0t_c13an3d} hello{notflag}")
+        self.assertIn(("flag", "RAM{m3t4d4t4_n0t_c13an3d}"), found)
+        self.assertNotIn(("flag", "hello{notflag}"), found)
+
     def test_ioc_checksum_validation_reduces_false_positives(self):
         self.assertTrue(valid_btc_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"))
         self.assertTrue(valid_btc_address("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"))

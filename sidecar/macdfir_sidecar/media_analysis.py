@@ -874,8 +874,13 @@ try:
             return png_repair_cache[path]
         try:
             data = open(path, "rb").read()
+            magic_fixed = False
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-                return path, {}
+                if len(data) >= 8 and data[0] == 0x89 and data[1] == 0x50 and data[4:8] == b"\r\n\x1a\n":
+                    data = b"\x89PNG\r\n\x1a\n" + data[8:]
+                    magic_fixed = True
+                else:
+                    return path, {}
             offset = 8
             chunks = []
             bad_crc = []
@@ -961,7 +966,7 @@ try:
                                 elif ctype != b"IDAT":
                                     new_chunks.append((ctype, payload))
                             chunks = new_chunks
-            if bad_crc or dimension_fix or filter_fixes or truncated:
+            if bad_crc or dimension_fix or filter_fixes or truncated or magic_fixed:
                 repaired = bytearray(data[:8])
                 for ctype, payload in chunks:
                     repaired.extend(struct.pack(">I", len(payload)))
@@ -972,7 +977,7 @@ try:
                 repaired_path = os.path.join(output_dir, f"png_repaired_{safe}")
                 with open(repaired_path, "wb") as handle:
                     handle.write(bytes(repaired))
-                info = {"png_repaired_path": repaired_path, "png_bad_crc_chunks": bad_crc, "png_dimension_fix": dimension_fix, "png_filter_bytes_normalized": filter_fixes, "png_truncated": truncated}
+                info = {"png_repaired_path": repaired_path, "png_magic_fixed": magic_fixed, "png_bad_crc_chunks": bad_crc, "png_dimension_fix": dimension_fix, "png_filter_bytes_normalized": filter_fixes, "png_truncated": truncated}
                 png_repair_cache[path] = (repaired_path, info)
                 return repaired_path, info
         except Exception:

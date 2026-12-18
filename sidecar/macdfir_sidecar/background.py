@@ -25,6 +25,7 @@ BACKGROUND_METHODS = {
     "memory.carve",
     "midi.scan",
     "pdf.scan",
+    "polyglot.scan",
     "leapp.run",
     "macapt.run",
     "unifiedlogs.run",

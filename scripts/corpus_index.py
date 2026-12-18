@@ -534,19 +534,32 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
         # standalone Markdown file rather than a directory. Index those files so
         # newly cloned public writeup collections contribute immediately instead
         # of requiring a repo-specific rule.
-        markdown_files = []
-        for path in sorted(repo.rglob("*.md")):
-            if ".git" in path.parts or len(path.relative_to(repo).parts) > 5:
+        readme_dirs = []
+        for path in sorted(repo.rglob("README.md")) + sorted(repo.rglob("readme.md")):
+            if ".git" in path.parts or len(path.relative_to(repo).parts) > 5 or path.parent == repo:
                 continue
-            if path.name.lower() in {"readme.md", "license.md", "licence.md", "contributing.md", "code_of_conduct.md"}:
+            if any(part.lower() in {"node_modules", "vendor", "assets", "images", "img"} for part in path.parent.parts):
                 continue
-            markdown_files.append(path)
-            if len(markdown_files) >= 400:
+            readme_dirs.append(path.parent)
+            if len(readme_dirs) >= 500:
                 break
-        if markdown_files:
+        if len(readme_dirs) >= 2:
+            for path in readme_dirs:
+                category = path.parent.name.lower() if path.parent != repo else "challenge"
+                rows.append((name, "", category, path))
+        else:
+            markdown_files = []
+            for path in sorted(repo.rglob("*.md")):
+                if ".git" in path.parts or len(path.relative_to(repo).parts) > 5:
+                    continue
+                if path.name.lower() in {"readme.md", "license.md", "licence.md", "contributing.md", "code_of_conduct.md"}:
+                    continue
+                markdown_files.append(path)
+                if len(markdown_files) >= 400:
+                    break
             for path in markdown_files:
                 rows.append((name, "", "public-writeup", path))
-        else:
+        if not rows:
             for path in sorted(repo.glob("*/*")):
                 if path.is_dir() and path.name.lower() in {"forensics", "forensic", "dfir"}:
                     for child in sorted(path.glob("*")):
@@ -880,7 +893,27 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     except OSError:
                         pass
                 files = [item]
-                exts = Counter({ext or "no_extension": 1})
+                # Standalone writeup Markdown files normally live beside the
+                # challenge handout/artifacts. Inventory those siblings so the
+                # generic fallback still exposes downloadable evidence instead of
+                # only the writeup text.
+                if challenge_dir.suffix.lower() in TEXT_EXTENSIONS:
+                    sibling_count = 0
+                    for sibling in sorted(challenge_dir.parent.iterdir()):
+                        if sibling == challenge_dir or not sibling.is_file() or sibling.name.startswith(".") or sibling_count >= 40:
+                            continue
+                        try:
+                            sibling_size = sibling.stat().st_size
+                        except OSError:
+                            continue
+                        sibling_ext = extension_of(sibling)
+                        files.append({"path": sibling.name, "size_bytes": sibling_size, "extension": sibling_ext})
+                        exts[sibling_ext or "no_extension"] += 1
+                        total_size += sibling_size
+                        sibling_count += 1
+                exts = Counter()
+                for item in files:
+                    exts[str(item.get("extension") or "no_extension")] += 1
                 challenge_name = challenge_dir.stem
                 challenge_root = challenge_dir.parent
             else:

@@ -32,6 +32,7 @@ from .memnixfs import run_memnixfs_export
 from .memory_carve import run_memory_carve
 from .midi_forensics import run_midi_scan
 from .pdf_forensics import run_pdf_scan
+from .polyglot import run_polyglot_scan
 from .memprocfs import run_forensic as run_memprocfs_forensic
 from .memprocfs import vfs_extract as memprocfs_vfs_extract
 from .memprocfs import vfs_list as memprocfs_vfs_list
@@ -242,6 +243,7 @@ METHODS: dict[str, Handler] = {
     "memory.carve": run_memory_carve,
     "midi.scan": run_midi_scan,
     "pdf.scan": run_pdf_scan,
+    "polyglot.scan": run_polyglot_scan,
     "memprocfs.vfs_list": memprocfs_vfs_list,
     "memprocfs.vfs_extract": memprocfs_vfs_extract,
     "yara.scan": run_yara_scan,

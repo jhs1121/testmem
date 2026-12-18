@@ -40,6 +40,7 @@ from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
 from .password_crack import crack_password
 from .plist_scan import run_plist_scan
+from .polyglot import run_polyglot_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
 from .sqldump import run_sqldump_parse
@@ -102,6 +103,11 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("plist_scan", "plist/配置文件结构化扫描", "递归解析 plist 键值和 FeatureFlags 统计。", "medium")
         add("git_scan", "Git 历史/删除内容恢复", "提取 commit、reflog、unreachable/dangling blob 内容，适合回滚、删除文件和工单号线索。", "high")
         add("reverse_scan", "程序/APK/文档静态分析", "提取 PE imports/sections、APK manifest/权限/组件、可疑字符串、单字节 XOR 候选和 PDF/Office/邮件/日历文本。", "high")
+        add("office_scan", "Office/WPS/VBA 文档分析", "递归解析 OOXML/OLE 隐藏内容、外部链接、嵌入对象和宏代码。", "high")
+        add("pdf_scan", "PDF 结构/隐藏内容分析", "递归解析 PDF 对象、stream、增量更新、加密文本和嵌入 payload。", "high")
+        add("tabular_scan", "CSV/TSV 表格语义分析", "递归分析金融表格、日志导出和账号/密钥/flag 关键词。", "medium")
+        add("midi_scan", "MIDI 音频隐写分析", "递归解析 MIDI track/meta、音符力度和 byte-pair 隐蔽编码。", "medium")
+        add("polyglot_scan", "附加压缩包/嵌入文件雕刻", "递归扫描 ZIP/7z/RAR/GZIP/SQLite/PDF/ELF/PE 等非零偏移魔数，验证并递归分流有效嵌入文件。", "high")
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
@@ -127,6 +133,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "pdf_document":
         category = "pdf_document"
         add("pdf_scan", "PDF 结构与隐藏内容分析", "解析对象/stream/增量更新/加密元数据/页面文本，提取嵌入文件、JavaScript/OpenAction、不可见文本、hex payload 和 flag。", "high")
+        add("polyglot_scan", "附加压缩包/嵌入文件雕刻", "扫描 PDF 尾部或非零偏移的 ZIP/7z/RAR/GZIP/SQLite/可执行文件并递归分流。", "high")
     elif evidence_type == "midi_file":
         category = "midi_file"
         add("midi_scan", "MIDI 音频隐写分析", "解析 track/meta/lyrics、音符与力度序列，尝试正反向 ASCII、printable-byte/zero-pair 等 CTF MIDI 隐蔽编码。", "high")
@@ -136,6 +143,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "media"
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
         add("media_ai_forensics", "AI 鉴伪/内容溯源元数据分析", "识别扩展名魔数冲突、ContentProducer/C2PA/JUMBF、PNG 文本块、ComfyUI/Stable Diffusion seed/workflow、EXIF 注入异常和厂商拍摄链。", "high")
+        add("polyglot_scan", "附加压缩包/嵌入文件雕刻", "扫描 ZIP/7z/RAR/GZIP/SQLite/PDF/ELF/PE 等非零偏移魔数，验证并递归分流有效嵌入文件。", "high")
         add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
     elif evidence_type in {"ransomware_incident", "ransomware_encrypted_file"}:
         category = "ransomware_incident"
@@ -237,6 +245,22 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         result["results"].append(entry)
         return entry
 
+    def execute_polyglot(max_files: int = 120) -> dict[str, Any]:
+        entry = attempt("polyglot_scan", run_polyglot_scan, case_path, evidence_id, max_files)
+        output = entry.get("output") or {}
+        child_ids = [int(item) for item in (output.get("child_evidence_ids") or [])[:8]]
+        nested = []
+        if depth < 3:
+            for child_id in child_ids:
+                try:
+                    child_result = triage_evidence(case_path, child_id, execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    nested.append({"evidence_id": child_id, "category": child_result.get("category"), "artifact_count": child_result.get("artifact_count"), "errors": child_result.get("errors", [])})
+                except Exception as exc:
+                    nested.append({"evidence_id": child_id, "error": str(exc)[-500:]})
+        if nested:
+            result["results"].append({"action": "polyglot_embedded_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested), "output": {"embedded_evidence": nested}})
+        return output
+
     if category == "memory":
         selected_profile = memory_profile or "auto"
         result["memory_profile"] = selected_profile
@@ -294,19 +318,17 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("ransomware_analysis", run_ransomware_analysis, case_path, evidence_id)
     elif category == "pdf_document":
         attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
+        execute_polyglot(1)
     elif category == "midi_file":
         attempt("midi_scan", run_midi_scan, case_path, evidence_id)
-        attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
     elif category == "tabular_data":
         attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
-        attempt("midi_scan", run_midi_scan, case_path, evidence_id)
     elif category == "program_binary":
         attempt("binary_scan", run_binary_scan, case_path, evidence_id)
     elif category == "firmware_image":
         attempt("firmware_scan", run_firmware_scan, case_path, evidence_id)
     elif category == "office_document":
         attempt("office_scan", run_office_scan, case_path, evidence_id)
-        attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
     elif category == "vehicle_can":
         attempt("vehicle_scan", run_vehicle_scan, case_path, evidence_id)
     elif category == "mobile_harmonyos":
@@ -385,6 +407,10 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics", 900, 500)
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
         attempt("office_scan", run_office_scan, case_path, evidence_id)
+        attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
+        attempt("midi_scan", run_midi_scan, case_path, evidence_id)
+        attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
+        execute_polyglot(120)
         if windows_result.get("ok"):
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
@@ -431,6 +457,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "media":
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics")
+        execute_polyglot(1)
     elif category == "database":
         if evidence_type == "sqldump_database":
             attempt("sqldump_parse", run_sqldump_parse, case_path, evidence_id)

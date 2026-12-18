@@ -28,7 +28,7 @@ PATTERNS: dict[str, bytes] = {
     "aws_access_key": rb"\bAKIA[0-9A-Z]{16}\b",
     "github_token": rb"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,255}\b",
     "slack_token": rb"\bxox[baprs]-[A-Za-z0-9-]{10,120}\b",
-    "flag": rb"(?:flag|FLAG|ctf|CTF)\{[^\r\n}]{1,160}\}",
+    "flag": rb"\b(?:[A-Za-z0-9_]*(?:ctf|CTF|flag|FLAG)[A-Za-z0-9_]*|[A-Z0-9_]{2,32})\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}",
 }
 COMPILED = {name: re.compile(pattern) for name, pattern in PATTERNS.items()}
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
