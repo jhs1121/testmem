@@ -168,6 +168,141 @@ try:
             candidates.append({"symbol_ms": symbol_ms, "offset": offset, "text": text[:2000], "decoded": decoded[:8]})
         return candidates
 
+    def decode_dual_tone_nibbles(path):
+        """Decode/export parallel low-nibble + high-nibble tone-byte intermediates.
+
+        Some radio/modem CTF audio transmits one byte per symbol as two
+        simultaneous tones: one of sixteen low-nibble frequencies and one of
+        eight high-nibble frequencies. The decoder deliberately exports the
+        timing grid and raw blocks instead of pretending that later compression
+        or protocol layers are already understood.
+        """
+        import numpy as np
+        rate = 48000
+        try:
+            streams = ffprobe_info(path).get("streams") or []
+            for stream in streams:
+                if stream.get("codec_type") == "audio" and int(stream.get("sample_rate") or 0) >= 24000:
+                    rate = min(96000, int(stream.get("sample_rate") or rate))
+                    break
+        except Exception:
+            pass
+        pcm = decode_pcm(path, seconds=90, rate=rate)
+        if len(pcm) < rate // 2:
+            return {}
+        samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        frame = 1024
+        while frame * 2 <= len(samples) and frame < 4096 and frame / rate < 0.018:
+            frame *= 2
+        if len(samples) < frame * 4:
+            return {}
+        hop = max(32, frame // 8)
+        count = (len(samples) - frame) // hop + 1
+        if count < 16:
+            return {}
+        frames = np.lib.stride_tricks.sliding_window_view(samples, frame)[:count * hop + frame - 1:hop]
+        if len(frames) > count:
+            frames = frames[:count]
+        window = np.hanning(frame)
+        spectrum = np.abs(np.fft.rfft(frames * window, axis=1))
+        if spectrum.shape[1] < 48:
+            return {}
+        mean = spectrum.mean(axis=0)
+        max_start = min(spectrum.shape[1] - 24, 180)
+        if max_start <= 12:
+            return {}
+        # The active contiguous 24-bin modem block has much higher mean energy
+        # than speech/noise. Scanning keeps the decoder independent of the
+        # challenge author's exact base frequency.
+        start_bin = max(range(12, max_start), key=lambda item: float(mean[item:item + 24].mean()))
+        low_max = np.max(spectrum[:, start_bin:start_bin + 16], axis=1)
+        high_max = np.max(spectrum[:, start_bin + 16:start_bin + 24], axis=1)
+        low_threshold = max(1e-5, float(np.percentile(low_max, 90)) * 0.45)
+        high_threshold = max(1e-5, float(np.percentile(high_max, 90)) * 0.45)
+        states = []
+        for row in spectrum:
+            low_band = row[start_bin:start_bin + 16]
+            high_band = row[start_bin + 16:start_bin + 24]
+            low = int(np.argmax(low_band))
+            high = int(np.argmax(high_band))
+            active = float(low_band[low]) >= low_threshold and float(high_band[high]) >= high_threshold
+            states.append((low, high) if active else None)
+        runs = []
+        current = states[0]
+        run_start = 0
+        for index, state in enumerate(states[1:], 1):
+            if state != current:
+                runs.append((current, run_start, index))
+                current = state
+                run_start = index
+        runs.append((current, run_start, len(states)))
+        symbols = []
+        for state, first, last in runs:
+            duration = (last - first) * hop / rate
+            if state and 0.018 <= duration <= 0.15:
+                low, high = state
+                byte = high * 16 + low
+                symbols.append({
+                    "time_seconds": round((first + last) * hop / (2 * rate), 5),
+                    "duration_seconds": round(duration, 5),
+                    "low_nibble": low,
+                    "high_nibble": high,
+                    "byte": byte,
+                    "ascii": chr(byte) if 32 <= byte < 127 else ".",
+                })
+        if len(symbols) < 6:
+            return {}
+        groups = []
+        current_group = []
+        previous_time = None
+        for symbol in symbols:
+            if previous_time is not None and symbol["time_seconds"] - previous_time > 0.25 and current_group:
+                groups.append(current_group)
+                current_group = []
+            current_group.append(symbol)
+            previous_time = symbol["time_seconds"]
+        if current_group:
+            groups.append(current_group)
+        safe_name = os.path.basename(path).replace("/", "_")
+        csv_path = os.path.join(output_dir, f"dual_tone_symbols_{safe_name}.csv")
+        with open(csv_path, "w", encoding="utf-8") as handle:
+            handle.write("time_seconds,duration_seconds,low_nibble,high_nibble,byte_hex,ascii\n")
+            for symbol in symbols:
+                handle.write(f"{symbol['time_seconds']},{symbol['duration_seconds']},{symbol['low_nibble']},{symbol['high_nibble']},{symbol['byte']:02x},{symbol['ascii']}\n")
+        block_rows = []
+        combined = bytearray()
+        for group_index, group in enumerate(groups):
+            data = bytes(symbol["byte"] for symbol in group)
+            combined.extend(data)
+            block_path = os.path.join(output_dir, f"dual_tone_block{group_index}_{safe_name}.bin")
+            with open(block_path, "wb") as handle:
+                handle.write(data)
+            printable_ratio_value = sum(byte in printable for byte in data) / max(1, len(data))
+            block_rows.append({
+                "group_index": group_index,
+                "start_seconds": group[0]["time_seconds"],
+                "end_seconds": group[-1]["time_seconds"],
+                "symbol_count": len(group),
+                "path": block_path,
+                "sha256": __import__("hashlib").sha256(data).hexdigest(),
+                "hex": data.hex(),
+                "ascii_preview": "".join(chr(byte) if 32 <= byte < 127 else "." for byte in data),
+                "printable_ratio": round(printable_ratio_value, 4),
+            })
+        combined_path = os.path.join(output_dir, f"dual_tone_combined_{safe_name}.bin")
+        with open(combined_path, "wb") as handle:
+            handle.write(bytes(combined))
+        return {
+            "dual_tone_nibble_start_frequency_hz": round(start_bin * rate / frame, 3),
+            "dual_tone_nibble_tone_spacing_hz": round(rate / frame, 3),
+            "dual_tone_nibble_symbol_count": len(symbols),
+            "dual_tone_nibble_group_count": len(groups),
+            "dual_tone_nibble_symbols_csv": csv_path,
+            "dual_tone_nibble_blocks": block_rows[:40],
+            "dual_tone_nibble_combined_path": combined_path,
+            "dual_tone_nibble_manual_next_step": "Inspect dual_tone_symbols.csv and the exported .bin blocks. The modem layer is decoded to raw bytes; synchronization bytes, compression, checksums, or higher-level text still require manual/protocol analysis rather than being guessed.",
+        }
+
     def decode_dtmf(samples, rate):
         import numpy as np
         if len(samples) < int(rate * 0.15):
@@ -516,6 +651,81 @@ try:
             "enf_manual_next_step": "Electric Network Frequency analysis recovered the dominant mains-frequency trace. Compare enf_series_csv or the precise whole-file peak with a reference grid-frequency dataset; when a sibling XLSX reference is present, interpolated timestamp candidates are already supplied with trend and before/after frequencies.",
         }
 
+    def export_audio_activity_segments(path, samples, rate):
+        """Export bounded activity regions so analysts can listen without scrubbing noise."""
+        import wave
+        import numpy as np
+        if len(samples) < rate // 2:
+            return []
+        frame = max(128, int(rate * 0.05))
+        count = len(samples) // frame
+        if count < 4:
+            return []
+        frames = samples[:count * frame].reshape(count, frame)
+        rms = np.sqrt(np.mean(frames * frames, axis=1))
+        noise = float(np.percentile(rms, 35))
+        threshold = max(noise * 2.2, float(np.percentile(rms, 90)) * 0.18, 0.002)
+        active = rms >= threshold
+        segments = []
+        start = None
+        last_active = None
+        max_gap = int(0.35 / 0.05)
+        for index, is_active in enumerate(active):
+            if is_active:
+                if start is None:
+                    start = index
+                last_active = index
+            elif start is not None and last_active is not None and index - last_active > max_gap:
+                segments.append((start, last_active + 1))
+                start = None
+                last_active = None
+        if start is not None and last_active is not None:
+            segments.append((start, last_active + 1))
+        rows = []
+        safe_name = os.path.basename(path).replace("/", "_")
+        window = np.hanning(frame)
+        for segment_index, (first, last) in enumerate(segments[:30]):
+            duration = (last - first) * frame / rate
+            if duration < 0.25:
+                continue
+            pad = int(rate * 0.08)
+            sample_start = max(0, first * frame - pad)
+            sample_end = min(len(samples), last * frame + pad)
+            segment = samples[sample_start:sample_end]
+            output = os.path.join(output_dir, f"audio_segment{segment_index}_{safe_name}.wav")
+            pcm = np.clip(segment * 32767.0, -32768, 32767).astype("<i2")
+            with wave.open(output, "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(rate)
+                handle.writeframes(pcm.tobytes())
+            spectral_rows = []
+            usable = len(segment) // frame
+            if usable:
+                spectrum = np.abs(np.fft.rfft(segment[:usable * frame].reshape(usable, frame) * window, axis=1)).mean(axis=0)
+                freqs = np.fft.rfftfreq(frame, 1 / rate)
+                total = float(spectrum.sum()) or 1.0
+                low_ratio = float(spectrum[(freqs >= 80) & (freqs <= 1500)].sum() / total)
+                mid_ratio = float(spectrum[(freqs >= 1500) & (freqs <= 7000)].sum() / total)
+                peak_frequency = float(freqs[int(np.argmax(spectrum))]) if len(spectrum) else 0.0
+            else:
+                low_ratio = mid_ratio = peak_frequency = 0.0
+            kind = "voice_or_wideband"
+            if mid_ratio > low_ratio * 1.4 and peak_frequency > 1200:
+                kind = "tone_or_modem_like"
+            rows.append({
+                "path": output,
+                "segment_index": segment_index,
+                "start_seconds": round(sample_start / rate, 4),
+                "end_seconds": round(sample_end / rate, 4),
+                "duration_seconds": round((sample_end - sample_start) / rate, 4),
+                "kind": kind,
+                "low_band_ratio": round(low_ratio, 4),
+                "mid_band_ratio": round(mid_ratio, 4),
+                "peak_frequency_hz": round(peak_frequency, 2),
+            })
+        return rows
+
     def audio_features(path):
         import numpy as np
         pcm = decode_pcm(path)
@@ -527,6 +737,13 @@ try:
         row["decoded_samples"] = int(len(samples))
         row["rms_energy"] = round(float(np.sqrt(np.mean(samples * samples))), 8)
         row["peak_amplitude"] = round(float(np.max(np.abs(samples))), 8)
+        try:
+            activity_rows = export_audio_activity_segments(path, samples, 22050)
+            if activity_rows:
+                row["audio_activity_segments"] = activity_rows
+                row["audio_activity_manual_next_step"] = "Listen to exported audio_activity segment WAV files in order; they isolate voice/modem-like activity from silence so manual transcription does not require scrubbing the full evidence audio."
+        except Exception as exc:
+            row["audio_activity_error"] = str(exc)[:300]
         frame = 1024
         hop = 512
         usable = (len(samples) - frame) // hop * hop + frame
@@ -558,6 +775,10 @@ try:
         tone_rows = tone_nibble_candidates(samples, 22050)
         if tone_rows:
             row["tone_nibble_candidates"] = tone_rows
+        try:
+            row.update(decode_dual_tone_nibbles(path))
+        except Exception as exc:
+            row["dual_tone_nibble_error"] = str(exc)[:300]
         row.update(decode_dtmf(samples, 22050))
         row.update(decode_morse_audio(samples, 22050))
         try:
@@ -2361,6 +2582,90 @@ try:
                         break
         rows.append(row)
 
+    def export_image_restoration_variants(path, image):
+        """Export conservative deblur/sharpen variants for manual visual接手."""
+        try:
+            import numpy as np
+        except Exception:
+            return [], []
+        if image.width * image.height > 700_000 or min(image.width, image.height) < 8:
+            return [], []
+        rgb = image.convert("RGB")
+        arr = np.array(rgb, dtype=np.float32) / 255.0
+        height, width = arr.shape[:2]
+        safe_name = os.path.basename(path).replace("/", "_")
+        restore_dir = os.path.join(output_dir, "image_restoration")
+        os.makedirs(restore_dir, exist_ok=True)
+        variants = []
+
+        def normalized(array):
+            return Image.fromarray((np.clip(array, 0, 1) * 255).astype(np.uint8), mode="RGB")
+
+        def kernel_image(kernel):
+            psf = np.zeros((height, width), dtype=np.float32)
+            kh, kw = kernel.shape
+            y0 = height // 2 - kh // 2
+            x0 = width // 2 - kw // 2
+            psf[y0:y0 + kh, x0:x0 + kw] = kernel
+            return np.roll(np.roll(psf, -height // 2, axis=0), -width // 2, axis=1)
+
+        def wiener(source, kernel, nsr):
+            psf = kernel_image(kernel)
+            transfer = np.fft.fft2(psf)
+            denominator = np.abs(transfer) ** 2 + nsr
+            channels = []
+            for channel in range(3):
+                observed = np.fft.fft2(source[:, :, channel])
+                estimate = np.real(np.fft.ifft2(np.conj(transfer) * observed / denominator))
+                channels.append(estimate)
+            return np.stack(channels, axis=2)
+
+        def gaussian_kernel(size, sigma):
+            axis = np.arange(size, dtype=np.float32) - size // 2
+            xx, yy = np.meshgrid(axis, axis)
+            kernel = np.exp(-(xx * xx + yy * yy) / (2 * sigma * sigma))
+            return (kernel / kernel.sum()).astype(np.float32)
+
+        basic = [
+            ("nearest4x", rgb.resize((width * 4, height * 4), Image.Resampling.NEAREST)),
+            ("lanczos4x_unsharp", rgb.resize((width * 4, height * 4), Image.Resampling.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2, percent=220, threshold=1))),
+            ("grayscale_autocontrast", ImageOps.autocontrast(rgb.convert("L")).resize((width * 4, height * 4), Image.Resampling.NEAREST).convert("RGB")),
+        ]
+        for name, variant in basic:
+            output = os.path.join(restore_dir, f"{name}_{safe_name}.png")
+            variant.save(output)
+            variants.append({"kind": name, "path": output})
+        for size, sigma in ((5, 0.8), (7, 1.2), (9, 1.7)):
+            kernel = gaussian_kernel(size, sigma)
+            for nsr in (0.01, 0.03):
+                try:
+                    estimate = wiener(arr, kernel, nsr)
+                    estimate_image = normalized(estimate).resize((width * 4, height * 4), Image.Resampling.NEAREST)
+                    output = os.path.join(restore_dir, f"wiener_g{sigma}_nsr{nsr}_{safe_name}.png")
+                    estimate_image.save(output)
+                    variants.append({"kind": f"wiener_gaussian{sigma}_nsr{nsr}", "path": output})
+                except Exception:
+                    pass
+        ocr_rows = []
+        for item in variants[:12]:
+            try:
+                with Image.open(item["path"]) as variant_image:
+                    entries = analyze_ocr_details(item["path"], variant_image)
+                texts = []
+                for entry in entries:
+                    if entry["text"] not in texts:
+                        texts.append(entry["text"])
+                if texts:
+                    joined = "\n".join(texts)[:3000]
+                    reconstructed = reconstruct_ocr_flag_candidates(entries)
+                    for wrapped in normalize_wrapped_ocr_flags(joined) + corrected_ocr_flag_candidates(joined):
+                        if wrapped not in reconstructed:
+                            reconstructed.append(wrapped)
+                    ocr_rows.append({"kind": item["kind"], "path": item["path"], "texts": texts[:12], "text_joined": joined, "reconstructed_candidates": reconstructed[:8]})
+            except Exception:
+                pass
+        return variants, ocr_rows
+
     def analyze_ocr_rows(path, image):
         row = {"file": path, "format": image.format, "width": image.width, "height": image.height, "mode": image.mode}
         exif = image.getexif()
@@ -2395,6 +2700,24 @@ try:
                         qr_texts.append(value)
             row["qr_text_joined"] = "\n".join(qr_texts)[:4000]
         row.update(analyze_animated_gif(path, image))
+        stem = os.path.splitext(os.path.basename(path))[0]
+        copy_key = re.sub(r"\d+", "#", stem)
+        sibling_copy_count = 0
+        try:
+            for sibling in os.listdir(os.path.dirname(path) or "."):
+                sibling_stem = os.path.splitext(sibling)[0]
+                if re.sub(r"\d+", "#", sibling_stem) == copy_key and sibling.lower().endswith((".png", ".jpg", ".jpeg", ".bmp")):
+                    sibling_copy_count += 1
+        except Exception:
+            sibling_copy_count = 0
+        if sibling_copy_count < 3 and (not texts or len(row.get("ocr_text_joined", "")) < 24):
+            restoration_variants, restoration_ocr = export_image_restoration_variants(path, image)
+            if restoration_variants:
+                row["image_restoration_exports"] = restoration_variants
+                row["restoration_manual_next_step"] = "Inspect the exported sharpening and Wiener-deconvolution variants visually. They are conservative enhancement hypotheses, not proof of the original pixels; compare multiple variants before transcribing blurred text."
+            if restoration_ocr:
+                row["image_restoration_ocr"] = restoration_ocr[:12]
+                row["restoration_ocr_text_joined"] = "\n".join(item["text_joined"] for item in restoration_ocr if item.get("text_joined"))[:4000]
         rows.append(row)
 
     av_seen = 0
@@ -2637,7 +2960,7 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
         collect_paths(row, exported)
         exported = sorted(set(exported))
         text_bits = []
-        for key in ("authenticity_assessment", "generation_tool", "mismatch_explanation", "ocr_text_joined", "qr_text_joined", "bitplane_ocr_text_joined", "arnold_cat_ocr_joined", "red_lsb_extracted_preview", "rgb_lsb_hidden_preview", "dtmf_digits", "dtmf_ascii_text", "morse_text"):
+        for key in ("authenticity_assessment", "generation_tool", "mismatch_explanation", "ocr_text_joined", "restoration_ocr_text_joined", "qr_text_joined", "bitplane_ocr_text_joined", "arnold_cat_ocr_joined", "red_lsb_extracted_preview", "rgb_lsb_hidden_preview", "dtmf_digits", "dtmf_ascii_text", "morse_text"):
             value = row.get(key)
             if value:
                 text_bits.append(f"{key}={str(value)[:600]}")
@@ -2646,8 +2969,9 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
             if value:
                 text_bits.append(f"{key}={json.dumps(value, ensure_ascii=False)[:900]}")
         next_steps = []
-        if row.get("manual_next_step"):
-            next_steps.append(str(row.get("manual_next_step")))
+        explicit_next_step = row.get("manual_next_step") or row.get("restoration_manual_next_step") or row.get("dual_tone_nibble_manual_next_step") or row.get("audio_activity_manual_next_step")
+        if explicit_next_step:
+            next_steps.append(str(explicit_next_step))
         if any("bitplane" in item for item in exported):
             next_steps.append("Open the exported bit-plane images visually; hidden QR/text often becomes obvious before OCR does.")
         if any("rgb_lsb_payload" in item for item in exported):

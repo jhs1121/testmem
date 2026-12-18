@@ -55,20 +55,32 @@
       "structural_checks": {
         "normalized_preview_exported": true,
         "ocr_variants_exported": true,
+        "restoration_variant_count": 9,
+        "wiener_deconvolution_variants_exported": true,
+        "restoration_manual_uncertainty_note": true,
         "analyst_handoff_count": 3
       },
       "note": "Heavily blurred single image remains a manual visual-analysis task; MacDFIR does not claim impossible deblurring."
     },
     {
       "challenge": "Transmission Received",
-      "status": "manual_intermediates_only",
+      "status": "modem_layer_decoded_manual_protocol_intermediates_validated",
       "triage_errors": 0,
       "structural_checks": {
         "spectrogram_exported": true,
         "audio_enf_series_exported": true,
+        "dual_tone_symbol_count": 98,
+        "dual_tone_group_count": 5,
+        "dual_tone_start_frequency_hz": 1875.0,
+        "dual_tone_block_lengths": [16, 1, 18, 4, 59],
+        "dual_tone_combined_sha256": "038ab2743ce32550af8f11e470532b0c55a216b161e6d3a997bb4e257d9c70c6",
+        "symbols_csv_exported": true,
+        "raw_byte_blocks_exported": true,
+        "audio_activity_segments_exported": true,
+        "voice_and_modem_segments_classified": true,
         "analyst_handoff_count": 3
       },
-      "note": "High-frequency spectrogram encoding is visibly structured but not yet decoded automatically; exported spectrogram supports manual接手."
+      "note": "The dual-tone nibble modem layer is decoded into timing CSV and raw byte blocks. Later synchronization/compression/protocol interpretation remains manual; MacDFIR does not guess it."
     },
     {
       "challenge": "Mining And Crafting",
