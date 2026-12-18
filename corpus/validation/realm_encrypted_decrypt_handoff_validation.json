@@ -1,0 +1,18 @@
+{
+  "sample": "Public crush-forensics minimal.realm plaintext fixture plus synthetic encrypted Realm container generated with inverse AES-CBC/HMAC construction",
+  "status": "validated",
+  "validated_paths": [
+    "plaintext T-DB header recognition",
+    "top reference/file format metadata",
+    "offset-preserving ASCII and UTF-16LE string export",
+    "class_ table-name candidate extraction",
+    "encrypted Realm metadata-page/data-page layout",
+    "raw 64-byte application key selection from key/keystore evidence",
+    "per-page HMAC-SHA224 authentication across two IV generations",
+    "AES-256-CBC no-padding page decryption",
+    "controlled decrypted Realm plus semantic string handoff"
+  ],
+  "test_result": "2 passed in 0.06s",
+  "manual_handoff": "plaintext and decrypted Realm files keep exact intermediate bytes; strings JSONL preserves offsets and hashes rather than falsely claiming complete logical row semantics",
+  "caveat": "full Realm logical row decoding is not yet claimed; current output is authenticated decryption plus analyst-ready structural/string evidence"
+}

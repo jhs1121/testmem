@@ -42,6 +42,7 @@ from .chinese_apps_forensics import scan_chinese_mobile_apps
 from .biome_forensics import scan_biome_files
 from .telegram_tl import decode_tl_object, truncate_decoded
 from .signal_backup import decrypt_signal_backup, SignalBackupError
+from .realm_forensics import is_plaintext_realm, scan_realm_file, scan_encrypted_realm_file
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -3745,6 +3746,46 @@ def high_entropy_database_metadata(path: Path) -> dict[str, Any]:
     return {"first_page_entropy":round(value,4),"size_bytes":path.stat().st_size}
 
 
+
+def realm_key_candidates(files: list[Path], output_dir: Path) -> list[dict[str, Any]]:
+    candidates=[]
+    def add(key: bytes,source: str,metadata: dict[str,Any] | None = None):
+        if len(key)!=64:return
+        item={"key":key,"source":source,**(metadata or {})}
+        if not any(existing["key"]==key for existing in candidates):candidates.append(item)
+    for entry in controlled_itunes_keychain_entries(output_dir):
+        value=entry.get("v_Data")
+        if isinstance(value,str):value=value.encode()
+        if isinstance(value,(bytes,bytearray)):add(bytes(value),f"ios-keychain:{entry.get('_controlled_export','plaintext')}",{"account":keychain_text(entry.get("acct")),"access_group":keychain_text(entry.get("agrp")),"service":keychain_text(entry.get("svce"))})
+    for item in android_keystore_json_secrets(files):add(item["key"],f"android-keystore:{item.get('keystore_dump','')}",{"account":item.get("account",""),"access_group":item.get("access_group",""),"service":item.get("service","")})
+    for path in files:
+        lowered=path.name.lower()
+        try:
+            if path.stat().st_size==64 and any(token in lowered for token in ("realm","key","secret")):add(path.read_bytes(),f"raw-file:{path.name}")
+            elif path.stat().st_size<=4096 and any(token in lowered for token in ("realm","key","secret")):
+                text=path.read_text(encoding="utf-8",errors="ignore").strip()
+                compact=re.sub(r"[^0-9a-fA-F]","",text)
+                if len(compact)==128:add(bytes.fromhex(compact),f"hex-file:{path.name}")
+        except Exception:pass
+    return candidates
+
+
+def scan_realm_databases(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 30) -> list[dict[str, Any]]:
+    rows=[];encrypted=[]
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower()
+        if path.suffix.lower()!=".realm" and "realm" not in lowered:continue
+        try:head=path.read_bytes()[:4096]
+        except OSError:continue
+        if is_plaintext_realm(head):rows.extend(scan_realm_file(path,relative,output_dir))
+        elif path.stat().st_size>=8192:encrypted.append((path,relative))
+    keys=realm_key_candidates(files,output_dir) if encrypted else []
+    for path,relative in encrypted[:max_files]:rows.extend(scan_encrypted_realm_file(path,relative,keys,output_dir))
+    return rows
+
+
 def scan_samsung_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
     """Decrypt validated Samsung SQLCipher databases using Android Keystore JSON dumps."""
     profiles=[
@@ -3906,6 +3947,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_samsung_sqlcipher_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"Samsung SQLCipher scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_realm_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"Realm scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:
