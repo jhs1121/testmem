@@ -111,7 +111,7 @@ def is_linux_candidate(relative: str) -> bool:
     if "/.ssh/" in lowered and name in {"authorized_keys", "known_hosts", "config", "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "id_rsa.pub", "id_ed25519.pub", "id_ecdsa.pub"}:
         return True
     if "/docker/" in lowered or "/containerd/" in lowered or lowered.startswith(("/etc/kubernetes/", "/var/lib/kubelet/")):
-        return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config"))
+        return lowered.endswith((".json", ".yaml", ".yml", ".conf", ".config", "-json.log"))
     if lowered.startswith("/etc/config/"):
         return True
     if re.fullmatch(r"/var/lib/lxc/[^/]+/config", lowered):
@@ -1146,6 +1146,13 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             if row.get("config"):
                 tables["linux_virtualization.jsonl"].append(row)
                 tables["linux_containers.jsonl"].append({"runtime": row.get("runtime", "pve"), "name": row.get("name", ""), "vmid": row.get("vmid", ""), "rootfs": row.get("rootfs", ""), "path": full_path})
+        elif name.endswith("-json.log") and "/docker/containers/" in lowered:
+            container_id=normalized.split("/containers/",1)[-1].split("/",1)[0]
+            for line_number,line in enumerate(text.splitlines(),1):
+                if line_number>10000:break
+                try:event=json.loads(line)
+                except Exception:continue
+                tables["linux_containers.jsonl"].append({"runtime":"docker","record_type":"docker_container_log","container_id":container_id,"path":full_path,"line_number":line_number,"timestamp":event.get("time",""),"stream":event.get("stream",""),"log":str(event.get("log",""))[:2000],"manual_next_step":"Docker container json-log row. Logs are capped at 10000 rows per file automatically; original -json.log remains authoritative for full output and log rotation reconstruction."})
         elif name == "config.v2.json" and "/docker/containers/" in lowered:
             try:
                 config = json.loads(text)

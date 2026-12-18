@@ -31,6 +31,8 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (ssh_dir / "config").write_text('Host evil\n  HostName 10.0.0.8\n  IdentityFile ~/.ssh/id_ed25519\n', encoding="utf-8")
     fish_dir = root / "home/lha/.local/share/fish"; fish_dir.mkdir(parents=True)
     (fish_dir / "fish_history").write_text('- cmd: kubectl delete pod x\n  when: 1700000120\n', encoding="utf-8")
+    docker_dir = root / "var/lib/docker/containers/abc123"; docker_dir.mkdir(parents=True)
+    (docker_dir / "abc123-json.log").write_text('{"log":"flag{docker-log}\\n","stream":"stdout","time":"2023-11-14T22:13:20Z"}\n', encoding="utf-8")
     etc_dir = root / "etc"; etc_dir.mkdir(parents=True)
     (etc_dir / "shadow").write_text('alice:$6$rounds=5000$saltsalt$abcdef:19600:0:99999:7:::\n', encoding="utf-8")
     (etc_dir / "sudoers").write_text('alice ALL=(ALL) NOPASSWD: /bin/bash\n', encoding="utf-8")
@@ -94,4 +96,6 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     account_rows=[json.loads(line) for line in (output / "linux_accounts.jsonl").read_text().splitlines() if line.strip()]
     shadow=next(row for row in account_rows if row.get("type")=="shadow_user")
     assert shadow["name"]=="alice" and shadow["password_hash_algorithm"]=="sha512crypt" and "abcdef" not in json.dumps(shadow)
-    assert any(row.get("type")=="sudoers_rule" and row.get("nopasswd") is True for row in account_rows)
+    assert any(row.get("type")=="sudoers_rule" and row.get("nopasswd") is True for row in account_rows) 
+    container_rows=[json.loads(line) for line in (output / "linux_containers.jsonl").read_text().splitlines() if line.strip()]
+    assert any(row.get("record_type")=="docker_container_log" and "flag{docker-log}" in row.get("log","") for row in container_rows)

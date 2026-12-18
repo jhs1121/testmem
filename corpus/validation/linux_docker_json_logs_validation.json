@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic Docker container abc123-json.log JSON-lines row",
+  "status": "validated",
+  "log": "flag{docker-log}",
+  "manual_handoff": "Docker container logs preserve container id, original line numbers, timestamps, stdout/stderr stream and bounded automatic parsing while leaving original rotated logs authoritative."
+}
