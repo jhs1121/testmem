@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import base64
 import gzip
+import hashlib
 import json
 import re
 import sqlite3
@@ -119,6 +121,73 @@ def copy_password_clues(source: Path, output_dir: Path) -> None:
         (output_dir / "clue_sources.txt").write_text(f"password clue context copied for {source}\n", encoding="utf-8")
 
 
+ENCODED_SIGNATURES = [
+    (b"\xff\xd8\xff", "jpg", ".jpg"),
+    (b"\x89PNG\r\n\x1a\n", "png", ".png"),
+    (b"GIF87a", "gif", ".gif"),
+    (b"GIF89a", "gif", ".gif"),
+    (b"PK\x03\x04", "zip", ".zip"),
+    (b"%PDF-", "pdf", ".pdf"),
+    (b"SQLite format 3\x00", "sqlite", ".sqlite"),
+    (b"\x1f\x8b\x08", "gzip", ".gz"),
+    (b"RIFF", "riff-media", ".bin"),
+    (b"ID3", "mp3", ".mp3"),
+]
+
+
+def encoded_payload_type(data: bytes) -> tuple[str, str]:
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        return "mp4", ".mp4"
+    for magic, kind, extension in ENCODED_SIGNATURES:
+        if data.startswith(magic):
+            return kind, extension
+    return "", ""
+
+
+def scan_encoded_media_payloads(path: Path, output_dir: Path, max_rows: int = 20) -> tuple[list[dict[str, Any]], list[str]]:
+    rows: list[dict[str, Any]] = []
+    exports: list[str] = []
+    try:
+        size = path.stat().st_size
+        if size > 20 * 1024 * 1024:
+            return rows, exports
+        data = path.read_bytes()
+    except OSError:
+        return rows, exports
+    candidates: list[tuple[str, int, bytes, str, str]] = []
+    for match in re.finditer(rb"data:([A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]{80,})", data):
+        candidates.append(("data-uri-base64", match.start(2), match.group(2), match.group(1).decode("ascii", "replace"), ""))
+    for match in re.finditer(rb"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{200,}={0,2})(?![A-Za-z0-9+/=])", data):
+        candidates.append(("base64-text", match.start(1), match.group(1), "", ""))
+    for match in re.finditer(rb"(?<![0-9A-Fa-f])([0-9A-Fa-f]{200,})(?![0-9A-Fa-f])", data):
+        candidates.append(("hex-text", match.start(1), match.group(1), "", ""))
+    seen=set()
+    for method, offset, token, mime, _unused in candidates:
+        if len(rows) >= max_rows:
+            break
+        try:
+            compact=re.sub(rb"\s+",b"",token)
+            if method.startswith("hex"):
+                raw=bytes.fromhex(compact.decode("ascii"))
+            else:
+                raw=base64.b64decode(compact,validate=True)
+        except Exception:
+            continue
+        kind,extension=encoded_payload_type(raw)
+        if not kind or len(raw)<32 or len(raw)>100*1024*1024:
+            continue
+        digest=hashlib.sha256(raw).hexdigest()
+        if digest in seen:
+            continue
+        seen.add(digest)
+        target=output_dir/f"encoded_{digest[:16]}{extension}"
+        if not target.exists():
+            target.write_bytes(raw)
+        rows.append({"kind":"encoded_embedded_payload","file":str(path),"encoding_method":method,"mime_type":mime,"source_offset":offset,"source_offset_hex":hex(offset),"encoded_length":len(token),"decoded_size":len(raw),"decoded_type":kind,"payload_sha256":digest,"exported_path":str(target),"manual_next_step":"Encoded media/container decoded byte-for-byte and exported with source text offset, encoding method, decoded size and SHA256 provenance. Inspect the exported file directly; surrounding application markup/script may explain whether it is a thumbnail, exfiltrated file or embedded payload."})
+        exports.append(str(target))
+    return rows,exports
+
+
 def scan_polyglot_file(path: Path, output_dir: Path, max_carves: int = 8) -> tuple[list[dict[str, Any]], list[str]]:
     copy_password_clues(path, output_dir)
     rows: list[dict[str, Any]] = []
@@ -136,6 +205,9 @@ def scan_polyglot_file(path: Path, output_dir: Path, max_carves: int = 8) -> tup
         pass
     rows.append({"kind": "polyglot_summary", "file": str(path), "size": path.stat().st_size, "magic_hits": len(hits), "nonzero_magic_hits": sum(not hit["at_file_start"] for hit in hits)})
     rows.extend({**hit, "file": str(path)} for hit in hits)
+    encoded_rows, encoded_exports = scan_encoded_media_payloads(path, output_dir)
+    rows.extend(encoded_rows)
+    carved_paths.extend(encoded_exports)
     carved_count = 0
     carved_spans: list[tuple[int, int]] = []
     for hit in hits:

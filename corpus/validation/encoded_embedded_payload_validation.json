@@ -1,0 +1,16 @@
+{
+  "sample": "Synthetic HTML data URI containing a 270-byte PNG payload",
+  "status": "validated",
+  "encoding_method": "data-uri-base64",
+  "source_offset": "0x20",
+  "decoded_type": "png",
+  "payload_sha256": "34a0a16684418b1a023d17f34b0050ed143dd116794929ad464be9c825bc74fa",
+  "manual_handoff": "polyglot scan exports encoded_* payload with source file, exact text offset, encoding method, decoded type/size/hash; exported payload is imported recursively as child evidence when scan runs through the product",
+  "coverage": [
+    "data URI base64",
+    "long base64 text",
+    "long hex text",
+    "images",
+    "zip/pdf/sqlite/gzip/mp4/container payloads"
+  ]
+}
