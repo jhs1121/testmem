@@ -44,6 +44,14 @@ except ImportError:
             return value
 
 try:
+    from .firefox_nss import decrypt_profile as decrypt_firefox_profile
+except ImportError:
+    try:
+        from firefox_nss import decrypt_profile as decrypt_firefox_profile
+    except ImportError:
+        decrypt_firefox_profile = None
+
+try:
     from mft import PyMftParser
 except ImportError:
     PyMftParser = None
@@ -1515,20 +1523,43 @@ def parse_browser_json_file(path: Path, max_rows: int) -> tuple[dict[str, list[d
             if isinstance(root_node, dict):
                 walk_bookmark_nodes(root_node, str(root_name), path, output["bookmarks"], max_rows)
     if path.name.lower() == "logins.json" and isinstance(data, dict):
+        firefox_decryption = None
+        firefox_error = ""
+        if decrypt_firefox_profile is not None and (path.parent / "key4.db").is_file():
+            try:
+                firefox_decryption = decrypt_firefox_profile(path.parent, b"")
+            except SystemExit as exc:
+                firefox_error = str(exc)[:300]
+            except Exception as exc:
+                firefox_error = str(exc)[:300]
+        firefox_by_host = {row.get("hostname", ""): row for row in (firefox_decryption or {}).get("credentials", [])}
         for row in data.get("logins") or []:
             if not isinstance(row, dict):
                 continue
+            decrypted = firefox_by_host.get(row.get("hostname", ""), {})
+            decrypted_password = str(decrypted.get("password") or "")
+            decrypted_username = str(decrypted.get("username") or "")
             output["credentials"].append({
                 "browser": "firefox",
+                "credential_type": "nss_saved_login",
                 "origin_url": row.get("hostname", ""),
-                "username": row.get("encryptedUsername", "")[:0],
+                "username": "",
                 "username_encrypted": row.get("encryptedUsername", ""),
                 "encrypted_base64": row.get("encryptedPassword", ""),
-                "encrypted_password_note": "NSS encrypted login preserved for offline decryption; plaintext is not inferred",
+                "encrypted_password_note": "NSS encrypted login preserved exactly; plaintext credentials are redacted from automatic artifacts",
+                "nss_decryption_attempted": bool(firefox_decryption),
+                "nss_decryption_verified": bool(decrypted_password or decrypted_username or decrypted.get("password_sha256")),
+                "nss_decryption_error": "" if decrypted else firefox_error,
+                "username_sha256": hashlib.sha256(decrypted_username.encode()).hexdigest() if decrypted_username else "",
+                "username_length": len(decrypted_username) if decrypted_username else 0,
+                "password_sha256": hashlib.sha256(decrypted_password.encode()).hexdigest() if decrypted_password else str(decrypted.get("password_sha256") or ""),
+                "password_length": len(decrypted_password) if decrypted_password else int(decrypted.get("password_length") or 0),
+                "plaintext_redacted": True,
                 "date_created": unix_time((int(row.get("timeCreated") or 0)) / 1000) if row.get("timeCreated") else "",
                 "date_last_used": unix_time((int(row.get("timeLastUsed") or 0)) / 1000) if row.get("timeLastUsed") else "",
                 "times_used": row.get("timesUsed", ""),
                 "source_file": str(path),
+                "manual_next_step": "For plaintext credential continuation inside the controlled case workspace, run: printf '%s' '<master-password-or-empty>' | <windows-artifacts-python> scripts/firefox_decrypt.py '<profile-directory>' --output-json firefox-decrypted.json. Empty stdin tries an empty Firefox master password; do not commit the output.",
             })
             if len(output["credentials"]) >= max_rows:
                 break
@@ -2166,7 +2197,19 @@ def extract_browser_session_rows(path: Path, max_rows: int = 500) -> tuple[list[
     container = "binary_session"
     if data.startswith(b"mozLz40\x00"):
         container = "firefox_jsonlz4_session"
-        data = lz4_decompress_until_end(data[8:])
+        # Firefox mozlz4 stores a little-endian decompressed size immediately
+        # after the 8-byte magic, followed by a raw LZ4 block. Older notes and
+        # some third-party files omit that size, so try the modern layout first
+        # and fall back to the magic-only layout.
+        decompressed = b""
+        if len(data) >= 12:
+            expected_size = int.from_bytes(data[8:12], "little")
+            candidate = lz4_decompress_until_end(data[12:], max_output=max(expected_size + 16, 1024 * 1024))
+            if len(candidate) >= max(16, min(expected_size, 64)):
+                decompressed = candidate
+        if not decompressed:
+            decompressed = lz4_decompress_until_end(data[8:])
+        data = decompressed
     if data[:1] in {b"{", b"["}:
         try:
             text = data.decode("utf-8", "replace")
@@ -3345,6 +3388,7 @@ def main() -> int:
             output_path.unlink()
     row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
     for path in iter_candidates(input_path):

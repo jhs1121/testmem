@@ -1,0 +1,23 @@
+{
+  "sample": "ImaginaryCTF 2023 forensic/web complete Firefox profile",
+  "status": "validated",
+  "profile": "firefox/8ubdbl3q.default",
+  "firefox_nss": {
+    "key4_password_check_verified_with_empty_master_password": true,
+    "saved_logins": 1,
+    "plaintext_credentials_written_to_validation": false,
+    "password_sha256": "79044fc4cbdc6b30509257edeff74e795c8a9d9b710b56dec0bb40d98c1c7abb",
+    "password_length": 50,
+    "algorithm_chain": "key4.db PBES2 PBKDF2-HMAC-SHA256/AES-256-CBC -> 24-byte NSS 3DES key -> logins.json des-ede3-cbc values"
+  },
+  "firefox_session": {
+    "sessionstore_jsonlz4_urls_extracted": 20,
+    "notable_urls": [
+      "https://www.google.com/search?channel=fs&client=ubuntu-sn&q=chatgpt+jailbreak",
+      "https://gist.github.com/coolaj86/6f4f7b30129b0251f61fa7baaa881516",
+      "https://yoteachapp.com/supersecrethackerhideout"
+    ],
+    "format_fix": "mozLz40 magic + 4-byte little-endian decompressed length + raw LZ4 block"
+  },
+  "manual_handoff": "Automatic rows preserve exact encrypted base64, redacted plaintext hashes/lengths, host/time metadata and the precise scripts/firefox_decrypt.py command. Analysts can decrypt plaintext into a controlled workspace without committing secrets."
+}
