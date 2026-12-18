@@ -1,32 +1,32 @@
 # 公开取证题库索引摘要
 
-- 索引条目：10041
-- 题目/挑战单元：14143
-- 比赛/组织数：600
-- 附件文件数：7972646
-- 附件体量：2782.06 GiB
-- 仅外链附件的挑战：3884
+- 索引条目：10921
+- 题目/挑战单元：15023
+- 比赛/组织数：627
+- 附件文件数：7992483
+- 附件体量：2782.19 GiB
+- 仅外链附件的挑战：3890
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 4038 |
-| stego_media | 2694 |
-| encrypted_archive | 2370 |
-| ics_ot | 2306 |
-| server_linux | 1770 |
-| disk | 1767 |
-| other | 1702 |
-| program_reverse | 1305 |
-| memory | 1288 |
-| email | 1201 |
-| vehicle | 1094 |
-| mobile | 1038 |
-| windows | 780 |
-| database | 589 |
-| macos_host | 107 |
-| drone | 84 |
+| network | 4489 |
+| stego_media | 2949 |
+| ics_ot | 2581 |
+| encrypted_archive | 2541 |
+| server_linux | 2014 |
+| disk | 1998 |
+| other | 1735 |
+| memory | 1687 |
+| program_reverse | 1589 |
+| email | 1388 |
+| vehicle | 1370 |
+| mobile | 1113 |
+| windows | 890 |
+| database | 641 |
+| drone | 135 |
+| macos_host | 113 |
 | iot | 9 |
 | cloud | 9 |
 
@@ -65,38 +65,38 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 4203 |
+|  | 5083 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 6299 |
-| png | 2957 |
+| md | 25334 |
+| png | 3246 |
+| no_extension | 1912 |
+| json | 1885 |
 | jpg | 1867 |
-| no_extension | 1849 |
-| json | 1811 |
-| js | 1540 |
-| txt | 1356 |
-| py | 1250 |
-| zip | 1221 |
-| php | 998 |
-| html | 754 |
-| pcap | 688 |
+| js | 1552 |
+| txt | 1387 |
+| py | 1371 |
+| zip | 1229 |
+| php | 999 |
+| html | 766 |
+| pcap | 690 |
+| xml | 471 |
 | h | 470 |
-| xml | 467 |
-| sh | 431 |
-| pdf | 419 |
-| c | 404 |
+| pdf | 463 |
+| sh | 437 |
+| c | 414 |
 | gif | 321 |
 | evtx | 282 |
-| yml | 226 |
+| yml | 231 |
 | so | 208 |
-| log | 181 |
+| log | 183 |
 | yaml | 141 |
-| css | 135 |
+| css | 136 |
+| db | 127 |
 | pptx | 127 |
-| db | 126 |
 | pcap.xz | 104 |
 | db-journal | 98 |
 | pcapng.xz | 88 |
@@ -107,6 +107,7 @@
 | 比赛/组织 | 挑战数 |
 |---|---:|
 | GitHub Public DFIR/CTF Repositories | 473 |
+| cylab-academy-writeups | 400 |
 | CTF-Archives China 2024-ISCC-ANALYSIS | 361 |
 | ICS/OT PCAP Challenges | 331 |
 | NIST CFReDS Portal | 272 |
@@ -135,4 +136,3 @@
 | HI Cyber Con CTF 2026 | 79 |
 | CTF-Archives China CTF-CHALLENGES | 75 |
 | CTF-Archives China 2025-JKSN-QUALS | 72 |
-| 平航杯 2026 | 71 |

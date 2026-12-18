@@ -101,6 +101,8 @@ def sniff_binary_type(path: Path) -> str:
             pass
     if header[:4] in {b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\xa1\xb2\x3c\x4d"} or header.startswith(b"\x0a\x0d\x0d\x0a"):
         return "network_capture"
+    if header.startswith((b"\xa3\x95", b"\xa3\x96")) and b"FMT" in header[:64]:
+        return "drone_log"
     if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS":
         return "encrypted_container"
     if header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
@@ -220,11 +222,19 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "disk_image", {"extension": suffix, **metadata}
     if suffix == ".sql" or lowered_name.endswith(".sql.gz"):
         return "sqldump_database", {"extension": suffix, "compressed": lowered_name.endswith(".sql.gz")}
+    if suffix in {".tlog", ".ulg"}:
+        return "drone_log", {"extension": suffix}
     if suffix in {".log", ".asc", ".trc", ".txt"}:
         try:
             from .vehicle import is_probable_can_log
             if is_probable_can_log(path):
                 return "vehicle_can_log", {"extension": suffix}
+        except Exception:
+            pass
+        try:
+            from .drone import is_probable_dataflash_log
+            if is_probable_dataflash_log(path) or "djiflightrecord" in path.name.lower():
+                return "drone_log", {"extension": suffix}
         except Exception:
             pass
     if suffix == ".pdf":

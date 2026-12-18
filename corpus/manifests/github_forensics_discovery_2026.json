@@ -1,0 +1,1190 @@
+{
+  "generated_at": "2026-12-18",
+  "queries": [
+    "forensics ctf writeup created:>2025-01-01",
+    "dfir ctf writeup",
+    "memory forensics challenge ctf",
+    "mobile forensics ctf",
+    "usb forensics ctf",
+    "数字取证 ctf",
+    "电子取证 比赛"
+  ],
+  "repositories": [
+    {
+      "full_name": "WangYihang/USB-Mouse-Pcap-Visualizer",
+      "description": "USB mouse traffic packet forensic tool, mainly used to draw mouse movements and dragging trajectories",
+      "stars": 284,
+      "size_kb": 865,
+      "updated_at": "2026-11-28T15:26:08Z",
+      "url": "https://github.com/WangYihang/USB-Mouse-Pcap-Visualizer"
+    },
+    {
+      "full_name": "haiou-666/Haiou-workshop",
+      "description": "海鸥工坊（Haiou Workshop）｜面向逆向工程、授权渗透测试与安全研发的 AI 专业工作台。内置rea逆向流程，融合 Codex、Claude Code 与 DeepSeek Harness，整合专业技能库、REA 分析能力及按需工具链，辅助开展二进制分析、Web/API 安全评估、代码审计、CTF、数字取证、移动端与协议分析。覆盖任务拆解、脚本编写、工具分析、证据整理、修复建议与技术报告等工作环节，让 AI 深入参与专业分析与开发实践。",
+      "stars": 260,
+      "size_kb": 57180,
+      "updated_at": "2026-12-15T17:59:35Z",
+      "url": "https://github.com/haiou-666/Haiou-workshop"
+    },
+    {
+      "full_name": "TeamRocketIst/ctf-usb-keyboard-parser",
+      "description": "This is the updated script from https://teamrocketist.github.io/2017/08/29/Forensics-Hackit-2017-USB-ducker/",
+      "stars": 115,
+      "size_kb": 64,
+      "updated_at": "2026-10-30T16:08:25Z",
+      "url": "https://github.com/TeamRocketIst/ctf-usb-keyboard-parser"
+    },
+    {
+      "full_name": "ZX41R/awesome-reverse-engineering-and-malware-analysis",
+      "description": "A verified map of reverse engineering and malware analysis. Disassemblers, unpacking, exploit dev, fuzzing, DFIR, and the deep-cut writeups other lists miss.",
+      "stars": 102,
+      "size_kb": 1019,
+      "updated_at": "2026-12-10T08:51:37Z",
+      "url": "https://github.com/ZX41R/awesome-reverse-engineering-and-malware-analysis"
+    },
+    {
+      "full_name": "karthik997/Forensic_Toolkit",
+      "description": "Major tools used for Digital Forensic Investigation, includes tools used for Image, Audio, Memory, Network and Disk Image data analysis. Helpful resource for CTF Challenges.",
+      "stars": 94,
+      "size_kb": 441,
+      "updated_at": "2026-12-13T11:12:48Z",
+      "url": "https://github.com/karthik997/Forensic_Toolkit"
+    },
+    {
+      "full_name": "k0imet/CTFs",
+      "description": "A compilation of writeups from past CTFs covering various topics and categories available in CTFs.all levels of skill accounted for ",
+      "stars": 50,
+      "size_kb": 908,
+      "updated_at": "2026-04-12T21:54:43Z",
+      "url": "https://github.com/k0imet/CTFs"
+    },
+    {
+      "full_name": "RameenMughal/TryHackMeWriteups",
+      "description": "List of free Try Hack Me Rooms with Notes and Writeups for CTFs categorized with Linux, Web Exploitation, Digital Forensics and more for worldwide Cyber Enthusiasts.",
+      "stars": 23,
+      "size_kb": 1356,
+      "updated_at": "2026-12-09T18:06:06Z",
+      "url": "https://github.com/RameenMughal/TryHackMeWriteups"
+    },
+    {
+      "full_name": "0xgbreil/CyberTalents-Digital-Forensics-CTFs",
+      "description": "This repository contains writeups and solutions for all Digital Forensics challenges on the CyberTalents platform.",
+      "stars": 16,
+      "size_kb": 9832,
+      "updated_at": "2026-12-05T22:39:59Z",
+      "url": "https://github.com/0xgbreil/CyberTalents-Digital-Forensics-CTFs"
+    },
+    {
+      "full_name": "arif-offsec/ctfvault",
+      "description": "A curated, deduplicated list of 100+ free & top freemium CTF platforms, wargames, vulnerable labs, and challenge archives — web, crypto, pwn, forensics, AD, cloud, mobile, and more.",
+      "stars": 14,
+      "size_kb": 165,
+      "updated_at": "2026-11-16T06:49:48Z",
+      "url": "https://github.com/arif-offsec/ctfvault"
+    },
+    {
+      "full_name": "sahil3276/NCIIPC-Pentathon-1.0",
+      "description": "Writeups for NCIIPC Pentathon 1.0. Categories WEB, Forensics , Reversing, Pwn , OT & Mobile",
+      "stars": 11,
+      "size_kb": 3757,
+      "updated_at": "2026-09-12T21:39:07Z",
+      "url": "https://github.com/sahil3276/NCIIPC-Pentathon-1.0"
+    },
+    {
+      "full_name": "cybermouflons/CCSC-CTF-2020",
+      "description": "All challenges for the CCSC 2020 CTF",
+      "stars": 10,
+      "size_kb": 95223,
+      "updated_at": "2025-12-09T13:36:18Z",
+      "url": "https://github.com/cybermouflons/CCSC-CTF-2020"
+    },
+    {
+      "full_name": "Moudjib16/PicoCTF-Writeups",
+      "description": "Step-by-step picoCTF writeups explaining the reasoning, tools and key takeaways behind each challenge, organized by category and event.",
+      "stars": 7,
+      "size_kb": 163,
+      "updated_at": "2026-11-28T17:34:42Z",
+      "url": "https://github.com/Moudjib16/PicoCTF-Writeups"
+    },
+    {
+      "full_name": "t4mpr/ctf-writeups",
+      "description": "CTF (Capture The Flag) challenge write-ups, artifacts, and tools. ",
+      "stars": 7,
+      "size_kb": 61648,
+      "updated_at": "2026-11-04T05:28:06Z",
+      "url": "https://github.com/t4mpr/ctf-writeups"
+    },
+    {
+      "full_name": "Ateke-Nengi/digital-forensics-ctf",
+      "description": "Digital forensic examination of a FAT16 USB image (24-hr CTF) — anti-forensic wipe detection, file carving, and MITRE ATT&CK-mapped findings using The Sleuth Kit, Foremost, and Python.",
+      "stars": 7,
+      "size_kb": 6054,
+      "updated_at": "2026-11-19T17:42:10Z",
+      "url": "https://github.com/Ateke-Nengi/digital-forensics-ctf"
+    },
+    {
+      "full_name": "somyagupta06/cybersec-notes-and-investigations",
+      "description": "Cybersecurity portfolio containing investigations, technical writeups, DFIR analyses, threat hunting exercises, and learning notes. Built through hands-on practice across security labs, CTFs, and real-world inspired scenarios.",
+      "stars": 6,
+      "size_kb": 1758,
+      "updated_at": "2026-09-27T17:40:03Z",
+      "url": "https://github.com/somyagupta06/cybersec-notes-and-investigations"
+    },
+    {
+      "full_name": "kavix/medusa-2-perseus-andorid-exploitation-challenge",
+      "description": "A medium-difficulty Android CTF challenge application testing mobile security, reverse engineering, and cryptographic skills through database forensics and flag decryption.",
+      "stars": 5,
+      "size_kb": 3202,
+      "updated_at": "2026-09-24T03:05:23Z",
+      "url": "https://github.com/kavix/medusa-2-perseus-andorid-exploitation-challenge"
+    },
+    {
+      "full_name": "W4W1R3/MOBILE-FORENSICS",
+      "description": "Mobile forensics Capture The Flag (CTF) competitions are designed to test participants' skills and knowledge in extracting and analyzing data from mobile devices. These challenges usually involve investigating various aspects of mobile forensics, such as recovering deleted data, analyzing app artifacts anddeciphering encrypted data.",
+      "stars": 5,
+      "size_kb": 12379,
+      "updated_at": "2026-01-07T19:24:44Z",
+      "url": "https://github.com/W4W1R3/MOBILE-FORENSICS"
+    },
+    {
+      "full_name": "zudio-infosec/ctf-writeups",
+      "description": "20 authorized CTF writeups - PicoCTF, TryHackMe and hackathon challenges across web, crypto, network, Android reversing and DFIR",
+      "stars": 4,
+      "size_kb": 56,
+      "updated_at": "2026-11-18T08:48:54Z",
+      "url": "https://github.com/zudio-infosec/ctf-writeups"
+    },
+    {
+      "full_name": "0xETX/CTF-Writeups",
+      "description": "Writeups for CTF challenges I have completed in the past. Contains different challenge categories such as Programming, Forensics, OSINT, Mobile and many, many more!",
+      "stars": 4,
+      "size_kb": 16594,
+      "updated_at": "2025-12-23T02:01:53Z",
+      "url": "https://github.com/0xETX/CTF-Writeups"
+    },
+    {
+      "full_name": "GeenStack/KeyboardPcapExtracter",
+      "description": "This is CTF forensics tools for usb_keyboard_pcap_dump",
+      "stars": 4,
+      "size_kb": 2,
+      "updated_at": "2024-08-12T19:58:27Z",
+      "url": "https://github.com/GeenStack/KeyboardPcapExtracter"
+    },
+    {
+      "full_name": "Cava1i/YGGDRASIL_OS",
+      "description": "一个专为非即时判分的 CTF 及电子数字取证竞赛打造的团队协作系统，旨在协助团队进行证据收集、答案比对、Writeups管理以及最终结果的提交。",
+      "stars": 4,
+      "size_kb": 5937,
+      "updated_at": "2026-08-24T17:45:10Z",
+      "url": "https://github.com/Cava1i/YGGDRASIL_OS"
+    },
+    {
+      "full_name": "moiseyevanton/duckerz",
+      "description": "Writeups for Duckerz CTF challenges: web, crypto, reverse, OSINT, forensics, pwn, hardware and steganography.",
+      "stars": 3,
+      "size_kb": 163559,
+      "updated_at": "2026-11-07T16:49:17Z",
+      "url": "https://github.com/moiseyevanton/duckerz"
+    },
+    {
+      "full_name": "prithakdas/writeups",
+      "description": "Collection of CTF writeups, challenge walkthroughs, and cybersecurity learning notes covering Web Security, Cryptography, OSINT, Digital Forensics, Steganography, and more.",
+      "stars": 2,
+      "size_kb": 16611,
+      "updated_at": "2026-09-12T17:52:12Z",
+      "url": "https://github.com/prithakdas/writeups"
+    },
+    {
+      "full_name": "ygormendesx/Writeups-CTF2026",
+      "description": "CTF writeups across Web, Pwn, Crypto, Reverse Engineering, Blockchain, Forensics, OSINT, and more. A growing collection of technical analyses and exploits.",
+      "stars": 2,
+      "size_kb": 333,
+      "updated_at": "2026-11-30T16:34:58Z",
+      "url": "https://github.com/ygormendesx/Writeups-CTF2026"
+    },
+    {
+      "full_name": "0xl0v3l4c3/ctf-writeups",
+      "description": "CTF write-ups by L0v3l4c3 — solo and with team f0rk(3);. Web, pwn, reverse engineering, cryptography, forensics, steganography, OSINT, AI/ML, car hacking, blockchain, secure coding, misc and more. Flags partially redacted.",
+      "stars": 2,
+      "size_kb": 20,
+      "updated_at": "2026-12-10T18:25:43Z",
+      "url": "https://github.com/0xl0v3l4c3/ctf-writeups"
+    },
+    {
+      "full_name": "StevenQinDev/mimic-writeup",
+      "description": "Writeups for Mimic CTF 2026",
+      "stars": 2,
+      "size_kb": 18974,
+      "updated_at": "2026-11-21T09:46:25Z",
+      "url": "https://github.com/StevenQinDev/mimic-writeup"
+    },
+    {
+      "full_name": "Aymwvn/CTF-Writeups",
+      "description": "Personal CTF writeups across Web, Crypto, Pwn, Reverse Engineering, OSINT, DFIR, and more — documented methodology, not just flags.",
+      "stars": 2,
+      "size_kb": 41784,
+      "updated_at": "2026-10-21T08:12:37Z",
+      "url": "https://github.com/Aymwvn/CTF-Writeups"
+    },
+    {
+      "full_name": "krnlbash/techbiz-academy-labs-writeups",
+      "description": " Writeups for TechBiz Security Academy's practice range — web app security, SOC/blue-team, cloud, forensics, and more.",
+      "stars": 2,
+      "size_kb": 49,
+      "updated_at": "2026-11-19T22:52:22Z",
+      "url": "https://github.com/krnlbash/techbiz-academy-labs-writeups"
+    },
+    {
+      "full_name": "Sweatzer/Lab-WriteUps",
+      "description": "Technical security writeups: SOC triage & detection engineering, DFIR (HTB Sherlocks), network forensics, HTB pentest CTFs, Active Directory & Linux privilege escalation, web exploitation, and home lab builds — mapped to MITRE ATT&CK, OWASP, and CVE frameworks.",
+      "stars": 2,
+      "size_kb": 13494,
+      "updated_at": "2026-08-15T18:09:39Z",
+      "url": "https://github.com/Sweatzer/Lab-WriteUps"
+    },
+    {
+      "full_name": "thespaceio/HID-Keycode-Decoder",
+      "description": "Decodes raw HID keyboard reports from binary files into human-readable text. Useful for forensics, CTFs, and USB traffic analysis. Handles shift-modified characters and common special keys. ",
+      "stars": 2,
+      "size_kb": 6,
+      "updated_at": "2026-04-09T12:14:35Z",
+      "url": "https://github.com/thespaceio/HID-Keycode-Decoder"
+    },
+    {
+      "full_name": "tranquanghao708/Solve-CaptureTheFlags",
+      "description": "this is my writeup for Solve CTF successfully such as PWN, Reverse egineering, Operating system, Forensic etc.",
+      "stars": 1,
+      "size_kb": 8589,
+      "updated_at": "2026-12-11T13:51:38Z",
+      "url": "https://github.com/tranquanghao708/Solve-CaptureTheFlags"
+    },
+    {
+      "full_name": "rynax-rei/CTF-WRITEUPS",
+      "description": "12+ OverTheWire wargames, HackTheBox & TryHackMe writeups with full methodology. Web exploitation, reversing, crypto, pwn & forensics. Trebuda CTF — Top 100 globally.",
+      "stars": 1,
+      "size_kb": 29,
+      "updated_at": "2026-06-13T17:27:02Z",
+      "url": "https://github.com/rynax-rei/CTF-WRITEUPS"
+    },
+    {
+      "full_name": "Telieou-source/Try_Hack_Me_Writeups",
+      "description": "Walkthroughs, writeups, and reports for TryHackMe rooms and CTFs — web, AD, forensics, AI security, and more.",
+      "stars": 1,
+      "size_kb": 676,
+      "updated_at": "2026-12-14T19:54:34Z",
+      "url": "https://github.com/Telieou-source/Try_Hack_Me_Writeups"
+    },
+    {
+      "full_name": "Katsuo-3107/CTF",
+      "description": "CTF writeups & solve scripts: Crypto, Reverse, Web, Forensics",
+      "stars": 1,
+      "size_kb": 12114,
+      "updated_at": "2026-12-14T12:39:11Z",
+      "url": "https://github.com/Katsuo-3107/CTF"
+    },
+    {
+      "full_name": "DAV0H/ctf-writeups",
+      "description": "My write-ups of forensics, DFIR and blue-team challenges from TryHackMe, CyberDefenders and Blue Team Labs Online, with ATT&CK mapping and detection notes. No flags.",
+      "stars": 1,
+      "size_kb": 13,
+      "updated_at": "2026-12-07T08:53:00Z",
+      "url": "https://github.com/DAV0H/ctf-writeups"
+    },
+    {
+      "full_name": "Arnold-26/cylab-academy-writeups",
+      "description": "521 CyLab Academy writeups (picoCTF 2019 to 2026 re-hosts, picoMini, AI Foundations I), organised by category, with 163 solve scripts",
+      "stars": 1,
+      "size_kb": 5269,
+      "updated_at": "2026-12-01T02:05:13Z",
+      "url": "https://github.com/Arnold-26/cylab-academy-writeups"
+    },
+    {
+      "full_name": "M3RICK/WriteUps",
+      "description": "Vulnerability research with an upstream fix, DFIR investigations, a CVE analysis with detection rules, and CTF write-ups. PDF, written in Typst.",
+      "stars": 1,
+      "size_kb": 7163,
+      "updated_at": "2026-11-19T04:40:41Z",
+      "url": "https://github.com/M3RICK/WriteUps"
+    },
+    {
+      "full_name": "EquinoxWN/ctf-writeups",
+      "description": "Capture-the-flag write-ups in one checked format, indexed by technique, with practice exploits verified in CI.",
+      "stars": 1,
+      "size_kb": 287,
+      "updated_at": "2026-11-20T15:42:21Z",
+      "url": "https://github.com/EquinoxWN/ctf-writeups"
+    },
+    {
+      "full_name": "n1cebot/tryhackme-writeups",
+      "description": "Blue team writeups from TryHackMe challenges",
+      "stars": 1,
+      "size_kb": 20966,
+      "updated_at": "2026-12-11T16:26:47Z",
+      "url": "https://github.com/n1cebot/tryhackme-writeups"
+    },
+    {
+      "full_name": "hatixntsoa/tryhackme",
+      "description": "Chronological portfolio of TryHackMe rooms across offensive security, blue team, DFIR, malware analysis and security operations: enumeration output, exploit scripts, decoded artefacts and writeups. All credentials and keys are ephemeral lab data.",
+      "stars": 1,
+      "size_kb": 572216,
+      "updated_at": "2026-11-22T16:08:08Z",
+      "url": "https://github.com/hatixntsoa/tryhackme"
+    },
+    {
+      "full_name": "Responsibility-Think/Holmes-CTF-2026-Write-Ups",
+      "description": "Writeups from Hack The Box Holmes CTF 2026: The Reichenbach Directive. Nine DFIR Sherlocks, 225th of 5,637 teams. Full method, including the wrong submissions and why they were made.",
+      "stars": 1,
+      "size_kb": 242,
+      "updated_at": "2026-11-17T09:39:33Z",
+      "url": "https://github.com/Responsibility-Think/Holmes-CTF-2026-Write-Ups"
+    },
+    {
+      "full_name": "Saadi-Khan100/ctf-writeups",
+      "description": "Red team and blue team CTF writeups with full command chains, working exploit code and forensic analysis",
+      "stars": 1,
+      "size_kb": 139,
+      "updated_at": "2026-11-15T15:33:03Z",
+      "url": "https://github.com/Saadi-Khan100/ctf-writeups"
+    },
+    {
+      "full_name": "sanawarimran/CTF-Writeups-and-Walkthroughs",
+      "description": "Detailed writeups and walkthroughs for CTF and blue team challenges across DFIR, log analysis, malware analysis, threat hunting, web, and network security. Each writeup covers the approach, tools used, key findings, and lessons learned, with screenshots and MITRE ATT&CK mapping where relevant.",
+      "stars": 1,
+      "size_kb": 1,
+      "updated_at": "2026-11-11T02:26:39Z",
+      "url": "https://github.com/sanawarimran/CTF-Writeups-and-Walkthroughs"
+    },
+    {
+      "full_name": "AdliFirdaus/HackerVerse-DFIR-CTF_WriteUp",
+      "description": "",
+      "stars": 1,
+      "size_kb": 6,
+      "updated_at": "2026-10-19T12:30:10Z",
+      "url": "https://github.com/AdliFirdaus/HackerVerse-DFIR-CTF_WriteUp"
+    },
+    {
+      "full_name": "MohammadThabetHassan/HackerVerse-DFIR-2026",
+      "description": "Writeup: EC-Council HackerVerse September 2026 DFIR CTF, 2000/2000 (Grandmaster). Steganography, pcap intrusion reconstruction, LSASS/DPAPI Chrome credential recovery, .NET ransomware key rebuild.",
+      "stars": 1,
+      "size_kb": 3594,
+      "updated_at": "2026-10-10T20:57:08Z",
+      "url": "https://github.com/MohammadThabetHassan/HackerVerse-DFIR-2026"
+    },
+    {
+      "full_name": "NENWA618/cyberdefenders-writeups",
+      "description": "DFIR & Blue Team CTF writeups — CyberDefenders challenges",
+      "stars": 1,
+      "size_kb": 5842,
+      "updated_at": "2026-09-25T19:12:31Z",
+      "url": "https://github.com/NENWA618/cyberdefenders-writeups"
+    },
+    {
+      "full_name": "FrancisVillalon/cyberdefender-writeups",
+      "description": "Personal writeups for CyberDefenders blue team CTF challenges",
+      "stars": 1,
+      "size_kb": 35077,
+      "updated_at": "2026-08-04T17:52:35Z",
+      "url": "https://github.com/FrancisVillalon/cyberdefender-writeups"
+    },
+    {
+      "full_name": "risha055bh/HTB-DFIR-CTF-Writeups",
+      "description": "HackTheBox DFIR Sherlock CTF Writeups",
+      "stars": 1,
+      "size_kb": 18,
+      "updated_at": "2026-05-23T17:19:09Z",
+      "url": "https://github.com/risha055bh/HTB-DFIR-CTF-Writeups"
+    },
+    {
+      "full_name": "Gurleen-Brar/ComputerForensics-CTFs",
+      "description": "This repository contains write-ups for digital forensics challenges, focusing on memory analysis, disk imaging, metadata examination, and data recovery. Each write-up includes objectives, tools used, and a structured step-by-step methodology for solving the challenge.",
+      "stars": 1,
+      "size_kb": 8476,
+      "updated_at": "2026-03-17T01:15:02Z",
+      "url": "https://github.com/Gurleen-Brar/ComputerForensics-CTFs"
+    },
+    {
+      "full_name": "0xmra/Rapid-Scripts",
+      "description": "Rapid Scripts is a project that offers automated scripts for quickly setting up live USB systems tailored to various projects, including malware analysis, penetration testing, programming, SDK development, CTF challenges, forensic analysis, memory analysis and more.",
+      "stars": 1,
+      "size_kb": 22,
+      "updated_at": "2026-03-13T08:39:52Z",
+      "url": "https://github.com/0xmra/Rapid-Scripts"
+    },
+    {
+      "full_name": "BGMloop/STDU-Volatility-Flag",
+      "description": "MemLabs six labs is an educational, basic set of CTF-styled challenges designed to inspire students, security researchers, and CTF gamers to explore the field of Memory Forensics.",
+      "stars": 1,
+      "size_kb": 6,
+      "updated_at": "2025-01-28T05:11:22Z",
+      "url": "https://github.com/BGMloop/STDU-Volatility-Flag"
+    },
+    {
+      "full_name": "ziadelboshy/writeups",
+      "description": "A well-curated collection of redacted cybersecurity writeups from authorized labs, CTFs, and platforms. It documents evidence-led investigation, validation, and lessons across web, cloud, forensics, Active Directory, mobile, cryptography, reverse engineering, and network security—built for responsible, reproducible learning and practical reporting.",
+      "stars": 1,
+      "size_kb": 13005,
+      "updated_at": "2026-08-10T16:38:47Z",
+      "url": "https://github.com/ziadelboshy/writeups"
+    },
+    {
+      "full_name": "eustormy/Pentest_Sandbox",
+      "description": "Intentionally vulnerable Flask sandbox for pentest/CTF training — 60+ missions across web, network, crypto, forensics, reverse engineering, cloud, and mobile.",
+      "stars": 1,
+      "size_kb": 3867,
+      "updated_at": "2026-10-28T14:06:44Z",
+      "url": "https://github.com/eustormy/Pentest_Sandbox"
+    },
+    {
+      "full_name": "Justuswhyte/Digital-Forensics",
+      "description": "Digital Forensic Examination Report | Case CARTEL-USB-2026-08 | NIST SP 800-86 analysis of a wiped USB image from a 24-Hour DFIR CTF Challenge",
+      "stars": 1,
+      "size_kb": 5476,
+      "updated_at": "2026-08-05T17:16:37Z",
+      "url": "https://github.com/Justuswhyte/Digital-Forensics"
+    },
+    {
+      "full_name": "EvanYzl/HexScope-CTF",
+      "description": "HexScope CTF｜本地离线隐写检查、78 项密码工具、E01 数字取证与文件预览。Created by 是羊羊羊呀。",
+      "stars": 1,
+      "size_kb": 207902,
+      "updated_at": "2026-11-24T04:43:28Z",
+      "url": "https://github.com/EvanYzl/HexScope-CTF"
+    },
+    {
+      "full_name": "Longvu09/Writeups-community--forensics-ctf-challenge",
+      "description": "nothing to say, just writeups of some community forensics ctf challenges 🐧",
+      "stars": 0,
+      "size_kb": 1282,
+      "updated_at": "2026-12-17T04:14:02Z",
+      "url": "https://github.com/Longvu09/Writeups-community--forensics-ctf-challenge"
+    },
+    {
+      "full_name": "NekonoOusama/CTF-Writeups",
+      "description": "CTF writeups, tools, scripts, and technical notes. Mainly focused on Forensics, Reverse Engineering, Cryptography, and Web Security.",
+      "stars": 0,
+      "size_kb": 55,
+      "updated_at": "2026-12-13T11:12:44Z",
+      "url": "https://github.com/NekonoOusama/CTF-Writeups"
+    },
+    {
+      "full_name": "Sidharth-2007/sidharth-ctf",
+      "description": "CTF writeups focused on Digital Forensics — documented for learning and career growth",
+      "stars": 0,
+      "size_kb": 12,
+      "updated_at": "2026-12-16T20:08:52Z",
+      "url": "https://github.com/Sidharth-2007/sidharth-ctf"
+    },
+    {
+      "full_name": "elkameleya/atast-ctf-writeup",
+      "description": "Python solvers, audio signal forensics, and cryptanalysis scripts for the ATAST multi-layer CTF challenge (Vigenère + columnar transposition, timing channels, WAV RIFF carving, and FFT spectrograms).",
+      "stars": 0,
+      "size_kb": 40581,
+      "updated_at": "2026-12-16T14:02:34Z",
+      "url": "https://github.com/elkameleya/atast-ctf-writeup"
+    },
+    {
+      "full_name": "disaster-offsec/ctf-writeups",
+      "description": "Offensive security practice log: CTF writeups for PortSwigger, HTB, CyberDefenders, SolarCTF, Flare-On (pentest / RE / DFIR).",
+      "stars": 0,
+      "size_kb": 168137,
+      "updated_at": "2026-12-16T11:21:25Z",
+      "url": "https://github.com/disaster-offsec/ctf-writeups"
+    },
+    {
+      "full_name": "JoaoPedroPiceli/ctf-writeups",
+      "description": "Writeups de CTF do Duckware (1º CTFTime Brasil): Web, XSS, HTTP Smuggling, CSRF, Reversing e Forense — por João Pedro Piceli",
+      "stars": 0,
+      "size_kb": 48,
+      "updated_at": "2026-12-15T20:12:41Z",
+      "url": "https://github.com/JoaoPedroPiceli/ctf-writeups"
+    },
+    {
+      "full_name": "lkarlslund/nc3ctf2026",
+      "description": "Working record of NC3CTF 2026, NC3's Danish Christmas CTF: 48 of 51 challenges solved, 17 first bloods, 20th of 254 teams. Challenge notes and writeups, the Go tools built for them, and a CTFd client.",
+      "stars": 0,
+      "size_kb": 38364,
+      "updated_at": "2026-12-15T10:10:19Z",
+      "url": "https://github.com/lkarlslund/nc3ctf2026"
+    },
+    {
+      "full_name": "DarthWakamiya/ctf-writeup",
+      "description": "A collection of my cybersecurity CTF writeups covering web exploitation, reverse engineering, forensics, OSINT and active directory",
+      "stars": 0,
+      "size_kb": 41752,
+      "updated_at": "2026-11-18T14:20:34Z",
+      "url": "https://github.com/DarthWakamiya/ctf-writeup"
+    },
+    {
+      "full_name": "miguellmtnz/cri2026-thalassa-ctf-writeup",
+      "description": "Industrial cybersecurity CTF write-up: incident response, digital forensics and ICS analysis.",
+      "stars": 0,
+      "size_kb": 34,
+      "updated_at": "2026-12-13T19:49:47Z",
+      "url": "https://github.com/miguellmtnz/cri2026-thalassa-ctf-writeup"
+    },
+    {
+      "full_name": "srioo10/cs-week-ctf",
+      "description": "Challenges, writeups and solve scripts from the CS Week CTF I wrote and ran at IIITDM Kancheepuram. Crypto, forensics, OSINT, misc.",
+      "stars": 0,
+      "size_kb": 18296,
+      "updated_at": "2026-12-13T10:45:24Z",
+      "url": "https://github.com/srioo10/cs-week-ctf"
+    },
+    {
+      "full_name": "DragosStiuca/ctf-writeups",
+      "description": "CTF writeups: web, crypto, pwn, forensics.",
+      "stars": 0,
+      "size_kb": 1632,
+      "updated_at": "2026-12-12T14:58:23Z",
+      "url": "https://github.com/DragosStiuca/ctf-writeups"
+    },
+    {
+      "full_name": "Luis-is-coder/ctf-writeups",
+      "description": "A growing collection of my CTF writeups, starting with picoCTF. Covers web exploitation, forensics and crypto, with a focus on the thinking behind each solve.",
+      "stars": 0,
+      "size_kb": 0,
+      "updated_at": "2026-12-11T18:17:47Z",
+      "url": "https://github.com/Luis-is-coder/ctf-writeups"
+    },
+    {
+      "full_name": "tttaufiqqq/ctf-writeups",
+      "description": "CTF writeups from HackTheBox, TryHackMe and CyberOps UTeM: forensics, reverse engineering, cloud, hardware, ICS, blockchain, crypto, OSINT and pentest",
+      "stars": 0,
+      "size_kb": 4133,
+      "updated_at": "2026-12-11T04:50:31Z",
+      "url": "https://github.com/tttaufiqqq/ctf-writeups"
+    },
+    {
+      "full_name": "alexandertech56/-TryHackMe-Writeups",
+      "description": "Follow-along writeups from TryHackMe CTF challenges — starting with a network forensics challenge decoding a keylogger's stolen data.",
+      "stars": 0,
+      "size_kb": 3,
+      "updated_at": "2026-12-14T09:46:10Z",
+      "url": "https://github.com/alexandertech56/-TryHackMe-Writeups"
+    },
+    {
+      "full_name": "Emon095/HTB-Forensics-Ambassadors-CTF26-Writeups",
+      "description": "",
+      "stars": 0,
+      "size_kb": 4400,
+      "updated_at": "2026-12-10T16:39:15Z",
+      "url": "https://github.com/Emon095/HTB-Forensics-Ambassadors-CTF26-Writeups"
+    },
+    {
+      "full_name": "theworldofricharda/tryhackme-ctf-writeups",
+      "description": "Beginner-friendly TryHackMe room walkthroughs, with every step explained in plain English. 13 rooms across AI security, web exploitation, Linux privesc, cloud, and forensics.",
+      "stars": 0,
+      "size_kb": 76,
+      "updated_at": "2026-12-08T10:39:38Z",
+      "url": "https://github.com/theworldofricharda/tryhackme-ctf-writeups"
+    },
+    {
+      "full_name": "bilhaqschrodinger/ctf-writeups",
+      "description": "CTF write-ups: network forensics, digital forensics, OSINT, and web exploitation",
+      "stars": 0,
+      "size_kb": 6019,
+      "updated_at": "2026-12-08T04:36:24Z",
+      "url": "https://github.com/bilhaqschrodinger/ctf-writeups"
+    },
+    {
+      "full_name": "f4rkh4d/hackerdom-writeups",
+      "description": "Hackerdom 2019–2020 CTF writeups & flags (Exam, Cryptography, Assembler, Reverse, Network, Hashes, Steganography) — https://hackerdom.farkhad.dev/",
+      "stars": 0,
+      "size_kb": 3921,
+      "updated_at": "2026-11-30T11:28:29Z",
+      "url": "https://github.com/f4rkh4d/hackerdom-writeups"
+    },
+    {
+      "full_name": "Mxnojx4/security-writeups",
+      "description": "A collection of hands-on cybersecurity CTF writeups covering web application security, API vulnerabilities, JWT analysis, authentication bypasses, reverse engineering, network forensics, and digital investigation. Documenting challenge approaches, technical findings, exploitation techniques, and key learnings.",
+      "stars": 0,
+      "size_kb": 3,
+      "updated_at": "2026-12-06T13:53:03Z",
+      "url": "https://github.com/Mxnojx4/security-writeups"
+    },
+    {
+      "full_name": "VietUniverse/init-ctf-2026-writeups",
+      "description": "Write-up 26 challenge InIt CTF 2026 (OSINT, Crypto, Forensics, Misc, Web) + toan bo handout",
+      "stars": 0,
+      "size_kb": 91476,
+      "updated_at": "2026-11-29T16:12:02Z",
+      "url": "https://github.com/VietUniverse/init-ctf-2026-writeups"
+    },
+    {
+      "full_name": "abderrahmenaissaoui/LocalCTF-Wonderland-Forensics-Writeups",
+      "description": "",
+      "stars": 0,
+      "size_kb": 2660,
+      "updated_at": "2026-11-29T10:04:40Z",
+      "url": "https://github.com/abderrahmenaissaoui/LocalCTF-Wonderland-Forensics-Writeups"
+    },
+    {
+      "full_name": "Trubl1on/CTF-Inter-Ecole-2026",
+      "description": "Writeups du CTF Inter-École 2026 — 20 challenges (Crypto, Forensic, Fullpwn, IA, ICS, Mobile, Pwn, Web)",
+      "stars": 0,
+      "size_kb": 201,
+      "updated_at": "2026-12-10T14:29:43Z",
+      "url": "https://github.com/Trubl1on/CTF-Inter-Ecole-2026"
+    },
+    {
+      "full_name": "Haby04/ctf-writeups-forensics",
+      "description": "Write-ups de 13 challenges CTF en Forensics (CyLab Security Academy / picoCTF), orientés analyse de fichiers et détection d'incidents",
+      "stars": 0,
+      "size_kb": 6,
+      "updated_at": "2026-11-28T12:34:44Z",
+      "url": "https://github.com/Haby04/ctf-writeups-forensics"
+    },
+    {
+      "full_name": "MoriartyPuth/ctf-writeups",
+      "description": "Collection of my CTF writeups by category: web, pwn, reverse, crypto, forensics, OSINT, misc, boot2root",
+      "stars": 0,
+      "size_kb": 14530,
+      "updated_at": "2026-11-15T15:30:55Z",
+      "url": "https://github.com/MoriartyPuth/ctf-writeups"
+    },
+    {
+      "full_name": "OKKings/EyesOPenCTF26",
+      "description": "My writeups from EyesOpenCTF (48h, solo, 16th of 90/5400 pts) covering Crypto, Rev, Forensics, Pwn, and an LLM prompt-injection challenge. It includes solved and unsolved challenges.",
+      "stars": 0,
+      "size_kb": 0,
+      "updated_at": "2026-11-27T08:15:39Z",
+      "url": "https://github.com/OKKings/EyesOPenCTF26"
+    },
+    {
+      "full_name": "K2K22K2K22/Blackout-CTF-Writeups",
+      "description": "Writeups and analysis notes for challenges from Blackout CTF, covering reverse engineering, steganography, encoding, and digital forensics.",
+      "stars": 0,
+      "size_kb": 10,
+      "updated_at": "2026-11-27T08:12:08Z",
+      "url": "https://github.com/K2K22K2K22/Blackout-CTF-Writeups"
+    },
+    {
+      "full_name": "Sanchit404/CTF-writeups",
+      "description": "Structured CTF writeups and methodology notes covering Linux fundamentals, networking, forensics, and Python scripting.",
+      "stars": 0,
+      "size_kb": 2,
+      "updated_at": "2026-11-26T11:29:08Z",
+      "url": "https://github.com/Sanchit404/CTF-writeups"
+    },
+    {
+      "full_name": "RIAO124/CTF-writeups",
+      "description": "picoCTF write-ups and security notes: crypto, forensics, reverse engineering, binary exploitation",
+      "stars": 0,
+      "size_kb": 16,
+      "updated_at": "2026-11-25T17:55:15Z",
+      "url": "https://github.com/RIAO124/CTF-writeups"
+    },
+    {
+      "full_name": "pasmud/ctf-writeups-2025",
+      "description": "Reproducible offline CTF-style forensics exercises and writeups",
+      "stars": 0,
+      "size_kb": 26,
+      "updated_at": "2026-11-25T11:15:22Z",
+      "url": "https://github.com/pasmud/ctf-writeups-2025"
+    },
+    {
+      "full_name": "Superchileno/ctf-arsenal",
+      "description": "CTF arsenal: 33 skills, 64 writeups saneados, cheatsheets y plantillas. 70% CTF / 30% pentesting y auditoria.",
+      "stars": 0,
+      "size_kb": 951,
+      "updated_at": "2026-11-25T02:55:45Z",
+      "url": "https://github.com/Superchileno/ctf-arsenal"
+    },
+    {
+      "full_name": "TALELMN/csaw-2026-finals-writeups",
+      "description": "Writeups for CSAW CTF 2026 Finals - 26 challenges across web, crypto, rev, jail, forensics, misc and OSINT",
+      "stars": 0,
+      "size_kb": 143,
+      "updated_at": "2026-11-16T21:29:18Z",
+      "url": "https://github.com/TALELMN/csaw-2026-finals-writeups"
+    },
+    {
+      "full_name": "Cymerican/ctf-writeups",
+      "description": "Writeups from MSU Cyber Club CTF challenges: Linux forensics, log analysis, and incident response.",
+      "stars": 0,
+      "size_kb": 4,
+      "updated_at": "2026-11-23T15:42:12Z",
+      "url": "https://github.com/Cymerican/ctf-writeups"
+    },
+    {
+      "full_name": "mentro999/ensate-ctf-writeups",
+      "description": "Writeups for CTF challenges: misc, crypto, IoT, forensics, DFIR)",
+      "stars": 0,
+      "size_kb": 689,
+      "updated_at": "2026-11-22T23:43:53Z",
+      "url": "https://github.com/mentro999/ensate-ctf-writeups"
+    },
+    {
+      "full_name": "engmohammedaliabd-hash/My-CTF-Writeups",
+      "description": "Write-ups for TryHackMe & HTB challenges | Focus on Digital Forensics & Full-Pwn",
+      "stars": 0,
+      "size_kb": 1067,
+      "updated_at": "2026-10-05T04:26:00Z",
+      "url": "https://github.com/engmohammedaliabd-hash/My-CTF-Writeups"
+    },
+    {
+      "full_name": "0xchristmascode/0xchristmascode.github.io",
+      "description": "Security writeups: HTB, TryHackMe, CTFs and DFIR",
+      "stars": 0,
+      "size_kb": 1589,
+      "updated_at": "2026-12-02T01:14:42Z",
+      "url": "https://github.com/0xchristmascode/0xchristmascode.github.io"
+    },
+    {
+      "full_name": "sandro-hashg/cybersecurity-writeups",
+      "description": "Raccolta di write-up di Sherlock e CTF su Hack The Box. Focus su DFIR e analisi difensiva",
+      "stars": 0,
+      "size_kb": 22,
+      "updated_at": "2026-10-25T08:37:13Z",
+      "url": "https://github.com/sandro-hashg/cybersecurity-writeups"
+    },
+    {
+      "full_name": "ALLAKORI/writeups",
+      "description": "Dedicated technical writeup blog for CTF, DFIR, web, pwn and Active Directory notes.",
+      "stars": 0,
+      "size_kb": 1344,
+      "updated_at": "2026-12-12T21:25:42Z",
+      "url": "https://github.com/ALLAKORI/writeups"
+    },
+    {
+      "full_name": "Mals4life/writeups",
+      "description": "Writeups of DFIR, blue team and CTF challenges",
+      "stars": 0,
+      "size_kb": 2,
+      "updated_at": "2026-12-12T22:35:49Z",
+      "url": "https://github.com/Mals4life/writeups"
+    },
+    {
+      "full_name": "maapik/cybersec-writeups",
+      "description": "DFIR, Reverse Engineering, OSINT & CTF writeups — HTB Sherlocks, TryHackMe, RTU MIREA labs",
+      "stars": 0,
+      "size_kb": 1507,
+      "updated_at": "2026-11-20T21:33:46Z",
+      "url": "https://github.com/maapik/cybersec-writeups"
+    },
+    {
+      "full_name": "VanhNguyen2710/ctf-forensics_writeup",
+      "description": "DFIR WU",
+      "stars": 0,
+      "size_kb": 36383,
+      "updated_at": "2026-11-11T15:42:40Z",
+      "url": "https://github.com/VanhNguyen2710/ctf-forensics_writeup"
+    },
+    {
+      "full_name": "Umh4m3d/Cyber_Journey",
+      "description": "Documenting my cybersecurity journey through CTF writeups, DFIR investigations, penetration testing, network security labs, and hands-on research — learning, breaking, defending, and sharing knowledge along the way. 🔴🔵",
+      "stars": 0,
+      "size_kb": 9980,
+      "updated_at": "2026-11-06T19:15:11Z",
+      "url": "https://github.com/Umh4m3d/Cyber_Journey"
+    },
+    {
+      "full_name": "Cr0w10AR/Flagyard-CTF-Writeups",
+      "description": "CTF writeups, Python forensic analysis scripts, and cybersecurity investigations focused on Blue Team and DFIR. ",
+      "stars": 0,
+      "size_kb": 8,
+      "updated_at": "2026-10-28T05:39:17Z",
+      "url": "https://github.com/Cr0w10AR/Flagyard-CTF-Writeups"
+    },
+    {
+      "full_name": "Botonsolo/security-writeups",
+      "description": "CTF write-ups and forensic incident reports (DFIR).",
+      "stars": 0,
+      "size_kb": 9313,
+      "updated_at": "2026-10-14T13:33:21Z",
+      "url": "https://github.com/Botonsolo/security-writeups"
+    },
+    {
+      "full_name": "RishuBurnwal/Hackerverse-DFIR",
+      "description": "EC Council HackerVerse September 2026 CTF - Complete Writeups (Levels 1-4): Steganography, Network Forensics, Windows Credential Forensics and Ransomware Analysis.",
+      "stars": 0,
+      "size_kb": 28,
+      "updated_at": "2026-10-05T18:16:22Z",
+      "url": "https://github.com/RishuBurnwal/Hackerverse-DFIR"
+    },
+    {
+      "full_name": "AlegreGonza/ctf-writeups",
+      "description": "Write-ups de CTFs Blue Team / DFIR ",
+      "stars": 0,
+      "size_kb": 11,
+      "updated_at": "2026-09-28T15:10:48Z",
+      "url": "https://github.com/AlegreGonza/ctf-writeups"
+    },
+    {
+      "full_name": "Het-Dalal/Thryve-ctf-writeup-DFIR",
+      "description": "My DFIR and digital forensics CTF write-ups, investigations, and learning notes.",
+      "stars": 0,
+      "size_kb": 1802,
+      "updated_at": "2026-09-23T15:12:49Z",
+      "url": "https://github.com/Het-Dalal/Thryve-ctf-writeup-DFIR"
+    },
+    {
+      "full_name": "halkuwaiti/ctf-writeups",
+      "description": "Write-ups from the ISNR Code Breaker 2026 national final: binary exploitation, forensics, DFIR and web.",
+      "stars": 0,
+      "size_kb": 9,
+      "updated_at": "2026-09-17T15:14:18Z",
+      "url": "https://github.com/halkuwaiti/ctf-writeups"
+    },
+    {
+      "full_name": "N4P1x/Writeups",
+      "description": "N4P1's CTF writeups — 19 challenges across 3 CTFs (GPN, HTB, SecLeaf)",
+      "stars": 0,
+      "size_kb": 47,
+      "updated_at": "2026-09-10T00:44:35Z",
+      "url": "https://github.com/N4P1x/Writeups"
+    },
+    {
+      "full_name": "ahmed-mf12/Cybersecurity-Writeups",
+      "description": "Writeups for cybersecurity labs and CTFs covering SOC, Blue Team, DFIR, SIEM, and log analysis challenges.",
+      "stars": 0,
+      "size_kb": 4,
+      "updated_at": "2026-08-25T00:29:39Z",
+      "url": "https://github.com/ahmed-mf12/Cybersecurity-Writeups"
+    },
+    {
+      "full_name": "Glenn456/htb-writeups",
+      "description": "Hack The Box and Blue Team Labs writeups: methodology, commands, findings, and what each box actually taught.",
+      "stars": 0,
+      "size_kb": 1,
+      "updated_at": "2026-08-19T11:45:41Z",
+      "url": "https://github.com/Glenn456/htb-writeups"
+    },
+    {
+      "full_name": "MiriamLozano/Writeups",
+      "description": "A collection of Blue Team CTF write-ups and walkthroughs from platforms like TryHackMe, CyberDefenders and HackTheBox.",
+      "stars": 0,
+      "size_kb": 142,
+      "updated_at": "2026-08-14T21:23:59Z",
+      "url": "https://github.com/MiriamLozano/Writeups"
+    },
+    {
+      "full_name": "tears-mysthrala/ctf-writeups",
+      "description": "CTF and lab writeups with methodology, evidence and lessons learned",
+      "stars": 0,
+      "size_kb": 42,
+      "updated_at": "2026-07-28T13:02:59Z",
+      "url": "https://github.com/tears-mysthrala/ctf-writeups"
+    },
+    {
+      "full_name": "zakeelm6/writeups-labs",
+      "description": "Writeups CTF/pentest perso — TryHackMe & HackTheBox, + notes de cours Windows Security/AD",
+      "stars": 0,
+      "size_kb": 1824,
+      "updated_at": "2026-07-21T15:30:18Z",
+      "url": "https://github.com/zakeelm6/writeups-labs"
+    },
+    {
+      "full_name": "MSO-AMD/CTF-Writeups",
+      "description": "Protocol Zero: Public documentation of my cybersecurity learning journey through Capture The Flag challenges.",
+      "stars": 0,
+      "size_kb": 45,
+      "updated_at": "2026-06-27T16:24:13Z",
+      "url": "https://github.com/MSO-AMD/CTF-Writeups"
+    },
+    {
+      "full_name": "gopalakrishnsak/OFFSEC-DunePhantom-CTF",
+      "description": "OffSec Grimoires CTF season writeups — cloud forensics, Active Directory attack chains, AI/RAG incident response",
+      "stars": 0,
+      "size_kb": 73,
+      "updated_at": "2026-07-14T17:50:28Z",
+      "url": "https://github.com/gopalakrishnsak/OFFSEC-DunePhantom-CTF"
+    },
+    {
+      "full_name": "gumbita/ctf-writeups",
+      "description": "Documentación técnica de CTFs y laboratorios de ciberseguridad: pentesting, DFIR, Blue Team, OSINT y seguridad web.",
+      "stars": 0,
+      "size_kb": 7,
+      "updated_at": "2026-06-03T09:03:42Z",
+      "url": "https://github.com/gumbita/ctf-writeups"
+    },
+    {
+      "full_name": "gautam737/DFIR-PORTFOLIO",
+      "description": "DFIR-focused cybersecurity portfolio containing forensic CTF writeups, packet analysis, memory forensics, and malware investigations.",
+      "stars": 0,
+      "size_kb": 5845,
+      "updated_at": "2026-05-15T10:40:18Z",
+      "url": "https://github.com/gautam737/DFIR-PORTFOLIO"
+    },
+    {
+      "full_name": "Rishav1609-code/ctf_writeups",
+      "description": "A comprehensive collection of Capture The Flag (CTF) writeups, vulnerability assessments, and web exploitation methodologies. This repository documents my step-by-step approach to solving complex cybersecurity challenges, focusing on identifying and exploiting logic flaws, IDOR, SQLi, and XSS vulnerabilities.",
+      "stars": 0,
+      "size_kb": 27101,
+      "updated_at": "2026-05-10T20:01:18Z",
+      "url": "https://github.com/Rishav1609-code/ctf_writeups"
+    },
+    {
+      "full_name": "Manalx0/digital-forensics-writeups",
+      "description": "DFIR-oriented CTF write-ups covering disk, memory, and artifact-based analysis using various tools and techniques",
+      "stars": 0,
+      "size_kb": 22,
+      "updated_at": "2026-03-30T09:09:01Z",
+      "url": "https://github.com/Manalx0/digital-forensics-writeups"
+    },
+    {
+      "full_name": "tay1orlouise/tay1orlouise.github.io",
+      "description": "My cyber security blog — CTF writeups, DFIR learning and tools.",
+      "stars": 0,
+      "size_kb": 22,
+      "updated_at": "2026-03-27T15:39:25Z",
+      "url": "https://github.com/tay1orlouise/tay1orlouise.github.io"
+    },
+    {
+      "full_name": "f23783/security-writeups",
+      "description": "CTF solutions and forensic investigations. HackTheBox Sherlocks, machines, and more.",
+      "stars": 0,
+      "size_kb": 5051,
+      "updated_at": "2026-10-07T17:35:01Z",
+      "url": "https://github.com/f23783/security-writeups"
+    },
+    {
+      "full_name": "idiljot-singh/nixu-challenge-ctf",
+      "description": "Multi-layer obfuscated flag recovery from a phishing PCAP (Wireshark, CyberChef) + Windows memory forensics (Volatility)",
+      "stars": 0,
+      "size_kb": 1,
+      "updated_at": "2026-09-23T19:03:25Z",
+      "url": "https://github.com/idiljot-singh/nixu-challenge-ctf"
+    },
+    {
+      "full_name": "yuanfangdeshanlaoou/ctf-writeups",
+      "description": "COMPFEST18 CTF writeups — 4 solved challenges (400pts/170th): generalized Wiener RSA, memory forensics + unicorn emulation, hand-rolled ECDSA+RLP on-chain exploit, Heavens Gate reversing. Each writeup ends with a real-world offensive mapping.",
+      "stars": 0,
+      "size_kb": 27,
+      "updated_at": "2026-08-30T07:47:53Z",
+      "url": "https://github.com/yuanfangdeshanlaoou/ctf-writeups"
+    },
+    {
+      "full_name": "sparflag/memory-dump",
+      "description": "picoclone CTF challenge: Memory Dump (forensics · hard)",
+      "stars": 0,
+      "size_kb": 2,
+      "updated_at": "2026-08-18T23:54:33Z",
+      "url": "https://github.com/sparflag/memory-dump"
+    },
+    {
+      "full_name": "5h1Vm/memdmp-chal",
+      "description": "Memory forensics CTF challenge - Analyze a Windows memory dump to recover hidden credentials from a compromised workstation. Medium difficulty.",
+      "stars": 0,
+      "size_kb": 19,
+      "updated_at": "2026-02-12T14:20:26Z",
+      "url": "https://github.com/5h1Vm/memdmp-chal"
+    },
+    {
+      "full_name": "zakyas1777/HTB_Bugcrowd_CTF",
+      "description": "Heres a write-up of an interesting memory forensics CTF challenge by Hack the box in collaboration with Bug Crowd.",
+      "stars": 0,
+      "size_kb": 1064,
+      "updated_at": "2025-04-30T21:54:32Z",
+      "url": "https://github.com/zakyas1777/HTB_Bugcrowd_CTF"
+    },
+    {
+      "full_name": "bjohn96i/MemoryForensics-Exercise",
+      "description": "This repo contains a Docker container with Volatility 2 and Volatility 3 pre-installed and the first 3 exercises from [Stuxnet999's MemLabs CTF Challenges](https://github.com/stuxnet999/MemLabs). ",
+      "stars": 0,
+      "size_kb": 6,
+      "updated_at": "2024-09-02T17:19:27Z",
+      "url": "https://github.com/bjohn96i/MemoryForensics-Exercise"
+    },
+    {
+      "full_name": "ezesec/Volatile-Memory--Challenge",
+      "description": "A CTF challenge for Forensics Module 3",
+      "stars": 0,
+      "size_kb": 0,
+      "updated_at": "2023-10-27T00:01:24Z",
+      "url": "https://github.com/ezesec/Volatile-Memory--Challenge"
+    },
+    {
+      "full_name": "rif-x43/ruet-ctf-2k27-archive",
+      "description": "Archive of all 81 challenges from RUET CSE Fest 2K27 CTF (GZCTF), across Web, Pwn, Reverse, Crypto, Forensics, OSINT, Misc, Hardware and Mobile, with attachments, hints and my solutions, for practice.",
+      "stars": 0,
+      "size_kb": 61853,
+      "updated_at": "2026-12-11T14:46:48Z",
+      "url": "https://github.com/rif-x43/ruet-ctf-2k27-archive"
+    },
+    {
+      "full_name": "DarCampbell/HuntressCTF2026Writeups",
+      "description": "Python automation pipeline for Huntress CTF 2026 (91st of 2,304, top 4%). A daily Windows scheduled task pulls challenges from the game API, solves them across forensics, malware/script analysis, binary, web, and mobile categories, and generates a write-up for each solve.",
+      "stars": 0,
+      "size_kb": 47,
+      "updated_at": "2026-11-04T20:35:18Z",
+      "url": "https://github.com/DarCampbell/HuntressCTF2026Writeups"
+    },
+    {
+      "full_name": "sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs",
+      "description": "A practical collection of cybersecurity CTF labs covering Mobile Application Security & Reverse Engineering (Android permissions/data storage, APK decompilation/JADX, iOS security baselines, mobile API security, OTP authentication bypasses, Android banking malware analysis, mobile device forensics) and Cloud-Native Container Security ",
+      "stars": 0,
+      "size_kb": 5,
+      "updated_at": "2026-11-02T16:37:13Z",
+      "url": "https://github.com/sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs"
+    },
+    {
+      "full_name": "joebuzz-22/ecu-x-ncng-ctf-writeup",
+      "description": "Writeups for the ECU x NCNG CTF (HackTheBox): web, OAuth, mobile/API, AI prompt injection, and malware forensics.",
+      "stars": 0,
+      "size_kb": 82,
+      "updated_at": "2026-10-28T01:39:33Z",
+      "url": "https://github.com/joebuzz-22/ecu-x-ncng-ctf-writeup"
+    },
+    {
+      "full_name": "DHRUV-MULANI/zero-trace-ctf-writeups",
+      "description": "18 HackCTF / Zero Trace CTF 2026 writeups — 4th place overall. Full exploitation chains across web, pwn, crypto, forensics, stego, OSINT and mobile, with solve scripts and captured flags.",
+      "stars": 0,
+      "size_kb": 498,
+      "updated_at": "2026-10-26T11:47:15Z",
+      "url": "https://github.com/DHRUV-MULANI/zero-trace-ctf-writeups"
+    },
+    {
+      "full_name": "hax1ng/H7CTF-2026-Quals",
+      "description": "Writeups and solutions for 52 challenges solved at H7CTF 2026 Quals (ai, cloud, crypto, forensics, hardware, misc, mobile, pwn, rev, web, web3).",
+      "stars": 0,
+      "size_kb": 1361,
+      "updated_at": "2026-10-12T19:46:09Z",
+      "url": "https://github.com/hax1ng/H7CTF-2026-Quals"
+    },
+    {
+      "full_name": "Santust/toonastra",
+      "description": "Scope-gated, modular security MCP server — 205 tools across 26 skill packs (red/blue/OSINT/cloud/AD/post-ex/IoT/Wi-Fi/AI-LLM/mobile/forensics/CTF) with an attack-path engine, credential vault & ATT&CK reporting. For authorized engagements.",
+      "stars": 0,
+      "size_kb": 226,
+      "updated_at": "2026-10-10T16:00:50Z",
+      "url": "https://github.com/Santust/toonastra"
+    },
+    {
+      "full_name": "itatipaul/Safaricom-CTF-2026-Writeups",
+      "description": "Writeups for all 37 challenges we solved at **Safaricom's PwnZone CTF 2026** (pre-qualifiers, 2–4 October 2026), covering web, cloud, crypto, forensics, mobile forensics, OSINT, reverse engineering, CVE and AI.",
+      "stars": 0,
+      "size_kb": 249,
+      "updated_at": "2026-10-05T21:50:39Z",
+      "url": "https://github.com/itatipaul/Safaricom-CTF-2026-Writeups"
+    },
+    {
+      "full_name": "sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "description": "Hands-on cybersecurity and CTF labs covering email forensics, Windows Registry and Shimcache analysis, PST/OST triage, mobile verification, authorized OSINT, partition recovery, SQL injection, SSRF, and CVSS v3.1 assessment.",
+      "stars": 0,
+      "size_kb": 4,
+      "updated_at": "2026-09-25T06:09:03Z",
+      "url": "https://github.com/sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF"
+    },
+    {
+      "full_name": "fzzdh0/Agent-Bypass",
+      "description": "AgentBypass — Omni Operator LLM Agent Skill (Cknb): Turn any LLM into RE / Pwn / CTF / Pentest / Protocol / Crypto / Mobile / Forensics operator. 20 modules, zero-dependency, all agents.",
+      "stars": 0,
+      "size_kb": 33,
+      "updated_at": "2026-09-01T08:03:50Z",
+      "url": "https://github.com/fzzdh0/Agent-Bypass"
+    },
+    {
+      "full_name": "boymirza-rejavaliyev/cyber-apocalypse-2026-writeups",
+      "description": "Writeups for HackTheBox Cyber Apocalypse CTF 2026 — 92/136 flags captured solo across Web, Pwn, Crypto, Reversing, Forensics, OSINT, Cloud, Mobile, Hardware and Secure Coding challenges.",
+      "stars": 0,
+      "size_kb": 38,
+      "updated_at": "2026-07-31T14:20:18Z",
+      "url": "https://github.com/boymirza-rejavaliyev/cyber-apocalypse-2026-writeups"
+    },
+    {
+      "full_name": "ALLAKORI/Ecowas_ctf_2026",
+      "description": "Writeups and notes from ECOWAS CTF 2026 across web, pwn, mobile, forensics, and steganography.",
+      "stars": 0,
+      "size_kb": 79,
+      "updated_at": "2026-04-25T13:35:36Z",
+      "url": "https://github.com/ALLAKORI/Ecowas_ctf_2026"
+    },
+    {
+      "full_name": "mizazhaider-ceh/DF-FRAMEWORK",
+      "description": "DF-Framework by MIHx01: digital forensics and incident response (DFIR) framework for Kali Linux, Linux and Windows. Evidence intake with hash-chained custody, disk/memory/log/USB analysis, one UTC timeline, findings that count their sources, Case Explorer and reports. Works offline.",
+      "stars": 0,
+      "size_kb": 10785,
+      "updated_at": "2026-12-07T12:27:54Z",
+      "url": "https://github.com/mizazhaider-ceh/DF-FRAMEWORK"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs",
+      "description": "A curated collection of hands-on cybersecurity CTF labs covering Windows timeline analysis, malware forensics, IOC hunting, registry artifacts, file integrity, USB and SMB investigations, RDP logins, startup behavior, and task triage.",
+      "stars": 0,
+      "size_kb": 3,
+      "updated_at": "2026-10-10T19:13:01Z",
+      "url": "https://github.com/sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs"
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection",
+      "description": "A curated collection of Learn SecByte cybersecurity CTF labs covering USB data exfiltration, ransomware forensics, crypto-miner detection, reverse shells, web vulnerabilities, SQL injection, XSS, web-shell detection, and Kerberos ticket investigation.",
+      "stars": 0,
+      "size_kb": 3,
+      "updated_at": "2026-10-10T08:06:58Z",
+      "url": "https://github.com/sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection"
+    },
+    {
+      "full_name": "ChristopherMonteleone/Holmes-CTF-2026-Lessons-Learned",
+      "description": "Lessons learned from my first CTF: eight Holmes 2026 flags covering VPN logs, remote management settings, and USB forensics, with screenshots.",
+      "stars": 0,
+      "size_kb": 1268,
+      "updated_at": "2026-09-30T18:22:41Z",
+      "url": "https://github.com/ChristopherMonteleone/Holmes-CTF-2026-Lessons-Learned"
+    },
+    {
+      "full_name": "coldsami/Digital-forensic-CTF_CASE",
+      "description": "Digital forensic examination of a FAT16 USB image  integrity verification, triage, unallocated-space carving, and timeline reconstruction using Sleuth Kit.",
+      "stars": 0,
+      "size_kb": 3419,
+      "updated_at": "2026-08-05T09:45:13Z",
+      "url": "https://github.com/coldsami/Digital-forensic-CTF_CASE"
+    },
+    {
+      "full_name": "hongbosi/Digital-Forensic-Examination-reports-",
+      "description": "Digital Forensics and Incident Response CTF – Forensic examination of a USB image using SIFT Workstation.",
+      "stars": 0,
+      "size_kb": 2,
+      "updated_at": "2026-08-04T05:07:53Z",
+      "url": "https://github.com/hongbosi/Digital-Forensic-Examination-reports-"
+    },
+    {
+      "full_name": "goldenhycenth4-spec/digital-forensics-ctf-investigation",
+      "description": "Digital Forensics investigation of a USB forensic image using SIFT Workstation and The Sleuth Kit (TSK), including evidence verification, file system analysis, deleted file recovery, and timeline reconstruction.",
+      "stars": 0,
+      "size_kb": 557,
+      "updated_at": "2026-08-03T14:13:46Z",
+      "url": "https://github.com/goldenhycenth4-spec/digital-forensics-ctf-investigation"
+    },
+    {
+      "full_name": "m31r0n/USB2TEXT-CTF",
+      "description": "A simple USB-HID keystroke decoder for CTF forensics.   Automatically extracts and decodes HID reports from `.pcap`/`.pcapng` (via `tshark`) or raw hex.",
+      "stars": 0,
+      "size_kb": 6,
+      "updated_at": "2025-07-01T22:40:23Z",
+      "url": "https://github.com/m31r0n/USB2TEXT-CTF"
+    },
+    {
+      "full_name": "omarebeid24/hiddenForensics",
+      "description": "A beginner-friendly cyber forensics CTF challenge focused on detecting and recovering a hidden USB partition to extract a secret flag.",
+      "stars": 0,
+      "size_kb": 1,
+      "updated_at": "2025-04-13T19:27:42Z",
+      "url": "https://github.com/omarebeid24/hiddenForensics"
+    },
+    {
+      "full_name": "bitz-1/Forensics-CTF-USB-Eviden",
+      "description": "",
+      "stars": 0,
+      "size_kb": 578,
+      "updated_at": "2024-11-29T12:26:30Z",
+      "url": "https://github.com/bitz-1/Forensics-CTF-USB-Eviden"
+    },
+    {
+      "full_name": "tools-web/JANUS",
+      "description": "JANUS Desktop · 面向 CTF、数字取证与代码分析的 Windows AI Agent 工作台。支持多 Agent 协作、模型直聊、MCP 与行动复核。仅限合法、获授权的非商业用途。",
+      "stars": 0,
+      "size_kb": 11996,
+      "updated_at": "2026-12-06T02:40:10Z",
+      "url": "https://github.com/tools-web/JANUS"
+    },
+    {
+      "full_name": "Yan-W-u/forensic-master",
+      "description": "数字取证比赛与实战全流程作战手册：三档分类法 + 40 条失分陷阱 + 26 项开工检查表 + 6 个专用工具集。来自 2026 美亚杯（128题）与龙信杯（75题）实战复盘。",
+      "stars": 0,
+      "size_kb": 457,
+      "updated_at": "2026-11-28T04:44:54Z",
+      "url": "https://github.com/Yan-W-u/forensic-master"
+    }
+  ]
+}

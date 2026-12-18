@@ -1,0 +1,55 @@
+{
+  "created_at": "2025-12-18T00:00:00Z",
+  "sources": {
+    "foldiss_00000001_bin": "https://github.com/YuriiDorosh/Foldiss-BEST-HACKath0n-2026-Test-Task/blob/master/00000001.BIN",
+    "dronelogshare_tlog": "https://github.com/SanderLeliveldGH/dronelogshare/blob/master/2019-10-03%2013-41-26.tlog",
+    "sortie_sitl_quad_ulg": "https://github.com/AdityaShekhawat0504/sortie/blob/master/data/samples/sitl_quad_31s.ulg"
+  },
+  "validated": [
+    {
+      "sample": "00000001.BIN ArduPilot DataFlash binary",
+      "rows": 5423,
+      "position_rows": 262,
+      "end_to_end": true,
+      "expected_values": [
+        "-35.3632649",
+        "149.1652374",
+        "TheRocket V4.6.1"
+      ],
+      "status": "passed"
+    },
+    {
+      "sample": "2019-10-03 13-41-26.tlog MAVLink telemetry",
+      "rows": 3153,
+      "position_rows": 527,
+      "end_to_end": true,
+      "status": "passed"
+    },
+    {
+      "sample": "sitl_quad_31s.ulg PX4 ULog",
+      "rows": 2052,
+      "position_rows": 723,
+      "first_position": {
+        "latitude": 47.3977422,
+        "longitude": 8.545594
+      },
+      "end_to_end": true,
+      "status": "passed"
+    },
+    {
+      "sample": "cubeorange_vtol_6s.ulg legacy integer-degree ULog",
+      "rows": 2659,
+      "position_rows": 32,
+      "first_position": {
+        "latitude": 63.4170622,
+        "longitude": 10.4082151
+      },
+      "status": "passed"
+    }
+  ],
+  "limitations": [
+    "DJI FlightRecord v13+ encrypted records still require DJI App Key/server key retrieval; offline generic decryption not implemented",
+    "ArduPilot binary parsing uses pymavlink message dictionaries and selected high-value message types rather than a full exhaustive decoder",
+    "PX4 ULog parsing focuses on position/GPS/attitude/battery/status/command topics; low-value sensor topics remain available in raw evidence"
+  ]
+}

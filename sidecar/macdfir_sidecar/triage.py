@@ -13,6 +13,7 @@ from .android_live import run_android_live_scan
 from .db import connect
 from .detections import scan_detections
 from .disk import extract_disk_tree, scan_disk_image
+from .drone import run_drone_scan
 from .encrypted_containers import decrypt_container
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
@@ -107,6 +108,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("pdf_scan", "PDF 结构/隐藏内容分析", "递归解析 PDF 对象、stream、增量更新、加密文本和嵌入 payload。", "high")
         add("tabular_scan", "CSV/TSV 表格语义分析", "递归分析金融表格、日志导出和账号/密钥/flag 关键词。", "medium")
         add("midi_scan", "MIDI 音频隐写分析", "递归解析 MIDI track/meta、音符力度和 byte-pair 隐蔽编码。", "medium")
+        add("drone_scan", "无人机遥测/飞行日志扫描", "递归识别 ArduPilot DataFlash、MAVLink tlog、PX4 ULog 和明文坐标日志。", "medium")
         add("polyglot_scan", "附加压缩包/嵌入文件雕刻", "递归扫描 ZIP/7z/RAR/GZIP/SQLite/PDF/ELF/PE 等非零偏移魔数，验证并递归分流有效嵌入文件。", "high")
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
@@ -166,6 +168,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "vehicle_can"
         add("vehicle_scan", "车辆 CAN/UDS 日志解析", "解析 candump/ASC 帧、按 arbitration ID 聚合速率/熵/唯一 payload，识别 UDS 诊断扫描、安全访问、写入和高频异常。", "high")
         add("ioc", "日志文本 IOC/flag 提取", "对 CAN 文本和相邻说明文件执行 flag、密钥、VIN、IP 和标识符扫描。", "medium")
+    elif evidence_type == "drone_log":
+        category = "drone_uav"
+        add("drone_scan", "无人机遥测/飞行日志解析", "解析 ArduPilot DataFlash 文本、MAVLink tlog GPS/姿态/电池/状态消息、PX4 ULog 元数据面和明文 DJI/CSV/JSON 坐标。", "high")
+        add("ioc", "飞控日志 IOC/flag 提取", "对日志文本、坐标上下文和可见字符串执行 flag、密钥、URL、IP 和设备标识扫描。", "medium")
     elif evidence_type == "harmonyos_backup":
         category = "mobile_harmonyos"
         add("harmonyos_scan", "HarmonyOS 备份/vault 解析", "解析 .info.json、kvdb/rdb 目录规模、vault_prefs password_hash，并按已知 .tb XOR 算法尝试恢复加密文件；SQLite 数据库继续由移动应用扫描递归处理。", "high")
@@ -331,6 +337,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("office_scan", run_office_scan, case_path, evidence_id)
     elif category == "vehicle_can":
         attempt("vehicle_scan", run_vehicle_scan, case_path, evidence_id)
+    elif category == "drone_uav":
+        attempt("drone_scan", run_drone_scan, case_path, evidence_id)
     elif category == "mobile_harmonyos":
         attempt("harmonyos_scan", run_harmonyos_scan, case_path, evidence_id)
         attempt("mobile_app_scan", run_mobile_app_scan, case_path, evidence_id)
@@ -409,6 +417,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("office_scan", run_office_scan, case_path, evidence_id)
         attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
         attempt("midi_scan", run_midi_scan, case_path, evidence_id)
+        attempt("drone_scan", run_drone_scan, case_path, evidence_id)
         attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
         execute_polyglot(120)
         if windows_result.get("ok"):
@@ -425,7 +434,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc", ".uf2", ".hex", ".mid", ".midi", ".pdf", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc", ".tlog", ".ulg", ".uf2", ".hex", ".mid", ".midi", ".pdf", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:

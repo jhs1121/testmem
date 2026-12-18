@@ -1,0 +1,15 @@
+{
+  "id": "drone-tools",
+  "name": "Drone Flight Log Tools",
+  "purpose": "PX4 ULog、MAVLink tlog、ArduPilot DataFlash 无人机遥测解析",
+  "risk": "低",
+  "install": {
+    "type": "python-venv",
+    "packages": ["pyulog", "pymavlink"]
+  },
+  "smoke": {
+    "command": ["{python}", "-c", "import pyulog, pymavlink; print('drone import ok')"],
+    "expect_exit": 0,
+    "timeout": 60
+  }
+}
