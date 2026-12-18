@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic Gmail mailstore.user@example.com.db messages/conversations tables",
+  "status": "validated",
+  "subject": "Secret subject",
+  "body_preview": "flag{gmail-body}",
+  "manual_handoff": "Modern Gmail parsing preserves server/conversation ids, sender/recipient fields, subject/snippet/body preview lengths, timestamps, read/starred flags and schema-version caveats so analysts can manually inspect bodies/attachments rather than trusting cache summaries."
+}

@@ -787,3 +787,22 @@ def test_mobile_firefox_logins_inventory_redacts_encrypted_blobs(tmp_path):
     assert login['time_created_utc']=='2023-11-14T22:13:20+00:00'
     assert login['key4_db_present'] is True
     assert 'ENCUSER' not in json.dumps(rows) and 'ENCPASS' not in json.dumps(rows)
+
+
+def test_android_gmail_message_and_conversation(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'gmail';root.mkdir()
+    conn=sqlite3.connect(root/'mailstore.user@example.com.db')
+    conn.execute('create table messages(messageId integer,conversation integer,fromAddress text,toAddresses text,subject text,snippet text,body text,dateSentMs integer,dateReceivedMs integer,read integer,starred integer)')
+    conn.execute('insert into messages values(1,2,?,?,?,?,?,1700000000000,1700000000000,0,1)',('attacker@example.com','user@example.com','Secret subject','snippet','flag{gmail-body}'))
+    conn.execute('create table conversations(_id integer,subject text,snippet text,numMessages integer,lastMessageTimestamp integer)')
+    conn.execute('insert into conversations values(2,?,?,?,1700000000000)',('Secret subject','snippet',1))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    message=next(row for row in rows if row.get('record_type')=='gmail_message')
+    conversation=next(row for row in rows if row.get('record_type')=='gmail_conversation')
+    assert message['subject']=='Secret subject' and message['body_preview']=='flag{gmail-body}'
+    assert message['from_address']=='attacker@example.com' and message['starred'] is True
+    assert conversation['conversation_id']==2 and conversation['num_messages']==1
