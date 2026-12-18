@@ -1,0 +1,15 @@
+{
+  "artifact": "wechat_moments_sns_protobuf",
+  "status": "validated",
+  "scope": "Android/iOS WeChat SnsMicroMsg.db Moments schema-less protobuf projection",
+  "validated_paths": [
+    "SnsInfo text extraction from protobuf field 5",
+    "fixed32 latitude/longitude and textual location projection",
+    "media-count conservative projection",
+    "attrBuf cached like/comment actor/text/reply projection with raw hash/preview handoff"
+  ],
+  "test_result": "1 passed",
+  "limitations": [
+    "protobuf field meanings are reference-derived and schema-less; cached reactions are not guaranteed complete history; media objects still require manual cache correlation"
+  ]
+}

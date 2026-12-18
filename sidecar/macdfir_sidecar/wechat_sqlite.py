@@ -125,6 +125,88 @@ def normalize_message_row(source: str, table: str, row: sqlite3.Row, mapping: di
     return output
 
 
+def load_blackboxprotobuf():
+    try:
+        import sys
+        vendor = Path(__file__).resolve().parents[1] / "vendor" / "biome"
+        if str(vendor) not in sys.path:
+            sys.path.insert(0, str(vendor))
+        from scripts import blackboxprotobuf
+        return blackboxprotobuf
+    except Exception:
+        return None
+
+
+def float32_from_int(value: Any) -> float:
+    import struct
+    return struct.unpack("<f", struct.pack("<I", int(value) & 0xffffffff))[0]
+
+
+def protobuf_bytes(value: Any) -> str:
+    return value.decode("utf-8", "replace") if isinstance(value, (bytes, bytearray)) else ""
+
+
+ATTR_ENTRY_TYPEDEF = {"type": "message", "seen_repeated": True, "message_typedef": {
+    "1": {"type": "bytes"}, "2": {"type": "bytes"}, "5": {"type": "bytes"}, "9": {"type": "bytes"}}}
+ATTR_TYPEDEF = {"2": {"type": "bytes"}, "3": {"type": "bytes"}, "9": ATTR_ENTRY_TYPEDEF, "12": ATTR_ENTRY_TYPEDEF}
+
+
+def decode_wechat_moment_reactions(attr: Any) -> list[dict[str, Any]]:
+    if not isinstance(attr, (bytes, bytearray)):
+        return []
+    blackbox = load_blackboxprotobuf()
+    if blackbox is None:
+        return []
+    try:
+        message, _ = blackbox.decode_message(bytes(attr), ATTR_TYPEDEF)
+    except Exception:
+        return []
+    rows = []
+    for field, kind in (("9", "like"), ("12", "comment")):
+        entries = message.get(field) or []
+        if not isinstance(entries, list):
+            entries = [entries]
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            timestamp = entry.get("6") if isinstance(entry.get("6"), int) else 0
+            rows.append({"reaction_type": kind, "timestamp": timestamp_text(timestamp), "actor": protobuf_bytes(entry.get("1")), "actor_display_name": protobuf_bytes(entry.get("2")), "text": protobuf_bytes(entry.get("5")), "reply_to": protobuf_bytes(entry.get("9")), "entry_type_stored": entry.get("4", "")})
+    return rows
+
+
+MOMENT_TYPEDEF = {
+    "5": {"type": "bytes"},
+    "6": {"type": "message", "message_typedef": {
+        "1": {"type": "fixed32"}, "2": {"type": "fixed32"},
+        "3": {"type": "bytes"}, "4": {"type": "bytes"}, "5": {"type": "bytes"}}},
+}
+
+
+def decode_wechat_moment_content(content: Any) -> dict[str, Any]:
+    if not isinstance(content, (bytes, bytearray)):
+        return {}
+    blackbox = load_blackboxprotobuf()
+    if blackbox is None:
+        return {"protobuf_decode_error": "vendored blackboxprotobuf unavailable"}
+    try:
+        message, _ = blackbox.decode_message(bytes(content), MOMENT_TYPEDEF)
+    except Exception as exc:
+        return {"protobuf_decode_error": str(exc)[:200], "content_sha256": hashlib.sha256(bytes(content)).hexdigest(), "content_hex_preview": bytes(content[:256]).hex()}
+    output: dict[str, Any] = {"text": protobuf_bytes(message.get("5"))}
+    location = message.get("6")
+    if isinstance(location, dict):
+        if location.get("1") is not None and location.get("2") is not None and (location.get("1") or location.get("2")):
+            output["longitude"] = round(float32_from_int(location["1"]), 6)
+            output["latitude"] = round(float32_from_int(location["2"]), 6)
+        place_parts = [protobuf_bytes(location.get(key)) for key in ("3", "4", "5")]
+        output["location_text"] = " | ".join(part for part in place_parts if part)
+    content_object = message.get("8")
+    media = content_object.get("5") if isinstance(content_object, dict) else None
+    output["media_count"] = len(media) if isinstance(media, list) else (1 if isinstance(media, dict) else 0)
+    output["content_sha256"] = hashlib.sha256(bytes(content)).hexdigest()
+    return output
+
+
 def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
@@ -278,6 +360,24 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
                         item = normalize_message_row(source, "MSG", row, mapping, "pc-wechat")
                         item["sender_hint"] = "self" if str(row["IsSender"] if "IsSender" in row.keys() else "") == "1" else "peer"
                         rows.append(item)
+                except Exception:
+                    pass
+        if "SnsInfo" in table_set:
+            columns = table_columns(conn, "SnsInfo")
+            if {"createTime", "userName", "content", "snsId"}.issubset(set(columns)):
+                select = [name for name in ("createTime", "userName", "content", "type", "sourceType", "snsId", "attrBuf") if name in columns]
+                try:
+                    for row in conn.execute("SELECT " + ",".join(quote_identifier(name) for name in select) + " FROM SnsInfo ORDER BY createTime LIMIT " + str(int(max_rows))):
+                        data = dict(row)
+                        moment = decode_wechat_moment_content(data.pop("content", b""))
+                        attr = data.pop("attrBuf", None)
+                        rows.append({"record_type": "wechat_moment", "source_database": source, "source_table": "SnsInfo", "timestamp": timestamp_text(data.get("createTime")), "author": str(data.get("userName") or ""), "sns_id": data.get("snsId"), "type_stored": data.get("type"), "source_type_stored": data.get("sourceType"), **moment, "attrbuf_sha256": hashlib.sha256(bytes(attr)).hexdigest() if isinstance(attr, (bytes, bytearray)) else "", "attrbuf_hex_preview": bytes(attr[:256]).hex() if isinstance(attr, (bytes, bytearray)) else "", "manual_next_step": "SnsInfo content decoded schema-less. Text/location/media-count are conservative projections; attrBuf like/comment lists and exact protobuf field semantics require manual validation against the raw hex preview/hash."})
+                except Exception:
+                    pass
+                try:
+                    for row in conn.execute("SELECT snsId,userName,attrBuf FROM SnsInfo ORDER BY createTime LIMIT " + str(int(max_rows))):
+                        for reaction in decode_wechat_moment_reactions(row[2]):
+                            rows.append({"record_type": "wechat_moment_reaction", "source_database": source, "source_table": "SnsInfo.attrBuf", "post_id": row[0], "post_author": str(row[1] or ""), **reaction, "manual_next_step": "attrBuf reaction decoded schema-less. Cached like/comment lists are not guaranteed complete history; validate actor/reply fields against contacts and raw attrBuf before attribution."})
                 except Exception:
                     pass
     finally:
