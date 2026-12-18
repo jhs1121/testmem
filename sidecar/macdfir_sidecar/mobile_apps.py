@@ -3393,9 +3393,9 @@ def scan_itunes_encrypted_backup_files(files: list[Path], root_path: Path, outpu
                     target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(plain)
                     item={"relative_path":relative_path,"domain":domain,"file_id":file_id,"status":"decrypted","output_path":str(target),"encrypted_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),"output_sha256":hashlib.sha256(plain).hexdigest(),"output_bytes":len(plain),"expected_size":expected,"protection_class":protection}
                     file_records.append(item);row["decrypted_files"]+=1
-                    if plain.startswith(b"SQLite format 3\x00") and db_rows is not None and record_rows is not None and carved_rows is not None:
-                        semantic=f"itunes_decrypted/{domain}/{relative_path}"
-                        scan_sqlite_database(target,semantic,db_rows,record_rows,carved_rows,max_rows=150)
+                    # Let the surrounding mobile scan treat reconstructed decrypted files
+                    # like ordinary evidence so SMS/Contacts/Photos/Notes/app parsers fire.
+                    if target not in files:files.append(target)
                 except Exception as exc:
                     file_records.append({"relative_path":relative_path,"domain":domain,"file_id":file_id,"status":"decrypt_failed","error":str(exc)[:240]})
             inventory=backup_out/"decrypted_files.jsonl";inventory.write_text("\n".join(json.dumps(item,ensure_ascii=False) for item in file_records)+("\n" if file_records else ""),encoding="utf-8")
