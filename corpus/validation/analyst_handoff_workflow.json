@@ -1,0 +1,39 @@
+{
+  "validated_at": "2026-12-18",
+  "purpose": "Manual-continuation intermediate artifact workflow for semi-automated CTF/forensic analysis",
+  "implemented_handoffs": [
+    {
+      "domain": "network",
+      "files": ["network_analyst_handoff.md", "network_analyst_handoff.json"],
+      "manual_context": ["exported decoded files", "endpoint and port pairs", "packet index ranges", "timestamps", "transform chains", "SHA256", "archive members", "password-source labels", "short previews"]
+    },
+    {
+      "domain": "media",
+      "files": ["media_analyst_handoff.md", "media_analyst_handoff.json"],
+      "manual_context": ["bit-plane images", "OCR/QR outputs", "LSB payloads", "Arnold/ocr candidates", "authenticity findings", "suggested visual continuation"]
+    },
+    {
+      "domain": "archive",
+      "files": ["archive_analyst_handoff.md", "archive_analyst_handoff.json"],
+      "manual_context": ["extracted file relative paths", "sizes", "SHA256", "nested archive markers", "media/database hints", "password used boolean without plaintext"]
+    },
+    {
+      "domain": "file carving",
+      "files": ["carving_analyst_handoff.md", "carving_analyst_handoff.json"],
+      "manual_context": ["carved file paths", "original evidence byte offsets", "end offsets", "sizes", "SHA256", "type-specific manual next steps"]
+    },
+    {
+      "domain": "disk extracted tree",
+      "files": ["disk_tree_analyst_handoff.md", "disk_tree_analyst_handoff.json"],
+      "manual_context": ["filesystem tree paths", "sizes", "SHA256", "Windows/mobile/database/nested-archive notes"]
+    },
+    {
+      "domain": "memory",
+      "files": ["memory_analyst_handoff.md", "memory_analyst_handoff.json"],
+      "manual_context": ["normalized row previews", "plugin-generated dump files", "sizes", "SHA256", "raw stdout/stderr references"]
+    }
+  ],
+  "ui_integration": "Structured artifact view includes an Open intermediates button that opens the selected artifact output directory using the host file manager.",
+  "report_integration": "Report generation writes exports/analyst-handoff-<timestamp>.md indexing all job-level *_analyst_handoff.md files.",
+  "validation": "Synthetic handoff smoke tests were run for network, media, archive and carving helpers; full pytest and frontend/Rust builds are run before commit."
+}

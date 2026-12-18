@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import bz2
 import gzip
+import hashlib
+import os
 import json
 import lzma
 import re
@@ -906,6 +908,90 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
     return merged[:limit]
 
 
+def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata: dict[str, Any], archive_path: Path) -> dict[str, int]:
+    """Index extracted archive files for manual continuation."""
+    rows = []
+    nested_archive_extensions = (".zip", ".7z", ".rar", ".tar", ".gz", ".xz", ".bz2", ".ad1")
+    for root, directories, files in os.walk(payload_dir):
+        directories.sort()
+        files.sort()
+        for name in files:
+            path = Path(root) / name
+            try:
+                size = path.stat().st_size
+            except OSError:
+                continue
+            sha256 = ""
+            hash_scope = ""
+            try:
+                digest = hashlib.sha256()
+                hashed = 0
+                with path.open("rb") as handle:
+                    while hashed < 20 * 1024 * 1024:
+                        chunk = handle.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        digest.update(chunk)
+                        hashed += len(chunk)
+                sha256 = digest.hexdigest()
+                hash_scope = "full" if size <= 20 * 1024 * 1024 else "first-20mib"
+            except OSError:
+                pass
+            try:
+                relative = str(path.relative_to(output_dir))
+            except ValueError:
+                relative = str(path)
+            lower = name.lower()
+            rows.append({
+                "file": relative,
+                "size_bytes": size,
+                "sha256": sha256,
+                "hash_scope": hash_scope,
+                "nested_archive": lower.endswith(nested_archive_extensions),
+                "media_or_document": lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".bmp", ".wav", ".mp3", ".mp4", ".pdf", ".docx", ".xlsx", ".pptx")),
+                "database_or_phone": lower.endswith((".db", ".sqlite", ".sqlite3", ".ab", ".tar", ".plist")),
+            })
+            if len(rows) >= 1000:
+                break
+        if len(rows) >= 1000:
+            break
+    payload = {
+        "archive": str(archive_path),
+        "mode": metadata.get("mode", ""),
+        "extracted_files": metadata.get("extracted_files", 0),
+        "skipped_entries": metadata.get("skipped_entries", 0),
+        "extracted_bytes": metadata.get("extracted_bytes", 0),
+        "password_used": bool(metadata.get("password_used")),
+        "rows": rows,
+    }
+    (output_dir / "archive_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Archive Analyst Handoff",
+        "",
+        f"- archive: `{archive_path}`",
+        f"- mode: `{metadata.get('mode', '')}`",
+        f"- extracted files: {metadata.get('extracted_files', 0)}",
+        f"- skipped entries: {metadata.get('skipped_entries', 0)}",
+        f"- password used: `{bool(metadata.get('password_used'))}` (plaintext passwords are not recorded)",
+        "",
+        "Paths are relative to this archive job output directory. Nested archives and media/database files are marked so manual analysis can continue even if automatic recursive triage does not solve the challenge.",
+        "",
+        "| file | size | sha256 | notes |",
+        "|---|---:|---|---|",
+    ]
+    for row in rows[:300]:
+        notes = []
+        if row["nested_archive"]:
+            notes.append("nested archive")
+        if row["media_or_document"]:
+            notes.append("inspect visually/media analysis")
+        if row["database_or_phone"]:
+            notes.append("database/mobile analysis")
+        lines.append(f"| `{row['file']}` | {row['size_bytes']} | `{row['sha256']}` | {'; '.join(notes)} |")
+    (output_dir / "archive_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"rows": len(rows), "nested_archives": sum(1 for row in rows if row["nested_archive"])}
+
+
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 100 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     archive_path = Path(evidence["path"]).expanduser().resolve()
@@ -1068,6 +1154,8 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
         "limits_reached": skipped > 0,
         "content_root": str(content_root),
     }
+    handoff_stats = write_archive_analyst_handoff(output_dir, payload_dir, metadata, archive_path)
+    metadata["analyst_handoff"] = handoff_stats
     (output_dir / "extract-summary.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     rows_path = output_dir / "rows.jsonl"
     rows_path.write_text(json.dumps({**metadata, "archive": str(archive_path)}, ensure_ascii=False) + "\n", encoding="utf-8")

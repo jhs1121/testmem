@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shlex
@@ -199,6 +200,50 @@ def discover_memory_symbol_dirs(evidence_path: str) -> list[str]:
     return list(dict.fromkeys(candidates))[:4]
 
 
+def write_memory_analyst_handoff(output_dir: Path, plugin: str, rows: list[dict[str, Any]], bad_lines: list[str]) -> dict[str, int]:
+    generated_files = []
+    noise = {"rows.jsonl", "stdout.txt", "stderr.txt", "command.json", "memory_analyst_handoff.json", "memory_analyst_handoff.md"}
+    for path in sorted(output_dir.rglob("*")):
+        if not path.is_file() or path.name in noise:
+            continue
+        try:
+            size = path.stat().st_size
+            relative = str(path.relative_to(output_dir))
+        except OSError:
+            continue
+        sha256 = hashlib.sha256(path.read_bytes()).hexdigest() if size <= 20 * 1024 * 1024 else ""
+        generated_files.append({"file": relative, "size_bytes": size, "sha256": sha256})
+        if len(generated_files) >= 300:
+            break
+    interesting_keys = ("PID", "PPID", "Process", "ImageFileName", "CommandLine", "cmdline", "COMM", "PATH", "Address", "Proto", "LocalAddr", "ForeignAddr")
+    row_previews = []
+    for row in rows[:40]:
+        compact = {key: value for key, value in row.items() if key in interesting_keys or key.lower() in {"pid", "ppid", "process", "path", "commandline"}}
+        row_previews.append(compact or row)
+    payload = {"plugin": plugin, "row_count": len(rows), "bad_line_count": len(bad_lines), "generated_files": generated_files, "row_previews": row_previews}
+    (output_dir / "memory_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Memory Analyst Handoff",
+        "",
+        f"- plugin: `{plugin}`",
+        f"- rows: {len(rows)}",
+        f"- generated files: {len(generated_files)}",
+        "",
+        "`rows.jsonl` is the normalized table; `stdout.txt`/`stderr.txt` preserve renderer output; plugin-generated dump files are listed below for manual reverse engineering, YARA, strings, hex inspection, or loading into another tool.",
+        "",
+    ]
+    if generated_files:
+        lines.extend(["## Generated files", "", "| file | size | sha256 |", "|---|---:|---|"])
+        for row in generated_files[:200]:
+            lines.append(f"| `{row['file']}` | {row['size_bytes']} | `{row['sha256']}` |")
+        lines.append("")
+    lines.extend(["## Structured row previews", "", "```json"])
+    lines.extend(json.dumps(row, ensure_ascii=False)[:1000] for row in row_previews[:20])
+    lines.append("```")
+    (output_dir / "memory_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"generated_files": len(generated_files), "rows": len(rows)}
+
+
 def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | list[str] | None = None, timeout: int = 600) -> dict[str, Any]:
     if not PLUGIN_NAME.fullmatch(plugin):
         raise ValueError(f"插件名不合法：{plugin}")
@@ -253,12 +298,14 @@ def run_plugin(case_path: str, evidence_id: int, plugin: str, extra_args: str | 
     with rows_path.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    handoff_stats = write_memory_analyst_handoff(output_dir, plugin, rows, bad_lines)
     metadata = {
         "plugin": plugin,
         "executable": executable,
         "symbol_dirs": symbol_dirs,
         "bad_line_count": len(bad_lines),
         "output_dir": str(output_dir),
+        "analyst_handoff": handoff_stats,
     }
     cur = conn.execute(
         """

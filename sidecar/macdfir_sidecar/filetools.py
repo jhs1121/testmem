@@ -137,6 +137,43 @@ SIGNATURES = [
 ]
 
 
+def write_carving_analyst_handoff(job_output_dir: Path, rows: list[dict[str, Any]], source: Path) -> dict[str, int]:
+    """Write a compact manual-analysis index for carved objects."""
+    handoff_rows = []
+    for row in rows:
+        output_file = str(row.get("output_file") or "")
+        try:
+            relative = str(Path(output_file).relative_to(job_output_dir))
+        except Exception:
+            relative = output_file
+        carve_type = str(row.get("type") or "")
+        next_steps = []
+        if carve_type in {"jpeg", "png", "gif"}:
+            next_steps.append("open the carved image visually and run media stego/OCR analysis if content is not immediately readable")
+        elif carve_type == "zip":
+            next_steps.append("inspect/extract the carved archive; nested archives may need recursive extraction")
+        elif carve_type == "pdf":
+            next_steps.append("open the carved PDF and inspect embedded/incremental objects if visible content is incomplete")
+        handoff_rows.append({**row, "relative_file": relative, "manual_next_steps": next_steps})
+    payload = {"source": str(source), "carved_count": len(rows), "rows": handoff_rows}
+    (job_output_dir / "carving_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# File Carving Analyst Handoff",
+        "",
+        f"- source: `{source}`",
+        f"- carved objects: {len(rows)}",
+        "",
+        "Paths are relative to this carving job output directory. Offsets refer to bytes in the original evidence and can be used for manual hex-level continuation.",
+        "",
+        "| file | type | offset | end | size | sha256 | manual continuation |",
+        "|---|---|---:|---:|---:|---|---|",
+    ]
+    for row in handoff_rows[:500]:
+        lines.append(f"| `{row['relative_file']}` | {row['type']} | {row['offset']} | {row['end']} | {row['size']} | `{row['sha256']}` | {'; '.join(row['manual_next_steps'])} |")
+    (job_output_dir / "carving_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"rows": len(rows)}
+
+
 def carve_evidence(case_path: str, evidence_id: int, max_scan_bytes: int = 512 * 1024 * 1024, max_hits: int = 500) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     source = Path(evidence["path"]).expanduser().resolve()
@@ -183,6 +220,7 @@ def carve_evidence(case_path: str, evidence_id: int, max_scan_bytes: int = 512 *
                 }
             )
             position = end
+    handoff_stats = write_carving_analyst_handoff(output_dir.parent, rows, source)
     with rows_path.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -201,7 +239,7 @@ def carve_evidence(case_path: str, evidence_id: int, max_scan_bytes: int = 512 *
             len(rows),
             str(rows_path),
             utc_now(),
-            json.dumps({"output_dir": str(output_dir), "max_scan_bytes": max_scan_bytes}, ensure_ascii=False),
+            json.dumps({"output_dir": str(output_dir), "max_scan_bytes": max_scan_bytes, "analyst_handoff": handoff_stats}, ensure_ascii=False),
         ),
     )
     conn.commit()

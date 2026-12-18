@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -680,6 +681,53 @@ def extract_disk_file(case_path: str, evidence_id: int, inode: str, partition_of
     return result
 
 
+def write_disk_tree_analyst_handoff(output_dir: Path, tree_dir: Path, extracted_files: list[Path]) -> dict[str, int]:
+    rows = []
+    for path in sorted(extracted_files)[:800]:
+        try:
+            size = path.stat().st_size
+            relative = str(path.relative_to(output_dir))
+        except OSError:
+            continue
+        sha256 = ""
+        hash_scope = ""
+        if size <= 20 * 1024 * 1024:
+            try:
+                sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+                hash_scope = "full"
+            except OSError:
+                pass
+        lower = path.name.lower()
+        notes = []
+        if lower.endswith((".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")):
+            notes.append("open visually / media analysis")
+        if lower.endswith((".db", ".sqlite", ".sqlite3")):
+            notes.append("database/mobile analysis")
+        if lower.endswith((".zip", ".7z", ".rar", ".tar", ".gz")):
+            notes.append("nested archive")
+        if lower.endswith((".evtx", ".pf", ".lnk")) or lower in {"ntuser.dat", "usrclass.dat", "sam", "system", "software", "security"}:
+            notes.append("Windows artifact")
+        if lower.endswith((".plist", ".log", ".txt", ".xml", ".json")):
+            notes.append("inspect text/structured content")
+        rows.append({"file": relative, "size_bytes": size, "sha256": sha256, "hash_scope": hash_scope, "notes": notes})
+    payload = {"tree_path": str(tree_dir), "extracted_files": len(extracted_files), "rows": rows}
+    (output_dir / "disk_tree_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Disk Filesystem Tree Analyst Handoff",
+        "",
+        f"- extracted files: {len(extracted_files)}",
+        "",
+        "Paths are relative to this disk extraction job output directory. Open the tree manually when automatic parsers do not understand application-specific formats.",
+        "",
+        "| file | size | sha256 | notes |",
+        "|---|---:|---|---|",
+    ]
+    for row in rows[:400]:
+        lines.append(f"| `{row['file']}` | {row['size_bytes']} | `{row['sha256']}` | {'; '.join(row['notes'])} |")
+    (output_dir / "disk_tree_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"rows": len(rows)}
+
+
 def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, max_file_bytes: int = 100 * 1024 * 1024, include_prefixes: list[str] | None = None, include_deleted: bool = False, timeout: int = 1800) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -805,6 +853,8 @@ def extract_disk_tree(case_path: str, evidence_id: int, max_files: int = 1200, m
         "stdout_tail": (completed.stdout or "")[-1000:],
         "stderr_tail": (completed.stderr or "")[-1000:],
     }
+    handoff_stats = write_disk_tree_analyst_handoff(output_dir, tree_dir, extracted_files)
+    summary["analyst_handoff"] = handoff_stats
     rows_path = output_dir / "rows.jsonl"
     rows_path.write_text(json.dumps(summary, ensure_ascii=False) + "\n", encoding="utf-8")
     child = None
