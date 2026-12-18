@@ -2104,6 +2104,7 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                         break
             except Exception:
                 pass
+        key_pairs = list(key_candidates)
         key_hash = hashlib.sha256(key_material).hexdigest()
         row: dict[str, Any] = {
             "record_type": "whatsapp_crypt_database",
@@ -2177,23 +2178,41 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                 except Exception as exc:
                     auth_errors.append(f"crypt12 raw layout: {str(exc)[:100]}")
             if is_crypt15 and not plaintext:
-                try:
-                    compressed, crypt15_layout = decrypt_whatsapp_crypt15_payload(encrypted, derived_key)
-                    inflated15 = b""
-                    for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
-                        try:
-                            inflated15 = zlib.decompress(compressed, wbits)
+                # crypt15 carries no key-file signature, so ordinary and Business
+                # backups commonly have multiple plausible keys in one extraction.
+                # Authenticated GCM lets us select the right key without exposing it.
+                candidate_errors=[]
+                for candidate_path, candidate_material in key_pairs:
+                    candidate_raw_key = candidate_material[126:158] if len(candidate_material) >= 158 else candidate_material[:32]
+                    if len(candidate_raw_key) != 32:
+                        continue
+                    candidate_intermediate = hmac_module.new(b"\x00" * 32, candidate_raw_key, hashlib.sha256).digest()
+                    candidate_derived_key = hmac_module.new(candidate_intermediate, b"backup encryption\x01", hashlib.sha256).digest()
+                    try:
+                        compressed, crypt15_layout = decrypt_whatsapp_crypt15_payload(encrypted, candidate_derived_key)
+                        inflated15 = b""
+                        for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+                            try:
+                                inflated15 = zlib.decompress(compressed, wbits)
+                                break
+                            except zlib.error:
+                                pass
+                        if not inflated15 and compressed.startswith((b"SQLite format 3\x00", b"PK\x03\x04")):
+                            inflated15 = compressed
+                        if inflated15:
+                            plaintext = inflated15
+                            selected_layout = crypt15_layout
+                            row["crypt15_protobuf_header"] = True
+                            selected_key, key_material = candidate_path, candidate_material
+                            derived_key = candidate_derived_key
+                            key_candidates = [derived_key, candidate_raw_key]
+                            row["key_file"] = whatsapp_relative(selected_key, root_path)
+                            row["key_file_sha256"] = hashlib.sha256(key_material).hexdigest()
                             break
-                        except zlib.error:
-                            pass
-                    if not inflated15 and compressed.startswith((b"SQLite format 3\x00", b"PK\x03\x04")):
-                        inflated15 = compressed
-                    if inflated15:
-                        plaintext = inflated15
-                        selected_layout = crypt15_layout
-                        row["crypt15_protobuf_header"] = True
-                except Exception as exc:
-                    auth_errors.append(f"crypt15 protobuf layout: {str(exc)[:100]}")
+                    except Exception as exc:
+                        candidate_errors.append(f"{candidate_path.name}: {str(exc)[:80]}")
+                if not plaintext and candidate_errors:
+                    auth_errors.append("crypt15 protobuf layout key candidates: " + "; ".join(candidate_errors[:3]))
             for key_candidate in [] if plaintext else key_candidates:
                 for layout_name, nonce_offset, payload_offset, aad, nonce_length in layouts:
                     if len(encrypted) <= payload_offset + 16:

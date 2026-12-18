@@ -1,0 +1,12 @@
+{
+  "sample": "Public wa-crypt-tools msgstore-2.26 crypt15 fixture scanned alongside both crypt14-format key and crypt15 encrypted_backup.key",
+  "status": "validated",
+  "validated_paths": [
+    "crypt15 has no key-file signature so all root-key candidates are tried",
+    "AES-GCM authentication selects encrypted_backup.key instead of the unrelated legacy key",
+    "correct key metadata is redacted but linked by file hash",
+    "plaintext written as controlled SQLite intermediate evidence"
+  ],
+  "output_sha256": "8d6c799450077a7eb8ca8beb0ee57b499a4f3f4723a4033c2e96583c28b978a1",
+  "manual_handoff": "decrypted msgstore SQLite remains available for manual table analysis; row metadata identifies which key file authenticated without exposing key bytes"
+}
