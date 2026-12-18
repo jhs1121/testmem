@@ -732,3 +732,24 @@ def test_google_messages_bugle_parts_participants(tmp_path):
     participant=next(row for row in rows if row.get('record_type')=='google_messages_participant')
     assert part['text']=='uctf{l057_1n_urm14}' and part['timestamp_utc'].startswith('2023-08-11')
     assert participant['display_destination']=='Friend'
+
+
+def test_android_deskclock_templates_instances_cities(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'clock';root.mkdir()
+    conn=sqlite3.connect(root/'alarms.db')
+    conn.execute('create table alarm_templates(_id integer,hour integer,minutes integer,daysofweek integer,enabled integer,vibrate integer,label text,ringtone text,delete_after_use integer)')
+    conn.execute('insert into alarm_templates values(1,8,30,31,0,0,?,?,0)',('Wake',''))
+    conn.execute('create table alarm_instances(_id integer,year integer,month integer,day integer,hour integer,minutes integer,label text,alarm_state integer,alarm_id integer)')
+    conn.execute('insert into alarm_instances values(1,2023,8,12,8,30,?,1,1)',('Wake',))
+    conn.execute('create table selected_cities(city_id text,city_name text,timezone_name text,timezone_offset integer)')
+    conn.execute('insert into selected_cities values(?,?,?,?)',('id1','Shanghai','Asia/Shanghai',28800000))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    template=next(row for row in rows if row.get('record_type')=='android_alarm_template')
+    instance=next(row for row in rows if row.get('record_type')=='android_alarm_instance')
+    city=next(row for row in rows if row.get('record_type')=='android_clock_city')
+    assert template['time_local']=='08:30' and template['days_of_week']==31
+    assert instance['local_date']=='2023-08-12' and city['timezone_name']=='Asia/Shanghai'

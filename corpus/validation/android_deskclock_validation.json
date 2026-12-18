@@ -1,0 +1,9 @@
+{
+  "sample": "Real UCTF 2023 Deleted_Message Android DeskClock alarms.db plus exact-schema synthetic regression",
+  "status": "validated",
+  "real_alarm_templates": [
+    "08:30 daysOfWeek 31 enabled false",
+    "09:00 daysOfWeek 96 enabled false"
+  ],
+  "manual_handoff": "DeskClock rows preserve alarm template/instance/city structures, device-local schedule fields, day bitmask, enabled/vibrate/label/ringtone/state values and explicit non-UTC semantics for manual reconstruction."
+}
