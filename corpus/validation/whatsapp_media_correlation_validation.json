@@ -1,0 +1,14 @@
+{
+  "artifact": "whatsapp_media_correlation",
+  "status": "validated",
+  "scope": "WhatsApp message_media to controlled exported media correlation",
+  "validated_paths": [
+    "exact file basename/stem/hash matching",
+    "message_media rows linked to source copy and derived WAV paths",
+    "correlation JSONL/Markdown analyst handoff with unmatched-count caveat"
+  ],
+  "test_result": "1 passed using public Opus fixture and synthetic msgstore schema",
+  "limitations": [
+    "missing files, renamed paths and version-specific schema differences still require manual review; no match does not imply deletion"
+  ]
+}

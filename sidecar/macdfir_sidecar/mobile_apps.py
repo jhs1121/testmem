@@ -2310,6 +2310,38 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
     return rows
 
 
+def correlate_whatsapp_media(specialized_rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Any]:
+    media_files=[]
+    for row in specialized_rows:
+        if str(row.get("record_type") or "")=="mobile_opus_voice_file":
+            source=str(row.get("source_file") or "")
+            media_files.append({"record_type":row.get("record_type"),"source_file":source,"name":Path(source).name.lower(),"stem":Path(source).stem.lower(),"exported_path":row.get("source_copy_path") or row.get("wav_path"),"wav_path":row.get("wav_path",""),"sha256":row.get("sha256","")})
+    correlations=[];unmatched=0
+    for row in specialized_rows:
+        if str(row.get("record_type") or "")!="whatsapp_message_media":continue
+        references=[]
+        for key in ("file_path","media_name"):
+            value=str(row.get(key) or "")
+            if value:references.extend([Path(value).name.lower(),Path(value).stem.lower()])
+        hits=[]
+        for media in media_files:
+            if media["name"] in references or media["stem"] in references or media["sha256"] and media["sha256"]==str(row.get("media_hash") or ""):
+                hits.append(media)
+        if hits:
+            row["correlated_media"]=[{key:value for key,value in hit.items() if key not in {"name","stem"}} for hit in hits[:10]]
+            correlations.append({"message_media_row_id":row.get("row_id"),"message_row_id":row.get("message_row_id"),"file_path":row.get("file_path"),"media_name":row.get("media_name"),"correlated_media":row["correlated_media"],"database":row.get("database")})
+        else:unmatched+=1
+    if not correlations and not unmatched:return {}
+    corr_dir=output_dir/"whatsapp_media_correlation";corr_dir.mkdir(parents=True,exist_ok=True)
+    jsonl=corr_dir/"correlation.jsonl";write_jsonl(jsonl,correlations)
+    md=corr_dir/"correlation.md"
+    with md.open("w",encoding="utf-8") as handle:
+        handle.write("# WhatsApp media correlation\n\nExact basename/stem/hash matches between message_media rows and controlled media exports. Absence of a match does not imply deletion: path rewrites, missing folders and schema differences are common.\n\n")
+        for item in correlations[:500]:
+            handle.write(f"- message `{item.get('message_row_id')}` media `{item.get('file_path') or item.get('media_name')}` matched {len(item.get('correlated_media') or [])} exported file(s).\n")
+    return {"correlations":len(correlations),"unmatched_media_rows":unmatched,"jsonl":str(jsonl),"markdown":str(md),"manual_next_step":"Exact filename/stem/hash correlation only. Open correlation.jsonl and the controlled Opus/WAV exports, then validate message_row_id against WhatsApp message rows before attribution."}
+
+
 def correlate_classic_wechat_media(specialized_rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Any]:
     media_index={}
     for row in specialized_rows:
@@ -5088,6 +5120,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend({key:value for key,value in dict(candidate).items() if not key.startswith("_derived_key")} for candidate in (wechat_material.get("candidates") or []))
     specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))
     specialized_rows.extend(decrypt_whatsapp_crypt_databases(files, root_path, output_dir, db_rows, record_rows, carved_rows))
+    whatsapp_media_correlation=correlate_whatsapp_media(specialized_rows,output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
     write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)
@@ -5101,7 +5134,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     wechat4_media_correlation=correlate_wechat4_media(specialized_rows,output_dir)
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation,"modern_im_index": modern_im_index,"classic_wechat_media_correlation": classic_wechat_media_correlation}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation,"modern_im_index": modern_im_index,"classic_wechat_media_correlation": classic_wechat_media_correlation,"whatsapp_media_correlation": whatsapp_media_correlation}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
