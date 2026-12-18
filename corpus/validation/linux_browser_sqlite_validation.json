@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic Linux Chromium profile History plus existing bookmark/extension fixtures",
+  "status": "validated",
+  "history_url": "https://example.com",
+  "manual_handoff": "Linux scans now semantically parse browser SQLite artifacts in situ: Chromium history/search/downloads/cookies/logins/autofill/payment inventories and Firefox bookmarks/cookies retain source path plus schema-specific timestamps/redaction rules."
+}

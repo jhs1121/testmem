@@ -18,8 +18,9 @@ try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
     from .browser_bookmarks import scan_chromium_bookmarks
+    from .mobile_apps import parse_mobile_browser_database
 except ImportError:
-    scan_browser_caches = scan_browser_extensions = scan_chromium_bookmarks = None
+    scan_browser_caches = scan_browser_extensions = scan_chromium_bookmarks = parse_mobile_browser_database = None
 
 SYSLOG_TS = re.compile(r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+(.*)$")
 AUTH_EVENT = re.compile(r"(Accepted|Failed)\s+(password|publickey|keyboard-interactive/pam)\s+for\s+(?:invalid user\s+)?(\S+)\s+from\s+([0-9a-fA-F:.]+)")
@@ -46,6 +47,7 @@ LINUX_TABLES = {
     "linux_browser_cache.jsonl": ("linux_browser_cache", "Linux Browser Cache Entries"),
     "linux_browser_extensions.jsonl": ("linux_browser_extensions", "Linux Browser Extensions"),
     "linux_browser_bookmarks.jsonl": ("linux_browser_bookmarks", "Linux Browser Bookmarks"),
+    "linux_browser_sqlite.jsonl": ("linux_browser_sqlite", "Linux Browser SQLite Records"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -1064,6 +1066,21 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         tables["linux_browser_bookmarks.jsonl"].extend(scan_chromium_bookmarks(root_path) if scan_chromium_bookmarks is not None else [])
     except Exception as exc:
         tables["linux_browser_bookmarks.jsonl"].append({"record_type": "linux_browser_bookmarks_error", "error": str(exc)[:300]})
+    if parse_mobile_browser_database is not None:
+        browser_names={"history","cookies","login data","web data","places.sqlite","favicons.sqlite","formhistory.sqlite"}
+        for candidate in sorted(root_path.rglob("*"))[:50000]:
+            if len(tables["linux_browser_sqlite.jsonl"])>20000:break
+            if candidate.is_file() and candidate.name.lower() in browser_names:
+                try:
+                    relative=candidate.relative_to(root_path).as_posix()
+                except Exception:relative=candidate.name
+                try:
+                    browser_rows=parse_mobile_browser_database(candidate,relative)
+                    for row in browser_rows:
+                        row["linux_browser_source"]=relative
+                    tables["linux_browser_sqlite.jsonl"].extend(browser_rows)
+                except Exception:
+                    continue
     tables["linux_server_indicators.jsonl"].append({**indicators, "root_path": str(root_path)})
     output_dir.mkdir(parents=True, exist_ok=True)
     counts = {}
