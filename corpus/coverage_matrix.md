@@ -352,3 +352,8 @@
 - Elasticsearch 取证新增配置、索引 UUID、日志和 Lucene segment 二进制字符串证据提取；不伪装完整 Lucene 语义解码，但保留索引路径、字符串、大小和下一步，便于人工继续恢复消息。
 
 - Android Amarok 隐藏文件已按上游源码实现取证还原：识别 `.base64!amk/!amk1/!amk2`，自动恢复原始文件名和 bitwise-NOT 内容，导出可人工打开的图片/文件；实测恢复 `Screenshot_20250925-231717.png`。
+- Android 浏览器/夸克类 Chromium 数据库解析已补：`urls` 历史、`keyword_search_terms/search_terms/searches` 搜索词、`downloads` 下载，自动关联搜索词与 URL/标题/时间，实测恢复 `北京天气`。
+
+- Windows RDP/Terminal Services 事件聚合已补：Security 4624 LogonType 10 与 TerminalServices 通道统一输出来源 IP、用户、主机、事件记录号，公开题型的远控来源 IP 可直接人工核验。
+
+- 逆向中间产物补强：所有可疑字符串现在带文件偏移、PowerShell/自删除/密钥/URL/IP/flag 分类和反汇编接手建议，避免只做字符串堆砌。

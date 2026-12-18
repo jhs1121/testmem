@@ -2558,6 +2558,44 @@ def enrich_usn_with_mft(output_paths: dict[str, Path]) -> int:
     return enriched
 
 
+
+def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not evtx_jsonl.exists():
+        return rows
+    def field(row: dict[str, Any], names: list[str]) -> str:
+        lowered = {str(key).lower(): value for key, value in row.items()}
+        for name in names:
+            for key, value in lowered.items():
+                if key == name or key.endswith("_" + name) or key.endswith("data_" + name):
+                    return str(value)
+        return ""
+    try:
+        handle = evtx_jsonl.open(encoding="utf-8")
+    except OSError:
+        return rows
+    with handle:
+        for line in handle:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            channel = str(row.get("channel") or "")
+            provider = str(row.get("provider") or "")
+            event_id = str(row.get("event_id") or "")
+            logon_type = field(row, ["logontype"])
+            ip = field(row, ["ipaddress", "ipaddressornull", "clientaddress", "sourceaddress"])
+            user = field(row, ["targetusername", "subjectusername", "username", "user", "param1"])
+            terminal = "terminalservices" in (channel + provider).lower() or "remotedesktopservices" in (channel + provider).lower()
+            is_rdp = (event_id == "4624" and logon_type in {"10", "7"}) or terminal
+            if not is_rdp:
+                continue
+            rows.append({"record_type": "windows_rdp_event", "timestamp": row.get("timestamp", ""), "event_id": event_id, "event_record_id": row.get("event_record_id", ""), "event_kind": "remote_interactive_logon" if event_id == "4624" and logon_type == "10" else "terminal_services_event", "channel": channel, "provider": provider, "computer": row.get("computer", ""), "username": user, "source_ip": ip, "logon_type": logon_type, "source_file": row.get("source_file", ""), "raw_event_subset": {key: value for key, value in row.items() if any(token in str(key).lower() for token in ["ip", "user", "session", "logon", "client", "address"])}, "answer_candidate": ip, "manual_next_step": "RDP/Terminal Services event row. Validate exact source IP by correlating Security 4624 LogonType 10 with TerminalServices connection events at adjacent timestamps."})
+            if len(rows) >= max_rows:
+                break
+    return rows
+
+
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
         print("usage: windows_worker.py input_path output_dir [max_rows_per_source]", file=sys.stderr)
@@ -2733,6 +2771,8 @@ def main() -> int:
             registry_log_errors.append({"path": str(log_path), "error": error})
     row_counts["registry_logs"] += append_jsonl(output_paths["registry_logs"], iter(registry_log_rows))
     registry_log_handoff = write_registry_log_handoff(output_dir, registry_log_rows)
+    rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
+    append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
 
     for output_path in output_paths.values():
         if not output_path.exists():
@@ -2758,6 +2798,7 @@ def main() -> int:
         "windows_amcache_programs.jsonl": row_counts["amcache"],
         "windows_shimcache_entries.jsonl": row_counts["shimcache"],
         "windows_shellbags.jsonl": row_counts["shellbags"],
+        "windows_rdp_events.jsonl": len(rdp_event_rows),
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {

@@ -1,0 +1,11 @@
+{
+  "sample": "synthetic binary containing PowerShell/self-delete/key-like strings",
+  "status": "validated",
+  "offset_recorded": "0x0",
+  "categories": ["powershell_command_candidate"],
+  "validated_fields": [
+    "interesting-string file offsets",
+    "PowerShell/self-delete/key/URL/IP/flag categories",
+    "manual disassembler continuation guidance"
+  ]
+}

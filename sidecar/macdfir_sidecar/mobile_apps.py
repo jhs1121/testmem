@@ -914,6 +914,97 @@ def android_media_app_hint(path_value: str, owner_package: str = "") -> str:
 DOCUMENT_EXTENSIONS_RE = re.compile(r"[^\s\"'`<>|\\/:*?]+\.(?:docx?|xlsx?|pptx?|pdf|txt|csv)(?:[?#][^\s\"'`<>]*)?", re.I)
 
 
+
+def chromium_time(value: Any) -> str:
+    try:
+        number = int(value)
+        if number > 11644473600000000:
+            return datetime.fromtimestamp((number - 11644473600000000) / 1000000, tz=timezone.utc).isoformat()
+        if number > 9466848000000:
+            return datetime.fromtimestamp(number / 1000, tz=timezone.utc).isoformat()
+        if number > 946684800:
+            return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    except Exception:
+        pass
+    return ""
+
+
+def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 5000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        with sqlite_wal_work_copy(path) as work_path:
+            conn = sqlite3.connect(sqlite_readonly_uri(work_path), uri=True)
+    except Exception:
+        return rows
+    try:
+        tables = {row[0]: [col[1].lower() for col in conn.execute(f'PRAGMA table_info("{row[0]}")')] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        urls: dict[int, dict[str, Any]] = {}
+        if "urls" in tables and "url" in tables["urls"]:
+            cols = tables["urls"]
+            select_cols = [name for name in ["id", "url", "title", "visit_count", "typed_count", "last_visit_time", "hidden"] if name in cols]
+            if select_cols:
+                for values in conn.execute(f"SELECT {','.join(select_cols)} FROM urls ORDER BY rowid DESC LIMIT ?", (max_rows,)):
+                    row = dict(zip(select_cols, values))
+                    url_row = {
+                        "record_type": "mobile_browser_history",
+                        "database": relative,
+                        "url": row.get("url", ""),
+                        "title": row.get("title", ""),
+                        "visit_count": row.get("visit_count", ""),
+                        "typed_count": row.get("typed_count", ""),
+                        "last_visit_time_utc": chromium_time(row.get("last_visit_time", 0)),
+                        "hidden": row.get("hidden", ""),
+                        "manual_next_step": "Mobile Chromium-derived browser history row. For app-specific search questions, correlate keyword_search_terms/search terms rows with this URL/title and timestamps.",
+                    }
+                    rows.append(url_row)
+                    try:
+                        urls[int(row.get("id"))] = url_row
+                    except Exception:
+                        pass
+        for search_table in ["keyword_search_terms", "search_terms", "searches"]:
+            if search_table not in tables:
+                continue
+            cols = tables[search_table]
+            select_cols = [name for name in ["keyword_id", "url_id", "term", "search_term", "keyword", "normalized_term", "time", "last_visit_time"] if name in cols]
+            if not select_cols:
+                select_cols = cols[:6]
+            try:
+                for values in conn.execute(f"SELECT {','.join(select_cols)} FROM \"{search_table}\" ORDER BY rowid DESC LIMIT ?", (max_rows,)):
+                    row = dict(zip(select_cols, values))
+                    term = str(row.get("term") or row.get("search_term") or row.get("keyword") or row.get("normalized_term") or "")
+                    url_id = row.get("url_id") or row.get("keyword_id") or 0
+                    linked = urls.get(int(url_id), {}) if str(url_id).isdigit() else {}
+                    rows.append({
+                        "record_type": "mobile_browser_search",
+                        "database": relative,
+                        "table": search_table,
+                        "term": term,
+                        "url_id": url_id,
+                        "linked_url": linked.get("url", ""),
+                        "linked_title": linked.get("title", ""),
+                        "time_utc": chromium_time(row.get("time") or row.get("last_visit_time") or 0),
+                        "answer_candidate": term,
+                        "manual_next_step": "Recovered browser search term exactly as stored. Count rows per term for questions asking how many times a query was searched; inspect raw table if Quark uses custom columns.",
+                    })
+            except Exception:
+                pass
+        if "downloads" in tables:
+            cols = tables["downloads"]
+            select_cols = [name for name in ["target_path", "tab_url", "url", "start_time", "end_time", "file_name", "mime_type"] if name in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM downloads ORDER BY rowid DESC LIMIT ?", (max_rows,)):
+                        row = dict(zip(select_cols, values))
+                        rows.append({"record_type": "mobile_browser_download", "database": relative, "target_path": row.get("target_path", ""), "url": row.get("tab_url") or row.get("url") or "", "file_name": row.get("file_name", ""), "mime_type": row.get("mime_type", ""), "start_time_utc": chromium_time(row.get("start_time", 0)), "end_time_utc": chromium_time(row.get("end_time", 0))})
+                except Exception:
+                    pass
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+    return rows
+
+
 def scan_mobile_document_references(path: Path, relative: str, max_hits: int = 200, rows_per_table: int = 1000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
@@ -1924,6 +2015,9 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 telegram_rows = parse_telegram_cache_database(path, relative, output_dir)
                 if telegram_rows:
                     specialized_rows.extend(telegram_rows)
+            browser_rows = parse_mobile_browser_database(path, relative)
+            if browser_rows:
+                specialized_rows.extend(browser_rows)
             document_rows = scan_mobile_document_references(path, relative)
             if document_rows:
                 specialized_rows.extend(document_rows)

@@ -80,6 +80,38 @@ def interesting_string(value: str) -> bool:
     return bool(URL_RE.search(value) or IP_RE.search(value) or any(token in lowered for token in INTERESTING_TOKENS))
 
 
+
+def classify_interesting_string(value: str) -> list[str]:
+    lowered = value.lower()
+    categories: list[str] = []
+    if re.search(r"powershell(?:\.exe)?\s", lowered) or re.search(r"\b(?:iex|invoke-expression|frombase64string)\b", lowered):
+        categories.append("powershell_command_candidate")
+    if re.search(r"\b(?:cmd(?:\.exe)?\s+/c|del\s+/|erase\s+|deletefile|movefileex|self[-_ ]?delete)\b", lowered):
+        categories.append("delete_or_self_delete_candidate")
+    if re.fullmatch(r"[0-9a-fA-F]{16,64}", value.strip()):
+        categories.append("hex_key_or_material_candidate")
+    if re.fullmatch(r"[A-Za-z0-9+/]{16,88}={0,2}", value.strip()) and len(value.strip()) % 4 == 0:
+        categories.append("base64_key_or_payload_candidate")
+    if URL_RE.search(value):
+        categories.append("url")
+    if IP_RE.search(value):
+        categories.append("ip")
+    if "flag{" in lowered:
+        categories.append("flag_candidate")
+    return categories
+
+
+def locate_string_offset(data: bytes, value: str) -> str:
+    for encoding in ("utf-8", "utf-16le"):
+        try:
+            position = data.find(value.encode(encoding))
+        except Exception:
+            continue
+        if position >= 0:
+            return hex(position)
+    return ""
+
+
 def kind_for(path: Path, data: bytes) -> str:
     suffix = path.suffix.lower()
     if data.startswith(b"MZ"):
@@ -381,7 +413,7 @@ def main() -> int:
                 document_rows.append({"path": relative, "kind": kind, "part_index": index, "text": text[:50000]})
         for index, value in enumerate(strings[:1000], 1):
             if interesting_string(value):
-                string_rows.append({"path": relative, "kind": kind, "string_index": index, "value": value[:1000], "urls": URL_RE.findall(value)[:5], "ips": IP_RE.findall(value)[:5]})
+                string_rows.append({"path": relative, "kind": kind, "string_index": index, "value": value[:1000], "offset": locate_string_offset(data, value[:1000]), "categories": classify_interesting_string(value), "urls": URL_RE.findall(value)[:5], "ips": IP_RE.findall(value)[:5], "manual_next_step": "Use offset plus PE entrypoint/section table in reverse_files.jsonl to locate this string in a disassembler; categories prioritize PowerShell/self-delete/key/flag evidence without claiming semantic reverse engineering."})
         if kind == "binary" and xor_file_budget > 0 and size <= MAX_XOR_BYTES * 4:
             xor_file_budget -= 1
             for item in xor_candidates(data):

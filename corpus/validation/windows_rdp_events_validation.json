@@ -1,0 +1,13 @@
+{
+  "sample": "synthetic Security 4624 LogonType 10 EVTX-shaped row matching 2025 数证杯 finals remote-desktop question",
+  "status": "validated",
+  "source_ip": "192.168.50.238",
+  "username": "bob",
+  "event_kind": "remote_interactive_logon",
+  "validated_fields": [
+    "Security 4624 LogonType 10 extraction",
+    "TerminalServices/RemoteDesktopServices channel/provider inclusion",
+    "source IP/user/computer correlation fields",
+    "manual validation guidance for adjacent TerminalServices events"
+  ]
+}
