@@ -2365,6 +2365,16 @@ def build_modern_im_conversation_index(specialized_rows: list[dict[str, Any]], o
                 try:item=json.loads(line)
                 except Exception:continue
                 entries.append({"app":app,"database":row.get("file",""),"table":table,"timestamp":item.get("timestamp") or item.get("msg_time") or 0,"timestamp_utc":item.get("timestamp_utc",""),"conversation":item.get("conversation_display_name") or item.get("conversation_username") or item.get("peer_uin") or item.get("table") or table,"sender":item.get("sender_wxid") or item.get("sender_uin") or item.get("group_sender_wxid") or "","type":item.get("type_label") or item.get("msg_type") or item.get("type") or "","text":item.get("content") or item.get("display_text") or item.get("text_only") or "","source_export":path,"raw_sha256":item.get("raw_sha256","")})
+    # Classic decrypted WeChat rows are already semantic objects rather than
+    # per-table export files, so project them into the same index directly.
+    for row in specialized_rows:
+        if row.get("record_type")!="wechat_message":continue
+        timestamp_text=str(row.get("timestamp") or "")
+        numeric=0
+        try:
+            if timestamp_text:numeric=int(datetime.fromisoformat(timestamp_text.replace("Z","+00:00")).timestamp())
+        except Exception:pass
+        entries.append({"app":"wechat-classic","database":row.get("source_database",""),"table":row.get("source_table",""),"timestamp":numeric,"timestamp_utc":timestamp_text,"conversation":row.get("talker_remark") or row.get("talker_nickname") or row.get("talker") or row.get("conversation_table",""),"sender":row.get("group_sender_wxid") or row.get("sender_hint",""),"type":row.get("message_type",""),"text":row.get("content",""),"source_export":"mobile_app_specialized.jsonl","raw_sha256":row.get("content_sha256","")})
     entries.sort(key=lambda item:(int(item.get("timestamp") or 0),str(item.get("app")),str(item.get("table"))))
     index_dir=output_dir/"modern_im_index";index_dir.mkdir(parents=True,exist_ok=True)
     jsonl_path=index_dir/"conversation_index.jsonl";md_path=index_dir/"conversation_index.md"
@@ -2557,6 +2567,12 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
             elif row.get("record_type") == "ios_keychain_decrypted_item":
                 fields=row.get("decrypted_fields") or {}
                 lines.append(f"- keychain item table `{row.get('keychain_table')}` account `{fields.get('acct','')}` service `{fields.get('svce','')}` access-group `{fields.get('agrp','')}` (secret redacted in row)")
+    modern_index=output_dir/"modern_im_index"/"conversation_index.md"
+    if modern_index.exists():
+        lines.extend(["", "## Modern IM chronological conversation index", f"- merged authenticated QQ NT/WeChat message exports: `{modern_index}`", "- JSONL line-level projection: `"+str(output_dir/"modern_im_index"/"conversation_index.jsonl")+"`", "- Use empty conversation/sender fields as schema-gap indicators and verify raw_sha256/source_export before attribution."])
+    classic_corr=output_dir/"wechat_media_correlation"/"classic_correlation.md"
+    if classic_corr.exists():
+        lines.extend(["", "## Classic WeChat media correlation", f"- exact filename/stem correlation report: `{classic_corr}`", "- JSONL matches: `"+str(output_dir/"wechat_media_correlation"/"classic_correlation.jsonl")+"`", "- Unmatched references remain manual because imgPath, thumbnail prefixes and directory layouts vary by WeChat version."])
     if key_findings:
         lines.extend(["", "## Specialized parser findings"])
         for row in key_findings[:20]:

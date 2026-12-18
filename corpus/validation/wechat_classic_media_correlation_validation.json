@@ -7,7 +7,9 @@
     "exact imgPath/content filename-stem correlation from message rows to media objects",
     "correlation JSONL/Markdown intermediate handoff generated for manual continuation",
     "iOS AppDomain-com.tencent.xin Img/Audio media-path recognition",
-    "classic group-message sender prefix stripping and contact remark/nickname resolution"
+    "classic group-message sender prefix stripping and contact remark/nickname resolution",
+    "analyst handoff direct links to merged conversation and media correlation indexes",
+    "classic WeChat semantic messages included in chronological conversation index"
   ],
   "test_result": "targeted group and media correlation tests passed",
   "limitations": [
