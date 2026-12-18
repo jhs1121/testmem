@@ -1220,7 +1220,7 @@ def parse_android_media_store(path: Path, relative: str, max_rows: int = 30000) 
             columns = {str(row[1]) for row in conn.execute(f"PRAGMA table_info({table})")}
             if "_data" not in columns:
                 continue
-            selected = [column for column in ("_id", "_data", "_display_name", "mime_type", "_size", "date_added", "date_modified", "owner_package_name", "relative_path", "bucket_display_name", "is_pending", "is_trashed") if column in columns]
+            selected = [column for column in ("_id", "_data", "_display_name", "mime_type", "_size", "date_added", "date_modified", "datetaken", "latitude", "longitude", "duration", "width", "height", "volume_name", "owner_package_name", "relative_path", "bucket_display_name", "is_pending", "is_trashed") if column in columns]
             if not selected:
                 continue
             query = f"SELECT {', '.join(selected)} FROM {table} LIMIT ?"
@@ -1244,12 +1244,19 @@ def parse_android_media_store(path: Path, relative: str, max_rows: int = 30000) 
                     "date_modified_utc": android_media_epoch(item.get("date_modified")),
                     "owner_package_name": owner,
                     "app_hint": hint,
+                    "date_taken_utc": android_media_epoch(item.get("datetaken")),
+                    "latitude": item.get("latitude") or "",
+                    "longitude": item.get("longitude") or "",
+                    "duration_ms": item.get("duration") or "",
+                    "width": item.get("width") or "",
+                    "height": item.get("height") or "",
+                    "volume_name": item.get("volume_name") or "",
                     "relative_path": item.get("relative_path") or "",
                     "bucket_display_name": item.get("bucket_display_name") or "",
                     "is_pending": item.get("is_pending") or "",
                     "is_trashed": item.get("is_trashed") or "",
                     "event_time": android_media_epoch(item.get("date_modified")) or android_media_epoch(item.get("date_added")),
-                    "manual_next_step": "Android MediaStore rows tie gallery-visible files to paths, source package names, buckets and timestamps; filter app_hint/owner_package_name to answer source-application counts.",
+                    "manual_next_step": "Android MediaStore rows tie gallery-visible files to paths, source package names, buckets and timestamps; filter app_hint/owner_package_name to answer source-application counts; GPS, datetaken, dimensions and volume values are retained when MediaStore records them.",
                 })
                 if total >= max_rows:
                     break

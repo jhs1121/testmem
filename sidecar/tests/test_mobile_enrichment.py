@@ -514,3 +514,20 @@ def test_mobile_chromium_login_inventory_hashes_encrypted_password(tmp_path):
     assert login['username']=='alice' and login['times_used']==3
     assert login['encrypted_password_sha256']==hashlib.sha256(b'encrypted-password').hexdigest()
     assert 'encrypted-password' not in json.dumps(login)
+
+
+def test_android_media_store_gps_dimensions_and_owner(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'media';root.mkdir()
+    conn=sqlite3.connect(root/'external.db')
+    conn.execute('create table files(_id integer,_data text,_display_name text,_size integer,mime_type text,date_added integer,date_modified integer,datetaken integer,latitude real,longitude real,bucket_display_name text,owner_package_name text,relative_path text,width integer,height integer,volume_name text)')
+    conn.execute('insert into files values(1,?,?,?,?,1700000000,1700000000,1700000000000,31.1,121.2,?,?,?,1080,1920,?)',('/sdcard/DCIM/Camera/photo.jpg','photo.jpg',12345,'image/jpeg','Camera','com.android.camera','DCIM/Camera/','external_primary'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    item=next(row for row in rows if row.get('record_type')=='android_media_store_item')
+    assert item['file_path']=='/sdcard/DCIM/Camera/photo.jpg'
+    assert item['latitude']==31.1 and item['longitude']==121.2
+    assert item['width']==1080 and item['volume_name']=='external_primary'
+    assert item['date_taken_utc']=='2023-11-14T22:13:20+00:00'

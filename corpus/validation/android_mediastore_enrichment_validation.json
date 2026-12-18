@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic Android MediaProvider external.db files table",
+  "status": "validated",
+  "file": "/sdcard/DCIM/Camera/photo.jpg",
+  "coordinates": "31.1,121.2",
+  "dimensions": "1080x1920",
+  "manual_handoff": "Android MediaStore rows preserve original file/relative paths, owner package, bucket, volume, timestamps in mixed units, optional GPS coordinates, dimensions/duration and pending/trash state so analysts can pivot by source app and validate media provenance manually."
+}
