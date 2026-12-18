@@ -3182,7 +3182,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         if usage_rows:
             specialized_rows.extend(usage_rows)
         if lower_name in {"keychain-backup.plist", "keychain_backup.plist"} or "keychain-backup" in lower_name:
-            specialized_rows.extend(parse_ios_keychain_backup(path, relative))
+            specialized_rows.extend(parse_ios_keychain_backup(path, relative, output_dir=output_dir))
         if "org.whispersystems.signal" in lower_name and lower_name.endswith(".log"):
             relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
             try:

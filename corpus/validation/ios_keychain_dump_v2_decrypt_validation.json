@@ -1,0 +1,13 @@
+{
+  "sample": "Synthetic UFED/KeychainDump v2 plist with AES-GCM authenticated metadata/data payloads",
+  "status": "validated",
+  "validated_paths": [
+    "classKeyIdxToUnwrappedMetadataClassKey metadata-key unwrap",
+    "AES-GCM metadata authentication",
+    "AES-GCM data authentication",
+    "ASN.1 DER service/account/access-group extraction",
+    "redacted rows plus controlled plaintext export"
+  ],
+  "manual_handoff": "rows expose metadata and hashes only; decrypted_entries JSON stays in the controlled artifact output for credential use",
+  "limitation": "this does not bypass encryption or recover missing keys; it parses exports that already carry unwrapped per-entry keys"
+}
