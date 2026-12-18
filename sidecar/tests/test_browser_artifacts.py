@@ -149,3 +149,13 @@ def test_shimcache_windows10_synthetic():
     assert rows[0]['path']=='C:\\Tools\\demo.exe'
     assert rows[0]['modified_time']=='2024-01-02T03:04:05+00:00'
     assert rows[0]['layout']=='windows10-10ts'
+
+
+def test_browser_session_binary_url_extraction(tmp_path):
+    from macdfir_sidecar.windows_worker import extract_browser_session_rows
+    path=tmp_path/'Session_123'
+    path.write_bytes(b'SNSS\x01\x00junkhttps://example.com/secret?q=1\x00xxhttp://test.local/a\x00')
+    rows,error=extract_browser_session_rows(path)
+    assert not error
+    assert [row['url'] for row in rows]==['https://example.com/secret?q=1','http://test.local/a']
+    assert rows[0]['manual_next_step']

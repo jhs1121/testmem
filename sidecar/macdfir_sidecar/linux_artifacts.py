@@ -30,6 +30,8 @@ LINUX_TABLES = {
     "linux_openwrt.jsonl": ("linux_openwrt", "OpenWrt Router Configuration"),
     "linux_kubernetes.jsonl": ("linux_kubernetes", "Kubernetes Manifests"),
     "linux_blind_sql_injection.jsonl": ("linux_blind_sql_injection", "Blind SQL Injection Reconstruction"),
+    "linux_cups_printing.jsonl": ("linux_cups_printing", "Linux CUPS Printer Activity"),
+    "linux_remote_access.jsonl": ("linux_remote_access", "Linux Remote Access Software Logs"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -51,7 +53,11 @@ def is_linux_candidate(relative: str) -> bool:
     name = lowered.rsplit("/", 1)[-1]
     if lowered.startswith(("/etc/systemd/", "/usr/lib/systemd/", "/lib/systemd/")) and lowered.endswith((".service", ".timer", ".target", ".path", ".socket")):
         return True
-    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/crontab", "/etc/ssh/sshd_config"}:
+    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/crontab", "/etc/ssh/sshd_config", "/etc/hostname"}:
+        return True
+    if lowered.startswith(("/etc/cups/", "/var/log/cups/", "/var/log/sunlogin", "/var/log/todesk")):
+        return True
+    if name.startswith(("sunlogin", "todesk")) and (".log" in name or name.endswith((".1", ".2", ".3", ".4", ".5", ".6", ".7", ".8", ".9"))):
         return True
     if lowered.startswith("/etc/cron") or lowered.startswith("/var/spool/cron"):
         return True
@@ -590,6 +596,81 @@ def write_blind_sqli_handoff(output_dir: Path, rows: list[dict[str, Any]], stats
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return str(path)
 
+
+
+def parse_remote_access_rows(path: str, software: str, text: str, max_rows: int = 20000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    ip_pattern = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b")
+    filename_pattern = re.compile(r"[\w\u4e00-\u9fff .()（）_-]+\.(?:docx?|xlsx?|pptx?|pdf|txt|zip|rar|7z|jpg|jpeg|png|exe|dll|apk|csv|json|mxt)", re.I)
+    ts_pattern = re.compile(r"(20\d{2}[-/]\d{1,2}[-/]\d{1,2}[T ]\d{1,2}:\d{2}:\d{2}(?:\.\d+)?)")
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if len(rows) >= max_rows:
+            break
+        stripped = line.strip()
+        if not stripped:
+            continue
+        endpoints = ip_pattern.findall(stripped)
+        filenames = filename_pattern.findall(stripped)
+        lowered = stripped.lower()
+        interesting = endpoints or filenames or any(token in lowered for token in ["connect", "login", "remote", "control", "file", "transfer", "recv", "send", "session"])
+        if not interesting:
+            continue
+        timestamp_match = ts_pattern.search(stripped)
+        event_type = "file_transfer" if filenames and any(token in lowered for token in ["file", "transfer", "recv", "send", "download", "upload"]) else "remote_control_event"
+        rows.append({
+            "record_type": "remote_access_log_event",
+            "software": software,
+            "timestamp_text": timestamp_match.group(1) if timestamp_match else "",
+            "event_type": event_type,
+            "endpoints": endpoints[:12],
+            "public_endpoint": endpoints[0] if endpoints else "",
+            "filenames": filenames[:12],
+            "raw": stripped[:1000],
+            "path": path,
+            "line_number": line_number,
+            "manual_next_step": "Remote access logs often answer controller endpoint, session time, and transferred filenames. Sort by timestamp_text/path/line_number and correlate endpoints with firewall/auth logs.",
+        })
+    return rows
+
+
+def parse_cups_rows(path: str, name: str, text: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for line_number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if name == "page_log":
+            match = re.match(r"^(\S+)\s+(\S+)\s+(\d+)\s+\[([^\]]+)\](?:\s+(.*))?$", stripped)
+            if match:
+                printer, user, job_id, timestamp_text, remainder = match.groups()
+                tokens = remainder.split() if remainder else []
+                rows.append({
+                    "record_type": "cups_print_job",
+                    "printer": printer,
+                    "user": user,
+                    "job_id": int(job_id),
+                    "timestamp_text": timestamp_text,
+                    "copies": tokens[0] if len(tokens) > 0 else "",
+                    "pages": tokens[1] if len(tokens) > 1 else "",
+                    "billing": tokens[2] if len(tokens) > 2 else "",
+                    "originating_host": tokens[3] if len(tokens) > 3 else "",
+                    "job_name": " ".join(tokens[4:]) if len(tokens) > 4 else "",
+                    "raw": stripped[:800],
+                    "path": path,
+                    "line_number": line_number,
+                    "manual_next_step": "CUPS page_log rows tie printer, user, job id, time, host and document name; correlate with spool directories and file contents for exact printed material.",
+                })
+        elif name == "access_log":
+            match = re.match(r"^(\S+)\s+\S+\s+\S+\s+\[([^\]]+)\]\s+\"([^\"]*)\"\s+(\d+)\s+(\S+)", stripped)
+            if match:
+                host, timestamp_text, request, status, size = match.groups()
+                rows.append({"record_type": "cups_http_access", "host": host, "timestamp_text": timestamp_text, "request": request, "status": int(status), "bytes": size, "raw": stripped[:800], "path": path, "line_number": line_number})
+        elif name in {"cupsd.conf", "cups-files.conf"} or stripped.startswith(("PageLog", "AccessLog", "ErrorLog", "DocumentRoot", "ServerRoot", "DataDir", "Printcap")):
+            key_value = stripped.split(None, 1)
+            rows.append({"record_type": "cups_config", "directive": key_value[0], "value": key_value[1] if len(key_value) > 1 else "", "raw": stripped[:800], "path": path, "line_number": line_number})
+    return rows
+
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
@@ -639,6 +720,14 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             handoff = write_blind_sqli_handoff(output_dir, blind_rows, blind_stats)
             if handoff:
                 tables["linux_artifact_sources.jsonl"].append({"path": handoff, "kind": "analyst_handoff", "size_bytes": Path(handoff).stat().st_size})
+        elif lowered.startswith(("var/log/sunlogin", "var/log/todesk")) or name.startswith(("sunlogin", "todesk")):
+            software = "sunlogin" if "sunlogin" in lowered else "todesk"
+            tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
+        elif lowered.startswith(("etc/cups/", "var/log/cups/")):
+            tables["linux_cups_printing.jsonl"].extend(parse_cups_rows(full_path, name, text))
+        elif lowered == "etc/hostname":
+            hostname = next((line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")), "")
+            tables["linux_config_rows.jsonl"].append({"config_type": "hostname", "path": full_path, "key": "hostname", "value": hostname, "raw": hostname})
         elif lowered.endswith((".service", ".timer", ".path", ".socket")) and ("systemd/" in lowered):
             row = parse_systemd(full_path, text)
             row["source_size_bytes"] = size

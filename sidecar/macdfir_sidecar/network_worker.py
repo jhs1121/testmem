@@ -31,6 +31,10 @@ try:
     from .heartbleed_recovery import recover_heartbleed_tls
 except ImportError:
     from heartbleed_recovery import recover_heartbleed_tls
+try:
+    from .wifi_forensics import WifiCaptureTracker, WifiHandshakeGroup, wpa_candidate_passwords, crack_wpa_groups
+except ImportError:
+    from wifi_forensics import WifiCaptureTracker, WifiHandshakeGroup, wpa_candidate_passwords, crack_wpa_groups
 
 conf.verb = 0
 
@@ -4527,6 +4531,7 @@ def main() -> int:
     usb_mouse_reports: list[dict[str, Any]] = []
     smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
     counts = defaultdict(int)
+    wifi_tracker = WifiCaptureTracker()
 
     capture_path = input_path
     converted = convert_5view_capture(input_path, output_dir)
@@ -4556,6 +4561,7 @@ def main() -> int:
                     else:
                         usb_mouse_reports.append(usb_report)
                         counts["usb_mouse_reports"] += 1
+                wifi_tracker.consume(packet, index, utc_iso(float(packet.time)))
                 continue
             src = str(ip.src)
             dst = str(ip.dst)
@@ -5489,6 +5495,30 @@ def main() -> int:
     write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
     write_jsonl(indicators_path, indicators)
     write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows, vault_sync_rows, encrypted_stream_rows)
+    wifi_summary_rows = wifi_tracker.summaries()
+    wifi_supplied = [value.strip() for value in os.environ.get("MACDFIR_NETWORK_PASSWORD_CANDIDATES", "").splitlines() if value.strip()]
+    wifi_groups = []
+    grouped_wifi = {}
+    for message in wifi_tracker.messages:
+        key = (message.ap or message.bssid, message.station)
+        if key[0] and key[1]:
+            grouped_wifi.setdefault(key, []).append(message)
+    for key, messages in grouped_wifi.items():
+        ssid = next((message.ssid for message in messages if message.ssid), "")
+        grouped = WifiHandshakeGroup(ssid, key[0], key[1])
+        grouped.messages.extend(messages)
+        wifi_groups.append(grouped)
+    wifi_candidates = wpa_candidate_passwords([row.get("ssid", "") for row in wifi_summary_rows], wifi_supplied)
+    crack_wpa_groups(wifi_groups, wifi_candidates)
+    for index, group in enumerate(wifi_groups):
+        if index < len(wifi_summary_rows):
+            wifi_summary_rows[index]["password_sha256"] = group.cracked_password_sha256
+            wifi_summary_rows[index]["password_cracked"] = bool(group.cracked_password_sha256)
+            wifi_summary_rows[index]["password_crack_method"] = "wpa-pbkdf2-dictionary-validation" if group.cracked_password_sha256 else ""
+    write_jsonl(output_dir / "network_wpa_eapol_messages.jsonl", wifi_tracker.eapol_rows)
+    write_jsonl(output_dir / "network_wpa_handshakes.jsonl", wifi_summary_rows)
+    hashcat_lines = [row.get("hashcat_22000", "") for row in wifi_summary_rows if row.get("hashcat_22000")]
+    (output_dir / "wifi_handshake.hc22000").write_text("\n".join(hashcat_lines) + ("\n" if hashcat_lines else ""), encoding="utf-8")
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)
@@ -5505,6 +5535,10 @@ def main() -> int:
         "http_requests": int(counts["http"]),
         "usb_hid_keyboard_streams": len(usb_hid_rows),
         "usb_hid_mouse_streams": len(usb_mouse_rows),
+        "wpa_eapol_messages": len(wifi_tracker.eapol_rows),
+        "wpa_handshake_groups": len(wifi_summary_rows),
+        "wpa_crackable_handshakes": sum(1 for row in wifi_summary_rows if row.get("crackable")),
+        "wpa_passwords_validated": sum(1 for row in wifi_summary_rows if row.get("password_cracked")),
         "fiveview_records": int(counts["fiveview_records"]),
         "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
         "tcp_streams": len(tcp_streams),

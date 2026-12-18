@@ -1,0 +1,16 @@
+{
+  "sample": "synthetic WPA2 four-way M1/M2 capture built to match 2025 数证杯初赛 traffic requirement",
+  "status": "validated",
+  "ssid": "laozhaoWIFI",
+  "eapol_messages": 2,
+  "handshake_groups": 1,
+  "crackable_handshakes": 1,
+  "password_validated_by_pbkdf2_mic": true,
+  "password_sha256": "82ba282866561e80baf7db398b9443454eda672bd227d78c9c3118537d27409a",
+  "outputs": [
+    "network_wpa_eapol_messages.jsonl",
+    "network_wpa_handshakes.jsonl",
+    "wifi_handshake.hc22000"
+  ],
+  "notes": "Extracts BSSID/SSID, stations, M1-M4 key-info classification, nonces, MIC hashes, zeroed EAPOL bytes, hashcat 22000 lines, and validates WPA/WPA2 passwords without writing plaintext to artifacts."
+}

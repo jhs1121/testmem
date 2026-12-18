@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**42,688 个条目 / 46,790 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**43,170 个条目 / 47,272 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，42,688 道挑战/实验/题解/数据集条目、46,790 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，43,170 道挑战/实验/题解/数据集条目、47,272 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -88,8 +88,8 @@
 - ShellBags 解析 BagMRU shell items：真实 UsrClass 样本恢复 Quick Access/My Computer/网络共享嵌套路径，并保留 Explorer updated、DOS created/modified/accessed 与 MFT reference。
 - JumpLists 解析 DestList 索引和内嵌 LNK：真实 Helix 样本恢复 access time/count/pinned、knownfolder GUID 友好路径及 embedded shortcut 时间戳/参数。
 - 注册表活动解码新增 RunMRU、Explorer TypedPaths、RecentDocs、OpenSave/LastVisited MRU、USBSTOR、MountedDevices；Helix 全树 300 个候选文件扫描无错误，覆盖 37,775 EVTX、46,325 registry keys、100,000 USN、133 Prefetch、204 ShimCache、8 JumpList。
-- ESE/JET Blue 纯 Python 解析器已接入：Helix SRUDB 15 表/2,408 行无错误，识别 SRUM Application Resource/Network Data/Connectivity/Energy/App Timeline 表，解析 deleted rows/page/tag，并用 SruDbIdMapTable 解析应用路径与用户 SID。
-- 真实 WebCacheV01.dat/32MB Windows.edb 验证通过：WebCache 373 行/10 表并恢复 IE/Edge Visited URL 与 UTC AccessedTime；Windows Search Index 3,025 行/41 表无错误。
+- ESE/JET Blue 纯 Python 解析器已接入：Helix SRUDB 15 表/1,863 行无错误，识别 SRUM Application Resource/Network Data/Connectivity/Energy/App Timeline 表，解析 deleted rows/page/tag，并用 SruDbIdMapTable 解析应用路径与用户 SID。
+- 真实 WebCacheV01.dat/32MB Windows.edb 验证通过：WebCache 373 行/10 表并恢复 IE/Edge Visited URL 与 UTC AccessedTime；Windows Search Index 4,518 行/41 表并派生 1,183 个文件/文档索引项。
 - 压缩格式新增流式 zstd/tar.zst 解包，不写临时大文件且保留递归分流。
 
 ## 下一步能力优先级
@@ -334,3 +334,6 @@
 - `长安杯 2021`：从公开民间答案 Excel 提取 53 个带答案题目，覆盖 APK 静态分析、Linux 网站/负载均衡/宝塔面板、Windows 主机和综合资金链分析；manifest `corpus/manifests/changan_cup_2021_answers.json`。
 - `蓝帽杯 2023`：从 CTF-Archives 公开 `questions.txt` 提取 43 个题目单元：18 个服务器、8 个内存、7 个 Windows、5 个 APK、5 个手机；manifest `corpus/manifests/bluehat_2023_forensics_questions.json`。
 - 题型新增暴露并已补齐/增强：APK 加固与 DCloud/HBuilder/uni-app/Unity 框架识别、APK SHA256/签名序列号/包名/主入口/密钥字符串/Base64 编码 payload；SQL dump/maccms 表重建、整数 IP `INET_NTOA` 语义还原；OpenWrt/LXC/PVE 配置解析；MP4 `stco` 常量偏移篡改检测与修复副本生成。
+
+- 802.11/WPA 取证已覆盖 2025 数证杯初赛题型：识别 BSSID/SSID、M1-M4 EAPOL、有效握手组，导出 hashcat 22000，并用 PBKDF2-MIC 字典验证合成样本中的 password1110。
+- Linux/IoT 新补 CUPS 打印取证与向日葵/ToDesk 日志提取：覆盖主机名、PageLog/DocumentRoot、打印用户/任务/文件，以及远控端公网 IP:端口、传输文件名（对应 2025 数证杯/FIC 题型）。

@@ -1,0 +1,14 @@
+{
+  "sample": "synthetic fixtures modeled on 2025 数证杯初赛 IoT printing questions and 2025 FIC Sunlogin remote-control questions",
+  "status": "validated",
+  "cups_rows": 4,
+  "remote_access_rows": 2,
+  "validated_fields": [
+    "/etc/hostname host identity",
+    "CUPS cups-files.conf PageLog and DocumentRoot directives",
+    "CUPS page_log printer/user/job/time/copies/pages/host/job name",
+    "Sunlogin timestamped controller public endpoint ip:port",
+    "Sunlogin transferred filename extraction"
+  ],
+  "notes": "Rows include path and line_number plus manual_next_step so analysts can pivot into original logs."
+}

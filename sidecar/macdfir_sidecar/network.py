@@ -32,6 +32,8 @@ OUTPUT_TABLES = {
     "network_ics_protocols.jsonl": "network_ics_protocols",
     "network_ics_covert.jsonl": "network_ics_covert",
     "network_usb_hid.jsonl": "network_usb_hid",
+    "network_wpa_eapol_messages.jsonl": "network_wpa_eapol_messages",
+    "network_wpa_handshakes.jsonl": "network_wpa_handshakes",
 }
 
 

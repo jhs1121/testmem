@@ -10,6 +10,7 @@ import logging
 import re
 import sqlite3
 import struct
+import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -81,6 +82,8 @@ def candidate_kind(path: Path) -> str:
         return "browser"
     if name in {"bookmarks", "logins.json", "local state"}:
         return "browser"
+    if name.startswith(("session_", "tabs_", "sessionstore")):
+        return "browser_session"
     if name.endswith(".lnk") or (len(header) >= 4 and header[:4] == b"L\x00\x00\x00"):
         return "lnk"
     if name.endswith(".automaticdestinations-ms") or name.endswith(".customdestinations-ms"):
@@ -1518,6 +1521,108 @@ def parse_jumplist_file(path: Path) -> tuple[list[dict[str, Any]], str]:
 
 
 
+
+def lz4_decompress_until_end(data: bytes, max_output: int = 20 * 1024 * 1024) -> bytes:
+    """Best-effort LZ4 block decompressor for forensic containers with unknown output size."""
+    output = bytearray()
+    pos = 0
+    while pos < len(data) and len(output) < max_output:
+        token = data[pos]
+        pos += 1
+        literal_len = token >> 4
+        if literal_len == 15:
+            while pos < len(data):
+                value = data[pos]
+                pos += 1
+                literal_len += value
+                if value != 255:
+                    break
+        literal_end = min(pos + literal_len, len(data))
+        output.extend(data[pos:literal_end])
+        pos = literal_end
+        if pos + 2 > len(data):
+            break
+        match_offset = int.from_bytes(data[pos:pos + 2], "little")
+        pos += 2
+        if match_offset <= 0 or match_offset > len(output):
+            break
+        match_len = token & 0x0F
+        if match_len == 15:
+            while pos < len(data):
+                value = data[pos]
+                pos += 1
+                match_len += value
+                if value != 255:
+                    break
+        match_len += 4
+        start = len(output) - match_offset
+        for index in range(match_len):
+            if len(output) >= max_output:
+                break
+            output.append(output[start + index])
+    return bytes(output)
+
+
+def extract_browser_session_rows(path: Path, max_rows: int = 500) -> tuple[list[dict[str, Any]], str]:
+    """Extract URLs/titles from Chromium session files and Firefox sessionstore JSON/jsonlz4."""
+    rows: list[dict[str, Any]] = []
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return rows, str(exc)[:300]
+    lower = path.name.lower()
+    text = ""
+    container = "binary_session"
+    if data.startswith(b"mozLz40\x00"):
+        container = "firefox_jsonlz4_session"
+        data = lz4_decompress_until_end(data[8:])
+    if data[:1] in {b"{", b"["}:
+        try:
+            text = data.decode("utf-8", "replace")
+            container = "json_session" if not lower.endswith(".jsonlz4") else container
+        except Exception:
+            text = ""
+    seen: set[str] = set()
+    def add_url(url: str, title: str = "", position: int = 0) -> None:
+        url = url.strip().strip('"\'<>()[]{}')
+        if not url.startswith(("http://", "https://", "file://")) or url in seen or len(rows) >= max_rows:
+            return
+        seen.add(url)
+        rows.append({
+            "record_type": "browser_session_entry",
+            "browser_session_container": container,
+            "url": url,
+            "title": title,
+            "position": position,
+            "source_file": str(path),
+            "manual_next_step": "Browser session entries preserve open/restored tabs but usually lack reliable visit timestamps; correlate URL/title with History, cache and WebCache records.",
+        })
+    if text:
+        try:
+            parsed = json.loads(text)
+            def walk_json(obj: Any) -> None:
+                if isinstance(obj, dict):
+                    url = str(obj.get("url") or obj.get("spec") or "")
+                    if url:
+                        add_url(url, str(obj.get("title") or obj.get("name") or ""))
+                    for value in obj.values():
+                        if isinstance(value, (dict, list)):
+                            walk_json(value)
+                elif isinstance(obj, list):
+                    for value in obj:
+                        walk_json(value)
+            walk_json(parsed)
+        except Exception:
+            pass
+    for match in re.finditer(rb"(?:https?|file)://[^\x00\x09\x0a\x0d\x20\"'<>\\]+", data, re.I):
+        try:
+            url = match.group(0).decode("utf-8", "replace")
+        except Exception:
+            continue
+        add_url(url, position=match.start())
+    return rows, "" if rows else "no browser session URLs found"
+
+
 def ese_value_key(column: Any) -> int:
     return -column.id if getattr(column, "from_template", False) and column.id >= 256 else column.id
 
@@ -1590,7 +1695,7 @@ def decode_srum_id_blob(value: Any, id_type: Any) -> tuple[str, dict[str, Any]]:
     return str(details.get("exe_info") or text), details
 
 
-def parse_ese_database_file(path: Path, max_rows: int = 10000, max_rows_per_table: int = 500) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+def parse_ese_database_file(path: Path, max_rows: int = 10000, max_rows_per_table: int = 5000) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
     """Parse ESE/JET Blue databases (SRUDB, Windows.edb, WebCache) with the vendored Apache-2.0 crush reader."""
     if EseDatabase is None:
         return [], [], "ESE reader unavailable"
@@ -1605,11 +1710,16 @@ def parse_ese_database_file(path: Path, max_rows: int = 10000, max_rows_per_tabl
                     "table": table.name,
                     "table_meaning": SRUM_TABLE_NAMES.get(table.name.upper(), ""),
                     "fdp": table.fdp,
+                    "database_state": db.header.state_name,
+                    "database_page_size": db.header.page_size,
+                    "database_format": db.header.format_text,
                     "columns": [{"name": col.name, "id": col.id, "type": col.type_name, "codepage": col.codepage, "flags": col.flags} for col in columns],
                     "source_file": str(path),
                 })
                 problems: list[Any] = []
                 count = 0
+                if table.name in {"MSysObjects", "MSysObjectsShadow", "MSysObjids", "MSysLocales"}:
+                    continue
                 try:
                     iterator = db.iter_records(table, problems)
                     for record in iterator:
@@ -1623,8 +1733,18 @@ def parse_ese_database_file(path: Path, max_rows: int = 10000, max_rows_per_tabl
                                 values[col.name] = json_safe_ese_value(value)
                         event_time = ""
                         for value_name, value in list(values.items()):
-                            if "time" not in value_name.lower():
+                            temporal_name = any(token in value_name.lower() for token in ("time", "date", "modified", "created", "accessed"))
+                            if not temporal_name:
                                 continue
+                            if isinstance(value, dict) and isinstance(value.get("hex"), str) and len(value.get("hex") or "") == 16:
+                                try:
+                                    raw_time = int.from_bytes(bytes.fromhex(value["hex"]), "little")
+                                except ValueError:
+                                    raw_time = 0
+                                decoded_time = windows_filetime(raw_time) if 116444736000000000 < raw_time < 2650467743999999999 else ""
+                                if decoded_time:
+                                    values[value_name + "_utc"] = decoded_time
+                                    event_time = event_time or decoded_time
                             if isinstance(value, int) and 116444736000000000 < value < 2650467743999999999:
                                 decoded_time = windows_filetime(value)
                                 if decoded_time:
@@ -1677,6 +1797,37 @@ def parse_ese_database_file(path: Path, max_rows: int = 10000, max_rows_per_tabl
                     if mapped.get("srum_text"):
                         row[prefix + "_raw"] = mapped.get("srum_text")
             row["table_meaning"] = SRUM_TABLE_NAMES.get(str(row.get("table") or "").upper(), "")
+        search_rows: list[dict[str, Any]] = []
+        for row in list(record_rows):
+            if row.get("table") != "SystemIndex_PropertyStore":
+                continue
+            values = row.get("values") or {}
+            interesting = {name: value for name, value in values.items() if any(token in name.lower() for token in ("contact", "message", "email", "author", "title", "subject", "document")) and name not in {"System_Document_DateCreated", "System_Document_DateSaved"}}
+            md5_value = values.get("0F-InvertedOnlyMD5")
+            search_rows.append({
+                "record_type": "windows_search_index_item",
+                "work_id": values.get("WorkID"),
+                "item_path": values.get("4447-System_ItemPathDisplay") or values.get("33-System_ItemUrl") or "",
+                "item_name": values.get("4443-System_ItemNameDisplay") or values.get("11-System_FileName") or "",
+                "folder": values.get("4440-System_ItemFolderPathDisplay") or "",
+                "item_type": values.get("4450-System_ItemType") or values.get("5-System_ItemTypeText") or "",
+                "size": values.get("13F-System_Size"),
+                "file_attributes": values.get("14F-System_FileAttributes"),
+                "created": values.get("16F-System_DateCreated_utc") or "",
+                "modified": values.get("15F-System_DateModified_utc") or "",
+                "accessed": values.get("17F-System_DateAccessed_utc") or "",
+                "gathered": values.get("4631F-System_Search_GatherTime_utc") or "",
+                "item_date": values.get("4438-System_ItemDate_utc") or "",
+                "is_folder": values.get("4434-System_IsFolder"),
+                "is_deleted": values.get("4430-System_IsDeleted"),
+                "is_encrypted": values.get("4431-System_IsEncrypted"),
+                "md5": (md5_value or {}).get("hex") if isinstance(md5_value, dict) else "",
+                "interesting_properties": interesting,
+                "event_time": row.get("event_time", ""),
+                "source_file": row.get("source_file", ""),
+                "manual_next_step": "Windows Search indexes deleted/offline files and documents that may no longer exist. Use path/timestamps/properties as pivots into MFT, USN, ShellBags, browser cache and email artifacts.",
+            })
+        record_rows.extend(search_rows)
         return record_rows, table_rows, ""
     except Exception as exc:
         return record_rows, table_rows, str(exc)[:500]
@@ -2039,11 +2190,12 @@ def main() -> int:
         "registry_activity": output_dir / "windows_registry_activity.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
+        "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -2072,6 +2224,11 @@ def main() -> int:
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
+        elif kind == "browser_session":
+            rows, error = extract_browser_session_rows(path)
+            if error and not rows:
+                errors.append({"file": str(path), "error": error})
+            row_counts["browser_sessions"] += append_jsonl(output_paths["browser_sessions"], iter(rows))
         elif kind == "browser":
             history, downloads, extras, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
@@ -2099,6 +2256,18 @@ def main() -> int:
             row = parse_recycle_bin_info_file(path)
             error = "" if row else "not a supported recycle bin $I metadata file"
             if row:
+                content_path = path.with_name("$R" + path.name[2:])
+                if content_path.is_file() and content_path.stat().st_size <= 100 * 1024 * 1024:
+                    recovered_dir = output_dir / "recycled_files"
+                    recovered_dir.mkdir(exist_ok=True)
+                    digest = hashlib.sha256(content_path.read_bytes()).hexdigest()
+                    suffix = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in str(row.get("original_path") or content_path.name).rsplit("\\", 1)[-1])[:120]
+                    target = recovered_dir / f"{digest[:16]}_{suffix}"
+                    if not target.exists():
+                        shutil.copy2(content_path, target)
+                    row["recovered_content_path"] = str(target)
+                    row["recovered_content_sha256"] = digest
+                    row["manual_next_step"] = "The paired $R content file has been copied here for manual inspection or recursive analysis; original path and deletion time are preserved in this row."
                 row_counts["recycle_bin"] += append_jsonl(output_paths["recycle_bin"], iter([row]))
                 source_info["rows"] = 1
         elif kind == "prefetch":
@@ -2184,6 +2353,7 @@ def main() -> int:
         "registry_activity_rows": row_counts["registry_activity"],
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
+        "browser_session_rows": row_counts["browser_sessions"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

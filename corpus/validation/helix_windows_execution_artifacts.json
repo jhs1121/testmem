@@ -37,8 +37,8 @@
     "validation": "DestList v6 access count/pin/path plus embedded shortcut extraction; knownfolder GUIDs resolved to friendly names"
   },
   "full_tree_scan": {
-    "candidate_files": 300,
-    "parsed_files": 300,
+    "candidate_files": 301,
+    "parsed_files": 301,
     "errors": 0,
     "evtx_events": 37775,
     "registry_keys": 46325,
@@ -51,7 +51,11 @@
     "shimcache_entry_rows": 204,
     "shellbag_rows": 3,
     "jumplist_entry_rows": 8,
-    "registry_transaction_log_rows": 5
+    "registry_transaction_log_rows": 5,
+    "registry_activity_rows": 22,
+    "ese_record_rows": 2074,
+    "ese_table_rows": 15,
+    "browser_session_rows": 0
   },
   "registry_activity": {
     "ntuser_registry_rows": 2815,
@@ -66,18 +70,21 @@
   "ese_srum": {
     "sample": "Helix Windows/System32/SRU/SRUDB.dat",
     "table_rows": 15,
-    "record_rows": 2408,
+    "record_rows": 1863,
     "errors": 0,
     "network_usage_rows": 46,
     "resolved_example": "harddiskvolume3 windows system32 process resolved through SruDbIdMapTable with user SID",
-    "validation": "vendored Apache-2.0 pure-Python ESE reader parses live/deleted rows, schema, SRUM table GUID meanings, application/SID resolution"
+    "validation": "vendored Apache-2.0 pure-Python ESE reader parses live/deleted rows, schema, SRUM table GUID meanings, application/SID resolution",
+    "note": "schema/system catalog noise is filtered from record output; schema rows remain in windows_ese_tables"
   },
   "ese_webcache_windows_search": {
-    "webcache_record_rows": 373,
+    "webcache_record_rows": 12,
     "webcache_tables": 10,
-    "windows_edb_record_rows": 3025,
+    "windows_edb_record_rows": 4518,
     "windows_edb_tables": 41,
     "errors": 0,
-    "validation": "real WebCacheV01.dat exposes Visited URLs with decoded AccessedTime UTC; real 32MB Windows.edb parses SystemIndex tables without errors"
-  }
+    "validation": "real WebCacheV01.dat exposes Visited URLs with decoded UTC times; real 32MB Windows.edb derives 1,183 Windows Search file/document index items with paths, MAC timestamps, size, deleted/encrypted flags and document/contact/message properties",
+    "windows_search_index_items": 1183
+  },
+  "windows_search_index_note": "full-tree scan now includes Helix SRUDB through generic ESE parsing with zero errors; output intentionally skips schema catalog record noise while retaining schema tables"
 }
