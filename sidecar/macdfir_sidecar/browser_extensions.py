@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 import shutil
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -131,12 +133,145 @@ def parse_extension_manifest(path: Path, export_root: Path, max_script_bytes: in
     }
 
 
+
+def iso_ms(value: Any) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if number > 10_000_000_000:
+        number /= 1000
+    try:
+        return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    except (OSError, OverflowError, ValueError):
+        return ""
+
+
+def firefox_addon_row(addon: dict[str, Any], source: str, local_xpi_hashes: dict[str, str]) -> dict[str, Any]:
+    locale = addon.get("defaultLocale") if isinstance(addon.get("defaultLocale"), dict) else {}
+    permissions = []
+    for key in ["userPermissions", "optionalPermissions"]:
+        value = addon.get(key)
+        if isinstance(value, dict):
+            permissions.extend(str(item) for item in value.get("permissions") or [])
+        elif isinstance(value, list):
+            permissions.extend(str(item) for item in value)
+    source_path = str(addon.get("path") or "")
+    basename = Path(source_path).name.lower()
+    risk = []
+    for permission in permissions:
+        normalized = permission.lower().replace("_", "")
+        if permission == "<all_urls>" or normalized in RISKY_PERMISSIONS:
+            risk.append(f"broad-or-sensitive-permission:{permission}")
+    if str(addon.get("location") or "").lower() not in {"app-system-defaults", "app-system-share", "app-builtin", "app-profile"}:
+        risk.append("unexpected-addon-location")
+    if addon.get("foreignInstall"):
+        risk.append("foreign-install")
+    return {
+        "record_type": "firefox_extension",
+        "extension_id": str(addon.get("id") or ""),
+        "extensions_json": source,
+        "xpi_path_recorded": source_path,
+        "xpi_sha256_if_present": local_xpi_hashes.get(basename, ""),
+        "manifest_version": addon.get("manifestVersion"),
+        "extension_version": addon.get("version"),
+        "name": str(locale.get("name") or addon.get("name") or addon.get("id") or ""),
+        "description": str(locale.get("description") or ""),
+        "creator": str(locale.get("creator") or ""),
+        "type": addon.get("type"),
+        "location": addon.get("location"),
+        "active": bool(addon.get("active")),
+        "visible": bool(addon.get("visible")),
+        "foreign_install": bool(addon.get("foreignInstall")),
+        "signed_state": addon.get("signedState"),
+        "install_timestamp_utc": iso_ms(addon.get("installDate")),
+        "update_timestamp_utc": iso_ms(addon.get("updateDate")),
+        "permissions": permissions,
+        "install_telemetry": addon.get("installTelemetryInfo") if isinstance(addon.get("installTelemetryInfo"), dict) else {},
+        "risk_indicators": sorted(set(risk)),
+        "manual_next_step": "Firefox extensions.json inventory row. Correlate xpi_path_recorded/basename with exported XPI manifests and scripts; language packs and built-in Mozilla extensions are usually benign context, while foreign installs and broad permissions deserve review.",
+    }
+
+
+def parse_xpi_file(path: Path, export_root: Path, max_member_bytes: int = 1024 * 1024) -> dict[str, Any] | None:
+    try:
+        archive = zipfile.ZipFile(path)
+    except Exception:
+        return None
+    try:
+        names = archive.namelist()
+        manifest_member = next((name for name in names if name.lower() == "manifest.json"), "")
+        manifest = {}
+        if manifest_member:
+            try:
+                manifest = json.loads(archive.read(manifest_member).decode("utf-8-sig", "replace"))
+            except Exception:
+                manifest = {}
+        script_members = [name for name in names if name.lower().endswith((".js", ".mjs", ".html", ".htm"))][:80]
+        safe_id = re.sub(r"[^A-Za-z0-9._-]+", "_", path.stem)
+        export_dir = export_root / safe_id
+        exported = []
+        for member in script_members[:30]:
+            info = archive.getinfo(member)
+            if info.file_size > max_member_bytes:
+                continue
+            target = export_dir / re.sub(r"[^A-Za-z0-9._/-]+", "_", member)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                target.write_bytes(archive.read(member))
+            exported.append({"archive_member": member, "export_path": str(target), "sha256": hashlib.sha256(target.read_bytes()).hexdigest(), "bytes": info.file_size})
+        permissions = flatten_strings(manifest.get("permissions")) + flatten_strings(manifest.get("host_permissions")) if isinstance(manifest, dict) else []
+        risk = [f"broad-or-sensitive-permission:{permission}" for permission in permissions if permission == "<all_urls>" or permission.lower().replace("_", "") in RISKY_PERMISSIONS]
+        return {
+            "record_type": "firefox_xpi_package",
+            "xpi_path": str(path),
+            "xpi_sha256": sha256_file(path),
+            "bytes": path.stat().st_size,
+            "member_count": len(names),
+            "manifest_version": manifest.get("manifest_version") if isinstance(manifest, dict) else "",
+            "extension_version": manifest.get("version") if isinstance(manifest, dict) else "",
+            "name": str(manifest.get("name") or "") if isinstance(manifest, dict) else "",
+            "permissions": permissions,
+            "exported_scripts": exported,
+            "risk_indicators": sorted(set(risk)),
+            "manual_next_step": "Firefox XPI package inventoried in place. Manifest and script members are exported with hashes when present; compare basename/hash against Firefox extensions.json rows before attribution.",
+        }
+    finally:
+        archive.close()
+
+
 def scan_browser_extensions(root_path: Path, output_dir: Path, max_extensions: int = 200) -> list[dict[str, Any]]:
     if not root_path.is_dir():
         return []
     rows: list[dict[str, Any]] = []
     export_root = output_dir / "browser_extension_exports"
     seen = set()
+    xpi_rows: list[dict[str, Any]] = []
+    xpi_hashes: dict[str, str] = {}
+    for path in sorted(root_path.rglob("*.xpi")):
+        if len(xpi_rows) >= max_extensions:
+            break
+        normalized = str(path).replace("\\", "/").lower()
+        if "/extensions" not in normalized and "firefox" not in normalized and ".mozilla" not in normalized:
+            continue
+        row = parse_xpi_file(path, export_root)
+        if row:
+            xpi_rows.append(row)
+            xpi_hashes[path.name.lower()] = row["xpi_sha256"]
+    for path in sorted(root_path.rglob("extensions.json")):
+        normalized = str(path).replace("\\", "/").lower()
+        if "firefox" not in normalized and ".mozilla" not in normalized and "profile" not in normalized:
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        addons = data.get("addons") if isinstance(data, dict) else []
+        if isinstance(addons, list):
+            for addon in addons[:max_extensions]:
+                if isinstance(addon, dict):
+                    rows.append(firefox_addon_row(addon, str(path), xpi_hashes))
+    rows.extend(xpi_rows)
     for path in sorted(root_path.rglob("manifest.json")):
         if len(rows) >= max_extensions:
             break

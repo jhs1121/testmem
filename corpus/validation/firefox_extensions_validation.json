@@ -1,0 +1,10 @@
+{
+  "sample": "Real ImaginaryCTF 2023 Firefox profile plus exact-layout synthetic extensions.json/XPI fixture",
+  "status": "validated",
+  "real_profile_rows": {
+    "firefox_extension": 17,
+    "firefox_xpi_package": 1
+  },
+  "synthetic_correlation": "extensions.json basename matched exported XPI sha256; content.js exported for manual review",
+  "manual_handoff": "Firefox rows distinguish inventory metadata from XPI package structure, preserve recorded/original install paths, install/update times, permissions, foreign-install state, hashes and exported script members; built-in Mozilla/language-pack rows are contextual rather than malicious."
+}
