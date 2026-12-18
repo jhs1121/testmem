@@ -6,8 +6,10 @@
     "WeChat voice blob standardized to SILK frames",
     "standalone SILK decoder converts standard bitstream to 48,000 bytes PCM for one second",
     "PCM wrapped as RIFF/WAV at 24 kHz mono 16-bit",
-    "WAV hash and PCM hash recorded as intermediate evidence"
+    "WAV hash and PCM hash recorded as intermediate evidence",
+    "legacy voice2 .amr/.silk file discovery outside databases",
+    "analyst handoff includes standard SILK and WAV paths"
   ],
-  "test_result": "4 passed in 1.30s; direct decoder produced 48,044-byte WAV",
+  "test_result": "5 passed in 1.43s",
   "caveat": "decoder is a native helper and must be built through the toolchain manifest on each platform; standard SILK remains exported even when the helper is unavailable"
 }

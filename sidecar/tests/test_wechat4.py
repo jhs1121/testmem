@@ -193,3 +193,18 @@ def test_wechat4_obfuscated_config_cipher_blob_recovers_key(tmp_path):
     assert row["decrypted"] is True
     assert row["key_mode"] == "raw-per-database-key"
     assert row["key_source"].startswith("wechat-config-cipher-memory:")
+
+
+def test_legacy_wechat_voice_file_exports_standard_silk_and_wav(tmp_path):
+    root = tmp_path / "case"
+    voice_dir = root / "tencent" / "MicroMsg" / "abc" / "voice2"
+    voice_dir.mkdir(parents=True)
+    fixture = (Path(__file__).parent / "fixtures" / "wechat_voice_440hz.silk").read_bytes()
+    (voice_dir / "msg_1.amr").write_bytes(fixture)
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "wechat_voice_file")
+    assert row["frames"] == 50
+    assert Path(row["standard_silk"]).read_bytes().endswith(b"\xff\xff")
+    if row.get("wav_file"):
+        assert Path(row["wav_file"]).read_bytes().startswith(b"RIFF")

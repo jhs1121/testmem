@@ -2441,6 +2441,11 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
                     lines.append(f"  - message table `{table}` JSONL `{export.get('path')}` rows `{export.get('rows_exported')}`")
             if row.get("manual_next_step"):
                 lines.append(f"  - Next step: {row.get('manual_next_step')}")
+    voice_rows=[row for row in specialized_rows if row.get("record_type")=="wechat_voice_file"]
+    if voice_rows:
+        lines.extend(["", "## Legacy WeChat voice exports"])
+        for row in voice_rows[:30]:
+            lines.append(f"- `{row.get('source_file')}` container `{row.get('container')}` frames `{row.get('frames','')}` standard `{row.get('standard_silk', row.get('amr_export',''))}` wav `{row.get('wav_file','')}`")
     media_rows=[row for row in specialized_rows if row.get("record_type")=="wechat4_dat_media"]
     if media_rows:
         lines.extend(["", "## WeChat 4.x segmented media"])
@@ -2864,6 +2869,37 @@ def scan_shared_prefs_files(files: list[Path], root_path: Path, max_files: int =
             rows.extend(parse_shared_prefs_file(path, relative))
         except Exception:
             continue
+    return rows
+
+
+
+def scan_wechat_voice_files(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 500) -> list[dict[str, Any]]:
+    """Export legacy WeChat voice files as standard SILK/WAV when possible."""
+    rows=[];voice_dir=output_dir/"wechat_voice_decoded";count=0;root_is_file=root_path.is_file()
+    for path in files:
+        if count>=max_files:break
+        lowered=path.name.lower()
+        if not lowered.endswith((".amr",".silk",".voice")):continue
+        try:
+            data=path.read_bytes();relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except OSError:continue
+        if len(data)>20*1024*1024:continue
+        is_silk=data.startswith((b"\x02#!SILK_V3",b"#!SILK_V3"))
+        is_amr=data.startswith(b"#!AMR")
+        if not is_silk and not is_amr:continue
+        count+=1
+        row={"record_type":"wechat_voice_file","source_file":relative,"source_sha256":hashlib.sha256(data).hexdigest(),"source_size":len(data),"container":"silk" if is_silk else "amr","manual_next_step":"Voice file exported with provenance. SILK files are standardized and decoded to WAV when the offline silk-decoder toolchain is installed; AMR files may require ffmpeg/manual playback."}
+        voice_dir.mkdir(parents=True,exist_ok=True)
+        safe=re.sub(r"[^A-Za-z0-9_.-]+","_",path.name)[:100]
+        if is_silk:
+            try:
+                standard,meta=standardize_wechat_silk(data);silk_path=voice_dir/(safe+".standard.silk");silk_path.write_bytes(standard)
+                row.update(meta);row["standard_silk"]=str(silk_path)
+                wav_meta=decode_standard_silk_to_wav(silk_path,voice_dir/(safe+".wav"));row.update(wav_meta)
+            except Exception as exc:row["decode_error"]=str(exc)[:200]
+        else:
+            export=voice_dir/(safe+".amr");export.write_bytes(data);row["amr_export"]=str(export)
+        rows.append(row)
     return rows
 
 
@@ -4680,6 +4716,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_wechat_voice_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat4_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
