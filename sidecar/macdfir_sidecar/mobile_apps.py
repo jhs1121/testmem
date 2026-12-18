@@ -2402,6 +2402,28 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
             lines.append(f"- `{row.get('database')}` status `{row.get('status')}`; key `{row.get('key_file', '')}` sha256 `{str(row.get('key_file_sha256', ''))[:16]}`; output `{row.get('output_path', '')}` output_sha256 `{str(row.get('output_sha256', ''))[:16]}`")
             if row.get("manual_next_step"):
                 lines.append(f"  - Next step: {row.get('manual_next_step')}")
+    secure_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_signal_sqlcipher_database", "ios_session_sqlcipher_database", "android_signal_sqlcipher_database", "signal_android_encrypted_backup"}]
+    if secure_rows:
+        lines.extend(["", "## Secure messaging decryption workbench"])
+        for row in secure_rows[:40]:
+            lines.append(f"- `{row.get('record_type')}` `{row.get('file') or row.get('database')}` decrypted `{bool(row.get('decrypted'))}`; output `{row.get('decrypted_database') or row.get('database') or row.get('decrypted_output_dir', '')}`; authenticated pages `{row.get('hmac_verified_pages', row.get('frames', ''))}`")
+            if row.get("table_exports"):
+                for table, export in list(row.get("table_exports", {}).items())[:6]:
+                    if isinstance(export, dict):lines.append(f"  - table `{table}` JSONL `{export.get('path')}` rows `{export.get('rows_exported')}`")
+            if row.get("attachment_analysis"):
+                analysis=row["attachment_analysis"]
+                lines.append(f"  - attachments decrypted `{analysis.get('decrypted_attachments')}`, failed `{analysis.get('failed_attachments')}`, unreferenced `{analysis.get('unreferenced_files')}`")
+            if row.get("manual_next_step"):
+                lines.append(f"  - Next step: {row.get('manual_next_step')}")
+    keychain_rows = [row for row in specialized_rows if str(row.get("record_type") or "") in {"ios_keychain_encrypted_dump_summary", "ios_keychain_decrypted_item", "itunes_keychain_backup"}]
+    if keychain_rows:
+        lines.extend(["", "## iOS keychain controlled plaintext exports"])
+        for row in keychain_rows[:30]:
+            if row.get("decrypted_entries_export"):
+                lines.append(f"- `{row.get('record_type')}` `{row.get('source_file') or row.get('file')}` export `{row.get('decrypted_entries_export')}`; use only inside the controlled case workspace")
+            elif row.get("record_type") == "ios_keychain_decrypted_item":
+                fields=row.get("decrypted_fields") or {}
+                lines.append(f"- keychain item table `{row.get('keychain_table')}` account `{fields.get('acct','')}` service `{fields.get('svce','')}` access-group `{fields.get('agrp','')}` (secret redacted in row)")
     if key_findings:
         lines.extend(["", "## Specialized parser findings"])
         for row in key_findings[:20]:
