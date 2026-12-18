@@ -32,3 +32,20 @@ def test_vnc_legacy_password_decrypt_redaction_vector():
     pytest.importorskip("Crypto.Cipher")
     from macdfir_sidecar.windows_worker import decrypt_vnc_password_blob
     assert decrypt_vnc_password_blob(bytes.fromhex("7e9b311248b7c8a8")) == b"Slay4U!!"
+
+
+def test_chromium_simple_cache_real_sample_exports_decoded_body(tmp_path):
+    pytest.importorskip("ccl_chromium_reader.ccl_chromium_cache")
+    sample = Path("/tmp/public-forensic-corpus/git/atlantsecurity__atlantiraptor/artifacts/testdata/files/chromium_cache/simple")
+    if not sample.exists():
+        pytest.skip("public Chromium cache sample unavailable")
+    from macdfir_sidecar.browser_cache import parse_cache_directory
+    rows = parse_cache_directory(sample, tmp_path, max_entries=10)
+    assert len(rows) == 2
+    robots = next(row for row in rows if row["url"].endswith("robots.txt"))
+    assert robots["content_encoding"] == "gzip"
+    assert robots["decoded_bytes"] == 34
+    assert Path(robots["decoded_export_path"]).read_text() == "User-agent: *\nDisallow: /\n"
+    chatgpt = next(row for row in rows if "chatgpt.com" in row["url"])
+    assert chatgpt["content_encoding"] == "brotli"
+    assert Path(chatgpt["decoded_export_path"]).read_bytes().startswith(b"{")

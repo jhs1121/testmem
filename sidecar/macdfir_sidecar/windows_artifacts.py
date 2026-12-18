@@ -20,6 +20,7 @@ OUTPUT_TABLES = {
     "browser_credentials.jsonl": ("browser_credentials", "Browser Credential Metadata"),
     "browser_autofill.jsonl": ("browser_autofill", "Browser Autofill"),
     "browser_bookmarks.jsonl": ("browser_bookmarks", "Browser Bookmarks"),
+    "browser_cache.jsonl": ("browser_cache", "Browser Cache Entries"),
     "windows_mft_entries.jsonl": ("windows_mft", "Windows MFT Entries"),
     "windows_usn_journal.jsonl": ("windows_usn", "Windows USN Journal"),
     "windows_registry_transaction_logs.jsonl": ("windows_registry_transaction_log", "Registry Transaction Log Strings"),

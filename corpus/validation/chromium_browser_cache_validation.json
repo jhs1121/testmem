@@ -1,0 +1,14 @@
+{
+  "sample": "atlantiraptor public Chromium simple cache fixture copied into a Chrome Default/Cache layout",
+  "status": "validated",
+  "entries": 2,
+  "urls": [
+    "https://chatgpt.com/backend-api/me",
+    "https://www.example.com/robots.txt"
+  ],
+  "decoded_encodings": [
+    "brotli",
+    "gzip"
+  ],
+  "manual_handoff": "browser_cache.jsonl rows export byte-exact raw and decompressed response bodies with cache key, request/response times, response headers, source cache file offsets, hashes and original URL; analysts can inspect exported HTML/JSON/images directly."
+}
