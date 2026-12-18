@@ -1,0 +1,15 @@
+{
+  "artifact": "popular_chinese_apps_projection",
+  "status": "validated",
+  "scope": "Douyin/Kuaishou/Alipay/Taobao/Meituan conservative SQLite and behavior-log projections",
+  "validated_paths": [
+    "application database inventory with original table list",
+    "schema-preserving SQLite row projection including blob hash/preview",
+    "JSON behavior event extraction with timestamp guesses and params hash",
+    "controlled manual-next-step caveats for vendor schema variance"
+  ],
+  "test_result": "1 passed",
+  "limitations": [
+    "encrypted SQLCipher application databases still require keys; field semantics are vendor/version-specific and intentionally not overclaimed"
+  ]
+}

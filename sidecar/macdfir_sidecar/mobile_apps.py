@@ -27,6 +27,7 @@ from .wechat4_media import scan_wechat4_dat_files
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
+from .popular_apps import parse_json_event_lines, parse_popular_app_database
 from .safari_forensics import scan_safari_root
 from .ios_reminders import parse_ios_reminders_database
 from .android_samsung_secure_folder import parse_samsung_secure_folder_historylog
@@ -4950,6 +4951,9 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             browser_rows = parse_mobile_browser_database(path, relative)
             if browser_rows:
                 specialized_rows.extend(browser_rows)
+            popular_rows = parse_popular_app_database(path, relative)
+            if popular_rows:
+                specialized_rows.extend(popular_rows)
             document_rows = scan_mobile_document_references(path, relative)
             if document_rows:
                 specialized_rows.extend(document_rows)
@@ -4989,6 +4993,9 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         connectivity_rows = parse_android_connectivity_file(path, relative)
         if connectivity_rows:
             specialized_rows.extend(connectivity_rows)
+        popular_event_rows = parse_json_event_lines(path, relative)
+        if popular_event_rows:
+            specialized_rows.extend(popular_event_rows)
         usage_rows = parse_android_usage_file(path, relative)
         if usage_rows:
             specialized_rows.extend(usage_rows)
