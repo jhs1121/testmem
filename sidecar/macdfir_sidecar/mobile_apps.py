@@ -33,6 +33,7 @@ from .android_connectivity import parse_android_connectivity_file
 from .android_usage import parse_android_usage_file
 from .android_bugle import parse_google_messages_bugle
 from .android_clock import parse_android_deskclock
+from .android_notifications import parse_android_notification_database
 from .android_gmail import parse_android_gmail_database
 from .ios_keychain import parse_ios_keychain_backup
 from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
@@ -2717,6 +2718,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_android_deskclock(path, relative))
             if path.name.lower() == "bugle_db" or "com.android.messaging" in relative.lower():
                 specialized_rows.extend(parse_google_messages_bugle(path, relative))
+            if "notification" in path.name.lower() or "notification" in relative.lower():
+                specialized_rows.extend(parse_android_notification_database(path, relative))
             if path.name.lower() in {"calendar.db", "calendarprovider.db", "timelydata.db"} or "calendar" in relative.lower():
                 specialized_rows.extend(parse_android_calendar_database(path, relative))
             if path.name.lower() in {"emailprovider.db", "emailproviderbody.db", "mailprovider.db"}:

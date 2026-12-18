@@ -6,6 +6,7 @@ from pathlib import Path
 
 from macdfir_sidecar.geointel import enrich_location_row
 from macdfir_sidecar.ios_knowledgec import parse_ios_knowledgec_database
+from macdfir_sidecar.android_notifications import parse_android_notification_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -903,3 +904,14 @@ def test_ios_knowledgec_usage_events(tmp_path: Path):
     row = next(row for row in rows if row.get("record_type") == "ios_knowledgec_event")
     assert row["bundle_identifier"] == "com.evil.app" and row["stream_name"] == "/app/usage"
     assert row["start_time_utc"] == "2023-12-18T23:13:20+00:00" and row["device_id"] == "iphone-1"
+
+def test_android_notification_database_structural_rows(tmp_path: Path):
+    db = tmp_path / "notification_logs.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE notification_log(package text,title text,text text,posttime integer,tag text)")
+    conn.execute("INSERT INTO notification_log VALUES('com.evil.app','Secret','flag{notification}',1700000000000,'chat')")
+    conn.commit(); conn.close()
+    rows = parse_android_notification_database(db, "notification_logs.db")
+    row = next(row for row in rows if row.get("record_type") == "android_notification_event")
+    assert row["package"] == "com.evil.app" and row["answer_candidate"] == "flag{notification}"
+    assert row["timestamp_utc"] == "2023-11-14T22:13:20+00:00"

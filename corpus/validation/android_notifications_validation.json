@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic Android notification_logs.db package/title/text/posttime schema",
+  "status": "validated",
+  "text": "flag{notification}",
+  "timestamp": "2023-11-14T22:13:20Z",
+  "manual_handoff": "Notification rows preserve exact table/column provenance, raw timestamp units, package/tag/channel/key metadata and attribution caveats while surfacing title/text as manual-review answer candidates."
+}
