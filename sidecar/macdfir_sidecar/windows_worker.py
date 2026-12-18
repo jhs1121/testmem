@@ -86,6 +86,8 @@ def candidate_kind(path: Path) -> str:
         return "wifi_profile"
     if name == "everything.ini" or (name.endswith(".ini") and "/everything" in lowered_path):
         return "everything_config"
+    if name.startswith("thumbcache_") and name.endswith(".db") and header.startswith(b"CMMM"):
+        return "thumbcache"
     if name.endswith(".rdp"):
         return "rdp_config"
     if header.startswith(RDP_CACHE_MAGIC) or (name.startswith("bcache") and name.endswith(".bmc")):
@@ -2620,6 +2622,141 @@ def parse_dpapi_masterkey_file(path: Path) -> tuple[list[dict[str, Any]], str]:
 
 
 
+
+THUMBCACHE_SIGNATURE = b"CMMM"
+THUMBCACHE_VERSIONS = {20: "Windows Vista", 21: "Windows 7", 30: "Windows 8", 31: "Windows 8.1", 32: "Windows 10/11"}
+THUMBCACHE_TYPES = {
+    20: ("32", "96", "256", "1024", "sr"),
+    21: ("32", "96", "256", "1024", "sr"),
+    30: ("16", "32", "48", "96", "256", "1024", "sr", "wide", "exif"),
+    31: ("16", "32", "48", "96", "256", "1024", "1600", "sr", "wide", "exif", "wide_alternate"),
+    32: ("16", "32", "48", "96", "256", "768", "1280", "1920", "2560", "sr", "wide", "exif", "wide_alternate", "custom_stream"),
+}
+THUMBCACHE_MAX_PICTURE = 64 * 1024 * 1024
+
+
+def embedded_picture_format(data: bytes) -> str:
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data.startswith(b"BM"):
+        return "bmp"
+    return ""
+
+
+def parse_thumbcache_entries(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
+    """Parse thumbcache_*.db entries using the documented CMMM layout."""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return [], {}, str(exc)
+    if len(data) < 24 or data[:4] != THUMBCACHE_SIGNATURE:
+        return [], {}, "missing CMMM thumbcache signature"
+    version, cache_type = struct.unpack_from("<II", data, 4)
+    if version not in THUMBCACHE_VERSIONS:
+        return [], {}, f"unsupported thumbcache version {version}"
+    names = THUMBCACHE_TYPES.get(version, ())
+    cache_name = names[cache_type] if cache_type < len(names) else str(cache_type)
+    entries: list[dict[str, Any]] = []
+    offset = 24
+    while offset + 8 <= len(data):
+        header_size = 56 if version in {20} or version >= 30 else 48
+        if offset + header_size > len(data) or data[offset:offset + 4] != THUMBCACHE_SIGNATURE:
+            next_signature = data.find(THUMBCACHE_SIGNATURE, offset + 1)
+            if next_signature < 0:
+                break
+            offset = next_signature
+            continue
+        size, entry_hash = struct.unpack_from("<IQ", data, offset + 4)
+        if size < header_size or offset + size > len(data):
+            offset += max(header_size, 8)
+            continue
+        extension = ""
+        width = height = None
+        if version == 20:
+            extension = data[offset + 16:offset + 24].decode("utf-16le", "replace").split("\x00", 1)[0]
+            id_size, padding, data_size = struct.unpack_from("<III", data, offset + 24)
+        else:
+            id_size, padding, data_size = struct.unpack_from("<III", data, offset + 16)
+            if version >= 30:
+                width, height = struct.unpack_from("<II", data, offset + 28)
+        if id_size > 4096 or data_size > THUMBCACHE_MAX_PICTURE or header_size + id_size + padding + data_size > size:
+            offset += size
+            continue
+        identifier_offset = offset + header_size
+        data_offset = identifier_offset + id_size + padding
+        if data_offset + data_size > len(data):
+            break
+        identifier = data[identifier_offset:identifier_offset + id_size].decode("utf-16le", "replace").strip("\x00")
+        picture = data[data_offset:data_offset + min(data_size, 16)]
+        entries.append({
+            "index": len(entries) + 1,
+            "entry_offset": offset,
+            "entry_size": size,
+            "cache_id_hash": f"{entry_hash:016x}",
+            "identifier": identifier,
+            "declared_extension": extension,
+            "width": width,
+            "height": height,
+            "data_offset": data_offset,
+            "data_size": data_size,
+            "picture_format": embedded_picture_format(picture) if data_size else "",
+        })
+        offset += size
+    metadata = {"version": version, "system": THUMBCACHE_VERSIONS.get(version, str(version)), "cache_type": cache_type, "cache_name": cache_name, "file_bytes": len(data)}
+    return entries, metadata, ""
+
+
+def export_thumbcache(path: Path, output_dir: Path, max_entries: int = 1500) -> tuple[list[dict[str, Any]], str]:
+    entries, metadata, error = parse_thumbcache_entries(path)
+    rows: list[dict[str, Any]] = []
+    if error:
+        return [{"record_type": "windows_thumbcache", "source_file": str(path), "error": error}], error
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:80]
+    export_dir = output_dir / "thumbcache_images" / safe
+    export_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return rows, str(exc)
+    exported = 0
+    for entry in entries[:max_entries]:
+        extension = entry.get("picture_format") or "bin"
+        target = export_dir / f"thumb_{entry['index']:04d}_{entry['cache_id_hash']}.{extension}"
+        payload = data[entry["data_offset"]:entry["data_offset"] + entry["data_size"]]
+        if payload:
+            target.write_bytes(payload)
+            exported += 1
+        rows.append({
+            "record_type": "windows_thumbcache_entry",
+            "source_file": str(path),
+            "cache_id_hash": entry["cache_id_hash"],
+            "entry_index": entry["index"],
+            "entry_offset": entry["entry_offset"],
+            "identifier": entry["identifier"],
+            "declared_extension": entry["declared_extension"],
+            "width": entry["width"],
+            "height": entry["height"],
+            "picture_format": entry["picture_format"],
+            "data_size": entry["data_size"],
+            "image_path": str(target) if payload else "",
+            "image_sha256": hashlib.sha256(payload).hexdigest() if payload else "",
+            "manual_next_step": "Correlate cache_id_hash/identifier with Windows.edb System_ThumbnailCacheId, ShellBags, MFT and browser/download artifacts to identify the original file path; the embedded picture itself is exported for visual review.",
+        })
+    rows.insert(0, {
+        "record_type": "windows_thumbcache",
+        "source_file": str(path),
+        **metadata,
+        "entry_count": len(entries),
+        "exported_image_count": exported,
+        "exported_images_limited": len(entries) > max_entries,
+        "export_dir": str(export_dir),
+        "manual_next_step": "Review exported thumbnails visually. A thumbcache does not store the original filename: use cache_id_hash against Windows Search Windows.edb and nearby filesystem artifacts for attribution.",
+    })
+    return rows, ""
+
+
 RDP_CACHE_MAGIC = b"RDP8bmp\x00"
 RDP_CACHE_SLOT = 64
 RDP_CACHE_COLLAGE_COLUMNS = 64
@@ -2836,12 +2973,13 @@ def main() -> int:
         "generic_sqlite": output_dir / "windows_generic_sqlite.jsonl",
         "rdp_configs": output_dir / "windows_rdp_connections.jsonl",
         "rdp_bitmap_cache": output_dir / "windows_rdp_cache.jsonl",
+        "thumbcache": output_dir / "windows_thumbcache.jsonl",
         "dpapi": output_dir / "windows_dpapi.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -2886,6 +3024,10 @@ def main() -> int:
                 rows, export_error = export_rdp_cache_images(path, parsed_cache, output_dir)
                 error = error or export_error
             row_counts["rdp_bitmap_cache"] += append_jsonl(output_paths["rdp_bitmap_cache"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "thumbcache":
+            rows, error = export_thumbcache(path, output_dir)
+            row_counts["thumbcache"] += append_jsonl(output_paths["thumbcache"], iter(rows))
             source_info["rows"] = len(rows)
         elif kind == "generic_sqlite":
             rows, error = parse_generic_sqlite_file(path, max_rows)
@@ -3014,6 +3156,7 @@ def main() -> int:
         "windows_dpapi.jsonl": row_counts["dpapi"],
         "windows_rdp_events.jsonl": len(rdp_event_rows),
         "windows_rdp_cache.jsonl": row_counts["rdp_bitmap_cache"],
+        "windows_thumbcache.jsonl": row_counts["thumbcache"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -3050,6 +3193,7 @@ def main() -> int:
         "generic_sqlite_rows": row_counts["generic_sqlite"],
         "rdp_connection_rows": row_counts["rdp_configs"],
         "rdp_bitmap_cache_rows": row_counts["rdp_bitmap_cache"],
+        "thumbcache_rows": row_counts["thumbcache"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

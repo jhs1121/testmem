@@ -1,0 +1,13 @@
+{
+  "sample": "Project Helix public Windows 11 Explorer thumbcache_*.db directory",
+  "status": "validated",
+  "files_detected": 14,
+  "entry_rows": 6,
+  "exported_images": 1,
+  "exported_image": {
+    "file": "thumb_0001_97e56ae0e4424718.bmp",
+    "format": "30x30 32-bit BMP",
+    "sha256": "3d4c2c3180c15aa87228f25dd4d73af709af581d6f3a0ab26f536e3e2e10eec4"
+  },
+  "manual_handoff": "Exports embedded JPEG/PNG/BMP thumbnails plus cache_id_hash, identifier, entry offset, dimensions and correlation guidance against Windows.edb/System_ThumbnailCacheId."
+}
