@@ -1186,7 +1186,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                         timestamp_utc = ""
                     pending_bash_timestamp = ""
                 interesting = any(token in command.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])
-                if emitted < 1000 and (interesting or timestamp_utc or name in {".zsh_history", ".mysql_history", ".python_history"}):
+                if emitted < 1000:
                     emitted += 1
                     tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": source_line_number, "raw": stripped[:500], "command": command[:500], "timestamp_utc": timestamp_utc, "interesting": interesting, "manual_next_step": "Linux shell history row. Bash timestamps are only present when HISTTIMEFORMAT was enabled and appear as preceding #epoch lines; zsh extended history uses ': epoch:duration;command'. Untimed rows still preserve original line order."})
     if scan_browser_caches is not None:
