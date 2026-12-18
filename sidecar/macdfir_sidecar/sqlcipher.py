@@ -98,6 +98,30 @@ def wal_pages(wal_path: str, page_size: int) -> tuple[dict[int, bytes], int]:
     return committed, database_pages
 
 
+def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, plaintext_header_size: int = 0, external_salt: bytes | None = None) -> tuple[bool, str]:
+    """Cheaply reject wrong SQLCipher keys/profiles before decrypting every page."""
+    if AES is None:
+        return False, "pycryptodome unavailable"
+    try:
+        with encrypted_path.open("rb") as handle:
+            page = handle.read(page_size)
+        if len(page) < page_size:
+            return False, "short first page"
+        hmac_length = HMAC_LENGTHS[hmac_algorithm]
+        reserve = reserve_size(hmac_length)
+        salt = external_salt if external_salt else page[:16]
+        if raw_key:
+            encryption_key = passphrase if isinstance(passphrase, (bytes, bytearray)) else bytes.fromhex(passphrase)
+        else:
+            encryption_key = hashlib.pbkdf2_hmac(kdf_algorithm, passphrase.encode(), salt, kdf_iterations, 32)
+        hmac_key = hashlib.pbkdf2_hmac(kdf_algorithm, encryption_key, bytes(byte ^ 0x3A for byte in salt), FAST_KDF_ITER, 32)
+        digest = getattr(hashlib, hmac_algorithm)
+        _body, page_ok = decrypt_page(page, 1, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size)
+        return bool(page_ok), "first-page HMAC verified" if page_ok else "first-page HMAC mismatch"
+    except Exception as exc:
+        return False, str(exc)[:300]
+
+
 def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str, page_size: int = 4096, kdf_iterations: int = 256000, hmac_algorithm: str = "sha512", kdf_algorithm: str = "sha512", raw_key: bool = False, apply_wal: bool = True, plaintext_header_size: int = 0, external_salt: bytes | None = None) -> tuple[int, int]:
     if AES is None:
         raise RuntimeError("SQLCipher 解密需要 pycryptodome；请安装 Windows Artifact Parsers 或使用完整核心环境")
@@ -221,12 +245,20 @@ def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: s
             output = output_dir / f"{encrypted_path.name}.{profile['name']}.sqlite"
             kwargs = {key: profile[key] for key in ["page_size", "kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt"] if key in profile}
             try:
-                pages, verified = decrypt_sqlcipher_db(str(encrypted_path), str(profile["passphrase"]), str(output), **kwargs)
-                valid, table_count, error = sqlite_output_valid(output) if verified else (False, 0, "no page HMACs verified")
+                probe_ok, probe_error = probe_sqlcipher_first_page(encrypted_path, str(profile["passphrase"]), **kwargs)
+                if not probe_ok:
+                    pages, verified, valid, table_count, error = 0, 0, False, 0, probe_error
+                else:
+                    pages, verified = decrypt_sqlcipher_db(str(encrypted_path), str(profile["passphrase"]), str(output), **kwargs)
+                    valid, table_count, error = sqlite_output_valid(output) if verified else (False, 0, "no page HMACs verified")
             except Exception as exc:
                 pages, verified, valid, table_count, error = 0, 0, False, 0, str(exc)[:300]
-            attempts.append({"profile": profile["name"], "passphrase_derivation": derivation, "pages": pages, "verified_hmac_pages": verified, "valid_sqlite": valid, "table_count": table_count, "error": error, "output_path": str(output) if valid else ""})
-            if valid:
+            attempts.append({"profile": profile["name"], "passphrase_derivation": derivation, "pages": pages, "verified_hmac_pages": verified, "valid_sqlite": valid, "table_count": table_count, "error": error, "output_path": str(output) if verified else ""})
+            # First-page HMAC verification is the cryptographic success signal.
+            # A damaged/truncated database can still be malformed to sqlite3 even
+            # when the key is correct; preserve that decrypted intermediate rather
+            # than discarding it merely because the schema cannot be read cleanly.
+            if verified:
                 return {"status": "decrypted", "selected": attempts[-1], "attempts": attempts}
     return {"status": "failed", "attempts": attempts, "error": "no SQLCipher profile produced an authenticated readable SQLite database"}
 

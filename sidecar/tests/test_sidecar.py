@@ -1404,3 +1404,22 @@ spec:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_py7zr_secure_password_extraction(tmp_path=None):
+    import pytest
+    pytest.importorskip("py7zr")
+    import py7zr
+    import tempfile
+    from pathlib import Path
+    from macdfir_sidecar.archive_extract import safe_extract_py7zr
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        archive = root / "encrypted.7z"
+        with py7zr.SevenZipFile(archive, "w", password="secret") as zf:
+            zf.writestr(b"secure-body", "safe.txt")
+        out = root / "out"
+        out.mkdir()
+        result = safe_extract_py7zr(archive, out, 10, 1000, "wrong\nsecret")
+        assert result == (1, 0, 11, True)
+        assert (out / "safe.txt").read_bytes() == b"secure-body"

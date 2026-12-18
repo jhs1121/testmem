@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import codecs
 import hashlib
 import binascii
 import json
@@ -155,6 +156,56 @@ def parse_evtx_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], st
     except Exception as exc:
         error = str(exc)[-1000:]
     return rows, error
+
+
+
+def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Decode high-value registry value encodings that flat key dumps cannot explain."""
+    userassist: list[dict[str, Any]] = []
+    typed_urls: list[dict[str, Any]] = []
+    for row in registry_rows:
+        key_path = str(row.get("key_path") or "")
+        source = str(row.get("source_file") or "")
+        values = row.get("values") or []
+        if "\\UserAssist\\" in key_path and key_path.lower().endswith("\\count"):
+            guid = key_path.split("\\UserAssist\\", 1)[-1].split("\\", 1)[0]
+            for value in values:
+                if not isinstance(value, dict) or not value.get("name") or str(value.get("name")) == "Version":
+                    continue
+                encoded_name = str(value.get("name") or "")
+                decoded_name = codecs.decode(encoded_name, "rot13")
+                raw_hex = str(value.get("value") or "")
+                raw = b""
+                if re.fullmatch(r"[0-9A-Fa-f]+", raw_hex) and len(raw_hex) % 2 == 0:
+                    try:
+                        raw = bytes.fromhex(raw_hex)
+                    except ValueError:
+                        raw = b""
+                run4 = int.from_bytes(raw[4:8], "little") if len(raw) >= 8 else 0
+                run8 = int.from_bytes(raw[8:12], "little") if len(raw) >= 12 else 0
+                focus12 = int.from_bytes(raw[12:16], "little") if len(raw) >= 16 else 0
+                focus_time16 = int.from_bytes(raw[16:20], "little") if len(raw) >= 20 else 0
+                last_filetime = int.from_bytes(raw[60:68], "little") if len(raw) >= 68 else 0
+                userassist.append({
+                    "program_or_path": decoded_name,
+                    "rot13_name": encoded_name,
+                    "guid": guid,
+                    "run_count": run4 or run8,
+                    "run_count_offset4": run4,
+                    "run_count_offset8": run8,
+                    "focus_count": focus12,
+                    "focus_time_ms": focus_time16,
+                    "last_execution": windows_filetime(last_filetime),
+                    "raw_bytes": len(raw),
+                    "key_timestamp": row.get("timestamp", ""),
+                    "source_file": source,
+                    "decode_confidence": "rot13-name; count offsets are heuristic because UserAssist binary format varies by Windows version",
+                })
+        if key_path.lower().endswith("\\internet explorer\\typedurls"):
+            for value in values:
+                if isinstance(value, dict) and str(value.get("name") or "").lower().startswith("url"):
+                    typed_urls.append({"name": value.get("name"), "url": value.get("value"), "key_timestamp": row.get("timestamp", ""), "source_file": source})
+    return {"userassist": userassist, "typed_urls": typed_urls}
 
 
 def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
@@ -1060,11 +1111,13 @@ def main() -> int:
         "usn": output_dir / "windows_usn_journal.jsonl",
         "registry_logs": output_dir / "windows_registry_transaction_logs.jsonl",
         "lnk": output_dir / "windows_lnk_files.jsonl",
+        "userassist": output_dir / "windows_userassist.jsonl",
+        "typed_urls": output_dir / "windows_typed_urls.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "userassist": 0, "typed_urls": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1082,7 +1135,10 @@ def main() -> int:
         elif kind == "registry":
             rows, error = parse_registry_file(path, max_rows)
             row_counts["registry"] += append_jsonl(output_paths["registry"], iter(rows))
-            source_info["rows"] = len(rows)
+            behavior = decode_registry_behavior_rows(rows)
+            row_counts["userassist"] += append_jsonl(output_paths["userassist"], iter(behavior["userassist"]))
+            row_counts["typed_urls"] += append_jsonl(output_paths["typed_urls"], iter(behavior["typed_urls"]))
+            source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"])
         elif kind == "browser":
             history, downloads, extras, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
@@ -1137,6 +1193,8 @@ def main() -> int:
         "windows_usn_journal.jsonl": row_counts["usn"],
         "windows_registry_transaction_logs.jsonl": row_counts["registry_logs"],
         "windows_lnk_files.jsonl": row_counts["lnk"],
+        "windows_userassist.jsonl": row_counts["userassist"],
+        "windows_typed_urls.jsonl": row_counts["typed_urls"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -1154,6 +1212,8 @@ def main() -> int:
         "usn_records": row_counts["usn"],
         "registry_transaction_log_rows": row_counts["registry_logs"],
         "lnk_files": row_counts["lnk"],
+        "userassist_rows": row_counts["userassist"],
+        "typed_url_rows": row_counts["typed_urls"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

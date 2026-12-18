@@ -110,3 +110,20 @@ def test_mobile_scan_writes_analyst_handoff():
         assert result["analyst_handoff"]["databases"] == 1
         assert "app.sqlite" in handoff
         assert "mobile_app_records.jsonl" in handoff
+
+
+def test_wechat_key_material_extracts_imei_uin_and_derives_candidate():
+    import tempfile
+    from pathlib import Path
+    from macdfir_sidecar.mobile_apps import extract_wechat_key_material
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        prefs=root/'data/data/com.tencent.mm/shared_prefs'
+        prefs.mkdir(parents=True)
+        (prefs/'com.tencent.mm_preferences.xml').write_text('<map><int name="last_login_uin" value="987654321"/><string name="imei">123456789012345</string></map>',encoding='utf-8')
+        result=extract_wechat_key_material(sorted(root.rglob('*')),root)
+        assert result['candidates']
+        row=result['candidates'][0]
+        assert row['imei']=='123456789012345'
+        assert row['uin']=='987654321'
+        assert len(row['derived_key'])==7

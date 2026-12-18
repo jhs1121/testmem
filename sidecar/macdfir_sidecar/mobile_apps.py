@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -16,7 +17,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
-from .sqlcipher import is_probable_sqlcipher
+from .sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -731,12 +732,137 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         lines.extend(["", "## Encrypted databases requiring keys"])
         for row in encrypted[:30]:
             lines.append(f"- `{row.get('database')}` entropy `{row.get('first_page_entropy')}`; next step: recover the app key/IMEI+UIN/key spec, then run SQLCipher decrypt against this exact file")
+    wechat_rows = [row for row in specialized_rows if str(row.get("record_type") or "").startswith("wechat_")]
+    if wechat_rows:
+        lines.extend(["", "## WeChat key recovery and decryption"])
+        for row in wechat_rows[:40]:
+            if row.get("record_type") == "wechat_key_candidate":
+                lines.append(f"- key candidate `{row.get('derived_key')}` from IMEI `{row.get('imei')}` + UIN `{row.get('uin')}` ({row.get('derivation')}); sources `{row.get('imei_source')}`, `{row.get('uin_source')}`")
+            else:
+                lines.append(f"- `{row.get('database')}` status `{row.get('status')}` profile `{row.get('profile', '')}` output `{row.get('output_path', '')}` error `{str(row.get('error', ''))[:120]}`")
     if key_findings:
         lines.extend(["", "## Specialized parser findings"])
         for row in key_findings[:20]:
             lines.append(f"- `{row.get('record_type')}` `{row.get('app', '')}` `{row.get('database', row.get('path', ''))}`")
     (output_dir / "mobile_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"databases": len(inventory), "encrypted_databases": len(encrypted), "inventory_entries": len(inventory)}
+
+
+
+def extract_wechat_key_material(files: list[Path], root_path: Path, max_files: int = 300) -> dict[str, Any]:
+    """Recover IMEI/UIN evidence and derive classic Android WeChat SQLCipher keys.
+
+    Classic Android WeChat versions derive the EnMicroMsg.db passphrase as the
+    first seven lowercase hex chars of MD5(IMEI + UIN). Newer versions can use
+    different schemes, so rows are marked as candidates rather than truth.
+    """
+    root_is_file = root_path.is_file()
+    imeis: dict[str, str] = {}
+    uins: dict[str, str] = {}
+    scanned = 0
+    interesting_names = {"systeminfo.cfg", "compatibleinfo.cfg", "com.tencent.mm_preferences.xml", "system_config_prefs.xml", "mm_userservice.xml"}
+    for path in files:
+        if scanned >= max_files:
+            break
+        try:
+            relative = path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        lowered = relative.lower()
+        if not any(token in lowered for token in ["tencent.mm", "micromsg", "shared_prefs", "systeminfo", "compatibleinfo"]):
+            continue
+        try:
+            if not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+                continue
+            raw = path.read_bytes()
+        except OSError:
+            continue
+        scanned += 1
+        text = raw.decode("utf-8", "ignore")
+        if path.name.lower() in interesting_names or "shared_prefs" in lowered or "systeminfo" in lowered or "compatibleinfo" in lowered:
+            for match in re.finditer(r"(?i)(?:imei|deviceid|device_id)[^0-9]{0,80}(\d{14,16})", text):
+                imeis.setdefault(match.group(1), relative)
+            for match in re.finditer(r"(?i)(?:uin|last_login_uin|default_uin)[^0-9-]{0,80}(-?\d{5,12})", text):
+                uins.setdefault(match.group(1), relative)
+            for match in re.finditer(r"(?i)<int\s+name=\"(?:uin|last_login_uin|default_uin)\"\s+value=\"(-?\d+)\"", text):
+                uins.setdefault(match.group(1), relative)
+            for match in re.finditer(r"(?i)<string\s+name=\"(?:imei|device_id|deviceid)\">(\d{14,16})</string>", text):
+                imeis.setdefault(match.group(1), relative)
+        # Java-serialized/protobuf-ish config files often preserve the IMEI as a
+        # plain ASCII digit string even when surrounding keys are opaque.
+        for match in re.finditer(rb"(?<!\d)(\d{15})(?!\d)", raw):
+            imeis.setdefault(match.group(1).decode(), relative)
+    if not imeis and uins:
+        # Very old/writeup datasets often use this placeholder when Android no
+        # longer exposes the real IMEI to the application.
+        imeis["123456789012345"] = "default-placeholder"
+    candidates = []
+    for imei, imei_source in list(imeis.items())[:10]:
+        for uin, uin_source in list(uins.items())[:10]:
+            digest = hashlib.md5((imei + uin).encode()).hexdigest()
+            candidates.append({
+                "record_type": "wechat_key_candidate",
+                "imei": imei,
+                "uin": uin,
+                "imei_source": imei_source,
+                "uin_source": uin_source,
+                "derived_key": digest[:7],
+                "derived_key_sha256": hashlib.sha256(digest[:7].encode()).hexdigest(),
+                "derivation": "md5(imei+uin)[:7]",
+                "confidence": "candidate",
+            })
+    return {"imei_count": len(imeis), "uin_count": len(uins), "scanned_files": scanned, "candidates": candidates[:30]}
+
+
+def decrypt_wechat_databases(files: list[Path], root_path: Path, output_dir: Path, key_candidates: list[dict[str, Any]], db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], max_databases: int = 4, max_attempts: int = 8) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not key_candidates:
+        return rows
+    root_is_file = root_path.is_file()
+    targets = []
+    for path in files:
+        if path.name.lower() != "enmicromsg.db":
+            continue
+        try:
+            relative = path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        targets.append((path, relative))
+        if len(targets) >= max_databases:
+            break
+    attempts = 0
+    for target_index, (path, relative) in enumerate(targets, 1):
+        success = False
+        for candidate in key_candidates:
+            if attempts >= max_attempts or success:
+                break
+            attempts += 1
+            target_dir = output_dir / "wechat_decrypted" / f"{target_index:02d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', relative)[:80]}"
+            result = decrypt_sqlcipher_auto(path, target_dir, passphrase=str(candidate.get("derived_key") or ""))
+            selected = result.get("selected") or {}
+            row = {
+                "record_type": "wechat_sqlcipher_decrypt_result",
+                "database": relative,
+                "imei": candidate.get("imei"),
+                "uin": candidate.get("uin"),
+                "derived_key": candidate.get("derived_key"),
+                "derivation": candidate.get("derivation"),
+                "status": result.get("status"),
+                "profile": selected.get("profile"),
+                "output_path": selected.get("output_path"),
+                "table_count": selected.get("table_count"),
+                "error": result.get("error", "") if result.get("status") != "decrypted" else "",
+            }
+            rows.append(row)
+            if result.get("status") == "decrypted" and selected.get("output_path"):
+                success = True
+                try:
+                    scan_sqlite_database(Path(str(selected["output_path"])), f"wechat_decrypted/{relative}", db_rows, record_rows, carved_rows, max_rows=100)
+                except Exception as exc:
+                    row["post_decrypt_scan_error"] = str(exc)[:300]
+        if not success and not any(item.get("database") == relative and item.get("status") == "decrypted" for item in rows):
+            rows.append({"record_type": "wechat_sqlcipher_decrypt_result", "database": relative, "status": "failed", "error": "bounded IMEI/UIN candidates did not authenticate the first page"})
+    return rows
 
 
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
@@ -788,6 +914,9 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             except Exception as exc:
                 errors.append({"database": relative, "error": f"signal log parse failed: {exc}"[:500]})
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
+    wechat_material = extract_wechat_key_material(files, root_path)
+    specialized_rows.extend(wechat_material.get("candidates") or [])
+    specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))
     output_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
     write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)
@@ -796,7 +925,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "analyst_handoff": handoff}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 

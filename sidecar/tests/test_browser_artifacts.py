@@ -81,3 +81,13 @@ def test_chromium_local_state_preserves_os_crypt_master_key():
         assert row["credential_type"]=="os_crypt_encrypted_master_key"
         assert row["encrypted_base64"]==encoded
         assert row["encrypted_bytes"]==len(b"DPAPI encrypted key")
+
+
+def test_userassist_rot13_and_typed_urls_decode():
+    from macdfir_sidecar.windows_worker import decode_registry_behavior_rows
+    raw=(b'\x00'*8+(3).to_bytes(4,'little')+b'\x00'*60).hex()
+    rows=[{"key_path":r"\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{GUID}\Count","timestamp":"t","source_file":"ntuser","values":[{"name":"Zvpebfbsg.Jvaqbjf.PybhqRkcrevraprUbfg_pj5a1u2gklrjl!Ncc","value":raw}]},{"key_path":r"\Software\Microsoft\Internet Explorer\TypedURLs","timestamp":"t2","source_file":"ntuser","values":[{"name":"url1","value":"https://example.com"}]}]
+    out=decode_registry_behavior_rows(rows)
+    assert out['userassist'][0]['program_or_path']=='Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy!App'
+    assert out['userassist'][0]['run_count']==3
+    assert out['typed_urls'][0]['url']=='https://example.com'

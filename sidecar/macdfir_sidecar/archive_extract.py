@@ -246,7 +246,62 @@ def sevenzip_probe_password(archive_path: Path, candidates: list[str], binary: P
     raise ValueError("RAR/7z 已加密或损坏，自动候选密码未命中；请在界面输入解压密码")
 
 
+def safe_member_name(name: str) -> bool:
+    normalized = name.replace("\\", "/")
+    parts = [part for part in normalized.split("/") if part]
+    return bool(parts) and not normalized.startswith("/") and not any(part in {"..", ""} for part in parts) and not re.match(r"^[A-Za-z]:", normalized)
+
+
+def safe_extract_py7zr(archive_path: Path, destination: Path, max_files: int, max_bytes: int, password: str | None) -> tuple[int, int, int, bool] | None:
+    """Extract encrypted 7z through py7zr when available so passwords are not exposed on a command line."""
+    if not archive_path.name.lower().endswith(".7z"):
+        return None
+    try:
+        import py7zr  # type: ignore
+    except Exception:
+        return None
+    candidates = [None] + zip_password_candidates(archive_path, password)
+    last_error: Exception | None = None
+    for candidate in candidates:
+        try:
+            with py7zr.SevenZipFile(archive_path, "r", password=candidate) as archive:
+                infos = list(archive.list())
+                file_infos = [info for info in infos if not getattr(info, "is_directory", False)]
+                safe_names = [str(info.filename) for info in file_infos if safe_member_name(str(info.filename))]
+                skipped = len(file_infos) - len(safe_names)
+                total_size = sum(int(getattr(info, "uncompressed", 0) or 0) for info in file_infos)
+                if len(file_infos) > max_files or total_size > max_bytes:
+                    raise ValueError(f"压缩包超过安全限额：{len(file_infos)} 个文件/{total_size} bytes，限制 {max_files}/{max_bytes}")
+                if safe_names:
+                    archive.extract(path=destination, targets=safe_names)
+            extracted = 0
+            extracted_bytes = 0
+            base = destination.resolve()
+            for path in destination.rglob("*"):
+                if path.is_symlink():
+                    path.unlink(missing_ok=True)
+                    skipped += 1
+                    continue
+                if path.is_file():
+                    if not path.resolve().is_relative_to(base):
+                        path.unlink(missing_ok=True)
+                        skipped += 1
+                        continue
+                    extracted += 1
+                    extracted_bytes += path.stat().st_size
+            return extracted, skipped, extracted_bytes, candidate is not None
+        except Exception as exc:
+            last_error = exc
+            continue
+    if last_error is not None and "超过安全限额" in str(last_error):
+        raise ValueError(str(last_error))
+    return None
+
+
 def safe_extract_sevenzip(archive_path: Path, destination: Path, max_files: int, max_bytes: int, password: str | None, timeout: int) -> tuple[int, int, int, bool]:
+    secure_result = safe_extract_py7zr(archive_path, destination, max_files, max_bytes, password)
+    if secure_result is not None:
+        return secure_result
     binary = sevenzip_binary()
     if binary is None:
         raise ValueError("RAR/7z 解包需要一键安装 sevenzip 工具链")
