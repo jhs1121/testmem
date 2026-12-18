@@ -531,3 +531,19 @@ def test_android_media_store_gps_dimensions_and_owner(tmp_path):
     assert item['latitude']==31.1 and item['longitude']==121.2
     assert item['width']==1080 and item['volume_name']=='external_primary'
     assert item['date_taken_utc']=='2023-11-14T22:13:20+00:00'
+
+
+def test_android_wifi_and_bluetooth_configs_redact_credentials(tmp_path):
+    import json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'connectivity';root.mkdir()
+    (root/'WifiConfigStore.xml').write_text('<?xml version="1.0"?><WifiConfigStoreData><NetworkList><Network><WifiConfiguration><string name="SSID">&quot;CoffeeShop&quot;</string><string name="PreSharedKey">&quot;secretpass&quot;</string><string name="BSSID">aa:bb:cc:dd:ee:ff</string></WifiConfiguration></Network></NetworkList></WifiConfigStoreData>',encoding='utf-8')
+    (root/'bt_config.conf').write_text('[AA:BB:CC:DD:EE:01]\nName = Car Stereo\nLinkKey = abcdef1234567890abcdef1234567890\nDevType = 7936\n',encoding='utf-8')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    wifi=next(row for row in rows if row.get('record_type')=='android_wifi_network')
+    bluetooth=next(row for row in rows if row.get('record_type')=='android_bluetooth_config')
+    assert wifi['ssid_or_fqdn']=='CoffeeShop' and wifi['credential_length']==10
+    assert 'secretpass' not in json.dumps(rows)
+    assert bluetooth['device_address']=='AA:BB:CC:DD:EE:01' and bluetooth['name']=='Car Stereo'
+    assert 'abcdef1234567890abcdef1234567890' not in json.dumps(rows)

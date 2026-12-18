@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-layout synthetic Android WifiConfigStore.xml plus bt_config.conf",
+  "status": "validated",
+  "wifi_ssid": "CoffeeShop",
+  "bluetooth_device": "Car Stereo / AA:BB:CC:DD:EE:01",
+  "credential_handling": "WiFi PreSharedKey and Bluetooth LinkKey are length/hash-only in derived output",
+  "manual_handoff": "Connectivity rows preserve exact XML/INI paths, SSID/BSSID, creator hints, device addresses/classes/names and credential hashes so analysts can manually validate grouping or return to controlled original evidence for key use."
+}
