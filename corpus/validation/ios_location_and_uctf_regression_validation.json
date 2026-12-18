@@ -1,0 +1,14 @@
+{
+  "sample": "Exact-schema synthetic iOS cache_encryptedA.db WifiLocation row plus UCTF Android real corpus regression",
+  "status": "validated",
+  "wifi_fix": "aa:bb:cc:dd:ee:ff 31.1,121.2 accuracy 5.0",
+  "uctf_real_scan": {
+    "databases": 62,
+    "tables": 414,
+    "semantic_records": 701,
+    "carved_text": 4919,
+    "specialized_records": 414,
+    "errors": 1
+  },
+  "manual_handoff": "iOS location rows structurally detect latitude/longitude and preserve BSSID/cell/accuracy/speed/course raw fields with timestamp-format caveats; UCTF regression shows broad real Android scan completes with only one known corrupt/non-database GMS error."
+}

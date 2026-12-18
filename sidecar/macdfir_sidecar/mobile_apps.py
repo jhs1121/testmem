@@ -37,6 +37,7 @@ from .ios_telephony import parse_ios_telephony_database
 from .ios_notes import parse_ios_notes_database
 from .ios_photos import parse_ios_photos_database
 from .ios_safari import parse_ios_safari_bookmarks
+from .ios_location import parse_ios_location_database
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2555,6 +2556,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
             if path.name.endswith("-dmv2.db") or "com.atebits.tweetie.databases" in relative:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
+            if "location" in relative.lower() or path.name.lower() in {"cache_encrypteda.db", "consolidated.db", "cache_encrypted.db"}:
+                specialized_rows.extend(parse_ios_location_database(path, relative))
             if path.name.lower() in {"bookmarks.db", "safari_bookmarks.db"}:
                 specialized_rows.extend(parse_ios_safari_bookmarks(path, relative))
             if path.name.lower() in {"photos.sqlite", "photos.db"}:

@@ -694,3 +694,19 @@ def test_ios_safari_bookmarks_db_hierarchy(tmp_path):
     bookmark=next(row for row in rows if row.get('record_type')=='ios_safari_bookmark')
     assert bookmark['title']=='Example' and bookmark['url']=='https://example.com'
     assert bookmark['parent_id']==0 and bookmark['date_added_utc']=='2023-11-21T21:13:20+00:00'
+
+
+def test_ios_location_cache_wifi_fix(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'ios';root.mkdir()
+    conn=sqlite3.connect(root/'cache_encryptedA.db')
+    conn.execute('create table WifiLocation(MAC text,Timestamp real,Latitude real,Longitude real,HorizontalAccuracy real)')
+    conn.execute('insert into WifiLocation values(?,?,?,?,?)',('aa:bb:cc:dd:ee:ff',722294000,31.1,121.2,5.0))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    fix=next(row for row in rows if row.get('record_type')=='ios_location_fix')
+    assert fix['mac_or_bssid']=='aa:bb:cc:dd:ee:ff'
+    assert fix['latitude']==31.1 and fix['horizontal_accuracy']==5.0
+    assert fix['timestamp_utc']=='2023-11-21T21:13:20+00:00'
