@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-layout synthetic Firefox cache2 gzip entry using documented metadata trailer/chunk-hash/header/key/response-head structure",
+  "status": "validated",
+  "url": "https://example.org/secret.txt",
+  "decoded_plaintext": "flag{firefox-cache2}",
+  "status_code": 200,
+  "manual_handoff": "Firefox cache rows preserve cache key, metadata offset, response headers, fetch timestamps, raw body and decoded export path; analysts can inspect cached pages/resources byte-for-byte."
+}

@@ -4,7 +4,9 @@ import gzip
 import hashlib
 import json
 import re
+import struct
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -154,19 +156,176 @@ def parse_cache_directory(cache_dir: Path, output_root: Path, max_entries: int =
     return rows
 
 
+def unix_iso(value: int) -> str:
+    if not value:
+        return ""
+    try:
+        return datetime.fromtimestamp(value, timezone.utc).isoformat()
+    except (OverflowError, OSError, ValueError):
+        return ""
+
+
+def split_cache2_elements(blob: bytes) -> dict[str, bytes]:
+    parts = blob.split(b"\x00")
+    output: dict[str, bytes] = {}
+    index = 0
+    while index + 1 < len(parts):
+        name = parts[index]
+        value = parts[index + 1]
+        if name:
+            output[name.decode("latin-1", "replace")] = value
+        index += 2
+    return output
+
+
+def guess_cache2_meta_offset(data: bytes) -> int | None:
+    marker = data.rfind(b"response-head")
+    if marker < 0:
+        return None
+    return max(0, marker - 4096)
+
+
+def parse_http_headers(raw: bytes) -> tuple[dict[str, str], int]:
+    text = raw.decode("latin-1", "replace")
+    lines = [line for line in re.split(r"\r?\n|\x00", text) if line.strip()]
+    headers: dict[str, str] = {}
+    status = 0
+    for index, line in enumerate(lines):
+        if index == 0 and line.upper().startswith("HTTP/"):
+            parts = line.split(None, 2)
+            if len(parts) > 1 and parts[1].isdigit():
+                status = int(parts[1])
+            continue
+        if ":" in line:
+            key, value = line.split(":", 1)
+            headers[key.strip().lower()] = value.strip()
+    return headers, status
+
+
+def parse_firefox_cache2_file(path: Path) -> dict[str, Any] | None:
+    data = path.read_bytes()
+    if len(data) < 8:
+        return None
+    meta_offset = struct.unpack_from(">I", data, len(data) - 4)[0]
+    if meta_offset > len(data) - 4:
+        guessed = guess_cache2_meta_offset(data)
+        if guessed is None:
+            return None
+        meta_offset = guessed
+    body = data[:meta_offset]
+    meta = data[meta_offset:len(data) - 4]
+    chunk_count = (meta_offset + 256 * 1024 - 1) // (256 * 1024) if meta_offset else 0
+    pos = chunk_count * 2
+    key = ""
+    elements: dict[str, bytes] = {}
+    fetch_count = last_fetched = last_modified = expiration = 0
+    try:
+        version = struct.unpack_from(">I", meta, pos)[0]
+        header_len = 32 if version >= 2 else 28
+        values = struct.unpack_from(">%dI" % (header_len // 4), meta, pos)
+        (_version, fetch_count, last_fetched, last_modified, _frecency, expiration, key_size) = values[:7]
+        pos += header_len
+        key = meta[pos:pos + key_size].split(b"\x00", 1)[0].decode("utf-8", "replace")
+        pos += key_size
+        elements = split_cache2_elements(meta[pos:])
+    except (struct.error, IndexError):
+        elements = split_cache2_elements(meta)
+        for candidate in meta.split(b"\x00"):
+            if b"://" in candidate:
+                key = candidate.decode("utf-8", "replace")
+                break
+    url = key
+    marker = key.rfind(":http")
+    if marker >= 0:
+        url = key[marker + 1:]
+    response_raw = elements.get("response-head") or elements.get("original-response-headers") or b""
+    headers, status = parse_http_headers(response_raw)
+    return {
+        "url": url,
+        "cache_key": key,
+        "body": body,
+        "fetch_count": fetch_count,
+        "last_fetched": unix_iso(last_fetched),
+        "last_modified": unix_iso(last_modified),
+        "expiration": unix_iso(expiration),
+        "headers": headers,
+        "status": status,
+        "method": (elements.get("request-method", b"GET") or b"GET").decode("latin-1", "replace"),
+        "content_type": headers.get("content-type", "").split(";", 1)[0].strip(),
+        "content_encoding": headers.get("content-encoding", ""),
+        "meta_offset": meta_offset,
+    }
+
+
+def scan_firefox_cache2_directory(cache_dir: Path, output_root: Path, max_entries: int = 500, max_entry_bytes: int = 5 * 1024 * 1024) -> list[dict[str, Any]]:
+    entries_dir = cache_dir / "entries"
+    source_dir = entries_dir if entries_dir.is_dir() else cache_dir
+    files = [path for path in sorted(source_dir.iterdir()) if path.is_file()]
+    rows: list[dict[str, Any]] = []
+    export_dir = output_root / safe_name(cache_dir.parent.name + "_cache2")
+    export_dir.mkdir(parents=True, exist_ok=True)
+    for index, path in enumerate(files[:max_entries], 1):
+        try:
+            parsed = parse_firefox_cache2_file(path)
+        except Exception as exc:
+            rows.append({"record_type": "browser_cache_entry_error", "cache_directory": str(cache_dir), "cache_file": str(path), "error": str(exc)[:300]})
+            continue
+        if not parsed or not parsed.get("url"):
+            continue
+        body = bytes(parsed.pop("body"))
+        truncated = len(body) > max_entry_bytes
+        if truncated:
+            body = body[:max_entry_bytes]
+        decoded, encoding = decode_cached_body(body, str(parsed.get("content_encoding") or ""))
+        extension, detected_mime = detect_extension(decoded, str(parsed.get("content_type") or ""))
+        base = f"ff{index:04d}_{hashlib.sha256(str(parsed.get('cache_key') or path.name).encode()).hexdigest()[:12]}"
+        raw_path = export_dir / (base + ".raw" + extension)
+        decoded_path = export_dir / (base + extension)
+        raw_path.write_bytes(body)
+        if decoded != body:
+            decoded_path.write_bytes(decoded)
+        else:
+            decoded_path = raw_path
+        rows.append({
+            "record_type": "browser_cache_entry",
+            "browser": "firefox",
+            "cache_directory": str(cache_dir),
+            "cache_file": str(path),
+            "cache_format": "firefox_cache2",
+            **parsed,
+            "content_encoding": encoding,
+            "payload_bytes": len(body),
+            "decoded_bytes": len(decoded),
+            "payload_sha256": hashlib.sha256(body).hexdigest(),
+            "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+            "raw_export_path": str(raw_path),
+            "decoded_export_path": str(decoded_path),
+            "truncated": truncated,
+            "manual_next_step": "Firefox cache2 entry exported byte-for-byte. Inspect decoded_export_path as the cached response body; use URL, cache key, metadata offset, response headers and fetch timestamps for attribution.",
+        })
+    if len(files) > max_entries:
+        rows.append({"record_type": "browser_cache_summary", "cache_directory": str(cache_dir), "cache_entries": len(files), "parsed_entries": max_entries, "manual_next_step": "Firefox cache scan was capped; increase max_entries for complete enumeration."})
+    return rows
+
+
 def scan_browser_caches(root_path: Path, output_dir: Path, max_directories: int = 20, max_entries: int = 500) -> list[dict[str, Any]]:
-    candidates: list[Path] = []
+    chromium_candidates: list[Path] = []
+    firefox_candidates: list[Path] = []
     if root_path.is_dir():
         for path in sorted(root_path.rglob("*")):
-            if len(candidates) >= max_directories:
+            if len(chromium_candidates) + len(firefox_candidates) >= max_directories:
                 break
             if not path.is_dir():
                 continue
             lowered = str(path).replace("\\", "/").lower()
             if path.name.lower() in {"cache", "cache_data", "code cache"} and any(token in lowered for token in ["chrome", "chromium", "edge", "brave", "profile", "user data"]):
-                candidates.append(path)
+                chromium_candidates.append(path)
+            elif path.name.lower() == "cache2" and (path / "entries").is_dir():
+                firefox_candidates.append(path)
     rows: list[dict[str, Any]] = []
     export_root = output_dir / "browser_cache_exports"
-    for cache_dir in candidates:
+    for cache_dir in chromium_candidates:
         rows.extend(parse_cache_directory(cache_dir, export_root, max_entries=max_entries))
+    for cache_dir in firefox_candidates:
+        rows.extend(scan_firefox_cache2_directory(cache_dir, export_root, max_entries=max_entries))
     return rows

@@ -49,3 +49,27 @@ def test_chromium_simple_cache_real_sample_exports_decoded_body(tmp_path):
     chatgpt = next(row for row in rows if "chatgpt.com" in row["url"])
     assert chatgpt["content_encoding"] == "brotli"
     assert Path(chatgpt["decoded_export_path"]).read_bytes().startswith(b"{")
+
+
+def test_firefox_cache2_exports_decoded_body(tmp_path):
+    import gzip
+    import struct
+    from macdfir_sidecar.browser_cache import scan_firefox_cache2_directory
+    entries = tmp_path / "cache2" / "entries"
+    entries.mkdir(parents=True)
+    body = gzip.compress(b"flag{firefox-cache2}")
+    url = "https://example.org/secret.txt"
+    key = (":" + url).encode() + b"\x00"
+    chunks = (len(body) + 256 * 1024 - 1) // (256 * 1024)
+    header = struct.pack(">8I", 3, 2, 1700000000, 1700000001, 0, 1700001000, len(key), 0)
+    response = ("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\n\r\n").encode("latin-1")
+    elements = b"request-method\x00GET\x00response-head\x00" + response + b"\x00"
+    meta = b"\x00\x00" * chunks + header + key + elements
+    (entries / "ABCDEF").write_bytes(body + meta + struct.pack(">I", len(body)))
+    rows = scan_firefox_cache2_directory(tmp_path / "cache2", tmp_path / "out")
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["url"] == url
+    assert row["content_encoding"] == "gzip"
+    assert row["status"] == 200
+    assert Path(row["decoded_export_path"]).read_text() == "flag{firefox-cache2}"
