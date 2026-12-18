@@ -446,7 +446,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".odt", ".ods", ".odp", ".log", ".asc", ".trc", ".tlog", ".ulg", ".uf2", ".hex", ".mid", ".midi", ".pdf", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".iso", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".odt", ".ods", ".odp", ".log", ".asc", ".trc", ".tlog", ".ulg", ".uf2", ".hex", ".mid", ".midi", ".pdf", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:

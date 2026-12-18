@@ -1072,6 +1072,16 @@ try:
                 break
         return texts
 
+    def normalize_wrapped_ocr_flags(text):
+        normalized_rows = []
+        for match in re.finditer(r"\b([\w]{2,32})\{([^{}\r\n]{1,140}(?:\r?\n[^{}\r\n]{1,140}){1,8})\}", text or "", re.UNICODE):
+            prefix, payload = match.groups()
+            pieces = [piece.strip("_") for piece in re.split(r"\s+", payload.strip())]
+            candidate = prefix + "{" + "_".join(piece for piece in pieces if piece) + "}"
+            if candidate != match.group(0) and candidate not in normalized_rows:
+                normalized_rows.append(candidate)
+        return normalized_rows[:8]
+
     def reconstruct_ocr_flag_candidates(entries):
         positioned = []
         for entry in entries:
@@ -1631,6 +1641,9 @@ try:
             row["ocr_text_joined"] = "\n".join(texts)[:4000]
             row["ocr_entries"] = ocr_details[:30]
             reconstructed = reconstruct_ocr_flag_candidates(ocr_details)
+            for wrapped in normalize_wrapped_ocr_flags(row["ocr_text_joined"]):
+                if wrapped not in reconstructed:
+                    reconstructed.append(wrapped)
             if reconstructed:
                 row["ocr_reconstructed_candidates"] = reconstructed
         qr_rows = analyze_qr(path)

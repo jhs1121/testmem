@@ -147,6 +147,15 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
             value = match.group(0)
             if any(ord(char) > 127 for char in value) and valid_flag_candidate(value):
                 found[("flag", value)] += 1
+        # OCR often line-wraps bitmap flags. Treat line breaks as underscore
+        # separators, while stripping visual underscores already captured at a
+        # line edge; this reconstructs examples such as FLAG{hey_i\njust}.
+        for match in re.finditer(r"\b([\w]{2,32})\{([^{}\r\n]{1,140}(?:\r?\n[^{}\r\n]{1,140}){1,8})\}", unicode_text, re.UNICODE):
+            prefix, payload = match.groups()
+            pieces = [piece.strip("_") for piece in re.split(r"\s+", payload.strip())]
+            normalized = prefix + "{" + "_".join(piece for piece in pieces if piece) + "}"
+            if normalized != match.group(0) and valid_flag_candidate(normalized):
+                found[("flag", normalized)] += 1
     # ROT13 is a common final wrapper in deleted-file and puzzle-style CTF
     # evidence. Only scan the transformed text for high-value flag patterns;
     # applying every IOC regex to Caesar-shifted binary noise would create

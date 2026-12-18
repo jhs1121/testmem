@@ -1,0 +1,46 @@
+{
+  "created_at": "2026-12-18T04:05:04.440835Z",
+  "samples": [
+    {
+      "challenge": "H7CTF 2026 low-and-slow",
+      "path": "/tmp/public-forensic-corpus/git/hax1ng__H7CTF-2026-Quals/forensics/low-and-slow/capture.pcap",
+      "capability": "DNS query sequence Base32 reassembly",
+      "status": "exact-flag-validated",
+      "flag": "H7CTF{6787b86cc777f426b9c0}"
+    },
+    {
+      "challenge": "H7CTF 2026 gone-not-forgotten",
+      "path": "/tmp/public-forensic-corpus/git/hax1ng__H7CTF-2026-Quals/forensics/gone-not-forgotten/evidence.zip",
+      "capability": "SQLite raw deleted hex + sibling-config repeating-XOR recovery",
+      "status": "exact-flag-validated",
+      "flag": "H7CTF{7adf9695fb655c752810}"
+    },
+    {
+      "challenge": "corCTF 2024 the-conspiracy",
+      "path": "/tmp/public-forensic-corpus/git/rstacks__corCTF2024-writeup/forensics/the-conspiracy/attachments/challenge.pcap",
+      "capability": "packet-order numeric-array division custom protocol",
+      "status": "exact-flag-validated",
+      "flag": "corctf{b@53d_af_f0r_th3_w1n}"
+    },
+    {
+      "challenge": "WaniCTF 2024 tiny_usb",
+      "path": "/tmp/public-forensic-corpus/git/rstacks__WaniCTF2024-writeup/Forensics/tiny_usb/attachments/for-tiny-usb.zip",
+      "capability": "ISO nested evidence import + Sleuth Kit extraction + multiline OCR underscore reconstruction",
+      "status": "exact-flag-validated",
+      "flag": "FLAG{hey_i_just_bought_a_usb}"
+    },
+    {
+      "challenge": "DownUnderCTF 2024 BabysFirstForensics",
+      "path": "/tmp/public-forensic-corpus/git/rstacks__DownUnderCTF2024-writeup/forensics/BabysFirstForensics/attachments/capture.pcap",
+      "capability": "attack-tool User-Agent/version extraction",
+      "status": "semantic-answer-validated",
+      "answer_candidate": "Nikto_2.1.6",
+      "expected_competition_format": "DUCTF{Nikto_2.1.6}",
+      "note": "answer is derived from observed User-Agent rather than stored as a literal flag"
+    }
+  ],
+  "notes": [
+    "quick validation after the changes had 101 passed / 1 skipped in pytest; network validations completed with no triage errors",
+    "inverse ROT13 candidates may still appear as lower-confidence noise beside exact flags"
+  ]
+}

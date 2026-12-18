@@ -16,7 +16,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, row_to_dict, utc_now
 
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
-DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".aff", ".001"}
+DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".aff", ".001", ".iso"}
 ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".7z", ".rar", ".z01", ".ad1", ".ufdr"}
 MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm"}
 NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
@@ -73,6 +73,8 @@ def sniff_binary_type(path: Path) -> str:
             header = handle.read(4096)
             handle.seek(1080)
             ext_superblock = handle.read(2)
+            handle.seek(32769)
+            iso_magic = handle.read(5)
     except OSError:
         return ""
     if header.startswith(b"SQLite format 3\x00"):
@@ -109,7 +111,7 @@ def sniff_binary_type(path: Path) -> str:
         return "drone_log"
     if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS":
         return "encrypted_container"
-    if header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
+    if iso_magic == b"CD001" or header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
         return "disk_image"
     if len(header) >= 512 and header[512:520] == b"EFI PART":
         return "disk_image"

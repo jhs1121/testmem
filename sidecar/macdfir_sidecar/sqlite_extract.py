@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+import string
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,107 @@ def integer_ip_text(value: int) -> str:
 def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
+
+
+FLAG_TEXT_RE = re.compile(r"[\w]{2,32}\{[^\s{}]{4,160}\}")
+PRINTABLE_BYTES = set(bytes(string.printable, "ascii"))
+
+
+def printable_ratio(data: bytes) -> float:
+    if not data:
+        return 0.0
+    return sum(byte in PRINTABLE_BYTES for byte in data) / len(data)
+
+
+def xor_repeating(data: bytes, key: bytes) -> bytes:
+    if not key:
+        return b""
+    return bytes(value ^ key[index % len(key)] for index, value in enumerate(data))
+
+
+def sqlite_obfuscation_keys(db_path: Path) -> list[tuple[bytes, str]]:
+    keys: list[tuple[bytes, str]] = []
+    seen = set()
+
+    def add(value: str, source: str) -> None:
+        value = value.strip().strip("'\"`")
+        if not (2 <= len(value) <= 120):
+            return
+        raw = value.encode("utf-8", "ignore")
+        if raw and raw not in seen:
+            seen.add(raw)
+            keys.append((raw, source))
+
+    # Neighboring mobile app config files often document the exact obfuscation
+    # key, as in shared-preferences XML. These files are evidence clues, not
+    # product secrets.
+    parents = []
+    for parent in [db_path.parent, db_path.parent.parent]:
+        if parent not in parents:
+            parents.append(parent)
+    clue_files = []
+    for parent in parents:
+        try:
+            for child in sorted(parent.iterdir()):
+                if len(clue_files) >= 40:
+                    break
+                if child.is_file() and child.suffix.lower() in {".xml", ".json", ".txt", ".md", ".properties", ".config"} and child.stat().st_size <= 1024 * 1024:
+                    clue_files.append(child)
+        except OSError:
+            continue
+    for clue in clue_files:
+        try:
+            text = clue.read_text(encoding="utf-8", errors="replace")[:500000]
+        except OSError:
+            continue
+        for match in re.finditer(r"<string\s+name=[\"'][^\"']*(?:key|xor|obfuscat|secret)[^\"']*[\"']>([^<]{2,120})</string>", text, re.I):
+            add(match.group(1), str(clue))
+        for match in re.finditer(r"(?:xor|obfuscation|encryption|secret)?[_ -]?key\s*(?:is|:|=)\s*[\"']?([A-Za-z0-9_@#%+=.,!?/-]{2,120})", text, re.I):
+            add(match.group(1), str(clue))
+    return keys[:24]
+
+
+def scan_sqlite_raw_hex_records(db_path: Path, max_rows: int = 200) -> list[dict[str, Any]]:
+    try:
+        data = db_path.read_bytes()
+    except OSError:
+        return []
+    keys = sqlite_obfuscation_keys(db_path)
+    rows: list[dict[str, Any]] = []
+    seen_hex = set()
+    for match in re.finditer(rb"(?<![0-9a-fA-F])([0-9a-fA-F]{20,2000})(?![0-9a-fA-F])", data):
+        token = match.group(1)
+        if len(token) % 2 or token in seen_hex:
+            continue
+        seen_hex.add(token)
+        try:
+            raw = bytes.fromhex(token.decode("ascii"))
+        except ValueError:
+            continue
+        candidates = []
+        direct_flags = FLAG_TEXT_RE.findall(raw.decode("utf-8", "ignore"))
+        if direct_flags:
+            candidates.append({"method": "hex-decode", "text": raw.decode("utf-8", "replace")[:4000], "flags": direct_flags})
+        # Single-byte XOR is cheap and catches simple app obfuscation even when
+        # no config file survives.
+        for byte in range(1, 256):
+            decoded = bytes(value ^ byte for value in raw)
+            score = printable_ratio(decoded)
+            flags = FLAG_TEXT_RE.findall(decoded.decode("utf-8", "ignore"))
+            if flags or (len(decoded) >= 12 and score >= 0.96):
+                candidates.append({"method": "single-byte-xor", "score": round(score, 4), "text": decoded.decode("utf-8", "replace")[:4000], "flags": flags})
+        for key, source in keys:
+            decoded = xor_repeating(raw, key)
+            score = printable_ratio(decoded)
+            flags = FLAG_TEXT_RE.findall(decoded.decode("utf-8", "ignore"))
+            if flags or (len(decoded) >= 12 and score >= 0.9):
+                candidates.append({"method": "repeating-xor-key", "key_length": len(key), "key_source": source, "score": round(score, 4), "text": decoded.decode("utf-8", "replace")[:4000], "flags": flags})
+        if candidates:
+            candidates.sort(key=lambda row: (bool(row.get("flags")), row.get("score", 1)), reverse=True)
+            rows.append({"kind": "sqlite_raw_hex_blob", "offset": match.start(), "hex_length": len(token), "decoded_size": len(raw), "candidates": candidates[:8]})
+        if len(rows) >= max_rows:
+            break
+    return rows
 
 def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
@@ -104,6 +207,19 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
     except sqlite3.Error as exc:
         update_job(conn, job_id, status="failed", progress=100, message="SQLite 打开失败", error=str(exc))
         return {"job_id": job_id, "status": "failed", "error": str(exc)}
+    raw_rows = scan_sqlite_raw_hex_records(db_path)
+    raw_path = output_dir / "sqlite_raw_deleted_hex.jsonl"
+    with raw_path.open("w", encoding="utf-8") as handle:
+        for row in raw_rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (case_id, evidence_id, job_id, "sqlite_raw_deleted_hex", "sqlite-raw-hex", "SQLite Raw/Deleted Hex Records", len(raw_rows), str(raw_path), utc_now(), json.dumps({"candidates": len(raw_rows)}, ensure_ascii=False)),
+    )
+    artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_raw_deleted_hex", "row_count": len(raw_rows), "columns": []})
     conn.commit()
     result = {
         "table_count": len(table_rows) if "table_rows" in locals() else 0,

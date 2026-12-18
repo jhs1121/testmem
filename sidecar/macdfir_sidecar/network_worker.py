@@ -81,7 +81,74 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
             handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
 
+def internet_checksum(data: bytes) -> int:
+    if len(data) % 2:
+        data += b"\x00"
+    total = 0
+    for offset in range(0, len(data), 2):
+        total = (total + ((data[offset] << 8) + data[offset + 1])) & 0xFFFFFFFF
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+    return (~total) & 0xFFFF
+
+
+def tcp_checksum_valid(ip_packet: Any) -> bool | None:
+    """Validate the captured TCP checksum without normalizing away bad checksums.
+
+    Crafted network-forensics pcaps use intentionally invalid checksums as a
+    server-side filtering signal. Scapy often preserves those bytes, but a
+    checksum-offloaded live capture can also contain bad outbound checksums, so
+    callers use this as evidence rather than an unconditional drop rule.
+    """
+    try:
+        if TCP not in ip_packet:
+            return None
+        raw = bytes(ip_packet)
+        if isinstance(ip_packet, IP):
+            ihl = (raw[0] & 0x0F) * 4
+            if len(raw) < ihl + 20 or raw[9] != 6:
+                return None
+            tcp_segment = raw[ihl:]
+            actual = int.from_bytes(tcp_segment[16:18], "big")
+            zeroed = tcp_segment[:16] + b"\x00\x00" + tcp_segment[18:]
+            pseudo = raw[12:16] + raw[16:20] + b"\x00\x06" + len(tcp_segment).to_bytes(2, "big")
+            return internet_checksum(pseudo + zeroed) == actual
+        # IPv6 pseudo-header: src/dst, upper-layer length, zeroes, next-header.
+        if len(raw) < 40 or raw[6] != 6:
+            return None
+        tcp_segment = raw[40:]
+        if len(tcp_segment) < 20:
+            return None
+        actual = int.from_bytes(tcp_segment[16:18], "big")
+        zeroed = tcp_segment[:16] + b"\x00\x00" + tcp_segment[18:]
+        pseudo = raw[8:40] + len(tcp_segment).to_bytes(4, "big") + b"\x00" * 3 + b"\x06"
+        return internet_checksum(pseudo + zeroed) == actual
+    except Exception:
+        return None
+
+
 def assemble_segments(segments: list[dict[str, Any]], max_bytes: int = MAX_STREAM_BYTES) -> tuple[bytes, bool]:
+    # Resolve deliberate TCP overlap/checksum evasion the way a receiving host
+    # would: when the same sequence range carries conflicting bytes and some
+    # copies have invalid TCP checksums, prefer checksum-valid copies. Do not
+    # blindly discard all bad checksums because checksum-offloaded captures can
+    # legitimately contain them.
+    by_sequence: dict[tuple[int, int], set[bytes]] = defaultdict(set)
+    invalid_count = 0
+    valid_count = 0
+    for segment in segments:
+        payload = bytes(segment.get("payload") or b"")
+        by_sequence[(int(segment.get("seq") or 0), len(payload))].add(payload)
+        validity = segment.get("tcp_checksum_valid")
+        if validity is False:
+            invalid_count += 1
+        elif validity is True:
+            valid_count += 1
+    has_conflicts = any(len(values) > 1 for values in by_sequence.values())
+    if invalid_count and valid_count and has_conflicts:
+        valid_segments = [segment for segment in segments if segment.get("tcp_checksum_valid") is True]
+        if valid_segments:
+            segments = valid_segments
     output = bytearray()
     end_seq: int | None = None
     truncated = False
@@ -1469,6 +1536,13 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 transactions.append(row)
                 stats["http_transactions"] += 1
                 decoded_target = unquote(target).lower()
+                user_agent = str(request["headers"].get("user-agent", ""))
+                tool_match = re.search(r"(?i)\b(nikto|sqlmap|nmap|masscan|hydra|gobuster|dirbuster|wpscan|nuclei|nessus|openvas|acunetix|burp(?: suite)?|zgrab|metasploit)(?:/(\d+(?:\.\d+){0,3})|[ /]v?(\d+(?:\.\d+){0,3}))?", user_agent)
+                if tool_match:
+                    tool_name = tool_match.group(1)
+                    tool_version = tool_match.group(2) or tool_match.group(3) or ""
+                    answer_value = f"{tool_name}_{tool_version}" if tool_version else tool_name
+                    indicators.append({"timestamp": first_seen, "type": "attack_tool_user_agent", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "tool": tool_name, "version": tool_version, "answer_candidate": answer_value, "evidence": user_agent[:500]})
                 if "../" in decoded_target or "..\\" in decoded_target:
                     indicators.append({"timestamp": first_seen, "type": "path_traversal", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": target[:500]})
                 if any(token in combined_text for token in ["redis_port", "redis_host", "db_name", "db_user", "db_pass", "database", "wp-config", ".env"]):
@@ -1530,6 +1604,16 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     stats["content_range_objects"] = stats.get("content_range_objects", 0) + 1
                 except OSError:
                     pass
+    deduped_indicators = []
+    seen_attack_tools = set()
+    for indicator in indicators:
+        if indicator.get("type") == "attack_tool_user_agent":
+            key = (indicator.get("src"), indicator.get("dst"), indicator.get("tool"), indicator.get("version"))
+            if key in seen_attack_tools:
+                continue
+            seen_attack_tools.add(key)
+        deduped_indicators.append(indicator)
+    indicators = deduped_indicators
     stats["attack_indicators"] = len(indicators)
     if object_dir is not None:
         write_jsonl(object_dir.parent / "network_http_objects.jsonl", object_rows)
@@ -1648,6 +1732,7 @@ def main() -> int:
     dns_answer_sources: list[dict[str, Any]] = []
     icmp_payloads: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
+    numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
     layer2_ics_rows: list[dict[str, Any]] = []
     usb_hid_reports: list[dict[str, Any]] = []
     usb_mouse_reports: list[dict[str, Any]] = []
@@ -1697,7 +1782,9 @@ def main() -> int:
             info = ""
             payload = b""
             tcp_seq = 0
+            tcp_validity: bool | None = None
             if TCP in packet:
+                tcp_validity = tcp_checksum_valid(ip)
                 proto = "TCP"
                 sport = int(packet[TCP].sport)
                 dport = int(packet[TCP].dport)
@@ -1743,7 +1830,15 @@ def main() -> int:
             convo["last_seen"] = row["timestamp"]
             if proto == "TCP" and payload:
                 direction = (src, sport, dst, dport)
-                tcp_streams[key][direction].append({"seq": tcp_seq, "payload": payload, "timestamp": row["timestamp"], "index": index})
+                tcp_streams[key][direction].append({"seq": tcp_seq, "payload": payload, "timestamp": row["timestamp"], "index": index, "tcp_checksum_valid": tcp_validity})
+                if tcp_validity is False:
+                    counts["tcp_checksum_invalid"] += 1
+                array_match = re.fullmatch(rb"\[(\d+(?:\s*,\s*\d+){3,})\]", payload.strip())
+                if array_match:
+                    try:
+                        numeric_packet_groups[direction].append((index, [int(part.strip()) for part in array_match.group(1).split(b",")], row["timestamp"]))
+                    except Exception:
+                        pass
             elif proto == "UDP" and payload:
                 direction = (src, sport, dst, dport)
                 udp_streams[key][direction].append({"seq": index, "payload": payload, "timestamp": row["timestamp"], "index": index})
@@ -2004,6 +2099,53 @@ def main() -> int:
             if assembled_tcp and not HTTP_START.search(assembled_tcp[:4096]):
                 src, sport, dst, dport = direction
                 decoded_sources.append({"kind": "tcp_stream", "protocol": "TCP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": truncated_tcp, "payload": assembled_tcp})
+    numeric_array_rows = []
+    for direction, packets_numeric in numeric_packet_groups.items():
+        packets_numeric.sort(key=lambda item: item[0])
+        for position in range(len(packets_numeric) - 1):
+            first_index, first, first_seen = packets_numeric[position]
+            _second_index, second, _second_seen = packets_numeric[position + 1]
+            if len(first) != len(second) or len(first) < 4 or not all(second):
+                continue
+            if any(first[pos] % second[pos] for pos in range(len(first))):
+                continue
+            values = [first[pos] // second[pos] for pos in range(len(first))]
+            if not all(0 <= value <= 255 for value in values):
+                continue
+            decoded = bytes(values)
+            if printable_score(decoded) < 0.9:
+                continue
+            src, sport, dst, dport = direction
+            numeric_array_rows.append({"index": first_index, "length": len(first), "payload": decoded, "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": first_seen})
+    # Lightweight custom-protocol recovery: several CTF chat/exfil protocols
+    # send two equal-length integer arrays per message, where cipher[i] /
+    # key[i] is the original byte. Bracketed arrays survive even when multiple
+    # packets are concatenated into one reassembled stream.
+    for source in list(decoded_sources):
+        if source.get("kind") != "tcp_stream":
+            continue
+        payload = bytes(source.get("payload") or b"")
+        arrays = []
+        for match in re.finditer(rb"\[(\d+(?:\s*,\s*\d+){3,})\]", payload):
+            try:
+                arrays.append([int(part.strip()) for part in match.group(1).split(b",")])
+            except Exception:
+                continue
+        for index in range(len(arrays) - 1):
+            first, second = arrays[index], arrays[index + 1]
+            if len(first) != len(second) or len(first) < 4 or not all(second):
+                continue
+            if any(first[pos] % second[pos] for pos in range(len(first))):
+                continue
+            values = [first[pos] // second[pos] for pos in range(len(first))]
+            if not all(0 <= value <= 255 for value in values):
+                continue
+            decoded = bytes(values)
+            if printable_score(decoded) < 0.9:
+                continue
+            numeric_array_rows.append({"index": index, "length": len(first), "payload": decoded})
+    for row in numeric_array_rows[:200]:
+        decoded_sources.append({"kind": "numeric_array_division_protocol", "protocol": "TCP", "array_index": row["index"], "element_count": row["length"], "payload": row["payload"]})
     http_object_dir = output_dir / "http_objects"
     if http_object_dir.is_dir():
         for object_path in sorted(http_object_dir.iterdir()):
@@ -2027,6 +2169,135 @@ def main() -> int:
     if indexed_total and len(indexed_dns) >= indexed_total:
         joined = "".join(indexed_dns.get(index, "") for index in range(1, indexed_total + 1))
         decoded_sources.append({"kind": "dns_indexed_chunks", "protocol": "DNS", "name": "indexed-txt-chunks", "payload": joined.encode()})
+
+    # Low-and-slow DNS exfiltration commonly encodes chunks into the first
+    # query label as <sequence><base32>, then spreads them across unrelated
+    # ordinary lookups. Reassemble per suffix only when several sequenced
+    # labels agree and the decoded result is mostly printable.
+    query_channel_groups: dict[str, dict[int, str]] = defaultdict(dict)
+    query_channel_meta: dict[str, dict[str, Any]] = {}
+    for row in dns_http:
+        if row.get("type") != "dns_query":
+            continue
+        query = str(row.get("query") or "").rstrip(".")
+        first, separator, suffix = query.partition(".")
+        if not separator or not suffix:
+            continue
+        match = re.fullmatch(r"(\d{1,3})([A-Za-z2-7]{6,120})", first)
+        if not match:
+            continue
+        sequence = int(match.group(1))
+        encoded = match.group(2).lower()
+        if sequence not in query_channel_groups[suffix]:
+            query_channel_groups[suffix][sequence] = encoded
+            query_channel_meta.setdefault(suffix, {"suffix": suffix, "src": row.get("src", ""), "dst": row.get("dst", ""), "timestamp": row.get("timestamp", "")})
+    printable_bytes = set(bytes("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}_-!@#$%^&*+=:;,.?/\\| ", "ascii"))
+    for suffix, chunks in sorted(query_channel_groups.items()):
+        if len(chunks) < 2:
+            continue
+        ordered_sequences = sorted(chunks)
+        contiguous = ordered_sequences == list(range(min(ordered_sequences), max(ordered_sequences) + 1))
+        if not contiguous and len(chunks) < 3:
+            continue
+        for encoding in ("base32", "hex"):
+            decoded_chunks = []
+            valid = True
+            for sequence in ordered_sequences:
+                token = chunks[sequence]
+                try:
+                    if encoding == "base32":
+                        decoded_chunks.append(base64.b32decode(token.upper() + "=" * (-len(token) % 8), casefold=True))
+                    else:
+                        if not re.fullmatch(r"[0-9a-f]+", token) or len(token) % 2:
+                            valid = False
+                            break
+                        decoded_chunks.append(bytes.fromhex(token))
+                except Exception:
+                    valid = False
+                    break
+            if not valid:
+                continue
+            combined = b"".join(decoded_chunks)
+            if len(combined) < 8:
+                continue
+            printable_ratio = sum(byte in printable_bytes for byte in combined[:4096]) / max(1, min(len(combined), 4096))
+            if printable_ratio < 0.8:
+                continue
+            meta = query_channel_meta.get(suffix, {})
+            decoded_sources.append({"kind": f"dns_query_sequence_{encoding}", "protocol": "DNS", "name": suffix, "src": meta.get("src", ""), "dst": meta.get("dst", ""), "timestamp": meta.get("timestamp", ""), "sequence_count": len(chunks), "sequences": ordered_sequences, "payload": combined})
+    def decode_aont1_document(text: str) -> tuple[bytes, dict[str, Any]] | None:
+        """Decode the compact AONT construction used by hostile-telemetry pcaps.
+
+        The challenge annotation is self-describing:
+        blob=b64(C||T), K=T xor sha256(C)[:16], S=scrypt(K), and
+        P=C xor concat(sha256(S||u32be(i))).  We only emit a result when the
+        plaintext is valid printable JSON, so an incorrect overlap-reassembled
+        stream cannot produce convincing-looking false evidence.
+        """
+        if "aont1:" not in text or '"blob"' not in text:
+            return None
+        start = text.find("{", max(0, text.find("aont1:") - 4096))
+        if start < 0:
+            start = text.find("{")
+        try:
+            document, _end = json.JSONDecoder().raw_decode(text[start:])
+        except Exception:
+            return None
+        if not isinstance(document, dict) or not isinstance(document.get("blob"), str):
+            return None
+        try:
+            raw = base64.b64decode(str(document["blob"]), validate=True)
+        except Exception:
+            return None
+        if len(raw) < 32:
+            return None
+        cipher, tag = raw[:-16], raw[-16:]
+        key_variants = []
+        digest = hashlib.sha256(cipher).digest()[:16]
+        hexdigest = hashlib.sha256(cipher).hexdigest().encode()[:16]
+        for digest_variant, digest_name in ((digest, "sha256-raw16"), (hexdigest, "sha256-hex16")):
+            key_variants.append((bytes(a ^ b for a, b in zip(tag, digest_variant)), digest_name))
+        for key, derivation in key_variants:
+            try:
+                secret = hashlib.scrypt(key, salt=b"lying-dissector/aont1", n=2**18, r=8, p=2, dklen=32, maxmem=1024 * 1024 * 1024)
+            except (ValueError, OverflowError):
+                continue
+            for counter_start in (0, 1):
+                stream = b"".join(hashlib.sha256(secret + counter.to_bytes(4, "big")).digest() for counter in range(counter_start, counter_start + (len(cipher) + 31) // 32))
+                plaintext = bytes(a ^ b for a, b in zip(cipher, stream[:len(cipher)]))
+                if printable_score(plaintext) < 0.9:
+                    continue
+                try:
+                    parsed_plaintext = json.loads(plaintext.decode("utf-8"))
+                except Exception:
+                    continue
+                metadata = {"key_derivation": derivation, "counter_start": counter_start, "plaintext_type": type(parsed_plaintext).__name__, "aont_document_keys": sorted(document)[:20]}
+                return plaintext, metadata
+        return None
+
+    aont_seen: set[bytes] = set()
+    aont_texts: list[tuple[str, dict[str, Any]]] = []
+    for transaction in transactions:
+        body = str(transaction.get("request_body_preview") or "")
+        if body:
+            aont_texts.append((body, {"kind": "aont1_http_json", "protocol": "HTTP", "src": transaction.get("src"), "dst": transaction.get("dst"), "timestamp": transaction.get("timestamp"), "host": transaction.get("host", ""), "path": transaction.get("path", "")}))
+    for source in list(decoded_sources):
+        payload = bytes(source.get("payload") or b"")
+        if b"aont1:" in payload:
+            aont_texts.append((payload.decode("utf-8", "ignore"), {key: source.get(key) for key in ("kind", "protocol", "src", "dst", "timestamp", "host", "path")}))
+    for text, meta in aont_texts:
+        decoded_aont = decode_aont1_document(text)
+        if not decoded_aont:
+            continue
+        plaintext, extra = decoded_aont
+        if plaintext in aont_seen:
+            continue
+        aont_seen.add(plaintext)
+        row = dict(meta)
+        row.update(extra)
+        row["payload"] = plaintext
+        decoded_sources.append(row)
+
     decoded_sources.extend(fragmented_udp_payloads)
     decoded_sources.extend(dns_answer_sources)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
