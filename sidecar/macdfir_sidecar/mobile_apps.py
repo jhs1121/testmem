@@ -2331,6 +2331,18 @@ def correlate_classic_wechat_media(specialized_rows: list[dict[str, Any]], outpu
             message["correlated_media"]=[{"record_type":hit.get("record_type"),"source_file":hit.get("source_file") or hit.get("relative_source"),"decoded_path":hit.get("decoded_path") or hit.get("exported_path") or hit.get("wav_file"),"sha256":hit.get("decoded_sha256") or hit.get("sha256")} for hit in hits[:10]]
             matches.append({"message_source":message.get("source_database",""),"table":message.get("source_table",""),"message_id":message.get("message_id"),"media_count":len(hits),"media":message["correlated_media"]})
         elif media_path:unmatched+=1
+    avatar_matches=0
+    for contact in specialized_rows:
+        if contact.get("record_type")!="wechat_contact":continue
+        hits=[];seen=set()
+        for name in contact.get("avatar_expected_names") or []:
+            for hit in media_index.get(str(name).lower(),[]):
+                ident=(hit.get("record_type"),hit.get("source_file") or hit.get("relative_source"))
+                if ident in seen:continue
+                seen.add(ident);hits.append(hit)
+        if hits:
+            contact["correlated_avatars"]=[{"source_file":hit.get("source_file") or hit.get("relative_source"),"exported_path":hit.get("exported_path") or hit.get("decoded_path"),"sha256":hit.get("sha256") or hit.get("decoded_sha256")} for hit in hits[:5]]
+            avatar_matches+=1
     correlation_dir=output_dir/"wechat_media_correlation";correlation_dir.mkdir(parents=True,exist_ok=True)
     jsonl_path=correlation_dir/"classic_correlation.jsonl";md_path=correlation_dir/"classic_correlation.md"
     with jsonl_path.open("w",encoding="utf-8") as handle:
@@ -2340,7 +2352,7 @@ def correlate_classic_wechat_media(specialized_rows: list[dict[str, Any]], outpu
         for item in matches[:1000]:
             handle.write(f"- message `{item.get('message_id')}` in `{item.get('message_source')}` matched {item.get('media_count')} media object(s)\n")
             for media in item.get("media",[])[:5]:handle.write(f"  - `{media.get('decoded_path') or media.get('source_file')}` sha256 `{str(media.get('sha256',''))[:16]}`\n")
-    return {"matched_messages":len(matches),"unmatched_media_path_messages":unmatched,"jsonl":str(jsonl_path),"markdown":str(md_path)}
+    return {"matched_messages":len(matches),"avatar_contacts_matched":avatar_matches,"unmatched_media_path_messages":unmatched,"jsonl":str(jsonl_path),"markdown":str(md_path)}
 
 
 def build_modern_im_conversation_index(specialized_rows: list[dict[str, Any]], output_dir: Path, max_lines: int = 200000) -> dict[str, Any]:

@@ -138,9 +138,34 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
                         continue
                     contact = {"username": username, "nickname": str(data.get(nickname_col) or "") if nickname_col else "", "remark": str(data.get(remark_col) or "") if remark_col else ""}
                     contacts[username] = contact
-                    rows.append({"record_type": "wechat_contact", "source_database": source, "source_table": contact_table, **contact, "manual_next_step": "Use username to correlate message talker values and MsgAttach MD5 buckets; remark is user-assigned and nickname is profile display text."})
+                    user_md5 = hashlib.md5(username.encode()).hexdigest()
+                    rows.append({"record_type": "wechat_contact", "source_database": source, "source_table": contact_table, **contact, "avatar_expected_names": [f"user_{user_md5}.png", f"user_hd_{user_md5}.png"], "manual_next_step": "Use username to correlate message talker values and MsgAttach MD5 buckets; avatar expected names follow the common avatar/<aa>/<bb>/ cache layout but must be verified by file magic. Remark is user-assigned and nickname is profile display text."})
             except Exception:
                 pass
+
+        if "userinfo" in table_set:
+            columns = table_columns(conn, "userinfo")
+            id_col = next((item for item in columns if item.lower() in {"id", "type"}), "")
+            value_col = next((item for item in columns if item.lower() in {"value", "content"}), "")
+            if id_col and value_col:
+                try:
+                    for row in conn.execute(f"SELECT {quote_identifier(id_col)},{quote_identifier(value_col)} FROM userinfo LIMIT 500"):
+                        field_id = str(row[0]); value = str(row[1] or "")
+                        rows.append({"record_type": "wechat_account_field", "source_database": source, "source_table": "userinfo", "field_id": field_id, "field_meaning_hint": {"2": "wechat-id", "4": "display-name", "6": "bound-phone"}.get(field_id, "application-defined"), "value": value[:2000], "value_sha256": hashlib.sha256(value.encode()).hexdigest() if value else "", "manual_next_step": "userinfo row preserved as stored. ids 2/4/6 are commonly observed account id/display/phone hints but the full id map is version-specific; do not treat unmapped rows as identified fields."})
+                except Exception:
+                    pass
+        if "rconversation" in table_set:
+            columns = table_columns(conn, "rconversation")
+            if "username" in columns:
+                select = [name for name in ("username", "msgCount", "unReadCount", "conversationTime", "digest", "digestUser", "status") if name in columns]
+                try:
+                    for row in conn.execute("SELECT " + ",".join(quote_identifier(name) for name in select) + " FROM rconversation LIMIT 5000"):
+                        data = dict(row)
+                        username = str(data.get("username") or "")
+                        contact = contacts.get(username, {})
+                        rows.append({"record_type": "wechat_conversation", "source_database": source, "source_table": "rconversation", "username": username, "conversation_nickname": contact.get("nickname", ""), "conversation_remark": contact.get("remark", ""), "message_count": data.get("msgCount"), "unread_count": data.get("unReadCount"), "last_message_time": timestamp_text(data.get("conversationTime")), "digest": str(data.get("digest") or "")[:1000], "digest_user": str(data.get("digestUser") or ""), "status_stored": data.get("status"), "manual_next_step": "rconversation row preserved as stored. Use digest/count/time as conversation inventory and verify semantics against decrypted message rows before attribution."})
+                except Exception:
+                    pass
 
         contact_by_md5 = {hashlib.md5(username.encode()).hexdigest().lower(): contact for username, contact in contacts.items()}
 

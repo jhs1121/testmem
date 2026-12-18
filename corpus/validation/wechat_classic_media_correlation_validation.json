@@ -9,9 +9,12 @@
     "iOS AppDomain-com.tencent.xin Img/Audio media-path recognition",
     "classic group-message sender prefix stripping and contact remark/nickname resolution",
     "analyst handoff direct links to merged conversation and media correlation indexes",
-    "classic WeChat semantic messages included in chronological conversation index"
+    "classic WeChat semantic messages included in chronological conversation index",
+    "userinfo account fields preserved with conservative id hints",
+    "rconversation inventory/digest projection",
+    "contact avatar expected-name resolution to controlled media exports"
   ],
-  "test_result": "targeted group and media correlation tests passed",
+  "test_result": "targeted semantic/group/avatar test passed",
   "limitations": [
     "version-specific thumbnail/original prefixes and directory layout variance still require manual review"
   ]

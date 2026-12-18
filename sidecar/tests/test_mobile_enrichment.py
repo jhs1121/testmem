@@ -153,6 +153,9 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     conn.execute('create table rcontact(username text,nickname text,conRemark text)')
     conn.execute('insert into rcontact values(?,?,?)',('wxid_peer','Peer Nick','Peer Remark'))
     conn.execute('insert into rcontact values(?,?,?)',('wxid_sender','Sender Nick','Sender Remark'))
+    import hashlib
+    avatar_dir=base/'avatar'/hashlib.md5(b'wxid_peer').hexdigest()[:2]/hashlib.md5(b'wxid_peer').hexdigest()[2:4];avatar_dir.mkdir(parents=True)
+    (avatar_dir/('user_'+hashlib.md5(b'wxid_peer').hexdigest()+'.png')).write_bytes(b'\x89PNG\r\n\x1a\navatar')
     conn.execute('create table message(msgId int,msgSvrId int,type int,isSend int,createTime int,talker text,content text,imgPath text)')
     xml='<msg><appmsg type="2000"><title>transfer</title><wcpayinfo><paymsgid>p1</paymsgid><feedesc>￥100.00</feedesc></wcpayinfo></appmsg></msg>'
     conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(1,99,49,0,1765500000000,'wxid_peer',xml,'img1'))
@@ -172,6 +175,8 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     assert group['group_sender_wxid']=='wxid_sender'
     assert group['group_sender_remark']=='Sender Remark'
     assert group['content']=='group hello'
+    contact=next(row for row in rows if row.get('record_type')=='wechat_contact' and row.get('username')=='wxid_peer')
+    assert contact['correlated_avatars'][0]['sha256']
 
 
 def test_android_build_fingerprint_marketing_model_mapping(tmp_path):
