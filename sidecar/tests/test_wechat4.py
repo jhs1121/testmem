@@ -66,6 +66,9 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
         b'create table Msg_x(local_id integer,server_id integer,local_type integer,real_sender_id integer,create_time integer,message_content blob)',
         b"insert into Msg_x values(1,99,1,1,1700000000,'hello wechat')",
         b"insert into Msg_x values(2,100,1,1,1700000060," + compressed_sql + b")",
+        b"insert into Msg_x values(3,101,1,1,1700000120,'wxid_sender:\ngroup hello')",
+        b'create table chatroom_member(room_id text,member_id text,display_name text)',
+        b"insert into chatroom_member values('123@chatroom','wxid_sender','Sender Nick')",
         b'create table VoiceInfo(local_id integer,create_time integer,chat_name_id integer,voice_data blob)',
         b"insert into VoiceInfo values(1,1700000000,1,x'02232153494C4B5F5633040061626364')",
     ])
@@ -79,13 +82,16 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     assert row["hmac_verified_pages"] == row["pages"]
     semantic = row["semantic_analysis"]
     assert semantic["contact_rows"] == 1
-    assert semantic["message_rows"] == 2
+    assert semantic["message_rows"] == 3
     message_file = next(iter(semantic["message_exports"].values()))["path"]
     exported_messages = [json.loads(line) for line in Path(message_file).read_text().splitlines()]
     message = exported_messages[0]
     assert message["content"] == "hello wechat"
     assert exported_messages[1]["content"] == "compressed hello"
     assert exported_messages[1]["content_encoding"].startswith("zstd")
+    assert exported_messages[2]["content"] == "group hello"
+    assert exported_messages[2]["group_sender_wxid"] == "wxid_sender"
+    assert semantic["chatroom_member_rows"] == 1
     assert message["sender_wxid"] == "wxid_friend"
     voice = semantic["voice_analysis"]
     assert voice["voice_rows"] == 1

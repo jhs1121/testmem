@@ -3996,8 +3996,20 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
             with export.open("w",encoding="utf-8") as handle:
                 for row in conn.execute('SELECT username,remark,nick_name,alias FROM contact LIMIT 5000'):
                     item=dict(row);item["display_name"]=item.get("remark") or item.get("nick_name") or item.get("alias") or item.get("username")
+                    if str(item.get("username","")).endswith("@chatroom"):item["entity_type"]="chatroom"
                     handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
             result["contacts_export"]=str(export);result["contact_rows"]=count
+        if "chatroom_member" in names:
+            try:
+                columns={row[1] for row in conn.execute('PRAGMA table_info("chatroom_member")')}
+                select=[name for name in ("room_id","member_id","display_name") if name in columns]
+                if select:
+                    export=semantic_dir/(safe+".chatroom_members.jsonl");count=0
+                    with export.open("w",encoding="utf-8") as handle:
+                        for row in conn.execute('SELECT '+','.join(select)+' FROM chatroom_member LIMIT 10000'):
+                            handle.write(json.dumps(dict(zip(select,row)),ensure_ascii=False)+"\n");count+=1
+                    result["chatroom_member_rows"]=count;result["chatroom_members_export"]=str(export)
+            except Exception as exc:result["chatroom_member_error"]=str(exc)[:160]
         id_to_sender={}
         if "Name2Id" in names:
             try:
@@ -4013,9 +4025,14 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                 query=f'SELECT local_id,server_id,local_type,real_sender_id,create_time,message_content FROM "{table}" LIMIT ?'
                 for row in conn.execute(query,(max_rows_per_table,)):
                     raw=row["message_content"];text,encoding=wcdb_blob_text(raw,zstd_cache)
-                    label,parsed=parse_wechat4_xml_content(text,int(row["local_type"] or 0))
+                    raw_type=int(row["local_type"] or 0);base_type=raw_type&0xffffffff;app_subtype=raw_type>>32
+                    label,parsed=parse_wechat4_xml_content(text,base_type)
+                    if base_type==49 and app_subtype:label=f"app-{app_subtype}"
                     ts=int(row["create_time"] or 0)
-                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],""),"type":row["local_type"],"type_label":label,"content":parsed,"content_encoding":encoding}
+                    group_sender="";room_match=re.match(r"^([A-Za-z0-9_.+\-@]{1,128}):\r?\n",parsed or "")
+                    if room_match:
+                        group_sender=room_match.group(1);parsed=parsed[room_match.end():]
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding}
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw)
                     handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
             result["message_exports"][table]={"path":str(export),"rows_exported":count};result["message_rows"]+=count
