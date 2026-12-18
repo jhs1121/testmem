@@ -75,6 +75,27 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
         if match:battery_state[key]=match.group(1).strip()
     if battery_state:rows.append({"record_type":"android_bugreport_battery_state","source_file":source,**battery_state,"section_export":exported.get("battery",""),"manual_next_step":"Battery service key/value projection. Temperature is usually tenths of degrees Celsius but OEM-specific formatting must be checked in source excerpt."})
 
+    batterystats=sections.get("batterystats","")
+    dump_year=""
+    if dumpdate:
+        year_match=re.search(r"\b((?:19|20)\d\d)-",dumpdate.group(1))
+        dump_year=year_match.group(1) if year_match else ""
+    for match in re.finditer(r"^\s*(\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)\s+([^\n]{0,500}(?:\+top|-top|\+job|-job|wake_lock|SHUTDOWN|START|RESET:TIME)[^\n]{0,500})$",batterystats,re.M):
+        line=match.group(0).strip();local=(dump_year+"-"+match.group(1)).replace(" ","T") if dump_year else match.group(1)
+        package_match=re.search(r"[+-](?:top|job)=[^:\s]+:\"([^\"]+)\"",line)
+        rows.append({"record_type":"android_bugreport_battery_history_event","source_file":source,"timestamp_local":local,"event_line":line[:1200],"package":package_match.group(1) if package_match else "","section_export":exported.get("batterystats",""),"manual_next_step":"BatteryStats history event exported nearly verbatim. Year is inferred from the dumpstate header and time remains device-local; use nearby RESET/TIME records for clock reconstruction."})
+        if len(rows)>=max_rows:return rows
+    current_daily=""
+    for line in batterystats.splitlines():
+        daily_match=re.search(r"Daily from ([^\n]+):",line)
+        if daily_match:current_daily=daily_match.group(1).strip()
+        package_match=re.search(r"^\s*(Update|Uninstall)\s+([^\s]+)(?:\s+vers=([^\s]+))?",line)
+        if package_match:
+            rows.append({"record_type":"android_bugreport_package_change","source_file":source,"operation":package_match.group(1),"package":package_match.group(2),"version":package_match.group(3) or "","daily_range":current_daily,"section_export":exported.get("batterystats",""),"manual_next_step":"Package change found in BatteryStats daily stats. The daily range is contextual rather than an exact install/uninstall timestamp; inspect surrounding exported lines."})
+    for match in re.finditer(r"^\s*(?:Kernel Wake lock|Wake lock)\s+([^:\n]+):\s*([^\n]+)$",batterystats,re.M):
+        rows.append({"record_type":"android_bugreport_wake_lock","source_file":source,"wake_lock":match.group(1).strip(),"usage_text":match.group(2).strip()[:500],"section_export":exported.get("batterystats",""),"manual_next_step":"Aggregated wake-lock usage row. These are power/behavior hints, not exact event times; correlate battery history and per-UID blocks."})
+        if len(rows)>=max_rows:return rows
+
     content=sections.get("content","")
     for match in re.finditer(r"^\s*#\s*\d+\s*:\s*((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d)\s+([^\n]{1,500})$",content,re.M):
         rows.append({"record_type":"android_bugreport_sync_history","source_file":source,"timestamp_local":match.group(1),"sync_line":match.group(0).strip()[:1000],"section_export":exported.get("content",""),"manual_next_step":"Sync history line exported nearly verbatim. Device-local time and account/application attribution must be manually interpreted in surrounding section context."})

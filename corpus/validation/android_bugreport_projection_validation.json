@@ -8,7 +8,9 @@
     "multi-user/work-profile locked state projection",
     "backup transport/queue and battery state",
     "verbatim controlled section exports for manual continuation",
-    "public ALEAPP bugreport fixture scan: 48 rows across two synthetic reports"
+    "public ALEAPP bugreport fixture scan: 78 rows across two synthetic reports",
+    "BatteryStats top-app/job/wake-lock/shutdown history events with inferred local year",
+    "BatteryStats package update/uninstall changes and aggregated wake locks"
   ],
   "real_sample": "danjethh/sectratek-lab-artifacts bugreportAccountsPower synthetic fixtures",
   "test_result": "1 passed plus public fixture scan",
