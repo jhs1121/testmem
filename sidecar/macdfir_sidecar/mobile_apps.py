@@ -4012,6 +4012,54 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
     return result
 
 
+
+WECHAT_CONFIG_CIPHER_MASK=bytes.fromhex("d2c7442458020000004889442450488b450048844c2448488944254048584c24")
+
+
+def wechat_obfuscated_memory_key_candidates(files: list[Path], target_salt: bytes, max_files: int = 4, max_bytes: int = 4*1024*1024*1024) -> list[dict[str, Any]]:
+    """Recover modern WeChat Config.Cipher blobs from offline memory-like artifacts.
+
+    Current WCDB builds XOR the contiguous key blob with a repeating public mask.
+    The object pointers are not needed for dead-memory analysis: every plausible
+    blob start is decoded from phase zero and the per-database HMAC remains the
+    final authenticator.
+    """
+    candidates=[];seen=set();first=ord("x")^WECHAT_CONFIG_CIPHER_MASK[0];salt_hex=target_salt.hex().lower()
+    memory_like=[]
+    for path in files:
+        try:size=path.stat().st_size
+        except OSError:continue
+        lowered=path.name.lower()
+        if size<128 or size>max_bytes:continue
+        if path.suffix.lower() in {".dmp",".dump",".raw",".mem",".img",".bin"} or any(token in lowered for token in ("memory","ram","process","wechat","weixin","dump")):memory_like.append(path)
+    for path in memory_like[:max_files]:
+        if len(candidates)>=30:break
+        try:data=path.read_bytes()
+        except OSError:continue
+        start=0
+        while len(candidates)<30:
+            index=data.find(bytes([first]),start)
+            if index<0:break
+            start=index+1
+            window=data[index:index+1024]
+            if len(window)<70:continue
+            decoded=bytes(value^WECHAT_CONFIG_CIPHER_MASK[pos%len(WECHAT_CONFIG_CIPHER_MASK)] for pos,value in enumerate(window))
+            match=re.match(rb"[xX]'([0-9a-fA-F]{64,192})'",decoded)
+            if not match:continue
+            run=match.group(1).decode("ascii","ignore").lower()
+            for offset in range(0,max(1,len(run)-63),32):
+                piece=run[offset:offset+96]
+                if len(piece)<64:continue
+                try:key=bytes.fromhex(piece[:64])
+                except ValueError:continue
+                salt=bytes.fromhex(piece[64:96]) if len(piece)>=96 and re.fullmatch(r"[0-9a-f]{32}",piece[64:96]) else None
+                if salt and salt!=target_salt:continue
+                if len(set(key))<10 or key in seen:continue
+                seen.add(key);candidates.append({"key":key,"salt":salt or target_salt,"source":f"wechat-config-cipher-memory:{path.name}","memory_offset":index,"key_sha256":hashlib.sha256(key).hexdigest()})
+                break
+    return candidates
+
+
 def scan_wechat4_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
     rows=[];targets=[]
     for path in files:
@@ -4035,6 +4083,7 @@ def scan_wechat4_sqlcipher_databases(files: list[Path], root_path: Path, output_
         except OSError:salt=b""
         keys=[item for item in all_keys if not item.get("salt") or item.get("salt")==salt]
         keys.extend(memory_file_key_candidates(files,salt) if salt else [])
+        keys.extend(wechat_obfuscated_memory_key_candidates(files,salt) if salt else [])
         row={"record_type":"wechat4_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,"key_candidates":len(keys),"salt_sha256":hashlib.sha256(salt).hexdigest() if salt else "","sqlcipher_profile":"SQLCipher4 standard, account passphrase or per-database raw key, HMAC-SHA512, reserve80, page4096","manual_next_step":"WeChat 4.x uses either an account passphrase expanded per-database with PBKDF2-HMAC-SHA512 256000 or a directly recovered per-database raw key. Supply config/key exports or memory containing x'<64hex-key><32hex-salt>'; first-page HMAC cryptographically selects the correct interpretation."}
         verified=[]
         for index,item in enumerate(keys[:30]):

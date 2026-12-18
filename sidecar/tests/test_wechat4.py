@@ -149,3 +149,26 @@ def test_wechat4_raw_key_recovers_from_memory_pattern(tmp_path):
     assert row["decrypted"] is True
     assert row["key_mode"] == "raw-per-database-key"
     assert row["key_source"].startswith("memory-pattern:")
+
+
+def test_wechat4_obfuscated_config_cipher_blob_recovers_key(tmp_path):
+    from macdfir_sidecar.mobile_apps import WECHAT_CONFIG_CIPHER_MASK
+    root = tmp_path / "case"
+    db_dir = root / "xwechat_files" / "wxid_test" / "db_storage" / "message"
+    db_dir.mkdir(parents=True)
+    plain = sqlite_with_reserve(tmp_path / "plain.db", 80, [
+        b'create table message(content text)',
+        b"insert into message values('obfuscated')",
+    ])
+    raw_key = os.urandom(32)
+    salt = os.urandom(16)
+    (db_dir / "message_0.db").write_bytes(encrypt_sqlcipher4_raw(plain, raw_key, salt))
+    blob = b"x'" + raw_key.hex().encode() + salt.hex().encode() + b"'"
+    encoded = bytes(value ^ WECHAT_CONFIG_CIPHER_MASK[index % len(WECHAT_CONFIG_CIPHER_MASK)] for index, value in enumerate(blob))
+    (root / "wechat_process.mem").write_bytes(os.urandom(64) + encoded + os.urandom(64))
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "wechat4_sqlcipher_database")
+    assert row["decrypted"] is True
+    assert row["key_mode"] == "raw-per-database-key"
+    assert row["key_source"].startswith("wechat-config-cipher-memory:")
