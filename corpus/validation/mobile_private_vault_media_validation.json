@@ -1,0 +1,15 @@
+{
+  "artifact": "mobile_private_vault_media",
+  "status": "validated",
+  "scope": "Android/iOS private album/safe/vault media controlled repair",
+  "validated_paths": [
+    "secret/safebox/vault/private path inventory",
+    "first-byte corruption repair authenticated by JPEG/PNG/GIF/MP4 magic",
+    "single-byte XOR repair candidate authenticated before export",
+    "repaired controlled export with source/repaired SHA256 and transformation chain"
+  ],
+  "test_result": "1 passed",
+  "limitations": [
+    "vendor-specific AES/proprietary vault encryption is not bypassed; only evidence-authenticated simple corruption/XOR cases are repaired"
+  ]
+}
