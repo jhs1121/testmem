@@ -2452,6 +2452,7 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         for row in media_rows[:30]:
             lines.append(f"- `{row.get('source_file')}` decrypted `{bool(row.get('decrypted'))}` output `{row.get('decoded_path','')}` type `{row.get('decoded_type','')}` sha256 `{str(row.get('decoded_sha256',''))[:16]}` wxid `{row.get('wxid','')}`")
             if row.get("hevc_stream"):lines.append(f"  - embedded HEVC stream `{row.get('hevc_stream')}`")
+            for correlation in (row.get("correlated_messages") or [])[:3]:lines.append(f"  - correlated message `{correlation.get('message_export')}:{correlation.get('message_export_line')}` time `{correlation.get('timestamp_utc')}` sender `{correlation.get('sender_wxid')}`")
             if row.get("manual_next_step"):lines.append(f"  - Next step: {row.get('manual_next_step')}")
     backup_rows=[row for row in specialized_rows if row.get("record_type")=="itunes_encrypted_backup"]
     if backup_rows:
@@ -4111,7 +4112,8 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                     group_sender="";room_match=re.match(r"^([A-Za-z0-9_.+\-@]{1,128}):\r?\n",parsed or "")
                     if room_match:
                         group_sender=room_match.group(1);parsed=parsed[room_match.end():]
-                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding}
+                    media_md5s=sorted({part.lower() for match in re.findall(r"(?i)(?:md5|voicemd5|fullmd5)=[\"']([0-9a-f]{32})[\"']|<fullmd5>([0-9a-f]{32})</fullmd5>",text) for part in ((match,) if isinstance(match,str) else match) if part})
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s}
                     if text.strip().startswith("<"):item["decoded_xml"]=text[:20000]
                     elif encoding.startswith("zstd") or text!=parsed:item["decoded_text"]=text[:20000]
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw);item["raw_hex_preview"]=bytes(raw[:256]).hex()
@@ -4471,6 +4473,51 @@ def scan_plaintext_header_sqlcipher_databases(files: list[Path], root_path: Path
     return rows
 
 
+
+def correlate_wechat4_media(specialized_rows: list[dict[str, Any]], output_dir: Path, max_messages: int = 100000) -> dict[str, Any]:
+    """Correlate decrypted WeChat message MD5 references with decoded .dat files."""
+    media_by_md5: dict[str,list[dict[str,Any]]]={}
+    for row in specialized_rows:
+        if row.get("record_type")!="wechat4_dat_media":continue
+        stem=Path(str(row.get("source_file",""))).stem.lower()
+        for suffix in ("_h","_t"):
+            if stem.endswith(suffix):stem=stem[:-len(suffix)]
+        if re.fullmatch(r"[0-9a-f]{32}",stem):media_by_md5.setdefault(stem,[]).append(row)
+    matches=[];unmatched_media=set(media_by_md5);referenced=set();scanned=0
+    for dbrow in specialized_rows:
+        if dbrow.get("record_type")!="wechat4_sqlcipher_database":continue
+        semantic=dbrow.get("semantic_analysis") or {}
+        for table,export in (semantic.get("message_exports") or {}).items():
+            path=Path(str(export.get("path","")))
+            if not path.exists():continue
+            try:handle=path.open("r",encoding="utf-8",errors="replace")
+            except OSError:continue
+            with handle:
+                for line_number,line in enumerate(handle,1):
+                    if scanned>=max_messages:break
+                    try:item=json.loads(line)
+                    except Exception:continue
+                    scanned+=1
+                    md5s=item.get("media_md5s") or []
+                    if isinstance(md5s,str):md5s=[md5s]
+                    for md5 in md5s:
+                        md5=str(md5).lower();referenced.add(md5)
+                        for media in media_by_md5.get(md5,[]):
+                            matches.append({"md5":md5,"message_table":table,"message_export":str(path),"message_export_line":line_number,"local_id":item.get("local_id"),"server_id":item.get("server_id"),"timestamp_utc":item.get("timestamp_utc"),"sender_wxid":item.get("sender_wxid"),"group_sender_wxid":item.get("group_sender_wxid"),"message_type":item.get("type_label"),"media_source":media.get("source_file"),"decoded_media":media.get("decoded_path",""),"decoded_sha256":media.get("decoded_sha256",""),"decoded_type":media.get("decoded_type","")})
+                            unmatched_media.discard(md5)
+    result={"message_rows_scanned":scanned,"media_md5_indexed":len(media_by_md5),"referenced_md5_count":len(referenced),"matches":len(matches),"unmatched_media_count":len(unmatched_media)}
+    if matches or media_by_md5:
+        outdir=output_dir/"wechat4_media_correlation";outdir.mkdir(parents=True,exist_ok=True)
+        json_path=outdir/"correlation.json";json_path.write_text(json.dumps({"summary":result,"matches":matches[:20000]},ensure_ascii=False,indent=2),encoding="utf-8")
+        lines=["# WeChat 4.x media/message correlation","",f"- matches: `{len(matches)}`",f"- message rows scanned: `{scanned}`",f"- media files indexed by MD5: `{len(media_by_md5)}`","", "Each match links a semantic message row to a decrypted media object; open the JSONL line and media file side by side for manual verification.",""]
+        for item in matches[:100]:lines.append(f"- `{item.get('timestamp_utc')}` `{item.get('sender_wxid') or item.get('group_sender_wxid')}` md5 `{item.get('md5')}` message `{item.get('message_export')}:{item.get('message_export_line')}` media `{item.get('decoded_media')}`")
+        md_path=outdir/"correlation.md";md_path.write_text("\n".join(lines)+"\n",encoding="utf-8")
+        result.update({"json":str(json_path),"markdown":str(md_path)})
+        for match in matches[:20000]:
+            for media in media_by_md5.get(match["md5"],[]):media.setdefault("correlated_messages",[]).append({key:match[key] for key in ("message_table","message_export","message_export_line","local_id","server_id","timestamp_utc","sender_wxid")})
+    return result
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -4754,9 +4801,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     ios_backup_exports = export_ios_backup_file_map(ios_manifest_rows, output_dir) if ios_manifest_rows else {}
     specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
+    wechat4_media_correlation=correlate_wechat4_media(specialized_rows,output_dir)
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 

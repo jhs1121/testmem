@@ -69,6 +69,7 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
         b"insert into Msg_x values(1,99,1,1,1700000000,'hello wechat')",
         b"insert into Msg_x values(2,100,1,1,1700000060," + compressed_sql + b")",
         b"insert into Msg_x values(3,101,1,1,1700000120,'wxid_sender:\ngroup hello')",
+        b"insert into Msg_x values(4,102,3,1,1700000180,'<msg><img md5=\"0123456789abcdef0123456789abcdef\" length=\"100\"/></msg>')",
         b'create table chatroom_member(room_id text,member_id text,display_name text)',
         b"insert into chatroom_member values('123@chatroom','wxid_sender','Sender Nick')",
         b'create table VoiceInfo(local_id integer,create_time integer,chat_name_id integer,voice_data blob)',
@@ -84,7 +85,7 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     assert row["hmac_verified_pages"] == row["pages"]
     semantic = row["semantic_analysis"]
     assert semantic["contact_rows"] == 1
-    assert semantic["message_rows"] == 3
+    assert semantic["message_rows"] == 4
     message_file = next(iter(semantic["message_exports"].values()))["path"]
     exported_messages = [json.loads(line) for line in Path(message_file).read_text().splitlines()]
     message = exported_messages[0]
@@ -93,6 +94,7 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     assert exported_messages[1]["content_encoding"].startswith("zstd")
     assert exported_messages[2]["content"] == "group hello"
     assert exported_messages[2]["group_sender_wxid"] == "wxid_sender"
+    assert exported_messages[3]["media_md5s"] == ["0123456789abcdef0123456789abcdef"]
     assert semantic["chatroom_member_rows"] == 1
     handoff = (root / "out" / "mobile_analyst_handoff.md").read_text()
     assert "Secure messaging decryption workbench" in handoff
@@ -208,3 +210,20 @@ def test_legacy_wechat_voice_file_exports_standard_silk_and_wav(tmp_path):
     assert Path(row["standard_silk"]).read_bytes().endswith(b"\xff\xff")
     if row.get("wav_file"):
         assert Path(row["wav_file"]).read_bytes().startswith(b"RIFF")
+
+
+def test_wechat4_media_correlation_links_jsonl_line_to_decoded_dat(tmp_path):
+    from macdfir_sidecar.mobile_apps import correlate_wechat4_media
+    out = tmp_path / "out"
+    export_dir = out / "wechat4_semantic"
+    export_dir.mkdir(parents=True)
+    export = export_dir / "msg.jsonl"
+    export.write_text(json.dumps({"media_md5s": ["0123456789abcdef0123456789abcdef"], "local_id": 7, "timestamp_utc": "2026-01-01T00:00:00+00:00"}) + "\n")
+    rows = [
+        {"record_type": "wechat4_sqlcipher_database", "semantic_analysis": {"message_exports": {"Msg_x": {"path": str(export)}}}},
+        {"record_type": "wechat4_dat_media", "source_file": "msg/attach/x/Img/0123456789abcdef0123456789abcdef.dat", "decoded_path": "/tmp/decoded.jpg", "decoded_sha256": "abc", "decoded_type": "jpg"},
+    ]
+    result = correlate_wechat4_media(rows, out)
+    assert result["matches"] == 1
+    assert rows[1]["correlated_messages"][0]["local_id"] == 7
+    assert Path(result["markdown"]).exists()
