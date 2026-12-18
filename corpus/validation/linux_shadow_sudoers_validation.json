@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic /etc/shadow sha512crypt and sudoers NOPASSWD rule",
+  "status": "validated",
+  "user": "alice",
+  "algorithm": "sha512crypt",
+  "secret_redaction": "hash length/sha256 only, no hash plaintext in derived row",
+  "manual_handoff": "Shadow metadata preserves password aging/locking and hash fingerprints without duplicating hashes; sudoers rows preserve ordered file/line and flags while warning that aliases/includes need original ordered inspection."
+}

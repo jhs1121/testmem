@@ -76,7 +76,7 @@ def is_linux_candidate(relative: str) -> bool:
     name = lowered.rsplit("/", 1)[-1]
     if lowered.startswith(("/etc/systemd/", "/usr/lib/systemd/", "/lib/systemd/")) and lowered.endswith((".service", ".timer", ".target", ".path", ".socket")):
         return True
-    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/crontab", "/etc/ssh/sshd_config", "/etc/hostname", "/proc/mounts", "/proc/version", "/proc/sys/kernel/osrelease", "/etc/issue", "/etc/banner"}:
+    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/shadow", "/etc/sudoers", "/etc/crontab", "/etc/ssh/sshd_config", "/etc/hostname", "/proc/mounts", "/proc/version", "/proc/sys/kernel/osrelease", "/etc/issue", "/etc/banner"}:
         return True
     if lowered.startswith(("/etc/cups/", "/var/log/cups/", "/var/log/sunlogin", "/var/log/todesk")):
         return True
@@ -91,6 +91,8 @@ def is_linux_candidate(relative: str) -> bool:
     if name.startswith(("sunlogin", "todesk")) and (".log" in name or name.endswith((".1", ".2", ".3", ".4", ".5", ".6", ".7", ".8", ".9"))):
         return True
     if lowered.startswith("/etc/cron") or lowered.startswith("/var/spool/cron"):
+        return True
+    if lowered.startswith("/etc/sudoers.d/"):
         return True
     if lowered.startswith("/etc/nginx/") and (lowered.endswith(".conf") or "/sites-enabled/" in lowered or "/sites-available/" in lowered or name in {"nginx.conf", "default"}):
         return True
@@ -1075,6 +1077,24 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         elif lowered.startswith(("var/log/auth.log", "var/log/secure", "var/log/syslog", "var/log/messages")):
             year = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).year
             tables["linux_auth_events.jsonl"].extend(parse_auth_log(full_path, text, year))
+        elif lowered == "etc/shadow":
+            for line_number, line in enumerate(text.splitlines(), 1):
+                parts=line.split(":")
+                if len(parts)<2 or not parts[0]:continue
+                secret=parts[1]
+                algorithm=""
+                if secret.startswith("$6$"):algorithm="sha512crypt"
+                elif secret.startswith("$5$"):algorithm="sha256crypt"
+                elif secret.startswith("$y$"):algorithm="yescrypt"
+                elif secret.startswith("$1$"):algorithm="md5crypt"
+                elif secret in {"!","*","!!",""}:algorithm="locked-or-no-password-marker"
+                tables["linux_accounts.jsonl"].append({"type":"shadow_user","name":parts[0],"path":full_path,"line_number":line_number,"password_hash_present":bool(secret and secret not in {"!","*","!!"}),"password_hash_algorithm":algorithm,"password_hash_length":len(secret),"password_hash_sha256":hashlib.sha256(secret.encode()).hexdigest() if secret else "","last_change_days":parts[2] if len(parts)>2 else "","min_days":parts[3] if len(parts)>3 else "","max_days":parts[4] if len(parts)>4 else "","warn_days":parts[5] if len(parts)>5 else "","inactive_days":parts[6] if len(parts)>6 else "","expire_days":parts[7] if len(parts)>7 else "","manual_next_step":"Linux shadow metadata row. Password hashes are fingerprinted/typed but not duplicated into derived output; controlled cracking must use original evidence with authorization."})
+        elif lowered == "etc/sudoers" or lowered.startswith("etc/sudoers.d/"):
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped=line.strip()
+                if not stripped or stripped.startswith("#"):continue
+                if any(token in stripped for token in ["ALL", "NOPASSWD", "%sudo", "%wheel", "root"]) or re.match(r"^[A-Za-z0-9_%.-]+\s+",stripped):
+                    tables["linux_accounts.jsonl"].append({"type":"sudoers_rule","path":full_path,"line_number":line_number,"rule":stripped[:1000],"nopasswd":"NOPASSWD" in stripped,"all_commands":re.search(r"\bALL\b",stripped) is not None,"manual_next_step":"Sudoers rule inventory. Include directives, aliases and nested sudoers.d ordering are not fully expanded; inspect original ordered files before concluding exact privilege scope."})
         elif lowered in {"etc/passwd", "etc/group"}:
             for line in text.splitlines():
                 parts = line.split(":")

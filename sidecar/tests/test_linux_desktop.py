@@ -31,6 +31,9 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (ssh_dir / "config").write_text('Host evil\n  HostName 10.0.0.8\n  IdentityFile ~/.ssh/id_ed25519\n', encoding="utf-8")
     fish_dir = root / "home/lha/.local/share/fish"; fish_dir.mkdir(parents=True)
     (fish_dir / "fish_history").write_text('- cmd: kubectl delete pod x\n  when: 1700000120\n', encoding="utf-8")
+    etc_dir = root / "etc"; etc_dir.mkdir(parents=True)
+    (etc_dir / "shadow").write_text('alice:$6$rounds=5000$saltsalt$abcdef:19600:0:99999:7:::\n', encoding="utf-8")
+    (etc_dir / "sudoers").write_text('alice ALL=(ALL) NOPASSWD: /bin/bash\n', encoding="utf-8")
     apt_dir = root / "var/log/apt"; apt_dir.mkdir(parents=True)
     (apt_dir / "history.log").write_text('Start-Date: 2023-11-14  22:13:20\nCommandline: apt install evilpkg\nInstall: evilpkg:amd64 (1.0, automatic)\nEnd-Date: 2023-11-14  22:13:30\n\n', encoding="utf-8")
     dpkg_dir = root / "var/lib/dpkg"; dpkg_dir.mkdir(parents=True)
@@ -87,4 +90,8 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert any(row.get("record_type")=="apt_transaction" and row.get("action")=="install" and row.get("package_count")>=1 and "apt install evilpkg"==row.get("commandline") for row in package_rows) 
     login_rows=[json.loads(line) for line in (output / "linux_logins.jsonl").read_text().splitlines() if line.strip()]
     login=next(row for row in login_rows if row.get("record_type")=="linux_utmp_record")
-    assert login["user"]=="alice" and login["host"]=="10.0.0.8" and login["timestamp_utc"]=="2023-11-14T22:13:20+00:00"
+    assert login["user"]=="alice" and login["host"]=="10.0.0.8" and login["timestamp_utc"]=="2023-11-14T22:13:20+00:00" 
+    account_rows=[json.loads(line) for line in (output / "linux_accounts.jsonl").read_text().splitlines() if line.strip()]
+    shadow=next(row for row in account_rows if row.get("type")=="shadow_user")
+    assert shadow["name"]=="alice" and shadow["password_hash_algorithm"]=="sha512crypt" and "abcdef" not in json.dumps(shadow)
+    assert any(row.get("type")=="sudoers_rule" and row.get("nopasswd") is True for row in account_rows)
