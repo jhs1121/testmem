@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：53458
-- 题目/挑战单元：57560
-- 比赛/组织数：2816
-- 附件文件数：8551872
-- 附件体量：2803.57 GiB
-- 仅外链附件的挑战：5824
+- 索引条目：54011
+- 题目/挑战单元：58113
+- 比赛/组织数：2839
+- 附件文件数：8564587
+- 附件体量：2803.78 GiB
+- 仅外链附件的挑战：5827
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 25627 |
-| stego_media | 18153 |
-| server_linux | 15612 |
-| email | 15197 |
-| vehicle | 14248 |
-| memory | 14075 |
-| ics_ot | 13523 |
-| disk | 13042 |
-| encrypted_archive | 12089 |
-| program_reverse | 11248 |
-| windows | 7225 |
-| database | 5678 |
-| mobile | 5297 |
-| other | 4526 |
-| iot | 2248 |
-| cloud | 1932 |
-| macos_host | 903 |
-| drone | 410 |
+| network | 25973 |
+| stego_media | 18333 |
+| server_linux | 15875 |
+| email | 15343 |
+| vehicle | 14522 |
+| memory | 14221 |
+| ics_ot | 13669 |
+| disk | 13200 |
+| encrypted_archive | 12270 |
+| program_reverse | 11429 |
+| windows | 7309 |
+| database | 5740 |
+| mobile | 5350 |
+| other | 4579 |
+| iot | 2292 |
+| cloud | 1964 |
+| macos_host | 918 |
+| drone | 413 |
 
 ## 年份分布
 
@@ -65,41 +65,41 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 48059 |
+|  | 48612 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 729735 |
-| png | 44538 |
-| py | 34300 |
-| json | 25354 |
-| no_extension | 17479 |
-| txt | 12290 |
-| js | 8957 |
-| jpg | 6827 |
-| html | 6517 |
-| ts | 6014 |
-| sh | 4317 |
-| yml | 4080 |
+| md | 747612 |
+| png | 45012 |
+| py | 34411 |
+| json | 26936 |
+| no_extension | 18040 |
+| txt | 12390 |
+| js | 8969 |
+| jpg | 6831 |
+| html | 6540 |
+| ts | 6026 |
+| sh | 4371 |
+| yml | 4188 |
 | php | 3770 |
-| zip | 3294 |
-| yaml | 3072 |
-| pdf | 2228 |
+| zip | 3304 |
+| yaml | 3085 |
+| pdf | 2232 |
+| c | 1832 |
 | csv | 1817 |
-| c | 1780 |
-| mjs | 1775 |
-| tsx | 1716 |
-| toml | 1502 |
-| css | 1486 |
-| h | 1469 |
-| log | 1209 |
-| pcap | 1100 |
+| mjs | 1776 |
+| tsx | 1740 |
+| toml | 1508 |
+| css | 1492 |
+| h | 1482 |
+| log | 1211 |
+| pcap | 1104 |
 | pem | 1084 |
 | emlx | 1020 |
+| svg | 930 |
 | xml | 920 |
-| svg | 886 |
 | cpp | 860 |
 
 ## 挑战数最多的来源
@@ -134,5 +134,5 @@
 | I-am-p0wer__CTF-Writeups | 234 |
 | OwlRC__tryhackme-learning-notes | 221 |
 | 0xAldoLim__skills | 220 |
+| odeletteshaw__odele-ctf | 216 |
 | Felipebc2__Dispatch | 214 |
-| CyberDefenders Writeups | 209 |
