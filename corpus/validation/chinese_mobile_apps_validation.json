@@ -1,0 +1,16 @@
+{
+  "samples": [
+    "Synthetic Alipay messageboxstatic SQLite row",
+    "Synthetic Sogou input-method user dictionary bytes",
+    "Synthetic app behavior JSONL event"
+  ],
+  "status": "validated",
+  "alipay_row": "amount 25326.25 / counterparty 借呗 JSON decoded with database/table/rowid provenance",
+  "input_method_candidates": [
+    "秘密地点",
+    "password123",
+    "杭州西湖"
+  ],
+  "coverage": "Alipay/Meituan/Douyin/Kuaishou/Taobao plaintext cache databases, input-method user dictionaries, app behavior JSON logs",
+  "manual_handoff": "rows are intentionally raw and schema-caveated; typed-text extraction can include system/noise candidates and requires validation"
+}
