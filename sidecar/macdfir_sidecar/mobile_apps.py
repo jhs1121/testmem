@@ -3184,6 +3184,139 @@ def scan_itunes_keychain(files: list[Path], root_path: Path, output_dir: Path, m
     return rows
 
 
+
+def read_android_signal_keys(files: list[Path]) -> list[dict[str, Any]]:
+    """Read Signal keys explicitly captured in Secrets/secrets.json files."""
+    keys=[]
+    for path in files:
+        if path.name != "secrets.json":
+            continue
+        try:data=json.loads(path.read_text(encoding="utf-8",errors="ignore"))
+        except Exception:continue
+        if not isinstance(data,list):continue
+        for entry in data:
+            if not isinstance(entry,dict) or entry.get("app") != "org.thoughtcrime.securesms":continue
+            database_key="";attachment_key=b""
+            for item in entry.get("script_output",[]):
+                payload=item.get("payload") if isinstance(item,dict) else None
+                if not isinstance(payload,dict):continue
+                database_key=database_key or str(payload.get("sqlite db key") or "")
+                attachment=payload.get("signal attachment key")
+                if isinstance(attachment,dict) and attachment.get("modernKey"):
+                    try:attachment_key=base64.b64decode(str(attachment["modernKey"])+"==")
+                    except Exception:pass
+            if database_key or attachment_key:
+                copied={"user_id":str(entry.get("user_id") or ""),"database_key":database_key,"attachment_key":attachment_key,"source_secrets":path.name}
+                if not any(existing["database_key"]==database_key and existing["attachment_key"]==attachment_key for existing in keys):keys.append(copied)
+    return keys
+
+
+def signal_attachment_decrypt(modern_key: bytes, data_random: bytes, blob: bytes) -> bytes:
+    import hmac
+    from Crypto.Cipher import AES
+    from Crypto.Util import Counter
+    key=hmac.new(modern_key,data_random,hashlib.sha256).digest()
+    return AES.new(key,AES.MODE_CTR,counter=Counter.new(128,initial_value=0)).decrypt(blob)
+
+
+def sniff_media_format(data: bytes, recorded_type: str = "") -> tuple[str, str]:
+    for magic,extension,mime in ((b"\xff\xd8\xff","jpg","image/jpeg"),(b"\x89PNG\r\n\x1a\n","png","image/png"),(b"GIF8","gif","image/gif"),(b"OggS","ogg","audio/ogg"),(b"%PDF","pdf","application/pdf"),(b"\x1aE\xdf\xa3","webm","video/webm"),(b"ID3","mp3","audio/mpeg")):
+        if data.startswith(magic):return extension,mime
+    if data.startswith(b"PK\x03\x04"):
+        if "word" in recorded_type:return "docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        if "sheet" in recorded_type or "excel" in recorded_type:return "xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        return "zip","application/zip"
+    if data.startswith((b"ftyp",b"\x00\x00\x00")) and b"ftyp" in data[:16]:return "mp4","video/mp4"
+    return "bin",recorded_type or "application/octet-stream"
+
+
+def decrypt_android_signal_attachments(db_path: Path, files: list[Path], root_path: Path, output_dir: Path, modern_key: bytes, max_attachments: int = 500) -> dict[str, Any]:
+    result={"decrypted_attachments":0,"failed_attachments":0,"exports":[],"unreferenced_files":0}
+    if not modern_key:return result
+    try:
+        conn=sqlite3.connect(f"file:{db_path}?mode=ro",uri=True);conn.row_factory=sqlite3.Row
+        table=""
+        for candidate in ("attachment","part"):
+            try:columns={row[1] for row in conn.execute(f"PRAGMA table_info({candidate})")}
+            except Exception:columns=set()
+            if columns:table=candidate;break
+        if not table:conn.close();return result
+        def col(*names):
+            for name in names:
+                if name in columns:return name
+            return ""
+        idcol=col("_id","id");msgcol=col("message_id","mid");filecol=col("data_file","_data");randomcol=col("data_random");typecol=col("content_type","ct");namecol=col("file_name");thumbfile=col("thumbnail_file");thumbrandom=col("thumbnail_random")
+        if not filecol or not randomcol:conn.close();return result
+        names=[name for name in (idcol,msgcol,filecol,randomcol,typecol,namecol,thumbfile,thumbrandom) if name]
+        query=f'SELECT {",".join(names)} FROM {table} LIMIT ?'
+        referenced=set()
+        for row in conn.execute(query,(max_attachments,)):
+            item=dict(row)
+            blobs=[]
+            if item.get(filecol) and item.get(randomcol):blobs.append((item.get(filecol),item.get(randomcol),False,item.get(namecol) or ""))
+            if thumbfile and thumbrandom and item.get(thumbfile) and item.get(thumbrandom):blobs.append((item.get(thumbfile),item.get(thumbrandom),True,""))
+            for stored_name,random_value,is_thumbnail,recorded_name in blobs:
+                if isinstance(random_value,str):
+                    try:random_value=base64.b64decode(random_value+"==")
+                    except Exception:random_value=random_value.encode()
+                if not isinstance(random_value,(bytes,bytearray)):continue
+                basename=Path(str(stored_name)).name;referenced.add(basename)
+                source=None
+                for candidate in files:
+                    if candidate.name==basename and "app_parts" in candidate.as_posix():source=candidate;break
+                if source is None:continue
+                try:
+                    plaintext=signal_attachment_decrypt(modern_key,bytes(random_value),source.read_bytes())
+                    extension,mime=sniff_media_format(plaintext,str(item.get(typecol) or ""))
+                    filename=recorded_name or f"signal_{'thumbnail' if is_thumbnail else 'attachment'}_{item.get(idcol) or len(result['exports'])}.{extension}"
+                    safe=re.sub(r"[^A-Za-z0-9_.-]+","_",filename)[:120]
+                    target=output_dir/safe;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(plaintext)
+                    result["exports"].append({"path":str(target),"source_file":str(source),"attachment_id":item.get(idcol),"message_id":item.get(msgcol),"thumbnail":is_thumbnail,"mime":mime,"size_bytes":len(plaintext),"sha256":hashlib.sha256(plaintext).hexdigest()})
+                    if not is_thumbnail:result["decrypted_attachments"]+=1
+                except Exception:result["failed_attachments"]+=1
+        for path in files:
+            if "app_parts" in path.as_posix() and path.name not in referenced:result["unreferenced_files"]+=1
+        conn.close()
+    except Exception as exc:
+        result["error"]=str(exc)[:300]
+    return result
+
+
+def scan_android_signal_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 10) -> list[dict[str, Any]]:
+    rows=[]
+    candidates=[]
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower().replace("\\","/")
+        if lowered.endswith(("-wal","-shm","-journal")):continue
+        if path.name in ("signal.db","signal-key-value.db") and "org.thoughtcrime.securesms" in lowered:
+            candidates.append((path,relative))
+    if not candidates:return rows
+    keys=read_android_signal_keys(files)
+    secure_dir=output_dir/"android_signal"
+    for path,relative in candidates[:max_databases]:
+        row={"record_type":"android_signal_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,"key_candidates":len(keys),"manual_next_step":"Signal Android SQLCipher database requires the random sqlite db key captured in Secrets/secrets.json. Without that extraction artifact, locate the AndroidKeystore/secret capture manually; plaintext output must remain controlled."}
+        for index,keyset in enumerate(keys):
+            if not keyset.get("database_key"):continue
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
+            try:
+                pages,verified=decrypt_sqlcipher_db(str(path),str(keyset["database_key"]),str(target),page_size=4096,kdf_iterations=1,hmac_algorithm="sha1",kdf_algorithm="sha1")
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if not pages or not verified or not valid:continue
+                table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
+                exports=export_sqlite_table_jsonl(target,table_dir,("message","recipient","thread","call","attachment","part","key_value"))
+                attachment_result={}
+                if path.name=="signal.db":
+                    attachment_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:90]+"_attachments")
+                    attachment_result=decrypt_android_signal_attachments(target,files,root_path,attachment_dir,keyset.get("attachment_key") or b"")
+                row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":verified,"table_count":table_count,"decrypted_database":str(target),"key_source":keyset["source_secrets"],"key_candidate_index":index,"android_user_id":keyset.get("user_id",""),"table_exports":exports,"attachment_analysis":attachment_result,"manual_next_step":"Signal Android SQLCipher database authenticated and decrypted with the captured sqlite db key. Review decrypted SQLite/table JSONL and any authenticated decrypted attachments in controlled output. Keys are not recorded; validate type enums, timestamps, deleted rows and attachment linkage before attribution."})
+                break
+            except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
+        rows.append(row)
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -3209,6 +3342,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_itunes_keychain(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"iTunes keychain scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_android_signal_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"Android Signal scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:

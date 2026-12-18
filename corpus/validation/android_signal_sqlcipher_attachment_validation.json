@@ -1,0 +1,19 @@
+{
+  "sample": "Synthetic Android Signal extraction with Secrets/secrets.json, SQLCipher signal.db and encrypted app_parts attachment",
+  "status": "validated",
+  "validated_paths": [
+    "secrets.json sqlite db key selection",
+    "SQLCipher SHA1 one-iteration database decryption",
+    "page HMAC authentication",
+    "message/attachment table JSONL export",
+    "HMAC-SHA256 modernKey/data_random attachment key derivation",
+    "AES-CTR attachment decryption",
+    "media magic sniffing and controlled export"
+  ],
+  "roundtrips": [
+    "hello android signal",
+    "PNG payload attachment"
+  ],
+  "manual_handoff": "decrypted SQLite, per-table JSONL and attachments stay in controlled artifact output; database and attachment keys are not written",
+  "coverage_note": "supports legacy part/modern attachment column names and reports unreferenced app_parts files"
+}
