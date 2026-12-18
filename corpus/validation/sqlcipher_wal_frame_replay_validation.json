@@ -1,0 +1,13 @@
+{
+  "sample": "Synthetic SQLCipher4 database plus encrypted WAL frame whose page data omits the main-database salt prefix",
+  "status": "validated",
+  "validated_paths": [
+    "WAL generation salt filtering",
+    "page-HMAC authentication of encrypted WAL frames",
+    "both page-1 WAL layouts distinguished by HMAC and SQLite magic",
+    "committed WAL frame replay into controlled plaintext SQLite",
+    "post-replay database structural validation and updated row visibility"
+  ],
+  "test_result": "1 passed in 0.34s",
+  "caveat": "WAL checksum chains themselves are not yet fully validated; SQLCipher page HMAC still authenticates frame contents before replay"
+}

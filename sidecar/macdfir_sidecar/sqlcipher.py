@@ -90,6 +90,38 @@ def decrypt_page(page: bytes, page_number: int, encryption_key: bytes, hmac_key:
     return body + b"\x00" * reserve, hmac.compare_digest(calculated, stored_hmac)
 
 
+
+def decrypt_wal_page(page: bytes, page_number: int, encryption_key: bytes, hmac_key: bytes, digest, hmac_length: int, reserve: int, page_size: int, plaintext_header_size: int = 0, use_hmac: bool = True) -> tuple[bytes, bool]:
+    """Decrypt a SQLCipher WAL frame.
+
+    Main-database page 1 always skips the 16-byte salt prefix, but WAL frames
+    vary by SQLCipher version: some encrypt the full logical page including the
+    SQLite header, others retain the main-database salt-prefix layout. Try both
+    and use HMAC plus the SQLite magic as the authenticator.
+    """
+    body_end = page_size - reserve
+    iv = page[body_end:body_end + IV_LENGTH]
+    skips = (0, (plaintext_header_size or 16)) if page_number == 1 else (0,)
+    for body_start in skips:
+        body = AES.new(encryption_key, AES.MODE_CBC, iv).decrypt(page[body_start:body_end])
+        if page_number == 1:
+            if body_start == 0:
+                if not body.startswith(SQLITE_MAGIC):
+                    continue
+                logical = body
+            else:
+                logical = (page[:plaintext_header_size] if plaintext_header_size else SQLITE_MAGIC) + body
+        else:
+            logical = body
+        if not use_hmac:
+            return logical + b"\x00" * reserve, page_number != 1 or plausible_sqlite_header(logical)
+        stored_hmac = page[body_end + IV_LENGTH:body_end + IV_LENGTH + hmac_length]
+        calculated = hmac.new(hmac_key, page[body_start:body_end + IV_LENGTH] + page_number.to_bytes(4, "little"), digest).digest()
+        if hmac.compare_digest(calculated, stored_hmac):
+            return logical + b"\x00" * reserve, True
+    return b"\x00" * page_size, False
+
+
 def wal_pages(wal_path: str, page_size: int) -> tuple[dict[int, bytes], int]:
     try:
         wal = Path(wal_path).read_bytes()
@@ -170,7 +202,7 @@ def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str,
     if apply_wal:
         frames, database_pages = wal_pages(str(encrypted_path) + "-wal", page_size)
         for page_number, encrypted_page in sorted(frames.items()):
-            body, page_ok = decrypt_page(encrypted_page, page_number, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size, use_hmac=use_hmac)
+            body, page_ok = decrypt_wal_page(encrypted_page, page_number, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size, use_hmac=use_hmac)
             while len(pages) < page_number:
                 pages.append(b"\x00" * page_size)
             pages[page_number - 1] = body
