@@ -608,3 +608,22 @@ def test_ios_sms_calls_contacts_semantic_rows(tmp_path):
     assert sms['text']=='flag{ios-sms}' and sms['handle_id']==2
     assert call['number']=='+1555' and call['duration_seconds']==30
     assert person['first_name']=='Alice' and value['value']=='+1555'
+
+
+def test_ios_notes_exports_note_data_and_text_candidates(tmp_path):
+    import sqlite3,gzip,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'ios';root.mkdir()
+    conn=sqlite3.connect(root/'Notes.sqlite')
+    conn.execute('create table ZICCLOUDSYNCINGOBJECT(Z_PK integer,ZTITLE1 text,ZSNIPPET text,ZCREATIONDATE1 real,ZMODIFICATIONDATE1 real)')
+    conn.execute('insert into ZICCLOUDSYNCINGOBJECT values(1,?,?,722294000,722294000)',('Secret Note','snippet'))
+    conn.execute('create table ZICNOTEDATA(Z_PK integer,ZNOTE integer,ZDATA blob)')
+    conn.execute('insert into ZICNOTEDATA values(1,1,?)',(b'xx'+gzip.compress(b'flag{ios-note-secret}'),))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    note=next(row for row in rows if row.get('record_type')=='ios_note')
+    assert note['title']=='Secret Note'
+    assert 'flag{ios-note-secret}' in note['text_candidates']
+    assert (out/'ios_note_blobs'/'note_1.bin').read_bytes().startswith(b'xx')
+    assert 'flag{ios-note-secret}' in (out/'ios_note_blobs'/'note_1_strings.txt').read_text()

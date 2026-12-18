@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic iOS Notes.sqlite ZICCLOUDSYNCINGOBJECT plus gzip-wrapped ZICNOTEDATA",
+  "status": "validated",
+  "title": "Secret Note",
+  "text_candidate": "flag{ios-note-secret}",
+  "manual_handoff": "iOS Notes rows export original ZDATA bytes, hashes/lengths and conservative gzip/zlib/plain-string candidates while preserving title/snippet/CoreData timestamps/deletion/password flags for analyst validation."
+}

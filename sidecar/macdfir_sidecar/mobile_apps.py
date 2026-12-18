@@ -33,6 +33,7 @@ from .android_connectivity import parse_android_connectivity_file
 from .ios_keychain import parse_ios_keychain_backup
 from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
 from .ios_telephony import parse_ios_telephony_database
+from .ios_notes import parse_ios_notes_database
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2533,6 +2534,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
             if path.name.endswith("-dmv2.db") or "com.atebits.tweetie.databases" in relative:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
+            if path.name.lower() in {"notes.sqlite", "notes.db"} or "notes" in relative.lower() and "notes" in path.name.lower():
+                specialized_rows.extend(parse_ios_notes_database(path, relative, output_dir))
             if path.name.lower() in {"sms.db", "callhistory.storedata", "call_history.db", "addressbook.sqlitedb"}:
                 specialized_rows.extend(parse_ios_telephony_database(path, relative))
             if path.name.lower() == "manifest.db":
