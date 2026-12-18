@@ -3406,6 +3406,201 @@ def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path
         return [{"record_type": "windows_rdp_bitmap_cache", "source_file": str(path), "tile_count": len(tiles), "compressed_tiles": parsed.get("compressed", 0), "error": str(exc)}], str(exc)
 
 
+GENERIC_FLAG_RE = re.compile(r"(?i)\b[a-z][a-z0-9_]{2,32}\{[^\r\n}]{3,200}\}")
+BASE64ISH_RE = re.compile(r"^[A-Za-z0-9+/=_-]{16,2000}$")
+
+
+def split_cyberchef_operations(recipe: str) -> list[tuple[str, str]]:
+    operations: list[tuple[str, str]] = []
+    index = 0
+    while index < len(recipe):
+        name_match = re.match(r"[A-Za-z][A-Za-z0-9_ ]{0,60}", recipe[index:])
+        if not name_match:
+            index += 1
+            continue
+        name = name_match.group(0).replace(" ", "_")
+        index += len(name_match.group(0))
+        if index >= len(recipe) or recipe[index] != "(":
+            continue
+        start = index
+        depth = 0
+        quote_char = ""
+        escaped = False
+        while index < len(recipe):
+            char = recipe[index]
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif quote_char:
+                if char == quote_char:
+                    quote_char = ""
+            elif char in "'\"":
+                quote_char = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    index += 1
+                    break
+            index += 1
+        operations.append((name, recipe[start:index]))
+    return operations
+
+
+def cyberchef_key_bytes(args: str) -> bytes:
+    match = re.search(r"['\"]string['\"]\s*:\s*['\"]((?:[^'\\]|\\.)*)['\"]", args)
+    if not match:
+        return b""
+    text = match.group(1).encode("utf-8").decode("unicode_escape")
+    if re.search(r"['\"]option['\"]\s*:\s*['\"]Hex['\"]", args, re.I):
+        try:
+            return bytes.fromhex(re.sub(r"\s+", "", text))
+        except ValueError:
+            return b""
+    return text.encode("utf-8", "replace")
+
+
+def inverse_cyberchef_operation(name: str, args: str, data: bytes) -> bytes | None:
+    normalized = name.lower().replace(" ", "_")
+    try:
+        if normalized == "xor":
+            key = cyberchef_key_bytes(args)
+            if not key:
+                return None
+            return bytes(value ^ key[index % len(key)] for index, value in enumerate(data))
+        if normalized == "to_base64":
+            return base64.b64decode(data + b"=" * (-len(data) % 4), validate=False)
+        if normalized == "from_base64":
+            return base64.b64encode(data)
+        if normalized == "to_hex":
+            return bytes.fromhex(re.sub(rb"\s+", b"", data).decode("ascii"))
+        if normalized == "from_hex":
+            return data.hex().encode()
+        if normalized == "rot13":
+            return codecs.decode(data.decode("latin1"), "rot13").encode("latin1")
+    except Exception:
+        return None
+    return None
+
+
+def inverse_cyberchef_recipe(recipe: str, data: bytes) -> tuple[bytes | None, list[str]]:
+    current: bytes | None = data
+    inverse_names: list[str] = []
+    operations = split_cyberchef_operations(recipe)
+    for name, args in reversed(operations):
+        inverse_name = {"to_base64": "from_base64", "from_base64": "to_base64", "to_hex": "from_hex", "from_hex": "to_hex"}.get(name.lower(), name.lower())
+        inverse_names.append(inverse_name)
+        if current is None:
+            break
+        current = inverse_cyberchef_operation(name, args, current)
+    return current, inverse_names
+
+
+def read_jsonl_values(path: Path, limit: int = 100000) -> list[dict[str, Any]]:
+    rows = []
+    try:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
+                if len(rows) >= limit:
+                    break
+    except OSError:
+        pass
+    return rows
+
+
+def analyze_browser_transform_decodings(output_paths: dict[str, Path]) -> list[dict[str, Any]]:
+    from urllib.parse import parse_qs, unquote, urlsplit
+    history_rows = read_jsonl_values(output_paths.get("browser", Path()))
+    autofill_rows = read_jsonl_values(output_paths.get("autofill", Path()))
+    recipes: list[dict[str, Any]] = []
+    for row in history_rows:
+        url = str(row.get("url") or "")
+        if "cyberchef" not in url.lower() or "#recipe=" not in url:
+            continue
+        fragment = urlsplit(url).fragment
+        recipe_value = ""
+        input_value = ""
+        for part in fragment.split("&"):
+            if part.startswith("recipe="):
+                recipe_value = unquote(part[7:])
+            elif part.startswith("input="):
+                input_value = part[6:]
+        if recipe_value:
+            recipes.append({"url": url, "recipe": recipe_value, "input": input_value, "history": row})
+    if not recipes:
+        return []
+    encoded_candidates: list[dict[str, Any]] = []
+    for row in autofill_rows:
+        value = str(row.get("value") or "").strip()
+        if BASE64ISH_RE.fullmatch(value):
+            encoded_candidates.append({"value": value, "source": row, "candidate_source": "browser_form_or_autofill"})
+    for recipe in recipes:
+        encoded_input = str(recipe.get("input") or "")
+        if encoded_input:
+            try:
+                padded = encoded_input + "=" * (-len(encoded_input) % 4)
+                decoded_input = base64.urlsafe_b64decode(padded.encode())
+                if decoded_input and BASE64ISH_RE.fullmatch(decoded_input.decode("utf-8", "ignore").strip()):
+                    encoded_candidates.append({"value": decoded_input.decode("utf-8", "ignore").strip(), "source": recipe["history"], "candidate_source": "cyberchef_input_parameter"})
+            except Exception:
+                pass
+    deduped_candidates = list({row["value"]: row for row in encoded_candidates}.values())[:200]
+    output: list[dict[str, Any]] = []
+    seen_rows = set()
+    # Newest recipes usually represent the final encoding chain; try them first.
+    for recipe in sorted(recipes, key=lambda item: str(item["history"].get("timestamp") or ""), reverse=True)[:100]:
+        operations = split_cyberchef_operations(recipe["recipe"])
+        best = None
+        for candidate in deduped_candidates:
+            encoded_text = candidate["value"]
+            raw = encoded_text.encode("utf-8", "replace")
+            decoded, inverse_names = inverse_cyberchef_recipe(recipe["recipe"], raw)
+            if decoded is None:
+                continue
+            try:
+                decoded_text = decoded.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            flag_match = GENERIC_FLAG_RE.search(decoded_text)
+            printable = sum(32 <= byte < 127 or byte in (9, 10, 13) for byte in decoded) / max(1, len(decoded))
+            if flag_match and printable >= 0.85:
+                best = {"candidate": candidate, "decoded_text": decoded_text, "flag": flag_match.group(0), "inverse_names": inverse_names, "printable_ratio": round(printable, 3)}
+                break
+        key_material_present = any(name.lower() == "xor" for name, _args in operations)
+        row_key = (recipe["url"], best["flag"] if best else "")
+        if row_key in seen_rows:
+            continue
+        seen_rows.add(row_key)
+        source = best["candidate"]["source"] if best else {}
+        output.append({
+            "record_type": "browser_transform_decoding" if best else "browser_recipe_correlation",
+            "browser": recipe["history"].get("browser", ""),
+            "timestamp": recipe["history"].get("timestamp", ""),
+            "recipe_url": recipe["url"],
+            "recipe": recipe["recipe"],
+            "operations": [name for name, _args in operations],
+            "key_material_present": key_material_present,
+            "encoded_input": (best or {}).get("candidate", {}).get("value", ""),
+            "encoded_input_sha256": hashlib.sha256((best or {}).get("candidate", {}).get("value", "").encode()).hexdigest() if best else "",
+            "candidate_source": (best or {}).get("candidate", {}).get("candidate_source", ""),
+            "decoded_value": (best or {}).get("decoded_text", "")[:2000],
+            "answer_candidate": (best or {}).get("flag", ""),
+            "transform": "/".join(["cyberchef-reverse"] + (best or {}).get("inverse_names", [])) if best else "cyberchef-recipe-correlation-only",
+            "source_file": recipe["history"].get("source_file", ""),
+            "form_source_file": source.get("source_file", "") if isinstance(source, dict) else "",
+            "manual_next_step": "Exact decoded text validated against a flag-shaped token. Reproduce manually by opening recipe_url, pasting encoded_input, and applying the reverse operation order." if best else "CyberChef recipe URL correlated with browser form history, but no validated plaintext was recovered. Export recipe_url and plausible form values, then manually apply the reverse recipe; key material remains in the recipe URL rather than being copied into this row.",
+        })
+    return output
+
+
 def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not evtx_jsonl.exists():
@@ -3461,6 +3656,7 @@ def main() -> int:
         "cookies": output_dir / "browser_cookies.jsonl",
         "credentials": output_dir / "browser_credentials.jsonl",
         "autofill": output_dir / "browser_autofill.jsonl",
+        "browser_transforms": output_dir / "browser_transform_decodings.jsonl",
         "bookmarks": output_dir / "browser_bookmarks.jsonl",
         "mft": output_dir / "windows_mft_entries.jsonl",
         "usn": output_dir / "windows_usn_journal.jsonl",
@@ -3499,7 +3695,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3711,6 +3907,9 @@ def main() -> int:
         except Exception as exc:
             errors.append({"path": str(input_path), "error": f"browser extension scan failed: {exc}"[:500]})
 
+    browser_transform_rows = analyze_browser_transform_decodings(output_paths)
+    row_counts["browser_transforms"] += append_jsonl(output_paths["browser_transforms"], iter(browser_transform_rows))
+
     rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
     append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
 
@@ -3726,6 +3925,7 @@ def main() -> int:
         "browser_cookies.jsonl": row_counts["cookies"],
         "browser_credentials.jsonl": row_counts["credentials"],
         "browser_autofill.jsonl": row_counts["autofill"],
+        "browser_transform_decodings.jsonl": row_counts["browser_transforms"],
         "browser_bookmarks.jsonl": row_counts["bookmarks"],
         "browser_cache.jsonl": row_counts["browser_cache"],
         "browser_extensions.jsonl": row_counts["browser_extensions"],
@@ -3759,6 +3959,8 @@ def main() -> int:
         "browser_cookie_rows": row_counts["cookies"],
         "browser_credential_rows": row_counts["credentials"],
         "browser_autofill_rows": row_counts["autofill"],
+        "browser_transform_rows": row_counts["browser_transforms"],
+        "browser_transform_validated_rows": sum(1 for row in browser_transform_rows if row.get("answer_candidate")),
         "browser_bookmark_rows": row_counts["bookmarks"],
         "browser_cache_rows": row_counts["browser_cache"],
         "browser_extension_rows": row_counts["browser_extensions"],

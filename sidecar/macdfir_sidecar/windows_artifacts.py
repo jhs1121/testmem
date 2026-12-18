@@ -19,6 +19,7 @@ OUTPUT_TABLES = {
     "browser_cookies.jsonl": ("browser_cookies", "Browser Cookies"),
     "browser_credentials.jsonl": ("browser_credentials", "Browser Credential Metadata"),
     "browser_autofill.jsonl": ("browser_autofill", "Browser Autofill"),
+    "browser_transform_decodings.jsonl": ("browser_transform_decodings", "Browser Transform Decodings"),
     "browser_bookmarks.jsonl": ("browser_bookmarks", "Browser Bookmarks"),
     "browser_cache.jsonl": ("browser_cache", "Browser Cache Entries"),
     "browser_extensions.jsonl": ("browser_extensions", "Browser Extensions"),
@@ -149,6 +150,7 @@ def write_windows_analyst_handoff(output_dir: Path, summary: dict[str, Any]) -> 
         "- Inspect registry transaction-log handoff before committed hive keys; deleted/uncommitted UTF-16LE strings often only survive in `.LOG1/.LOG2`.",
         "- Correlate MFT `record_number` and USN events by path/record number for create-rename-delete ordering.",
         "- Open browser SQLite files directly when flattened rows omit transition/typed-count details needed by the question; browser credential rows preserve DPAPI/NSS encrypted blobs for offline key recovery rather than plaintext.",
+        "- Inspect browser_transform_decodings.jsonl for CyberChef/recipe-to-form correlations; even unresolved rows preserve recipe URLs, encoded-input hashes, and manual reverse steps.",
         "- Correlate `.lnk` relative paths, arguments, timestamps and volume serials with MFT/USN/USB evidence for execution and removable-media reconstruction.",
     ])
     (output_dir / "windows_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

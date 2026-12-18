@@ -1,0 +1,13 @@
+{
+  "challenge": "TRISS CTF 2026 Forensics Intermediate Firefox/CyberChef validation",
+  "validation_type": "structural; exact live-event answer withheld",
+  "fixture_sha256": "b7adbd33e0b5cb549f60780715d8c00fae0a0130c039ece6201d88be20b881e2",
+  "checks": {
+    "cyberchef_recipes_correlated": true,
+    "formhistory_cross_correlation": true,
+    "reverse_transform": true,
+    "answer_shape": true,
+    "answer_sha256": "dc0ab312401b996dbb94d13b1896c2baf47747e42e417bd0c9dcb56bf05bc673",
+    "unresolved_recipes_preserved_for_manual_handoff": 2
+  }
+}

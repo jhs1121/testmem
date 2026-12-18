@@ -20,7 +20,7 @@ IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|cn|io|top|xyz|vip|me|cc|ru|in|dev|app)\b", re.I)
 SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|token|password|passwd|access[_-]?key|private[_-]?key|authorization|cookie|session)")
 HASH_RE = re.compile(r"\b(?:[a-fA-F0-9]{32}|[a-fA-F0-9]{40}|[a-fA-F0-9]{64})\b")
-FLAG_RE = re.compile(r"(?i)(?:flag|ctf|dasctf|nssctf|cyberpeace)\{[^\r\n}]{1,200}\}")
+FLAG_RE = re.compile(r"(?i)(?:[a-z][a-z0-9_]{2,32})\{[^\r\n}]{3,200}\}")
 MAX_HASH_BYTES = 1024 * 1024 * 1024
 INTERESTING_API = [
     "DexClassLoader", "PathClassLoader", "Runtime", "exec(", "ProcessBuilder", "Cipher", "javax/crypto", "HttpURLConnection",
@@ -110,6 +110,192 @@ def caesar_flag_candidates(text: str) -> list[dict[str, Any]]:
     return candidates
 
 
+def elf_sections(data: bytes) -> dict[str, bytes]:
+    sections: dict[str, bytes] = {}
+    try:
+        if len(data) < 64 or not data.startswith(b"\x7fELF"):
+            return sections
+        elf64 = data[4] == 2
+        endian = "<" if data[5] == 1 else ">"
+        import struct
+        if elf64:
+            e_shoff = struct.unpack_from(endian + "Q", data, 0x28)[0]
+            e_shentsize = struct.unpack_from(endian + "H", data, 0x3A)[0]
+            e_shnum = struct.unpack_from(endian + "H", data, 0x3C)[0]
+            e_shstrndx = struct.unpack_from(endian + "H", data, 0x3E)[0]
+            header_format = endian + "IIQQQQIIQQ"
+        else:
+            e_shoff = struct.unpack_from(endian + "I", data, 0x20)[0]
+            e_shentsize = struct.unpack_from(endian + "H", data, 0x2E)[0]
+            e_shnum = struct.unpack_from(endian + "H", data, 0x30)[0]
+            e_shstrndx = struct.unpack_from(endian + "H", data, 0x32)[0]
+            header_format = endian + "IIIIIIIIII"
+        if not (0 < e_shnum < 512 and e_shoff + e_shentsize * e_shnum <= len(data)):
+            return sections
+        headers = [struct.unpack_from(header_format, data, e_shoff + index * e_shentsize) for index in range(e_shnum)]
+        shstr = headers[e_shstrndx]
+        strings = data[int(shstr[4]):int(shstr[4]) + int(shstr[5])]
+        for values in headers:
+            end = strings.find(b"\x00", int(values[0]))
+            if end < 0:
+                continue
+            name = strings[int(values[0]):end].decode("utf-8", "replace")
+            offset, size = int(values[4]), int(values[5])
+            if name and 0 <= offset <= len(data) and 0 < size <= len(data) - offset:
+                sections[name] = data[offset:offset + size]
+    except Exception:
+        pass
+    return sections
+
+
+def entropy_byte_windows(data: bytes, lengths: tuple[int, ...] = (24, 32, 38, 48, 64), limit: int = 8) -> list[dict[str, Any]]:
+    import math
+    windows = []
+    for length in lengths:
+        if len(data) < length:
+            continue
+        best = []
+        step = 1 if len(data) <= 8192 else 4
+        for offset in range(0, len(data) - length + 1, step):
+            blob = data[offset:offset + length]
+            counts = [blob.count(bytes([value])) for value in range(256)]
+            entropy = -sum((count / length) * math.log2(count / length) for count in counts if count)
+            printable = sum(32 <= value < 127 for value in blob) / length
+            if entropy >= 4.2 and printable <= 0.72:
+                best.append((entropy, printable, offset, blob))
+        for entropy, printable, offset, blob in sorted(best, reverse=True)[:3]:
+            windows.append({"offset": offset, "length": length, "entropy": round(entropy, 3), "printable_ratio": round(printable, 3), "hex": blob.hex()})
+    deduped = []
+    seen = set()
+    for row in sorted(windows, key=lambda item: (item["entropy"], item["length"]), reverse=True):
+        key = (row["offset"], row["length"])
+        if key not in seen:
+            seen.add(key)
+            deduped.append(row)
+    return deduped[:limit]
+
+
+def export_native_libraries(path: Path, archive: zipfile.ZipFile, output_root: Path | None) -> list[dict[str, Any]]:
+    if output_root is None:
+        return []
+    rows = []
+    for info in archive.infolist():
+        if not (info.filename.startswith("lib/") and info.filename.endswith(".so") and info.file_size <= 100 * 1024 * 1024):
+            continue
+        try:
+            data = archive.read(info)
+        except Exception:
+            continue
+        safe_apk = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)
+        safe_lib = re.sub(r"[^A-Za-z0-9_.-]+", "_", info.filename)
+        target_dir = output_root / "apk_native" / safe_apk
+        target_dir.mkdir(parents=True, exist_ok=True)
+        library_path = target_dir / safe_lib
+        try:
+            library_path.write_bytes(data)
+        except OSError:
+            continue
+        sections = elf_sections(data)
+        rodata = sections.get(".rodata", b"") or data[:min(len(data), 8192)]
+        rodata_hex_path = target_dir / (safe_lib + ".rodata.hex")
+        rodata_strings_path = target_dir / (safe_lib + ".rodata.strings.txt")
+        strings = [match.group(0).decode("utf-8", "replace") for match in re.finditer(rb"[ -~]{4,128}", rodata)]
+        try:
+            rodata_hex_path.write_text("\n".join(rodata[index:index + 32].hex() for index in range(0, len(rodata), 32)) + "\n", encoding="utf-8")
+            rodata_strings_path.write_text("\n".join(strings) + "\n", encoding="utf-8")
+        except OSError:
+            pass
+        key_candidates = [value for value in strings if 5 <= len(value) <= 24 and not any(token in value.lower() for token in ("java_", "jni_", ".so", "clang", "linker", "note for ai", "players", "capture the flag"))][:30]
+        rows.append({
+            "source_path": path.name,
+            "library": info.filename,
+            "size_bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "exported_library": str(library_path),
+            "rodata_hex_file": str(rodata_hex_path),
+            "rodata_strings_file": str(rodata_strings_path),
+            "section_names": sorted(sections)[:80],
+            "rodata_size": len(rodata),
+            "ascii_key_candidates": key_candidates,
+            "entropy_windows": entropy_byte_windows(rodata),
+            "manual_next_step": "Open the exported .so in Ghidra/rizin, inspect JNI exports, then use the preserved .rodata.hex offsets and ascii_key_candidates as key/table intermediates. Do not assume candidate ordering; validate against the exported native instructions.",
+        })
+    return rows
+
+
+def resource_string_values(apk: APK) -> dict[str, str]:
+    values: dict[str, str] = {}
+    try:
+        resources = apk.get_android_resources()
+        package_name = apk.get_package()
+        xml_value = resources.get_string_resources(package_name) if package_name else b""
+        if isinstance(xml_value, bytes):
+            xml_text = xml_value.decode("utf-8", "replace")
+        else:
+            xml_text = str(xml_value or "")
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(xml_text)
+        for item in root.findall("string"):
+            name = item.get("name") or ""
+            text = "".join(item.itertext())
+            if name and text:
+                values[name] = text
+    except Exception:
+        pass
+    return values
+
+
+def parse_fill_array_payloads(disassembly_text: str) -> list[dict[str, Any]]:
+    rows = []
+    for match in re.finditer(r"fill-array-data-payload[^\n]*\|((?:\s*\\x[0-9a-fA-F]{2})+)", disassembly_text):
+        hex_text = "".join(re.findall(r"\\x([0-9a-fA-F]{2})", match.group(1)))
+        try:
+            payload = bytes.fromhex(hex_text)
+        except ValueError:
+            continue
+        if 8 <= len(payload) <= 2048:
+            rows.append({"payload": payload, "offset": match.start(), "length": len(payload)})
+    return rows
+
+
+def repeating_xor_flag_candidates(payload: bytes, keys: list[str], flag_re: re.Pattern[str]) -> list[dict[str, Any]]:
+    candidates = []
+    seen = set()
+    for key_text in keys:
+        key = key_text.encode("utf-8", "replace")
+        if not (2 <= len(key) <= 256):
+            continue
+        decoded = bytes(value ^ key[index % len(key)] for index, value in enumerate(payload))
+        try:
+            text = decoded.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        for match in flag_re.finditer(text):
+            token = match.group(0)
+            if (token, key_text) in seen:
+                continue
+            seen.add((token, key_text))
+            candidates.append({"key": key_text, "decoded": token, "full_text": text[:2000], "transform": "dex-fill-array/repeating-xor-key"})
+    return candidates
+
+
+def solve_dex_array_xcandidates(disassembly_rows: list[dict[str, Any]], resource_values: dict[str, str]) -> list[dict[str, Any]]:
+    resource_keys = [value for name, value in resource_values.items() if re.search(r"key|pass|secret|token|dispatch|auth|seed", name, re.I) or 4 <= len(value) <= 64]
+    candidates: list[dict[str, Any]] = []
+    for row in disassembly_rows:
+        file_name = str(row.get("file") or "")
+        try:
+            text = Path(file_name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        const_strings = [match.group(1) for match in re.finditer(r'const-string(?:/jumbo)?\s+v\d+,\s+"((?:[^"\\]|\\.){2,200})"', text)]
+        keys = list(dict.fromkeys(resource_keys + const_strings))
+        for array_row in parse_fill_array_payloads(text):
+            for solved in repeating_xor_flag_candidates(array_row["payload"], keys, FLAG_RE):
+                candidates.append({**solved, "class_name": row.get("class_name", ""), "array_length": array_row["length"], "array_hex": array_row["payload"].hex(), "disassembly_file": file_name})
+    return candidates
+
+
 def write_apk_disassembly(path: Path, package: str, output_root: Path) -> list[dict[str, Any]]:
     try:
         from androguard.misc import AnalyzeAPK
@@ -181,6 +367,7 @@ def parse_apk(path_text: str, output_root: Path | None = None) -> dict[str, Any]
         for value in values:
             components.append({"source_path": path.name, "package": package, "type": component_type, "name": clean(value, 500), "exported": "", "permission": ""})
     files = []
+    native_intermediates: list[dict[str, Any]] = []
     dex_strings: list[str] = []
     file_names: list[str] = []
     try:
@@ -193,6 +380,7 @@ def parse_apk(path_text: str, output_root: Path | None = None) -> dict[str, Any]
                         dex_strings.extend(strings_from_blob(archive.read(info), 15000))
                     except Exception:
                         pass
+            native_intermediates = export_native_libraries(path, archive, output_root)
     except (OSError, zipfile.BadZipFile):
         pass
     dex_strings = list(dict.fromkeys(dex_strings))
@@ -276,6 +464,13 @@ def parse_apk(path_text: str, output_root: Path | None = None) -> dict[str, Any]
                 "issuer": clean(getattr(getattr(cert, "issuer", ""), "human_friendly", getattr(cert, "issuer", "")), 500),
                 "serial": clean(getattr(cert, "serial_number", ""), 100),
             })
+    resource_values = resource_string_values(apk)
+    for resource_name, resource_value in sorted(resource_values.items()):
+        resource_kind = interesting_kind(resource_value)
+        if re.search(r"key|pass|secret|token|dispatch|auth|seed", resource_name, re.I):
+            resource_kind = (resource_kind + "," if resource_kind else "") + "resource_key_candidate"
+        if resource_kind:
+            interesting.append({"source_path": path.name, "package": package, "kind": resource_kind, "value": clean(resource_value, 1000), "resource_name": resource_name, "md5": hashlib.md5(resource_value.encode("utf-8", "replace")).hexdigest(), "urls": URL_RE.findall(resource_value)[:10], "ips": IP_RE.findall(resource_value)[:10]})
     sdk_targets = {"min_sdk": clean(apk.get_min_sdk_version(), 50), "target_sdk": clean(apk.get_target_sdk_version(), 50), "max_sdk": clean(apk.get_max_sdk_version(), 50)}
     detection_names = file_names + dex_strings[:5000]
     packer_detections = detect_signature_names(detection_names, PACKER_SIGNATURES)
@@ -319,6 +514,9 @@ def parse_apk(path_text: str, output_root: Path | None = None) -> dict[str, Any]
     if disassembly:
         summary["disassembly_classes"] = len(disassembly)
         summary["disassembly_instructions"] = sum(row.get("instruction_count", 0) for row in disassembly)
+        for solved in solve_dex_array_xcandidates(disassembly, resource_values):
+            interesting.append({"source_path": path.name, "package": package, "kind": "derived_flag_candidate", "value": solved["array_hex"], "decoded_value": clean(solved["decoded"], 1000), "transform": solved["transform"], "xor_key_material": solved["key"], "array_length": solved["array_length"], "class_name": solved["class_name"], "array_hex": solved["array_hex"], "disassembly_file": solved["disassembly_file"], "md5": hashlib.md5(solved["decoded"].encode("utf-8", "replace")).hexdigest(), "urls": URL_RE.findall(solved["decoded"])[:10], "ips": IP_RE.findall(solved["decoded"])[:10]})
+        summary["interesting_string_count"] = len(interesting)
     return {
         "path": str(path),
         "summary": [summary],
@@ -328,6 +526,7 @@ def parse_apk(path_text: str, output_root: Path | None = None) -> dict[str, Any]
         "certificates": certificates,
         "interesting_strings": interesting[:1000],
         "files": files[:5000],
+        "native_intermediates": native_intermediates[:500],
     }
 
 

@@ -1,0 +1,33 @@
+{
+  "challenge": "TRISS CTF 2026 Mobile APK static-analysis validation",
+  "validation_type": "structural; exact live-event answers and key material withheld",
+  "items": [
+    {
+      "file": "pothole_patrol.apk",
+      "apk_sha256": "2e8063f4f5965e3a839729563914e31c5737dc10d23c40fcfbe732097b781e4e",
+      "checks": {
+        "runtime_xor_candidate": true,
+        "runtime_xor_shape": true,
+        "runtime_xor_plaintext_sha256": "ab994b1d0f7118d469f83a655ba0a6f0db0a7a5b96e6516a10c68100b744ac0b",
+        "xor_key_length": 15,
+        "array_length": 38
+      }
+    },
+    {
+      "file": "ride_all_day.apk",
+      "apk_sha256": "320f483bce60c2b1aa6ebc21d4df7f21cb7255dda9bc443fe5f32ea39c750913",
+      "checks": {
+        "native_libraries_exported": true,
+        "native_rodata_exported": true,
+        "native_key_candidates_present": true,
+        "native_entropy_windows_present": true,
+        "native_library_count": 2,
+        "native_sha256": [
+          "3ca418000211d9188c2154e38d29ec6b243d0a7203b3783d47dcc7251588548e",
+          "62174f75e79406eb44299173d64000710e620008cb698e0240a74e09878ca1d1"
+        ]
+      }
+    }
+  ],
+  "manual_handoff_verified": true
+}

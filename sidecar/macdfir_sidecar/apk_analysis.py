@@ -20,6 +20,7 @@ TABLES = [
     ("apk_interesting_strings.jsonl", "apk_interesting_strings", "APK Interesting Strings", "interesting_strings"),
     ("apk_files.jsonl", "apk_files", "APK Files", "files"),
     ("apk_disassembly.jsonl", "apk_disassembly", "APK Disassembly Index", "disassembly"),
+    ("apk_native_intermediates.jsonl", "apk_native_intermediates", "APK Native Reverse Intermediates", "native_intermediates"),
 ]
 
 
@@ -63,7 +64,8 @@ def parse_apks(paths: list[Path], output_dir: Path, timeout: int) -> tuple[dict[
 def write_apk_analyst_handoff(output_dir: Path, merged: dict[str, list[dict[str, Any]]], summary: dict[str, Any]) -> None:
     derived = [row for row in merged.get("interesting_strings", []) if row.get("decoded_value")]
     disassembly = merged.get("disassembly", [])
-    payload = {"generated_at": utc_now(), "summary": summary, "derived_candidates": derived[:200], "disassembly": disassembly[:300]}
+    native_rows = merged.get("native_intermediates", [])
+    payload = {"generated_at": utc_now(), "summary": summary, "derived_candidates": derived[:200], "disassembly": disassembly[:300], "native_intermediates": native_rows[:300]}
     (output_dir / "apk_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = [
         "# APK Analyst Handoff",
@@ -72,7 +74,7 @@ def write_apk_analyst_handoff(output_dir: Path, merged: dict[str, list[dict[str,
         f"- interesting strings: {summary.get('interesting_strings', 0)}",
         f"- disassembly classes: {summary.get('disassembly', 0)}",
         "",
-        "APK disassembly files are exported under `apk_disassembly/`. They preserve Smali-like instructions, hard-coded constants, control flow, password checks, and scrambling logic so the application can be analyzed manually without a separate decompiler.",
+        "APK disassembly files are exported under `apk_disassembly/`. Native libraries, `.rodata` hex, strings, key candidates, and high-entropy constant windows are exported under `apk_native/`. These preserve exact bytes and offsets so checks can be reversed manually even when automatic decoding stops.",
         "",
         "## Derived decoded candidates",
         "",
@@ -93,6 +95,17 @@ def write_apk_analyst_handoff(output_dir: Path, merged: dict[str, list[dict[str,
         lines.append(f"- `{rel}` — `{row.get('class_name', '')}`, {row.get('method_count', 0)} methods / {row.get('instruction_count', 0)} instructions")
     if not disassembly:
         lines.append("- none")
+    if native_rows:
+        lines.extend(["", "## Native reverse intermediates", ""])
+        for row in native_rows[:80]:
+            def rel_artifact(value: Any) -> str:
+                try:
+                    return Path(str(value)).relative_to(output_dir).as_posix()
+                except (ValueError, TypeError):
+                    return str(value or "")
+            lines.append(f"- `{rel_artifact(row.get('exported_library'))}` — `{row.get('library', '')}`, sha256 `{row.get('sha256', '')}`")
+            lines.append(f"  - rodata hex: `{rel_artifact(row.get('rodata_hex_file'))}`; strings: `{rel_artifact(row.get('rodata_strings_file'))}`; key candidates: `{row.get('ascii_key_candidates', [])}`")
+            lines.append(f"  - manual next step: {row.get('manual_next_step', '')}")
     lines.extend(["", "Manual next steps: inspect exported class files for const-string passwords, compare input validation logic with encoded flag constants, and apply the recorded transform chain to any remaining obfuscated values.", ""])
     (output_dir / "apk_analyst_handoff.md").write_text("\n".join(lines), encoding="utf-8")
 
