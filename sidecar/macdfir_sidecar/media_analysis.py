@@ -1677,6 +1677,107 @@ try:
             return {"png_bitplane_zsteg_error": str(exc)[:240]}
         return {}
 
+    def analyze_arnold_cat(path, image):
+        """Detect and invert Arnold cat-map scrambling in square grayscale CTF images.
+
+        The detector is intentionally conservative: natural photos usually have
+        color saturation or already-low spatial discontinuity, while cat-map
+        scrambled text/QR images are square, near-grayscale and extremely noisy.
+        Single-file scans search a broad 1..30 parameter space; directory scans
+        use the smaller high-value 20..29 range to keep batch work bounded.
+        """
+        if image.width != image.height or image.width < 64 or image.width > 1024:
+            return {}
+        try:
+            import cv2
+            import numpy as np
+        except Exception:
+            return {}
+        rgb = np.asarray(image.convert("RGB"))
+        saturation = float(np.mean(np.max(rgb, axis=2) - np.min(rgb, axis=2))) if rgb.size else 0.0
+        if saturation > 12.0:
+            return {}
+        gray = np.asarray(image.convert("L"))
+
+        def continuity_score(matrix):
+            values = matrix.astype(np.int16)
+            return float(np.mean(np.abs(np.diff(values, axis=0))) + np.mean(np.abs(np.diff(values, axis=1))))
+
+        original_score = continuity_score(gray)
+        if original_score < 20.0:
+            return {}
+        side = int(image.width)
+        yy, xx = np.mgrid[0:side, 0:side]
+        if os.path.isfile(target_path):
+            parameter_range = range(1, 31)
+        else:
+            parameter_range = range(20, 30)
+        best = {"score": original_score}
+        for a in parameter_range:
+            for b in parameter_range:
+                map_x = ((b * yy + (a * b + 1) * xx) % side).astype(np.float32)
+                map_y = ((yy + a * xx) % side).astype(np.float32)
+                candidate = gray.copy()
+                max_iteration = max(parameter_range)
+                min_iteration = min(parameter_range)
+                for application_count in range(1, max_iteration + 1):
+                    candidate = cv2.remap(candidate, map_x, map_y, interpolation=cv2.INTER_NEAREST)
+                    if application_count < min_iteration:
+                        continue
+                    score = continuity_score(candidate)
+                    if score < float(best.get("score", original_score)):
+                        best = {"score": score, "a": a, "b": b, "iterations": application_count, "gray": candidate.copy(), "map_x": map_x, "map_y": map_y}
+        if "a" not in best or float(best["score"]) > original_score * 0.55:
+            return {}
+        output_rgb = rgb.copy()
+        for _ in range(int(best["iterations"])):
+            output_rgb = cv2.remap(output_rgb, best["map_x"], best["map_y"], interpolation=cv2.INTER_NEAREST)
+        output_path = os.path.join(output_dir, "arnold_cat_a{}_b{}_i{}_{}".format(best["a"], best["b"], best["iterations"], os.path.basename(path).replace("/", "_") + ".png"))
+        output_image = Image.fromarray(output_rgb)
+        output_image.save(output_path)
+        texts = analyze_ocr(output_path, output_image)
+        row = {
+            "arnold_cat_detected": True,
+            "arnold_cat_a": int(best["a"]),
+            "arnold_cat_b": int(best["b"]),
+            "arnold_cat_iterations": int(best["iterations"]),
+            "arnold_cat_original_continuity": round(original_score, 4),
+            "arnold_cat_descrambled_continuity": round(float(best["score"]), 4),
+            "arnold_cat_output": output_path,
+        }
+        if texts:
+            joined = "\n".join(texts)[:4000]
+            row["arnold_cat_ocr_text"] = texts
+            row["arnold_cat_ocr_joined"] = joined
+            compact = re.sub(r"\s+", "", joined)
+            candidates = []
+            match = re.search(r"flag\{([0-9a-zA-Z-]{20,80})\}?", compact, re.I)
+            if match:
+                payload = match.group(1).rstrip("}")
+                base = "flag{" + payload + "}"
+                candidates.append(base)
+                # Bitmap OCR often renders a closing brace as an extra trailing
+                # digit. UUID-shaped flags have a canonical 36-character payload;
+                # keep both the raw and length-normalized forms.
+                if len(payload) > 36 and payload[:35].count("-") >= 4:
+                    payload = payload[:36]
+                    candidates.append("flag{" + payload + "}")
+                if len(payload) == 36 and payload.count("-") == 4:
+                    substitutions = {"2": "e", "0": "o", "1": "l", "5": "s", "8": "b"}
+                    for position, char in enumerate(payload):
+                        replacement = substitutions.get(char)
+                        if not replacement:
+                            continue
+                        changed = payload[:position] + replacement + payload[position + 1:]
+                        candidates.append("flag{" + changed + "}")
+            deduped = []
+            for candidate in candidates:
+                if candidate not in deduped:
+                    deduped.append(candidate)
+            if deduped:
+                row["arnold_cat_flag_candidates"] = deduped[:40]
+        return row
+
     def analyze_lsb(path, image):
         import numpy as np
         rgb = image.convert("RGB")
@@ -1692,6 +1793,10 @@ try:
         if qr_rows:
             row["qr_codes"] = qr_rows
             row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
+        try:
+            row.update(analyze_arnold_cat(path, image))
+        except Exception as exc:
+            row["arnold_cat_error"] = str(exc)[:300]
         metadata_values = []
         try:
             for key, value in image.info.items():

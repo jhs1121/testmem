@@ -69,6 +69,24 @@ def scan_log_correlation(target: Path, max_files: int = 300, max_lines_per_file:
             continue
         access_count = 0
         audit_count = 0
+        file_text = "\n".join(lines)
+        sqli_values = [int(value) for value in re.findall(r"\)\)!=(\d{1,3})", file_text)]
+        if len(sqli_values) >= 12:
+            decoded = bytes(value for value in sqli_values if 0 <= value <= 255).decode("utf-8", "replace")
+            flag_candidates = re.findall(r"(?:flag|ctf|ctfplus|fake_flag|clag)\{[^}\r\n]{1,200}\}", decoded, re.I)
+            normalized_candidates = []
+            for candidate in flag_candidates:
+                if candidate.lower().startswith("clag{"):
+                    normalized_candidates.append("flag{" + candidate[5:])
+            rows.append({
+                "kind": "sqli_ascii_inference",
+                "file": str(path),
+                "value_count": len(sqli_values),
+                "decoded_text": decoded[:20000],
+                "flag_candidates": flag_candidates[:100],
+                "normalized_flag_candidates": normalized_candidates[:100],
+                "answer_candidate": (normalized_candidates or flag_candidates or [""])[0],
+            })
         for line_number, line in enumerate(lines, 1):
             stripped = line.strip()
             if not stripped:
@@ -181,6 +199,7 @@ def scan_log_correlation(target: Path, max_files: int = 300, max_lines_per_file:
             download_candidates += 1
     summary = {
         "files": len(files),
+        "sqli_ascii_inference_files": sum(1 for row in rows if row.get("kind") == "sqli_ascii_inference"),
         "access_events": len(access_events),
         "audit_events": len(audit_events),
         "correlated_requests": correlated,

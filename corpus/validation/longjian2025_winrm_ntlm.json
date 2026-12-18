@@ -1,0 +1,39 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals WinRM/NTLM network forensics",
+  "source": "CTF-Archives/2025-LongjianCup-Finals plus public writeup https://xz.aliyun.com/news/18957",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "13.EZ_WINRM/winrm.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "WinRM HTTP NTLMSSP type 2/3 handshake reconstruction",
+        "NTLMv2 server/client challenge extraction",
+        "target-name and workstation metadata extraction",
+        "canonical crackable hashcat/John netntlmv2 formatting",
+        "public-writeup-compatible client-challenge variant formatting",
+        "case-derived dictionary cracking with redacted password reporting"
+      ],
+      "observed_results": {
+        "packets": 389,
+        "http_transactions": 25,
+        "ntlm_credential_rows": 1,
+        "username": "jimmy.mcnulty",
+        "display_domain": "WIRE",
+        "authentication_domain_empty": true,
+        "workstation": "KALI",
+        "server_challenge": "e48c2d24282cfdee",
+        "client_challenge": "001cf54b29cd0804",
+        "nt_proof": "5beb0db54d0dc6f435b8fa41c1dd1917",
+        "canonical_hash_format_prefix": "jimmy.mcnulty:::e48c2d24282cfdee:5beb0db54d0dc6f435b8fa41c1dd1917:",
+        "public_writeup_variant_prefix": "jimmy.mcnulty::WIRE:001cf54b29cd0804:5beb0db54d0dc6f435b8fa41c1dd1917:",
+        "john_canonical_hash_cracked_with_public_password": true,
+        "public_password_sha256": "0bf26adad1e0a4bf275f5520c58e8dde7c862a1cf4b287140015f9dd2806e0e6",
+        "case_derived_dictionary_crack_validated": true,
+        "cracked_count": 1,
+        "plaintext_password_written_to_result": false
+      },
+      "note": "The cryptographically correct netntlmv2 row uses the type-2 server challenge and the empty authentication domain from the type-3 message; the writeup's WIRE/client-challenge representation is preserved only as a compatibility variant. Password plaintext is intentionally omitted."
+    }
+  ]
+}

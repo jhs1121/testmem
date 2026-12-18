@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
 
-from .archive_extract import zip_password_candidates
+from .archive_extract import artifact_password_candidates, zip_password_candidates
 from .db import audit, connect, get_case_id
 from .evidence import get_evidence
 from .jobs import create_job, update_job
@@ -128,4 +129,116 @@ john --show --pot=/work/john.pot /work/hash.txt > /work/show.txt 2>/work/show.er
     message = "自动字典未命中"
     update_job(conn, job_id, status="completed", progress=100, message=message, result=result)
     audit(conn, "password.crack", {"job_id": job_id, "cracked": False})
+    return {"job_id": job_id, "status": "completed", **result}
+
+
+
+def parse_ntlm_john_show(text: str) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for line in text.splitlines():
+        if not line or line.startswith("0 password") or "password hashes cracked" in line:
+            continue
+        if "::" not in line or ":" not in line:
+            continue
+        username, remainder = line.split(":", 1)
+        password = remainder.split("::", 1)[0]
+        if username and password:
+            rows.append({"username": username, "password": password})
+    return rows
+
+
+def crack_ntlm_network_hashes(case_path: str, evidence_id: int, timeout: int = 60) -> dict[str, Any]:
+    """Crack network-captured NTLMv2 rows with case-derived and built-in dictionaries.
+
+    Plaintext passwords are used only inside the worker job and are intentionally
+    not written to artifacts, audit rows, or job results.
+    """
+    conn = connect(case_path)
+    artifact = conn.execute(
+        "SELECT * FROM artifacts WHERE evidence_id=? AND name='network_ntlm_credentials' ORDER BY id DESC LIMIT 1",
+        (evidence_id,),
+    ).fetchone()
+    if not artifact:
+        return {"status": "skipped", "reason": "no network_ntlm_credentials artifact"}
+    rows = []
+    try:
+        for line in Path(str(artifact["storage_path"])).read_text(encoding="utf-8", errors="replace").splitlines():
+            row = json.loads(line)
+            if row.get("hashcat_format"):
+                rows.append(row)
+    except (OSError, json.JSONDecodeError):
+        rows = []
+    if not rows:
+        return {"status": "skipped", "reason": "no crackable NTLM hash rows"}
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "password:ntlm-network-crack", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=15, message="破解网络 NTLMv2 凭据哈希")
+    hash_path = output_dir / "ntlm_hashes.txt"
+    hash_path.write_text("\n".join(str(row["hashcat_format"]) for row in rows) + "\n", encoding="utf-8")
+    candidates = artifact_password_candidates(case_path, limit=240)
+    candidates_path = output_dir / "candidates.txt"
+    candidates_path.write_text("\n".join(candidates) + "\n", encoding="utf-8")
+    script = f"""
+set -eu
+rm -f /work/john.pot /work/show.txt /work/john.log
+(timeout {int(timeout)} john --pot=/work/john.pot --wordlist=/work/candidates.txt /work/ntlm_hashes.txt > /work/john.log 2>&1 || true)
+if [ ! -s /work/john.pot ]; then
+  remaining={max(5, int(timeout // 2))}
+  (timeout "$remaining" john --pot=/work/john.pot --wordlist=/usr/share/john/password.lst /work/ntlm_hashes.txt >> /work/john.log 2>&1 || true)
+fi
+john --show --pot=/work/john.pot /work/ntlm_hashes.txt > /work/show.txt 2>/work/show.err || true
+"""
+    command = ["docker", "run", "--rm", "-v", f"{output_dir}:/work", john_image(), "-c", script]
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout + 60)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="NTLM 哈希破解超时", error=f"超过 {timeout + 60} 秒")
+        return {"job_id": job_id, "status": "failed", "error": "NTLM 哈希破解超时"}
+    (output_dir / "stdout.txt").write_text(completed.stdout or "", encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+    show = ""
+    try:
+        show = (output_dir / "show.txt").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        pass
+    cracked_rows = parse_ntlm_john_show(show)
+    # John pot/show files and imported dictionary candidates contain plaintext
+    # credentials. They are process inputs/outputs only, not forensic artifacts;
+    # remove them before the job directory is retained or exported.
+    for sensitive_name in ("john.pot", "show.txt", "candidates.txt"):
+        try:
+            (output_dir / sensitive_name).unlink(missing_ok=True)
+        except OSError:
+            pass
+    try:
+        (output_dir / "john.log").unlink(missing_ok=True)
+    except OSError:
+        pass
+    redacted_path = output_dir / "ntlm_cracked.redacted.jsonl"
+    with redacted_path.open("w", encoding="utf-8") as handle:
+        for row in cracked_rows:
+            handle.write(json.dumps({"username": row["username"], "cracked": True, "password_sha256": hashlib.sha256(row["password"].encode()).hexdigest()}, ensure_ascii=False) + "\n")
+    result = {
+        "output_dir": str(output_dir),
+        "hash_rows": len(rows),
+        "candidates": len(candidates),
+        "cracked_count": len(cracked_rows),
+        "cracked_usernames": [row["username"] for row in cracked_rows],
+        "cracked_password_sha256": {row["username"]: hashlib.sha256(row["password"].encode()).hexdigest() for row in cracked_rows},
+        "passwords_redacted": True,
+    }
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,datetime('now'),?)
+        """,
+        (case_id, evidence_id, job_id, "ntlm_credential_crack", "john-netntlmv2", "NTLM Network Credential Crack", len(cracked_rows), str(redacted_path), json.dumps({key: value for key, value in result.items() if key != "output_dir"}, ensure_ascii=False)),
+    )
+    conn.commit()
+    result["artifact_id"] = int(cur.lastrowid)
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(cracked_rows)}/{len(rows)} 个哈希破解", result=result)
+    audit(conn, "password.ntlm_network_crack", {"job_id": job_id, "cracked_count": len(cracked_rows), "hash_rows": len(rows)})
     return {"job_id": job_id, "status": "completed", **result}

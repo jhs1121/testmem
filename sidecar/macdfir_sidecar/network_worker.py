@@ -2130,6 +2130,84 @@ def analyze_webshell_form(form: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def ntlm_security_buffer(token: bytes, offset: int) -> bytes:
+    if len(token) < offset + 8:
+        return b""
+    length = struct.unpack("<H", token[offset:offset + 2])[0]
+    position = struct.unpack("<I", token[offset + 4:offset + 8])[0]
+    if not length or position + length > len(token):
+        return b""
+    return token[position:position + length]
+
+
+def ntlm_tokens_from_header(value: str) -> list[bytes]:
+    tokens: list[bytes] = []
+    for match in re.finditer(r"(?:NTLM|Negotiate)\s+([A-Za-z0-9+/=]+)", str(value or ""), re.I):
+        try:
+            token = base64.b64decode(match.group(1) + "=" * ((-len(match.group(1))) % 4), validate=False)
+        except Exception:
+            continue
+        if token.startswith(b"NTLMSSP\x00"):
+            tokens.append(token)
+    return tokens
+
+
+def analyze_ntlm_http_auth(transactions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reconstruct NTLMv2 hashcat rows from HTTP/WinRM authorization handshakes."""
+    challenges: dict[tuple[Any, ...], bytes] = {}
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for transaction in transactions:
+        stream_key = (transaction.get("src"), transaction.get("sport"), transaction.get("dst"), transaction.get("dport"))
+        for header_value in (transaction.get("response_headers") or {}).values():
+            for token in ntlm_tokens_from_header(header_value):
+                if len(token) >= 32 and token[8:12] == b"\x02\x00\x00\x00":
+                    target_name_raw = ntlm_security_buffer(token, 12)
+                    challenges[stream_key] = {"challenge": token[24:32], "target_name_raw": target_name_raw}
+        for header_name, header_value in (transaction.get("request_headers") or {}).items():
+            if header_name.lower() != "authorization":
+                continue
+            for token in ntlm_tokens_from_header(header_value):
+                if len(token) < 64 or token[8:12] != b"\x03\x00\x00\x00":
+                    continue
+                challenge_info = challenges.get(stream_key, {})
+                challenge = bytes(challenge_info.get("challenge") or b"")
+                nt_response = ntlm_security_buffer(token, 20)
+                domain_raw = ntlm_security_buffer(token, 28)
+                user_raw = ntlm_security_buffer(token, 36)
+                workstation_raw = ntlm_security_buffer(token, 44)
+                flags = struct.unpack("<I", token[60:64])[0] if len(token) >= 64 else 1
+                encoding = "utf-16-le" if flags & 0x00000001 else "latin1"
+                username = user_raw.decode(encoding, "replace")
+                authentication_domain = domain_raw.decode(encoding, "replace")
+                domain = authentication_domain
+                target_name = bytes(challenge_info.get("target_name_raw") or b"").decode("utf-16-le", "replace").strip("\x00")
+                if not domain and target_name:
+                    domain = target_name
+                workstation = workstation_raw.decode(encoding, "replace")
+                client_challenge = ""
+                if len(nt_response) > 40:
+                    blob_probe = nt_response[16:]
+                    if blob_probe.startswith(b"\x01\x01\x00\x00\x00\x00\x00\x00") and len(blob_probe) >= 24:
+                        client_challenge = blob_probe[16:24].hex()
+                row = {"timestamp": transaction.get("timestamp", ""), "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "host": transaction.get("host", ""), "path": transaction.get("path", ""), "username": username, "domain": domain, "authentication_domain": authentication_domain, "workstation": workstation, "server_challenge": challenge.hex(), "client_challenge": client_challenge, "target_name": target_name, "nt_response_length": len(nt_response)}
+                if len(nt_response) > 16 and challenge:
+                    nt_proof = nt_response[:16].hex()
+                    blob = nt_response[16:].hex()
+                    row["hashcat_mode"] = "5600"
+                    row["hashcat_format"] = f"{username}::{authentication_domain}:{challenge.hex()}:{nt_proof}:{blob}"
+                    if client_challenge:
+                        row["writeup_format_variant"] = f"{username}::{domain}:{client_challenge}:{nt_proof}:{blob}"
+                if len(nt_response) == 24 and challenge:
+                    row["hashcat_mode"] = "5500"
+                    row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_response.hex()}"
+                fingerprint = row.get("hashcat_format") or (username + domain + row["server_challenge"])
+                if fingerprint not in seen:
+                    seen.add(fingerprint)
+                    rows.append(row)
+    return rows
+
+
 def extract_json_identity(data: bytes) -> dict[str, str]:
     """Extract username/idcard-like identity fields from a JSON HTTP body."""
     if not data or len(data) > 1024 * 1024 or not data.lstrip().startswith((b"{", b"[")):
@@ -2998,6 +3076,10 @@ def main() -> int:
         idcard = str(transaction.get("identity_idcard") or "")
         if username or idcard:
             identity_rows.append({"timestamp": transaction.get("timestamp", ""), "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "host": transaction.get("host", ""), "path": transaction.get("path", ""), "username": username, "idcard": idcard})
+    ntlm_rows = analyze_ntlm_http_auth(transactions)
+    if ntlm_rows:
+        for row in ntlm_rows:
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "ntlm_network_credential_extracted", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "username": row.get("username", ""), "domain": row.get("domain", ""), "hashcat_mode": row.get("hashcat_mode", ""), "answer_candidate": row.get("username", ""), "evidence": "NTLM authentication material recovered; hashcat-format row stored in network_ntlm_credentials"})
     identity_rows.sort(key=lambda row: str(row.get("timestamp") or ""))
     for ordinal, row in enumerate(identity_rows, 1):
         row["ordinal"] = ordinal
@@ -3054,6 +3136,55 @@ def main() -> int:
             sample = str(txt_rows[0].get("query", ""))
             indicators.append({"timestamp": txt_rows[0].get("timestamp", ""), "type": "suspicious_dns_txt_channel", "severity": "high", "src": src, "query_count": len(query_rows), "txt_query_count": len(txt_rows), "repeated_domain": repeated_domain, "repeated_count": repeated_count, "evidence": sample[:300]})
             stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
+    dns_long_hex_groups: dict[tuple[str, str, str], list[tuple[str, str]]] = defaultdict(list)
+    for row in dns_http:
+        if row.get("type") != "dns_query":
+            continue
+        labels = str(row.get("query", "")).strip().strip(".").split(".")
+        if len(labels) < 2 or not re.fullmatch(r"[0-9a-fA-F]{16,}", labels[0] or ""):
+            continue
+        suffix = ".".join(labels[1:])
+        dns_long_hex_groups[(str(row.get("src", "")), str(row.get("dst", "")), suffix)].append((str(row.get("timestamp", "")), labels[0]))
+    dns_long_hex_combined: dict[tuple[str, str], list[tuple[str, str, str]]] = defaultdict(list)
+    for (src, dst, suffix), chunks in dns_long_hex_groups.items():
+        dns_long_hex_combined[(src, dst)].extend((suffix, timestamp, chunk) for timestamp, chunk in chunks)
+    combined_long_hex_keys: set[tuple[str, str]] = set()
+    for (src, dst), items in dns_long_hex_combined.items():
+        suffix_counts: dict[str, int] = defaultdict(int)
+        for suffix, _timestamp, _chunk in items:
+            suffix_counts[suffix] += 1
+        if len(items) < 100 or len(suffix_counts) < 3:
+            continue
+        ordered = sorted(enumerate(items), key=lambda item: (item[1][1], item[0]))
+        hex_text = "".join(chunk for _index, (_suffix, _timestamp, chunk) in ordered).lower()
+        if len(hex_text) < 160 or len(hex_text) % 2:
+            continue
+        try:
+            payload = bytes.fromhex(hex_text)
+        except ValueError:
+            continue
+        known_magic = any(payload.startswith(bytes.fromhex(value)) for value in ("89504e470d0a1a0a", "504b0304", "ffd8ff", "377abcaf", "526172211a07", "4d5a"))
+        if printable_ratio(payload[:2048]) < 0.20 and not known_magic:
+            continue
+        timestamp = ordered[0][1][1] if ordered else ""
+        combined_long_hex_keys.add((src, dst))
+        dns_encoded_payloads.append({"kind": "dns_long_hex_stream", "protocol": "DNS", "src": src, "dst": dst, "timestamp": timestamp, "name": "multi-domain:" + str(len(suffix_counts)), "payload": payload, "query_count": len(items)})
+        indicators.append({"timestamp": timestamp, "type": "dns_long_hex_exfiltration", "severity": "high", "src": src, "dst": dst, "domain_suffix": "multi-domain:" + str(len(suffix_counts)), "query_count": len(items), "decoded_bytes": len(payload), "evidence": clean_text(payload[:2000], 500)})
+        stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
+    for (src, dst, suffix), chunks in dns_long_hex_groups.items():
+        if (src, dst) in combined_long_hex_keys or len(chunks) < 20:
+            continue
+        hex_text = "".join(chunk for _timestamp, chunk in chunks).lower()
+        if len(hex_text) < 80 or len(hex_text) % 2:
+            continue
+        try:
+            payload = bytes.fromhex(hex_text)
+        except ValueError:
+            continue
+        timestamp = chunks[0][0] if chunks else ""
+        dns_encoded_payloads.append({"kind": "dns_long_hex_stream", "protocol": "DNS", "src": src, "dst": dst, "timestamp": timestamp, "name": suffix, "payload": payload, "query_count": len(chunks)})
+        indicators.append({"timestamp": timestamp, "type": "dns_long_hex_exfiltration", "severity": "high", "src": src, "dst": dst, "domain_suffix": suffix, "query_count": len(chunks), "decoded_bytes": len(payload), "evidence": clean_text(payload[:2000], 500)})
+        stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
     for (src, dst, suffix), chars in dns_single_char_groups.items():
         if len(chars) < 40:
             continue
@@ -3497,6 +3628,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
     write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
     write_jsonl(output_dir / "network_identity_records.jsonl", identity_rows)
+    write_jsonl(output_dir / "network_ntlm_credentials.jsonl", ntlm_rows)
     stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
@@ -3507,6 +3639,7 @@ def main() -> int:
     stream_stats["smtp_credential_messages"] = sum(1 for row in smtp_rows if row.get("credential_username") or row.get("credential_password"))
     stream_stats["smtp_packet_credential_pairs"] = len(smtp_packet_credential_pairs)
     stream_stats["http_json_identity_records"] = len(identity_rows)
+    stream_stats["ntlm_credential_rows"] = len(ntlm_rows)
     stream_stats["service_inference"] = len(service_rows) if "service_rows" in locals() else 0
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"

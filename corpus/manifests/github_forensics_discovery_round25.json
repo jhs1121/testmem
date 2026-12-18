@@ -1,0 +1,411 @@
+{
+  "created_at": "2026-12-18T06:41:33.438483Z",
+  "discovery_round": 25,
+  "queries": [
+    {
+      "query": "picoctf forensics writeup",
+      "results": 30
+    },
+    {
+      "query": "nahamcon forensics writeup",
+      "results": 1
+    },
+    {
+      "query": "patriotctf forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "securinets forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "bsides forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "hackfest forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "sans holiday hack forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "羊城杯 取证 writeup",
+      "results": 0
+    },
+    {
+      "query": "祥云杯 取证 writeup",
+      "results": 0
+    },
+    {
+      "query": "数字取证 竞赛 writeup",
+      "results": 1
+    }
+  ],
+  "unique_repositories": 32,
+  "selected_for_clone": 32,
+  "cloned": 32,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "PS-003R32/picoCTF",
+      "clone_url": "https://github.com/PS-003R32/picoCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/PS-003R32__picoCTF",
+      "size_kb": 262,
+      "description": "Comprehensive picoCTF writeups and solutions (2019–2025), covering cryptography, binary exploitation, reverse engineering, web exploitation, forensics, and general skills. Includes beginner-friendly walkthroughs from picoCTF, picoGym, and picoMini events.",
+      "stars": 26,
+      "updated_at": "2026-09-22T03:04:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Moudjib16/PicoCTF-Writeups",
+      "clone_url": "https://github.com/Moudjib16/PicoCTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Moudjib16__PicoCTF-Writeups",
+      "size_kb": 163,
+      "description": "Step-by-step picoCTF writeups explaining the reasoning, tools and key takeaways behind each challenge, organized by category and event.",
+      "stars": 7,
+      "updated_at": "2026-11-28T17:34:42Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "henriksb/CTF-Writeups",
+      "clone_url": "https://github.com/henriksb/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/henriksb__CTF-Writeups",
+      "size_kb": 133003,
+      "description": "My solutions to CTF challenges. Some Norwegian",
+      "stars": 4,
+      "updated_at": "2026-04-27T19:06:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Cava1i/YGGDRASIL_OS",
+      "clone_url": "https://github.com/Cava1i/YGGDRASIL_OS.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cava1i__YGGDRASIL_OS",
+      "size_kb": 5937,
+      "description": "一个专为非即时判分的 CTF 及电子数字取证竞赛打造的团队协作系统，旨在协助团队进行证据收集、答案比对、Writeups管理以及最终结果的提交。",
+      "stars": 4,
+      "updated_at": "2026-08-24T17:45:10Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "AdalbertoCV/Writeups_picoCTF",
+      "clone_url": "https://github.com/AdalbertoCV/Writeups_picoCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/AdalbertoCV__Writeups_picoCTF",
+      "size_kb": 197,
+      "description": "Writeups de ~160 retos de picoCTF y OverTheWire Bandit: web, criptografía, forense, ingeniería inversa y explotación de binarios.",
+      "stars": 2,
+      "updated_at": "2026-09-06T00:54:04Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "vishvambhar-ranoshe/picoCTF2022-Writeup",
+      "clone_url": "https://github.com/vishvambhar-ranoshe/picoCTF2022-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/vishvambhar-ranoshe__picoCTF2022-Writeup",
+      "size_kb": 102782,
+      "description": "Detailed writeups and exploit scripts for picoCTF 2022. Covers 25+ challenges across Cryptography, Forensics, Reverse Engineering, Binary Exploitation, and Web Exploitation.",
+      "stars": 2,
+      "updated_at": "2026-04-23T05:12:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Arnold-26/cylab-academy-writeups",
+      "clone_url": "https://github.com/Arnold-26/cylab-academy-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Arnold-26__cylab-academy-writeups",
+      "size_kb": 5269,
+      "description": "521 CyLab Academy writeups (picoCTF 2019 to 2026 re-hosts, picoMini, AI Foundations I), organised by category, with 163 solve scripts",
+      "stars": 1,
+      "updated_at": "2026-12-01T02:05:13Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "eperdieu/ctf-writeups",
+      "clone_url": "https://github.com/eperdieu/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/eperdieu__ctf-writeups",
+      "size_kb": 22,
+      "description": "Writeups for seven picoCTF challenges I worked through, covering web exploitation, cryptography, forensics, and general skills. Each one follows the same format: goal, what I tried (including what failed), exact steps, and lessons learned.",
+      "stars": 1,
+      "updated_at": "2026-11-01T03:09:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "niktab121/wu-picoctf-2026",
+      "clone_url": "https://github.com/niktab121/wu-picoctf-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/niktab121__wu-picoctf-2026",
+      "size_kb": 406,
+      "description": "Interactive writeup portal for picoCTF 2026 - 52 challenges solved across multiple categories (Web, Crypto, Binary, Reverse, Blockchain, Forensic, General Skills)",
+      "stars": 1,
+      "updated_at": "2026-03-29T12:25:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "msvignesh-25/picoCTF-Writeups",
+      "clone_url": "https://github.com/msvignesh-25/picoCTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/msvignesh-25__picoCTF-Writeups",
+      "size_kb": 273,
+      "description": "This repository will include the writeups of the CTF challenges available on picoCTF. It includes notes, documents, solutions, tools, and learnings from CTF and cybersecurity challenges.",
+      "stars": 1,
+      "updated_at": "2025-12-28T05:21:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Luis-is-coder/ctf-writeups",
+      "clone_url": "https://github.com/Luis-is-coder/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Luis-is-coder__ctf-writeups",
+      "size_kb": 0,
+      "description": "A growing collection of my CTF writeups, starting with picoCTF. Covers web exploitation, forensics and crypto, with a focus on the thinking behind each solve.",
+      "stars": 0,
+      "updated_at": "2026-12-11T18:17:47Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Haby04/ctf-writeups-forensics",
+      "clone_url": "https://github.com/Haby04/ctf-writeups-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Haby04__ctf-writeups-forensics",
+      "size_kb": 6,
+      "description": "Write-ups de 13 challenges CTF en Forensics (CyLab Security Academy / picoCTF), orientés analyse de fichiers et détection d'incidents",
+      "stars": 0,
+      "updated_at": "2026-11-28T12:34:44Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sanchit404/CTF-writeups",
+      "clone_url": "https://github.com/Sanchit404/CTF-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sanchit404__CTF-writeups",
+      "size_kb": 2,
+      "description": "Structured CTF writeups and methodology notes covering Linux fundamentals, networking, forensics, and Python scripting.",
+      "stars": 0,
+      "updated_at": "2026-11-26T11:29:08Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "RIAO124/CTF-writeups",
+      "clone_url": "https://github.com/RIAO124/CTF-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/RIAO124__CTF-writeups",
+      "size_kb": 16,
+      "description": "picoCTF write-ups and security notes: crypto, forensics, reverse engineering, binary exploitation",
+      "stars": 0,
+      "updated_at": "2026-11-25T17:55:15Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "darkanonyrnous/cylab-picoctf-writeups",
+      "clone_url": "https://github.com/darkanonyrnous/cylab-picoctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/darkanonyrnous__cylab-picoctf-writeups",
+      "size_kb": 142,
+      "description": "PicoCTF writeups: 93 challenges across Web, Cryptography, Forensics, Reverse Engineering, Binary Exploitation and General Skills",
+      "stars": 0,
+      "updated_at": "2026-11-19T12:13:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shun-meme/picoCTF-writeups",
+      "clone_url": "https://github.com/shun-meme/picoCTF-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/shun-meme__picoCTF-writeups",
+      "size_kb": 19,
+      "description": "My personal picoCTF writeups",
+      "stars": 0,
+      "updated_at": "2026-11-05T08:23:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "MonkeyDLuffy13/cylab-academy-writeups",
+      "clone_url": "https://github.com/MonkeyDLuffy13/cylab-academy-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/MonkeyDLuffy13__cylab-academy-writeups",
+      "size_kb": 182,
+      "description": "Educational writeups for the CyLab Security Academy challenge library (formerly picoCTF) - step-by-step walkthroughs across 6 categories",
+      "stars": 0,
+      "updated_at": "2026-10-29T18:40:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "romanosec/picoctf-writeups",
+      "clone_url": "https://github.com/romanosec/picoctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/romanosec__picoctf-writeups",
+      "size_kb": 0,
+      "description": "Writeups for picoCTF challenges across web, forensics, crypto, and binary exploitation; methodology, tools used, and solutions.",
+      "stars": 0,
+      "updated_at": "2026-09-28T14:06:13Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "altmulig315-netizen/ctf-writeups",
+      "clone_url": "https://github.com/altmulig315-netizen/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/altmulig315-netizen__ctf-writeups",
+      "size_kb": 122,
+      "description": "picoCTF writeups, forensics-metodikk og egenskrevne Python-verktoy",
+      "stars": 0,
+      "updated_at": "2026-09-08T12:48:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "antwnakys/ctf-writeups",
+      "clone_url": "https://github.com/antwnakys/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/antwnakys__ctf-writeups",
+      "size_kb": 3,
+      "description": "My Capture The Flag writeups — reasoning-first solutions across crypto, web, forensics, and pwn",
+      "stars": 0,
+      "updated_at": "2026-07-20T11:01:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "karthitom/picoCTF-Writeups",
+      "clone_url": "https://github.com/karthitom/picoCTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/karthitom__picoCTF-Writeups",
+      "size_kb": 2349,
+      "description": "A collection of detailed picoCTF writeups documenting my learning in web exploitation, reverse engineering, cryptography, forensics, and binary exploitation.",
+      "stars": 0,
+      "updated_at": "2026-07-11T10:51:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "urvish-55/picoCTF-Writeups",
+      "clone_url": "https://github.com/urvish-55/picoCTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/urvish-55__picoCTF-Writeups",
+      "size_kb": 1,
+      "description": "Collection of picoCTF challenge writeups covering web exploitation, cryptography, forensics, reverse engineering, binary exploitation, and more. Each writeup includes the methodology, tools used, solution steps, and key learning points.",
+      "stars": 0,
+      "updated_at": "2026-06-19T13:57:52Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "joshposso/ctf-writeups",
+      "clone_url": "https://github.com/joshposso/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/joshposso__ctf-writeups",
+      "size_kb": 8,
+      "description": "Capture The Flag challenge writeups — picoCTF, binary exploitation, cryptography, forensics, web security, and reverse engineering.",
+      "stars": 0,
+      "updated_at": "2026-05-14T18:38:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Rizky-Fahreza/picoCTFChallenge",
+      "clone_url": "https://github.com/Rizky-Fahreza/picoCTFChallenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rizky-Fahreza__picoCTFChallenge",
+      "size_kb": 1,
+      "description": "A collection of writeups I made for picoCTF challenges (Crypto, Forensics, Web, Pwn, Reverse Engineering) from easy to hard.",
+      "stars": 0,
+      "updated_at": "2026-03-26T14:34:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "6876h9/picoctf-2026-writeup",
+      "clone_url": "https://github.com/6876h9/picoctf-2026-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/6876h9__picoctf-2026-writeup",
+      "size_kb": 75,
+      "description": "PicoCTF 2026 competition write-ups covering web exploitation, binary exploitation, reverse engineering, forensics, and cryptography — 8150 points contributed personally.",
+      "stars": 0,
+      "updated_at": "2026-03-19T08:34:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ozcanceliksf/ctf-writeups",
+      "clone_url": "https://github.com/ozcanceliksf/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ozcanceliksf__ctf-writeups",
+      "size_kb": 11,
+      "description": "CTF challenge write-ups — step by step solutions with tools and techniques used",
+      "stars": 0,
+      "updated_at": "2026-08-06T01:03:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "orion3214/picoCTF",
+      "clone_url": "https://github.com/orion3214/picoCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/orion3214__picoCTF",
+      "size_kb": 47,
+      "description": "Repository containing my solutions and detailed writeups for picoCTF challenges, covering cryptography, web security, reverse engineering, and digital forensics.",
+      "stars": 0,
+      "updated_at": "2026-03-13T03:27:57Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "amyy45/CTF-Writeups",
+      "clone_url": "https://github.com/amyy45/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/amyy45__CTF-Writeups",
+      "size_kb": 126,
+      "description": "📁 A collection of CTF writeups across Web Exploitation, Forensics, Reverse Engineering, and Cryptography — documenting tools, techniques, and step-by-step solutions from picoCTF, HackTheBox, TryHackMe and more.",
+      "stars": 0,
+      "updated_at": "2026-03-10T12:19:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "m0in3/picoctf-writeups",
+      "clone_url": "https://github.com/m0in3/picoctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/m0in3__picoctf-writeups",
+      "size_kb": 6,
+      "description": "Collection of my CTF write-ups, learning notes, and cybersecurity challenge solutions. This repository documents my learning journey in digital forensics, scripting, and security fundamentals.",
+      "stars": 0,
+      "updated_at": "2026-02-14T09:20:58Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "AbdullahShad313/picoCTF-Writeups",
+      "clone_url": "https://github.com/AbdullahShad313/picoCTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/AbdullahShad313__picoCTF-Writeups",
+      "size_kb": 5,
+      "description": "A curated collection of Capture The Flag (CTF) writeups covering cryptography, forensics, reverse engineering, web, pwn, and misc challenges.",
+      "stars": 0,
+      "updated_at": "2026-01-12T12:45:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sk3c/picoCTF",
+      "clone_url": "https://github.com/sk3c/picoCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/sk3c__picoCTF",
+      "size_kb": 16,
+      "description": "Writeups and solutions for various PicoCTF challenges. Includes detailed explanations, methods, and scripts used to solve problems across different categories such as Cryptography, Forensics, Web Exploitation, Reverse Engineering, and Binary Exploitation.",
+      "stars": 0,
+      "updated_at": "2026-01-06T22:44:10Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Diephho/NahamConCTF2025-Writeups",
+      "clone_url": "https://github.com/Diephho/NahamConCTF2025-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Diephho__NahamConCTF2025-Writeups",
+      "size_kb": 4484,
+      "description": "Writeups for NamhamCon CTF 2025. Team: 4Fine5ix. Place: #74",
+      "stars": 0,
+      "updated_at": "2025-05-29T10:54:10Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 19186, \"question_units\": 23288, \"modalities\": {\"network\": 8597, \"ics_ot\": 4756, \"program_reverse\": 3223, \"stego_media\": 5545, \"encrypted_archive\": 4664, \"server_linux\": 4311, \"disk\": 4151, \"other\": 2286, \"vehicle\": 3491, \"memory\": 3889, \"mobile\": 1823, \"database\": 1410, \"email\": 3512, \"drone\": 170, \"windows\": 1866, \"iot\": 476, \"macos_host\": 204, \"cloud\": 435}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 25 expands PicoCTF/NahamCon/PatriotCTF/Securinets/BSides/Hackfest/Holiday-Hack and Chinese competition writeup corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

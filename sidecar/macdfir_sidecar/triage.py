@@ -41,7 +41,7 @@ from .ransomware import run_ransomware_analysis
 from .office import run_office_scan
 from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
-from .password_crack import crack_password
+from .password_crack import crack_ntlm_network_hashes, crack_password
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
 from .reverse_analysis import run_reverse_analysis
@@ -202,6 +202,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "network"
         add("network", "PCAP 流量解析", "识别为网络抓包，提取数据包、会话、DNS、HTTP 元数据和 payload 预览。", "high")
         add("ioc", "IOC/flag 自动提取", "对抓包原始字节执行 URL、IP、域名、邮箱、哈希、密钥和 flag 模式扫描。", "high")
+        add("ntlm_crack", "网络 NTLM 凭据哈希破解", "恢复 HTTP/WinRM NTLMv2 哈希后，用案件字典和内置字典尝试破解；明文密码不写入 artifact。", "medium")
     elif evidence_type == "macos_filesystem_archive":
         category = "macos_host_archive"
         add("archive_surface_scan", "macOS 压缩文件系统浅层扫描", "识别为大型 macOS 全文件系统 ZIP；不完整解压，直接建立文件清单并暂存高价值 SQLite/plist 解析。", "high")
@@ -537,6 +538,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "network":
         password_candidates_before = len(artifact_password_candidates(case_path, limit=120)) if depth == 0 else 0
         network_result = attempt("network", run_network_analysis, case_path, evidence_id)
+        if network_result.get("ok"):
+            attempt("ntlm_crack", crack_ntlm_network_hashes, case_path, evidence_id)
         network_output = (network_result or {}).get("output") or {}
         output_dir = Path(str(network_output.get("output_dir") or ""))
         nested_network_results = []

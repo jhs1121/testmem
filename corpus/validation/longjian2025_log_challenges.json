@@ -1,0 +1,25 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals log/SQL injection forensics",
+  "source": "CTF-Archives/2025-LongjianCup-Finals plus public writeup https://xz.aliyun.com/news/18957",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "2.which_sql/access.log",
+      "status": "validated",
+      "capability": "boolean/time-based SQL injection inference extraction from `))!=NNN` probes, ASCII reconstruction, fake/decoy flag separation, and clag-to-flag normalization",
+      "observed_results": {
+        "log_bytes": 2015797,
+        "access_events": 2456,
+        "sqli_ascii_values": 290,
+        "raw_candidates": [
+          "clag{wwwWow_u_2re_sql_master}",
+          "fake_flag{this_is_not_real}",
+          "ctfplus{Wow_u_2re_sql_master}"
+        ],
+        "normalized_answer_candidate": "flag{wwwWow_u_2re_sql_master}",
+        "public_answer_match": true
+      },
+      "public_expected_answer": "flag{wwwWow_u_2re_sql_master}"
+    }
+  ]
+}

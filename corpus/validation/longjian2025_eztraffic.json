@@ -1,0 +1,31 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals ezTraffic DNS/image forensics",
+  "source": "CTF-Archives/2025-LongjianCup-Finals plus public writeup https://xz.aliyun.com/news/18957",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "9.ezTraffic/flag.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "long hexadecimal DNS label exfiltration reconstruction across rotating cloudflare.com/amazonaws.com/google.com/akamai.net/microsoft.com suffixes",
+        "PNG object export from reassembled DNS stream",
+        "Arnold cat-map inverse parameter search using spatial-continuity scoring",
+        "OCR flag reconstruction with UUID length and character-confusion candidates"
+      ],
+      "observed_results": {
+        "packets": 28954,
+        "dns_events": 28159,
+        "long_hex_queries": 28153,
+        "reassembled_png_bytes": 788284,
+        "png_dimensions": "512x512",
+        "arnold_parameters": {"a": 28, "b": 28, "iterations": 28},
+        "continuity_before": 74.298,
+        "continuity_after": 6.4707,
+        "public_answer_present_in_candidates": true,
+        "triage_errors": 0
+      },
+      "public_expected_answer": "flag{3c56c9cf-8ca6-4f8e-8a20-e8c96605ec65}",
+      "privacy_note": "Only hash-like public flag text and packet counts are recorded; no unrelated traffic content is stored here."
+    }
+  ]
+}

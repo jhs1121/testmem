@@ -1,0 +1,169 @@
+{
+  "created_at": "2026-12-18T06:58:37.103790Z",
+  "discovery_round": 30,
+  "queries": [
+    {
+      "query": "ctf forense writeup",
+      "results": 6
+    },
+    {
+      "query": "ctf forense soluciones",
+      "results": 2
+    },
+    {
+      "query": "investigacion forense ctf",
+      "results": 1
+    },
+    {
+      "query": "forensik ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "adli bilişim ctf",
+      "results": 1
+    },
+    {
+      "query": "informatique forensique ctf",
+      "results": 0
+    },
+    {
+      "query": "ctf 电子取证",
+      "results": 1
+    },
+    {
+      "query": "ctf 流量分析 题解",
+      "results": 0
+    },
+    {
+      "query": "ctf 内存取证 题解",
+      "results": 0
+    },
+    {
+      "query": "ctf 隐写取证 题解",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 10,
+  "selected_for_clone": 10,
+  "cloned": 10,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "AdalbertoCV/Writeups_picoCTF",
+      "clone_url": "https://github.com/AdalbertoCV/Writeups_picoCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/AdalbertoCV__Writeups_picoCTF",
+      "size_kb": 197,
+      "description": "Writeups de ~160 retos de picoCTF y OverTheWire Bandit: web, criptografía, forense, ingeniería inversa y explotación de binarios.",
+      "stars": 2,
+      "updated_at": "2026-09-06T00:54:04Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "ianfalcao/Odori-Machine--Pentest-Lab",
+      "clone_url": "https://github.com/ianfalcao/Odori-Machine--Pentest-Lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/ianfalcao__Odori-Machine--Pentest-Lab",
+      "size_kb": 815,
+      "description": "Documentação completa do laboratório Odori (HackTheBox): forense de VMDK com BitLocker, recuperação offline de credenciais DPAPI, acesso SFTP e escalonamento de privilégios em Linux até root, com evidências e recomendações.",
+      "stars": 1,
+      "updated_at": "2026-12-11T04:38:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "JoaoPedroPiceli/ctf-writeups",
+      "clone_url": "https://github.com/JoaoPedroPiceli/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/JoaoPedroPiceli__ctf-writeups",
+      "size_kb": 48,
+      "description": "Writeups de CTF do Duckware (1º CTFTime Brasil): Web, XSS, HTTP Smuggling, CSRF, Reversing e Forense — por João Pedro Piceli",
+      "stars": 0,
+      "updated_at": "2026-12-15T20:12:41Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "K15sk/ctf-writeups-forense",
+      "clone_url": "https://github.com/K15sk/ctf-writeups-forense.git",
+      "dest": "/tmp/public-forensic-corpus/git/K15sk__ctf-writeups-forense",
+      "size_kb": 5996,
+      "description": "Resolução comentada de 15 desafios CTF de análise forense em Kali Linux: logs de Linux e Windows, detecção de conexões maliciosas, firewall, decodificação e redes.",
+      "stars": 0,
+      "updated_at": "2026-11-17T16:02:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Alonzzofinn24/CCC_writeups_Linux",
+      "clone_url": "https://github.com/Alonzzofinn24/CCC_writeups_Linux.git",
+      "dest": "/tmp/public-forensic-corpus/git/Alonzzofinn24__CCC_writeups_Linux",
+      "size_kb": 297,
+      "description": "Writeups en Markdown de retos CTF enfocados en la gestión y seguridad de sistemas Linux y forense digital. Documentación de técnicas, comandos, análisis, investigación y resolución de desafíos, orientada al aprendizaje y como referencia para futuros retos.",
+      "stars": 0,
+      "updated_at": "2026-10-12T23:37:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "N0R37urn/WriteUps-CTFs",
+      "clone_url": "https://github.com/N0R37urn/WriteUps-CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/N0R37urn__WriteUps-CTFs",
+      "size_kb": 54424,
+      "description": "Se realizarán algunos retos relacionados con temas Forenses. ",
+      "stars": 0,
+      "updated_at": "2024-08-10T22:28:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jkuiry809-arch/cover6-ctf-solutions",
+      "clone_url": "https://github.com/jkuiry809-arch/cover6-ctf-solutions.git",
+      "dest": "/tmp/public-forensic-corpus/git/jkuiry809-arch__cover6-ctf-solutions",
+      "size_kb": 2,
+      "description": "Documentación y soluciones de retos de ciberseguridad, análisis forense y red del programa Cover6 First Watch.",
+      "stars": 0,
+      "updated_at": "2026-10-02T22:23:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "statick88/ucm-mcdoc-ir-dfir-ctf-solutions",
+      "clone_url": "https://github.com/statick88/ucm-mcdoc-ir-dfir-ctf-solutions.git",
+      "dest": "/tmp/public-forensic-corpus/git/statick88__ucm-mcdoc-ir-dfir-ctf-solutions",
+      "size_kb": 90,
+      "description": "UCM MCDOC IR - Soluciones unificadas de 2 CTFs: LogAnalysis01 (logs Apache/FTP) + Triaje01 (forense Windows KAPE). 31 flags totales. Metodología DFIR + MITRE ATT&CK.",
+      "stars": 0,
+      "updated_at": "2026-07-18T16:29:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Lecter05/Security-Writeups",
+      "clone_url": "https://github.com/Lecter05/Security-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Lecter05__Security-Writeups",
+      "size_kb": 17,
+      "description": "Malware analizi, CTF reverse engineering ve adli bilişim — Güzel detaylar",
+      "stars": 0,
+      "updated_at": "2026-03-23T20:31:13Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Naga5aki/ctf-pentest-forensics-skills",
+      "clone_url": "https://github.com/Naga5aki/ctf-pentest-forensics-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/Naga5aki__ctf-pentest-forensics-skills",
+      "size_kb": 65,
+      "description": "CTF 解题、授权渗透测试与电子取证的 16 个实用 skills。",
+      "stars": 0,
+      "updated_at": "2026-12-02T07:44:37Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 21046, \"question_units\": 25148, \"modalities\": {\"network\": 9500, \"ics_ot\": 5172, \"program_reverse\": 3699, \"stego_media\": 6277, \"encrypted_archive\": 5231, \"server_linux\": 4852, \"disk\": 4589, \"other\": 2383, \"vehicle\": 3952, \"memory\": 4527, \"mobile\": 1941, \"database\": 1614, \"email\": 4029, \"drone\": 179, \"windows\": 2038, \"iot\": 519, \"macos_host\": 223, \"cloud\": 452}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 30 expands Spanish, German, Turkish, French and Chinese forensic CTF corpora. Evidence remains outside git; only provenance and indexes are committed."
+}
