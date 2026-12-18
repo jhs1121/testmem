@@ -91,7 +91,7 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log"}:
         return True
-    if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", ".ssh_config"}:
+    if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history", ".ssh_config"}:
         return True
     if lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")):
         return True
@@ -1048,8 +1048,30 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#") and any(token in stripped for token in ["export ", "alias ", "curl", "wget", "ssh", "nohup"]):
                     tables["linux_persistence.jsonl"].append({"type": "shell_startup", "path": full_path, "line_number": line_number, "command": stripped[:500], "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": False})
-        elif lowered.endswith((".bash_history", ".zsh_history", ".mysql_history", ".python_history")):
+        elif lowered.endswith((".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history")):
             lines = text.splitlines()
+            if name == "fish_history":
+                current_command = ""
+                current_line = 0
+                fish_time = ""
+                for source_line_number, line in enumerate(lines + ["- cmd: __end__"], 1):
+                    stripped_line = line.strip()
+                    if stripped_line.startswith("- cmd:"):
+                        if current_command:
+                            command_value = current_command[:500]
+                            interesting_fish = any(token in command_value.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])
+                            tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": current_line, "raw": command_value, "command": command_value, "timestamp_utc": fish_time, "interesting": interesting_fish, "manual_next_step": "Fish shell history row parsed from '- cmd' plus 'when' YAML-ish blocks; multiline escaped commands may need original-file manual validation."})
+                        if stripped_line == "- cmd: __end__":
+                            break
+                        current_command = stripped_line[len("- cmd:"):].strip()
+                        current_line = source_line_number
+                        fish_time = ""
+                    elif current_command and stripped_line.startswith("when:"):
+                        try:
+                            fish_time = datetime.fromtimestamp(int(stripped_line.split(":",1)[1].strip()), tz=timezone.utc).isoformat()
+                        except (OverflowError, ValueError):
+                            fish_time = ""
+                continue
             pending_bash_timestamp = ""
             emitted = 0
             for source_line_number, line in enumerate(lines, 1):

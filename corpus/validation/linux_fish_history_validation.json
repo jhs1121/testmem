@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic fish_history YAML-ish command/when block",
+  "status": "validated",
+  "command": "kubectl delete pod x",
+  "timestamp_utc": "2023-11-14T22:15:20+00:00",
+  "manual_handoff": "Fish shell history is now decoded in addition to bash/zsh, preserving original line positions and warning that multiline escaped commands require original-file validation."
+}
