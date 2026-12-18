@@ -1,0 +1,6 @@
+{
+  "sample": "Exact-schema synthetic iOS Safari Bookmarks.db bookmarks table",
+  "status": "validated",
+  "bookmark": "Example https://example.com",
+  "manual_handoff": "iOS Safari bookmark rows preserve id/type/parent/position hierarchy keys, titles, URLs and Apple-style timestamps for manual folder reconstruction and schema validation."
+}

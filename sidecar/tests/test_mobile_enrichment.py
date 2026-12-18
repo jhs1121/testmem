@@ -676,3 +676,18 @@ def test_android_appops_and_usagestats_xml_context(tmp_path):
     assert op['package']=='com.evil.app' and op['uid']=='10123' and op['operation']=='android:fine_location'
     assert usage['package']=='com.evil.app' and usage['class_name']=='.MainActivity'
     assert op['timestamp_utc']=='2023-11-14T22:13:20+00:00'
+
+
+def test_ios_safari_bookmarks_db_hierarchy(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'ios';root.mkdir()
+    conn=sqlite3.connect(root/'Bookmarks.db')
+    conn.execute('create table bookmarks(id integer,type integer,parent integer,pos integer,title text,url text,date_added real)')
+    conn.execute('insert into bookmarks values(1,0,0,0,?,?,722294000)',('Example','https://example.com'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    bookmark=next(row for row in rows if row.get('record_type')=='ios_safari_bookmark')
+    assert bookmark['title']=='Example' and bookmark['url']=='https://example.com'
+    assert bookmark['parent_id']==0 and bookmark['date_added_utc']=='2023-11-21T21:13:20+00:00'
