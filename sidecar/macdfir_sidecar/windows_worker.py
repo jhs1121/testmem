@@ -58,6 +58,8 @@ def candidate_kind(path: Path) -> str:
         return "browser"
     if name.endswith(".lnk") or (len(header) >= 4 and header[:4] == b"L\x00\x00\x00"):
         return "lnk"
+    if name.endswith(".pf") or header.startswith(b"SCCA"):
+        return "prefetch"
     if name.startswith("$mft") or (header.startswith(b"FILE") and path.stat().st_size >= 1024):
         return "mft"
     if name == "$j" or "usnjrnl" in name:
@@ -157,6 +159,53 @@ def parse_evtx_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], st
         error = str(exc)[-1000:]
     return rows, error
 
+
+
+
+def prefetch_filetime_candidates(data: bytes) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for offset in range(0x54, min(len(data) - 8, 0x140), 4):
+        value = int.from_bytes(data[offset:offset + 8], "little")
+        stamp = windows_filetime(value)
+        if stamp and stamp[:4].isdigit() and 1995 <= int(stamp[:4]) <= 2038:
+            rows.append({"offset": hex(offset), "filetime": value, "timestamp": stamp})
+    return rows
+
+
+def parse_prefetch_file(path: Path) -> dict[str, Any] | None:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if len(data) < 0x54 or not data.startswith(b"SCCA"):
+        return None
+    compressed = len(data) >= 8 and data[4:8] == b"MAM\x04"
+    version = int.from_bytes(data[4:8], "little") if not compressed else int.from_bytes(data[8:12], "little") if len(data) >= 12 else 0
+    raw_name = data[16:76]
+    executable_name = raw_name.decode("utf-16le", "ignore").split("\x00", 1)[0].strip("\x00") if not compressed else ""
+    prefetch_hash = hex(int.from_bytes(data[76:80], "little")) if len(data) >= 80 and not compressed else ""
+    run_candidates: dict[str, int] = {}
+    if not compressed:
+        for offset in (0x90, 0xB0, 0xD0):
+            if len(data) >= offset + 4:
+                value = int.from_bytes(data[offset:offset + 4], "little")
+                if 0 < value < 100000:
+                    run_candidates[hex(offset)] = value
+    primary_count = run_candidates.get("0x90") or next(iter(run_candidates.values()), 0)
+    times = prefetch_filetime_candidates(data) if not compressed else []
+    return {
+        "file_name": path.name,
+        "executable_name": executable_name,
+        "format_version": version,
+        "compressed_mam": compressed,
+        "prefetch_hash": prefetch_hash,
+        "run_count": primary_count,
+        "run_count_candidates": run_candidates,
+        "filetime_candidates": times,
+        "primary_last_execution": (times[-1].get("timestamp") if times else ""),
+        "parse_confidence": "exact executable/header; run-count and time offsets are heuristic across Windows prefetch versions" if not compressed else "compressed MAM prefetch preserved but decompression is not yet implemented",
+        "source_file": str(path),
+    }
 
 
 def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -527,7 +576,40 @@ def blob_evidence(value: Any) -> dict[str, Any]:
     if not isinstance(value, (bytes, bytearray)) or not value:
         return {}
     data = bytes(value)
-    return {"encrypted_sha256": hashlib.sha256(data).hexdigest(), "encrypted_base64": base64.b64encode(data[:8192]).decode(), "encrypted_bytes": len(data)}
+    result: dict[str, Any] = {"encrypted_sha256": hashlib.sha256(data).hexdigest(), "encrypted_base64": base64.b64encode(data[:8192]).decode(), "encrypted_bytes": len(data)}
+    if data.startswith((b"v10", b"v11", b"v20")) and len(data) >= 16:
+        try:
+            from Crypto.Cipher import AES  # type: ignore
+            key = hashlib.pbkdf2_hmac("sha1", b"peanuts", b"saltysalt", 1, 16)
+            cipher = AES.new(key, AES.MODE_CBC, b" " * 16)
+            padded = cipher.decrypt(data[3:])
+            pad = padded[-1]
+            plaintext = padded[:-pad] if 0 < pad <= 16 and padded.endswith(bytes([pad]) * pad) else b""
+            printable = sum(32 <= byte < 127 or byte in (9, 10, 13) for byte in plaintext)
+            if plaintext and printable / len(plaintext) > 0.9:
+                result.update({
+                    "linux_chromium_legacy_decryptable": True,
+                    "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(),
+                    "plaintext_bytes": len(plaintext),
+                    "plaintext_note": "Legacy Linux/Chrome AES-CBC decryption succeeded; plaintext withheld from JSONL because it may be a session token or password.",
+                })
+        except Exception:
+            pass
+    if data.startswith((b"v10", b"v11", b"v20")) and len(data) >= 31:
+        version = data[:3].decode("ascii", "replace")
+        nonce = data[3:15]
+        ciphertext = data[15:-16]
+        result.update({
+            "encryption_scheme": "chromium_aes_256_gcm",
+            "chromium_blob_version": version,
+            "aes_gcm_nonce_hex": nonce.hex(),
+            "aes_gcm_ciphertext_bytes": len(ciphertext),
+            "aes_gcm_tag_hex": data[-16:].hex(),
+            "decryption_handoff": "Decrypt Chromium Local State os_crypt.encrypted_key with DPAPI, then AES-256-GCM decrypt ciphertext bytes with this 12-byte nonce and final 16-byte tag.",
+        })
+    elif data:
+        result.update({"encryption_scheme": "dpapi_or_legacy_chromium", "decryption_handoff": "No v10/v11/v20 prefix; preserve bytes and try Windows DPAPI user masterkey decryption before browser-value parsing."})
+    return result
 
 
 def parse_browser_extras(conn: sqlite3.Connection, source: Path, max_rows: int) -> dict[str, list[dict[str, Any]]]:
@@ -1112,12 +1194,13 @@ def main() -> int:
         "registry_logs": output_dir / "windows_registry_transaction_logs.jsonl",
         "lnk": output_dir / "windows_lnk_files.jsonl",
         "userassist": output_dir / "windows_userassist.jsonl",
+        "prefetch": output_dir / "windows_prefetch.jsonl",
         "typed_urls": output_dir / "windows_typed_urls.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "userassist": 0, "typed_urls": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "userassist": 0, "typed_urls": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1151,6 +1234,12 @@ def main() -> int:
             rows = [row]
             row_counts["lnk"] += append_jsonl(output_paths["lnk"], iter(rows))
             source_info["rows"] = 1
+        elif kind == "prefetch":
+            row = parse_prefetch_file(path)
+            error = "" if row else "not a supported uncompressed prefetch"
+            if row:
+                row_counts["prefetch"] += append_jsonl(output_paths["prefetch"], iter([row]))
+                source_info["rows"] = 1
         elif kind == "usn":
             rows, error = parse_usn_journal(path, max_rows)
             row_counts["usn"] += append_jsonl(output_paths["usn"], iter(rows))
@@ -1194,6 +1283,7 @@ def main() -> int:
         "windows_registry_transaction_logs.jsonl": row_counts["registry_logs"],
         "windows_lnk_files.jsonl": row_counts["lnk"],
         "windows_userassist.jsonl": row_counts["userassist"],
+        "windows_prefetch.jsonl": row_counts["prefetch"],
         "windows_typed_urls.jsonl": row_counts["typed_urls"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
@@ -1213,6 +1303,7 @@ def main() -> int:
         "registry_transaction_log_rows": row_counts["registry_logs"],
         "lnk_files": row_counts["lnk"],
         "userassist_rows": row_counts["userassist"],
+        "prefetch_rows": row_counts["prefetch"],
         "typed_url_rows": row_counts["typed_urls"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,

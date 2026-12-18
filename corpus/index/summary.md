@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：39283
-- 题目/挑战单元：43385
-- 比赛/组织数：2210
-- 附件文件数：8353391
-- 附件体量：2796.49 GiB
-- 仅外链附件的挑战：5173
+- 索引条目：40721
+- 题目/挑战单元：44823
+- 比赛/组织数：2238
+- 附件文件数：8371768
+- 附件体量：2795.74 GiB
+- 仅外链附件的挑战：5182
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 18974 |
-| stego_media | 13035 |
-| server_linux | 10895 |
-| email | 10086 |
-| memory | 9972 |
-| disk | 9877 |
-| ics_ot | 9806 |
-| vehicle | 9794 |
-| encrypted_archive | 8530 |
-| program_reverse | 8091 |
-| windows | 5353 |
-| mobile | 4121 |
-| other | 3646 |
-| database | 3602 |
-| iot | 1743 |
-| cloud | 1390 |
-| macos_host | 616 |
-| drone | 357 |
+| network | 19584 |
+| stego_media | 13477 |
+| server_linux | 11255 |
+| email | 10487 |
+| memory | 10450 |
+| disk | 10190 |
+| ics_ot | 10160 |
+| vehicle | 10122 |
+| encrypted_archive | 8786 |
+| program_reverse | 8395 |
+| windows | 5502 |
+| mobile | 4193 |
+| database | 3827 |
+| other | 3779 |
+| iot | 1823 |
+| cloud | 1470 |
+| macos_host | 634 |
+| drone | 359 |
 
 ## 年份分布
 
@@ -38,7 +38,7 @@
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
 | 2026 | 1240 |
-| 2025 | 2225 |
+| 2025 | 2221 |
 | 2024 | 603 |
 | 2023 | 333 |
 | 2022 | 231 |
@@ -65,39 +65,39 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 33880 |
+|  | 35322 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 511246 |
-| png | 27379 |
-| py | 20592 |
-| no_extension | 12211 |
-| json | 10664 |
-| txt | 7515 |
-| js | 7430 |
-| jpg | 5867 |
-| html | 5023 |
+| md | 538225 |
+| png | 28083 |
+| py | 21955 |
+| json | 12912 |
+| no_extension | 12335 |
+| txt | 8098 |
+| js | 7442 |
+| jpg | 5951 |
+| html | 5133 |
 | ts | 3356 |
-| sh | 2373 |
-| zip | 2266 |
-| php | 2185 |
-| yml | 1706 |
-| pdf | 1690 |
-| c | 1645 |
-| csv | 1642 |
-| h | 1618 |
-| yaml | 1561 |
+| sh | 2683 |
+| zip | 2303 |
+| php | 2197 |
+| pdf | 1813 |
+| yml | 1754 |
+| c | 1690 |
+| h | 1619 |
+| yaml | 1577 |
+| csv | 1485 |
 | tsx | 1429 |
 | pem | 1062 |
-| log | 1034 |
+| log | 1033 |
 | emlx | 1020 |
-| pcap | 947 |
-| toml | 933 |
+| toml | 954 |
+| pcap | 952 |
 | mjs | 906 |
-| css | 816 |
+| css | 822 |
 | pbf | 768 |
 | xml | 698 |
 | com | 649 |
@@ -118,6 +118,7 @@
 | kalink0__4n6-notes | 344 |
 | AnouarVision__ctf-writeups | 338 |
 | SackOfHacks__ICS-PCAP-Challenges | 334 |
+| harshit-jain52__ctf | 333 |
 | ICS/OT PCAP Challenges | 331 |
 | NIST CFReDS Portal | 272 |
 | CyberDefenders BlueYard Labs | 271 |
@@ -128,11 +129,10 @@
 | OwlRC__tryhackme-learning-notes | 221 |
 | Felipebc2__Dispatch | 214 |
 | CyberDefenders Writeups | 209 |
+| limchamroeurn307-bit__CTF-Team-Knowledge | 199 |
 | Tan-JunWei__Disclosed | 185 |
 | 盘古石杯 2026 初赛 | 185 |
 | henriksb__CTF-Writeups | 183 |
 | f4zzie__MyNotes | 182 |
 | 数证杯 2025 决赛 | 182 |
 | Mrpoink__Inventive-Machine-Model | 180 |
-| Neetx__ai-security-research-radar | 177 |
-| larrypeseckis__ctf-rooms | 174 |

@@ -91,3 +91,29 @@ def test_userassist_rot13_and_typed_urls_decode():
     assert out['userassist'][0]['program_or_path']=='Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy!App'
     assert out['userassist'][0]['run_count']==3
     assert out['typed_urls'][0]['url']=='https://example.com'
+
+
+def test_chromium_blob_evidence_splits_aes_gcm_parts():
+    from macdfir_sidecar.windows_worker import blob_evidence
+    blob=b'v10'+b'N'*12+b'cipher-text'+b'T'*16
+    out=blob_evidence(blob)
+    assert out['encryption_scheme']=='chromium_aes_256_gcm'
+    assert out['aes_gcm_nonce_hex']==(b'N'*12).hex()
+    assert out['aes_gcm_ciphertext_bytes']==len(b'cipher-text')
+    assert out['aes_gcm_tag_hex']==(b'T'*16).hex()
+
+
+def test_prefetch_uncompressed_synthetic(tmp_path):
+    import datetime
+    from macdfir_sidecar.windows_worker import parse_prefetch_file
+    path=tmp_path/'TEST.EXE-12345678.pf'
+    data=bytearray(0x140);data[:4]=b'SCCA';data[4:8]=(23).to_bytes(4,'little')
+    name='TEST.EXE'.encode('utf-16le');data[16:16+len(name)]=name
+    data[0x90:0x94]=(7).to_bytes(4,'little')
+    dt=datetime.datetime(2024,1,2,3,4,5,tzinfo=datetime.timezone.utc)
+    ft=int((dt-datetime.datetime(1601,1,1,tzinfo=datetime.timezone.utc)).total_seconds()*10_000_000)
+    data[0x78:0x80]=ft.to_bytes(8,'little');path.write_bytes(data)
+    row=parse_prefetch_file(path)
+    assert row['executable_name']=='TEST.EXE'
+    assert row['run_count']==7
+    assert row['primary_last_execution']=='2024-01-02T03:04:05+00:00'

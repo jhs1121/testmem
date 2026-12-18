@@ -510,6 +510,208 @@ def integer_ip_text(value: int) -> str:
     return ".".join(str((number >> shift) & 0xFF) for shift in (24, 16, 8, 0))
 
 
+
+def sqlite_varint(data: bytes, offset: int, limit: int) -> tuple[int, int] | None:
+    value = 0
+    for index in range(9):
+        position = offset + index
+        if position >= limit:
+            return None
+        byte = data[position]
+        if index == 8:
+            value = (value << 8) | byte
+            return value, position + 1
+        value = (value << 7) | (byte & 0x7F)
+        if not byte & 0x80:
+            return value, position + 1
+    return None
+
+
+def sqlite_serial_value(data: bytes, serial_type: int, offset: int, limit: int) -> tuple[Any, int] | None:
+    sizes = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8, 7: 8, 8: 0, 9: 0}
+    if serial_type in sizes:
+        size = sizes[serial_type]
+        if offset + size > limit:
+            return None
+        raw = data[offset:offset + size]
+        if serial_type == 0:
+            value = None
+        elif serial_type in {1, 2, 3, 4, 5, 6}:
+            value = int.from_bytes(raw, "big", signed=True)
+        elif serial_type == 7:
+            import struct
+            value = struct.unpack(">d", raw)[0]
+        elif serial_type == 8:
+            value = 0
+        else:
+            value = 1
+        return value, offset + size
+    size = (serial_type - 12) // 2 if serial_type % 2 == 0 else (serial_type - 13) // 2
+    if size < 0 or offset + size > limit or size > 4096:
+        return None
+    raw = data[offset:offset + size]
+    if serial_type % 2 == 0:
+        value = {"blob_hex": raw[:96].hex(), "blob_bytes": len(raw)}
+    else:
+        value = raw.decode("utf-8", "replace")
+    return value, offset + size
+
+
+def decode_sqlite_cell_record(page: bytes, cell_offset: int) -> tuple[int, list[Any], int] | None:
+    if cell_offset <= 0 or cell_offset >= len(page) - 2:
+        return None
+    first = sqlite_varint(page, cell_offset, len(page))
+    if first is None:
+        return None
+    payload_size, offset = first
+    rowid_result = sqlite_varint(page, offset, len(page))
+    if rowid_result is None:
+        return None
+    rowid, offset = rowid_result
+    if payload_size < 1 or payload_size > 65536 or offset + payload_size > len(page):
+        return None
+    payload = page[offset:offset + payload_size]
+    header = sqlite_varint(payload, 0, len(payload))
+    if header is None:
+        return None
+    header_size, header_pos = header
+    if header_size < 2 or header_size > len(payload) or header_pos >= header_size:
+        return None
+    serial_types: list[int] = []
+    while header_pos < header_size and len(serial_types) < 80:
+        item = sqlite_varint(payload, header_pos, header_size)
+        if item is None:
+            break
+        serial_type, header_pos = item
+        serial_types.append(int(serial_type))
+    if not serial_types:
+        return None
+    values: list[Any] = []
+    value_offset = header_size
+    for serial_type in serial_types:
+        decoded = sqlite_serial_value(payload, int(serial_type), value_offset, len(payload))
+        if decoded is None:
+            return None
+        value, value_offset = decoded
+        values.append(value)
+    if not values:
+        return None
+    return int(rowid), values, len(serial_types)
+
+
+def plausible_deleted_sqlite_values(values: list[Any]) -> bool:
+    strings = [str(value) for value in values if isinstance(value, str)]
+    meaningful = [value for value in values if value not in (None, "", 0)]
+    if not meaningful:
+        return False
+    if strings:
+        longest = max(strings, key=len)
+        printable = sum(32 <= ord(char) < 127 or ord(char) >= 0x80 or char in "\r\n\t" for char in longest)
+        if len(longest) >= 4 and printable / max(len(longest), 1) > 0.85:
+            return True
+    return len(values) >= 2 and any(isinstance(value, int) and 0 < abs(value) < 2**48 for value in values)
+
+
+def parse_sqlite_leaf_page(page: bytes, page_number: int, source_label: str, relative: str, max_records: int, seen: set[tuple[str, int, str]]) -> list[dict[str, Any]]:
+    if len(page) < 16:
+        return []
+    header_offset = 100 if page_number == 1 and len(page) > 107 and page[:16] == b"SQLite format 3\x00" else 0
+    if header_offset >= len(page) or page[header_offset] != 0x0D:
+        return []
+    try:
+        cell_count = int.from_bytes(page[header_offset + 3:header_offset + 5], "big")
+        pointer_offset = header_offset + 8
+        if cell_count < 0 or cell_count > 500 or pointer_offset + cell_count * 2 > len(page):
+            return []
+    except Exception:
+        return []
+    rows: list[dict[str, Any]] = []
+
+    def append_candidate(cell_offset: int, cell_index: int, recovery_method: str) -> None:
+        decoded = decode_sqlite_cell_record(page, cell_offset)
+        if decoded is None:
+            return
+        rowid, values, serial_count = decoded
+        if recovery_method == "unallocated-scan" and not plausible_deleted_sqlite_values(values):
+            return
+        fingerprint = json.dumps(values, ensure_ascii=False, sort_keys=True, default=str)[:2000]
+        key = (source_label, int(rowid), fingerprint)
+        if key in seen:
+            return
+        seen.add(key)
+        printable_values = [str(value) for value in values if isinstance(value, str) and len(value.strip()) >= 4]
+        rows.append({
+            "record_type": "sqlite_btree_record_candidate",
+            "database": relative,
+            "source": source_label,
+            "page": page_number,
+            "cell_index": cell_index,
+            "cell_offset": cell_offset,
+            "recovery_method": recovery_method,
+            "rowid": int(rowid),
+            "columns": serial_count,
+            "values": values[:80],
+            "text_preview": " | ".join(printable_values)[:1200],
+            "decode_note": "Raw SQLite leaf-page record candidate recovered from database/WAL bytes; verify deleted-status manually because active and stale pages are both represented.",
+        })
+
+    direct_offsets: set[int] = set()
+    for cell_index in range(min(cell_count, max_records)):
+        cell_offset = int.from_bytes(page[pointer_offset + cell_index * 2:pointer_offset + cell_index * 2 + 2], "big")
+        direct_offsets.add(cell_offset)
+        append_candidate(cell_offset, cell_index, "cell-pointer")
+        if len(rows) >= max_records:
+            return rows
+    # Deleted cells are no longer referenced by the pointer array. Scan page slack
+    # byte-by-byte with strict record-shape validation; this is noisy by design but
+    # gives analysts recoverable rows instead of only opaque printable strings.
+    for cell_offset in range(header_offset + 8, len(page) - 4):
+        if cell_offset in direct_offsets:
+            continue
+        append_candidate(cell_offset, -1, "unallocated-scan")
+        if len(rows) >= max_records:
+            return rows
+    return rows
+
+def carve_sqlite_btree_records(path: Path, relative: str, max_records: int = 300) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, int, str]] = set()
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return rows
+    if len(raw) < 100 or not raw.startswith(b"SQLite format 3\x00"):
+        return rows
+    page_size = int.from_bytes(raw[16:18], "big")
+    page_size = 65536 if page_size == 1 else page_size
+    if page_size < 512 or page_size > 65536 or len(raw) < page_size:
+        return rows
+    for page_number in range(1, min(len(raw) // page_size, 4096) + 1):
+        page = raw[(page_number - 1) * page_size:page_number * page_size]
+        rows.extend(parse_sqlite_leaf_page(page, page_number, "database_page_scan", relative, max_records - len(rows), seen))
+        if len(rows) >= max_records:
+            return rows
+    wal_path = Path(str(path) + "-wal")
+    if wal_path.exists() and wal_path.is_file():
+        try:
+            wal = wal_path.read_bytes()
+        except OSError:
+            wal = b""
+        if len(wal) >= 56:
+            wal_page_size = int.from_bytes(wal[8:12], "big") or page_size
+            frame_size = wal_page_size + 24
+            if 512 <= wal_page_size <= 65536:
+                frame_number = 0
+                position = 32
+                while position + frame_size <= len(wal) and len(rows) < max_records and frame_number < 4096:
+                    frame_number += 1
+                    db_page_number = int.from_bytes(wal[position:position + 4], "big")
+                    page = wal[position + 24:position + frame_size]
+                    rows.extend(parse_sqlite_leaf_page(page, db_page_number or frame_number, "wal_frame_page_scan", relative, max_records - len(rows), seen))
+                    position += frame_size
+    return rows
+
+
 def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
     conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
     conn.row_factory = sqlite3.Row
@@ -594,6 +796,8 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
                 hit["database"] = relative
                 hit["source"] = label
                 carved_rows.append(hit)
+        for hit in carve_sqlite_btree_records(path, relative):
+            carved_rows.append(hit)
     return {"tables": table_count, "semantic_tables": semantic_count}
 
 
@@ -650,6 +854,107 @@ def parse_session_extension_cache(files: list[Path], root_path: Path) -> list[di
         })
     return rows
 
+
+
+
+def whatsapp_relative(path: Path, root_path: Path) -> str:
+    try:
+        return path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+    except ValueError:
+        return path.name
+
+
+def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_dir: Path, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], max_databases: int = 4, max_bytes: int = 300 * 1024 * 1024) -> list[dict[str, Any]]:
+    """Decrypt WhatsApp crypt12/14 backups when the companion key file is present.
+
+    The widely documented format uses key bytes 126:158 of the 158-byte key file,
+    database bytes 51:67 as the AES-GCM nonce, bytes before 51 as associated data,
+    and the last 16 bytes as the authentication tag. Keys are never written out.
+    """
+    targets: list[Path] = []
+    keys: list[Path] = []
+    for path in files:
+        if not path.is_file():
+            continue
+        lower = path.name.lower()
+        relative_lower = whatsapp_relative(path, root_path).lower()
+        if lower.endswith((".crypt12", ".crypt14")) and ("whatsapp" in relative_lower or lower.startswith("msgstore")):
+            targets.append(path)
+        elif lower == "key" and "whatsapp" in relative_lower:
+            keys.append(path)
+    rows: list[dict[str, Any]] = []
+    if not targets:
+        return rows
+    if not keys:
+        for target in targets[:max_databases]:
+            rows.append({"record_type": "whatsapp_crypt_database", "database": whatsapp_relative(target, root_path), "status": "key_missing", "manual_next_step": "Provide the WhatsApp `key` file from data/data/com.whatsapp/files/key; crypt12/14 AES-GCM decryption is implemented once the key is present."})
+        return rows
+    try:
+        from Crypto.Cipher import AES  # type: ignore
+    except Exception:
+        for target in targets[:max_databases]:
+            rows.append({"record_type": "whatsapp_crypt_database", "database": whatsapp_relative(target, root_path), "status": "crypto_dependency_missing", "manual_next_step": "Install pycryptodome in the runtime to decrypt crypt12/14 WhatsApp backups."})
+        return rows
+    output_root = output_dir / "decrypted_whatsapp"
+    output_root.mkdir(parents=True, exist_ok=True)
+    for index, target in enumerate(targets[:max_databases], 1):
+        relative = whatsapp_relative(target, root_path)
+        try:
+            if target.stat().st_size > max_bytes:
+                rows.append({"record_type": "whatsapp_crypt_database", "database": relative, "status": "skipped_large", "size_bytes": target.stat().st_size})
+                continue
+            encrypted = target.read_bytes()
+        except OSError as exc:
+            rows.append({"record_type": "whatsapp_crypt_database", "database": relative, "status": "read_failed", "error": str(exc)[:200]})
+            continue
+        selected_key: Path | None = None
+        for key_path in keys:
+            try:
+                if key_path.stat().st_size >= 158:
+                    selected_key = key_path
+                    break
+            except OSError:
+                continue
+        if selected_key is None:
+            rows.append({"record_type": "whatsapp_crypt_database", "database": relative, "status": "key_invalid_size"})
+            continue
+        key_material = selected_key.read_bytes()
+        key_hash = hashlib.sha256(key_material).hexdigest()
+        row: dict[str, Any] = {
+            "record_type": "whatsapp_crypt_database",
+            "database": relative,
+            "key_file": whatsapp_relative(selected_key, root_path),
+            "key_file_sha256": key_hash,
+            "encrypted_sha256": hashlib.sha256(encrypted).hexdigest(),
+            "encrypted_bytes": len(encrypted),
+        }
+        try:
+            key = key_material[126:158]
+            nonce = encrypted[51:67]
+            aad = encrypted[:51]
+            ciphertext = encrypted[67:-16]
+            tag = encrypted[-16:]
+            cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+            cipher.update(aad)
+            compressed = cipher.decrypt_and_verify(ciphertext, tag)
+            plaintext = zlib.decompress(compressed)
+            if not plaintext.startswith(b"SQLite format 3\x00"):
+                raise ValueError("decrypted payload is not a SQLite database")
+            safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(relative).name) or f"msgstore_{index}"
+            output = output_root / f"{safe_name}.decrypted.sqlite"
+            output.write_bytes(plaintext)
+            row.update({
+                "status": "authenticated_decrypted",
+                "output_path": str(output),
+                "output_sha256": hashlib.sha256(plaintext).hexdigest(),
+                "output_bytes": len(plaintext),
+                "decryption_format": "crypt12/14 AES-GCM + zlib",
+            })
+            scan_sqlite_database(output, f"whatsapp_decrypted/{relative}", db_rows, record_rows, carved_rows, max_rows=150)
+        except Exception as exc:
+            row.update({"status": "authentication_or_decode_failed", "error": str(exc)[:300], "manual_next_step": "Authentication failure usually means the key file does not belong to this backup or the crypt revision layout differs; preserve the encrypted database and key hashes for offline analysis."})
+        rows.append(row)
+    return rows
 
 
 def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[Path], db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], specialized_rows: list[dict[str, Any]]) -> dict[str, int]:
@@ -719,7 +1024,7 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         f"- Semantic sample rows: `{len(record_rows)}`; carved compressed text rows: `{len(carved_rows)}`",
         f"- SQLCipher-encrypted databases: `{len(encrypted)}`",
         "",
-        "The JSONL files beside this handoff are the primary intermediate evidence. `mobile_db_tables.jsonl` preserves schemas/table counts, `mobile_app_records.jsonl` preserves decoded sample rows and blobs, and `mobile_carved_text.jsonl` preserves recovered WAL/compressed text. Open the original database paths below in DB Browser/SQLite for manual continuation.",
+        "The JSONL files beside this handoff are the primary intermediate evidence. `mobile_db_tables.jsonl` preserves schemas/table counts, `mobile_app_records.jsonl` preserves decoded sample rows and blobs, and `mobile_carved_text.jsonl` preserves recovered WAL/compressed text and raw SQLite b-tree/deleted-record candidates. Open the original database paths below in DB Browser/SQLite for manual continuation.",
         "",
         "## Database inventory",
     ]
@@ -917,6 +1222,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     wechat_material = extract_wechat_key_material(files, root_path)
     specialized_rows.extend(wechat_material.get("candidates") or [])
     specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))
+    specialized_rows.extend(decrypt_whatsapp_crypt_databases(files, root_path, output_dir, db_rows, record_rows, carved_rows))
     output_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
     write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)

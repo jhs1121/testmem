@@ -127,3 +127,36 @@ def test_wechat_key_material_extracts_imei_uin_and_derives_candidate():
         assert row['imei']=='123456789012345'
         assert row['uin']=='987654321'
         assert len(row['derived_key'])==7
+
+
+def test_sqlite_unallocated_deleted_record_recovery(tmp_path):
+    import sqlite3
+    from macdfir_sidecar.mobile_apps import carve_sqlite_btree_records
+    db=tmp_path/'deleted.db'
+    conn=sqlite3.connect(db)
+    conn.execute('pragma secure_delete=OFF')
+    conn.execute('pragma auto_vacuum=0')
+    conn.execute('create table msg(id integer primary key, body text, num int)')
+    conn.execute('insert into msg(body,num) values(?,?)',('hello deleted candidate',42))
+    conn.commit();conn.execute('delete from msg');conn.commit();conn.close()
+    rows=carve_sqlite_btree_records(db,'deleted.db')
+    deleted=[row for row in rows if row.get('recovery_method')=='unallocated-scan']
+    assert any('hello deleted candidate' in row.get('text_preview','') for row in deleted)
+
+
+def test_whatsapp_crypt14_authenticated_decrypt(tmp_path):
+    import sqlite3,zlib,os
+    import pytest
+    pytest.importorskip('Crypto.Cipher')
+    from Crypto.Cipher import AES
+    from macdfir_sidecar.mobile_apps import decrypt_whatsapp_crypt_databases
+    whatsapp=tmp_path/'com.whatsapp'/'files';whatsapp.mkdir(parents=True)
+    src=tmp_path/'plain.db';conn=sqlite3.connect(src);conn.execute('create table messages(text text)');conn.execute('insert into messages values(?)',('secret hello whatsapp',));conn.commit();conn.close()
+    keymat=os.urandom(158);nonce=os.urandom(16);header=b'crypt14-test-header'.ljust(51,b'\0')
+    cipher=AES.new(keymat[126:158],AES.MODE_GCM,nonce=nonce);cipher.update(header)
+    ct,tag=cipher.encrypt_and_digest(zlib.compress(src.read_bytes()))
+    (whatsapp/'msgstore.db.crypt14').write_bytes(header+nonce+ct+tag);(whatsapp/'key').write_bytes(keymat)
+    db=[];records=[];carved=[]
+    rows=decrypt_whatsapp_crypt_databases(list(tmp_path.rglob('*')),tmp_path,tmp_path/'out',db,records,carved)
+    assert rows[0]['status']=='authenticated_decrypted'
+    assert any(row.get('row',{}).get('text')=='secret hello whatsapp' for row in records)
