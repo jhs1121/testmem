@@ -3615,6 +3615,103 @@ def all_grdb_length_keychain_specs(files: list[Path]) -> list[dict[str, Any]]:
     return specs
 
 
+
+def page_aes_ofb_metadata(path: Path) -> dict[str, Any]:
+    """Detect Apple Find My-style page-level AES-OFB SQLite containers."""
+    try:
+        if not path.is_file() or path.stat().st_size < 1024 or path.stat().st_size > 300*1024*1024:return {}
+        header=path.read_bytes()[:512]
+        size=path.stat().st_size
+    except OSError:return {}
+    page_size=int.from_bytes(header[16:18],"big") if len(header)>=24 else 0
+    if page_size==1:page_size=65536
+    if page_size not in {512,1024,2048,4096,8192,16384,32768,65536}:return {}
+    reserved=header[20]
+    if reserved!=12 or size%page_size:return {}
+    # First 16 bytes are ciphertext and bytes 16:24 are the clear SQLite header.
+    if header.startswith(b"SQLite format 3\x00"):return {}
+    body=header[:16]+header[24:min(len(header),256)]
+    value=byte_entropy(body)
+    lowered=path.as_posix().lower()
+    hinted=any(token in lowered for token in ("searchpartyd","findmylocated","findmybeaconingd"))
+    if value<7.0 and not hinted:return {}
+    return {"page_aes_ofb_container":True,"page_size":page_size,"reserved_bytes_per_page":reserved,"encrypted_region_entropy":round(value,4),"findmy_path_hint":hinted,"detection":"clear SQLite page-size/reserved-byte header with 12 reserved bytes and high-entropy page bodies"}
+
+
+def aes256_ofb_xor_page(key: bytes,page_number: int,nonce: bytes,data: bytes) -> bytes:
+    from Crypto.Cipher import AES  # type: ignore
+    cipher=AES.new(key,AES.MODE_ECB)
+    block=page_number.to_bytes(4,"little")+nonce
+    output=bytearray()
+    for pos in range(0,len(data),16):
+        block=cipher.encrypt(block)
+        chunk=data[pos:pos+16]
+        output.extend(a^b for a,b in zip(chunk,block))
+    return bytes(output)
+
+
+def decrypt_findmy_page_aes_ofb(path: Path,key: bytes,output: Path) -> tuple[int,str]:
+    data=path.read_bytes();page_size=int.from_bytes(data[16:18],"big")
+    if page_size==1:page_size=65536
+    if len(data)%page_size or data[20]!=12:raise ValueError("invalid Find My page-AES-OFB container geometry")
+    plain=bytearray();pages=len(data)//page_size
+    for index in range(pages):
+        page=data[index*page_size:(index+1)*page_size]
+        body,nonce=page[:-12],page[-12:]
+        decoded=bytearray(aes256_ofb_xor_page(key,index+1,nonce,body))+nonce
+        if index==0:decoded[16:24]=page[16:24]
+        plain.extend(decoded)
+    if not plain.startswith(b"SQLite format 3\x00"):raise ValueError("page 1 did not decrypt to SQLite magic")
+    output.parent.mkdir(parents=True,exist_ok=True);output.write_bytes(bytes(plain))
+    return pages,hashlib.sha256(plain).hexdigest()
+
+
+def scan_findmy_encrypted_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
+    rows=[];candidates=[]
+    for path in files:
+        metadata=page_aes_ofb_metadata(path)
+        if not metadata:continue
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        candidates.append((path,relative,metadata))
+    if not candidates:return rows
+    key_entries=[]
+    for path in files:
+        if path.name not in {"backup_keychain_v2.plist","keychain-backup.plist"}:continue
+        for entry in plaintext_keychain_entries(path):
+            secret=entry.get("v_Data")
+            if isinstance(secret,str):secret=secret.encode()
+            if isinstance(secret,(bytes,bytearray)) and len(bytes(secret))==32:
+                key_entries.append({"key":bytes(secret),"source_keychain":path.name,"account":keychain_text(entry.get("acct")),"service":keychain_text(entry.get("svce")),"access_group":keychain_text(entry.get("agrp"))})
+    secure_dir=output_dir/"findmy_page_ofb"
+    for path,relative,metadata in candidates[:max_databases]:
+        lowered=relative.lower()
+        expected_group=""
+        if "searchpartyd" in lowered:expected_group="com.apple.icloud.searchpartyd"
+        elif "findmylocated" in lowered:expected_group="com.apple.findmy.findmylocated"
+        elif "findmybeaconingd" in lowered:expected_group="com.apple.findmy.findmybeaconingd"
+        matching=[entry for entry in key_entries if expected_group and entry["access_group"]==expected_group]
+        if not matching and expected_group:matching=[entry for entry in key_entries if expected_group in entry["access_group"] or expected_group in entry["service"]]
+        if not matching:matching=key_entries
+        row={"record_type":"ios_findmy_page_aes_ofb_database","file":relative,"size_bytes":path.stat().st_size,**metadata,"expected_access_group":expected_group,"key_candidates":len(matching),"manual_next_step":"Apple Find My daemon databases encrypt each page with AES-256-OFB; the 12-byte nonce is in reserved bytes and the raw 32-byte key lives in the daemon keychain access group. Recover keychain item then validate page-1 SQLite magic before attributing rows."}
+        errors=[]
+        for index,entry in enumerate(matching[:20]):
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
+            try:
+                pages,sha=decrypt_findmy_page_aes_ofb(path,entry["key"],target)
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if not valid:raise ValueError(f"SQLite validation failed: {sqlite_error}")
+                table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
+                exports=export_sqlite_table_jsonl(target,table_dir,("observation","location","device","item","beacon","owner","z"),max_tables=20)
+                row.update({"decrypted":True,"pages":pages,"output_sha256":sha,"decrypted_database":str(target),"table_count":table_count,"keychain_source":entry["source_keychain"],"keychain_account":entry["account"],"keychain_service":entry["service"],"keychain_access_group":entry["access_group"],"keychain_candidate_index":index,"table_exports":exports,"manual_next_step":"Find My page-level AES-OFB database decrypted and structurally validated. Because pages are not authenticated, SQLite validity and app-specific table semantics must be reviewed manually before attribution."})
+                break
+            except Exception as exc:
+                errors.append(str(exc)[:120])
+        if not row.get("decrypted") and errors:row["last_decrypt_error"]=errors[0]
+        rows.append(row)
+    return rows
+
+
 def scan_plaintext_header_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
     rows=[];candidates=[]
     for path in files:
@@ -3680,6 +3777,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_plaintext_header_sqlcipher_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"Plaintext-header SQLCipher scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_findmy_encrypted_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"Find My encrypted database scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:

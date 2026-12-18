@@ -1,0 +1,17 @@
+{
+  "sample": "Synthetic SQLite database with true 12-byte reserve configuration created through SQLite SQLITE_FCNTL_RESERVE_BYTES, then encrypted using documented Apple Find My page-AES-OFB construction",
+  "status": "validated",
+  "validated_paths": [
+    "clear page-size/reserved-byte header detection",
+    "12-byte per-page nonce extraction",
+    "AES-256-OFB keystream with little-endian page number plus nonce IV",
+    "clear bytes 16:24 restored on page 1",
+    "SQLite magic key verification",
+    "SQLite structural validation",
+    "key selection from keychain access group com.apple.icloud.searchpartyd",
+    "controlled SQLite and table JSONL export"
+  ],
+  "format_basis": "public mf-scan documentation says the format was validated on a real iPhone full-filesystem extraction against searchpartyd/findmylocated/findmybeaconingd databases and passed SQLite integrity_check",
+  "test_result": "1 passed in 0.07s",
+  "manual_handoff": "decrypted database, keychain source metadata, page count, SHA256 and table JSONL are preserved; because pages are unauthenticated, rows still require manual semantic attribution"
+}
