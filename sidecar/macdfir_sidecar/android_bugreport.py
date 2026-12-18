@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import zipfile
 from datetime import datetime,timezone
 from pathlib import Path
 from typing import Any
@@ -114,15 +115,41 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     return rows[:max_rows]
 
 
+def scan_android_bugreport_zip(path:Path,relative:str,output_dir:Path,max_entries:int=10)->list[dict[str,Any]]:
+    rows=[]
+    try:
+        archive=zipfile.ZipFile(path)
+    except Exception:return rows
+    extract_root=output_dir/"android_bugreport_zip_entries"/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[-100:] or "bugreport")
+    parsed_count=0
+    with archive:
+        for info in archive.infolist():
+            if parsed_count>=max_entries:break
+            if info.is_dir() or info.file_size>200*1024*1024:continue
+            name=Path(info.filename).name
+            if not name.lower().endswith((".txt",".log")) or not any(token in info.filename.lower() for token in ("bugreport","dumpstate","dumpsys")):continue
+            safe=re.sub(r"[^A-Za-z0-9_.-]+","_",info.filename)[-140:]
+            target=extract_root/safe
+            target.parent.mkdir(parents=True,exist_ok=True)
+            try:target.write_bytes(archive.read(info))
+            except Exception:continue
+            parsed=parse_android_bugreport(target,relative+"::"+info.filename,output_dir)
+            if parsed:
+                parsed_count+=1;rows.extend(parsed)
+    return rows
+
+
 def scan_android_bugreports(files:list[Path],root_path:Path,output_dir:Path,max_files:int=20)->list[dict[str,Any]]:
     rows=[];count=0;root_is_file=root_path.is_file()
     for path in files:
         if count>=max_files:break
-        if path.suffix.lower() not in {".txt",".log",""}:continue
-        lowered=str(path).lower()
-        if not any(token in lowered for token in ("bugreport","dumpstate","dumpsys")):continue
         try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
         except Exception:relative=str(path)
-        parsed=parse_android_bugreport(path,relative,output_dir)
+        lowered=(relative+" "+str(path)).lower()
+        parsed=[]
+        if path.suffix.lower()==".zip" and "bugreport" in lowered:
+            parsed=scan_android_bugreport_zip(path,relative,output_dir)
+        elif path.suffix.lower() in {".txt",".log",""} and any(token in lowered for token in ("bugreport","dumpstate","dumpsys")):
+            parsed=parse_android_bugreport(path,relative,output_dir)
         if parsed:count+=1;rows.extend(parsed)
     return rows

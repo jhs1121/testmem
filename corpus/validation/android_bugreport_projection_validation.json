@@ -11,7 +11,8 @@
     "public ALEAPP bugreport fixture scan: 78 rows across two synthetic reports",
     "BatteryStats top-app/job/wake-lock/shutdown history events with inferred local year",
     "BatteryStats package update/uninstall changes and aggregated wake locks",
-    "PackageManager installed package/version/installer/install-time projection when package service exists"
+    "PackageManager installed package/version/installer/install-time projection when package service exists",
+    "direct bugreport ZIP member extraction with zip::member provenance"
   ],
   "real_sample": "danjethh/sectratek-lab-artifacts bugreportAccountsPower synthetic fixtures",
   "test_result": "1 passed plus public fixture scan",
