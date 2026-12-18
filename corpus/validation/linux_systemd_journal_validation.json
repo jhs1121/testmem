@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic malformed system.journal integration plus production journalctl command implementation",
+  "status": "integration-validated-error-path",
+  "cap": "most recent 5000 entries per journal file automatically parsed; original journal retained for full export",
+  "manual_handoff": "systemd journal support invokes journalctl --file read-only and preserves timestamp/boot/unit/process/pid/uid/message/executable/cmdline rows, while malformed/version-incompatible files yield explicit error rows rather than silent omission."
+}

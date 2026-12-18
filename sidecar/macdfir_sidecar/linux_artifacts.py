@@ -48,6 +48,7 @@ LINUX_TABLES = {
     "linux_browser_extensions.jsonl": ("linux_browser_extensions", "Linux Browser Extensions"),
     "linux_browser_bookmarks.jsonl": ("linux_browser_bookmarks", "Linux Browser Bookmarks"),
     "linux_browser_sqlite.jsonl": ("linux_browser_sqlite", "Linux Browser SQLite Records"),
+    "linux_journal.jsonl": ("linux_journal", "Linux systemd Journal Entries"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -1126,6 +1127,32 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                     tables["linux_browser_sqlite.jsonl"].extend(browser_rows)
                 except Exception:
                     continue
+    journal_files=[]
+    for candidate in sorted(root_path.rglob("*.journal"))[:200]:
+        if candidate.is_file():
+            journal_files.append(candidate)
+    for journal_path in journal_files:
+        try:
+            relative=journal_path.relative_to(root_path).as_posix()
+        except Exception:
+            relative=journal_path.name
+        try:
+            proc=subprocess.run(["journalctl","--file",str(journal_path),"-o","json","--no-pager","-n","5000"],capture_output=True,text=True,timeout=30,errors="replace")
+            parsed=0
+            for line in proc.stdout.splitlines():
+                if parsed>=5000:break
+                try:entry=json.loads(line)
+                except Exception:continue
+                parsed+=1
+                timestamp=""
+                realtime=entry.get("__REALTIME_TIMESTAMP")
+                try:timestamp=datetime.fromtimestamp(int(realtime)/1_000_000,tz=timezone.utc).isoformat()
+                except Exception:pass
+                tables["linux_journal.jsonl"].append({"record_type":"systemd_journal_entry","journal_file":relative,"timestamp_utc":timestamp,"boot_id":entry.get("_BOOT_ID",""),"priority":entry.get("PRIORITY",""),"unit":entry.get("_SYSTEMD_UNIT") or entry.get("UNIT") or entry.get("_SYSTEMD_USER_UNIT") or "","service":entry.get("_COMM",""),"pid":entry.get("_PID",""),"uid":entry.get("_UID",""),"hostname":entry.get("_HOSTNAME",""),"message":str(entry.get("MESSAGE",""))[:2000],"executable":entry.get("_EXE",""),"command_line":str(entry.get("_CMDLINE",""))[:1000],"manual_next_step":"systemd journal entry decoded read-only with journalctl --file. Only the most recent 5000 entries per file are parsed automatically; original .journal path remains authoritative for full timeline/manual export."})
+            if proc.returncode and parsed==0:
+                tables["linux_journal.jsonl"].append({"record_type":"systemd_journal_error","journal_file":relative,"error":(proc.stderr or proc.stdout)[:400],"manual_next_step":"journalctl could not decode this journal file; retain it for version-matched systemd analysis."})
+        except Exception as exc:
+            tables["linux_journal.jsonl"].append({"record_type":"systemd_journal_error","journal_file":relative,"error":str(exc)[:400]})
     tables["linux_server_indicators.jsonl"].append({**indicators, "root_path": str(root_path)})
     output_dir.mkdir(parents=True, exist_ok=True)
     counts = {}
