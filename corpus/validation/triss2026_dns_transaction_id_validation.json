@@ -1,0 +1,16 @@
+{
+  "artifact": "triss2026_dns_transaction_id",
+  "status": "validated",
+  "source": "BarSides/TRISS_CTF_2026 Forensics/Intermediate 1 challenge.pcap",
+  "validated_paths": [
+    "DNS transaction IDs preserved per query with packet index",
+    "0xF0xx delimiter / 0x80xx low-seven-bit ASCII covert channel decoded chronologically",
+    "decoded sid/product/username-password/flag records exported as intermediate evidence",
+    "answer candidate emitted in attack indicators",
+    "upstream covert-channel transform chain preserved in decoded payload rows"
+  ],
+  "test_result": "real fixture decoded all four public records and the flag-bearing record without Wireshark/tshark",
+  "limitations": [
+    "decoder currently recognizes the strong 0xF0/0x80 transaction-ID pattern; arbitrary low-bit DNS ID encodings remain manual"
+  ]
+}

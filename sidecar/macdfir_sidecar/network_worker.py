@@ -15,6 +15,7 @@ import io
 import zipfile
 import tarfile
 import itertools
+import string
 import struct
 import shlex
 import subprocess
@@ -988,7 +989,9 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             path = decoded.get("encoding_path") or []
             row = {key: value for key, value in source.items() if key != "payload"}
             row.update({key: value for key, value in decoded.items() if key != "decoded_data"})
-            row["transforms"] = "/".join(path) or "plain"
+            upstream_transforms = str(source.get("transforms") or "").strip("/")
+            decoded_transforms = "/".join(path)
+            row["transforms"] = "/".join(part for part in (upstream_transforms, decoded_transforms) if part) or "plain"
             decoded_data = bytes(decoded.get("decoded_data") or b"")
             if decoded_data and exported < max_files and exported_bytes + len(decoded_data) <= max_bytes and (decoded["object_type"] != "text" or len(decoded_data) > 2048):
                 object_dir.mkdir(parents=True, exist_ok=True)
@@ -2309,6 +2312,50 @@ def score_control_plaintext(data: bytes) -> float:
         return 0.0
     printable = sum(32 <= byte < 127 or byte in (9, 10, 13) for byte in data)
     return printable / len(data)
+
+
+def analyze_dns_transaction_id_channels(dns_query_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Decode low-byte ASCII carried in DNS transaction IDs.
+
+    The TRISS 2026 Head Scratcher pattern uses 0xF0xx as a record delimiter and
+    0x80xx sequence values whose low seven bits are printable ASCII. Keep the
+    transform explicit and require strong structure so ordinary random IDs do
+    not become false text.
+    """
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in dns_query_events:
+        if int(event.get("is_response", 0) or 0):
+            continue
+        grouped[(str(event.get("src", "")), str(event.get("dst", "")))].append(event)
+    rows: list[dict[str, Any]] = []
+    for (src, dst), events in sorted(grouped.items()):
+        events = sorted(events, key=lambda item: int(item.get("packet_index", 0)))
+        records: list[str] = []
+        current = ""
+        sequence_hits = 0
+        delimiters = 0
+        for event in events:
+            dns_id = int(event.get("dns_id", 0) or 0)
+            high = dns_id >> 8
+            low = dns_id & 0xFF
+            if high == 0xF0:
+                if current:
+                    records.append(current)
+                    current = ""
+                delimiters += 1
+                continue
+            if high & 0x80:
+                char_value = low & 0x7F
+                if 0x20 <= char_value <= 0x7E:
+                    current += chr(char_value)
+                    sequence_hits += 1
+        if current:
+            records.append(current)
+        joined = "|" + "|".join(records) if records else ""
+        printable = sum(1 for char in joined if char in string.printable) / max(1, len(joined))
+        if len(records) >= 2 and sequence_hits >= 16 and printable >= 0.9:
+            rows.append({"kind": "dns_transaction_id_channel", "protocol": "DNS", "src": src, "dst": dst, "timestamp": events[0].get("timestamp", ""), "packet_index_start": events[0].get("packet_index", 0), "packet_index_end": events[-1].get("packet_index", 0), "record_count": len(records), "delimiter_count": delimiters, "sequence_hits": sequence_hits, "records": records[:50], "payload": joined.encode("utf-8"), "transforms": "dns-transaction-id/high-byte-f0-delimiter/low7bit-ascii/chronological"})
+    return rows
 
 
 def analyze_syn_burst_covert(tcp_syn_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -4909,6 +4956,7 @@ def main() -> int:
     tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
     udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
     dns_answer_sources: list[dict[str, Any]] = []
+    dns_query_events: list[dict[str, Any]] = []
     icmp_payloads: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
@@ -5109,7 +5157,10 @@ def main() -> int:
                     "response_code": getattr(packet[DNS], "rcode", ""),
                     "qtype": getattr(packet[DNS].qd, "qtype", ""),
                     "is_response": int(getattr(packet[DNS], "qr", 0)),
+                    "dns_id": int(getattr(packet[DNS], "id", 0) or 0),
+                    "packet_index": index,
                 }
+                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "dns_id": int(getattr(packet[DNS], "id", 0) or 0), "packet_index": index, "is_response": int(getattr(packet[DNS], "qr", 0) or 0)})
                 dns_http.append(dns_row)
                 counts["dns"] += 1
 
@@ -5785,7 +5836,13 @@ def main() -> int:
     indicators.extend(heartbleed_indicators)
     decoded_sources.extend(heartbleed_sources)
     decoded_sources.extend(fragmented_udp_payloads)
+    dns_transaction_rows = analyze_dns_transaction_id_channels(dns_query_events)
+    decoded_sources.extend(dns_transaction_rows)
     decoded_sources.extend(dns_answer_sources)
+    for row in dns_transaction_rows:
+        payload_text = row["payload"].decode("utf-8", "replace")
+        flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "dns_transaction_id_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "record_count": row.get("record_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "decoded_text": payload_text[:1000], "evidence": "DNS transaction IDs decode as delimiter-separated ASCII; packet indexes and transform chain are preserved in network_decoded_payloads"})
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
     encrypted_stream_rows = export_encrypted_tcp_streams(tcp_streams, output_dir)
     encrypted_udp_rows = export_encrypted_udp_streams(udp_streams, output_dir)
