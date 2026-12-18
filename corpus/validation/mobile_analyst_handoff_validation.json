@@ -1,0 +1,14 @@
+{
+  "artifact": "mobile_analyst_handoff",
+  "status": "validated",
+  "scope": "case-level mobile manual-continuation package",
+  "validated_paths": [
+    "controlled intermediate export directory inventory with file counts/byte sizes/example files",
+    "JSON payload exposes controlled_exports for downstream UI/report linking",
+    "existing database/schema/specialized-record inventory retained"
+  ],
+  "test_result": "opus handoff smoke scan verified opus_voice_exports/modern_im_index entries",
+  "limitations": [
+    "directory examples are navigational aids; authoritative evidence remains JSONL rows and exact exports"
+  ]
+}

@@ -2487,8 +2487,15 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         inventory.append(entry)
     encrypted = [row for row in specialized_rows if row.get("record_type") == "sqlcipher_encrypted_database"]
     key_findings = [row for row in specialized_rows if row.get("record_type") != "sqlcipher_encrypted_database"]
+    controlled_exports=[]
+    for directory in sorted((path for path in output_dir.iterdir() if path.is_dir()),key=lambda item:item.name):
+        try:
+            children=[child for child in directory.rglob("*") if child.is_file()]
+            controlled_exports.append({"directory":directory.name,"path":str(directory),"file_count":len(children),"size_bytes":sum(child.stat().st_size for child in children[:10000]),"example_files":[str(child) for child in children[:12]]})
+        except OSError:pass
     payload = {
         "evidence_root": str(root_path),
+        "controlled_exports": controlled_exports,
         "databases": inventory,
         "encrypted_databases": encrypted[:100],
         "semantic_record_count": len(record_rows),
@@ -2512,6 +2519,10 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         "",
         "## Database inventory",
     ]
+    if controlled_exports:
+        lines.extend(["", "## Controlled intermediate exports", ""])
+        for item in controlled_exports[:60]:
+            lines.append(f"- `{item['directory']}` — `{item['file_count']}` files, `{item['size_bytes']}` bytes, `{item['path']}`")
     for item in inventory[:80]:
         sha = str(item.get("sha256") or "")[:16]
         lines.append(f"- `{item['database']}` — {item['tables']} tables, {item['total_rows']} rows, categories `{', '.join(item['categories'][:5])}`" + (f", sha256 `{sha}`" if sha else ""))
