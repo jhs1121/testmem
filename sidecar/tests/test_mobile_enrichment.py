@@ -498,3 +498,19 @@ def test_mobile_chromium_and_firefox_cookies(tmp_path):
     assert chromium['value']=='cookie-value' and chromium['secure'] and chromium['httponly']
     assert chromium['expires_time_utc']=='2024-01-17T21:30:00+00:00'
     assert firefox['value']=='ff-value' and firefox['expiry_utc']=='2023-11-14T23:13:20+00:00'
+
+
+def test_mobile_chromium_login_inventory_hashes_encrypted_password(tmp_path):
+    import sqlite3,json,hashlib
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'browser';root.mkdir()
+    conn=sqlite3.connect(root/'Login Data')
+    conn.execute('create table logins(origin_url text,username_value text,password_value blob,times_used integer,date_created integer,date_last_used integer,signon_realm text)')
+    conn.execute('insert into logins values(?,?,?,?,?,?,?)',('https://example.com/login','alice',b'encrypted-password',3,13350000000000000,13350000100000000,'https://example.com/'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    login=next(row for row in rows if row.get('record_type')=='mobile_chromium_login')
+    assert login['username']=='alice' and login['times_used']==3
+    assert login['encrypted_password_sha256']==hashlib.sha256(b'encrypted-password').hexdigest()
+    assert 'encrypted-password' not in json.dumps(login)

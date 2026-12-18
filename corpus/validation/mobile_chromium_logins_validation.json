@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic mobile Chromium Login Data database",
+  "status": "validated",
+  "username": "alice",
+  "times_used": 3,
+  "password_handling": "encrypted password blob hashed and measured, never duplicated as plaintext",
+  "manual_handoff": "Login inventory preserves origin/action URLs, username/form fields, use counts, WebKit timestamps and encrypted password blob hash/length, enabling controlled key decryption without falsely claiming plaintext credentials."
+}

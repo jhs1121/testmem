@@ -1016,6 +1016,34 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                     })
             except Exception:
                 pass
+        if "logins" in tables:
+            cols=tables["logins"]
+            select_cols=[name for name in ["origin_url","action_url","username_element","username_value","password_element","password_value","submit_element","signon_realm","date_created","date_last_used","date_password_modified","times_used","scheme","display_name"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM logins ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        encrypted=row.get("password_value") or b""
+                        if isinstance(encrypted,memoryview):encrypted=encrypted.tobytes()
+                        rows.append({
+                            "record_type":"mobile_chromium_login",
+                            "database":relative,
+                            "origin_url":row.get("origin_url") or "",
+                            "action_url":row.get("action_url") or "",
+                            "signon_realm":row.get("signon_realm") or "",
+                            "username":row.get("username_value") or "",
+                            "username_element":row.get("username_element") or "",
+                            "password_element":row.get("password_element") or "",
+                            "encrypted_password_length":len(encrypted) if isinstance(encrypted,(bytes,bytearray,str)) else 0,
+                            "encrypted_password_sha256":hashlib.sha256(bytes(encrypted) if isinstance(encrypted,(bytes,bytearray)) else str(encrypted).encode()).hexdigest() if encrypted else "",
+                            "times_used":row.get("times_used"),
+                            "date_created_utc":chromium_time(row.get("date_created")),
+                            "date_last_used_utc":chromium_time(row.get("date_last_used")),
+                            "date_password_modified_utc":chromium_time(row.get("date_password_modified")),
+                            "manual_next_step":"Mobile Chromium login row. Usernames/URLs/times are plaintext metadata, but password_value remains encrypted blob material hashed for correlation; do not claim plaintext without platform key decryption.",
+                        })
+                except Exception:
+                    pass
         if "cookies" in tables:
             cols = tables["cookies"]
             select_cols = [name for name in ["creation_utc","host_key","top_frame_site_key","name","value","encrypted_value","path","expires_utc","is_secure","is_httponly","last_access_utc","last_update_utc","source_scheme","source_port"] if name.lower() in cols]
