@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：45860
-- 题目/挑战单元：49962
-- 比赛/组织数：2500
-- 附件文件数：8460823
-- 附件体量：2797.96 GiB
-- 仅外链附件的挑战：5619
+- 索引条目：46636
+- 题目/挑战单元：50738
+- 比赛/组织数：2515
+- 附件文件数：8466099
+- 附件体量：2798.13 GiB
+- 仅外链附件的挑战：5626
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 22399 |
-| stego_media | 15596 |
-| server_linux | 13322 |
-| email | 12781 |
-| vehicle | 12197 |
-| memory | 12149 |
-| ics_ot | 11760 |
-| disk | 11445 |
-| encrypted_archive | 10406 |
-| program_reverse | 9368 |
-| windows | 6543 |
-| database | 4843 |
-| mobile | 4674 |
-| other | 3841 |
-| iot | 2056 |
-| cloud | 1703 |
-| macos_host | 806 |
-| drone | 366 |
+| network | 22623 |
+| stego_media | 15762 |
+| server_linux | 13443 |
+| email | 12948 |
+| vehicle | 12306 |
+| memory | 12303 |
+| ics_ot | 11955 |
+| disk | 11571 |
+| encrypted_archive | 10480 |
+| program_reverse | 9519 |
+| windows | 6570 |
+| database | 4914 |
+| mobile | 4732 |
+| other | 4083 |
+| iot | 2076 |
+| cloud | 1714 |
+| macos_host | 810 |
+| drone | 371 |
 
 ## 年份分布
 
@@ -65,47 +65,48 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 40461 |
+|  | 41237 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 636224 |
-| png | 35647 |
-| py | 28239 |
-| json | 23380 |
-| no_extension | 13335 |
-| txt | 8517 |
+| md | 642928 |
+| png | 35681 |
+| py | 28517 |
+| json | 23418 |
+| no_extension | 13728 |
+| txt | 8603 |
 | js | 8090 |
-| jpg | 6387 |
-| html | 5697 |
+| jpg | 6402 |
+| html | 5700 |
 | ts | 5140 |
-| php | 3552 |
+| php | 3554 |
 | yml | 3537 |
-| sh | 3168 |
-| yaml | 2891 |
-| zip | 2741 |
-| pdf | 1913 |
-| csv | 1714 |
+| sh | 3178 |
+| yaml | 2892 |
+| zip | 2765 |
+| pdf | 1918 |
+| csv | 1721 |
 | tsx | 1676 |
 | mjs | 1638 |
 | toml | 1402 |
-| c | 1384 |
+| c | 1390 |
 | css | 1247 |
-| log | 1116 |
+| log | 1137 |
 | h | 1091 |
-| pem | 1058 |
+| pem | 1060 |
 | emlx | 1020 |
-| pcap | 985 |
+| pcap | 991 |
 | pbf | 768 |
-| xml | 756 |
-| svg | 700 |
+| xml | 758 |
+| svg | 703 |
 
 ## 挑战数最多的来源
 
 | 比赛/组织 | 挑战数 |
 |---|---:|
+| HACKER2025998__CTF-review-2026 | 500 |
 | Prajwal0003__inctf-finals-toolkit | 500 |
 | trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
@@ -135,4 +136,3 @@
 | limchamroeurn307-bit__CTF-Team-Knowledge | 199 |
 | Tan-JunWei__Disclosed | 185 |
 | 盘古石杯 2026 初赛 | 185 |
-| henriksb__CTF-Writeups | 183 |
