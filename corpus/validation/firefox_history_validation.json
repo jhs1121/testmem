@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic Firefox places.sqlite moz_places and moz_historyvisits database",
+  "status": "validated",
+  "url": "https://example.com",
+  "visit": "type 2 at 2023-11-14T22:14:20Z",
+  "manual_handoff": "Firefox history now preserves both aggregate place metadata and exact per-visit joins with place ids, from_visit chains, sessions and version-specific transition constants for manual reconstruction."
+}

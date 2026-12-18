@@ -1154,6 +1154,25 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                         })
                 except Exception:
                     pass
+        if "moz_places" in tables:
+            cols=tables["moz_places"]
+            select_cols=[name for name in ["id","url","title","rev_host","visit_count","hidden","typed","frecency","last_visit_date","guid","foreign_count","url_hash","description","preview_image_url","origin_id"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM moz_places ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({"record_type":"firefox_history_place","database":relative,"place_id":row.get("id"),"url":row.get("url") or "","title":row.get("title") or "","rev_host":row.get("rev_host") or "","visit_count":row.get("visit_count"),"hidden":bool(row.get("hidden")),"typed":bool(row.get("typed")),"frecency":row.get("frecency"),"last_visit_utc":unix_us_time(row.get("last_visit_date")),"guid":row.get("guid") or "","manual_next_step":"Firefox moz_places URL row. visit_count/hidden/typed are plaintext metadata; join place_id to moz_historyvisits for exact per-visit times/types."})
+                except Exception:pass
+        if "moz_historyvisits" in tables and "moz_places" in tables:
+            hv_cols=tables["moz_historyvisits"]
+            select_cols=[name for name in ["id","from_visit","place_id","visit_date","visit_type","session"] if name.lower() in hv_cols]
+            if select_cols:
+                try:
+                    query="SELECT "+",".join("h."+name for name in select_cols)+",p.url,p.title FROM moz_historyvisits h LEFT JOIN moz_places p ON p.id=h.place_id ORDER BY h.visit_date DESC LIMIT ?"
+                    for values in conn.execute(query,(max_rows,)):
+                        names=select_cols+["url","title"];row=dict(zip(names,values))
+                        rows.append({"record_type":"firefox_history_visit","database":relative,"visit_id":row.get("id"),"from_visit":row.get("from_visit"),"place_id":row.get("place_id"),"url":row.get("url") or "","title":row.get("title") or "","visit_utc":unix_us_time(row.get("visit_date")),"visit_type":row.get("visit_type"),"session":row.get("session"),"manual_next_step":"Firefox per-visit row. visit_type constants distinguish link/typed/bookmark/redirect/download/framed_link transitions; preserve exact numeric value because meanings are Firefox-version specific."})
+                except Exception:pass
         if "moz_bookmarks" in tables and "moz_places" in tables:
             bookmark_cols = tables["moz_bookmarks"]
             place_cols = tables["moz_places"]

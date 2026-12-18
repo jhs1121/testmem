@@ -821,3 +821,21 @@ def test_firefox_formhistory_values_and_microsecond_times(tmp_path):
     form=next(row for row in rows if row.get('record_type')=='firefox_form_history')
     assert form['field_name']=='email' and form['value']=='alice@example.com'
     assert form['times_used']==5 and form['first_used_utc']=='2023-11-14T22:13:20+00:00'
+
+
+def test_firefox_places_history_visits(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'firefox';root.mkdir()
+    conn=sqlite3.connect(root/'places.sqlite')
+    conn.execute('create table moz_places(id integer,url text,title text,visit_count integer,last_visit_date integer,hidden integer,typed integer)')
+    conn.execute('insert into moz_places values(1,?,?,?,?,?,?)',('https://example.com','Example',3,1700000060000000,0,1))
+    conn.execute('create table moz_historyvisits(id integer,from_visit integer,place_id integer,visit_date integer,visit_type integer,session integer)')
+    conn.execute('insert into moz_historyvisits values(1,0,1,1700000060000000,2,9)')
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    place=next(row for row in rows if row.get('record_type')=='firefox_history_place')
+    visit=next(row for row in rows if row.get('record_type')=='firefox_history_visit')
+    assert place['url']=='https://example.com' and place['visit_count']==3 and place['typed'] is True
+    assert visit['visit_type']==2 and visit['visit_utc']=='2023-11-14T22:14:20+00:00'
