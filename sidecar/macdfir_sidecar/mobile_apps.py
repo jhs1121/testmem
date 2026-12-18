@@ -23,6 +23,7 @@ from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .sqlcipher import decrypt_sqlcipher_auto, entropy as byte_entropy, is_probable_sqlcipher, decrypt_sqlcipher_db, sqlite_output_valid, probe_sqlcipher_first_page
 from .wechat_dat import decrypt_wechat_dat
+from .wechat4_media import scan_wechat4_dat_files
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
@@ -3846,6 +3847,161 @@ def memory_file_key_candidates(files: list[Path], target_salt: bytes, max_files:
     return candidates
 
 
+
+def extract_wechat4_db_keys(files: list[Path],max_files:int=200) -> list[dict[str,Any]]:
+    candidates=[];seen=set()
+    def add_hex(text:str,source:str):
+        compact=text.strip().lower().removeprefix("0x")
+        if not re.fullmatch(r"[0-9a-f]{64}",compact):return
+        key=bytes.fromhex(compact)
+        if key in seen:return
+        seen.add(key);candidates.append({"key":key,"source":source,"key_sha256":hashlib.sha256(key).hexdigest()})
+    for path in files:
+        try:
+            if len(candidates)>=30 or path.stat().st_size>2*1024*1024:continue
+            lowered=path.name.lower()
+            if path.suffix.lower()==".json":
+                raw_text=path.read_text(encoding="utf-8",errors="ignore")
+                for match in re.finditer(r'(?is)"wechat"[^\n]{0,2000}?"key"\s*:\s*"([0-9a-fA-F]{64})"',raw_text):add_hex(match.group(1),f"json-config:{path.name}")
+                data=json.loads(raw_text)
+                for obj in iter_json_objects(data):
+                    for field in ("key","db_key","passphrase"):
+                        value=obj.get(field)
+                        if isinstance(value,str) and any(token in str(obj).lower() or token in lowered for token in ("wechat","xwechat")):add_hex(value,f"json-config:{path.name}")
+            if any(token in lowered for token in ("config","key","secret","wechat","xwechat")):
+                text=path.read_text(encoding="utf-8",errors="ignore")[:200000]
+                # Prefer explicitly labelled values, then fall back to any
+                # standalone 32-byte hex string in a clearly key-related file.
+                labelled=re.findall(r"(?i)(?:wechat|xwechat|db[_-]?key|passphrase)[^0-9a-f]{0,80}([0-9a-f]{64})",text)
+                values=labelled or re.findall(r"(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])",text)
+                for value in values[:10]:add_hex(value,f"text-config:{path.name}")
+        except Exception:continue
+    return candidates
+
+
+
+def wcdb_blob_text(value: Any, zstd_cache: dict[bytes, str] | None = None) -> tuple[str, str]:
+    """Decode WCDB text, optionally using the system zstd CLI when present."""
+    if value is None:return "","empty"
+    if isinstance(value,str):return value,"plain-text"
+    if not isinstance(value,(bytes,bytearray)):return str(value),"scalar"
+    raw=bytes(value)
+    if not raw:return "","empty"
+    if raw.startswith(b"\x28\xb5\x2f\xfd"):
+        if zstd_cache is not None and raw in zstd_cache:return zstd_cache[raw],"zstd-cached"
+        try:
+            import subprocess
+            proc=subprocess.run(["zstd","-q","-d","-c"],input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=5,check=False)
+            if proc.returncode==0 and proc.stdout:
+                text=proc.stdout.decode("utf-8","replace")
+                if zstd_cache is not None:zstd_cache[raw]=text
+                return text,"zstd"
+        except Exception:pass
+        return "",f"zstd-compressed-{len(raw)}-bytes-manual-decode-required"
+    return raw.decode("utf-8","replace"),"plain-bytes"
+
+
+def parse_wechat4_xml_content(text: str,msg_type: int) -> tuple[str,str]:
+    labels={1:"text",3:"image",34:"voice",43:"video",47:"emoji",48:"location",49:"share/card",50:"call",10000:"system",10002:"recall"}
+    default=labels.get(msg_type,f"type-{msg_type}")
+    if not text.strip().startswith("<"):return default,text
+    try:
+        import xml.etree.ElementTree as ET
+        root=ET.fromstring(text);app=root if root.tag=="appmsg" else root.find("appmsg")
+        if app is None:return default,text
+        subtype=int(app.findtext("type") or msg_type) if str(app.findtext("type") or "").isdigit() else msg_type
+        title=(app.findtext("title") or "").strip();description=(app.findtext("des") or "").strip()
+        if subtype==2001 or "微信红包" in title:return "red-packet",f"[微信红包] {title or description}"
+        if subtype==2000 or "转账" in title:return "transfer",f"[微信转账] {title or description}"
+        if subtype==57:
+            refer=app.find("refermsg");ref=""
+            if refer is not None:ref=f"引用 {(refer.findtext('displayname') or '').strip()}: {(refer.findtext('content') or '').strip()}"
+            return "reply",f"{title} {ref}".strip()
+        parts=" - ".join(part for part in (title,description) if part)
+        return f"share-{subtype}",parts or text
+    except Exception:return default,text
+
+
+def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path, max_rows_per_table: int = 2000) -> dict[str, Any]:
+    result={"contacts_export":"","message_exports":{},"message_rows":0,"contact_rows":0}
+    try:
+        conn=sqlite3.connect(f"file:{db_path}?mode=ro",uri=True);conn.row_factory=sqlite3.Row
+        names=[row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        semantic_dir=output_dir/"wechat4_semantic";semantic_dir.mkdir(parents=True,exist_ok=True)
+        safe=re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:90]
+        if "contact" in names:
+            export=semantic_dir/(safe+".contacts.jsonl");count=0
+            with export.open("w",encoding="utf-8") as handle:
+                for row in conn.execute('SELECT username,remark,nick_name,alias FROM contact LIMIT 5000'):
+                    item=dict(row);item["display_name"]=item.get("remark") or item.get("nick_name") or item.get("alias") or item.get("username")
+                    handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
+            result["contacts_export"]=str(export);result["contact_rows"]=count
+        id_to_sender={}
+        if "Name2Id" in names:
+            try:
+                for row in conn.execute('SELECT rowid,user_name FROM Name2Id'):id_to_sender[row[0]]=row[1]
+            except Exception:pass
+        zstd_cache={}
+        for table in [name for name in names if name.startswith("Msg_")][:20]:
+            columns={row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')}
+            required={"local_id","local_type","real_sender_id","create_time","message_content"}
+            if not required.issubset(columns):continue
+            export=semantic_dir/(safe+"."+table+".jsonl");count=0
+            with export.open("w",encoding="utf-8") as handle:
+                query=f'SELECT local_id,server_id,local_type,real_sender_id,create_time,message_content FROM "{table}" LIMIT ?'
+                for row in conn.execute(query,(max_rows_per_table,)):
+                    raw=row["message_content"];text,encoding=wcdb_blob_text(raw,zstd_cache)
+                    label,parsed=parse_wechat4_xml_content(text,int(row["local_type"] or 0))
+                    ts=int(row["create_time"] or 0)
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],""),"type":row["local_type"],"type_label":label,"content":parsed,"content_encoding":encoding}
+                    if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw)
+                    handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
+            result["message_exports"][table]={"path":str(export),"rows_exported":count};result["message_rows"]+=count
+        conn.close()
+    except Exception as exc:result["error"]=str(exc)[:300]
+    return result
+
+
+def scan_wechat4_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
+    rows=[];targets=[]
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower().replace("\\","/")
+        if lowered.endswith(("-wal","-shm","-journal")) or path.suffix.lower() not in {".db",".sqlite",".sqlite3"}:continue
+        if not ("db_storage" in lowered or "xwechat_files" in lowered):continue
+        try:
+            head=path.read_bytes()[:4096]
+            if len(head)<4096 or head.startswith(b"SQLite format 3\x00"):continue
+            if byte_entropy(head)<7.45:continue
+        except OSError:continue
+        targets.append((path,relative))
+    if not targets:return rows
+    keys=extract_wechat4_db_keys(files)
+    secure_dir=output_dir/"wechat4_sqlcipher"
+    for path,relative in targets[:max_databases]:
+        row={"record_type":"wechat4_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,"key_candidates":len(keys),"sqlcipher_profile":"SQLCipher4 standard, shared 32-byte passphrase, PBKDF2-HMAC-SHA512 256000, HMAC-SHA512, reserve80, page4096","manual_next_step":"WeChat 4.x databases share one 32-byte passphrase recovered outside the offline image (process extraction/config). Supply config.json wechat.key or a key-export file; first-page HMAC cryptographically selects the correct key."}
+        verified=[]
+        for index,item in enumerate(keys[:30]):
+            ok,message=probe_sqlcipher_first_page(path,item["key"],page_size=4096,kdf_iterations=256000,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=False)
+            if ok:verified.append((index,item,message))
+        if verified:
+            index,item,message=verified[0]
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
+            try:
+                pages,pages_verified=decrypt_sqlcipher_db(str(path),item["key"],str(target),page_size=4096,kdf_iterations=256000,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=False)
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if valid:
+                    table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
+                    exports=export_sqlite_table_jsonl(target,table_dir,("",),max_tables=20,max_rows=2000)
+                    semantic=extract_wechat4_semantic_rows(target,relative,output_dir)
+                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_candidate_index":index,"table_exports":exports,"semantic_analysis":semantic,"manual_next_step":"WeChat 4.x database authenticated by page HMAC and decrypted with the shared 32-byte passphrase. Review controlled SQLite/table JSONL and semantic contact/message JSONL; media and uncommon protobuf payloads still require manual correlation. Passphrase bytes are not recorded."})
+                else:row["last_decrypt_error"]=sqlite_error or "decrypted output is not structurally valid SQLite"
+            except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
+        rows.append(row)
+    return rows
+
+
 def scan_qqnt_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 10) -> list[dict[str, Any]]:
     rows=[]
     candidates=[]
@@ -4074,6 +4230,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_qqnt_sqlcipher_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"QQ NT SQLCipher scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_wechat4_sqlcipher_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"WeChat 4 SQLCipher scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:
@@ -4263,6 +4423,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_wechat4_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))

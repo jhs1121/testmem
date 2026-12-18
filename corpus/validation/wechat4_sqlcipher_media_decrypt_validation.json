@@ -1,0 +1,20 @@
+{
+  "sample": "Synthetic WeChat 4.x SQLCipher database and segmented .dat media generated with inverse public algorithms",
+  "status": "validated",
+  "reference": "public Tokisaki-Galaxy/im-forensics WeChat 4.x format documentation",
+  "validated_paths": [
+    "standard SQLCipher4 page layout reserve80/page4096",
+    "shared 32-byte passphrase from config.json wechat.key",
+    "PBKDF2-HMAC-SHA512 256000 database key derivation",
+    "HMAC-SHA512 authenticated page decryption",
+    "contact and Msg_* semantic JSONL projection including Name2Id resolution",
+    "WCDB zstd handoff/decompression hook when zstd is available",
+    "WeChat4 .dat magic/segment length parsing",
+    "AES-128-ECB PKCS7 head decryption",
+    "plaintext middle plus XOR tail reconstruction",
+    "kvcomm key_<code>_*.statistic and wxid candidate correlation",
+    "wxgf HEVC stream extraction path"
+  ],
+  "test_result": "2 passed in 0.57s",
+  "caveat": "full application semantics, CDN media, group-message edge cases and uncommon protobuf payloads still require manual validation; controlled decrypted databases/table rows/media are first-class analyst handoff artifacts"
+}

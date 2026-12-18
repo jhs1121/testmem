@@ -1,0 +1,111 @@
+import ctypes
+import ctypes.util
+import hashlib
+import hmac
+import json
+import os
+import sqlite3
+import struct
+from pathlib import Path
+
+import pytest
+from Crypto.Cipher import AES
+
+from macdfir_sidecar.mobile_apps import scan_mobile_root
+from macdfir_sidecar.wechat4_media import IMAGE_MAGIC, derive_image_key
+
+
+def sqlite_with_reserve(path: Path, reserve: int, statements: list[bytes]) -> bytes:
+    libname = ctypes.util.find_library("sqlite3")
+    if not libname:
+        pytest.skip("sqlite3 shared library unavailable")
+    lib = ctypes.CDLL(libname)
+    db = ctypes.c_void_p()
+    if lib.sqlite3_open(str(path).encode(), ctypes.byref(db)) != 0:
+        pytest.skip("sqlite3 open failed")
+    try:
+        for query in (b"PRAGMA page_size=4096", b"PRAGMA journal_mode=OFF"):
+            lib.sqlite3_exec(db, query, None, None, None)
+        value = ctypes.c_int(reserve)
+        if lib.sqlite3_file_control(db, b"main", 38, ctypes.byref(value)) != 0:
+            pytest.skip("sqlite reserve-bytes file control unavailable")
+        for query in statements:
+            lib.sqlite3_exec(db, query, None, None, None)
+    finally:
+        lib.sqlite3_close(db)
+    data = path.read_bytes()
+    return data + b"\x00" * ((-len(data)) % 4096)
+
+
+def encrypt_sqlcipher4(plain: bytes, secret: bytes, salt: bytes) -> bytes:
+    enc_key = hashlib.pbkdf2_hmac("sha512", secret, salt, 256000, 32)
+    mac_key = hashlib.pbkdf2_hmac("sha512", enc_key, bytes(byte ^ 0x3A for byte in salt), 2, 32)
+    pages = []
+    for page_number in range(1, len(plain) // 4096 + 1):
+        page = plain[(page_number - 1) * 4096:page_number * 4096]
+        start = 16 if page_number == 1 else 0
+        iv = os.urandom(16)
+        ciphertext = AES.new(enc_key, AES.MODE_CBC, iv).encrypt(page[start:4096 - 80])
+        mac = hmac.new(mac_key, ciphertext + iv + struct.pack("<I", page_number), hashlib.sha512).digest()
+        pages.append((salt if page_number == 1 else b"") + ciphertext + iv + mac)
+    return b"".join(pages)
+
+
+def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
+    root = tmp_path / "case"
+    db_dir = root / "xwechat_files" / "wxid_test" / "db_storage" / "message"
+    db_dir.mkdir(parents=True)
+    plain = sqlite_with_reserve(tmp_path / "plain.db", 80, [
+        b'create table contact(username text,remark text,nick_name text,alias text)',
+        b"insert into contact values('wxid_friend','Friend','Nick','alias')",
+        b'create table Name2Id(user_name text)',
+        b"insert into Name2Id values('wxid_friend')",
+        b'create table Msg_x(local_id integer,server_id integer,local_type integer,real_sender_id integer,create_time integer,message_content blob)',
+        b"insert into Msg_x values(1,99,1,1,1700000000,'hello wechat')",
+    ])
+    secret = os.urandom(32)
+    (db_dir / "message_0.db").write_bytes(encrypt_sqlcipher4(plain, secret, os.urandom(16)))
+    (root / "config.json").write_text(json.dumps({"wechat": {"key": secret.hex()}}))
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "wechat4_sqlcipher_database")
+    assert row["decrypted"] is True
+    assert row["hmac_verified_pages"] == row["pages"]
+    semantic = row["semantic_analysis"]
+    assert semantic["contact_rows"] == 1
+    assert semantic["message_rows"] == 1
+    message_file = next(iter(semantic["message_exports"].values()))["path"]
+    message = json.loads(Path(message_file).read_text().splitlines()[0])
+    assert message["content"] == "hello wechat"
+    assert message["sender_wxid"] == "wxid_friend"
+
+
+def test_wechat4_segmented_media_decrypts_with_kvcomm_code_and_wxid(tmp_path):
+    root = tmp_path / "case"
+    attach = root / "xwechat_files" / "wxid_test" / "msg" / "attach" / "abc" / "2026-12" / "Img"
+    kv = root / "xwechat" / "net" / "kvcomm"
+    attach.mkdir(parents=True)
+    kv.mkdir(parents=True)
+    wxid = "wxid_test"
+    code = 1300
+    aes_key, xor_key = derive_image_key(code, wxid)
+    (kv / f"key_{code}_abc.statistic").write_bytes(b"x")
+    plain = bytearray(os.urandom(1800))
+    plain[:3] = b"\xff\xd8\xff"
+    plain[-2:] = b"\xff\xd9"
+    plain = bytes(plain)
+    aes_len = 1024
+    xor_len = 256
+    head = plain[:aes_len]
+    pad = 16 - len(head) % 16
+    ciphertext = AES.new(aes_key, AES.MODE_ECB).encrypt(head + bytes([pad]) * pad)
+    middle = plain[aes_len:len(plain) - xor_len]
+    tail = bytes(byte ^ xor_key for byte in plain[len(plain) - xor_len:])
+    encrypted = IMAGE_MAGIC + struct.pack("<II", aes_len, xor_len) + b"\x01" + ciphertext + middle + tail
+    (attach / "img.dat").write_bytes(encrypted)
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "wechat4_dat_media")
+    assert row["decrypted"] is True
+    assert row["decoded_type"] == "jpg"
+    assert Path(row["decoded_path"]).read_bytes() == plain
