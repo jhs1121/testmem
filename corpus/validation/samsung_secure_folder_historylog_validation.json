@@ -2,5 +2,16 @@
   "sample": "Synthetic Samsung Secure Folder HistoryLog request/result pair modeled on 4n6Wizard public fixture format",
   "status": "validated",
   "transfer": "0->150 Gallery requested 3 moved 3 path /storage/emulated/150/DCIM/Screenshots",
-  "manual_handoff": "Secure Folder events preserve pairing status, profile direction, requested/moved counts, folder paths, raw request/result text and the important limitation that individual filenames are not present in HistoryLog."
+  "manual_handoff": "Secure Folder events preserve pairing status, profile direction, requested/moved counts, folder paths, raw request/result text and the important limitation that individual filenames are not present in HistoryLog.",
+  "reference_fixture": {
+    "source": "4n6Wizard Samsung-HistoryLog-Parser build_fixture_db synthetic fixture copied to /tmp before validation",
+    "events": 8,
+    "status_counts": {
+      "paired": 6,
+      "unpaired_request": 1,
+      "unpaired_result": 1
+    },
+    "transferred_paths": 5,
+    "partial_transfers": 0
+  }
 }
