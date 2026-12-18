@@ -307,6 +307,7 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
     if not any(candidates_by_app.values()):return rows
     tried=0
     allowed={"sqlcipher2-p4096","sqlcipher2-p1024","android-wechat-legacy-no-hmac-p4096","android-wechat-legacy-no-hmac-p1024","sqlcipher3-p4096","sqlcipher3-p1024"}
+    raw_allowed={"raw-key-no-kdf-sha1-p4096","raw-key-no-kdf-sha1-p1024"}
     for path in files:
         if tried>=max_databases:break
         if path.suffix.lower() not in {".db",".sqlite",".sqlite3"}:continue
@@ -323,6 +324,10 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
         result=None;used_formula="";used_hash=""
         for candidate,formula in candidates:
             attempt=decrypt_sqlcipher_auto(path,target_dir,passphrase=candidate,profile_filter=allowed)
+            if isinstance(candidate,bytes) and len(candidate)==32 and attempt.get("status")!="decrypted":
+                raw_attempt=decrypt_sqlcipher_auto(path,target_dir,raw_key_hex=candidate.hex(),profile_filter=raw_allowed)
+                if raw_attempt.get("status")=="decrypted":
+                    attempt=raw_attempt;formula+="-as-raw256-key"
             if attempt.get("status")=="decrypted":
                 result=attempt;used_formula=formula;used_hash=hashlib.sha256(candidate if isinstance(candidate,bytes) else candidate.encode()).hexdigest();break
         row={"record_type":f"{app}_sqlcipher_key_recovery","database":relative,"identity_material_present":{key:bool(value) for key,value in prefs.items()},"candidates_tried":len(candidates),"key_formula":used_formula,"derived_key_sha256":used_hash,"manual_next_step":"Popular Chinese-app SQLCipher key recovery is authenticated by database page MAC. The secret itself is redacted; validate the application version before relying on any public key formula or MMKV key interpretation."}
