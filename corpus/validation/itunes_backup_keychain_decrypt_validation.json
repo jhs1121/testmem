@@ -1,0 +1,16 @@
+{
+  "sample": "Synthetic iTunes keychain-backup.plist plus BackupKeyBag protected by an explicit backup-password candidate",
+  "status": "validated",
+  "validated_paths": [
+    "BackupKeyBag TLV parsing",
+    "DPIC/ITER PBKDF2 key derivation",
+    "RFC3394 class-key unwrap",
+    "AES-KW item-key unwrap",
+    "Apple null-IV AES-GCM authentication",
+    "ASN.1 DER keychain field decoding",
+    "redacted analyst rows plus controlled plaintext export"
+  ],
+  "roundtrip": "topsecret",
+  "manual_handoff": "plaintext credentials are only in controlled artifact output; password and key material are not written",
+  "limitation": "expects keychain-backup.plist after the encrypted iTunes backup file layer has been decrypted; it does not itself decrypt the per-file backup container"
+}

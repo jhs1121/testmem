@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import plistlib
 import re
 import shutil
 import sqlite3
@@ -52,7 +53,7 @@ from .android_bugle import parse_google_messages_bugle
 from .android_clock import parse_android_deskclock
 from .android_notifications import parse_android_notification_database
 from .android_gmail import parse_android_gmail_database
-from .ios_keychain import parse_ios_keychain_backup, plaintext_keychain_entries
+from .ios_keychain import parse_ios_keychain_backup, plaintext_keychain_entries, BackupKeybag, decrypt_itunes_keychain_entries, secret_redacted_fields
 from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
 from .ios_telephony import parse_ios_telephony_database, apple_time
 from .ios_notes import parse_ios_notes_database
@@ -3111,6 +3112,78 @@ def scan_ios_secure_messaging_databases(files: list[Path], root_path: Path, outp
     return rows
 
 
+
+def itunes_backup_password_candidates(files: list[Path], root_path: Path, max_candidates: int = 5) -> list[tuple[str, str]]:
+    """Collect explicitly supplied iTunes backup passwords without persisting them."""
+    candidates=[]
+    for index,value in enumerate(re.split(r"[\n,;]+",os.environ.get("MACDFIR_ITUNES_BACKUP_PASSWORDS",""))):
+        value=value.strip()
+        if value:candidates.append((f"environment[{index}]",value))
+    interesting=("itunes","backup","password","passphrase","readme","notes","note","clue")
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower()
+        if path.stat().st_size>256*1024 or not any(token in lowered for token in interesting):continue
+        try:text=path.read_text(encoding="utf-8",errors="ignore")[:100000]
+        except Exception:continue
+        for line in text.splitlines():
+            if any(token in line.lower() for token in ("itunes","backup","password","passphrase")):
+                value=line.split("=",1)[-1].split(":",1)[-1].strip().strip('"\'')
+                if value and len(value)<=256 and not value.lower().startswith(("password","passphrase")):candidates.append((relative,value))
+                if len(candidates)>=max_candidates:break
+    unique=[];seen=set()
+    for source,value in candidates:
+        if value not in seen:seen.add(value);unique.append((source,value))
+        if len(unique)>=max_candidates:break
+    return unique
+
+
+def scan_itunes_keychain(files: list[Path], root_path: Path, output_dir: Path, max_keychains: int = 5) -> list[dict[str, Any]]:
+    rows=[]
+    manifests=[];keychains=[]
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower().replace("\\","/")
+        if path.name=="Manifest.plist":manifests.append((path,relative))
+        elif path.name=="keychain-backup.plist":keychains.append((path,relative))
+    if not manifests or not keychains:return rows
+    passwords=itunes_backup_password_candidates(files,root_path)
+    keybags=[]
+    for manifest_path,manifest_relative in manifests[:3]:
+        try:manifest=plistlib.loads(manifest_path.read_bytes())
+        except Exception:continue
+        blob=manifest.get("BackupKeyBag") if isinstance(manifest,dict) else None
+        if not isinstance(blob,(bytes,bytearray)):continue
+        for password_index,(source,password) in enumerate(passwords):
+            keybag=BackupKeybag(bytes(blob))
+            if keybag.unlock(password):
+                keybags.append((keybag,manifest_relative,source,password_index));break
+    for keychain_path,keychain_relative in keychains[:max_keychains]:
+        try:parsed=plistlib.loads(keychain_path.read_bytes())
+        except Exception:
+            rows.append({"record_type":"itunes_keychain_backup","file":keychain_relative,"decrypted":False,"manual_next_step":"keychain-backup.plist is not readable plist. If this is still an encrypted iTunes backup file, decrypt the backup file layer first; this scanner expects the already decrypted keychain plist and separately unlocks v_Data entries with BackupKeyBag."});continue
+        row={"record_type":"itunes_keychain_backup","file":keychain_relative,"password_candidates_tested":len(passwords),"unlocked_keybags":len(keybags),"manual_next_step":"iTunes backup keychain entries need the backup password to unwrap BackupKeyBag class keys. Supply MACDFIR_ITUNES_BACKUP_PASSWORDS or a nearby explicit password note; plaintext credentials remain controlled."}
+        for keybag,manifest_relative,password_source,password_index in keybags:
+            entries,meta=decrypt_itunes_keychain_entries(parsed,keybag)
+            if not entries:continue
+            target_dir=output_dir/"itunes_keychain";target_dir.mkdir(parents=True,exist_ok=True)
+            target=target_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",keychain_relative)[:90]+".json")
+            def clean(value:Any)->Any:
+                if isinstance(value,(bytes,bytearray)):
+                    try:return bytes(value).decode("utf-8")
+                    except Exception:return {"base16":bytes(value).hex()}
+                if isinstance(value,dict):return {str(k):clean(v) for k,v in value.items()}
+                if isinstance(value,list):return [clean(v) for v in value]
+                return value
+            target.write_text(json.dumps([{str(k):clean(v) for k,v in entry.items()} for entry in entries],ensure_ascii=False,indent=2),encoding="utf-8")
+            row.update({"decrypted":True,**meta,"manifest":manifest_relative,"password_source":password_source,"password_candidate_index":password_index,"decrypted_entries_export":str(target),"decrypted_item_preview":[secret_redacted_fields({k:v for k,v in entry.items() if not str(k).startswith('_')}) for entry in entries[:20]],"manual_next_step":"BackupKeyBag unlocked with the supplied backup-password candidate and item keys authenticated. Review the controlled decrypted entries JSON for plaintext credentials; rows/previews redact secret values and passwords/key material are not recorded."})
+            break
+        rows.append(row)
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -3132,6 +3205,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_ios_secure_messaging_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"iOS secure messaging scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_itunes_keychain(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"iTunes keychain scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:
