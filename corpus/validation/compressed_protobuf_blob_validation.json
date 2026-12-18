@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic gzip-compressed protobuf note payload",
+  "status": "validated",
+  "decoded_text": "Apple Notes secret body",
+  "impact": "generic mobile binary blob decoding now parses protobuf nested inside gzip/zlib wrappers, covering Apple Notes ZDATA-style payloads without claiming application-specific semantics",
+  "manual_handoff": "original blob bytes and decoded field-number tree remain available; analysts must validate field semantics against the app/version before attribution"
+}

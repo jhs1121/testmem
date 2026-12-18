@@ -257,6 +257,17 @@ def decode_binary_blob(value: bytes) -> dict[str, Any]:
     apple_fields = decode_apple_blob_fields(value)
     if apple_fields:
         result.update(apple_fields)
+    inflated_protobuf = []
+    inflated_texts = []
+    for candidate in inflate_candidates(value):
+        nested_fields = parse_protobuf(candidate)
+        if nested_fields:
+            inflated_protobuf.append(nested_fields[:40])
+            inflated_texts.extend(collect_decoded_text(nested_fields))
+    if inflated_protobuf:
+        result["inflated_protobuf_fields"] = inflated_protobuf[:3]
+    if inflated_texts:
+        result["inflated_protobuf_texts"] = list(dict.fromkeys(inflated_texts))[:30]
     fields = parse_protobuf(value)
     if fields:
         result["protobuf_fields"] = fields
