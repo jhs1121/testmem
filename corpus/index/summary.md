@@ -2,26 +2,26 @@
 
 - 索引条目：49105
 - 题目/挑战单元：53207
-- 比赛/组织数：2605
-- 附件文件数：8487647
-- 附件体量：2800.15 GiB
+- 比赛/组织数：2606
+- 附件文件数：8487669
+- 附件体量：2799.04 GiB
 - 仅外链附件的挑战：5720
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 23652 |
-| stego_media | 16584 |
+| network | 23651 |
+| stego_media | 16585 |
 | server_linux | 14054 |
 | email | 13721 |
 | vehicle | 13069 |
 | memory | 12881 |
 | ics_ot | 12490 |
 | disk | 12027 |
-| encrypted_archive | 11192 |
-| program_reverse | 10208 |
-| windows | 6780 |
+| encrypted_archive | 11189 |
+| program_reverse | 10209 |
+| windows | 6779 |
 | database | 5075 |
 | mobile | 4928 |
 | other | 4245 |
@@ -71,7 +71,7 @@
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 666272 |
+| md | 666275 |
 | png | 38416 |
 | py | 30184 |
 | json | 24470 |
@@ -84,9 +84,9 @@
 | php | 3586 |
 | yml | 3567 |
 | sh | 3246 |
-| zip | 3009 |
+| zip | 3008 |
 | yaml | 2894 |
-| pdf | 2025 |
+| pdf | 2027 |
 | csv | 1764 |
 | tsx | 1679 |
 | mjs | 1639 |
