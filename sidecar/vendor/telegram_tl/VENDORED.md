@@ -1,0 +1,1 @@
+Telegram TL schema JSON is vendored compressed from kochenderKoch/tl_process (Apache-2.0). MacDFIR implements an independent Python decoder using the same TL wire-format rules; no Rust code is copied.

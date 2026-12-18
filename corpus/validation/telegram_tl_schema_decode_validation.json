@@ -1,0 +1,17 @@
+{
+  "sample": "Public reiko_acquisition Telegram Android cache4.db plus synthetic dataJSON/userEmpty fixtures",
+  "status": "validated-real-sample",
+  "real_sample_results": {
+    "rows_scanned": 69,
+    "tl_objects_decoded": 65,
+    "decode_errors": 4,
+    "message_text_examples": [
+      "Hi there. I moved.",
+      "I totally missed this. Hey, what's up!"
+    ],
+    "users_decoded": "names/usernames/phone numbers decoded from schema-driven TL objects"
+  },
+  "implementation": "independent Python TL wire-format decoder plus compressed Apache-2.0 schema metadata; constructor layer fallback with ambiguity caveat",
+  "manual_handoff": "raw .tlblob exports retain SHA256 and database message metadata; decoded constructor/layer is evidence, not automatic proof when constructor IDs are ambiguous",
+  "regression_fix": "telegram blob export directory now creates missing parents instead of silently dropping messages in standalone scans"
+}

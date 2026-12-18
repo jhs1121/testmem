@@ -38,6 +38,7 @@ from .paytm_forensics import scan_paytm_root
 from .apple_keyed_archive import decode_blob_fields as decode_apple_blob_fields, scan_keyed_archive_file
 from .chinese_apps_forensics import scan_chinese_mobile_apps
 from .biome_forensics import scan_biome_files
+from .telegram_tl import decode_tl_object, truncate_decoded
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -1688,6 +1689,7 @@ def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, m
         users: dict[int, dict[str, Any]] = {}
         for uid, name, data in conn.execute("SELECT uid, name, data FROM users LIMIT ?", (max_users,)):
             strings = extract_tl_like_strings(data or b"", max_length=1000)
+            tl_object, tl_error = decode_tl_object(data or b"")
             parts = str(name or "").split(";;;")
             display_name = parts[0] if parts else ""
             username = parts[1] if len(parts) > 1 else ""
@@ -1701,11 +1703,14 @@ def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, m
                 "username": username,
                 "phone": phone,
                 "tl_strings": strings[:10],
-                "manual_next_step": "Telegram user blobs are serialized TL objects; this row preserves exact uid, display name/username plus bounded extracted strings for manual validation.",
+                "tl_object": truncate_decoded(tl_object) if tl_object else {},
+                "tl_decode_error": tl_error,
+                "manual_next_step": "Telegram user blobs are serialized TL objects; schema-driven decoded fields are included when recognized, while exact bytes/database uid and bounded strings remain the provenance for manual validation.",
             }
             rows.append(row)
             users[int(uid)] = row
         for did, date, unread_count, last_mid, data in conn.execute("SELECT did,date,unread_count,last_mid,data FROM dialogs LIMIT 5000"):
+            dialog_tl, dialog_tl_error = decode_tl_object(data or b"")
             rows.append({
                 "record_type": "telegram_dialog",
                 "app": "telegram_android",
@@ -1716,6 +1721,8 @@ def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, m
                 "unread_count": unread_count,
                 "last_message_id": last_mid,
                 "tl_strings": extract_tl_like_strings(data or b"", max_length=1000)[:10],
+                "tl_object": truncate_decoded(dialog_tl) if dialog_tl else {},
+                "tl_decode_error": dialog_tl_error,
                 "event_time": telegram_epoch_utc(date),
                 "manual_next_step": "Dialog metadata ties peer id, last activity and unread state; correlate dialog_id with message uid and extracted media paths.",
             })
@@ -1725,9 +1732,18 @@ def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, m
         ):
             blob = data or b""
             strings = extract_tl_like_strings(blob)
+            tl_object, tl_error = decode_tl_object(blob)
             media_hint = telegram_media_hint(strings)
             text = ""
+            if tl_object:
+                for key in ("message", "text", "caption"):
+                    value = tl_object.get(key)
+                    if isinstance(value, str) and len(value) >= 3:
+                        text = value
+                        break
             for candidate in strings:
+                if text:
+                    break
                 if re.search(r"application/|/storage/emulated/|/android/data/|\.tgs$|\.jpe?g$|\.mp4$|\.ogg$", candidate, re.I):
                     continue
                 if len(candidate) >= 3:
@@ -1736,7 +1752,7 @@ def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, m
             digest = hashlib.sha256(blob).hexdigest()
             blob_path = ""
             if blob and len(blob) <= 256 * 1024:
-                blob_dir.mkdir(exist_ok=True)
+                blob_dir.mkdir(parents=True, exist_ok=True)
                 target = blob_dir / f"{digest[:16]}_mid{mid}.tlblob"
                 if not target.exists():
                     target.write_bytes(blob)
@@ -1758,13 +1774,15 @@ def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, m
                 "is_channel": bool(is_channel),
                 "text": text,
                 "tl_strings": strings[:12],
+                "tl_object": truncate_decoded(tl_object) if tl_object else {},
+                "tl_decode_error": tl_error,
                 "media_hint": media_hint,
                 "media_paths": [item for item in strings if item.startswith(("/storage/", "/Android/", "/android/"))][:5],
                 "blob_sha256": digest,
                 "blob_size": len(blob),
                 "blob_path": blob_path,
                 "event_time": telegram_epoch_utc(date),
-                "manual_next_step": "Telegram messages are serialized TL objects. The exact blob is exported with hash/offset-independent message metadata; use extracted strings and media paths as pivots, then validate full TL semantics manually if the competition requires fields not decoded here.",
+                "manual_next_step": "Telegram messages are serialized TL objects. Schema-driven decoded fields are included when a constructor/layer is recognized; exact blob export, hash, database metadata, strings and media paths remain provenance. Validate ambiguous constructor layers before attributing fields.",
             })
         return rows
     except Exception:
