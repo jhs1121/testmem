@@ -1,0 +1,10 @@
+{
+  "sample": "Synthetic Android packages.list and randomized data/app path fixtures",
+  "status": "validated",
+  "rows": [
+    "android_installed_package",
+    "android_installed_apk"
+  ],
+  "manual_handoff": "package inventory is attribution context with explicit caveat; APK path inference remains heuristic until manifest/signature validation",
+  "additional": "Signal Android .backup files are explicitly inventoried as encrypted backups rather than unknown blobs"
+}

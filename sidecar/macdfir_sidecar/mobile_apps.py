@@ -9,6 +9,7 @@ import sqlite3
 import tempfile
 import time
 import urllib.parse
+import xml.etree.ElementTree as ET
 import zlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -2713,6 +2714,51 @@ def parse_firefox_logins_json(path: Path, relative: str, max_rows: int = 5000) -
     return rows
 
 
+def scan_android_package_inventory(files: list[Path], root_path: Path, max_rows: int = 1000) -> list[dict[str, Any]]:
+    rows=[]
+    package_rows={}
+    apk_rows=[]
+    for path in files[:200000]:
+        try:
+            relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative=str(path)
+        lowered=relative.lower()
+        try:
+            if lowered.endswith("data/system/packages.xml") or lowered.endswith("misc_ce/0/packages.xml"):
+                root=ET.parse(path).getroot()
+                for package in root.findall("package")[:max_rows]:
+                    name=package.get("name") or ""
+                    if not name:
+                        continue
+                    package_rows[name]={"source_file":relative,"package":name,"version_name":package.get("versionName") or "","version_code":package.get("versionCode") or package.get("versionCodeMajor") or "","code_path":package.get("codePath") or "","native_library_path":package.get("nativeLibraryPath") or "","shared_user_id":package.get("sharedUserId") or package.get("userId") or "","first_install_time":package.get("firstInstallTime") or "","last_update_time":package.get("lastUpdateTime") or "","installer":package.get("installer") or "","source_type":"packages.xml"}
+            elif lowered.endswith("data/system/packages.list"):
+                for line in path.read_text(encoding="utf-8",errors="replace").splitlines()[:max_rows]:
+                    parts=line.split()
+                    if len(parts)>=4:
+                        package_rows.setdefault(parts[0],{"source_file":relative,"package":parts[0],"uid":parts[1],"debuggable":parts[2],"data_directory":parts[3],"seinfo":parts[4] if len(parts)>4 else "","source_type":"packages.list"})
+            elif path.name.lower() in {"base.apk","split_config.arm64_v8a.apk","split_config.en.apk"} and "/app/" in lowered:
+                parts=relative.split("/")
+                package_hint=""
+                for part in reversed(parts[:-1]):
+                    cleaned=re.sub(r"^~~[^/]*", "", part)
+                    cleaned=re.sub(r"-[A-Za-z0-9_-]{6,}$", "", cleaned)
+                    cleaned=re.sub(r"-\d+$", "", cleaned)
+                    if cleaned and cleaned not in {"app","data"}:
+                        package_hint=cleaned
+                        break
+                apk_rows.append({"source_file":relative,"package":package_hint or path.parent.name,"apk_file":relative,"size_bytes":path.stat().st_size,"source_type":"apk-path-inference"})
+        except Exception:
+            continue
+    for row in list(package_rows.values())[:max_rows]:
+        row.update({"record_type":"android_installed_package","manual_next_step":"Installed Android package inventory is attribution context, not proof of current use. Correlate package data directory, APK hash/signature, user ID/profile, installation timestamps and application databases before attributing artifacts."})
+        rows.append(row)
+    for row in apk_rows[:max(0,max_rows-len(rows))]:
+        row.update({"record_type":"android_installed_apk","manual_next_step":"APK path inference is heuristic because Android uses randomized install directories. Validate the actual package/version/signer by parsing base.apk or packages.xml before attribution."})
+        rows.append(row)
+    return rows[:max_rows]
+
+
 def scan_android_multiuser_context(files: list[Path], root_path: Path, max_rows: int = 200) -> list[dict[str, Any]]:
     rows=[]
     seen=set()
@@ -2781,6 +2827,7 @@ def scan_encrypted_mobile_artifacts(files: list[Path], root_path: Path, max_rows
             interesting = (
                 name in interesting_names
                 or suffix in {".enc", ".keystore", ".key", ".crypt", ".crypto"}
+                or (suffix == ".backup" and "signal" in lowered)
                 or "keystore" in lowered
                 or "encrypted" in lowered
                 or ("shared_prefs" in lowered and suffix == ".xml")
@@ -2793,12 +2840,14 @@ def scan_encrypted_mobile_artifacts(files: list[Path], root_path: Path, max_rows
                 continue
             entropy_value = byte_entropy(sample)
             xml_plaintext = sample.lstrip().startswith((b"<", b"<?xml"))
-            explicit = name in interesting_names or suffix in {".enc", ".keystore", ".key", ".crypt", ".crypto"} or "keystore" in lowered or "encrypted" in lowered
+            explicit = name in interesting_names or suffix in {".enc", ".keystore", ".key", ".crypt", ".crypto"} or "keystore" in lowered or "encrypted" in lowered or (suffix == ".backup" and "signal" in lowered)
             if not explicit and xml_plaintext:
                 continue
             if entropy_value < 7.0 and not explicit:
                 continue
-            if "keystore" in lowered or suffix in {".keystore", ".key"}:
+            if suffix == ".backup" and "signal" in lowered:
+                protection = "signal-encrypted-android-backup"
+            elif "keystore" in lowered or suffix in {".keystore", ".key"}:
                 protection = "android-keystore-or-key-material"
             elif "shared_prefs" in lowered:
                 protection = "possible-tee-bound-encrypted-shared-preferences"
@@ -2812,6 +2861,7 @@ def scan_encrypted_mobile_artifacts(files: list[Path], root_path: Path, max_rows
                 "size_bytes": size,
                 "sample_entropy": round(entropy_value, 4),
                 "protection_class": protection,
+                "backup_format": "signal-android-backup" if suffix == ".backup" and "signal" in lowered else "",
                 "plaintext_xml": xml_plaintext,
                 "manual_next_step": "Encrypted/protected mobile artifact inventoried without claiming decryption. Determine the app-specific KEK/TEE/keystore wrapping chain from acquisition context, paired device state or application reversing before attempting decryption; compressed/high-entropy files are not proof of encryption.",
             })
@@ -2834,6 +2884,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
     specialized_rows.extend(scan_encrypted_mobile_artifacts(files, root_path))
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
+    specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:
         if scanned >= MAX_DBS:
             break
