@@ -1,0 +1,11 @@
+{
+  "sample": "ImaginaryCTF 2025 Digital Forensics dinosaur STEGosaurus.txt public word-grid steganography challenge",
+  "status": "validated",
+  "word_count": 50176,
+  "grid": "224x224",
+  "unique_tokens": 47,
+  "reconstructed_png_sha256": "722a7d3f0393fa0118760430199c06267bff80ccce4609d8075372fe25b91178",
+  "visible_intermediate": "spectral reconstruction renders the dinosaur image and embedded QR region clearly enough for manual cropping/repair",
+  "automatic_qr_decoded": false,
+  "manual_handoff": "Rows export normal and inverted PNGs, token inventory/counts, dimensions and exact reconstruction method. This satisfies manual continuation even though the noisy QR still requires crop/repair or external decoding."
+}

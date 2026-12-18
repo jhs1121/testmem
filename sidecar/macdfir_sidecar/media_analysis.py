@@ -1099,6 +1099,98 @@ try:
                 })
         return count
 
+    def word_grid_paths():
+        candidates = []
+        if os.path.isfile(target_path):
+            candidates = [target_path] if target_path.lower().endswith((".txt", ".text")) else []
+        elif os.path.isdir(target_path):
+            for root, _, files in os.walk(target_path):
+                for name in files:
+                    if name.lower().endswith((".txt", ".text")):
+                        candidates.append(os.path.join(root, name))
+        for path in sorted(candidates, key=lambda value: os.path.getsize(value) if os.path.exists(value) else 0)[:40]:
+            try:
+                if os.path.getsize(path) <= 8 * 1024 * 1024:
+                    yield path
+            except OSError:
+                continue
+
+    def analyze_word_grid_text(path):
+        import numpy as np
+        try:
+            text = open(path, "r", encoding="utf-8", errors="replace").read(8 * 1024 * 1024)
+        except OSError as exc:
+            return {"file": path, "error": str(exc)[:200]}
+        words = text.split()
+        count = len(words)
+        if count < 256 or count > 1000000:
+            return None
+        side = int(math.isqrt(count)) if "math" in globals() else int(count ** 0.5)
+        if side * side != count:
+            return None
+        unique = sorted(set(words))
+        if not 2 <= len(unique) <= 160:
+            return None
+        token_to_index = {word: index for index, word in enumerate(unique)}
+        grid = np.array([token_to_index[word] for word in words], dtype=np.int32).reshape((side, side))
+        n = len(unique)
+        adjacency = np.zeros((n, n), dtype=np.float32)
+        for left, right in ((grid[:, :-1], grid[:, 1:]), (grid[:-1, :], grid[1:, :])):
+            np.add.at(adjacency, (left.ravel(), right.ravel()), 1)
+            np.add.at(adjacency, (right.ravel(), left.ravel()), 1)
+        np.fill_diagonal(adjacency, 0)
+        degree = adjacency.sum(axis=1)
+        inverse_sqrt_degree = np.diag(1.0 / np.sqrt(degree + 1e-9))
+        laplacian = np.eye(n) - inverse_sqrt_degree @ adjacency @ inverse_sqrt_degree
+        try:
+            _, eigenvectors = np.linalg.eigh(laplacian)
+            fiedler = eigenvectors[:, 1]
+        except Exception as exc:
+            return {"file": path, "analysis_type": "word_grid_reconstruction", "error": str(exc)[:240], "word_count": count, "unique_tokens": len(unique)}
+        normalized = (fiedler - fiedler.min()) / (fiedler.max() - fiedler.min() + 1e-9)
+        gray = (normalized[grid] * 255).astype(np.uint8)
+        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(path))[:80]
+        normal_path = os.path.join(output_dir, f"wordgrid_{safe}.png")
+        inverted_path = os.path.join(output_dir, f"wordgrid_{safe}_inverted.png")
+        Image.fromarray(gray, "L").save(normal_path)
+        Image.fromarray(255 - gray, "L").save(inverted_path)
+        qr_texts = []
+        try:
+            import cv2  # type: ignore
+            detector = cv2.QRCodeDetector()
+            for label, image_array in (("normal", gray), ("inverted", 255 - gray)):
+                enlarged = cv2.resize(image_array, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+                decoded, points, _ = detector.detectAndDecode(enlarged)
+                if decoded:
+                    qr_texts.append({"polarity": label, "text": decoded, "points": points.tolist() if points is not None else []})
+        except Exception:
+            pass
+        return {
+            "file": path,
+            "analysis_type": "word_grid_reconstruction",
+            "word_count": count,
+            "grid_width": side,
+            "grid_height": side,
+            "unique_tokens": len(unique),
+            "token_preview": unique[:80],
+            "spectral_embedding": "normalized Laplacian Fiedler vector using horizontal/vertical token adjacency",
+            "wordgrid_image": normal_path,
+            "wordgrid_inverted_image": inverted_path,
+            "wordgrid_qr_codes": qr_texts,
+            "manual_next_step": "Open the normal and inverted reconstructed PNGs. Text mosaics often encode QR codes or pictures whose palette is unknown; compare both polarities, crop suspicious square regions, and repair QR finder/timing/alignment patterns before scanning.",
+        }
+
+    def analyze_word_grids(max_files=12):
+        count = 0
+        for path in word_grid_paths():
+            if count >= max_files:
+                break
+            row = analyze_word_grid_text(path)
+            if row:
+                rows.append(row)
+                count += 1
+        return count
+
     def analyze_av(max_av_files=80):
         seen_av = 0
         for path in media_paths():
@@ -2206,10 +2298,12 @@ try:
         rows.append(row)
 
     av_seen = 0
+    wordgrid_seen = 0
     if mode == "aiforensics":
         av_seen = analyze_ai_forensics(max_files)
     elif mode == "steg":
         av_seen = analyze_av()
+        wordgrid_seen = analyze_word_grids()
     for path in ([] if mode == "aiforensics" else image_paths()):
         if seen >= max_files:
             break
@@ -2232,7 +2326,7 @@ try:
     with open(rows_output, "w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    result["files"] = seen + av_seen
+    result["files"] = seen + av_seen + wordgrid_seen
     result["rows"] = len(rows)
     result["ok"] = True
 except Exception as exc:
