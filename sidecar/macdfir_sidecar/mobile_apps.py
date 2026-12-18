@@ -3438,6 +3438,65 @@ def scan_android_signal_databases(files: list[Path], root_path: Path, output_dir
     return rows
 
 
+
+def plaintext_header_sqlcipher_metadata(path: Path) -> dict[str, Any]:
+    """Detect SQLCipher files that keep a 32-byte plaintext SQLite header."""
+    try:
+        if not path.is_file() or path.stat().st_size < 4096 or path.suffix.lower() in {".jpg",".jpeg",".png",".mp4",".zip"}:return {}
+        sample=path.read_bytes()[:4096]
+    except OSError:return {}
+    if not sample.startswith(b"SQLite format 3\x00"):return {}
+    page_size=int.from_bytes(sample[16:18],"big")
+    if page_size==1:page_size=65536
+    reserved=sample[20] if len(sample)>20 else 0
+    if page_size not in {512,1024,2048,4096,8192,16384,32768,65536} or reserved < 16:return {}
+    encrypted_region=sample[32:min(len(sample),page_size-reserved if page_size<=len(sample) else len(sample))]
+    value=byte_entropy(encrypted_region)
+    if value < 7.2:return {}
+    return {"plaintext_header_sqlcipher":True,"page_size":page_size,"reserved_bytes_per_page":reserved,"encrypted_region_entropy":round(value,4),"detection":"SQLite magic plus valid page header but high-entropy encrypted page body/reserved bytes"}
+
+
+def all_grdb_length_keychain_specs(files: list[Path]) -> list[dict[str, Any]]:
+    specs=[]
+    for path in files:
+        if path.name not in ("backup_keychain_v2.plist","keychain-backup.plist"):continue
+        for entry in plaintext_keychain_entries(path):
+            secret=entry.get("v_Data")
+            if isinstance(secret,str):secret=secret.encode("utf-8")
+            if isinstance(secret,(bytes,bytearray)) and len(bytes(secret))==48:
+                copied={"key":bytes(secret)[:32],"salt":bytes(secret)[32:48],"source_keychain":path.name,"account":keychain_text(entry.get("acct")),"access_group":keychain_text(entry.get("agrp")),"service":keychain_text(entry.get("svce"))}
+                if not any(existing["key"]==copied["key"] and existing["salt"]==copied["salt"] for existing in specs):specs.append(copied)
+    return specs
+
+
+def scan_plaintext_header_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
+    rows=[];candidates=[]
+    for path in files:
+        metadata=plaintext_header_sqlcipher_metadata(path)
+        if not metadata:continue
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        candidates.append((path,relative,metadata))
+    if not candidates:return rows
+    specs=all_grdb_length_keychain_specs(files)
+    secure_dir=output_dir/"plaintext_header_sqlcipher"
+    for path,relative,metadata in candidates[:max_databases]:
+        row={"record_type":"plaintext_header_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,**metadata,"key_candidates":len(specs),"manual_next_step":"SQLCipher database keeps a 32-byte plaintext SQLite header and stores its salt externally, a pattern used by GRDB-based iOS apps. Recover the app-specific 48-byte key spec from the keychain/secrets artifact; do not mistake the readable magic for a valid plaintext SQLite database."}
+        for index,spec in enumerate(specs[:20]):
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
+            try:
+                pages,verified=decrypt_sqlcipher_db(str(path),spec["key"],str(target),kdf_iterations=1,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=True,external_salt=spec["salt"],plaintext_header_size=32)
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if not pages or not verified or not valid:continue
+                table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
+                exports=export_sqlite_table_jsonl(target,table_dir,("message","user","peer","chat","thread","contact","t"),max_tables=20)
+                row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":verified,"table_count":table_count,"decrypted_database":str(target),"keychain_source":spec["source_keychain"],"keychain_account":spec["account"],"keychain_access_group":spec["access_group"],"keychain_candidate_index":index,"table_exports":exports,"manual_next_step":"Plaintext-header SQLCipher database authenticated and decrypted with a 48-byte keychain key spec. Review controlled SQLite/table exports; because the key was selected generically, validate app ownership before attribution."})
+                break
+            except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
+        rows.append(row)
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -3467,6 +3526,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_android_signal_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"Android Signal scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_plaintext_header_sqlcipher_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"Plaintext-header SQLCipher scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:

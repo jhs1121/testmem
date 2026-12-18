@@ -1,0 +1,17 @@
+{
+  "sample": "Public FLOW Telegraph iOS postbox db_sqlite fixture",
+  "status": "validated_detection",
+  "validated_paths": [
+    "SQLite plaintext magic accepted as container clue rather than plaintext proof",
+    "page-size/reserved-byte header interpretation",
+    "high-entropy encrypted body detection",
+    "manual key-recovery next step"
+  ],
+  "observed": {
+    "page_size": 4096,
+    "reserved_bytes_per_page": 80,
+    "encrypted_region_entropy": 7.9479
+  },
+  "manual_handoff": "the scanner preserves the exact source file and explains that a 48-byte GRDB keychain key spec is required; generic keychain keys are tried with authentication when available",
+  "decryption_integration": "any 48-byte keychain secret can be tried as a raw SQLCipher key plus external salt and successful HMAC/SQLite validation produces controlled SQLite/table JSONL exports"
+}
