@@ -2402,7 +2402,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 whatsapp_rows = parse_whatsapp_sqlite_database(path, relative)
                 if whatsapp_rows:
                     specialized_rows.extend(whatsapp_rows)
-            telephony_rows = parse_android_telephony_database(path, relative)
+            telephony_rows = parse_android_telephony_database(path, relative, output_dir)
             if telephony_rows:
                 specialized_rows.extend(telephony_rows)
             browser_rows = parse_mobile_browser_database(path, relative)

@@ -219,6 +219,13 @@ def test_android_sms_contacts_and_call_log(tmp_path):
     conn=sqlite3.connect(root/'mmssms.db')
     conn.execute('create table sms(_id integer primary key,thread_id integer,address text,date integer,date_sent integer,type integer,read integer,body text,service_center text)')
     conn.execute('insert into sms values(1,1,?,1700000000000,1700000000000,2,1,?,?)',('10086','flag{sms-body}','+8613800000000'))
+    conn.execute('create table pdu(_id integer,thread_id integer,date integer,m_type integer,sub text,ct_t text)')
+    conn.execute('insert into pdu values(1,1,1700000000,128,?,?)',('MMS subject','application/vnd.wap.multipart.related'))
+    conn.execute('create table addr(msg_id integer,address text,type integer,charset integer)')
+    conn.execute('insert into addr values(1,?,137,106)',('+8613800138000',))
+    conn.execute('insert into addr values(1,?,151,106)',('+8613900139000',))
+    conn.execute('create table part(_id integer,mid integer,seq integer,ct text,name text,text text,data blob)')
+    conn.execute('insert into part values(1,1,0,?,?,?,?)',('image/jpeg','photo.jpg','',b'\xff\xd8JPEGDATA'))
     conn.commit();conn.close()
     conn=sqlite3.connect(root/'contacts2.db')
     conn.execute('create table mimetypes(_id integer,mimetype text)')
@@ -238,6 +245,10 @@ def test_android_sms_contacts_and_call_log(tmp_path):
     assert sms['body']=='flag{sms-body}' and sms['direction']=='outgoing'
     assert contact['value']=='13800138000' and contact['kind']=='phone'
     assert call['call_type']=='missed' and call['duration_seconds']==32
+    pdu=next(row for row in rows if row.get('record_type')=='android_mms_pdu')
+    part=next(row for row in rows if row.get('record_type')=='android_mms_part')
+    assert pdu['sender']=='+8613800138000' and pdu['recipients']==['+8613900139000']
+    assert part['content_type']=='image/jpeg' and part['export_path'] and (tmp_path/'out'/'android_mms_parts'/'mms_1_1_photo.jpg').exists()
 
 
 def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):

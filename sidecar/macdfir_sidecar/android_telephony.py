@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import sqlite3
+import hashlib
+import re
 import urllib.parse
 from pathlib import Path
 from typing import Any
@@ -35,7 +37,7 @@ def columns(conn: sqlite3.Connection, table: str) -> list[str]:
         return []
 
 
-def parse_mmssms_database(path: Path, source: str, max_rows: int = 10000) -> list[dict[str, Any]]:
+def parse_mmssms_database(path: Path, source: str, output_dir: Path | None = None, max_rows: int = 10000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
         conn = readonly(path)
@@ -69,6 +71,56 @@ def parse_mmssms_database(path: Path, source: str, max_rows: int = 10000) -> lis
                     "raw_subset": {key: row.get(key) for key in ["_id", "thread_id", "address", "person", "date", "date_sent", "type", "read", "status", "subject", "body", "service_center", "creator", "sub_id"] if key in row},
                     "manual_next_step": "Android SMS provider row. Validate direction/type, date versus date_sent and thread recipient mapping; deleted messages may still appear in SQLite freelist/WAL carving rather than this live table.",
                 })
+        mms_addresses: dict[int, list[dict[str, Any]]] = {}
+        if "addr" in tables:
+            try:
+                addr_cols = columns(conn, "addr")
+                addr_select = ",".join(f'"{column}"' for column in addr_cols)
+                for item in conn.execute(f"SELECT {addr_select} FROM addr LIMIT ?", (max_rows,)):
+                    row = dict(item)
+                    msg_id = int(row.get("msg_id") or row.get("pdu_id") or 0)
+                    mms_addresses.setdefault(msg_id, []).append(row)
+            except Exception:
+                pass
+        if "part" in tables and "pdu" in tables:
+            try:
+                part_cols = columns(conn, "part")
+                part_select = ",".join(f'"{column}"' for column in part_cols)
+                export_root = (output_dir or path.parent) / "android_mms_parts"
+                for item in conn.execute(f"SELECT {part_select} FROM part LIMIT ?", (max_rows,)):
+                    row = dict(item)
+                    blob = row.get("data") or row.get("_data") or b""
+                    if isinstance(blob, memoryview):
+                        blob = blob.tobytes()
+                    if not isinstance(blob, (bytes, bytearray)):
+                        blob = b""
+                    blob = bytes(blob)
+                    text_value = str(row.get("text") or "")
+                    if blob and output_dir is not None:
+                        export_root.mkdir(parents=True, exist_ok=True)
+                        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", str(row.get("name") or row.get("filename") or row.get("ct") or "part"))[:100]
+                        target = export_root / f"mms_{row.get('mid')}_{row.get('_id')}_{safe_name}"
+                        target.write_bytes(blob)
+                        export_path = str(target)
+                    else:
+                        export_path = ""
+                    rows.append({
+                        "record_type": "android_mms_part",
+                        "database": source,
+                        "message_id": row.get("mid"),
+                        "part_id": row.get("_id"),
+                        "sequence": row.get("seq"),
+                        "content_type": row.get("ct") or "",
+                        "name": row.get("name") or row.get("filename") or "",
+                        "text": text_value[:4000],
+                        "bytes": len(blob),
+                        "sha256": hashlib.sha256(blob).hexdigest() if blob else "",
+                        "export_path": export_path,
+                        "raw_subset": {key: row.get(key) for key in list(row.keys())[:30] if key != "data"},
+                        "manual_next_step": "MMS part row. Binary parts are exported with hash/name/content type for manual review; smil/text parts often describe ordering and captions, while binary image/video/audio parts require external validation.",
+                    })
+            except Exception:
+                pass
         if "pdu" in tables:
             cols = columns(conn, "pdu")
             select = ",".join(f'"{column}"' for column in cols)
@@ -85,7 +137,10 @@ def parse_mmssms_database(path: Path, source: str, max_rows: int = 10000) -> lis
                     "subject": row.get("sub") or "",
                     "content_type": row.get("ct_t") or "",
                     "raw_subset": {key: row.get(key) for key in list(row.keys())[:40]},
-                    "manual_next_step": "MMS PDU metadata row. MMS addresses and media are split across addr/part tables; use row_id/thread_id as join keys and inspect part blobs manually.",
+                    "sender": next((str(addr.get("address") or "") for addr in mms_addresses.get(int(row.get("_id") or 0), []) if int(addr.get("type") or 0) == 137), ""),
+                    "recipients": [str(addr.get("address") or "") for addr in mms_addresses.get(int(row.get("_id") or 0), []) if int(addr.get("type") or 0) in {151, 129, 130}],
+                    "address_rows": mms_addresses.get(int(row.get("_id") or 0), [])[:20],
+                    "manual_next_step": "MMS PDU metadata row. sender/recipients are reconstructed from addr rows when present; use row_id/thread_id as join keys and inspect exported android_mms_part artifacts for media/manual validation.",
                 })
     except Exception:
         return rows
@@ -175,10 +230,10 @@ def parse_contacts_database(path: Path, source: str, max_rows: int = 10000) -> l
     return rows
 
 
-def parse_android_telephony_database(path: Path, source: str) -> list[dict[str, Any]]:
+def parse_android_telephony_database(path: Path, source: str, output_dir: Path | None = None) -> list[dict[str, Any]]:
     name = path.name.lower()
     if name in {"mmssms.db", "sms.db", "mms.db"} or "telephony" in source.lower():
-        return parse_mmssms_database(path, source)
+        return parse_mmssms_database(path, source, output_dir)
     if name in {"contacts2.db", "contacts.db", "calllog.db"} or "contacts" in source.lower():
         return parse_contacts_database(path, source)
     return []

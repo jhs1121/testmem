@@ -1,0 +1,10 @@
+{
+  "sample": "Exact-schema synthetic Android mmssms.db with pdu/addr/part tables and JPEG binary part",
+  "status": "validated",
+  "sender": "+8613800138000",
+  "recipients": [
+    "+8613900139000"
+  ],
+  "part_export": "android_mms_parts/mms_1_1_photo.jpg",
+  "manual_handoff": "MMS PDU rows reconstruct sender/recipient address rows while media parts are exported byte-for-byte with message/part IDs, sequence, content type, hash, text captions and raw schema subsets; analysts can inspect images or SMIL ordering manually."
+}
