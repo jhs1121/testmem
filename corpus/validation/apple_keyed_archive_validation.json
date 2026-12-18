@@ -1,0 +1,9 @@
+{
+  "sample": "Synthetic binary NSKeyedArchiver plist containing NSDictionary token=secret-token",
+  "status": "validated",
+  "decoded_values": {
+    "token": "secret-token"
+  },
+  "integration": "mobile scans decode plist files and SQLite BLOBs; class metadata is not used as evidence values",
+  "manual_handoff": "decoded dotted scalar fields preserve original plist path and include Apple-epoch validation caveat"
+}

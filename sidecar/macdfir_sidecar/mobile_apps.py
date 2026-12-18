@@ -34,6 +34,7 @@ from .mobile_media_cache import run_mobile_media_cache_recovery
 from .sqlite_media_extract import extract_sqlite_embedded_media
 from .phonepe_forensics import run_phonepe_deep_parse
 from .paytm_forensics import scan_paytm_root
+from .apple_keyed_archive import decode_blob_fields as decode_apple_blob_fields, scan_keyed_archive_file
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -250,6 +251,9 @@ def decode_binary_blob(value: bytes) -> dict[str, Any]:
             inflated.append(text[:2000])
     if inflated:
         result["inflated_text"] = inflated
+    apple_fields = decode_apple_blob_fields(value)
+    if apple_fields:
+        result.update(apple_fields)
     fields = parse_protobuf(value)
     if fields:
         result["protobuf_fields"] = fields
@@ -2776,6 +2780,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     errors = []
     scanned = 0
     embedded_media_db_count = 0
+    keyed_archive_files_scanned = 0
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
     specialized_rows.extend(scan_encrypted_mobile_artifacts(files, root_path))
     for path in files:
@@ -2783,6 +2788,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             break
         try:
             size = path.stat().st_size
+            if keyed_archive_files_scanned < 300 and size <= 50 * 1024 * 1024:
+                keyed_archive_files_scanned += 1
+                relative_probe = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+                specialized_rows.extend(scan_keyed_archive_file(path, relative_probe))
             sqlcipher_probable, sqlcipher_metadata = is_probable_sqlcipher(path)
             if sqlcipher_probable:
                 relative_probe = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
@@ -2986,7 +2995,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
