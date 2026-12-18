@@ -1,0 +1,15 @@
+{
+  "artifact": "android_legacy_lockscreen",
+  "status": "validated",
+  "scope": "Android 4/5 gesture.key/password.key/locksettings.db offline forensic recovery",
+  "validated_paths": [
+    "Android gesture SHA1 node-sequence brute force across valid 4-9 node patterns",
+    "locksettings password salt extraction",
+    "legacy numeric PIN SHA1+MD5 bounded recovery with salt/order/endian variants",
+    "Android 6+ Gatekeeper/Weaver hardware-rate-limit caveat in analyst handoff"
+  ],
+  "test_result": "1 passed in 0.08s",
+  "limitations": [
+    "modern Gatekeeper/Synthetic Password/Weaver secrets cannot be cracked offline; alphanumeric passwords and PINs beyond four digits require external hashcat/manual continuation"
+  ]
+}

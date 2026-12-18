@@ -28,6 +28,7 @@ from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 from .popular_apps import parse_json_event_lines, parse_popular_app_database
+from .android_lock import scan_android_lock_files
 from .safari_forensics import scan_safari_root
 from .ios_reminders import parse_ios_reminders_database
 from .android_samsung_secure_folder import parse_samsung_secure_folder_historylog
@@ -5047,6 +5048,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_wechat4_file_video_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_android_lock_files(files, root_path))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
     specialized_rows.extend(scan_chromium_bookmarks(root_path))
     if scan_browser_extensions is not None:
