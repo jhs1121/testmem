@@ -126,6 +126,8 @@ def scan_vehicle_log(root_path: Path, output_dir: Path, max_frames: int = 100000
     id_rows = []
     uds_rows = []
     indicator_rows = []
+    multiframe_ascii_rows = []
+    signal_rows = []
     for (interface, arbitration_id), items in sorted(grouped.items(), key=lambda item: (-len(item[1]), item[0][1])):
         first_ts = min(item["timestamp"] for item in items)
         last_ts = max(item["timestamp"] for item in items)
@@ -174,6 +176,97 @@ def scan_vehicle_log(root_path: Path, output_dir: Path, max_frames: int = 100000
                         "source_file": item.get("source_file", ""),
                         "line_number": item.get("line_number", 0),
                     })
+    for (interface, arbitration_id), items in sorted(grouped.items(), key=lambda item: item[0][1]):
+        # Reassemble simple multi-frame ASCII transfer patterns used by VIN or
+        # metadata broadcast messages: a small leading sequence byte followed by
+        # seven printable payload bytes, repeated cyclically. This is not strict
+        # ISO-TP, but appears in real competition and vehicle telemetry logs.
+        by_sequence: dict[int, bytes] = {}
+        sequence_counts: Counter[int] = Counter()
+        for item in items:
+            data = bytes(item.get("data") or b"")
+            if len(data) == 8 and data[0] <= 7:
+                sequence_counts[data[0]] += 1
+                by_sequence.setdefault(data[0], data)
+        if len(by_sequence) >= 3 and sum(sequence_counts.values()) >= 30:
+            fragments = []
+            for sequence in sorted(by_sequence):
+                if sequence == 0:
+                    continue
+                fragment = by_sequence[sequence][1:]
+                printable = sum(32 <= byte < 127 for byte in fragment)
+                if printable < 4:
+                    continue
+                fragments.append(fragment)
+            if len(fragments) >= 2:
+                assembled = b"".join(fragments).rstrip(bytes.fromhex("00090a0d20"))
+                text = assembled.decode("ascii", "replace")
+                printable_ratio = sum(32 <= byte < 127 for byte in assembled) / max(1, len(assembled))
+                if len(text) >= 8 and printable_ratio >= 0.75:
+                    row = {
+                        "interface": interface,
+                        "arbitration_id_hex": f"{arbitration_id:X}",
+                        "sequence_indexes": sorted(by_sequence),
+                        "frame_count": len(items),
+                        "assembled_text": text,
+                        "assembled_hex": assembled.hex(),
+                        "vin_like": bool(re.fullmatch(r"[A-HJ-NPR-Z0-9%]{8,24}", text)),
+                        "answer_candidate": text,
+                    }
+                    multiframe_ascii_rows.append(row)
+                    indicator_rows.append({"type": "vehicle_multiframe_ascii_or_vin", "severity": "high", "interface": interface, "arbitration_id_hex": row["arbitration_id_hex"], "evidence": text[:200]})
+        # Statistical signal triage: distinguish constant heartbeat/rogue IDs
+        # from continuous physical signals. For width-1/2 interpretations, a
+        # genuine chassis signal normally has broad range but small frame-to-frame
+        # steps; random covert data fails the smoothness test.
+        lengths = {len(bytes(item.get("data") or b"")) for item in items}
+        if len(items) >= 100 and len(lengths) == 1:
+            width = next(iter(lengths))
+            arrays = [bytes(item.get("data") or b"") for item in items]
+            byte_ranges = []
+            for position in range(width):
+                values = [data[position] for data in arrays]
+                byte_ranges.append((position, max(values) - min(values), len(set(values))))
+            variable_positions = [item for item in byte_ranges if item[1] > 0]
+            rogue_like = len(variable_positions) == 1 and variable_positions[0][0] == width - 1 and variable_positions[0][1] <= 80
+            for endian in ("big", "little"):
+                if width < 2:
+                    continue
+                for offset in range(0, width - 1):
+                    values = [int.from_bytes(data[offset:offset + 2], endian) for data in arrays]
+                    value_range = max(values) - min(values)
+                    if value_range < 30:
+                        continue
+                    diffs = [abs(values[index] - values[index - 1]) for index in range(1, len(values))]
+                    mean_step = sum(diffs) / len(diffs)
+                    quarter = max(1, len(values) // 4)
+                    monotonic_shift = (sum(values[-quarter:]) / quarter) - (sum(values[:quarter]) / quarter)
+                    smooth_score = mean_step / max(1, value_range)
+                    continuous = value_range >= 50 and smooth_score < 0.08 and abs(monotonic_shift) > value_range * 0.2
+                    if continuous or (value_range >= 100 and len(set(values)) > 50):
+                        peak_index, peak_raw = max(enumerate(values), key=lambda item: item[1])
+                        row = {
+                            "interface": interface,
+                            "arbitration_id_hex": f"{arbitration_id:X}",
+                            "byte_offset": offset,
+                            "byte_width": 2,
+                            "endian": endian,
+                            "frame_count": len(items),
+                            "unique_values": len(set(values)),
+                            "value_range": value_range,
+                            "mean_frame_step": round(mean_step, 4),
+                            "smooth_step_ratio": round(smooth_score, 6),
+                            "monotonic_shift": round(monotonic_shift, 4),
+                            "continuous_physical_signal": continuous,
+                            "rogue_heartbeat_like": rogue_like,
+                            "peak_raw": peak_raw,
+                            "peak_timestamp": items[peak_index]["timestamp"],
+                            "peak_line_number": items[peak_index].get("line_number", 0),
+                            "speed_kmh_x001": round(peak_raw * 0.01, 2),
+                        }
+                        signal_rows.append(row)
+                        if continuous:
+                            indicator_rows.append({"type": "vehicle_continuous_signal_candidate", "severity": "medium", "interface": interface, "arbitration_id_hex": row["arbitration_id_hex"], "evidence": f"{endian} offset {offset}, peak raw {peak_raw} at line {row['peak_line_number']}"})
     services = Counter(row.get("service") for row in uds_rows)
     if len({row["arbitration_id_hex"] for row in uds_rows if row.get("service") != "NegativeResponse"}) >= 8:
         indicator_rows.append({"type": "uds_diagnostic_scan_suspected", "severity": "high", "evidence": f"diagnostic traffic across {len({row['arbitration_id_hex'] for row in uds_rows})} CAN IDs"})
@@ -187,9 +280,11 @@ def scan_vehicle_log(root_path: Path, output_dir: Path, max_frames: int = 100000
         "uds_frames": len(uds_rows),
         "uds_service_counts": dict(services),
         "parse_errors": parse_errors,
+        "multiframe_ascii_messages": len(multiframe_ascii_rows),
+        "signal_candidates": len(signal_rows),
         "duration_seconds": round(max((frame["timestamp"] for frame in frames), default=0) - min((frame["timestamp"] for frame in frames), default=0), 6) if frames else 0,
     }
-    return {"id_rows": id_rows, "uds_rows": uds_rows, "indicator_rows": indicator_rows, "summary": summary}
+    return {"id_rows": id_rows, "uds_rows": uds_rows, "indicator_rows": indicator_rows, "multiframe_ascii_rows": multiframe_ascii_rows, "signal_rows": signal_rows, "summary": summary}
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -213,6 +308,8 @@ def run_vehicle_scan(case_path: str, evidence_id: int, max_frames: int = 1000000
         ("vehicle_can_ids.jsonl", result["id_rows"], "vehicle_can_ids", "Vehicle CAN IDs"),
         ("vehicle_uds.jsonl", result["uds_rows"], "vehicle_uds", "Vehicle UDS Diagnostic Frames"),
         ("vehicle_indicators.jsonl", result["indicator_rows"], "vehicle_indicators", "Vehicle Security Indicators"),
+        ("vehicle_multiframe_ascii.jsonl", result["multiframe_ascii_rows"], "vehicle_multiframe_ascii", "Vehicle Multi-frame ASCII"),
+        ("vehicle_signal_candidates.jsonl", result["signal_rows"], "vehicle_signal_candidates", "Vehicle Signal Candidates"),
     ]
     artifacts = []
     total_rows = 0
@@ -229,7 +326,7 @@ def run_vehicle_scan(case_path: str, evidence_id: int, max_frames: int = 1000000
         artifacts.append({"artifact_id": int(cur.lastrowid), "name": name, "row_count": len(rows)})
         total_rows += len(rows)
     conn.commit()
-    final = {"output_dir": str(output_dir), "artifacts": artifacts, "total_rows": total_rows, **result["summary"]}
+    final = {"output_dir": str(output_dir), "artifacts": artifacts, "total_rows": total_rows, "multiframe_ascii_rows": result["multiframe_ascii_rows"], "signal_rows": result["signal_rows"][:200], **result["summary"]}
     status = "completed" if result["summary"]["frames"] else "failed"
     update_job(conn, job_id, status=status, progress=100, message=f"完成，{result['summary']['frames']} 帧，{len(result['uds_rows'])} 条 UDS", result=final, error="未发现可解析 CAN 帧" if status == "failed" else None)
     audit(conn, "vehicle.scan", {"job_id": job_id, "frames": result["summary"]["frames"], "uds": len(result["uds_rows"])})

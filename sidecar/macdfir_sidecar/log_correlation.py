@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 from typing import Any
 
 from .db import connect, get_case_id, utc_now
@@ -86,6 +88,90 @@ def scan_log_correlation(target: Path, max_files: int = 300, max_lines_per_file:
                 "flag_candidates": flag_candidates[:100],
                 "normalized_flag_candidates": normalized_candidates[:100],
                 "answer_candidate": (normalized_candidates or flag_candidates or [""])[0],
+            })
+        auth_accepted_local = []
+        auth_failed_local_users: dict[str, int] = {}
+        for auth_line_number, auth_line in enumerate(lines, 1):
+            failed_match = re.search(r"sshd\[\d+\]: Failed password for (?:invalid user )?(?P<user>[A-Za-z0-9_.-]+) from 127\.0\.0\.1", auth_line)
+            if failed_match:
+                user = str(failed_match.group("user"))
+                auth_failed_local_users[user] = auth_failed_local_users.get(user, 0) + 1
+            accepted_match = re.search(r"^(?P<month>[A-Z][a-z]{2})\s+(?:[A-Z][a-z]{2}\s+)?(?P<day>\d{1,2})\s+(?P<hhmm>\d{2}:\d{2}):\d{2}\s+\S+\s+sshd\[\d+\]: Accepted password for (?P<user>[A-Za-z0-9_.-]+) from (?P<ip>\S+)", auth_line)
+            if accepted_match:
+                auth_accepted_local.append((auth_line_number, accepted_match))
+        access_years = sorted({str(event.get("timestamp", ""))[:4] for event in access_events if str(event.get("timestamp", ""))[:4].isdigit()})
+        current_year = datetime.now().year
+        candidate_years = sorted(set(access_years + [str(year) for year in range(current_year - 7, current_year + 1)]), reverse=True)
+        month_numbers = {"Jan": "01", "Feb": "02", "Mar": "03", "Apr": "04", "May": "05", "Jun": "06", "Jul": "07", "Aug": "08", "Sep": "09", "Oct": "10", "Nov": "11", "Dec": "12"}
+        seen_auth_candidates = set()
+        for auth_line_number, match in auth_accepted_local:
+            user = str(match.group("user"))
+            ip = str(match.group("ip"))
+            if ip != "127.0.0.1":
+                continue
+            month = month_numbers.get(str(match.group("month")), "01")
+            day = int(match.group("day"))
+            hhmm = str(match.group("hhmm"))
+            archive_candidates = []
+            for year in candidate_years:
+                material = f"{user}_{year}.{month}.{day:02d}_{hhmm}"
+                archive_candidates.append(hashlib.md5(material.encode()).hexdigest())
+            key = (user, month, day, hhmm, ip)
+            if key in seen_auth_candidates:
+                continue
+            seen_auth_candidates.add(key)
+            rows.append({
+                "kind": "ssh_local_pivot_login_candidate",
+                "file": str(path),
+                "line_number": auth_line_number,
+                "ssh_username": user,
+                "source_ip": ip,
+                "login_month": month,
+                "login_day": day,
+                "login_hhmm": hhmm,
+                "failed_local_attempts_for_user": auth_failed_local_users.get(user, 0),
+                "password_material_format": "username_yyyy.mm.dd_hh:mm",
+                "archive_password_candidates": archive_candidates,
+                "answer_candidate": user,
+            })
+        privesc_commands = []
+        backdoor_users = []
+        outbound_ips = []
+        for syslog_line_number, syslog_line in enumerate(lines, 1):
+            sudo_match = re.search(r"sudo:\s+(?P<user>\S+)\s+:.*COMMAND=(?P<command>.*)$", syslog_line)
+            if sudo_match:
+                command = str(sudo_match.group("command")).strip()
+                lowered_command = command.lower()
+                if ("/sh" in lowered_command or "bash" in lowered_command or "python" in lowered_command or "perl" in lowered_command) and any(token in lowered_command for token in ("find ", "-exec", "sudo", "chmod", "cp ", "busybox")):
+                    privesc_commands.append((syslog_line_number, str(sudo_match.group("user")), command))
+            useradd_match = re.search(r"useradd\[\d+\]: new user: name=(?P<user>[^,\s]+).*UID=0", syslog_line)
+            if useradd_match:
+                backdoor_users.append((syslog_line_number, str(useradd_match.group("user"))))
+            for ip_match in re.finditer(r"\bDST=(?P<ip>(?:\d{1,3}\.){3}\d{1,3})\b|https?://(?P<urlip>(?:\d{1,3}\.){3}\d{1,3})(?::\d+)?/", syslog_line):
+                ip = ip_match.group("ip") or ip_match.group("urlip") or ""
+                parts = [int(part) for part in ip.split(".")] if ip else []
+                private = len(parts) == 4 and (parts[0] == 10 or parts[0] == 127 or (parts[0] == 192 and parts[1] == 168) or (parts[0] == 172 and 16 <= parts[1] <= 31))
+                if ip and not private:
+                    outbound_ips.append((syslog_line_number, ip))
+        if privesc_commands and backdoor_users:
+            privesc_line, privesc_user, privesc_command = privesc_commands[0]
+            backdoor_line, backdoor_user = backdoor_users[0]
+            outbound_line, outbound_ip = outbound_ips[0] if outbound_ips else (0, "")
+            material = privesc_command + "_" + backdoor_user + "_" + outbound_ip
+            rows.append({
+                "kind": "linux_privesc_chain_candidate",
+                "file": str(path),
+                "privesc_line_number": privesc_line,
+                "privesc_user": privesc_user,
+                "privesc_command": privesc_command,
+                "backdoor_user": backdoor_user,
+                "backdoor_user_line_number": backdoor_line,
+                "outbound_ip": outbound_ip,
+                "outbound_ip_line_number": outbound_line,
+                "answer_material_format": "command_backdooruser_outboundip",
+                "answer_material": material,
+                "answer_md5": hashlib.md5(material.encode()).hexdigest(),
+                "answer_candidate": "flag{" + hashlib.md5(material.encode()).hexdigest() + "}",
             })
         for line_number, line in enumerate(lines, 1):
             stripped = line.strip()
@@ -197,8 +283,70 @@ def scan_log_correlation(target: Path, max_files: int = 300, max_lines_per_file:
                 candidate["format_note"] = "common CTF substitution flag{IP_HHMMSS}; validate required timezone/format against the question"
             rows.append(candidate)
             download_candidates += 1
+    # Reconstruct noisy access-log attack chains: concentrated SQL injection
+    # followed by admin upload/template writes and a first dynamic-template
+    # command request. Besides explaining the intrusion, the triple is a common
+    # competition archive key format: md5(page_shell_ip).
+    attack_chain_candidates = []
+    access_by_ip: dict[str, list[dict[str, Any]]] = {}
+    for event in access_events:
+        access_by_ip.setdefault(str(event.get("source_ip") or ""), []).append(event)
+    for ip, events in access_by_ip.items():
+        if not ip:
+            continue
+        ordered = sorted(events, key=lambda item: item.get("timestamp") or "")
+        sqli_events = []
+        for event in ordered:
+            decoded_path = unquote(str(event.get("path") or ""))
+            if re.search(r"\bunion\b.*\bselect\b|load_file\s*\(", decoded_path, re.I):
+                sqli_events.append((event, decoded_path))
+        if len(sqli_events) < 3:
+            continue
+        first_sqli = sqli_events[0][0]
+        first_time = str(first_sqli.get("timestamp") or "")
+        page_counts: dict[str, int] = {}
+        for event, decoded_path in sqli_events:
+            page = urlsplit(decoded_path).path.lstrip("/") or decoded_path.split("?", 1)[0].lstrip("/")
+            page_counts[page] = page_counts.get(page, 0) + 1
+        vulnerable_page = max(page_counts.items(), key=lambda item: item[1])[0] if page_counts else ""
+        template_events = []
+        for event in ordered:
+            if str(event.get("timestamp") or "") < first_time:
+                continue
+            decoded_path = unquote(str(event.get("path") or ""))
+            lowered = decoded_path.lower()
+            status = int(event.get("status") or 0)
+            if status in {200, 201, 302} and ("/admin/templates/" in lowered and lowered.endswith(".php") or ".php?" in lowered and "/admin/templates/" in lowered):
+                template_events.append((event, decoded_path))
+        if not template_events:
+            continue
+        template_event, template_path = template_events[0]
+        backdoor_name = urlsplit(template_path).path.rsplit("/", 1)[-1]
+        material = vulnerable_page + "_" + backdoor_name + "_" + ip
+        candidate = {
+            "kind": "web_attack_chain_candidate",
+            "attacker_ip": ip,
+            "vulnerable_page": vulnerable_page,
+            "backdoor_name": backdoor_name,
+            "backdoor_path": urlsplit(template_path).path,
+            "sqli_event_count": len(sqli_events),
+            "first_sqli_timestamp": first_time,
+            "first_sqli_path": sqli_events[0][1][:1000],
+            "backdoor_first_access_timestamp": str(template_event.get("timestamp") or ""),
+            "password_material_format": "webpage_backdoor_attackerip",
+            "password_material": material,
+            "password_md5": hashlib.md5(material.encode()).hexdigest(),
+            "archive_password_candidate": hashlib.md5(material.encode()).hexdigest(),
+            "evidence": {
+                "sqli_file": first_sqli.get("file"), "sqli_line_number": first_sqli.get("line_number"),
+                "backdoor_file": template_event.get("file"), "backdoor_line_number": template_event.get("line_number"),
+            },
+        }
+        attack_chain_candidates.append(candidate)
+        rows.append(candidate)
     summary = {
         "files": len(files),
+        "web_attack_chain_candidates": len(attack_chain_candidates),
         "sqli_ascii_inference_files": sum(1 for row in rows if row.get("kind") == "sqli_ascii_inference"),
         "access_events": len(access_events),
         "audit_events": len(audit_events),

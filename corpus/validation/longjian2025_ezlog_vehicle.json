@@ -1,0 +1,30 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals ezLog vehicle/CAN-bus sensitive-data disclosure",
+  "source": "CTF-Archives/2025-LongjianCup-Finals; reusable Rogue Beacon CAN methodology in indexed public corpus",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "7.ezLog/ezLog.log",
+      "status": "validated",
+      "capabilities": [
+        "SocketCAN candump parsing",
+        "multi-frame ASCII/VIN reassembly from cyclic sequence-byte CAN payloads",
+        "vehicle sensitive-data indicator generation",
+        "rogue-heartbeat versus continuous-signal statistical triage",
+        "16-bit endian/offset signal candidates with peak frame lineage"
+      ],
+      "observed_results": {
+        "frames": 197429,
+        "arbitration_ids": 92,
+        "duration_seconds": 99.949699,
+        "multiframe_ascii_messages": 1,
+        "vin_candidate": "JHMFA3%6229S0913849",
+        "vin_candidate_hex": "4a484d46413325363232395330393133383439",
+        "vin_can_id": "40C",
+        "signal_candidates": 3,
+        "parse_errors": 0
+      },
+      "notes": "The exact `%` byte is preserved rather than silently converting the broadcast text into a speculative standard 17-character VIN."
+    }
+  ]
+}

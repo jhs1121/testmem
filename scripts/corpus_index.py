@@ -895,6 +895,7 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                     except OSError:
                         pass
                 files = [item]
+                exts = Counter()
                 # Standalone writeup Markdown files normally live beside the
                 # challenge handout/artifacts. Inventory those siblings so the
                 # generic fallback still exposes downloadable evidence instead of
@@ -913,7 +914,6 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                         exts[sibling_ext or "no_extension"] += 1
                         total_size += sibling_size
                         sibling_count += 1
-                exts = Counter()
                 for item in files:
                     exts[str(item.get("extension") or "no_extension")] += 1
                 challenge_name = challenge_dir.stem

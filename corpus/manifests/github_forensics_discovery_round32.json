@@ -1,0 +1,54 @@
+{
+  "created_at": "2026-12-18T07:05:24.125103Z",
+  "discovery_round": 32,
+  "queries": [
+    {
+      "query": "护网杯 取证 writeup",
+      "results": 0
+    },
+    {
+      "query": "陇剑杯 题解 取证",
+      "results": 0
+    },
+    {
+      "query": "数证杯 题解 取证",
+      "results": 0
+    },
+    {
+      "query": "蓝帽杯 取证 writeup",
+      "results": 0
+    },
+    {
+      "query": "强网杯 forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "XCTF forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "N1CTF forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "WMCTF forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "DASCTF 取证 writeup",
+      "results": 0
+    },
+    {
+      "query": "ISCC 取证 writeup",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 0,
+  "selected_for_clone": 0,
+  "cloned": 0,
+  "failed": 0,
+  "repositories": [],
+  "corpus_index": {},
+  "errors": [],
+  "notes": "Round 32 expands Chinese domestic competition forensic corpora across hwb, Longjian, Shuzheng, Lanmao, Qiangwang, XCTF, N1CTF, WMCTF, DASCTF and ISCC. Evidence remains outside git; only provenance and indexes are committed."
+}

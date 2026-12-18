@@ -1,0 +1,37 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals Web-to-Root multi-log incident reconstruction",
+  "source": "CTF-Archives/2025-LongjianCup-Finals with public challenge statement in 2025-longjiancup-finals README",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "3.从Web到Root/access.log + auth.zip + syslog.zip",
+      "status": "validated",
+      "capabilities": [
+        "rare SQL injection sequence detection in a 25 MB noisy access log",
+        "attacker IP, vulnerable page and dynamic-template backdoor reconstruction",
+        "competition archive key derivation as md5(webpage_backdoor_attackerIP)",
+        "large-artifact head/tail scanning so derived archive passwords remain usable even in an 86 MB JSONL artifact",
+        "auth.log local-pivot SSH success detection and md5(username_yyyy.mm.dd_hh:mm) archive key candidates",
+        "syslog privilege-escalation command, UID-0 backdoor user and outbound-IP chain reconstruction"
+      ],
+      "observed_results": {
+        "access_log_lines": 202466,
+        "parsed_access_events_capped": 200000,
+        "web_attack_chain_candidates": 1,
+        "attacker_ip": "118.109.112.203",
+        "vulnerable_page": "news.php",
+        "backdoor_name": "template_83a.php",
+        "auth_zip_unlocked_automatically": true,
+        "ssh_username": "deploy",
+        "ssh_login_minute": "2024.03.07_10:03",
+        "syslog_zip_unlocked_automatically": true,
+        "privesc_command": "find / -exec /bin/sh -p \\; -quit",
+        "backdoor_user": "hAnd3",
+        "outbound_ip": "198.51.100.23",
+        "final_answer_material": "find / -exec /bin/sh -p \\; -quit_hAnd3_198.51.100.23",
+        "final_answer_candidate": "flag{d2c691c15a55ab3a824c925c55232d63}"
+      },
+      "validation_notes": "The first two archive passwords were verified by successful extraction. The final flag candidate is deterministically reconstructed from the required public format; no independent public writeup answer was found in the indexed corpus."
+    }
+  ]
+}

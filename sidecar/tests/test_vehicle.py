@@ -32,6 +32,30 @@ class VehicleForensicsTest(unittest.TestCase):
         self.assertGreaterEqual(len(result["artifacts"]), 3)
         shutil.rmtree(root, ignore_errors=True)
 
+    def test_multiframe_ascii_vin_reassembly(self):
+        root = Path("/tmp/macdfir-vehicle-vin-unit")
+        shutil.rmtree(root, ignore_errors=True)
+        root.mkdir()
+        log = root / "candump.log"
+        fragments = {
+            0: bytes.fromhex("0000000004000013"),
+            1: b"\x01JHMFA3%",
+            2: b"\x026229S09",
+            3: b"\x0313849\x00\x0d",
+        }
+        lines = []
+        for cycle in range(12):
+            for sequence in (0, 1, 2, 3):
+                lines.append(f"(1700000100.{cycle * 4 + sequence:06d}) vcan0 40C#{fragments[sequence].hex()}")
+        log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        create_case(str(root / "case"), "vehicle")
+        evidence = import_evidence(str(root / "case"), str(log), "candump")
+        result = run_vehicle_scan(str(root / "case"), evidence["id"])
+        rows = result["multiframe_ascii_rows"]
+        self.assertEqual(rows[0]["assembled_text"], "JHMFA3%6229S0913849")
+        self.assertTrue(rows[0]["vin_like"])
+        shutil.rmtree(root, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()

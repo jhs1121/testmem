@@ -766,8 +766,11 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
     wordlist_candidates: list[str] = []
 
     def add(value: str) -> None:
-        value = value.strip().strip("'\"`")
-        if value and len(value) <= 200 and value not in candidates:
+        value = value.strip().strip("'\"`").rstrip(":;,.")
+        lowered = value.lower()
+        if not value or len(value) < 3 or len(value) > 200 or value.startswith("_") or lowered.startswith(("password_", "archive_password_")):
+            return
+        if value not in candidates:
             candidates.append(value)
 
     def add_wordlist(value: str) -> None:
@@ -785,9 +788,17 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
             break
         try:
             path = Path(row[0])
-            if not path.is_file() or path.stat().st_size > 32 * 1024 * 1024:
+            if not path.is_file():
                 continue
-            text = path.read_text(encoding="utf-8", errors="replace")[:8 * 1024 * 1024]
+            size = path.stat().st_size
+            if size > 32 * 1024 * 1024:
+                with path.open("rb") as handle:
+                    head = handle.read(4 * 1024 * 1024)
+                    handle.seek(max(0, size - 4 * 1024 * 1024))
+                    tail = handle.read(4 * 1024 * 1024)
+                text = (head + b"\n" + tail).decode("utf-8", "replace")
+            else:
+                text = path.read_text(encoding="utf-8", errors="replace")[:8 * 1024 * 1024]
         except Exception:
             continue
         for match in re.finditer(r"(?:password|passphrase|secret(?:\s+key)?|密钥|密码|口令)\s*(?:is|为|是|:|：|=)?\s*[`'\"]?([^\s`'\"，。；;]{3,120})", text, re.IGNORECASE):
@@ -797,6 +808,27 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
         # OCR artifacts often contain a visual password as a bare word rather
         # than a "Password: ..." label. Parse OCR rows structurally and add
         # compact tokens after explicit password hits, keeping the total bounded.
+        # Structured analysis rows may carry competition-derived archive keys
+        # (for example md5(webpage_shell_attackerIP) reconstructed from logs).
+        # Prefer these exact candidates before broad OCR/token heuristics.
+        try:
+            for line in text.splitlines()[:20000]:
+                if not line.lstrip().startswith("{"):
+                    continue
+                try:
+                    structured_row = json.loads(line)
+                except Exception:
+                    continue
+                for key in ("archive_password_candidate", "password_md5", "derived_password"):
+                    if structured_row.get(key):
+                        add(str(structured_row[key]))
+                for key in ("archive_password_candidates", "password_md5_candidates", "derived_passwords"):
+                    values = structured_row.get(key)
+                    if isinstance(values, list):
+                        for value in values[:40]:
+                            add(str(value))
+        except Exception:
+            pass
         try:
             for line in text.splitlines()[:20000]:
                 if "ocr_text" not in line:
