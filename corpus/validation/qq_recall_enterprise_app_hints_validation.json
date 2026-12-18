@@ -1,0 +1,11 @@
+{
+  "sample": "Schema-level additions from public Chinese mobile-forensics knowledge notes",
+  "status": "implemented",
+  "qq": "msgtype=10002 rows are labelled withdrawal-notice candidates; slowtable rows labelled fallback candidates without claiming original-message recovery",
+  "enterprise_apps": [
+    "DingTalk/com.alibaba.android.rimet",
+    "Lark/Feishu",
+    "WeCom/WeWork plaintext cache database inventory and row extraction"
+  ],
+  "manual_handoff": "labels are investigative pivots, not proof of deletion/recovery; ciphertext/free pages still require schema/crypto validation"
+}

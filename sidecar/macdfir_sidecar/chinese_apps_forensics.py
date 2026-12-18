@@ -51,6 +51,15 @@ def interesting_chinese_app_db(relative: str) -> tuple[str,str]:
     if "taobao" in lower or "idlefish" in lower or "tmall" in lower:
         if any(token in name for token in ("mtop","openim","im_","main.db","cache")):
             return "taobao_idlefish","api_cache_order_im"
+    if "rimet" in lower or "dingtalk" in lower:
+        if any(token in name for token in ("msg","im","chat","database","db")):
+            return "dingtalk","enterprise_im"
+    if "larksuite" in lower or "ss.android.lark" in lower or "lark" in lower:
+        if any(token in name for token in ("im","msg","chat","message","db")):
+            return "lark_feishu","enterprise_im"
+    if "wework" in lower or "wecom" in lower:
+        if any(token in name for token in ("msg","im","chat","db")):
+            return "wecom","enterprise_im"
     return "",""
 
 

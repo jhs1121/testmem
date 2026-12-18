@@ -130,9 +130,11 @@ def parse_qq_sqlite_database(path: Path, source: str, output_dir: Path, max_rows
                             "sender_uin": safe_text(data.get(sender_col), 100),
                             "message_type": safe_text(data.get(type_col), 100),
                             "content_text": text,
+                            "message_semantics": ("withdrawal-notice-candidate" if safe_text(data.get(type_col), 100) == "10002" else "slowtable-fallback-candidate" if lower.startswith("slowtable") else ""),
                             "content_sha256": hashlib.sha256(blob).hexdigest() if blob else "",
                             "content_length": len(blob),
                             "encrypted_or_serialized": not bool(text),
+                            "recall_or_fallback_hint": ("msgtype=10002 is documented in public mobile-forensics notes as a QQ withdrawal notice; original content may survive in slowtable/free pages or paired devices" if safe_text(data.get(type_col), 100) == "10002" else ""),
                             "manual_next_step": "QQ message row. Android mr_* msgData is often RC4/XOR encrypted with version-specific uin-derived keys; exported ciphertext preserves exact bytes for manual crypto continuation. Correlate table suffix/sender with contacts and group metadata.",
                         }
                         if blob and not text and exported < 200:
