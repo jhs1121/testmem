@@ -74,6 +74,14 @@ except ImportError:
         scan_browser_caches = None
 
 try:
+    from .browser_extensions import scan_browser_extensions
+except ImportError:
+    try:
+        from browser_extensions import scan_browser_extensions
+    except ImportError:
+        scan_browser_extensions = None
+
+try:
     from ccl_chromium_reader.storage_formats import ccl_leveldb
     from ccl_chromium_reader.ccl_chromium_localstorage import LocalStoreDb
     from ccl_chromium_reader.ccl_chromium_sessionstorage import SessionStoreDb
@@ -3406,6 +3414,7 @@ def main() -> int:
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
         "browser_cache": output_dir / "browser_cache.jsonl",
+        "browser_extensions": output_dir / "browser_extensions.jsonl",
         "remote_access": output_dir / "windows_remote_access.jsonl",
         "notifications": output_dir / "windows_notifications.jsonl",
         "windows_timeline": output_dir / "windows_timeline.jsonl",
@@ -3423,7 +3432,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3628,6 +3637,13 @@ def main() -> int:
         except Exception as exc:
             errors.append({"path": str(input_path), "error": f"browser cache scan failed: {exc}"[:500]})
 
+    if scan_browser_extensions is not None and input_path.is_dir():
+        try:
+            extension_rows = scan_browser_extensions(input_path, output_dir)
+            row_counts["browser_extensions"] += append_jsonl(output_paths["browser_extensions"], iter(extension_rows))
+        except Exception as exc:
+            errors.append({"path": str(input_path), "error": f"browser extension scan failed: {exc}"[:500]})
+
     rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
     append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
 
@@ -3645,6 +3661,7 @@ def main() -> int:
         "browser_autofill.jsonl": row_counts["autofill"],
         "browser_bookmarks.jsonl": row_counts["bookmarks"],
         "browser_cache.jsonl": row_counts["browser_cache"],
+        "browser_extensions.jsonl": row_counts["browser_extensions"],
         "windows_mft_entries.jsonl": row_counts["mft"],
         "windows_usn_journal.jsonl": row_counts["usn"],
         "windows_registry_transaction_logs.jsonl": row_counts["registry_logs"],
@@ -3677,6 +3694,7 @@ def main() -> int:
         "browser_autofill_rows": row_counts["autofill"],
         "browser_bookmark_rows": row_counts["bookmarks"],
         "browser_cache_rows": row_counts["browser_cache"],
+        "browser_extension_rows": row_counts["browser_extensions"],
         "mft_entries": row_counts["mft"],
         "usn_records": row_counts["usn"],
         "registry_transaction_log_rows": row_counts["registry_logs"],

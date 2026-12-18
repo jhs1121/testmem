@@ -73,3 +73,19 @@ def test_firefox_cache2_exports_decoded_body(tmp_path):
     assert row["content_encoding"] == "gzip"
     assert row["status"] == 200
     assert Path(row["decoded_export_path"]).read_text() == "flag{firefox-cache2}"
+
+
+def test_browser_extension_manifest_locale_and_risk(tmp_path):
+    from macdfir_sidecar.browser_extensions import scan_browser_extensions
+    ext = tmp_path / "profile" / "Extensions" / "aaaabbbbccccddddeeeeffffgggghhhh" / "1.0_0"
+    (ext / "_locales" / "en").mkdir(parents=True)
+    (ext / "manifest.json").write_text('{"manifest_version":3,"name":"__MSG_appName__","default_locale":"en","version":"1.0","permissions":["scripting","tabs"],"host_permissions":["<all_urls>"],"content_scripts":[{"matches":["https://bank.example/*"],"js":["content.js"]}]}', encoding="utf-8")
+    (ext / "_locales" / "en" / "messages.json").write_text('{"appName":{"message":"Example V3 Extension"}}', encoding="utf-8")
+    (ext / "content.js").write_text("console.log('content')", encoding="utf-8")
+    rows = scan_browser_extensions(tmp_path, tmp_path / "out")
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["name"] == "Example V3 Extension"
+    assert "broad-or-sensitive-permission:<all_urls>" in row["risk_indicators"]
+    assert "target-keyword:bank" in row["risk_indicators"]
+    assert row["exported_scripts"] and Path(row["exported_scripts"][0]["export_path"]).exists()

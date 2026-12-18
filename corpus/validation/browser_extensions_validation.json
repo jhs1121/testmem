@@ -1,0 +1,15 @@
+{
+  "sample": "atlantiraptor public Chromium extension manifests plus exact-layout synthetic Manifest V3 locale/content-script fixture",
+  "status": "validated",
+  "public_extensions": [
+    "Example V2 Extension",
+    "Example V3 Extension"
+  ],
+  "risk_detection": [
+    "<all_urls>",
+    "scripting",
+    "tabs",
+    "bank/mail target keywords"
+  ],
+  "manual_handoff": "browser_extensions rows preserve manifest hash/path, permissions, content-script URL matches, localized names, source file hashes and exported JavaScript payloads so analysts can inspect extension logic rather than relying on a malicious/benign verdict."
+}
