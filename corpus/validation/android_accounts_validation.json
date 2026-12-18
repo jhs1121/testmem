@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic Android accounts.db/authtokens tables",
+  "status": "validated",
+  "account": "user@example.com",
+  "token_plaintext_duplicated": false,
+  "token_hash_correlation": true,
+  "manual_handoff": "Account/token evidence is inventoried with names/types/row ids and hash+length correlation while plaintext secrets are not duplicated into derived output; analysts can return to original evidence under case control when secret recovery is required."
+}

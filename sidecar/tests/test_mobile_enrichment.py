@@ -392,3 +392,23 @@ def test_android_packages_xml_inventory(tmp_path):
     assert package['package_name']=='com.tencent.mm'
     assert package['install_timestamp_utc']=='2023-09-27T17:21:06.816000+00:00'
     assert package['permissions'][0]['name']=='android.permission.CAMERA'
+
+
+def test_android_accounts_redact_tokens_but_preserve_correlation(tmp_path):
+    import sqlite3,json,hashlib
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'system';root.mkdir()
+    conn=sqlite3.connect(root/'accounts.db')
+    conn.execute('create table accounts(_id integer,name text,type text,password text,auth_token text)')
+    conn.execute('insert into accounts values(1,?,?,?,?)',('user@example.com','com.google','pw','token123'))
+    conn.execute('create table authtokens(_id integer,accounts_id integer,type text,authtoken text)')
+    conn.execute('insert into authtokens values(1,1,?,?)',('oauth2','secret-token'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    account=next(row for row in rows if row.get('record_type')=='android_account')
+    token=next(row for row in rows if row.get('record_type')=='android_auth_token')
+    assert account['name']=='user@example.com' and account['has_auth_token'] is True
+    assert 'token123' not in json.dumps(account)
+    assert account['auth_token_sha256']==hashlib.sha256(b'token123').hexdigest()
+    assert token['token_sha256']==hashlib.sha256(b'secret-token').hexdigest()

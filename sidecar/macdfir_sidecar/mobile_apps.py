@@ -25,7 +25,7 @@ from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 from .safari_forensics import scan_safari_root
 from .android_telephony import parse_android_telephony_database
-from .android_system import parse_android_packages_xml
+from .android_system import parse_android_accounts_database, parse_android_packages_xml
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2409,6 +2409,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 whatsapp_rows = parse_whatsapp_sqlite_database(path, relative)
                 if whatsapp_rows:
                     specialized_rows.extend(whatsapp_rows)
+            if path.name.lower() in {"accounts.db", "accounts_ce.db", "accounts_de.db"} or "accounts" in path.name.lower():
+                specialized_rows.extend(parse_android_accounts_database(path, relative))
             telephony_rows = parse_android_telephony_database(path, relative, output_dir)
             if telephony_rows:
                 specialized_rows.extend(telephony_rows)
