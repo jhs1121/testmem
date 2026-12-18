@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import plistlib
+import re
 import sqlite3
 import struct
 from datetime import datetime, timezone
@@ -250,6 +251,99 @@ def parse_safari_binarycookies(path: Path, source: str, max_cookies: int = 10000
     return rows
 
 
+def plist_value(data: Any) -> Any:
+    if isinstance(data, (bytes, bytearray)):
+        try:
+            return plistlib.loads(bytes(data))
+        except Exception:
+            return None
+    return data
+
+
+def flatten_header_plist(value: Any) -> dict[str, Any]:
+    value = plist_value(value)
+    output: dict[str, Any] = {}
+
+    def merge(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, item in node.items():
+                if isinstance(item, (dict, list, tuple)):
+                    merge(item)
+                else:
+                    output[str(key)] = item
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                merge(item)
+
+    merge(value)
+    return output
+
+
+def parse_safari_cache_db(path: Path, source: str, output_dir: Path | None = None, max_entries: int = 1000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite_readonly(path)
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "cfurl_cache_response" not in tables:
+            return rows
+        export_root = (output_dir or path.parent) / "safari_cache_bodies"
+        query = """
+        SELECT r.entry_ID,r.hash_value,r.storage_policy,r.request_key,r.time_stamp,r.partition,
+               b.response_object,b.request_object,b.proto_props,b.user_info,
+               d.isDataOnFS,d.receiver_data
+        FROM cfurl_cache_response r
+        LEFT JOIN cfurl_cache_blob_data b ON b.entry_ID=r.entry_ID
+        LEFT JOIN cfurl_cache_receiver_data d ON d.entry_ID=r.entry_ID
+        ORDER BY r.time_stamp LIMIT ?
+        """
+        for item in conn.execute(query, (max_entries,)):
+            row = dict(item)
+            response_headers = flatten_header_plist(row.get("response_object"))
+            request_headers = flatten_header_plist(row.get("request_object"))
+            body = row.get("receiver_data") or b""
+            if isinstance(body, memoryview):
+                body = body.tobytes()
+            if not isinstance(body, (bytes, bytearray)):
+                body = bytes(str(body), "utf-8", "replace")
+            body = bytes(body)
+            export_path = ""
+            sha256 = hashlib.sha256(body).hexdigest() if body else ""
+            if body and output_dir is not None:
+                export_root.mkdir(parents=True, exist_ok=True)
+                safe_url = re.sub(r"[^A-Za-z0-9._-]+", "_", str(row.get("request_key") or "body"))[:120]
+                target = export_root / f"entry_{row.get('entry_ID')}_{safe_url}"
+                target.write_bytes(body)
+                export_path = str(target)
+            rows.append({
+                "record_type": "safari_cache_entry",
+                "database": source,
+                "entry_id": row.get("entry_ID"),
+                "url": row.get("request_key") or "",
+                "timestamp": row.get("time_stamp"),
+                "partition": row.get("partition") or "",
+                "storage_policy": row.get("storage_policy"),
+                "hash_value": row.get("hash_value"),
+                "response_headers": response_headers,
+                "request_headers": request_headers,
+                "status_code": response_headers.get("statusCode") or response_headers.get("status") or "",
+                "content_type": response_headers.get("Content-Type") or response_headers.get("content-type") or "",
+                "body_on_filesystem": bool(row.get("isDataOnFS")),
+                "body_bytes": len(body),
+                "body_sha256": sha256,
+                "body_export_path": export_path,
+                "body_preview": body[:300].decode("utf-8", "replace") if body else "",
+                "manual_next_step": "Safari Cache.db entry joined across response/blob/receiver tables. Review exported body bytes and plist-decoded response/request headers; isDataOnFS entries may require correlating adjacent cache data files when receiver_data is only a filesystem reference.",
+            })
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+    return rows
+
+
 def binarycookies_inventory(path: Path, source: str) -> dict[str, Any]:
     data = path.read_bytes()[:4096]
     row = {
@@ -271,7 +365,7 @@ def binarycookies_inventory(path: Path, source: str) -> dict[str, Any]:
     return row
 
 
-def scan_safari_root(root_path: Path, max_rows: int = 10000) -> list[dict[str, Any]]:
+def scan_safari_root(root_path: Path, max_rows: int = 10000, output_dir: Path | None = None) -> list[dict[str, Any]]:
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
     rows: list[dict[str, Any]] = []
     for path in files[:3000]:
@@ -285,6 +379,8 @@ def scan_safari_root(root_path: Path, max_rows: int = 10000) -> list[dict[str, A
             rows.extend(parse_safari_history_db(path, relative, max_rows))
         elif name in {"bookmarks.plist", "downloads.plist"} and ("safari" in lowered or root_path.is_file()):
             rows.extend(parse_safari_plist(path, relative))
+        elif name == "cache.db" and ("safari" in lowered or "cache" in lowered or root_path.is_file()):
+            rows.extend(parse_safari_cache_db(path, relative, output_dir))
         elif name == "cookies.binarycookies":
             try:
                 cookie_rows = parse_safari_binarycookies(path, relative)

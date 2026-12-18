@@ -1,0 +1,13 @@
+{
+  "sample": "Real public nixcavate Safari/WebKit Cache.db fixture",
+  "status": "validated",
+  "entries": 3,
+  "validated_entry": {
+    "url": "https://example.com/a.js",
+    "status_code": 200,
+    "content_type": "text/html",
+    "set_cookie": "PLANTED-SET-COOKIE=1",
+    "body_prefix": "PLANTED-BODY"
+  },
+  "manual_handoff": "Cache rows join cfurl_cache_response/blob/receiver tables, decode binary plist request/response headers, export receiver bodies with hash/entry id/url-derived filename, preserve filesystem-reference caveats and previews for analyst continuation."
+}

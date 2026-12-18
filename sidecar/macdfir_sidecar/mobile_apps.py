@@ -2447,7 +2447,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path))
-    specialized_rows.extend(scan_safari_root(root_path))
+    specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
     if scan_browser_extensions is not None:
         try:
             specialized_rows.extend(scan_browser_extensions(root_path, output_dir))
