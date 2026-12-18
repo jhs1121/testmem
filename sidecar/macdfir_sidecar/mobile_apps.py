@@ -30,6 +30,7 @@ from .android_email import parse_android_email_provider
 from .android_calendar import parse_android_calendar_database
 from .browser_bookmarks import scan_chromium_bookmarks
 from .android_connectivity import parse_android_connectivity_file
+from .android_usage import parse_android_usage_file
 from .ios_keychain import parse_ios_keychain_backup
 from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
 from .ios_telephony import parse_ios_telephony_database
@@ -2618,6 +2619,9 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         connectivity_rows = parse_android_connectivity_file(path, relative)
         if connectivity_rows:
             specialized_rows.extend(connectivity_rows)
+        usage_rows = parse_android_usage_file(path, relative)
+        if usage_rows:
+            specialized_rows.extend(usage_rows)
         if lower_name in {"keychain-backup.plist", "keychain_backup.plist"} or "keychain-backup" in lower_name:
             specialized_rows.extend(parse_ios_keychain_backup(path, relative))
         if "org.whispersystems.signal" in lower_name and lower_name.endswith(".log"):

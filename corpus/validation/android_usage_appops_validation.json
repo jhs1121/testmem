@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-layout synthetic Android appops.xml plus usage-stats.xml",
+  "status": "validated",
+  "operation": "com.evil.app android:fine_location uid 10123",
+  "usage": "com.evil.app/.MainActivity event 1",
+  "manual_handoff": "Android usage/appops XML rows preserve parent package/uid context, operation/event names, millisecond timestamps, durations/modes/reject times and raw attributes, with explicit binary-modern-format caveats."
+}

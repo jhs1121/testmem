@@ -661,3 +661,18 @@ def test_mobile_chromium_autofill_entries_and_profiles(tmp_path):
     profile=next(row for row in rows if row.get('record_type')=='mobile_chromium_autofill_profile')
     assert entry['value']=='alice@example.com' and entry['count']==3
     assert profile['full_name']=='Alice Smith' and profile['zip_code']=='200000'
+
+
+def test_android_appops_and_usagestats_xml_context(tmp_path):
+    import json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'system';root.mkdir()
+    (root/'appops.xml').write_text('<app-ops><pkg n="com.evil.app"><uid n="10123"><op n="android:fine_location" t="1700000000000" r="" d="5000" m="0"/></uid></pkg></app-ops>',encoding='utf-8')
+    (root/'usage-stats.xml').write_text('<usage-stats><pkg name="com.evil.app"><comp cls=".MainActivity" time="1700000000000" type="1"/></pkg></usage-stats>',encoding='utf-8')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    op=next(row for row in rows if row.get('record_type')=='android_appops_operation')
+    usage=next(row for row in rows if row.get('record_type')=='android_usage_event_xml')
+    assert op['package']=='com.evil.app' and op['uid']=='10123' and op['operation']=='android:fine_location'
+    assert usage['package']=='com.evil.app' and usage['class_name']=='.MainActivity'
+    assert op['timestamp_utc']=='2023-11-14T22:13:20+00:00'
