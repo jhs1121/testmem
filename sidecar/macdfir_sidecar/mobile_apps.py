@@ -1135,6 +1135,36 @@ def parse_android_media_store(path: Path, relative: str, max_rows: int = 30000) 
         conn.close()
 
 
+ANDROID_CODENAME_MODELS = {
+    "violet": "Redmi Note 7 Pro",
+    "lavender": "Redmi Note 7",
+    "cepheus": "Xiaomi Mi 9",
+    "davinci": "Redmi K20 / Xiaomi Mi 9T",
+    "raphael": "Redmi K20 Pro / Xiaomi Mi 9T Pro",
+    "beryllium": "Pocophone F1",
+    "dipper": "Xiaomi Mi 8",
+    "polaris": "Xiaomi Mi MIX 2S",
+    "sakura": "Redmi 6 Pro",
+    "cactus": "Redmi 6A",
+    "cereus": "Redmi 6",
+    "whyred": "Redmi Note 5 Pro",
+    "vince": "Redmi 5 Plus",
+    "rosy": "Redmi 5",
+    "riva": "Redmi 5A",
+    "surya": "Poco X3 NFC",
+    "gauguin": "Redmi Note 9 Pro 5G / Mi 10T Lite",
+    "sweet": "Redmi Note 10 Pro",
+    "spes": "Redmi Note 11",
+    "veux": "Redmi Note 11 Pro 5G",
+    "fog": "Redmi 10C",
+    "selene": "Redmi 10",
+    "camellia": "Redmi Note 10 5G",
+    " alioth": "Redmi K40 / Poco F3",
+}
+ANDROID_CODENAME_MODELS.update({"alioth": "Redmi K40 / Poco F3", "lisa": "Xiaomi 11 Lite 5G NE", "courbet": "Mi 11 Lite 4G", "renoir": "Mi 11 Lite 5G", "venus": "Mi 11", "star": "Mi 11 Ultra", "cupid": "Xiaomi 12", "zeus": "Xiaomi 12 Pro"})
+ANDROID_CODENAME_MODELS.pop(" alioth", None)
+
+
 def parse_android_property_file(path: Path, relative: str) -> list[dict[str, Any]]:
     try:
         text = path.read_bytes().decode("utf-8", "replace")
@@ -1150,6 +1180,7 @@ def parse_android_property_file(path: Path, relative: str) -> list[dict[str, Any
         "ro.build.version.sdk": "android_sdk",
         "ro.build.date": "build_date",
         "ro.build.display.id": "build_display_id",
+        "ro.build.fingerprint": "build_fingerprint",
         "ro.product.name": "product_name",
         "persist.sys.timezone": "timezone",
     }
@@ -1165,7 +1196,19 @@ def parse_android_property_file(path: Path, relative: str) -> list[dict[str, Any
         key, value = stripped.split("=", 1)
         if key in keys:
             values[keys[key]] = value.strip()
-    if not any(values.get(key) for key in ("serial_number", "model", "manufacturer", "device")):
+    fingerprint = values.get("build_fingerprint", "")
+    if fingerprint:
+        parts = fingerprint.split(":", 1)
+        before = parts[0].split("/")
+        if len(before) >= 3:
+            values.setdefault("fingerprint_brand", before[0])
+            values.setdefault("fingerprint_product", before[1])
+            values.setdefault("fingerprint_device", before[2])
+            codename = before[2].lower()
+            if codename in ANDROID_CODENAME_MODELS:
+                values["marketing_model_guess"] = ANDROID_CODENAME_MODELS[codename]
+                values["marketing_model_confidence"] = "codename-mapping-heuristic"
+    if not any(values.get(key) for key in ("serial_number", "model", "manufacturer", "device", "build_fingerprint")):
         return []
     return [{
         "record_type": "android_device_properties",

@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic Android build.prop using Xiaomi violet fingerprint from public FIC-style device identification workflow",
+  "status": "validated",
+  "fingerprint_device": "violet",
+  "marketing_model_guess": "Redmi Note 7 Pro",
+  "confidence": "codename-mapping-heuristic",
+  "manual_handoff": "Rows preserve raw fingerprint, brand/product/device components and confidence label so analysts can verify codename-to-market-name mappings instead of treating the heuristic as proof."
+}

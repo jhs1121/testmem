@@ -154,6 +154,19 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     assert payment['sender_hint']=='peer'
 
 
+def test_android_build_fingerprint_marketing_model_mapping(tmp_path):
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';(root/'system').mkdir(parents=True)
+    (root/'system/build.prop').write_text('ro.product.device=violet\nro.product.brand=xiaomi\nro.build.fingerprint=xiaomi/violet/violet:10/QKQ1.190915.002/V12.0.1.0:user/release-keys\n')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    import json
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    row=next(row for row in rows if row.get('record_type')=='android_device_properties')
+    assert row['fingerprint_device']=='violet'
+    assert row['marketing_model_guess']=='Redmi Note 7 Pro'
+    assert row['marketing_model_confidence']=='codename-mapping-heuristic'
+
+
 def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):
     import sqlite3
     from macdfir_sidecar.mobile_apps import scan_mobile_root
