@@ -37,3 +37,21 @@ def test_douyin_aweme_id_projection(tmp_path):
     row = next(item for item in rows if item.get("record_type") == "douyin_aweme_id_evidence")
     assert row["aweme_id"] == str(aweme)
     assert row["approximate_publish_time_utc"].startswith("2023-11-14")
+
+
+def test_popular_app_blob_schema_less_projection(tmp_path):
+    root = tmp_path / "phone"
+    appdir = root / "data/user/0/com.eg.android.AlipayGphone/databases"
+    appdir.mkdir(parents=True)
+    import sqlite3
+    conn = sqlite3.connect(appdir / "socialChat_123.db")
+    conn.execute("create table chatmsg(msg blob)")
+    conn.execute("insert into chatmsg values(?)", (b"\x0a\x05hello",))
+    conn.commit(); conn.close()
+    out = tmp_path / "out"
+    scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "alipay_sqlite_row")
+    blob = row["values"]["msg"]
+    assert blob["protobuf_schema_less"] is True
+    assert "hello" in blob["protobuf_text_values"]

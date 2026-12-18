@@ -9,7 +9,8 @@
     "controlled manual-next-step caveats for vendor schema variance",
     "DingTalk/WeCom/Lark package-token routing into schema-preserving projections",
     "JSON API/cache string entity summaries for amount/order/trade/user/time fields",
-    "Douyin cached-media snowflake aweme_id heuristic time projection with explicit epoch caveat"
+    "Douyin cached-media snowflake aweme_id heuristic time projection with explicit epoch caveat",
+    "schema-less protobuf text/entity extraction from Alipay/IM binary blobs with heuristic confidence labeling"
   ],
   "test_result": "1 passed",
   "limitations": [

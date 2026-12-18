@@ -53,10 +53,47 @@ def json_entity_summary(text:str,depth:int=0)->dict[str,Any]:
     return {"json_type":"array" if isinstance(obj,list) else "object","json_entities":dict(list(interesting.items())[:30])}
 
 
+def protobuf_blob_summary(raw:bytes)->dict[str,Any]:
+    if len(raw)<4 or len(raw)>2*1024*1024:return {}
+    vendor=Path(__file__).resolve().parents[1]/"vendor"/"biome"
+    try:
+        import sys
+        if str(vendor) not in sys.path:sys.path.insert(0,str(vendor))
+        from scripts import blackboxprotobuf
+        decoded,_=blackboxprotobuf.decode_message(raw)
+    except Exception:return {}
+    entities={};texts=[]
+    interesting=("amount","price","order","trade","bill","title","name","phone","mobile","uid","user","seller","buyer","status","time","date","text","content","msg")
+    def walk(value:Any,path:str=""):
+        if len(texts)>=30:return
+        if isinstance(value,dict):
+            for key,child in value.items():
+                lowered=str(key).lower()
+                if any(token in lowered for token in interesting) and isinstance(child,(str,int,float)):
+                    entities.setdefault(str(key),str(child)[:300])
+                walk(child,path+"/"+str(key))
+        elif isinstance(value,list):
+            for child in value[:20]:walk(child,path+"[]")
+        elif isinstance(value,(bytes,bytearray)):
+            try:value=bytes(value).decode("utf-8")
+            except UnicodeDecodeError:return
+            if 2<=len(value)<=500:
+                printable=sum(char.isprintable() or char in "\r\n\t" for char in value)/len(value)
+                if printable>0.9:texts.append(value[:300])
+        elif isinstance(value,str) and 2<=len(value)<=500:
+            printable=sum(char.isprintable() or char in "\r\n\t" for char in value)/len(value)
+            if printable>0.9:texts.append(value[:300])
+    walk(decoded)
+    if not texts and not entities:return {}
+    return {"protobuf_schema_less":True,"protobuf_entities":dict(list(entities.items())[:30]),"protobuf_text_values":texts[:30],"protobuf_decode_confidence":"heuristic-schema-less"}
+
+
 def scalar(value:Any)->Any:
     if isinstance(value,(bytes,bytearray)):
         raw=bytes(value)
-        return {"blob_bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"hex_preview":raw[:160].hex()}
+        row={"blob_bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"hex_preview":raw[:160].hex()}
+        row.update(protobuf_blob_summary(raw))
+        return row
     if isinstance(value,str):
         summary=json_entity_summary(value)
         if summary:
