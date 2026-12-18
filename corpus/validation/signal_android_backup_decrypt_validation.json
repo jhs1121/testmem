@@ -1,0 +1,15 @@
+{
+  "sample": "Synthetic Signal Android backup frames generated with the documented backup format",
+  "status": "validated",
+  "validated_paths": [
+    "header KDF/HKDF key derivation",
+    "AES-CTR encrypted frame decoding",
+    "truncated HMAC-SHA256 frame authentication",
+    "SQL statement replay into database.sqlite",
+    "attachment payload decryption and payload MAC authentication"
+  ],
+  "sql_roundtrip": "hello signal backup",
+  "attachment_roundtrip": "hello media",
+  "manual_handoff": "decryption writes database.sqlite, preferences.json, key_value.json and attachment/sticker/avatar files only inside controlled artifact output; passphrase values are never written",
+  "integration": "mobile scan tests explicit environment or nearby 30-digit passphrase candidates and records only source label/index, never the secret"
+}

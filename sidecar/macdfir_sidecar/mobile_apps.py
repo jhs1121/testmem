@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -39,6 +40,7 @@ from .apple_keyed_archive import decode_blob_fields as decode_apple_blob_fields,
 from .chinese_apps_forensics import scan_chinese_mobile_apps
 from .biome_forensics import scan_biome_files
 from .telegram_tl import decode_tl_object, truncate_decoded
+from .signal_backup import decrypt_signal_backup, SignalBackupError
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -2931,6 +2933,90 @@ def scan_encrypted_mobile_artifacts(files: list[Path], root_path: Path, max_rows
     return rows
 
 
+
+def signal_backup_passphrase_candidates(files: list[Path], root_path: Path, max_candidates: int = 5) -> list[tuple[str, str]]:
+    """Collect explicitly supplied/nearby 30-digit Signal backup passphrases.
+
+    Passphrases are returned only in memory. Rows record the source label, never
+    the secret value or a brute-forceable digest.
+    """
+    candidates: list[tuple[str, str]] = []
+    env_values = os.environ.get("MACDFIR_SIGNAL_BACKUP_PASSPHRASES", "")
+    for index, value in enumerate(re.split(r"[\n,;]+", env_values)):
+        cleaned = re.sub(r"[^0-9]", "", value)
+        if len(cleaned) == 30:
+            candidates.append((f"environment[{index}]", cleaned))
+    interesting = ("signal", "backup", "passphrase", "password", "readme", "notes", "note", "secret", "clue")
+    for path in files:
+        try:
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        lowered = relative.lower()
+        if path.stat().st_size > 1024 * 1024 or not any(token in lowered for token in interesting):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")[:200000]
+        except Exception:
+            continue
+        for match in re.finditer(r"(?<![0-9])(?:[0-9]{5}[ -]?){6}(?![0-9])", text):
+            cleaned = re.sub(r"[^0-9]", "", match.group(0))
+            if len(cleaned) == 30:
+                candidates.append((relative, cleaned))
+                break
+    unique=[];seen=set()
+    for source,value in candidates:
+        if value not in seen:
+            seen.add(value);unique.append((source,value))
+        if len(unique)>=max_candidates:break
+    return unique
+
+
+def scan_signal_backups(files: list[Path], root_path: Path, output_dir: Path, max_backups: int = 10) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    backups=[]
+    for path in files:
+        try:
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        lowered = relative.lower().replace("\\", "/")
+        if path.suffix.lower() == ".backup" and ("signal" in lowered or "/org.thoughtcrime.securesms/" in lowered):
+            backups.append((path, relative))
+    if not backups:
+        return rows
+    candidates = signal_backup_passphrase_candidates(files, root_path)
+    for path, relative in backups[:max_backups]:
+        row: dict[str, Any] = {
+            "record_type": "signal_android_encrypted_backup",
+            "file": relative,
+            "size_bytes": path.stat().st_size,
+            "backup_sha256": hashlib.sha256(path.read_bytes()).hexdigest() if path.stat().st_size < 512 * 1024 * 1024 else "",
+            "passphrase_candidates_tested": len(candidates),
+            "manual_next_step": "Signal Android encrypted backup. If no passphrase candidate succeeds, supply the 30-digit backup passphrase through MACDFIR_SIGNAL_BACKUP_PASSPHRASES or manually use the documented backup format; plaintext output must remain controlled evidence.",
+        }
+        for index, (source, passphrase) in enumerate(candidates):
+            target = output_dir / "signal_decrypted" / re.sub(r"[^A-Za-z0-9_.-]+", "_", relative)[:80]
+            try:
+                metadata = decrypt_signal_backup(path, passphrase, target)
+            except Exception as exc:
+                message = str(exc)
+                if "MAC mismatch" not in message:
+                    row["last_decrypt_error"] = message[:300]
+                continue
+            row.update({
+                "decrypted": True,
+                "passphrase_source": source,
+                "passphrase_candidate_index": index,
+                "decrypted_output_dir": str(target),
+                **{key: value for key, value in metadata.items() if key != "backup_sha256"},
+                "manual_next_step": "Signal backup decrypted and MAC-authenticated. Open database.sqlite directly, correlate attachment rowIds with attachment tables, and review preferences/key_value JSON. Plaintext remains only in the controlled output directory; passphrase is not recorded.",
+            })
+            break
+        rows.append(row)
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -2944,6 +3030,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     keyed_archive_files_scanned = 0
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
     specialized_rows.extend(scan_encrypted_mobile_artifacts(files, root_path))
+    try:
+        specialized_rows.extend(scan_signal_backups(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"Signal backup scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:
