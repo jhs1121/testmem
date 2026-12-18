@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import re
 import sqlite3
@@ -11,6 +13,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .mobile_apps import carve_sqlite_btree_records
+from .sqlite_media_extract import extract_sqlite_embedded_media
 
 
 def json_value(value: Any) -> Any:
@@ -234,13 +237,26 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
         (case_id, evidence_id, job_id, "sqlite_btree_records", "sqlite-btree-carver", "SQLite B-tree/Deleted Record Candidates", len(btree_rows), str(btree_path), utc_now(), json.dumps({"candidates": len(btree_rows), "manual_next_step": "Review recovery_method=unallocated-scan rows first; page/cell_offset/rowid/values are preserved for validation against schema and WAL state."}, ensure_ascii=False)),
     )
     artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_btree_record_candidates", "row_count": len(btree_rows), "columns": []})
+    embedded_rows, embedded_error = extract_sqlite_embedded_media(db_path, output_dir, db_path.name)
+    embedded_path = output_dir / "sqlite_embedded_media.jsonl"
+    with embedded_path.open("w", encoding="utf-8") as handle:
+        for row in embedded_rows:
+            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (case_id, evidence_id, job_id, "sqlite_embedded_media", "sqlite-embedded-media", "SQLite Embedded Media/Payloads", len(embedded_rows), str(embedded_path), utc_now(), json.dumps({"error": embedded_error, "manual_next_step": "Exported payloads live under sqlite_media_exports with table/rowid/column provenance."}, ensure_ascii=False)),
+    )
+    artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_embedded_media", "row_count": len(embedded_rows), "columns": []})
     conn.commit()
     result = {
         "table_count": len(table_rows) if "table_rows" in locals() else 0,
         "artifact_count": len(artifacts),
         "total_rows": total_rows,
         "artifacts": artifacts,
-        "errors": errors,
+        "errors": errors + ([{"table": "embedded-media", "error": embedded_error}] if embedded_error else []),
         "output_dir": str(output_dir),
     }
     status = "completed" if artifacts or not errors else "failed"

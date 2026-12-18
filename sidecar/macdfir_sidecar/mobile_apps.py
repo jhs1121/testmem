@@ -31,6 +31,7 @@ from .ios_wifi import parse_ios_wifi_plist
 from .ios_bluetooth import parse_ios_bluetooth_plist
 from .ios_device_plist import parse_ios_device_plist
 from .mobile_media_cache import run_mobile_media_cache_recovery
+from .sqlite_media_extract import extract_sqlite_embedded_media
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -2675,6 +2676,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows: list[dict[str, Any]] = []
     errors = []
     scanned = 0
+    embedded_media_db_count = 0
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
     for path in files:
         if scanned >= MAX_DBS:
@@ -2700,6 +2702,12 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
         try:
             scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
+            if embedded_media_db_count < 80 and size <= 200 * 1024 * 1024:
+                embedded_media_db_count += 1
+                embedded_rows, embedded_error = extract_sqlite_embedded_media(path, output_dir, relative, max_tables=30, max_rows_per_table=150)
+                specialized_rows.extend(embedded_rows)
+                if embedded_error and not embedded_rows:
+                    errors.append({"database": relative, "error": f"embedded media extraction incomplete: {embedded_error}"[:500]})
             if path.name.endswith("-dmv2.db") or "com.atebits.tweetie.databases" in relative:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
             if "location" in relative.lower() or path.name.lower() in {"cache_encrypteda.db", "consolidated.db", "cache_encrypted.db"}:
@@ -2866,7 +2874,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "mobile_media_cache": media_cache_meta}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
