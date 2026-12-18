@@ -15,6 +15,7 @@ from macdfir_sidecar.ios_appstate import parse_ios_application_state_database
 from macdfir_sidecar.ios_reminders import parse_ios_reminders_database
 from macdfir_sidecar.android_samsung_secure_folder import parse_samsung_secure_folder_historylog
 from macdfir_sidecar.ios_accounts import parse_ios_accounts_database
+from macdfir_sidecar.ios_wifi import parse_ios_wifi_plist
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -1007,3 +1008,12 @@ def test_ios_accounts3_rows(tmp_path: Path):
     row = next(row for row in rows if row.get("record_type") == "ios_account")
     assert row["username"] == "user@example.com" and row["description"] == "iCloud"
     assert row["date_utc"] == "2023-12-18T23:13:20+00:00"
+
+def test_ios_wifi_known_network_plist_redacts_password(tmp_path: Path):
+    plist_path = tmp_path / "com.apple.wifi.plist"
+    payload = {"List of known networks": [{"SSID_STR":"CoffeeShop","BSSID":"aa:bb:cc:dd:ee:ff","lastJoinedAuto":"2023-11-14T22:13:20Z","securityType":"WPA2","password":"secret123"}]}
+    plist_path.write_bytes(plistlib.dumps(payload))
+    rows = parse_ios_wifi_plist(plist_path, "com.apple.wifi.plist")
+    row = next(row for row in rows if row.get("record_type") == "ios_wifi_known_network")
+    assert row["ssid"] == "CoffeeShop" and row["bssid"] == "aa:bb:cc:dd:ee:ff"
+    assert row["password_metadata"][0]["length"] == 9 and "secret123" not in json.dumps(row)

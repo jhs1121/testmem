@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic com.apple.wifi.plist List of known networks",
+  "status": "validated",
+  "ssid": "CoffeeShop",
+  "bssid": "aa:bb:cc:dd:ee:ff",
+  "password_redaction": "length/sha256 only",
+  "manual_handoff": "iOS WiFi rows recursively handle known-network container layout variants, preserve join/update values textually, expose network/security/hidden metadata, and avoid duplicating PSK material."
+}
