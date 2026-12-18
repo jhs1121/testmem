@@ -55,3 +55,19 @@ def test_popular_app_blob_schema_less_projection(tmp_path):
     blob = row["values"]["msg"]
     assert blob["protobuf_schema_less"] is True
     assert "hello" in blob["protobuf_text_values"]
+
+
+def test_popular_app_semantic_search_projection(tmp_path):
+    root = tmp_path / "phone"
+    appdir = root / "data/user/0/com.sankuai.meituan/databases"
+    appdir.mkdir(parents=True)
+    import sqlite3
+    conn = sqlite3.connect(appdir / "searchhistory.db")
+    conn.execute("create table search_history(keyword text, search_time integer)")
+    conn.execute("insert into search_history values('火锅店',1700000000000)")
+    conn.commit(); conn.close()
+    out = tmp_path / "out"; scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "meituan_semantic_event")
+    assert "search-or-query" in row["semantic_categories"]
+    assert row["key_facts"]["keyword"] == "火锅店"

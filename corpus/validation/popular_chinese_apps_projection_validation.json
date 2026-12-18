@@ -10,7 +10,8 @@
     "DingTalk/WeCom/Lark package-token routing into schema-preserving projections",
     "JSON API/cache string entity summaries for amount/order/trade/user/time fields",
     "Douyin cached-media snowflake aweme_id heuristic time projection with explicit epoch caveat",
-    "schema-less protobuf text/entity extraction from Alipay/IM binary blobs with heuristic confidence labeling"
+    "schema-less protobuf text/entity extraction from Alipay/IM binary blobs with heuristic confidence labeling",
+    "schema-preserving semantic event hints for search/title/order/location/identity columns with explicit heuristic confidence"
   ],
   "test_result": "1 passed",
   "limitations": [

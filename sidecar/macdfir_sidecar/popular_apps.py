@@ -111,6 +111,33 @@ def timestamp_guess(value:Any)->str:
     return datetime.fromtimestamp(number,timezone.utc).isoformat()
 
 
+def popular_row_semantics(app:str,table:str,data:dict[str,Any],timestamp:str)->dict[str,Any]:
+    categories=[];facts={}
+    for key,value in data.items():
+        lowered=key.lower()
+        simple=""
+        if isinstance(value,(str,int,float)):simple=str(value)[:500]
+        elif isinstance(value,dict):
+            if isinstance(value.get("text_preview"),str):simple=value["text_preview"][:500]
+            entities=value.get("json_entities") or value.get("protobuf_entities") or {}
+            for entity_key,entity_value in list(entities.items())[:8]:
+                if isinstance(entity_value,(str,int,float)):facts[f"nested.{entity_key}"]=str(entity_value)[:500]
+        if not simple:continue
+        if re.search(r"(?i)(search|keyword|query|word)",lowered):
+            categories.append("search-or-query");facts[key]=simple
+        elif re.search(r"(?i)(title|content|desc|name|text)",lowered):
+            categories.append("title-or-content");facts[key]=simple
+        elif re.search(r"(?i)(order|trade|bill|amount|price|payment)",lowered):
+            categories.append("order-or-payment");facts[key]=simple
+        elif re.search(r"(?i)(lat|lng|longitude|latitude|city|address|poi|location)",lowered):
+            categories.append("location-or-poi");facts[key]=simple
+        elif re.search(r"(?i)(uid|user|account|phone|mobile)",lowered):
+            categories.append("identity");facts[key]=simple
+    categories=list(dict.fromkeys(categories))
+    if not categories:return {}
+    return {"record_type":f"{app}_semantic_event","app":app,"semantic_categories":categories[:6],"semantic_confidence":"column-name-heuristic","timestamp_utc_guess":timestamp,"key_facts":dict(list(facts.items())[:20]),"manual_next_step":"Semantic hint generated only from original column names/JSON protobuf entities. Validate vendor schema before treating fields as exact order/search/location facts."}
+
+
 def parse_popular_app_database(path:Path,relative:str,max_rows_per_table:int=200)->list[dict[str,Any]]:
     app=app_for_path(relative)
     if not app or not any(hint in path.name.lower() for hint in DB_HINTS):return []
@@ -134,6 +161,10 @@ def parse_popular_app_database(path:Path,relative:str,max_rows_per_table:int=200
                             ts=timestamp_guess(value)
                             if ts:break
                     rows.append({"record_type":f"{app}_sqlite_row","app":app,"source_database":relative,"source_table":table,"row_index":count,"timestamp_utc_guess":ts,"columns":columns,"values":data,"manual_next_step":"Popular Chinese app row projected with original schema. Blob values are hash/preview only; use the controlled SQLite export and column names for manual semantic validation."})
+                    semantic=popular_row_semantics(app,table,data,ts)
+                    if semantic:
+                        semantic.update({"source_database":relative,"source_table":table,"row_index":count})
+                        rows.append(semantic)
                     count+=1
                 tables+=1
             except Exception:pass
