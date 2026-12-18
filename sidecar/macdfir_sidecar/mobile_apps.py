@@ -24,6 +24,7 @@ from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 from .safari_forensics import scan_safari_root
+from .android_telephony import parse_android_telephony_database
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -2396,6 +2397,9 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 whatsapp_rows = parse_whatsapp_sqlite_database(path, relative)
                 if whatsapp_rows:
                     specialized_rows.extend(whatsapp_rows)
+            telephony_rows = parse_android_telephony_database(path, relative)
+            if telephony_rows:
+                specialized_rows.extend(telephony_rows)
             browser_rows = parse_mobile_browser_database(path, relative)
             if browser_rows:
                 specialized_rows.extend(browser_rows)

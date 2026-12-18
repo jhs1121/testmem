@@ -212,6 +212,34 @@ def test_safari_history_and_bookmarks(tmp_path):
     assert bookmark['folder']=='Favorites'
 
 
+def test_android_sms_contacts_and_call_log(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'data';root.mkdir()
+    conn=sqlite3.connect(root/'mmssms.db')
+    conn.execute('create table sms(_id integer primary key,thread_id integer,address text,date integer,date_sent integer,type integer,read integer,body text,service_center text)')
+    conn.execute('insert into sms values(1,1,?,1700000000000,1700000000000,2,1,?,?)',('10086','flag{sms-body}','+8613800000000'))
+    conn.commit();conn.close()
+    conn=sqlite3.connect(root/'contacts2.db')
+    conn.execute('create table mimetypes(_id integer,mimetype text)')
+    conn.execute("insert into mimetypes values(1,'vnd.android.cursor.item/phone_v2')")
+    conn.execute('create table raw_contacts(_id integer,contact_id integer,display_name text,deleted integer,account_id integer,times_contacted integer,last_time_contacted integer,starred integer)')
+    conn.execute('insert into raw_contacts values(1,1,?,0,1,3,1700000000000,1)',('Alice',))
+    conn.execute('create table data(_id integer,raw_contact_id integer,mimetype_id integer,data1 text,data2 text,data3 text)')
+    conn.execute('insert into data values(1,1,1,?,?,?)',('13800138000','mobile','x'))
+    conn.execute('create table calls(_id integer,number text,name text,date integer,duration integer,type integer,is_read integer)')
+    conn.execute('insert into calls values(1,?,?,1700000000000,32,3,0)',('13800138000','Alice'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    sms=next(row for row in rows if row.get('record_type')=='android_sms_message')
+    contact=next(row for row in rows if row.get('record_type')=='android_contact_data')
+    call=next(row for row in rows if row.get('record_type')=='android_call_log')
+    assert sms['body']=='flag{sms-body}' and sms['direction']=='outgoing'
+    assert contact['value']=='13800138000' and contact['kind']=='phone'
+    assert call['call_type']=='missed' and call['duration_seconds']==32
+
+
 def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):
     import sqlite3
     from macdfir_sidecar.mobile_apps import scan_mobile_root

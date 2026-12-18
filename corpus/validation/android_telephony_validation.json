@@ -1,0 +1,9 @@
+{
+  "sample": "Exact-schema synthetic Android mmssms.db and contacts2.db telephony provider databases",
+  "status": "validated",
+  "sms_body": "flag{sms-body}",
+  "sms_direction": "outgoing",
+  "contact_phone": "13800138000",
+  "call_type": "missed",
+  "manual_handoff": "Rows preserve provider row ids, thread/data join keys, raw column subsets, timestamps in milliseconds, direction/type interpretation and deletion-retention caveats so analysts can validate semantics and carve deleted rows separately."
+}

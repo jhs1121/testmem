@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+import sqlite3
+import urllib.parse
+from pathlib import Path
+from typing import Any
+
+
+def readonly(path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect("file:" + urllib.parse.quote(str(path), safe="/") + "?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def iso_ms(value: Any) -> str:
+    from datetime import datetime, timezone
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if number > 10_000_000_000_000:
+        number /= 1_000_000
+    elif number > 10_000_000_000:
+        number /= 1_000
+    try:
+        return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    except (OSError, OverflowError, ValueError):
+        return ""
+
+
+def columns(conn: sqlite3.Connection, table: str) -> list[str]:
+    try:
+        return [str(row[1]) for row in conn.execute(f'PRAGMA table_info("{table}")')]
+    except Exception:
+        return []
+
+
+def parse_mmssms_database(path: Path, source: str, max_rows: int = 10000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = readonly(path)
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "sms" in tables:
+            cols = columns(conn, "sms")
+            select = ",".join(f'"{column}"' for column in cols)
+            for item in conn.execute(f"SELECT {select} FROM sms ORDER BY date LIMIT ?", (max_rows,)):
+                row = dict(item)
+                sms_type = row.get("type")
+                rows.append({
+                    "record_type": "android_sms_message",
+                    "database": source,
+                    "row_id": row.get("_id"),
+                    "thread_id": row.get("thread_id"),
+                    "address": row.get("address") or "",
+                    "person": row.get("person") or "",
+                    "timestamp": row.get("date"),
+                    "timestamp_utc": iso_ms(row.get("date")),
+                    "sent_timestamp_utc": iso_ms(row.get("date_sent")),
+                    "direction": {1: "incoming", 2: "outgoing", 3: "draft", 4: "outbox", 5: "failed", 6: "queued"}.get(sms_type, str(sms_type or "")),
+                    "read": bool(row.get("read")),
+                    "status": row.get("status"),
+                    "subject": row.get("subject") or "",
+                    "body": row.get("body") or "",
+                    "service_center": row.get("service_center") or "",
+                    "creator": row.get("creator") or "",
+                    "raw_subset": {key: row.get(key) for key in ["_id", "thread_id", "address", "person", "date", "date_sent", "type", "read", "status", "subject", "body", "service_center", "creator", "sub_id"] if key in row},
+                    "manual_next_step": "Android SMS provider row. Validate direction/type, date versus date_sent and thread recipient mapping; deleted messages may still appear in SQLite freelist/WAL carving rather than this live table.",
+                })
+        if "pdu" in tables:
+            cols = columns(conn, "pdu")
+            select = ",".join(f'"{column}"' for column in cols)
+            for item in conn.execute(f"SELECT {select} FROM pdu ORDER BY date LIMIT ?", (max_rows,)):
+                row = dict(item)
+                rows.append({
+                    "record_type": "android_mms_pdu",
+                    "database": source,
+                    "row_id": row.get("_id"),
+                    "thread_id": row.get("thread_id"),
+                    "timestamp": row.get("date"),
+                    "timestamp_utc": iso_ms(row.get("date") * 1000 if isinstance(row.get("date"), int) and row.get("date") < 10_000_000_000 else row.get("date")),
+                    "message_type": row.get("m_type") or row.get("msg_box") or "",
+                    "subject": row.get("sub") or "",
+                    "content_type": row.get("ct_t") or "",
+                    "raw_subset": {key: row.get(key) for key in list(row.keys())[:40]},
+                    "manual_next_step": "MMS PDU metadata row. MMS addresses and media are split across addr/part tables; use row_id/thread_id as join keys and inspect part blobs manually.",
+                })
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+    return rows
+
+
+def parse_contacts_database(path: Path, source: str, max_rows: int = 10000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = readonly(path)
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        mimetypes: dict[int, str] = {}
+        if "mimetypes" in tables:
+            try:
+                mimetypes = {int(row["_id"]): str(row["mimetype"]) for row in conn.execute("SELECT _id,mimetype FROM mimetypes")}
+            except Exception:
+                pass
+        if {"raw_contacts", "data"} <= tables:
+            data_cols = columns(conn, "data")
+            raw_cols = columns(conn, "raw_contacts")
+            wanted_data = [column for column in ["_id", "raw_contact_id", "mimetype_id", "data1", "data2", "data3", "data4", "data5", "data15"] if column in data_cols]
+            wanted_raw = [column for column in ["display_name", "deleted", "contact_id", "account_id", "times_contacted", "last_time_contacted", "starred"] if column in raw_cols]
+            data_select = ",".join(("d._id AS data_id" if column == "_id" else f"d.{column}") for column in wanted_data)
+            raw_select = ",".join(f"r.{column}" for column in wanted_raw)
+            query = f"SELECT {data_select},{raw_select} FROM data d LEFT JOIN raw_contacts r ON r._id=d.raw_contact_id LIMIT ?"
+            for item in conn.execute(query, (max_rows,)):
+                row = dict(item)
+                mimetype = mimetypes.get(int(row.get("mimetype_id") or 0), str(row.get("mimetype_id") or ""))
+                kind = "other"
+                if "phone" in mimetype:
+                    kind = "phone"
+                elif "email" in mimetype:
+                    kind = "email"
+                elif "name" in mimetype:
+                    kind = "name"
+                elif "im" in mimetype or "chat" in mimetype:
+                    kind = "instant-message"
+                rows.append({
+                    "record_type": "android_contact_data",
+                    "database": source,
+                    "data_id": row.get("data_id"),
+                    "raw_contact_id": row.get("raw_contact_id"),
+                    "contact_id": row.get("contact_id"),
+                    "kind": kind,
+                    "mimetype": mimetype,
+                    "display_name": row.get("display_name") or "",
+                    "value": row.get("data1") or "",
+                    "data2": row.get("data2") or "",
+                    "data3": row.get("data3") or "",
+                    "deleted": bool(row.get("deleted")),
+                    "starred": bool(row.get("starred")),
+                    "times_contacted": row.get("times_contacted"),
+                    "last_time_contacted_utc": iso_ms(row.get("last_time_contacted")),
+                    "raw_subset": {key: row.get(key) for key in row.keys()},
+                    "manual_next_step": "Android ContactsProvider data row joined to raw_contacts. data1 meaning depends on mimetype; validate deleted flag and account ownership before treating rows as active contacts.",
+                })
+        if "calls" in tables:
+            cols = columns(conn, "calls")
+            select = ",".join(f'"{column}"' for column in cols)
+            for item in conn.execute(f"SELECT {select} FROM calls ORDER BY date LIMIT ?", (max_rows,)):
+                row = dict(item)
+                rows.append({
+                    "record_type": "android_call_log",
+                    "database": source,
+                    "row_id": row.get("_id"),
+                    "number": row.get("number") or row.get("formatted_number") or "",
+                    "name": row.get("name") or "",
+                    "timestamp": row.get("date"),
+                    "timestamp_utc": iso_ms(row.get("date")),
+                    "duration_seconds": row.get("duration"),
+                    "call_type": {1: "incoming", 2: "outgoing", 3: "missed", 4: "voicemail", 5: "rejected", 6: "blocked"}.get(row.get("type"), str(row.get("type") or "")),
+                    "presentation": row.get("presentation"),
+                    "is_read": bool(row.get("is_read")),
+                    "geocoded_location": row.get("geocoded_location") or "",
+                    "raw_subset": {key: row.get(key) for key in ["_id", "number", "formatted_number", "name", "date", "duration", "type", "presentation", "is_read", "geocoded_location", "subscription_id"] if key in row},
+                    "manual_next_step": "Android call log row. Validate missed/rejected/incoming type codes and duration independently; call log retention can be short and deletion may require SQLite carving.",
+                })
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+    return rows
+
+
+def parse_android_telephony_database(path: Path, source: str) -> list[dict[str, Any]]:
+    name = path.name.lower()
+    if name in {"mmssms.db", "sms.db", "mms.db"} or "telephony" in source.lower():
+        return parse_mmssms_database(path, source)
+    if name in {"contacts2.db", "contacts.db", "calllog.db"} or "contacts" in source.lower():
+        return parse_contacts_database(path, source)
+    return []
