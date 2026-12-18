@@ -203,6 +203,38 @@ def assemble_segments(segments: list[dict[str, Any]], max_bytes: int = MAX_STREA
         elif validity is True:
             valid_count += 1
     has_conflicts = any(len(values) > 1 for values in by_sequence.values())
+    if invalid_count and valid_count:
+        # Evasion pcaps often send a short invalid prefix (for example six zero
+        # bytes) at the same sequence number as a longer valid segment. Exact
+        # sequence/length conflict detection misses that partial overlap, so
+        # compare overlapping byte ranges and drop only the invalid copies that
+        # actually conflict with checksum-valid data.
+        valid_segments = [segment for segment in segments if segment.get("tcp_checksum_valid") is True]
+        invalid_segments = [segment for segment in segments if segment.get("tcp_checksum_valid") is False]
+        conflicting_invalid = []
+        for invalid in invalid_segments:
+            invalid_payload = bytes(invalid.get("payload") or b"")
+            invalid_start = int(invalid.get("seq") or 0)
+            invalid_end = invalid_start + len(invalid_payload)
+            conflict = False
+            for valid in valid_segments:
+                valid_payload = bytes(valid.get("payload") or b"")
+                valid_start = int(valid.get("seq") or 0)
+                valid_end = valid_start + len(valid_payload)
+                overlap_start = max(invalid_start, valid_start)
+                overlap_end = min(invalid_end, valid_end)
+                if overlap_start >= overlap_end:
+                    continue
+                invalid_part = invalid_payload[overlap_start - invalid_start:overlap_end - invalid_start]
+                valid_part = valid_payload[overlap_start - valid_start:overlap_end - valid_start]
+                if invalid_part != valid_part:
+                    conflict = True
+                    break
+            if conflict:
+                conflicting_invalid.append(invalid)
+        if conflicting_invalid:
+            segments = [segment for segment in segments if segment not in conflicting_invalid]
+            has_conflicts = True
     if invalid_count and valid_count and has_conflicts:
         valid_segments = [segment for segment in segments if segment.get("tcp_checksum_valid") is True]
         if valid_segments:
