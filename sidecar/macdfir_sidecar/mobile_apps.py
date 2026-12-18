@@ -3970,6 +3970,35 @@ def standardize_wechat_silk(data: bytes) -> tuple[bytes,dict[str,Any]]:
     return bytes(output),{"frames":len(frames),"duration_ms":len(frames)*20,"payload_bytes":sum(len(frame) for frame in frames)}
 
 
+
+
+def silk_decoder_binary() -> Path|None:
+    candidates=[]
+    try:
+        from .toolchain import toolchain_root
+        candidates.append(toolchain_root()/"binaries"/"silk-decoder"/"decoder")
+    except Exception:pass
+    candidates.append(Path.home()/".macdfir"/"toolchain"/"binaries"/"silk-decoder"/"decoder")
+    for path in candidates:
+        if path.exists():return path
+    return None
+
+
+def decode_standard_silk_to_wav(standard_path: Path,wav_path: Path) -> dict[str,Any]:
+    decoder=silk_decoder_binary()
+    if decoder is None:return {"wav_error":"silk-decoder toolchain not installed"}
+    import subprocess,tempfile,wave
+    with tempfile.TemporaryDirectory() as tmp:
+        pcm_path=Path(tmp)/"out.pcm"
+        proc=subprocess.run([str(decoder),str(standard_path),str(pcm_path),"-quiet"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=20,check=False)
+        if proc.returncode!=0 or not pcm_path.exists():return {"wav_error":proc.stdout.decode("utf-8","replace")[-300:] or "decoder produced no PCM"}
+        pcm=pcm_path.read_bytes()
+        wav_path.parent.mkdir(parents=True,exist_ok=True)
+        with wave.open(str(wav_path),"wb") as handle:
+            handle.setnchannels(1);handle.setsampwidth(2);handle.setframerate(24000);handle.writeframes(pcm)
+        return {"wav_file":str(wav_path),"wav_sha256":hashlib.sha256(wav_path.read_bytes()).hexdigest(),"pcm_sha256":hashlib.sha256(pcm).hexdigest(),"pcm_bytes":len(pcm),"decoder":"silk-v3-decoder","sample_rate_hz":24000}
+
+
 def extract_wechat4_voice_rows(conn: sqlite3.Connection, safe: str, semantic_dir: Path, max_rows: int = 500) -> dict[str, Any]:
     result={"voice_rows":0,"voice_export":"","silk_files":[]}
     try:
@@ -3989,6 +4018,8 @@ def extract_wechat4_voice_rows(conn: sqlite3.Connection, safe: str, semantic_dir
                         standard,meta=standardize_wechat_silk(bytes(blob))
                         name=f"{safe}.voice.{count:04d}.silk";target=voice_dir/name;target.write_bytes(standard)
                         item.update(meta);item["standard_silk"]=str(target);result["silk_files"].append(str(target))
+                        wav_meta=decode_standard_silk_to_wav(target,voice_dir/(name+".wav"));item.update(wav_meta)
+                        if wav_meta.get("wav_file"):result.setdefault("wav_files",[]).append(wav_meta["wav_file"])
                     except Exception as exc:item["silk_error"]=str(exc)[:120]
                 handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
         result.update({"voice_rows":count,"voice_export":str(export)})

@@ -1,0 +1,18 @@
+{
+  "id": "silk-decoder",
+  "name": "SILK Voice Decoder",
+  "purpose": "将微信导出的标准 SILK 语音离线解码为 PCM/WAV 中间证据",
+  "risk": "低",
+  "license_note": "MIT-licensed vendored silk-v3-decoder helper source; built as standalone executable",
+  "install": {
+    "type": "native-make",
+    "source": "toolchain/vendor/silk-decoder/silk",
+    "executable": "decoder",
+    "version": "silk-v3-decoder-20160922"
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/silk-decoder/decoder"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

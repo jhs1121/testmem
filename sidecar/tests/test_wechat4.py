@@ -58,6 +58,8 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     import subprocess
     compressed = subprocess.run(["zstd", "-q", "-c"], input=b"compressed hello", stdout=subprocess.PIPE, check=True).stdout
     compressed_sql = b"x'" + compressed.hex().upper().encode() + b"'"
+    voice_fixture = (Path(__file__).parent / "fixtures" / "wechat_voice_440hz.silk").read_bytes()
+    voice_sql = b"x'" + voice_fixture.hex().upper().encode() + b"'"
     plain = sqlite_with_reserve(tmp_path / "plain.db", 80, [
         b'create table contact(username text,remark text,nick_name text,alias text)',
         b"insert into contact values('wxid_friend','Friend','Nick','alias')",
@@ -70,7 +72,7 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
         b'create table chatroom_member(room_id text,member_id text,display_name text)',
         b"insert into chatroom_member values('123@chatroom','wxid_sender','Sender Nick')",
         b'create table VoiceInfo(local_id integer,create_time integer,chat_name_id integer,voice_data blob)',
-        b"insert into VoiceInfo values(1,1700000000,1,x'02232153494C4B5F5633040061626364')",
+        b"insert into VoiceInfo values(1,1700000000,1," + voice_sql + b")",
     ])
     secret = os.urandom(32)
     (db_dir / "message_0.db").write_bytes(encrypt_sqlcipher4(plain, secret, os.urandom(16)))
@@ -101,6 +103,9 @@ def test_wechat4_database_decrypts_and_exports_semantic_messages(tmp_path):
     standard = Path(voice["silk_files"][0]).read_bytes()
     assert standard.startswith(b"#!SILK_V3")
     assert standard.endswith(b"\xff\xff")
+    if voice.get("wav_files"):
+        wav = Path(voice["wav_files"][0]).read_bytes()
+        assert wav.startswith(b"RIFF") and len(wav) > 1000
 
 
 def test_wechat4_segmented_media_decrypts_with_kvcomm_code_and_wxid(tmp_path):

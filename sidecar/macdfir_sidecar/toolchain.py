@@ -17,7 +17,7 @@ from .runtime import managed_python, sha256_file
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST_DIR = PROJECT_ROOT / "toolchain" / "manifests"
-AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "deb-bundle", "docker-build", "vol3-symbols", "memnixfs-docker"}
+AUTO_INSTALL_TYPES = {"python-venv", "python-git", "download", "deb-bundle", "docker-build", "vol3-symbols", "memnixfs-docker", "native-make"}
 
 
 def toolchain_root() -> Path:
@@ -604,6 +604,29 @@ def install_docker_build(tool: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+
+def install_native_make(tool: dict[str, Any]) -> dict[str, Any]:
+    install = tool.get("install", {})
+    source = PROJECT_ROOT / str(install.get("source", ""))
+    if not source.is_dir():
+        raise RuntimeError(f"{tool['name']} vendored source missing: {source}")
+    target = toolchain_root() / "binaries" / tool["id"]
+    if target.exists():
+        shutil.rmtree(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(source, target, ignore=shutil.ignore_patterns("*.o", "*.a", "decoder", "encoder"))
+    subprocess.run(["make", "lib", "-j2"], cwd=target, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    subprocess.run(["make", "decoder"], cwd=target, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    executable = target / str(install.get("executable", "decoder"))
+    if not executable.exists():
+        raise RuntimeError(f"{tool['name']} build did not produce {executable.name}")
+    executable.chmod(executable.stat().st_mode | 0o111)
+    ok, message = smoke_test(tool)
+    if not ok:
+        raise RuntimeError(f"{tool['name']} 安装后 smoke test 失败：{message}")
+    return write_install_state(tool, {"version": install.get("version", "native"), "smoke": message, "install_path": str(target)})
+
+
 def install_tool(tool_id: str, force: bool = False) -> dict[str, Any]:
     manifests = load_manifests()
     if tool_id not in manifests:
@@ -628,6 +651,8 @@ def install_tool(tool_id: str, force: bool = False) -> dict[str, Any]:
         data = install_vol3_symbols(tool)
     elif install_type == "memnixfs-docker":
         data = install_memnixfs_docker(tool)
+    elif install_type == "native-make":
+        data = install_native_make(tool)
     else:
         return {
             "ok": False,
