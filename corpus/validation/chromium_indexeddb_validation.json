@@ -1,0 +1,11 @@
+{
+  "sample": "Exact-layout synthetic Chromium IndexedDB LevelDB fixture modeled on the public SurfSifter test corpus",
+  "status": "validated",
+  "database": "mydb",
+  "object_store": "store1",
+  "entries": {
+    "k1": "value one",
+    "k2": "flag{indexeddb}"
+  },
+  "manual_handoff": "Rows preserve origin/database/object-store names, LevelDB sequence numbers, deserialized keys/values and raw LevelDB fallback; opaque binary/blob values are exported rather than coerced."
+}

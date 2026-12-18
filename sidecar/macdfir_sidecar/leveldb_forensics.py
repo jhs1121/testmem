@@ -9,7 +9,7 @@ from typing import Any, Iterator
 try:
     from ccl_chromium_reader.ccl_chromium_localstorage import LocalStoreDb
     from ccl_chromium_reader.ccl_chromium_sessionstorage import SessionStoreDb
-    from ccl_chromium_reader.ccl_chromium_indexeddb import IndexedDb
+    from ccl_chromium_reader.ccl_chromium_indexeddb import IndexedDb, WrappedIndexDB
     from ccl_chromium_reader.storage_formats.ccl_leveldb import RawLevelDb
 except ImportError:
     LocalStoreDb = SessionStoreDb = IndexedDb = RawLevelDb = None
@@ -159,7 +159,7 @@ def parse_leveldb_directory(path: Path, output_dir: Path, max_rows: int = 5000) 
     elif context == "indexeddb" and IndexedDb is not None:
         try:
             blob_dir = path.parent / path.name.replace(".leveldb", ".blob")
-            database = IndexedDb(str(path), str(blob_dir) if blob_dir.exists() else None)
+            database = WrappedIndexDB(str(path), str(blob_dir) if blob_dir.exists() else None)
             try:
                 for db_info in database.database_ids:
                     if semantic_rows >= max_rows:
@@ -175,7 +175,7 @@ def parse_leveldb_directory(path: Path, output_dir: Path, max_rows: int = 5000) 
                                 for record in object_store.iterate_records():
                                     if semantic_rows >= max_rows:
                                         break
-                                    rows.append({**source_base, "record_type": "indexeddb_entry", "origin": str(getattr(db_info, "origin", "")), "database_name": str(getattr(db_info, "name", "")), "object_store": str(getattr(object_store, "name", "")), "key": json_safe_value(getattr(record, "key", "")), "value": json_safe_value(getattr(record, "value", "")), "sequence": getattr(record, "sequence", "")})
+                                    rows.append({**source_base, "record_type": "indexeddb_entry", "origin": str(getattr(db_info, "origin", "")), "database_name": str(getattr(db_info, "name", "")), "object_store": str(getattr(object_store, "name", "")), "key": json_safe_value(getattr(record, "key", "")), "value": json_safe_value(getattr(record, "value", "")), "sequence": getattr(record, "ldb_seq_no", getattr(record, "sequence", ""))})
                                     semantic_rows += 1
                             except Exception as exc:
                                 errors.append(f"indexeddb object store {getattr(object_store, 'name', '')}: {str(exc)[:180]}")
