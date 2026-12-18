@@ -1,0 +1,9 @@
+{
+  "sample": "Real public macfor-community Safari Bookmarks.plist and Downloads.plist",
+  "status": "validated",
+  "bookmarks": 7,
+  "downloads": 3,
+  "validated_bookmark": "GitHub",
+  "validated_download_path": "/Users/testuser/Downloads/claude-code-v1.0.0.zip",
+  "manual_handoff": "Bookmark rows now preserve URIDictionary titles, recursive folders, UUIDs and ReadingList added/preview metadata; download rows preserve source URL, key path, destination path, byte progress and finish timestamps for manual reconstruction."
+}

@@ -116,6 +116,7 @@ def walk_plist_urls(value: Any, key_path: str = "") -> list[dict[str, Any]]:
                     "title": str(value.get("title") or value.get("Title") or value.get("name") or value.get("Name") or ""),
                     "date": next((value.get(candidate) for candidate in ["DownloadEntryDateAddedKey", "date", "Date", "LastVisitedDate", "added"] if candidate in value), ""),
                     "raw_keys": sorted(str(item) for item in value.keys())[:80],
+                    "entry": {str(item_key): item_value for item_key, item_value in value.items() if isinstance(item_value, (str, int, float, bool, datetime))},
                 })
         for key, child in value.items():
             rows.extend(walk_plist_urls(child, f"{key_path}.{key}" if key_path else str(key)))
@@ -140,14 +141,20 @@ def parse_safari_plist(path: Path, source: str) -> list[dict[str, Any]]:
                 children = node.get("Children") if isinstance(node.get("Children"), list) else []
                 url = str((node.get("URLString") or node.get("URL") or ""))
                 if url:
+                    uri_dictionary = node.get("URIDictionary") if isinstance(node.get("URIDictionary"), dict) else node.get("URlDictionary") if isinstance(node.get("URlDictionary"), dict) else {}
+                    reading_list = node.get("ReadingList") if isinstance(node.get("ReadingList"), dict) else {}
                     rows.append({
                         "record_type": "safari_bookmark",
                         "database": source,
                         "url": url,
-                        "title": str((node.get("URlDictionary") or {}).get("title") if isinstance(node.get("URlDictionary"), dict) else title),
+                        "title": str(uri_dictionary.get("title") or title),
                         "folder": folder,
+                        "bookmark_uuid": str(node.get("WebBookmarkUUID") or ""),
+                        "bookmark_type": str(node.get("WebBookmarkType") or ""),
+                        "reading_list_added_utc": iso_time(reading_list.get("DateAdded")),
+                        "reading_list_preview": str(reading_list.get("PreviewText") or "")[:1000],
                         "sync_data": bool(node.get("Sync")),
-                        "manual_next_step": "Safari bookmark. Folder path is reconstructed recursively; inspect plist for sync/WebBookmarkType metadata when attribution matters.",
+                        "manual_next_step": "Safari bookmark. Folder path is reconstructed recursively; UUID/ReadingList metadata is preserved, and sync/WebBookmarkType fields should be inspected when attribution matters.",
                     })
                 next_folder = (folder + "/" + title).strip("/") if title else folder
                 for child in children:
@@ -164,6 +171,10 @@ def parse_safari_plist(path: Path, source: str) -> list[dict[str, Any]]:
                 "url": hit["url"],
                 "title": hit["title"],
                 "timestamp_utc": iso_time(hit["date"]),
+                "finished_timestamp_utc": iso_time(hit.get("entry", {}).get("DownloadEntryDateFinishedKey")),
+                "download_path": str(hit.get("entry", {}).get("DownloadEntryPath") or ""),
+                "bytes_so_far": hit.get("entry", {}).get("DownloadEntryProgressBytesSoFar"),
+                "total_bytes": hit.get("entry", {}).get("DownloadEntryProgressTotalToLoad"),
                 "key_path": hit["key_path"],
                 "raw_keys": hit["raw_keys"],
                 "manual_next_step": "Safari Downloads.plist URL entry. Key names vary by macOS/iOS version; inspect source plist entry at key_path for destination/path/progress metadata.",

@@ -59,3 +59,20 @@ def test_safari_history_real_schema_variants_when_available():
     assert any("プログラミング言語" in row["url"] for row in unicode_rows)
     large_rows = parse_safari_history_db(root / "History_large.db", str(root / "History_large.db"))
     assert len(large_rows) == 1000
+
+
+def test_safari_bookmarks_and_downloads_real_samples_when_available():
+    root = Path("/tmp/public-forensic-corpus/git/macfor-io__macfor-community/testdata/safari")
+    if not (root / "Bookmarks.plist").exists():
+        import pytest
+        pytest.skip("public Safari plist samples unavailable")
+    from macdfir_sidecar.safari_forensics import parse_safari_plist
+    bookmarks = parse_safari_plist(root / "Bookmarks.plist", str(root / "Bookmarks.plist"))
+    assert len(bookmarks) == 7
+    assert bookmarks[0]["title"] == "GitHub"
+    reading = next(row for row in bookmarks if row["folder"] == "com.apple.ReadingList")
+    assert reading["reading_list_preview"]
+    downloads = parse_safari_plist(root / "Downloads.plist", str(root / "Downloads.plist"))
+    assert len(downloads) == 3
+    assert downloads[0]["download_path"].endswith("claude-code-v1.0.0.zip")
+    assert downloads[0]["bytes_so_far"] == downloads[0]["total_bytes"] == 5242880
