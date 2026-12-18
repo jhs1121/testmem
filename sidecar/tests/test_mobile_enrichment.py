@@ -139,7 +139,8 @@ def test_wechat_key_material_extracts_imei_uin_and_derives_candidate():
         row=result['candidates'][0]
         assert row['imei']=='123456789012345'
         assert row['uin']=='987654321'
-        assert len(row['derived_key'])==7
+        assert len(row['_derived_key'])==7
+        assert 'derived_key' not in row
 
 
 def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):

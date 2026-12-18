@@ -2438,7 +2438,7 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         lines.extend(["", "## WeChat key recovery and decryption"])
         for row in wechat_rows[:40]:
             if row.get("record_type") == "wechat_key_candidate":
-                lines.append(f"- key candidate `{row.get('derived_key')}` from IMEI `{row.get('imei')}` + UIN `{row.get('uin')}` ({row.get('derivation')}); sources `{row.get('imei_source')}`, `{row.get('uin_source')}`")
+                lines.append(f"- key candidate SHA256 `{row.get('derived_key_sha256','')[:16]}` from IMEI `{row.get('imei')}` + UIN `{row.get('uin')}` ({row.get('derivation')}); passphrase redacted; sources `{row.get('imei_source')}`, `{row.get('uin_source')}`")
             else:
                 lines.append(f"- `{row.get('database')}` status `{row.get('status')}` profile `{row.get('profile', '')}` output `{row.get('output_path', '')}` error `{str(row.get('error', ''))[:120]}`")
     telegram_rows = [row for row in specialized_rows if str(row.get("record_type") or "").startswith("telegram_")]
@@ -2585,7 +2585,7 @@ def extract_wechat_key_material(files: list[Path], root_path: Path, max_files: i
                 "uin": uin,
                 "imei_source": imei_source,
                 "uin_source": uin_source,
-                "derived_key": digest[:7],
+                "_derived_key": digest[:7],
                 "derived_key_sha256": hashlib.sha256(digest[:7].encode()).hexdigest(),
                 "derivation": "md5(imei+uin)[:7]",
                 "confidence": "candidate",
@@ -2617,14 +2617,15 @@ def decrypt_wechat_databases(files: list[Path], root_path: Path, output_dir: Pat
                 break
             attempts += 1
             target_dir = output_dir / "wechat_decrypted" / f"{target_index:02d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', relative)[:80]}"
-            result = decrypt_sqlcipher_auto(path, target_dir, passphrase=str(candidate.get("derived_key") or ""))
+            result = decrypt_sqlcipher_auto(path, target_dir, passphrase=str(candidate.get("_derived_key") or ""))
             selected = result.get("selected") or {}
             row = {
                 "record_type": "wechat_sqlcipher_decrypt_result",
                 "database": relative,
                 "imei": candidate.get("imei"),
                 "uin": candidate.get("uin"),
-                "derived_key": candidate.get("derived_key"),
+                "derived_key_sha256": candidate.get("derived_key_sha256"),
+                "secret_handling": "derived SQLCipher passphrase redacted; SHA256 retained only for candidate matching",
                 "derivation": candidate.get("derivation"),
                 "status": result.get("status"),
                 "profile": selected.get("profile"),
@@ -4968,7 +4969,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         if mmkv_meta.get("parse_error") and not mmkv_meta.get("entries"):
             errors.append({"database": relative_mmkv, "error": f"mmkv parse incomplete: {mmkv_meta.get('parse_error')}"[:500]})
     wechat_material = extract_wechat_key_material(files, root_path)
-    specialized_rows.extend(wechat_material.get("candidates") or [])
+    specialized_rows.extend({key:value for key,value in dict(candidate).items() if not key.startswith("_derived_key")} for candidate in (wechat_material.get("candidates") or []))
     specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))
     specialized_rows.extend(decrypt_whatsapp_crypt_databases(files, root_path, output_dir, db_rows, record_rows, carved_rows))
     output_dir.mkdir(parents=True, exist_ok=True)
