@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -2004,6 +2005,107 @@ def steghide_binary() -> str:
     return found or ""
 
 
+def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, target: Path) -> dict[str, int]:
+    """Write a manual-analysis handoff for exported media intermediates."""
+    rows = []
+    try:
+        for line in rows_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict):
+                rows.append(row)
+    except OSError:
+        rows = []
+
+    def rel(value: str) -> str:
+        try:
+            path = Path(value)
+            if path.is_absolute() and path.exists():
+                return os.path.relpath(path, output_dir)
+        except Exception:
+            pass
+        return ""
+
+    def collect_paths(value, output):
+        if isinstance(value, str):
+            relative = rel(value)
+            if relative:
+                output.append(relative)
+        elif isinstance(value, list):
+            for item in value:
+                collect_paths(item, output)
+        elif isinstance(value, dict):
+            for item in value.values():
+                collect_paths(item, output)
+
+    handoff_rows = []
+    for row in rows:
+        exported = []
+        collect_paths(row, exported)
+        exported = sorted(set(exported))
+        text_bits = []
+        for key in ("authenticity_assessment", "generation_tool", "mismatch_explanation", "ocr_text_joined", "qr_text_joined", "bitplane_ocr_text_joined", "arnold_cat_ocr_joined", "red_lsb_extracted_preview", "rgb_lsb_hidden_preview"):
+            value = row.get(key)
+            if value:
+                text_bits.append(f"{key}={str(value)[:600]}")
+        for key in ("qr_codes", "arnold_cat_flag_candidates", "ocr_reconstructed_candidates", "rgb_lsb_decoded_candidates", "steghide_decoded_candidates"):
+            value = row.get(key)
+            if value:
+                text_bits.append(f"{key}={json.dumps(value, ensure_ascii=False)[:900]}")
+        next_steps = []
+        if any("bitplane" in item for item in exported):
+            next_steps.append("Open the exported bit-plane images visually; hidden QR/text often becomes obvious before OCR does.")
+        if any("rgb_lsb_payload" in item for item in exported):
+            next_steps.append("Inspect the extracted LSB payload as a file carving target; identify magic bytes before decoding further.")
+        if row.get("arnold_cat_flag_candidates") or row.get("ocr_reconstructed_candidates"):
+            next_steps.append("Review reconstructed flag candidates manually because OCR ordering and similar glyphs can be ambiguous.")
+        if row.get("authenticity_assessment"):
+            next_steps.append("Compare the original image visually with metadata findings before deciding generated/edited versus original capture.")
+        handoff_rows.append({
+            "file": row.get("file", ""),
+            "format": row.get("format", row.get("pil_format", "")),
+            "width": row.get("width", ""),
+            "height": row.get("height", ""),
+            "exported_intermediates": exported,
+            "findings": text_bits,
+            "manual_next_steps": next_steps,
+        })
+    payload = {"mode": mode, "target_path": str(target), "row_count": len(rows), "rows": handoff_rows}
+    (output_dir / "media_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Media Analyst Handoff",
+        "",
+        f"- mode: `{mode}`",
+        f"- target: `{target}`",
+        f"- files/rows: {len(rows)}",
+        "",
+        "Exported paths are relative to this media job output directory. They are intended for direct visual/manual continuation when automatic analysis cannot finish the challenge.",
+        "",
+    ]
+    for index, row in enumerate(handoff_rows[:200], 1):
+        lines.append(f"## {index}. {row['file']}")
+        lines.append("")
+        if row.get("format") or row.get("width"):
+            lines.append(f"- image: `{row.get('format', '')}` {row.get('width', '')}x{row.get('height', '')}")
+        if row["exported_intermediates"]:
+            lines.append("- exported intermediates:")
+            for item in row["exported_intermediates"][:80]:
+                lines.append(f"  - `{item}`")
+        if row["findings"]:
+            lines.append("- findings:")
+            for item in row["findings"][:20]:
+                lines.append(f"  - `{item.replace('`', chr(39))[:500]}`")
+        if row["manual_next_steps"]:
+            lines.append("- suggested manual continuation:")
+            for item in row["manual_next_steps"]:
+                lines.append(f"  - {item}")
+        lines.append("")
+    (output_dir / "media_analyst_handoff.md").write_text("\n".join(lines), encoding="utf-8")
+    return {"rows": len(rows), "exported_intermediate_rows": sum(1 for row in handoff_rows if row["exported_intermediates"])}
+
+
 def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", timeout: int = 1200, max_files: int = 1000, target_path: str = "") -> dict[str, Any]:
     if mode not in {"exif", "steg", "ocr", "aiforensics"}:
         raise ValueError("mode 必须是 exif、ocr、steg 或 aiforensics")
@@ -2049,6 +2151,7 @@ def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", tim
         update_job(conn, job_id, status="failed", progress=100, message="媒体分析失败", error=error[-4000:])
         return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
     row_count = int(runner_result.get("rows", 0))
+    handoff_stats = write_media_analyst_handoff(output_dir, rows_path, mode, target)
     cur = conn.execute(
         """
         INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
@@ -2064,7 +2167,7 @@ def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", tim
             row_count,
             str(rows_path),
             utc_now(),
-            json.dumps({"mode": mode, "files": runner_result.get("files", 0), "target_path": str(target)}, ensure_ascii=False),
+            json.dumps({"mode": mode, "files": runner_result.get("files", 0), "target_path": str(target), "analyst_handoff": handoff_stats}, ensure_ascii=False),
         ),
     )
     conn.commit()

@@ -51,7 +51,11 @@
         "HTTP object export",
         "dictionary-fed Godzilla key inference",
         "AES-ECB/PKCS7/GZIP Godzilla response decryption",
-        "Godzilla decoy-output and host-command output reconstruction"
+        "Godzilla decoy-output and host-command output reconstruction",
+        "large multipart form parsing up to 2 MiB",
+        "full Godzilla PHP payload source recovery",
+        "gzip-compressed Godzilla serialized request decoding",
+        "manual analyst handoff bundle with endpoint/packet/hash/transform/exported-file references"
       ],
       "observed_results": {
         "webshell_decrypted_payloads": 33,
@@ -79,9 +83,15 @@
           "ipconfig",
           "ping"
         ],
-        "strong_final_flag_candidate": "flag{da2daa7f-49bf-90f6-04ee62eacb06}"
+        "strong_final_flag_candidate": "flag{da2daa7f-49bf-90f6-04ee62eacb06}",
+        "large_godzilla_payload_source_bytes": 48906,
+        "large_godzilla_payload_source_preview": "$parameters=array(); $_SES=array(); function run($pms)",
+        "analyst_handoff_files": [
+          "network_analyst_handoff.md",
+          "network_analyst_handoff.json"
+        ]
       },
-      "notes": "Dictionary-fed key inference now decrypts AES-ECB/PKCS7/GZIP Godzilla responses. The strong final flag candidate combines the hidden da2daa7f prefix embedded in the dictionary with the type 0.txt suffix; the public writeup does not finish the final-stage proof, so it remains a high-confidence inference rather than externally confirmed."
+      "notes": "Dictionary-fed key inference now decrypts AES-ECB/PKCS7/GZIP Godzilla responses. The strong final flag candidate combines the hidden da2daa7f prefix embedded in the dictionary with the type 0.txt suffix; the public writeup does not finish the final-stage proof, so it remains a high-confidence inference rather than externally confirmed. Large multipart parsing now recovers the complete 48,906-byte Godzilla PHP payload source instead of truncating at 20 KiB, and every network/media analysis writes an analyst handoff bundle for manual continuation."
     },
     {
       "name": "10.数据安全2/2.pcapng",

@@ -16,6 +16,7 @@ import tarfile
 import itertools
 import struct
 import shlex
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -304,7 +305,7 @@ def parse_form_fields(headers: dict[str, str], body: bytes) -> dict[str, str]:
     if "application/x-www-form-urlencoded" not in content_type and (b"=" not in sample or not mostly_text):
         return {}
     try:
-        parsed = parse_qs(body[:20000].decode("utf-8", "replace"), keep_blank_values=True)
+        parsed = parse_qs(body[:2 * 1024 * 1024].decode("utf-8", "replace"), keep_blank_values=True)
     except Exception:
         return {}
     return {key: values[-1] if values else "" for key, values in parsed.items() if key.lower() in {"user", "username", "login", "name", "pass", "password", "passwd", "pwd", "cmd", "command", "exec", "shell"} or len(key) < 80}
@@ -873,8 +874,11 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
         data = bytes(source.get("payload") or b"")
         if not data:
             continue
-        transformations = decode_transformations(data, max_depth=8 if str(source.get("kind", "")).startswith("dns_") else 4)
         kind_name = str(source.get("kind", ""))
+        if kind_name == "godzilla_xor_base64_decoded":
+            transformations = []
+        else:
+            transformations = decode_transformations(data, max_depth=8 if kind_name.startswith("dns_") else 4)
         trusted_decrypted_kind = any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell"))
         if trusted_decrypted_kind and not any(not item.get("encoding_path") for item in transformations):
             transformations.insert(0, {"encoding_path": [], "decoded_bytes": len(data), "decoded_preview": clean_text(data, 1200), "decoded_sha256": hashlib.sha256(data[:2 * 1024 * 1024]).hexdigest(), "object_type": object_magic(data), "decoded_data": data})
@@ -2003,6 +2007,14 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
             if webshell_plaintext_valid(plaintext, request_side=True):
                 add_row("godzilla_xor_base64_decoded", "request", plaintext, key_label, "base64/xor-key")
                 break
+            if plaintext.startswith(bytes.fromhex("1f8b")):
+                try:
+                    inflated = gzip.decompress(plaintext)
+                except Exception:
+                    inflated = b""
+                if webshell_plaintext_valid(inflated, request_side=True):
+                    add_row("godzilla_xor_base64_decoded", "request", inflated, key_label, "base64/xor-key/gzip")
+                    break
             inner_plaintext, inner_transforms = decrypt_inner_aes_ecb_payload(plaintext, key)
             if inner_plaintext:
                 add_row("godzilla_aes_request_decoded", "request", inner_plaintext, key_label, "base64/xor-key/" + inner_transforms)
@@ -2761,6 +2773,105 @@ def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     return rows, indicators
 
 
+def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]]) -> None:
+    """Write a compact handoff bundle for manual analyst continuation."""
+    def rel(path_value: str) -> str:
+        if not path_value:
+            return ""
+        try:
+            return os.path.relpath(path_value, output_dir)
+        except Exception:
+            return path_value
+
+    interesting_kinds = (
+        "godzilla", "behinder", "antsword", "cookie_webshell", "marker_xor",
+        "encrypted_zip", "aes_gcm", "gpp_cpassword", "dns_query_sequence",
+        "dns_txt", "http_object", "sql_inference", "icmp", "jpeg", "png",
+    )
+    handoff_rows = []
+    for row in decoded_rows:
+        kind = str(row.get("kind") or "")
+        if not any(token in kind for token in interesting_kinds) and not row.get("exported_path"):
+            continue
+        handoff_rows.append({
+            "kind": kind,
+            "timestamp": row.get("timestamp", ""),
+            "src": row.get("src", ""),
+            "dst": row.get("dst", ""),
+            "sport": row.get("sport", ""),
+            "dport": row.get("dport", ""),
+            "host": row.get("host", ""),
+            "path": row.get("path", ""),
+            "direction": row.get("direction", ""),
+            "packet_index_start": row.get("packet_index_start", ""),
+            "packet_index_end": row.get("packet_index_end", ""),
+            "transforms": row.get("transforms", ""),
+            "decoded_bytes": row.get("decoded_bytes", 0),
+            "decoded_sha256": row.get("decoded_sha256", ""),
+            "object_type": row.get("object_type", ""),
+            "exported_file": rel(str(row.get("exported_path") or "")),
+            "member_name": row.get("member_name", ""),
+            "password_source": row.get("password_source", ""),
+            "preview": str(row.get("decoded_preview") or "")[:500],
+        })
+    handoff_rows.sort(key=lambda row: (not bool(row.get("exported_file")), row.get("timestamp") or "", row.get("kind") or ""))
+    payload = {
+        "generated_at": utc_iso(time.time()),
+        "decoded_row_count": len(decoded_rows),
+        "handoff_row_count": len(handoff_rows),
+        "webshell_command_rows": len(webshell_rows),
+        "custom_control_rows": len(custom_control_rows),
+        "high_value_indicators": [row for row in indicators if row.get("answer_candidate") or row.get("severity") in {"critical", "high"}][:200],
+        "rows": handoff_rows[:500],
+    }
+    (output_dir / "network_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    lines = [
+        "# Network Analyst Handoff",
+        "",
+        f"- decoded rows: {len(decoded_rows)}",
+        f"- handoff rows: {len(handoff_rows)}",
+        f"- webshell rows: {len(webshell_rows)}",
+        "",
+        "Use `exported_file` paths relative to this network output directory. Each row preserves the protocol endpoint, timestamp, transform chain, SHA256, and a short preview so analysis can continue manually even when automatic decoding stops.",
+        "",
+        "## High-value decoded artifacts",
+        "",
+    ]
+    for index, row in enumerate(handoff_rows[:120], 1):
+        label = row["exported_file"] or row["kind"]
+        lines.append(f"### {index}. {label}")
+        lines.append("")
+        lines.append(f"- kind: `{row['kind']}`")
+        if row.get("timestamp"):
+            lines.append(f"- timestamp: `{row['timestamp']}`")
+        if row.get("src") or row.get("dst"):
+            lines.append(f"- endpoints: `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`")
+        if row.get("host") or row.get("path"):
+            lines.append(f"- HTTP: `{row.get('host', '')}{row.get('path', '')}`")
+        if row.get("packet_index_start") != "":
+            lines.append(f"- packets: `{row.get('packet_index_start', '')}..{row.get('packet_index_end', '')}`")
+        if row.get("transforms"):
+            lines.append(f"- transforms: `{row['transforms']}`")
+        if row.get("decoded_sha256"):
+            lines.append(f"- sha256: `{row['decoded_sha256']}`")
+        if row.get("member_name"):
+            lines.append(f"- archive member: `{row['member_name']}`")
+        if row.get("password_source"):
+            lines.append(f"- password source: `{row['password_source']}`")
+        preview = row.get("preview", "").replace("`", "'")
+        if preview:
+            lines.append(f"- preview: `{preview[:240]}`")
+        lines.append("")
+    answer_rows = [row for row in indicators if row.get("answer_candidate")]
+    if answer_rows:
+        lines.extend(["## Answer/key candidates", ""])
+        for row in answer_rows[:80]:
+            lines.append(f"- `{row.get('type', '')}`: `{str(row.get('answer_candidate', ''))[:240]}`")
+        lines.append("")
+    (output_dir / "network_analyst_handoff.md").write_text("\n".join(lines), encoding="utf-8")
+
+
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
@@ -2835,6 +2946,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "response_content_decoding": response_transforms,
                     "response_headers": response_headers,
                     "stream_truncated": truncated,
+                    "packet_index_start": min((item.get("index") for item in directions.get(direction, [])), default=""),
+                    "packet_index_end": max((item.get("index") for item in directions.get(direction, [])), default=""),
                     "identity_username": identity.get("username", ""),
                     "identity_idcard": identity.get("idcard", ""),
                 }
@@ -4077,6 +4190,7 @@ def main() -> int:
             indicators.append({"timestamp": next((row["first_seen"] for row in service_rows if row["server"] == server), ""), "type": "open_service_ports", "severity": "medium", "server": server, "ports": ports, "answer_candidate": ",".join(str(port) for port in ports), "evidence": "TCP SYN-ACK responses"})
     write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
     write_jsonl(indicators_path, indicators)
+    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows)
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)
@@ -4096,6 +4210,7 @@ def main() -> int:
         "fiveview_records": int(counts["fiveview_records"]),
         "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
         "tcp_streams": len(tcp_streams),
+        "analyst_handoff": "network_analyst_handoff.md",
         **stream_stats,
     }
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

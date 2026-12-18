@@ -74,3 +74,16 @@ def test_godzilla_inner_aes_ecb_request_decrypts():
     out, transforms = decrypt_inner_aes_ecb_payload(encrypted, key)
     assert out == plain
     assert "aes-ecb" in transforms
+
+
+def test_godzilla_gzip_request_decrypts_through_form_extraction():
+    import gzip
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from macdfir_sidecar.network_worker import extract_webshell_cryptopayloads, xor_cycle
+    secret = "1p79u0ztp"
+    key = b"0ca63845f8997771"
+    plain = b"methodName\x02\x0b\x00\x00\x00execCommandcmdLine\x02\x06\x00\x00\x00whoami"
+    encoded = base64.b64encode(xor_cycle(gzip.compress(plain), key)).decode()
+    rows = extract_webshell_cryptopayloads("POST", "/shell.php", {"pass": encoded}, b"pass=" + encoded.encode(), b"", {"passwords": {secret}, "keys": set()})
+    assert any(row["kind"] == "godzilla_xor_base64_decoded" and row["payload"] == plain and "gzip" in row["transforms"] for row in rows)

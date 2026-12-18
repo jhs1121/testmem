@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：23917
-- 题目/挑战单元：28019
-- 比赛/组织数：1537
-- 附件文件数：8138055
-- 附件体量：2783.71 GiB
+- 索引条目：24594
+- 题目/挑战单元：28696
+- 比赛/组织数：1602
+- 附件文件数：8149578
+- 附件体量：2783.90 GiB
 - 仅外链附件的挑战：4252
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 11412 |
-| stego_media | 7567 |
-| ics_ot | 6030 |
-| server_linux | 5968 |
-| disk | 5682 |
-| memory | 5514 |
-| encrypted_archive | 5462 |
-| email | 5340 |
-| vehicle | 5228 |
-| program_reverse | 4486 |
-| windows | 2785 |
-| other | 2567 |
-| mobile | 2323 |
-| database | 1970 |
-| iot | 628 |
-| cloud | 547 |
-| drone | 287 |
-| macos_host | 287 |
+| network | 11561 |
+| stego_media | 7775 |
+| ics_ot | 6260 |
+| server_linux | 6143 |
+| disk | 5989 |
+| memory | 5813 |
+| encrypted_archive | 5584 |
+| email | 5564 |
+| vehicle | 5435 |
+| program_reverse | 4538 |
+| windows | 2978 |
+| other | 2591 |
+| mobile | 2478 |
+| database | 2059 |
+| iot | 643 |
+| cloud | 556 |
+| macos_host | 397 |
+| drone | 289 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 18514 |
+|  | 19191 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 229251 |
-| png | 13681 |
-| py | 9480 |
-| no_extension | 7079 |
-| js | 4530 |
-| json | 4468 |
-| txt | 4455 |
-| html | 2591 |
+| md | 248061 |
+| png | 13745 |
+| py | 9890 |
+| no_extension | 7325 |
+| txt | 4548 |
+| js | 4537 |
+| json | 4536 |
+| html | 2652 |
 | ts | 2529 |
 | php | 1860 |
-| zip | 1737 |
-| jpg | 1580 |
+| zip | 1739 |
+| jpg | 1589 |
 | h | 1365 |
-| csv | 1280 |
-| sh | 1157 |
-| c | 1070 |
+| csv | 1281 |
+| sh | 1275 |
+| c | 1072 |
 | pdf | 1037 |
-| yml | 851 |
+| yaml | 957 |
+| yml | 864 |
 | pcap | 814 |
 | pbf | 768 |
 | tsx | 681 |
 | com | 649 |
 | cpp | 599 |
-| xml | 551 |
-| css | 531 |
-| mjs | 528 |
+| xml | 563 |
+| css | 537 |
+| mjs | 529 |
 | pm | 492 |
 | gif | 489 |
-| yaml | 480 |
-| toml | 360 |
+| toml | 427 |
 
 ## 挑战数最多的来源
 
@@ -110,6 +110,7 @@
 | GitHub Public DFIR/CTF Repositories | 473 |
 | Arnold-26__cylab-academy-writeups | 400 |
 | cylab-academy-writeups | 400 |
+| kalink0__4n6-notes | 344 |
 | SackOfHacks__ICS-PCAP-Challenges | 334 |
 | ICS/OT PCAP Challenges | 331 |
 | NIST CFReDS Portal | 272 |
@@ -135,4 +136,3 @@
 | sroman0__shattered-bytes | 130 |
 | Malware Traffic Analysis Exercises | 122 |
 | 能力验证 2025 培训 | 120 |
-| 美亚杯 2022 | 112 |
