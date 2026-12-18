@@ -10,6 +10,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .mobile_apps import carve_sqlite_btree_records
 
 
 def json_value(value: Any) -> Any:
@@ -220,6 +221,19 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
         (case_id, evidence_id, job_id, "sqlite_raw_deleted_hex", "sqlite-raw-hex", "SQLite Raw/Deleted Hex Records", len(raw_rows), str(raw_path), utc_now(), json.dumps({"candidates": len(raw_rows)}, ensure_ascii=False)),
     )
     artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_raw_deleted_hex", "row_count": len(raw_rows), "columns": []})
+    btree_rows = carve_sqlite_btree_records(db_path, db_path.name, max_records=500)
+    btree_path = output_dir / "sqlite_btree_record_candidates.jsonl"
+    with btree_path.open("w", encoding="utf-8") as handle:
+        for row in btree_rows:
+            handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        """,
+        (case_id, evidence_id, job_id, "sqlite_btree_records", "sqlite-btree-carver", "SQLite B-tree/Deleted Record Candidates", len(btree_rows), str(btree_path), utc_now(), json.dumps({"candidates": len(btree_rows), "manual_next_step": "Review recovery_method=unallocated-scan rows first; page/cell_offset/rowid/values are preserved for validation against schema and WAL state."}, ensure_ascii=False)),
+    )
+    artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_btree_record_candidates", "row_count": len(btree_rows), "columns": []})
     conn.commit()
     result = {
         "table_count": len(table_rows) if "table_rows" in locals() else 0,

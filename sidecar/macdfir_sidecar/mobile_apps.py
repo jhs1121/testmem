@@ -665,7 +665,14 @@ def parse_sqlite_leaf_page(page: bytes, page_number: int, source_label: str, rel
     # Deleted cells are no longer referenced by the pointer array. Scan page slack
     # byte-by-byte with strict record-shape validation; this is noisy by design but
     # gives analysts recoverable rows instead of only opaque printable strings.
-    for cell_offset in range(header_offset + 8, len(page) - 4):
+    candidate_offsets: set[int] = set()
+    for match in re.finditer(rb"[\x20-\x7e]{4,}", page):
+        start = max(header_offset + 8, match.start() - 128)
+        for cell_offset in range(start, match.start()):
+            candidate_offsets.add(cell_offset)
+        if len(candidate_offsets) > 5000:
+            break
+    for cell_offset in sorted(candidate_offsets):
         if cell_offset in direct_offsets:
             continue
         append_candidate(cell_offset, -1, "unallocated-scan")
@@ -878,9 +885,9 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             continue
         lower = path.name.lower()
         relative_lower = whatsapp_relative(path, root_path).lower()
-        if lower.endswith((".crypt12", ".crypt14")) and ("whatsapp" in relative_lower or lower.startswith("msgstore")):
+        if lower.endswith((".crypt12", ".crypt14", ".crypt15")) and ("whatsapp" in relative_lower or lower.startswith("msgstore")):
             targets.append(path)
-        elif lower == "key" and "whatsapp" in relative_lower:
+        elif lower == "key" and ("whatsapp" in relative_lower or "msgstore" in relative_lower or path.parent == root_path or "files" in relative_lower):
             keys.append(path)
     rows: list[dict[str, Any]] = []
     if not targets:
@@ -929,17 +936,70 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             "encrypted_bytes": len(encrypted),
         }
         try:
-            key = key_material[126:158]
-            nonce = encrypted[51:67]
-            aad = encrypted[:51]
-            ciphertext = encrypted[67:-16]
-            tag = encrypted[-16:]
-            cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
-            cipher.update(aad)
-            compressed = cipher.decrypt_and_verify(ciphertext, tag)
-            plaintext = zlib.decompress(compressed)
-            if not plaintext.startswith(b"SQLite format 3\x00"):
-                raise ValueError("decrypted payload is not a SQLite database")
+            import hmac as hmac_module
+            raw_key = key_material[126:158] if len(key_material) >= 158 else key_material[:32]
+            if len(raw_key) != 32:
+                raise ValueError("WhatsApp key material does not contain a 32-byte key")
+            derived_key = hmac_module.new(b"\x00" * 32, raw_key, hashlib.sha256).digest()
+            is_crypt15 = target.name.lower().endswith(".crypt15")
+            key_candidates = ([derived_key, raw_key] if is_crypt15 else [raw_key, derived_key])
+            layouts: list[tuple[str, int, int, bytes, int]] = []
+            if not is_crypt15:
+                legacy_nonce = encrypted[51:67]
+                legacy_nonce = legacy_nonce[:12] if len(legacy_nonce) >= 12 else legacy_nonce
+                layouts.append(("crypt12-legacy-aad", 51, 67, encrypted[:51], 16))
+            layouts.extend([
+                ("crypt14-layout-a", 67, 191, b"", 12),
+                ("crypt14-layout-b", 67, 190, b"", 12),
+                ("crypt15-layout-a", 8, 72, b"", 12),
+                ("crypt15-layout-b", 10, 74, b"", 12),
+                ("short-envelope", 12, 24, b"", 12),
+            ])
+            protobuf_iv_pos = encrypted.find(b"\x2a\x10", 0, min(len(encrypted), 260))
+            if protobuf_iv_pos >= 0:
+                dynamic_len = encrypted[0]
+                for payload_offset in {dynamic_len + 2, dynamic_len + 1, dynamic_len, 194, 193, 192}:
+                    if 0 < payload_offset < len(encrypted):
+                        layouts.insert(0, ("crypt14-protobuf-dynamic", protobuf_iv_pos + 2, payload_offset, b"", 16))
+            plaintext = b""
+            selected_layout = ""
+            auth_errors: list[str] = []
+            for key_candidate in key_candidates:
+                for layout_name, nonce_offset, payload_offset, aad, nonce_length in layouts:
+                    if len(encrypted) <= payload_offset + 16:
+                        continue
+                    nonce = encrypted[nonce_offset:nonce_offset + nonce_length]
+                    if len(nonce) != nonce_length:
+                        continue
+                    ciphertext = encrypted[payload_offset:-16]
+                    tag = encrypted[-16:]
+                    try:
+                        cipher = AES.new(key_candidate, AES.MODE_GCM, nonce=nonce)
+                        if aad:
+                            cipher.update(aad)
+                        compressed = cipher.decrypt_and_verify(ciphertext, tag)
+                    except Exception as exc:
+                        auth_errors.append(str(exc)[:60])
+                        continue
+                    inflated = b""
+                    for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+                        try:
+                            candidate = zlib.decompress(compressed, wbits)
+                            if candidate.startswith(b"SQLite format 3\x00"):
+                                inflated = candidate
+                                break
+                        except zlib.error:
+                            pass
+                    if not inflated and compressed.startswith(b"SQLite format 3\x00"):
+                        inflated = compressed
+                    if inflated:
+                        plaintext = inflated
+                        selected_layout = layout_name
+                        break
+                if plaintext:
+                    break
+            if not plaintext:
+                raise ValueError("GCM authentication/SQLite verification failed across crypt12/14/15 layouts: " + (auth_errors[0] if auth_errors else "no candidate layout"))
             safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(relative).name) or f"msgstore_{index}"
             output = output_root / f"{safe_name}.decrypted.sqlite"
             output.write_bytes(plaintext)
@@ -948,7 +1008,7 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                 "output_path": str(output),
                 "output_sha256": hashlib.sha256(plaintext).hexdigest(),
                 "output_bytes": len(plaintext),
-                "decryption_format": "crypt12/14 AES-GCM + zlib",
+                "decryption_format": f"whatsapp {selected_layout} AES-GCM + zlib",
             })
             scan_sqlite_database(output, f"whatsapp_decrypted/{relative}", db_rows, record_rows, carved_rows, max_rows=150)
         except Exception as exc:
@@ -1045,6 +1105,13 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
                 lines.append(f"- key candidate `{row.get('derived_key')}` from IMEI `{row.get('imei')}` + UIN `{row.get('uin')}` ({row.get('derivation')}); sources `{row.get('imei_source')}`, `{row.get('uin_source')}`")
             else:
                 lines.append(f"- `{row.get('database')}` status `{row.get('status')}` profile `{row.get('profile', '')}` output `{row.get('output_path', '')}` error `{str(row.get('error', ''))[:120]}`")
+    whatsapp_rows = [row for row in specialized_rows if row.get("record_type") == "whatsapp_crypt_database"]
+    if whatsapp_rows:
+        lines.extend(["", "## WhatsApp encrypted backup decryption"])
+        for row in whatsapp_rows[:30]:
+            lines.append(f"- `{row.get('database')}` status `{row.get('status')}`; key `{row.get('key_file', '')}` sha256 `{str(row.get('key_file_sha256', ''))[:16]}`; output `{row.get('output_path', '')}` output_sha256 `{str(row.get('output_sha256', ''))[:16]}`")
+            if row.get("manual_next_step"):
+                lines.append(f"  - Next step: {row.get('manual_next_step')}")
     if key_findings:
         lines.extend(["", "## Specialized parser findings"])
         for row in key_findings[:20]:

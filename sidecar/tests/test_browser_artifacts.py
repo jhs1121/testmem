@@ -117,3 +117,13 @@ def test_prefetch_uncompressed_synthetic(tmp_path):
     assert row['executable_name']=='TEST.EXE'
     assert row['run_count']==7
     assert row['primary_last_execution']=='2024-01-02T03:04:05+00:00'
+
+
+def test_recycle_bin_v2_synthetic(tmp_path):
+    from macdfir_sidecar.windows_worker import parse_recycle_bin_info_file
+    path=tmp_path/'$IABC.exe';original='C:\\Users\\bob\\secret.txt'
+    data=(2).to_bytes(8,'little')+(1234).to_bytes(8,'little')+(133486382450000000).to_bytes(8,'little')+len(original).to_bytes(4,'little')+original.encode('utf-16le')
+    path.write_bytes(data);row=parse_recycle_bin_info_file(path)
+    assert row['original_name']=='secret.txt'
+    assert row['file_size']==1234
+    assert row['deletion_time']=='2024-01-02T03:04:05+00:00'

@@ -1423,3 +1423,19 @@ def test_py7zr_secure_password_extraction(tmp_path=None):
         result = safe_extract_py7zr(archive, out, 10, 1000, "wrong\nsecret")
         assert result == (1, 0, 11, True)
         assert (out / "safe.txt").read_bytes() == b"secure-body"
+
+
+def test_tar_zst_stream_extraction(tmp_path=None):
+    import shutil,subprocess,tarfile,tempfile
+    from pathlib import Path
+    from macdfir_sidecar.archive_extract import extract_tar_zst
+    if not shutil.which('zstd'):
+        import pytest;pytest.skip('zstd unavailable')
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp);src=root/'src';src.mkdir();(src/'flag.txt').write_text('zstflag')
+        tar=root/'test.tar';zst=root/'test.tar.zst';out=root/'out';out.mkdir()
+        with tarfile.open(tar,'w') as tf:tf.add(src/'flag.txt',arcname='flag.txt')
+        subprocess.run(['zstd','-q','-f',str(tar),'-o',str(zst)],check=True)
+        result=extract_tar_zst(zst,out,10,10000,10)
+        assert result[:3]==(1,0,7)
+        assert (out/'flag.txt').read_text()=='zstflag'

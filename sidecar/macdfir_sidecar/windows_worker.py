@@ -58,6 +58,8 @@ def candidate_kind(path: Path) -> str:
         return "browser"
     if name.endswith(".lnk") or (len(header) >= 4 and header[:4] == b"L\x00\x00\x00"):
         return "lnk"
+    if name.startswith("$i") and path.stat().st_size >= 24:
+        return "recycle_bin"
     if name.endswith(".pf") or header.startswith(b"SCCA"):
         return "prefetch"
     if name.startswith("$mft") or (header.startswith(b"FILE") and path.stat().st_size >= 1024):
@@ -160,6 +162,54 @@ def parse_evtx_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], st
     return rows, error
 
 
+
+
+
+def parse_recycle_bin_info_file(path: Path) -> dict[str, Any] | None:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if len(data) < 24 or not path.name.upper().startswith("$I"):
+        return None
+    version = int.from_bytes(data[0:8], "little")
+    file_size = int.from_bytes(data[8:16], "little")
+    deletion_filetime = int.from_bytes(data[16:24], "little")
+    original_path = ""
+    if version == 2 and len(data) >= 28:
+        chars = int.from_bytes(data[24:28], "little")
+        raw = data[28:28 + chars * 2]
+        original_path = raw.decode("utf-16le", "replace").rstrip("\x00")
+    elif version == 1:
+        original_path = data[24:544].decode("utf-16le", "replace").split("\x00", 1)[0]
+    if not original_path:
+        return None
+    paired_name = "$R" + path.name[2:] if path.name.startswith("$I") else "$R" + path.name[2:].lower()
+    paired = path.with_name(paired_name)
+    paired_exists = paired.is_file()
+    paired_sha256 = ""
+    paired_size = 0
+    if paired_exists:
+        try:
+            paired_size = paired.stat().st_size
+            if paired_size <= 50 * 1024 * 1024:
+                paired_sha256 = hashlib.sha256(paired.read_bytes()).hexdigest()
+        except OSError:
+            pass
+    return {
+        "recycle_file": path.name,
+        "paired_data_file": paired_name,
+        "paired_data_exists": paired_exists,
+        "paired_data_size": paired_size,
+        "paired_data_sha256": paired_sha256,
+        "format_version": version,
+        "original_path": original_path,
+        "original_name": original_path.rsplit("\\", 1)[-1],
+        "file_size": file_size,
+        "deletion_time": windows_filetime(deletion_filetime),
+        "source_file": str(path),
+        "manual_next_step": "Pair this metadata with the corresponding $R file to recover content; hashes and carved type can be compared with the original path/name.",
+    }
 
 
 def prefetch_filetime_candidates(data: bytes) -> list[dict[str, Any]]:
@@ -1195,12 +1245,13 @@ def main() -> int:
         "lnk": output_dir / "windows_lnk_files.jsonl",
         "userassist": output_dir / "windows_userassist.jsonl",
         "prefetch": output_dir / "windows_prefetch.jsonl",
+        "recycle_bin": output_dir / "windows_recycle_bin.jsonl",
         "typed_urls": output_dir / "windows_typed_urls.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "userassist": 0, "typed_urls": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1234,6 +1285,12 @@ def main() -> int:
             rows = [row]
             row_counts["lnk"] += append_jsonl(output_paths["lnk"], iter(rows))
             source_info["rows"] = 1
+        elif kind == "recycle_bin":
+            row = parse_recycle_bin_info_file(path)
+            error = "" if row else "not a supported recycle bin $I metadata file"
+            if row:
+                row_counts["recycle_bin"] += append_jsonl(output_paths["recycle_bin"], iter([row]))
+                source_info["rows"] = 1
         elif kind == "prefetch":
             row = parse_prefetch_file(path)
             error = "" if row else "not a supported uncompressed prefetch"
@@ -1284,6 +1341,7 @@ def main() -> int:
         "windows_lnk_files.jsonl": row_counts["lnk"],
         "windows_userassist.jsonl": row_counts["userassist"],
         "windows_prefetch.jsonl": row_counts["prefetch"],
+        "windows_recycle_bin.jsonl": row_counts["recycle_bin"],
         "windows_typed_urls.jsonl": row_counts["typed_urls"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
@@ -1304,6 +1362,7 @@ def main() -> int:
         "lnk_files": row_counts["lnk"],
         "userassist_rows": row_counts["userassist"],
         "prefetch_rows": row_counts["prefetch"],
+        "recycle_bin_rows": row_counts["recycle_bin"],
         "typed_url_rows": row_counts["typed_urls"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,

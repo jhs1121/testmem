@@ -398,6 +398,122 @@ def safe_extract_tar(archive_path: Path, destination: Path, max_files: int, max_
     return extracted, skipped, extracted_bytes, truncated
 
 
+
+def safe_extract_tar_stream(stream: Any, destination: Path, max_files: int, max_bytes: int) -> tuple[int, int, int, bool]:
+    extracted = 0
+    skipped = 0
+    extracted_bytes = 0
+    truncated = False
+    base = destination.resolve()
+    try:
+        with tarfile.open(fileobj=stream, mode="r|") as archive:
+            while True:
+                try:
+                    member = archive.next()
+                except (EOFError, tarfile.ReadError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+                    truncated = True
+                    break
+                if member is None:
+                    break
+                target = (destination / member.name).resolve()
+                if not target.is_relative_to(base) or target == base:
+                    skipped += 1
+                    continue
+                if member.islnk() or member.issym() or member.isdev():
+                    skipped += 1
+                    continue
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                if not member.isfile():
+                    skipped += 1
+                    continue
+                if extracted >= max_files or extracted_bytes + int(member.size) > max_bytes:
+                    skipped += 1
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source = archive.extractfile(member)
+                if source is None:
+                    skipped += 1
+                    continue
+                member_truncated = False
+                with source, target.open("wb") as output:
+                    try:
+                        shutil.copyfileobj(source, output, length=1024 * 1024)
+                    except (EOFError, tarfile.ReadError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+                        member_truncated = True
+                        truncated = True
+                extracted += 1
+                try:
+                    extracted_bytes += target.stat().st_size if member_truncated else int(member.size)
+                except OSError:
+                    pass
+                if member_truncated:
+                    break
+    except (EOFError, tarfile.ReadError, gzip.BadGzipFile, lzma.LZMAError, zlib.error):
+        if extracted == 0:
+            raise
+        truncated = True
+    return extracted, skipped, extracted_bytes, truncated
+
+
+def zstd_binary() -> str | None:
+    return shutil.which("zstd") or shutil.which("unzstd")
+
+
+def extract_tar_zst(archive_path: Path, destination: Path, max_files: int, max_bytes: int, timeout: int) -> tuple[int, int, int, bool]:
+    binary = zstd_binary()
+    if not binary:
+        raise ValueError("zstd/unzstd 不可用，无法解压 tar.zst")
+    process = subprocess.Popen([binary, "-dc", str(archive_path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert process.stdout is not None
+    try:
+        result = safe_extract_tar_stream(process.stdout, destination, max_files, max_bytes)
+    finally:
+        try:
+            process.stdout.close()
+        except Exception:
+            pass
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    return result
+
+
+def extract_single_zst(archive_path: Path, target: Path, max_bytes: int, timeout: int) -> tuple[int, int, bool]:
+    binary = zstd_binary()
+    if not binary:
+        raise ValueError("zstd/unzstd 不可用，无法解压 zst")
+    process = subprocess.Popen([binary, "-dc", str(archive_path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert process.stdout is not None
+    copied = 0
+    truncated = False
+    with target.open("wb") as output:
+        try:
+            while copied < max_bytes:
+                chunk = process.stdout.read(min(1024 * 1024, max_bytes - copied))
+                if not chunk:
+                    break
+                output.write(chunk)
+                copied += len(chunk)
+            truncated = bool(process.stdout.read(1))
+        except (BrokenPipeError, OSError):
+            truncated = True
+    try:
+        process.stdout.close()
+    except Exception:
+        pass
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+        truncated = True
+    return (1 if copied else 0), copied, truncated
+
+
 def zip_local_header_present(archive_path: Path) -> bool:
     try:
         with archive_path.open("rb") as handle:
@@ -1067,7 +1183,7 @@ def extract_truncated_zip_local_members(archive_path: Path, payload_dir: Path, m
 def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata: dict[str, Any], archive_path: Path) -> dict[str, int]:
     """Index extracted archive files for manual continuation."""
     rows = []
-    nested_archive_extensions = (".zip", ".7z", ".rar", ".tar", ".gz", ".xz", ".bz2", ".ad1")
+    nested_archive_extensions = (".zip", ".7z", ".rar", ".tar", ".gz", ".xz", ".bz2", ".zst", ".tzst", ".ad1")
     for root, directories, files in os.walk(payload_dir):
         directories.sort()
         files.sort()
@@ -1252,6 +1368,19 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             extracted, skipped, extracted_bytes, tar_truncated = safe_extract_tar(archive_path, payload_dir, max_files, max_bytes)
             if tar_truncated:
                 mode += "-partial-recovered"
+        elif archive_path.name.lower().endswith((".tar.zst", ".tzst")):
+            mode = "tar-zst-stream"
+            extracted, skipped, extracted_bytes, zst_truncated = extract_tar_zst(archive_path, payload_dir, max_files, max_bytes, timeout)
+            if zst_truncated:
+                mode += "-partial-recovered"
+        elif archive_path.suffix.lower() == ".zst":
+            mode = "zstd-file"
+            output_name = archive_path.name[:-4] or f"{archive_path.name}.out"
+            target = payload_dir / output_name
+            extracted, extracted_bytes, zst_truncated = extract_single_zst(archive_path, target, max_bytes, timeout)
+            skipped = 1 if zst_truncated else 0
+            if zst_truncated:
+                mode += "-partial-recovered"
         elif archive_path.suffix.lower() in {".gz", ".xz", ".bz2"}:
             suffix = archive_path.suffix.lower()
             mode = {".gz": "gzip-file", ".xz": "xz-file", ".bz2": "bzip2-file"}[suffix]
@@ -1302,7 +1431,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                     extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
                     mode += "-john-cracked"
         else:
-            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz/bz2/ad1")
+            raise ValueError("暂不支持该压缩格式；当前支持 zip/分卷 z01+zip/rar/7z/tar/tar.gz/gz/xz/bz2/zst/tar.zst/ad1")
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="解包失败", error=str(exc)[-1000:])
         raise
