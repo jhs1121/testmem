@@ -379,3 +379,16 @@ def test_android_gms_download_schema_real_sample_when_available():
     assert rows[0]['url']=='https://dl.google.com/vision/1/creditcard/params_expdate_c45e5b7.dat'
     assert rows[0]['title']=='params_expdate_c45e5b7.dat'
     assert rows[0]['sha1']=='c45e5b78490cf2cdf106ae1412f2919541964402'
+
+
+def test_android_packages_xml_inventory(tmp_path):
+    import json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'system';root.mkdir()
+    (root/'packages.xml').write_text('<packages version="13"><package name="com.tencent.mm" codePath="/data/app/com.tencent.mm-1" version="1700" ft="18ad7a89f00" ut="18ad7a89f00" userId="10123"><perms><item name="android.permission.CAMERA" granted="true"/></perms></package></packages>')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    package=next(row for row in rows if row.get('record_type')=='android_package')
+    assert package['package_name']=='com.tencent.mm'
+    assert package['install_timestamp_utc']=='2023-09-27T17:21:06.816000+00:00'
+    assert package['permissions'][0]['name']=='android.permission.CAMERA'

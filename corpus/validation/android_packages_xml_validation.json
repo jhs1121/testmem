@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-layout synthetic Android packages.xml package inventory",
+  "status": "validated",
+  "package": "com.tencent.mm",
+  "install_timestamp_utc": "2023-09-27T17:21:06.816000+00:00",
+  "permission": "android.permission.CAMERA",
+  "manual_handoff": "Package rows preserve package/code paths, version/user ids, hex install/update timestamps with decoded UTC forms, permission grants, installer and signing certificate hash where present so analysts can validate attribution and installation chronology."
+}

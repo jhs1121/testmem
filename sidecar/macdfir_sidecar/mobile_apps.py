@@ -25,6 +25,7 @@ from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 from .safari_forensics import scan_safari_root
 from .android_telephony import parse_android_telephony_database
+from .android_system import parse_android_packages_xml
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2441,6 +2442,12 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_android_property_file(path, relative))
             except Exception as exc:
                 errors.append({"database": relative, "error": f"android property parse failed: {exc}"[:500]})
+        if lower_name == "packages.xml":
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+            try:
+                specialized_rows.extend(parse_android_packages_xml(path, relative))
+            except Exception as exc:
+                errors.append({"database": relative, "error": f"android packages.xml parse failed: {exc}"[:500]})
         if "org.whispersystems.signal" in lower_name and lower_name.endswith(".log"):
             relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
             try:
