@@ -857,3 +857,19 @@ def test_mobile_chromium_exact_visits_join_urls(tmp_path):
     assert visit['url']=='https://example.com' and visit['transition']==805306368
     assert visit['visit_duration_microseconds']==60000000
     assert visit['visit_time_utc']=='2024-01-17T21:21:40+00:00'
+
+
+def test_mobile_chromium_download_enriched_metadata(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'browser';root.mkdir()
+    conn=sqlite3.connect(root/'History')
+    conn.execute('create table downloads(id integer,guid text,target_path text,tab_url text,start_time integer,end_time integer,received_bytes integer,total_bytes integer,state integer,danger_type integer,interrupt_reason integer,hash blob,opened integer,transient integer)')
+    conn.execute("insert into downloads values(1,'g1','/sdcard/Download/evil.apk','https://evil.example/apk',13350000000000000,13350000600000000,100,100,1,0,0,x'0102',1,0)")
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    download=next(row for row in rows if row.get('record_type')=='mobile_browser_download')
+    assert download['target_path']=='/sdcard/Download/evil.apk'
+    assert download['download_hash_hex']=='0102' and download['opened'] is True
+    assert download['end_time_utc']=='2024-01-17T21:30:00+00:00'

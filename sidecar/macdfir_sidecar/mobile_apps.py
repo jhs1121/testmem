@@ -1212,12 +1212,15 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                     pass
         if "downloads" in tables:
             cols = tables["downloads"]
-            select_cols = [name for name in ["target_path", "tab_url", "url", "start_time", "end_time", "file_name", "mime_type"] if name in cols]
+            select_cols = [name for name in ["id","guid","target_path", "tab_url","site_url", "url", "start_time", "end_time","last_access_time", "file_name","original_mime_type","mime_type","received_bytes","total_bytes","state","danger_type","interrupt_reason","hash","opened","transient","referrer_url"] if name.lower() in cols]
             if select_cols:
                 try:
                     for values in conn.execute(f"SELECT {','.join(select_cols)} FROM downloads ORDER BY rowid DESC LIMIT ?", (max_rows,)):
                         row = dict(zip(select_cols, values))
-                        rows.append({"record_type": "mobile_browser_download", "database": relative, "target_path": row.get("target_path", ""), "url": row.get("tab_url") or row.get("url") or "", "file_name": row.get("file_name", ""), "mime_type": row.get("mime_type", ""), "start_time_utc": chromium_time(row.get("start_time", 0)), "end_time_utc": chromium_time(row.get("end_time", 0))})
+                        download_hash = row.get("hash") or b""
+                        if isinstance(download_hash, memoryview):
+                            download_hash = download_hash.tobytes()
+                        rows.append({"record_type": "mobile_browser_download", "database": relative, "download_id": row.get("id"), "guid": row.get("guid") or "", "target_path": row.get("target_path", ""), "url": row.get("tab_url") or row.get("url") or row.get("site_url") or "", "site_url": row.get("site_url") or "", "referrer_url": row.get("referrer_url") or "", "file_name": row.get("file_name", ""), "mime_type": row.get("mime_type") or row.get("original_mime_type") or "", "received_bytes": row.get("received_bytes"), "total_bytes": row.get("total_bytes"), "state": row.get("state"), "danger_type": row.get("danger_type"), "interrupt_reason": row.get("interrupt_reason"), "download_hash_hex": bytes(download_hash).hex() if isinstance(download_hash, (bytes, bytearray)) else str(download_hash or ""), "opened": bool(row.get("opened")), "transient": bool(row.get("transient")), "start_time_utc": chromium_time(row.get("start_time", 0)), "end_time_utc": chromium_time(row.get("end_time", 0)), "last_access_time_utc": chromium_time(row.get("last_access_time", 0)), "manual_next_step": "Chromium download row. State/danger/interrupt values are version-specific constants; target path, URL/referrer, byte counts, hash blob and opened/transient flags are preserved for controlled file recovery and validation."})
                 except Exception:
                     pass
     except Exception:

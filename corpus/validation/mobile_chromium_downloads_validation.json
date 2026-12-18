@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic mobile Chromium downloads table",
+  "status": "validated",
+  "target": "/sdcard/Download/evil.apk",
+  "download_hash_hex": "0102",
+  "manual_handoff": "Chromium download rows now preserve GUID/target/source/referrer paths, byte counts, state/danger/interrupt constants, hash blobs, opened/transient flags and all timestamps for controlled file recovery and validation."
+}
