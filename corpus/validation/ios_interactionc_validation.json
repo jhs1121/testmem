@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic iOS interactionC.db interaction row",
+  "status": "validated",
+  "service": "iMessage",
+  "sender": "alice@example.com",
+  "recipient": "bob@example.com",
+  "manual_handoff": "Interaction rows preserve bundle/service/message/content type, incoming direction, contact identifiers, account/display metadata and indirect-schema attribution caveats."
+}
