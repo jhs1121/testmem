@@ -83,8 +83,14 @@ def candidate_kind(path: Path) -> str:
     lowered_path = str(path).replace("\\", "/").lower()
     if name.endswith(".xml") and "/wlansvc/profiles/" in lowered_path:
         return "wifi_profile"
+    if name == "everything.ini" or (name.endswith(".ini") and "/everything" in lowered_path):
+        return "everything_config"
+    if name.endswith(".rdp"):
+        return "rdp_config"
     if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite", "cookies", "cookies.sqlite", "login data", "web data", "formhistory.sqlite"}:
         return "browser"
+    if header.startswith(b"SQLite format 3\x00") and name.endswith((".db", ".sqlite", ".sqlite3", ".db3")):
+        return "generic_sqlite"
     if name in {"bookmarks", "logins.json", "local state"}:
         return "browser"
     if name.startswith(("session_", "tabs_", "sessionstore")):
@@ -752,6 +758,42 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
                     texts = [str(value.get("value"))]
                 for text in texts[:5]:
                     registry_activity.append({"activity_type": artifact_type, "item_name": text, "value_name": name, "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source, "manual_next_step": "MRU binary order and shell item metadata are preserved in registry rows; correlate item_name with LNK, JumpLists, ShellBags and MFT."})
+        if "tcpip\\parameters\\interfaces" in lower_key or "tcpip/parameters/interfaces" in lower_key:
+            value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
+            interface_guid = re.split(r"[\\/]", key_path)[-1]
+            ip_values = value_map.get("ipaddress", value_map.get("dhcpipaddress", ""))
+            if isinstance(ip_values, (list, tuple)):
+                ip_addresses = [str(item) for item in ip_values if str(item) not in {"", "0.0.0.0"}]
+            else:
+                ip_addresses = [item for item in re.split(r"[,; ]+", str(ip_values or "")) if item and item != "0.0.0.0"]
+            if ip_addresses or value_map.get("dhcpserver"):
+                registry_activity.append({
+                    "activity_type": "network_interface_ip_config",
+                    "interface_guid": interface_guid,
+                    "ip_addresses": ip_addresses,
+                    "ip_address": ip_addresses[0] if ip_addresses else "",
+                    "dhcp_enabled": value_map.get("enabledhcp", ""),
+                    "dhcp_server": value_map.get("dhcpserver", ""),
+                    "default_gateway": value_map.get("defaultgateway", value_map.get("dhcpdefaultgateway", "")),
+                    "subnet_mask": value_map.get("subnetmask", value_map.get("dhcpsubnetmask", "")),
+                    "registry_key": key_path,
+                    "key_timestamp": key_timestamp,
+                    "source_file": source,
+                    "manual_next_step": "Tcpip interface GUID/IP configuration is extracted; correlate the interface GUID with NetworkCards/NetCfg registry keys and event logs to bind MAC address, adapter name and lease time.",
+                })
+        if "terminal server client\\servers" in lower_key or "terminal server client/servers" in lower_key:
+            value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
+            host = re.split(r"[\\/]", key_path)[-1]
+            registry_activity.append({
+                "activity_type": "rdp_server_connection",
+                "host": host,
+                "username_hint": value_map.get("usernamehint", value_map.get("username", "")),
+                "cert_hash": value_map.get("certhash", ""),
+                "registry_key": key_path,
+                "key_timestamp": key_timestamp,
+                "source_file": source,
+                "manual_next_step": "Terminal Server Client Servers keys preserve hosts connected through mstsc/RDP plus username hints. Correlate with .rdp files, TerminalServices event logs and network flows.",
+            })
         if "usbstor" in lower_key:
             value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
             enum_match = re.search(r"enum[\\/]usbstor[\\/](.+)$", key_path, re.I)
@@ -1560,6 +1602,77 @@ def parse_jumplist_file(path: Path) -> tuple[list[dict[str, Any]], str]:
 
 
 
+
+def sqlite_json_value(value: Any) -> Any:
+    if isinstance(value, bytes):
+        if len(value) <= 256:
+            text = value.decode("utf-8", "ignore")
+            if text and sum(ch.isprintable() or ch.isspace() for ch in text) / max(len(text), 1) > 0.85:
+                return {"text": text[:500], "hex": value.hex()[:512]}
+        return {"hex": value.hex()[:512], "bytes": len(value)}
+    return value
+
+
+def parse_generic_sqlite_file(path: Path, max_rows: int = 3000, max_tables: int = 80, rows_per_table: int = 40) -> tuple[list[dict[str, Any]], str]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+    except Exception as exc:
+        return rows, str(exc)[:300]
+    emitted = 0
+    try:
+        tables = conn.execute("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT ?", (max_tables,)).fetchall()
+        for table_row in tables:
+            if emitted >= max_rows:
+                break
+            table = str(table_row["name"])
+            schema = str(table_row["sql"] or "")
+            try:
+                count = conn.execute(f"SELECT COUNT(*) FROM \"{table.replace(chr(34), chr(34)*2)}\"").fetchone()[0]
+            except Exception:
+                count = -1
+            rows.append({
+                "record_type": "windows_sqlite_table",
+                "database": str(path),
+                "table": table,
+                "row_count": count,
+                "schema": schema[:2000],
+                "manual_next_step": "Generic application SQLite inventory. Open the exact database in DB Browser/SQLite for complete manual analysis; sampled rows follow as windows_sqlite_record rows.",
+            })
+            emitted += 1
+            try:
+                cursor = conn.execute(f"SELECT * FROM \"{table.replace(chr(34), chr(34)*2)}\" LIMIT ?", (rows_per_table,))
+                column_names = [item[0] for item in cursor.description or []]
+                for row_index, record in enumerate(cursor.fetchall()):
+                    if emitted >= max_rows:
+                        break
+                    values = {name: sqlite_json_value(record[name]) for name in column_names}
+                    text_parts: list[str] = []
+                    for value in values.values():
+                        if isinstance(value, str) and len(value) >= 3:
+                            text_parts.append(value[:200])
+                        elif isinstance(value, dict) and value.get("text"):
+                            text_parts.append(str(value["text"])[:200])
+                    rows.append({
+                        "record_type": "windows_sqlite_record",
+                        "database": str(path),
+                        "table": table,
+                        "row_index": row_index,
+                        "values": values,
+                        "text_preview": " | ".join(text_parts)[:1000],
+                        "manual_next_step": "This is a bounded sample row, not a complete application-specific decode. Use database/table/schema plus text_preview as pivots for manual continuation.",
+                    })
+                    emitted += 1
+            except Exception:
+                continue
+        return rows, ""
+    except Exception as exc:
+        return rows, str(exc)[:400]
+    finally:
+        conn.close()
+
+
 def decode_wpn_payload(payload: Any) -> tuple[str, list[str], list[str]]:
     if isinstance(payload, bytes):
         raw = payload
@@ -1583,6 +1696,95 @@ def decode_wpn_payload(payload: Any) -> tuple[str, list[str], list[str]]:
     images = re.findall(r"<image[^>]+src=[\"']([^\"']+)[\"']", text, re.I)
     return text[:4000], texts[:20], images[:10]
 
+
+
+
+def decode_text_file_bytes(data: bytes) -> str:
+    for encoding in ("utf-8-sig", "utf-16", "utf-16le", "gb18030"):
+        try:
+            text = data.decode(encoding)
+        except Exception:
+            continue
+        if "\x00" not in text[:1000]:
+            return text
+    return data.decode("utf-8", "replace")
+
+
+
+def parse_rdp_config_file(path: Path) -> tuple[list[dict[str, Any]], str]:
+    try:
+        text = decode_text_file_bytes(path.read_bytes())
+    except Exception as exc:
+        return [], str(exc)[:300]
+    values: dict[str, str] = {}
+    for line in text.splitlines():
+        if ":" not in line:
+            continue
+        key, remainder = line.split(":", 1)
+        parts = remainder.split(":", 1)
+        if len(parts) == 2:
+            values[key.strip().lower()] = parts[1].strip()
+    address = values.get("full address", "")
+    host, _, port = address.partition(":")
+    row = {
+        "record_type": "windows_rdp_connection_config",
+        "host": host,
+        "port": port or "3389",
+        "full_address": address,
+        "username_hint": values.get("username", ""),
+        "domain_hint": values.get("domain", ""),
+        "screen_mode": values.get("screen mode id", ""),
+        "alternate_shell": values.get("alternate shell", ""),
+        "shell_working_directory": values.get("shell working directory", ""),
+        "settings": values,
+        "source_file": str(path),
+        "manual_next_step": "RDP connection files preserve target host, username hints and redirection/display settings. Correlate host with Terminal Server Client registry MRU, Event Viewer TerminalServices and network flow evidence.",
+    }
+    if not address and not values:
+        return [], "not a recognized RDP configuration"
+    return [row], ""
+
+
+def parse_everything_config_file(path: Path, max_rows: int = 2000) -> tuple[list[dict[str, Any]], str]:
+    try:
+        text = decode_text_file_bytes(path.read_bytes())
+    except Exception as exc:
+        return [], str(exc)[:300]
+    rows: list[dict[str, Any]] = []
+    history_keys = ("run_history", "search_history", "open_history", "command_history", "filter_history", "path_history")
+    current_section = ""
+    for line_number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith((";", "#")):
+            continue
+        if stripped.startswith("[") and stripped.endswith("]"):
+            current_section = stripped.strip("[]")
+            continue
+        if "=" not in stripped:
+            continue
+        key, value = stripped.split("=", 1)
+        key_lower = key.strip().lower()
+        interesting = key_lower in history_keys or ("history" in key_lower and ("run" in key_lower or "search" in key_lower or "open" in key_lower or "command" in key_lower))
+        if not interesting or not value.strip():
+            continue
+        entries = [item.strip() for item in re.split(r"[|;\x00]", value) if item.strip()]
+        if len(entries) <= 1 and value.strip():
+            entries = [value.strip()]
+        for index, entry in enumerate(entries[:max_rows]):
+            rows.append({
+                "record_type": "everything_history_entry",
+                "application": "voidtools Everything",
+                "section": current_section,
+                "key": key.strip(),
+                "entry_index": index,
+                "entry": entry,
+                "filename": entry.rsplit("\\", 1)[-1].rsplit("/", 1)[-1],
+                "raw_value": value[:4000],
+                "line_number": line_number,
+                "source_file": str(path),
+                "manual_next_step": "Everything history settings are version-dependent and may be encoded or ordered newest-first. This row preserves raw key/value plus a bounded split interpretation; inspect Everything.ini directly when exact timestamp/order semantics matter.",
+            })
+    return rows, ""
 
 
 def parse_wifi_profile_file(path: Path) -> tuple[list[dict[str, Any]], str]:
@@ -2393,11 +2595,14 @@ def main() -> int:
         "remote_access": output_dir / "windows_remote_access.jsonl",
         "notifications": output_dir / "windows_notifications.jsonl",
         "wifi_profiles": output_dir / "windows_wifi_profiles.jsonl",
+        "everything_history": output_dir / "windows_everything_history.jsonl",
+        "generic_sqlite": output_dir / "windows_generic_sqlite.jsonl",
+        "rdp_configs": output_dir / "windows_rdp_connections.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -2427,6 +2632,18 @@ def main() -> int:
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
+        elif kind == "rdp_config":
+            rows, error = parse_rdp_config_file(path)
+            row_counts["rdp_configs"] += append_jsonl(output_paths["rdp_configs"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "generic_sqlite":
+            rows, error = parse_generic_sqlite_file(path, max_rows)
+            row_counts["generic_sqlite"] += append_jsonl(output_paths["generic_sqlite"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "everything_config":
+            rows, error = parse_everything_config_file(path, max_rows)
+            row_counts["everything_history"] += append_jsonl(output_paths["everything_history"], iter(rows))
+            source_info["rows"] = len(rows)
         elif kind == "wifi_profile":
             rows, error = parse_wifi_profile_file(path)
             row_counts["wifi_profiles"] += append_jsonl(output_paths["wifi_profiles"], iter(rows))
@@ -2573,6 +2790,9 @@ def main() -> int:
         "remote_access_rows": row_counts["remote_access"],
         "notification_rows": row_counts["notifications"],
         "wifi_profile_rows": row_counts["wifi_profiles"],
+        "everything_history_rows": row_counts["everything_history"],
+        "generic_sqlite_rows": row_counts["generic_sqlite"],
+        "rdp_connection_rows": row_counts["rdp_configs"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

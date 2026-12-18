@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**44,113 个条目 / 48,215 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**44,257 个条目 / 48,359 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，44,113 道挑战/实验/题解/数据集条目、48,215 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，44,257 道挑战/实验/题解/数据集条目、48,359 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -337,7 +337,13 @@
 
 - 802.11/WPA 取证已覆盖 2025 数证杯初赛题型：识别 BSSID/SSID、M1-M4 EAPOL、有效握手组，导出 hashcat 22000，并用 PBKDF2-MIC 字典验证合成样本中的 password1110。
 - Linux/IoT 新补 CUPS 打印取证与向日葵/ToDesk 日志提取：覆盖主机名、PageLog/DocumentRoot、打印用户/任务/文件，以及 Windows/Linux 远控端公网 IP:端口、传输文件名（对应 2025 数证杯/FIC 题型）。
+- Linux 服务器/IoT 新补 GitLab 取证（external_url/端口、登录失败计数、仓库下载用户/IP）与 `/proc/mounts`、`/proc/version`、`osrelease`、SSH banner 解析（覆盖 2025 数证杯决赛服务器/路由器题型）。
 - Windows 系统通知 `wpndatabase.db` 已语义解析：提取应用、Toast 标题/正文、Wi-Fi 等通知文本、Arrival/Expiry/Handler 时间、WNS 通道 URI 和 payload XML（对应 2025 数证杯决赛系统通知题型）。
+- Windows 决赛高频应用 artifact 已补：Everything.ini 运行/搜索历史、泛应用 SQLite schema+样本行（覆盖驱动人生 DownLoadInfo.db）、`.rdp` 远程主机配置、Terminal Server Client MRU、Tcpip 网卡 GUID/IP/DHCP。
+- Android Telegram `cache4.db` 已专用解析：45 用户/34 消息真实样本验证，提取消息时间、方向、对话对象、TL 字符串、媒体路径提示，并导出带 SHA256 的原始 TL blob 供人工完整解码。
+- Android 手机取证新补 MediaStore 来源应用统计（豆包/微信/Telegram/WPS 等 owner/path 归因）、跨应用文档引用扫描（WPS 最后打开文档/邀请码/报价文件中间产物）和 build.prop 设备序列号/型号/厂商提取。
 - Windows WLAN profile XML 已解析：提取 SSID、WPA/WPA2 认证、加密方式、keyMaterial 存在性和哈希证明；明文 Wi-Fi 密码不写入 artifact。
 - USBSTOR 已结构化提取 vendor/product/revision/serial number 和 key timestamp，并与 MountedDevices/MFT/ShellBags 交接（对应移动硬盘序列号题型）。
 - 口令破解后端补充 KeePass `.kdb/.kdbx` 与 TrueCrypt/VeraCrypt `.tc/.hc` 哈希提取格式（John Jumbo `keepass2john`/`truecrypt2john.py`），仍通过候选口令中间产物交接。
+
+- 网络入侵取证新补 WebLogic XMLDecoder/ProcessBuilder 命令提取、PowerShell 解码、MSF/CS 长随机 stage URI、Cobalt Strike URI checksum（92/93）与 public-domain 1768 Beacon 配置解析；真实 beacon.dll 已提取 license-id `987654321`、C2 `3.78.244.11,/dot.gif`、端口 `8080`；并集成 metadata RSA 解密/raw key/AES/HMAC key 提取（公开示例已恢复 raw key `caeab4f452fe41182d504aa24966fbd0`）。

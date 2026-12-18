@@ -5,10 +5,10 @@
   "risk": "低",
   "install": {
     "type": "python-venv",
-    "packages": ["scapy", "cryptography", "pycryptodome"]
+    "packages": ["scapy", "cryptography", "pycryptodome", "pefile"]
   },
   "smoke": {
-    "command": ["{python}", "-c", "import scapy, cryptography; from Crypto.Hash import MD4; print('network crypto import ok')"],
+    "command": ["{python}", "-c", "import scapy, cryptography, pefile; from Crypto.Hash import MD4; print('network crypto import ok')"],
     "expect_exit": 0,
     "timeout": 60
   }

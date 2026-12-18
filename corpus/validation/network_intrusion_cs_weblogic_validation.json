@@ -1,0 +1,23 @@
+{
+  "sample": "rap1p1 ld-cd-writeups Midnight RPD public beacon.dll plus synthetic WebLogic/URI streams",
+  "status": "validated",
+  "cobaltstrike_parser": "vendored public-domain Didier Stevens 1768.py 0.0.23",
+  "license_id": "987654321",
+  "c2_server_uri": "'3.78.244.11,/dot.gif'",
+  "port": "8080",
+  "uri_checksum_validation": {
+    "TJvI_checksum": 93,
+    "architecture_hint": "x64"
+  },
+  "weblogic_xmldecoder_validated": true,
+  "outputs": [
+    "network_attack_indicators.jsonl",
+    "network_cobaltstrike_configs.jsonl",
+    "http_objects exported stage payloads",
+    "network_cobaltstrike_traffic.jsonl"
+  ],
+  "metadata_decryption_validated": true,
+  "validated_raw_key": "caeab4f452fe41182d504aa24966fbd0",
+  "validated_username": "maxwell.carter",
+  "validated_computer_name": "DESKTOP-Q21RU7A"
+}

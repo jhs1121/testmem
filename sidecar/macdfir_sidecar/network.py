@@ -18,6 +18,8 @@ OUTPUT_TABLES = {
     "network_dns_http.jsonl": "network_dns_http",
     "network_http_transactions.jsonl": "network_http_transactions",
     "network_http_objects.jsonl": "network_http_objects",
+    "network_cobaltstrike_configs.jsonl": "network_cobaltstrike_configs",
+    "network_cobaltstrike_traffic.jsonl": "network_cobaltstrike_traffic",
     "network_decoded_payloads.jsonl": "network_decoded_payloads",
     "network_webshell_command_chains.jsonl": "network_webshell_command_chains",
     "network_custom_control_channel.jsonl": "network_custom_control_channel",

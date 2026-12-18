@@ -811,6 +811,373 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
 SESSION_CONVERSATION_RE = re.compile(r"extensioncache/conversations/([0-9a-f]{64})(?:/|$)", re.I)
 
 
+
+def telegram_epoch_utc(value: Any) -> str:
+    try:
+        number = int(value)
+    except Exception:
+        return ""
+    if 946684800 <= number <= 4102444800:
+        return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    return ""
+
+
+
+def plausible_tl_text(text: str, min_length: int = 4) -> bool:
+    cleaned = text.strip("\x00").strip()
+    if len(cleaned) < min_length:
+        return False
+    if any((ord(ch) < 32 and ch not in "\t\r\n") or ord(ch) == 0x7F for ch in cleaned):
+        return False
+    if len(cleaned) > 24 and not any(ch.isspace() for ch in cleaned):
+        structured = bool(re.fullmatch(r"[+\w@./:_-]{8,}", cleaned) or re.search(r"^(application|image|audio|video)/", cleaned, re.I) or re.search(r"\.(tgs|jpe?g|png|mp4|ogg|opus|webp|pdf|zip)$", cleaned, re.I))
+        if not structured:
+            return False
+    return True
+
+def extract_tl_like_strings(data: bytes, min_length: int = 4, max_length: int = 4000) -> list[str]:
+    """Extract Telegram TL-style length-prefixed printable strings without claiming full semantic decoding."""
+    candidates: list[tuple[int, int, str]] = []
+    printable = sum(1 for byte in data if 32 <= byte < 127)
+    if not data or printable == 0:
+        return []
+    for index, length in enumerate(data[:-5]):
+        if min_length <= length <= min(250, max_length):
+            raw = data[index + 1:index + 1 + length]
+            if len(raw) == length and sum(1 for byte in raw if 32 <= byte < 127 or byte in (9, 10, 13) or byte >= 0x80) / len(raw) >= 0.90:
+                text = raw.decode("utf-8", "replace").replace("\ufffd", "").strip("\x00")
+                if plausible_tl_text(text, min_length):
+                    candidates.append((length, index, text.strip()))
+        elif length == 0xFE and index + 4 < len(data):
+            long_length = int.from_bytes(data[index + 1:index + 4], "little")
+            if min_length <= long_length <= max_length:
+                raw = data[index + 4:index + 4 + long_length]
+                if len(raw) == long_length and sum(1 for byte in raw if 32 <= byte < 127 or byte in (9, 10, 13) or byte >= 0x80) / len(raw) >= 0.90:
+                    text = raw.decode("utf-8", "replace").replace("\ufffd", "").strip("\x00")
+                    if plausible_tl_text(text, min_length):
+                        candidates.append((long_length, index, text.strip()))
+    candidates.sort(key=lambda item: (item[0], -item[1]), reverse=True)
+    selected: list[str] = []
+    for _, _, text in candidates:
+        if any(text in existing or (existing in text and len(existing) - len(text) < 8) for existing in selected):
+            continue
+        selected.append(text)
+        if len(selected) >= 20:
+            break
+    return selected
+
+
+def telegram_media_hint(strings: list[str]) -> str:
+    joined = " ".join(strings).lower()
+    if "application/x-tgsticker" in joined or ".tgs" in joined:
+        return "animated_sticker"
+    if re.search(r"\.jpe?g\b|image/", joined):
+        return "image"
+    if re.search(r"\.mp4\b|video/", joined):
+        return "video"
+    if re.search(r"\.ogg\b|\.opus\b|audio/", joined):
+        return "audio"
+    if re.search(r"/storage/emulated/|/android/data/", joined):
+        return "file_or_media"
+    return ""
+
+
+
+
+def android_media_epoch(value: Any) -> str:
+    try:
+        number = int(value)
+    except Exception:
+        return ""
+    if number > 10_000_000_000:
+        number //= 1000
+    if 946684800 <= number <= 4102444800:
+        return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    return ""
+
+
+def android_media_app_hint(path_value: str, owner_package: str = "") -> str:
+    lowered = (owner_package + " " + path_value).lower()
+    hints = [
+        ("doubao", "doubao"), ("豆包", "doubao"), ("wechat", "wechat"), ("weixin", "wechat"), ("com.tencent.mm", "wechat"),
+        ("telegram", "telegram"), ("org.telegram", "telegram"), ("qq", "qq"), ("com.tencent.mobileqq", "qq"),
+        ("wps", "wps"), ("com.kingsoft", "wps"), ("firefox", "firefox"), ("camera", "camera"), ("screenshot", "screenshot"),
+    ]
+    for token, label in hints:
+        if token in lowered:
+            return label
+    return owner_package
+
+
+
+DOCUMENT_EXTENSIONS_RE = re.compile(r"[^\s\"'`<>|\\/:*?]+\.(?:docx?|xlsx?|pptx?|pdf|txt|csv)(?:[?#][^\s\"'`<>]*)?", re.I)
+
+
+def scan_mobile_document_references(path: Path, relative: str, max_hits: int = 200, rows_per_table: int = 1000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    try:
+        conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
+        conn.row_factory = sqlite3.Row
+    except Exception:
+        return rows
+    try:
+        tables = [str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+        for table in tables[:120]:
+            if len(rows) >= max_hits:
+                break
+            try:
+                cursor = conn.execute(f"SELECT * FROM \"{table.replace(chr(34), chr(34)*2)}\" LIMIT ?", (rows_per_table,))
+                column_names = [item[0] for item in cursor.description or []]
+                for row_index, record in enumerate(cursor.fetchall()):
+                    values = dict(record)
+                    text_parts: list[str] = []
+                    for key, value in values.items():
+                        if isinstance(value, str):
+                            text_parts.append(value)
+                        elif isinstance(value, bytes) and len(value) <= 4096:
+                            decoded = value.decode("utf-8", "ignore")
+                            if decoded:
+                                text_parts.append(decoded)
+                    joined = "\n".join(text_parts)
+                    matches = []
+                    for match in DOCUMENT_EXTENSIONS_RE.finditer(joined):
+                        candidate = match.group(0).strip("\"',;")
+                        if len(candidate) >= 5:
+                            matches.append(candidate)
+                    if not matches:
+                        continue
+                    for document in matches[:5]:
+                        key = (table, document)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        temporal_columns = {name: values.get(name) for name in column_names if any(token in name.lower() for token in ("time", "date", "modified", "access"))}
+                        rows.append({
+                            "record_type": "android_document_reference",
+                            "database": relative,
+                            "table": table,
+                            "row_index": row_index,
+                            "document": document,
+                            "filename": document.rsplit("/", 1)[-1],
+                            "columns": column_names[:30],
+                            "temporal_values": temporal_columns,
+                            "text_preview": joined[:1200],
+                            "app_hint": android_media_app_hint(relative + " " + document),
+                            "manual_next_step": "Document references were found inside application SQLite rows rather than decoded through a vendor-specific schema. Use database/table/columns/timestamps to identify the owning app and validate last-opened or edited semantics manually.",
+                        })
+                        if len(rows) >= max_hits:
+                            break
+                    if len(rows) >= max_hits:
+                        break
+            except Exception:
+                continue
+        return rows
+    finally:
+        conn.close()
+
+
+def parse_android_media_store(path: Path, relative: str, max_rows: int = 30000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
+        conn.row_factory = sqlite3.Row
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        candidates = [table for table in ("files", "images", "video", "audio") if table in tables]
+        if "files" not in candidates:
+            return rows
+        total = 0
+        counts: dict[str, int] = {}
+        for table in candidates:
+            columns = {str(row[1]) for row in conn.execute(f"PRAGMA table_info({table})")}
+            if "_data" not in columns:
+                continue
+            selected = [column for column in ("_id", "_data", "_display_name", "mime_type", "_size", "date_added", "date_modified", "owner_package_name", "relative_path", "bucket_display_name", "is_pending", "is_trashed") if column in columns]
+            if not selected:
+                continue
+            query = f"SELECT {', '.join(selected)} FROM {table} LIMIT ?"
+            for record in conn.execute(query, (max_rows,)):
+                item = dict(record)
+                file_path = str(item.get("_data") or "")
+                owner = str(item.get("owner_package_name") or "")
+                hint = android_media_app_hint(file_path, owner)
+                counts[hint or "unknown"] = counts.get(hint or "unknown", 0) + 1
+                total += 1
+                rows.append({
+                    "record_type": "android_media_store_item",
+                    "database": relative,
+                    "table": table,
+                    "media_id": item.get("_id"),
+                    "file_path": file_path,
+                    "display_name": item.get("_display_name") or file_path.rsplit("/", 1)[-1],
+                    "mime_type": item.get("mime_type") or "",
+                    "size_bytes": item.get("_size") or "",
+                    "date_added_utc": android_media_epoch(item.get("date_added")),
+                    "date_modified_utc": android_media_epoch(item.get("date_modified")),
+                    "owner_package_name": owner,
+                    "app_hint": hint,
+                    "relative_path": item.get("relative_path") or "",
+                    "bucket_display_name": item.get("bucket_display_name") or "",
+                    "is_pending": item.get("is_pending") or "",
+                    "is_trashed": item.get("is_trashed") or "",
+                    "event_time": android_media_epoch(item.get("date_modified")) or android_media_epoch(item.get("date_added")),
+                    "manual_next_step": "Android MediaStore rows tie gallery-visible files to paths, source package names, buckets and timestamps; filter app_hint/owner_package_name to answer source-application counts.",
+                })
+                if total >= max_rows:
+                    break
+            if total >= max_rows:
+                break
+        if total:
+            rows.insert(0, {"record_type": "android_media_store_summary", "database": relative, "total_rows": total, "app_counts": counts, "manual_next_step": "app_counts are heuristic owner/path based pivots; inspect underlying android_media_store_item rows before treating counts as final evidence."})
+        return rows
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+
+
+def parse_android_property_file(path: Path, relative: str) -> list[dict[str, Any]]:
+    try:
+        text = path.read_bytes().decode("utf-8", "replace")
+    except Exception:
+        return []
+    keys = {
+        "ro.serialno": "serial_number",
+        "ro.product.model": "model",
+        "ro.product.device": "device",
+        "ro.product.manufacturer": "manufacturer",
+        "ro.product.brand": "brand",
+        "ro.build.version.release": "android_release",
+        "ro.build.version.sdk": "android_sdk",
+        "ro.build.date": "build_date",
+        "ro.build.display.id": "build_display_id",
+        "ro.product.name": "product_name",
+        "persist.sys.timezone": "timezone",
+    }
+    values: dict[str, str] = {}
+    comments: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if "=" not in stripped:
+            comments.append(stripped)
+            continue
+        key, value = stripped.split("=", 1)
+        if key in keys:
+            values[keys[key]] = value.strip()
+    if not any(values.get(key) for key in ("serial_number", "model", "manufacturer", "device")):
+        return []
+    return [{
+        "record_type": "android_device_properties",
+        "database": relative,
+        **values,
+        "raw_comments": comments[:20],
+        "manual_next_step": "Android build/vendor/default property files preserve device serial/model/manufacturer and build metadata. Correlate build date and app usage artifacts when a question asks model used on a specific date.",
+    }]
+
+
+def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, max_messages: int = 10000, max_users: int = 5000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "messages_v2" not in tables or "users" not in tables:
+            return rows
+        users: dict[int, dict[str, Any]] = {}
+        for uid, name, data in conn.execute("SELECT uid, name, data FROM users LIMIT ?", (max_users,)):
+            strings = extract_tl_like_strings(data or b"", max_length=1000)
+            parts = str(name or "").split(";;;")
+            display_name = parts[0] if parts else ""
+            username = parts[1] if len(parts) > 1 else ""
+            phone = next((text for text in strings if re.fullmatch(r"\+?\d{7,15}", text)), "")
+            row = {
+                "record_type": "telegram_user",
+                "app": "telegram_android",
+                "database": relative,
+                "uid": uid,
+                "display_name": display_name,
+                "username": username,
+                "phone": phone,
+                "tl_strings": strings[:10],
+                "manual_next_step": "Telegram user blobs are serialized TL objects; this row preserves exact uid, display name/username plus bounded extracted strings for manual validation.",
+            }
+            rows.append(row)
+            users[int(uid)] = row
+        for did, date, unread_count, last_mid, data in conn.execute("SELECT did,date,unread_count,last_mid,data FROM dialogs LIMIT 5000"):
+            rows.append({
+                "record_type": "telegram_dialog",
+                "app": "telegram_android",
+                "database": relative,
+                "dialog_id": did,
+                "peer": users.get(int(did), {}).get("display_name") or users.get(int(did), {}).get("username") or "",
+                "last_activity": telegram_epoch_utc(date),
+                "unread_count": unread_count,
+                "last_message_id": last_mid,
+                "tl_strings": extract_tl_like_strings(data or b"", max_length=1000)[:10],
+                "event_time": telegram_epoch_utc(date),
+                "manual_next_step": "Dialog metadata ties peer id, last activity and unread state; correlate dialog_id with message uid and extracted media paths.",
+            })
+        blob_dir = output_dir / "telegram_blobs"
+        for mid, uid, read_state, send_state, date, data, out, ttl, media, thread_reply_id, is_channel in conn.execute(
+            "SELECT mid,uid,read_state,send_state,date,data,out,ttl,media,thread_reply_id,is_channel FROM messages_v2 ORDER BY date LIMIT ?", (max_messages,)
+        ):
+            blob = data or b""
+            strings = extract_tl_like_strings(blob)
+            media_hint = telegram_media_hint(strings)
+            text = ""
+            for candidate in strings:
+                if re.search(r"application/|/storage/emulated/|/android/data/|\.tgs$|\.jpe?g$|\.mp4$|\.ogg$", candidate, re.I):
+                    continue
+                if len(candidate) >= 3:
+                    text = candidate
+                    break
+            digest = hashlib.sha256(blob).hexdigest()
+            blob_path = ""
+            if blob and len(blob) <= 256 * 1024:
+                blob_dir.mkdir(exist_ok=True)
+                target = blob_dir / f"{digest[:16]}_mid{mid}.tlblob"
+                if not target.exists():
+                    target.write_bytes(blob)
+                blob_path = str(target)
+            rows.append({
+                "record_type": "telegram_message",
+                "app": "telegram_android",
+                "database": relative,
+                "message_id": mid,
+                "peer_id": uid,
+                "peer": users.get(int(uid), {}).get("display_name") or users.get(int(uid), {}).get("username") or "",
+                "timestamp_utc": telegram_epoch_utc(date),
+                "outgoing": bool(out),
+                "read_state": read_state,
+                "send_state": send_state,
+                "ttl": ttl,
+                "media_flag": media,
+                "thread_reply_id": thread_reply_id,
+                "is_channel": bool(is_channel),
+                "text": text,
+                "tl_strings": strings[:12],
+                "media_hint": media_hint,
+                "media_paths": [item for item in strings if item.startswith(("/storage/", "/Android/", "/android/"))][:5],
+                "blob_sha256": digest,
+                "blob_size": len(blob),
+                "blob_path": blob_path,
+                "event_time": telegram_epoch_utc(date),
+                "manual_next_step": "Telegram messages are serialized TL objects. The exact blob is exported with hash/offset-independent message metadata; use extracted strings and media paths as pivots, then validate full TL semantics manually if the competition requires fields not decoded here.",
+            })
+        return rows
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+
+
 def parse_session_extension_cache(files: list[Path], root_path: Path) -> list[dict[str, Any]]:
     conversations: dict[str, dict[str, Any]] = {}
     for path in files:
@@ -1281,6 +1648,16 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
                 lines.append(f"- key candidate `{row.get('derived_key')}` from IMEI `{row.get('imei')}` + UIN `{row.get('uin')}` ({row.get('derivation')}); sources `{row.get('imei_source')}`, `{row.get('uin_source')}`")
             else:
                 lines.append(f"- `{row.get('database')}` status `{row.get('status')}` profile `{row.get('profile', '')}` output `{row.get('output_path', '')}` error `{str(row.get('error', ''))[:120]}`")
+    telegram_rows = [row for row in specialized_rows if str(row.get("record_type") or "").startswith("telegram_")]
+    if telegram_rows:
+        lines.extend(["", "## Telegram Android extraction"])
+        messages = [row for row in telegram_rows if row.get("record_type") == "telegram_message"]
+        users = [row for row in telegram_rows if row.get("record_type") == "telegram_user"]
+        lines.append(f"- users `{len(users)}`; messages `{len(messages)}`; exported TL blobs under `telegram_blobs/` with SHA256 in each row")
+        for row in messages[:12]:
+            lines.append(f"- `{row.get('timestamp_utc')}` peer `{row.get('peer') or row.get('peer_id')}` out `{row.get('outgoing')}` text `{str(row.get('text', ''))[:120]}` media `{row.get('media_hint', '')}`")
+            if row.get("media_paths"):
+                lines.append(f"  - media path `{row.get('media_paths')[0]}`")
     whatsapp_rows = [row for row in specialized_rows if row.get("record_type") == "whatsapp_crypt_database"]
     if whatsapp_rows:
         lines.extend(["", "## WhatsApp encrypted backup decryption"])
@@ -1449,12 +1826,28 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
             if path.name.endswith("-dmv2.db") or "com.atebits.tweetie.databases" in relative:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
+            if path.name.lower() == "cache4.db" or "org.telegram.messenger" in relative.lower() or "telegram" in relative.lower():
+                telegram_rows = parse_telegram_cache_database(path, relative, output_dir)
+                if telegram_rows:
+                    specialized_rows.extend(telegram_rows)
+            document_rows = scan_mobile_document_references(path, relative)
+            if document_rows:
+                specialized_rows.extend(document_rows)
+            media_rows = parse_android_media_store(path, relative)
+            if media_rows:
+                specialized_rows.extend(media_rows)
         except Exception as exc:
             errors.append({"database": relative, "error": str(exc)[:500]})
     for path in files:
         if not path.is_file():
             continue
         lower_name = path.name.lower()
+        if lower_name in {"build.prop", "default.prop", "vendor.prop"} or lower_name.endswith("/build.prop"):
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+            try:
+                specialized_rows.extend(parse_android_property_file(path, relative))
+            except Exception as exc:
+                errors.append({"database": relative, "error": f"android property parse failed: {exc}"[:500]})
         if "org.whispersystems.signal" in lower_name and lower_name.endswith(".log"):
             relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
             try:

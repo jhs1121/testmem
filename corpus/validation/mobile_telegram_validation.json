@@ -1,0 +1,42 @@
+{
+  "sample": "reiko_acquisition Android Telegram cache4.db real corpus sample",
+  "status": "validated",
+  "databases": 2,
+  "telegram_users": 45,
+  "telegram_messages": 34,
+  "telegram_dialogs": 4,
+  "errors": 0,
+  "validated_fields": [
+    "message id, peer id/name, UTC timestamp and outgoing direction",
+    "TL length-prefixed text extraction without claiming full schema decoding",
+    "media MIME/file path hints and exported exact TL blobs with SHA256",
+    "dialog unread/last-message metadata",
+    "manual-continuation handoff references exact database and blob paths"
+  ],
+  "example_messages": [
+    "Hi there. I moved.",
+    "I totally missed this. Hey, what's up!",
+    "Not much. I’m trying to diagnose a battery issue at the moment."
+  ],
+  "android_media_store_validation": {
+    "synthetic_total_rows": 13,
+    "doubao_count": 13,
+    "validated_fields": [
+      "file path/display/mime/size/date/owner package extraction",
+      "source application heuristic counts"
+    ]
+  },
+  "android_document_reference_validation": {
+    "synthetic_wps_document": "AI换脸软件及教程.docx",
+    "validated": true
+  },
+  "android_device_properties_validation": {
+    "supported_keys": [
+      "serial_number",
+      "model",
+      "manufacturer",
+      "android_release",
+      "build_date"
+    ]
+  }
+}

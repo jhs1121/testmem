@@ -12,7 +12,14 @@
     "Windows Sunlogin log endpoint and cleaned transferred filename",
     "wpndatabase.db toast application/title/body/arrival time extraction",
     "Wlansvc XML SSID/authentication/encryption/keyMaterial presence",
-    "USBSTOR vendor/product/revision/serial extraction"
+    "USBSTOR vendor/product/revision/serial extraction",
+    "Everything.ini run/search history entry extraction with raw values",
+    "generic application SQLite schema/table/sample-row extraction (DTLSoft-style DownLoadInfo.db)",
+    "RDP .rdp full address/username parsing and Terminal Server Client registry host extraction",
+    "Tcpip interface GUID/IP/DHCP artifact extraction",
+    "GitLab external_url/listen port extraction",
+    "GitLab application/production JSON login failure and repository download events",
+    "IoT /proc/mounts mount count, kernel release/version and SSH login banner extraction"
   ],
   "notes": "Rows include path and line_number plus manual_next_step so analysts can pivot into original logs. Windows paths under Program Files/Oray/SunLogin are detected by windows_worker.",
   "windows_remote_access_rows": 2,
@@ -23,5 +30,19 @@
     "serial_number": "1234567890ABCDEF",
     "vendor": "SanDisk",
     "product": "Ultra"
+  },
+  "everything_history_rows": 4,
+  "generic_sqlite_rows": 2,
+  "wifi_profile_rows": 1,
+  "notification_rows": 1,
+  "gitlab_validation": {
+    "external_url_port": "9999",
+    "failed_login_count": 1,
+    "repository_download_username": "Mia"
+  },
+  "iot_proc_validation": {
+    "proc_mounts_supported": true,
+    "kernel_release_supported": true,
+    "login_banner_supported": true
   }
 }

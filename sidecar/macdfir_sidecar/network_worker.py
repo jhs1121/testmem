@@ -4047,10 +4047,150 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
     (output_dir / "network_analyst_handoff.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+
+
+def decrypt_cobaltstrike_metadata_rows(rows: list[dict[str, Any]], max_attempts: int = 20, timeout: int = 10) -> list[dict[str, Any]]:
+    script = Path(__file__).with_name("vendor_cs_decrypt_metadata.py")
+    if not script.exists():
+        return rows
+    attempts = 0
+    for row in rows:
+        if attempts >= max_attempts:
+            break
+        decrypted_outputs: list[str] = []
+        parsed_rows: list[dict[str, Any]] = []
+        for candidate in row.get("encrypted_metadata_candidates") or []:
+            if attempts >= max_attempts:
+                break
+            attempts += 1
+            try:
+                completed = subprocess.run([sys.executable, str(script), str(candidate)], capture_output=True, text=True, timeout=timeout)
+            except Exception as exc:
+                decrypted_outputs.append(str(exc)[:300])
+                continue
+            output = completed.stdout or ""
+            if "Decrypted:" not in output:
+                continue
+            decrypted_outputs.append(output[-5000:])
+            fields = []
+            for match in re.finditer(r"^Field: b'([^']*)'", output, re.M):
+                fields.append(match.group(1))
+            parsed = {
+                "raw_key": next((match.group(1) for match in [re.search(r"Raw key:\s*([0-9a-fA-F]{32})", output)] if match), ""),
+                "aes_key": next((match.group(1) for match in [re.search(r"aeskey:\s*([0-9a-fA-F]{32})", output)] if match), ""),
+                "hmac_key": next((match.group(1) for match in [re.search(r"hmackey:\s*([0-9a-fA-F]{32})", output)] if match), ""),
+                "bid": next((match.group(1) for match in [re.search(r"bid:\s*[0-9a-fA-F]+\s*(\d+)", output)] if match), ""),
+                "pid": next((match.group(1) for match in [re.search(r"pid:\s*[0-9a-fA-F]+\s*(\d+)", output)] if match), ""),
+                "fields": fields,
+                "computer_name": fields[0] if len(fields) > 0 else "",
+                "username": fields[1] if len(fields) > 1 else "",
+                "process_name": fields[2] if len(fields) > 2 else "",
+            }
+            parsed_rows.append(parsed)
+        if parsed_rows:
+            row["decryption_status"] = "metadata_decrypted"
+            row["decrypted_metadata"] = parsed_rows
+            row["raw_key"] = parsed_rows[0].get("raw_key", "")
+            row["aes_key_sha256"] = hashlib.sha256(str(parsed_rows[0].get("aes_key", "")).encode()).hexdigest() if parsed_rows[0].get("aes_key") else ""
+            row["decrypted_output_previews"] = decrypted_outputs[:3]
+            row["manual_next_step"] = "Metadata decrypted using the vendored public-domain cs-decrypt-metadata lookup keys. Raw key/AES/HMAC key material is now available in this row for manual decoding of subsequent CS task/output traffic; validate key use against packet timestamps."
+        elif decrypted_outputs:
+            row["decryption_status"] = "attempted_no_matching_lookup_key"
+            row["decrypted_output_previews"] = decrypted_outputs[:2]
+    return rows
+
+
+def analyze_cobaltstrike_objects(object_rows: list[dict[str, Any]], max_files: int = 20, timeout: int = 20) -> list[dict[str, Any]]:
+    """Run the public-domain Didier Stevens 1768 parser against exported stage/PE objects."""
+    script = Path(__file__).with_name("vendor_1768.py")
+    if not script.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
+    for object_row in object_rows:
+        path_value = str(object_row.get("path") or "")
+        if not path_value:
+            continue
+        try:
+            path = Path(path_value)
+            if not path.is_file() or path.stat().st_size > 8 * 1024 * 1024 or path.stat().st_size < 64:
+                continue
+            head = path.read_bytes()[:4096]
+        except OSError:
+            continue
+        url = str(object_row.get("url") or object_row.get("file_name") or "")
+        uri_token = url.strip("/").split("/")[0]
+        checksum_hit = bool(re.fullmatch(r"[A-Za-z0-9]{4}", uri_token or "")) and sum(ord(char) for char in uri_token) % 256 in {92, 93}
+        long_random = any(len(segment) >= 40 and re.fullmatch(r"[A-Za-z0-9_-]{40,}", segment) for segment in url.split("/"))
+        if head.startswith(b"MZ") or checksum_hit or long_random or object_row.get("content_type") in {"application/octet-stream", "application/x-msdownload"}:
+            candidates.append(object_row)
+        if len(candidates) >= max_files:
+            break
+    for object_row in candidates:
+        path_value = str(object_row.get("path") or "")
+        best_config: dict[str, Any] = {}
+        messages: list[str] = []
+        used_mode = "pe"
+        for mode_args, mode_name in (([], "pe"), (["-r"], "raw")):
+            try:
+                completed = subprocess.run([sys.executable, str(script), "-J", *mode_args, path_value], capture_output=True, text=True, timeout=timeout)
+            except Exception as exc:
+                messages.append(str(exc)[:300])
+                continue
+            for line in (completed.stdout or "").splitlines():
+                try:
+                    payload = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                config = payload.get("config") if isinstance(payload.get("config"), dict) else {}
+                messages.extend(str(item) for item in (payload.get("messages") or [])[:20])
+                if config and len(config) > len(best_config):
+                    best_config = config
+                    used_mode = mode_name
+            if best_config:
+                break
+        if not best_config:
+            continue
+        flattened: dict[str, Any] = {}
+        interesting_values: dict[str, Any] = {}
+        for key, value in best_config.items():
+            key_text = str(key)
+            flattened[key_text] = value
+            if isinstance(value, dict):
+                field_name = str(value.get("id") or key_text)
+                field_value = value.get("info", value.get("rawvalue", ""))
+            else:
+                field_name = key_text
+                field_value = value
+            lower = field_name.lower()
+            if any(token in lower for token in ("license", "watermark", "publickey", "server,get-uri", "useragent", "port", "sleeptime", "post-uri", "c2server")):
+                interesting_values[field_name] = field_value
+        rows.append({
+            "record_type": "cobaltstrike_beacon_config",
+            "object_file": object_row.get("file_name", ""),
+            "object_path": path_value,
+            "host": object_row.get("host", ""),
+            "url": object_row.get("url", ""),
+            "src": object_row.get("src", ""),
+            "dst": object_row.get("dst", ""),
+            "timestamp": object_row.get("timestamp", ""),
+            "analysis_mode": used_mode,
+            "config": flattened,
+            "interesting_values": interesting_values,
+            "license_id": next((value for key, value in interesting_values.items() if "license" in key.lower()), ""),
+            "public_key": next((value for key, value in interesting_values.items() if "publickey" in key.lower()), ""),
+            "c2_server_uri": next((value for key, value in interesting_values.items() if "server,get-uri" in key.lower()), ""),
+            "parser_messages": messages[-10:],
+            "manual_next_step": "Public-domain 1768.py extracted the Cobalt Strike beacon configuration from the exact exported HTTP object. Use license-id/watermark/publickey/server URI as direct answers/IOCs; traffic decryption still requires beacon_keys/private key or successful RSA recovery.",
+        })
+    return rows
+
+
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
     webshell_decoded_rows: list[dict[str, Any]] = []
+    cobaltstrike_traffic_rows: list[dict[str, Any]] = []
     webshell_key_material: dict[str, set[str]] = {"passwords": set(), "keys": set()}
     for candidate in os.environ.get("MACDFIR_NETWORK_PASSWORD_CANDIDATES", "").splitlines():
         candidate = candidate.strip()
@@ -4162,6 +4302,33 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                         stats["http_objects"] = len(object_rows)
                     except OSError:
                         pass
+                cookie_header = str(request["headers"].get("cookie", ""))
+                uri_token_for_cs = unquote(path or target).strip("/").split("/")[0]
+                cs_uri_hit = bool(re.fullmatch(r"[A-Za-z0-9]{4}", uri_token_for_cs or "")) and sum(ord(char) for char in uri_token_for_cs) % 256 in {92, 93}
+                cs_path_hint = any(token in (path or "").lower() for token in ("__utm.gif", "submit.php", "dot.gif", "pixel.gif", "jquery-")) or cs_uri_hit
+                if cs_path_hint and (len(cookie_header) >= 60 or len(request_body) >= 8):
+                    metadata_candidates = []
+                    for cookie_part in cookie_header.split(";"):
+                        cookie_value = cookie_part.split("=", 1)[-1].strip()
+                        if len(cookie_value) >= 60 and re.fullmatch(r"[A-Za-z0-9+/=_% .-]{60,}", cookie_value):
+                            metadata_candidates.append(cookie_value[:5000])
+                    cobaltstrike_traffic_rows.append({
+                        "record_type": "cobaltstrike_encrypted_traffic_candidate",
+                        "timestamp": first_seen,
+                        "src": src,
+                        "dst": dst,
+                        "sport": sport,
+                        "dport": dport,
+                        "host": host,
+                        "path": path,
+                        "method": method,
+                        "uri_checksum_token": uri_token_for_cs if cs_uri_hit else "",
+                        "encrypted_metadata_candidates": metadata_candidates[:5],
+                        "request_body_hex": request_body[:4096].hex(),
+                        "request_body_size": len(request_body),
+                        "response_body_size": len(response_body),
+                        "manual_next_step": "Encrypted Cobalt Strike metadata/tasks are preserved exactly. If .cobaltstrike.beacon_keys or an RSA private key is available, decrypt metadata first to obtain raw key, then derive AES/HMAC keys and decode subsequent task/output traffic.",
+                    })
                 transactions.append(row)
                 stats["http_transactions"] += 1
                 decoded_target = unquote(target).lower()
@@ -4183,6 +4350,32 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                         indicators.append({"timestamp": first_seen, "type": indicator_type, "severity": "high" if successful_response else "low", "src": src, "dst": dst, "host": host, "path": path, "status": status, "evidence": clean_text(response_body or request_body, 500)})
                 if ".onion" in host.lower() or decoded_target.startswith("/tor/") or dport in {9001, 9030, 9050, 9051} or sport in {9001, 9030, 9050, 9051}:
                     indicators.append({"timestamp": first_seen, "type": "tor_or_darkweb_traffic", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": target[:500]})
+                path_token = unquote(path or target).strip("/").split("/")[0]
+                if re.fullmatch(r"[A-Za-z0-9]{4}", path_token or ""):
+                    checksum = sum(ord(char) for char in path_token) % 256
+                    if checksum in {92, 93}:
+                        indicators.append({"timestamp": first_seen, "type": "cobalt_strike_uri_checksum", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "uri_token": path_token, "checksum": checksum, "architecture_hint": "x86" if checksum == 92 else "x64", "answer_candidate": path_token, "evidence": f"Cobalt Strike stage URI checksum {checksum}; exported HTTP object can be analyzed with 1768.py/CSthing for publickey, license-id, C2 and watermark", "manual_next_step": "Use the exported HTTP object beside this transaction as the stage payload; run/inspect Cobalt Strike configuration extraction, then use beacon_keys/private key when available for traffic decryption."})
+                random_segments = [segment for segment in unquote(path or "").split("/") if len(segment) >= 40 and re.fullmatch(r"[A-Za-z0-9_-]{40,}", segment)]
+                if random_segments:
+                    stage_hint = "possible_msf_or_cs_stage_uri"
+                    if response_body.startswith(b"MZ"):
+                        stage_hint = "probable_executable_stage_download"
+                    indicators.append({"timestamp": first_seen, "type": stage_hint, "severity": "high" if response_body.startswith(b"MZ") else "medium", "src": src, "dst": dst, "host": host, "path": path, "long_uri_segment": random_segments[0], "response_is_pe": bool(response_body.startswith(b"MZ")), "evidence": f"long random URI segment ({len(random_segments[0])} chars); response length {len(response_body)}", "manual_next_step": "Correlate the exact exported executable/object with sandbox/YARA/1768 output; long random reverse_http paths are useful stage and beacon pivots."})
+                xml_request_text = clean_text(request_body, 12000)
+                if "_async/asyncresponseservice" in decoded_target.replace(" ", "") or ("java.lang.processbuilder" in xml_request_text.lower() and "<void" in xml_request_text.lower()):
+                    commands = re.findall(r"<string>(.*?)</string>", xml_request_text, re.I | re.S)
+                    command_text = " ".join(re.sub(r"\s+", " ", item).strip() for item in commands)
+                    powershell_commands = re.findall(r"powershell(?:\.exe)?\s+[^\s<]+\s+([^\s<]+)", command_text, re.I)
+                    decoded_powershell = []
+                    for token in powershell_commands[:3]:
+                        try:
+                            padded = token + "=" * (-len(token) % 4)
+                            decoded = base64.b64decode(padded).decode("utf-16le", "ignore").strip("\x00")
+                            if len(decoded) >= 4:
+                                decoded_powershell.append(decoded[:1000])
+                        except Exception:
+                            pass
+                    indicators.append({"timestamp": first_seen, "type": "weblogic_xmldecoder_rce", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, "middleware": "weblogic", "command_preview": command_text[:1000], "decoded_powershell_preview": decoded_powershell, "answer_candidate": "weblogic", "evidence": xml_request_text[:1000], "manual_next_step": "XMLDecoder ProcessBuilder strings and decoded PowerShell are preserved; use them to establish attacker IP, targeted port and subsequent stage-download flow."})
                 config_text = clean_text(response_body or request_body, 20000)
                 user_match = re.search(r"(?i)\b(?:db_?user(?:name)?|database_?user(?:name)?|jdbc_?user(?:name)?|user(?:name)?)\b\s*[:=]\s*['\"]?([A-Za-z0-9_@.-]{2,80})", config_text)
                 pass_match = re.search(r"(?i)\b(?:db_?pass(?:word)?|database_?pass(?:word)?|jdbc_?pass(?:word)?|pass(?:word)?)\b\s*[:=]\s*['\"]?([^\s'\";,]{1,120})", config_text)
@@ -4350,9 +4543,26 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             seen_attack_tools.add(key)
         deduped_indicators.append(indicator)
     indicators = deduped_indicators
+    cobaltstrike_rows = analyze_cobaltstrike_objects(object_rows) if object_rows else []
+    if cobaltstrike_rows:
+        stats["cobaltstrike_configs"] = len(cobaltstrike_rows)
+        for config_row in cobaltstrike_rows[:10]:
+            indicators.append({"timestamp": config_row.get("timestamp", ""), "type": "cobaltstrike_beacon_config_extracted", "severity": "critical", "src": config_row.get("src", ""), "dst": config_row.get("dst", ""), "host": config_row.get("host", ""), "path": config_row.get("url", ""), "license_id": config_row.get("license_id", ""), "c2_server_uri": config_row.get("c2_server_uri", ""), "answer_candidate": config_row.get("license_id", ""), "evidence": str(config_row.get("interesting_values", {}))[:1000], "manual_next_step": config_row.get("manual_next_step", "")})
+        if object_dir is not None:
+            write_jsonl(object_dir.parent / "network_cobaltstrike_configs.jsonl", cobaltstrike_rows)
+    if object_dir is not None:
+        cobaltstrike_traffic_rows = decrypt_cobaltstrike_metadata_rows(cobaltstrike_traffic_rows)
+    for traffic_row in cobaltstrike_traffic_rows:
+        if traffic_row.get("decryption_status") == "metadata_decrypted":
+            first = (traffic_row.get("decrypted_metadata") or [{}])[0]
+            indicators.append({"timestamp": traffic_row.get("timestamp", ""), "type": "cobaltstrike_metadata_decrypted", "severity": "critical", "src": traffic_row.get("src", ""), "dst": traffic_row.get("dst", ""), "host": traffic_row.get("host", ""), "path": traffic_row.get("path", ""), "raw_key": traffic_row.get("raw_key", ""), "computer_name": first.get("computer_name", ""), "username": first.get("username", ""), "process_name": first.get("process_name", ""), "answer_candidate": traffic_row.get("raw_key", ""), "evidence": "RSA metadata decrypted; raw key recovered", "manual_next_step": traffic_row.get("manual_next_step", "")})
+            break
     stats["attack_indicators"] = len(indicators)
     if object_dir is not None:
         write_jsonl(object_dir.parent / "network_http_objects.jsonl", object_rows)
+        write_jsonl(object_dir.parent / "network_cobaltstrike_traffic.jsonl", cobaltstrike_traffic_rows)
+    stats["cobaltstrike_traffic_candidates"] = len(cobaltstrike_traffic_rows)
+    stats["cobaltstrike_metadata_decrypted"] = sum(1 for row in cobaltstrike_traffic_rows if row.get("decryption_status") == "metadata_decrypted")
     return transactions, indicators, dict(stats), webshell_decoded_rows
 
 

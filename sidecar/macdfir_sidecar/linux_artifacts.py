@@ -32,6 +32,7 @@ LINUX_TABLES = {
     "linux_blind_sql_injection.jsonl": ("linux_blind_sql_injection", "Blind SQL Injection Reconstruction"),
     "linux_cups_printing.jsonl": ("linux_cups_printing", "Linux CUPS Printer Activity"),
     "linux_remote_access.jsonl": ("linux_remote_access", "Linux Remote Access Software Logs"),
+    "linux_gitlab.jsonl": ("linux_gitlab", "GitLab Server Artifacts"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -53,9 +54,11 @@ def is_linux_candidate(relative: str) -> bool:
     name = lowered.rsplit("/", 1)[-1]
     if lowered.startswith(("/etc/systemd/", "/usr/lib/systemd/", "/lib/systemd/")) and lowered.endswith((".service", ".timer", ".target", ".path", ".socket")):
         return True
-    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/crontab", "/etc/ssh/sshd_config", "/etc/hostname"}:
+    if lowered in {"/etc/fstab", "/etc/os-release", "/usr/lib/os-release", "/etc/passwd", "/etc/group", "/etc/crontab", "/etc/ssh/sshd_config", "/etc/hostname", "/proc/mounts", "/proc/version", "/proc/sys/kernel/osrelease", "/etc/issue", "/etc/banner"}:
         return True
     if lowered.startswith(("/etc/cups/", "/var/log/cups/", "/var/log/sunlogin", "/var/log/todesk")):
+        return True
+    if lowered.startswith(("/etc/gitlab/", "/var/log/gitlab/")) and lowered.endswith((".rb", ".log", ".json", ".yml", ".yaml")):
         return True
     if name.startswith(("sunlogin", "todesk")) and (".log" in name or name.endswith((".1", ".2", ".3", ".4", ".5", ".6", ".7", ".8", ".9"))):
         return True
@@ -598,6 +601,68 @@ def write_blind_sqli_handoff(output_dir: Path, rows: list[dict[str, Any]], stats
 
 
 
+
+def parse_gitlab_rows(path: str, text: str, max_rows: int = 20000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    lowered = path.lower()
+    if lowered.endswith("gitlab.rb") or lowered.endswith((".yml", ".yaml")) and "/etc/gitlab/" in lowered:
+        for line_number, line in enumerate(text.splitlines(), 1):
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            interesting = any(token in stripped.lower() for token in ("external_url", "listen", "port", "gitlab_rails", "nginx", "registry", "pages"))
+            if interesting:
+                rows.append({
+                    "record_type": "gitlab_config",
+                    "path": path,
+                    "line_number": line_number,
+                    "raw": stripped[:1000],
+                    "external_url": next((match.group(1) for match in [re.search(r"external_url\s+[\"']([^\"']+)", stripped)] if match), ""),
+                    "port": next((match.group(1) for match in [re.search(r"(?:port\D+|:)(\d{2,5})\b", stripped)] if match), ""),
+                    "manual_next_step": "GitLab configuration preserves external_url, reverse proxy/listen ports and feature settings; correlate with nginx/unicorn/puma logs for exact exposed service port.",
+                })
+        return rows
+    failed_login_count = 0
+    for line_number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        record: dict[str, Any] = {}
+        if stripped.startswith("{"):
+            try:
+                record = json.loads(stripped)
+            except json.JSONDecodeError:
+                record = {}
+        joined = json.dumps(record, ensure_ascii=False) if record else stripped
+        lowered_line = joined.lower()
+        failed = any(token in lowered_line for token in ("failed login", "failed signin", "failed sign in", "invalid login", "unauthenticated", "401")) or (record.get("status") in {401, "401"} and any(token in lowered_line for token in ("sign_in", "login", "session")))
+        if failed:
+            failed_login_count += 1
+        interesting = failed or any(token in lowered_line for token in ("sign_in", "login", "download", "archive", "repository", "git-upload-pack", "clone"))
+        if not interesting:
+            continue
+        rows.append({
+            "record_type": "gitlab_http_event",
+            "path": path,
+            "line_number": line_number,
+            "time": record.get("time") or record.get("timestamp") or "",
+            "method": record.get("method") or record.get("verb") or "",
+            "request_path": record.get("path") or record.get("uri") or record.get("request") or "",
+            "status": record.get("status") or "",
+            "remote_ip": record.get("remote_ip") or record.get("ip") or "",
+            "username": record.get("username") or record.get("user") or ((record.get("params") or {}).get("username") if isinstance(record.get("params"), dict) else ""),
+            "action": record.get("action") or record.get("controller") or "",
+            "event_type": "failed_login" if failed else "repository_or_login_activity",
+            "raw": stripped[:1500],
+            "manual_next_step": "GitLab rails JSON logs preserve login failures, usernames, source IP and repository download/archive activity. Sort by path/line/time and correlate with repository refs and account database rows.",
+        })
+        if len(rows) >= max_rows:
+            break
+    if failed_login_count:
+        rows.insert(0, {"record_type": "gitlab_failed_login_summary", "path": path, "failed_login_count": failed_login_count, "manual_next_step": "Bounded count of log lines matching failed-login indicators; validate exact semantics because Rails status/message formats vary by GitLab version."})
+    return rows
+
+
 def parse_remote_access_rows(path: str, software: str, text: str, max_rows: int = 20000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     ip_pattern = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b")
@@ -720,11 +785,26 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             handoff = write_blind_sqli_handoff(output_dir, blind_rows, blind_stats)
             if handoff:
                 tables["linux_artifact_sources.jsonl"].append({"path": handoff, "kind": "analyst_handoff", "size_bytes": Path(handoff).stat().st_size})
+        elif lowered.startswith(("etc/gitlab/", "var/log/gitlab/")):
+            tables["linux_gitlab.jsonl"].extend(parse_gitlab_rows(full_path, text))
         elif lowered.startswith(("var/log/sunlogin", "var/log/todesk")) or name.startswith(("sunlogin", "todesk")):
             software = "sunlogin" if "sunlogin" in lowered else "todesk"
             tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
         elif lowered.startswith(("etc/cups/", "var/log/cups/")):
             tables["linux_cups_printing.jsonl"].extend(parse_cups_rows(full_path, name, text))
+        elif lowered in {"proc/mounts", "proc/version", "proc/sys/kernel/osrelease", "etc/issue", "etc/banner"}:
+            if lowered == "proc/mounts":
+                for line_number, line in enumerate(text.splitlines(), 1):
+                    parts = line.split()
+                    if len(parts) >= 4:
+                        tables["linux_config_rows.jsonl"].append({"config_type": "proc_mount", "path": full_path, "line_number": line_number, "device": parts[0], "mount_point": parts[1], "filesystem": parts[2], "options": parts[3], "raw": line[:800]})
+                tables["linux_config_rows.jsonl"].append({"config_type": "proc_mount_summary", "path": full_path, "key": "mount_count", "value": sum(1 for line in text.splitlines() if line.strip()), "raw": "count of non-empty /proc/mounts rows"})
+            elif lowered == "proc/sys/kernel/osrelease":
+                tables["linux_config_rows.jsonl"].append({"config_type": "kernel_release", "path": full_path, "key": "osrelease", "value": text.strip(), "raw": text.strip()})
+            elif lowered == "proc/version":
+                tables["linux_config_rows.jsonl"].append({"config_type": "kernel_version", "path": full_path, "key": "version", "value": text.strip(), "raw": text.strip()})
+            else:
+                tables["linux_config_rows.jsonl"].append({"config_type": "login_banner", "path": full_path, "key": "banner", "value": text.strip(), "raw": text.strip()[:1000]})
         elif lowered == "etc/hostname":
             hostname = next((line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")), "")
             tables["linux_config_rows.jsonl"].append({"config_type": "hostname", "path": full_path, "key": "hostname", "value": hostname, "raw": hostname})
