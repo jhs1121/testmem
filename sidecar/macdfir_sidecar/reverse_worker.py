@@ -2,6 +2,11 @@ from __future__ import annotations
 
 import io
 import json
+import dis
+import hashlib
+import marshal
+import types
+import contextlib
 import math
 import re
 import sys
@@ -22,6 +27,11 @@ try:
 except Exception:
     pefile = None
 try:
+    from xdis import load_module as xdis_load_module
+    from xdis.disasm import disassemble_file as xdis_disassemble_file
+except Exception:
+    xdis_load_module = xdis_disassemble_file = None
+try:
     from pypdf import PdfReader
 except Exception:
     PdfReader = None
@@ -34,7 +44,7 @@ ASCII_RE = re.compile(rb"[ -~]{4,}")
 URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 INTERESTING_TOKENS = ("http", "ftp", "flag{", "password", "passwd", "secret", "token", "apikey", "api_key", "key", "cmd", "powershell", "bash", "curl", "wget", "socket", "connect", "xor", "decrypt", "encrypt", ".dll", ".exe", "\\", "/")
-ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ".ps1", ".bat", ".cmd", ".vbs", ".js", ".py", ".sh"}
+ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ".ps1", ".bat", ".cmd", ".vbs", ".js", ".py", ".pyc", ".sh"}
 MAX_FILE_BYTES = 100 * 1024 * 1024
 MAX_XOR_BYTES = 256 * 1024
 
@@ -133,6 +143,8 @@ def kind_for(path: Path, data: bytes) -> str:
         return "email"
     if suffix == ".ics":
         return "calendar"
+    if suffix == ".pyc":
+        return "python_bytecode"
     if data.startswith(b"PK\x03\x04"):
         return "zip"
     return "binary"
@@ -338,6 +350,112 @@ def clean_preview(data: bytes) -> str:
     return "".join(chr(byte) if byte in b"\r\n\t" or 32 <= byte < 127 else "." for byte in data)
 
 
+def constant_strings(value: Any, output: list[str], depth: int = 0) -> None:
+    if depth > 8 or len(output) >= 500:
+        return
+    if isinstance(value, str):
+        if value and value not in output:
+            output.append(value[:1000])
+    elif isinstance(value, (tuple, list, set, frozenset)):
+        for item in list(value)[:100]:
+            constant_strings(item, output, depth + 1)
+
+
+def analyze_pyc(path: Path, data: bytes, relative: str, output_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    info: dict[str, Any] = {"pyc_magic_hex": data[:4].hex()}
+    rows: list[dict[str, Any]] = []
+    code = None
+    header_size = 0
+    errors=[]
+    for candidate in (16, 12, 8):
+        try:
+            code = marshal.loads(data[candidate:])
+            header_size = candidate
+            break
+        except Exception as exc:
+            errors.append(str(exc)[:120])
+    xdis_disassembly_text = ""
+    if not isinstance(code, types.CodeType) and xdis_load_module is not None:
+        try:
+            loaded = xdis_load_module(str(path))
+            code = loaded[3]
+            info["pyc_cross_version"] = True
+            info["pyc_python_version"] = ".".join(str(part) for part in loaded[0])
+            info["pyc_magic_int"] = loaded[2]
+            if loaded[1]:
+                info["pyc_timestamp_raw"] = loaded[1]
+            if len(loaded) > 5 and loaded[5] is not None:
+                info["pyc_source_size"] = loaded[5]
+            capture = io.StringIO()
+            with contextlib.redirect_stdout(capture):
+                try:
+                    xdis_disassemble_file(str(path), outstream=capture)
+                except Exception:
+                    pass
+            xdis_disassembly_text = capture.getvalue()
+        except Exception as exc:
+            errors.append("xdis: " + str(exc)[:160])
+    if not (isinstance(code, types.CodeType) or all(hasattr(code, attr) for attr in ("co_consts", "co_name", "co_names"))):
+        info["pyc_error"] = "; ".join(errors[-3:]) or "marshal did not produce a code object"
+        return info, rows
+    info["pyc_header_size"] = header_size
+    if header_size == 16 and len(data) >= 16:
+        bitfield = int.from_bytes(data[4:8], "little")
+        info["pyc_bitfield"] = bitfield
+        info["pyc_hash_based"] = bool(bitfield & 1)
+        if bitfield & 1:
+            info["pyc_source_hash_hex"] = data[8:16].hex()
+        else:
+            info["pyc_timestamp_raw"] = int.from_bytes(data[8:12], "little")
+            info["pyc_source_size"] = int.from_bytes(data[12:16], "little")
+    disassembly_path = output_dir / ("pyc_disassembly_" + hashlib.sha256(data).hexdigest()[:16] + ".txt")
+    disassembly_lines=[]
+    def walk(code_obj: Any, depth: int = 0) -> None:
+        if len(rows) >= 1000 or depth > 20:
+            return
+        constants=[]
+        strings=[]
+        for constant in code_obj.co_consts[:200]:
+            if isinstance(constant, types.CodeType):
+                continue
+            if isinstance(constant, (str,int,float,bool,type(None),bytes)):
+                constants.append((constant.hex()[:300] if isinstance(constant,bytes) else repr(constant)[:500]))
+            constant_strings(constant,strings)
+        try:
+            instructions=list(dis.get_instructions(code_obj))
+        except Exception:
+            instructions=[]
+        disassembly_lines.append(f"\n=== {code_obj.co_qualname if hasattr(code_obj,'co_qualname') else code_obj.co_name} line {code_obj.co_firstlineno} ===")
+        for instruction in instructions[:5000]:
+            disassembly_lines.append(f"{instruction.offset:6} {instruction.opname:30} {instruction.argrepr}")
+        rows.append({
+            "record_type":"python_code_object",
+            "path":relative,
+            "code_name":code_obj.co_name,
+            "code_qualname":getattr(code_obj,"co_qualname",code_obj.co_name),
+            "first_line":code_obj.co_firstlineno,
+            "argument_count":code_obj.co_argcount,
+            "local_names":list(code_obj.co_varnames)[:100],
+            "global_names":list(code_obj.co_names)[:200],
+            "constants":constants[:100],
+            "string_constants":strings[:100],
+            "instruction_count":len(instructions),
+            "nesting_depth":depth,
+            "disassembly_path":str(disassembly_path),
+            "flag_candidates":re.findall(r"[A-Za-z0-9_]{2,32}\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}"," ".join(strings)),
+            "manual_next_step":"Python bytecode was unmarshalled with native marshal or cross-version xdis and exported as pydisasm disassembly. Review constants/names plus the exported disassembly; exact source reconstruction may still require a version-matched decompiler.",
+        })
+        for constant in code_obj.co_consts:
+            if isinstance(constant, types.CodeType) or all(hasattr(constant, attr) for attr in ("co_consts", "co_name", "co_names")):
+                walk(constant, depth+1)
+    walk(code)
+    combined_disassembly = (xdis_disassembly_text + "\n" if xdis_disassembly_text else "") + "\n".join(disassembly_lines)
+    disassembly_path.write_text(combined_disassembly,encoding="utf-8",errors="replace")
+    info["pyc_code_objects"]=len(rows)
+    info["pyc_disassembly_path"]=str(disassembly_path)
+    return info,rows
+
+
 def target_files(input_path: Path) -> list[Path]:
     if input_path.is_file():
         return [input_path]
@@ -375,6 +493,7 @@ def main() -> int:
     document_rows = []
     metadata_rows = []
     rsa_rows = scan_rsa_material(input_path, output_dir) if scan_rsa_material is not None else []
+    pyc_rows=[]
     errors = []
     xor_file_budget = 20
     for path in target_files(input_path):
@@ -403,6 +522,10 @@ def main() -> int:
             for item in imports:
                 item["path"] = relative
                 import_rows.append(item)
+        elif kind == "python_bytecode":
+            info, parsed_pyc_rows = analyze_pyc(path, data, relative, output_dir)
+            row.update(info)
+            pyc_rows.extend(parsed_pyc_rows)
         elif kind in {"pdf", "docx", "xlsx", "pptx", "email", "calendar"}:
             if kind == "pdf":
                 metadata, texts = pdf_document(path)
@@ -436,10 +559,11 @@ def main() -> int:
         "document_text.jsonl": document_rows,
         "document_metadata.jsonl": metadata_rows,
         "reverse_rsa.jsonl": rsa_rows,
+        "python_bytecode.jsonl": pyc_rows,
     }
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0

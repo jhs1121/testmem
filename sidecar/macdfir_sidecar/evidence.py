@@ -204,7 +204,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "office_document", {"extension": suffix}
     if suffix in {".uf2", ".hex"}:
         return "firmware_image", {"extension": suffix}
-    if suffix in {".exe", ".dll", ".sys", ".so", ".elf", ".dylib"}:
+    if suffix in {".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".pyc"}:
         return "program_binary", {"extension": suffix}
     if suffix in {".enc", ".encrypted"}:
         return "ransomware_encrypted_file", {"extension": suffix}

@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic Python 3.10 .pyc analyzed by Python 3.12 reverse worker",
+  "status": "validated",
+  "cross_version": "xdis fallback succeeded after native marshal incompatibility",
+  "recovered_constant": "flag{pyc-analysis}",
+  "manual_handoff": "python_bytecode.jsonl preserves code object names/constants/nesting plus pyc_disassembly_<sha>.txt for analyst continuation"
+}

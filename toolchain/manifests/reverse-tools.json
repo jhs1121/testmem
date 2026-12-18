@@ -5,10 +5,11 @@
   "risk": "中",
   "install": {
     "type": "python-venv",
-    "packages": ["pefile", "pypdf", "androguard"]
+    "packages": ["pefile",
+      "xdis", "pypdf", "androguard"]
   },
   "smoke": {
-    "command": ["{python}", "-c", "import pefile, pypdf, androguard; print('reverse/document tools import ok')"],
+    "command": ["{python}", "-c", "import pefile, pypdf, androguard, xdis; print('reverse/document tools import ok')"],
     "expect_exit": 0,
     "timeout": 60
   }

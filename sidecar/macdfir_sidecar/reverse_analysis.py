@@ -19,6 +19,7 @@ OUTPUT_TABLES = {
     "document_text.jsonl": ("document_text", "Document Text"),
     "document_metadata.jsonl": ("document_metadata", "Document Metadata"),
     "reverse_rsa.jsonl": ("reverse_rsa", "RSA Weak-Key Decryption"),
+    "python_bytecode.jsonl": ("python_bytecode", "Python Bytecode Code Objects"),
 }
 
 
