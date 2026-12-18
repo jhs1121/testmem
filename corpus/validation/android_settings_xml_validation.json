@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic Android settings_secure.xml attribute setting alongside WiFi/Bluetooth fixtures",
+  "status": "validated",
+  "setting": "default_input_method=com.example.keyboard/.IME",
+  "manual_handoff": "Android settings XML now preserves attribute-style key/value leaves with exact XML paths, hashes/lengths and sensitive-value redaction; full mobile enrichment test batch passes and full sidecar suite is 156 passed/12 skipped."
+}

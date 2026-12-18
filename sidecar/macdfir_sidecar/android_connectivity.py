@@ -57,6 +57,22 @@ def parse_android_xml_config(path: Path, source: str, max_rows: int=10000) -> li
         value=(node.text or "").strip()
         if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
             value = value[1:-1]
+        attr_name = node.attrib.get("name") or node.attrib.get("key")
+        attr_value = node.attrib.get("value")
+        if attr_name and attr_value is not None:
+            sensitive = any(word in attr_name.lower() for word in ["password","passphrase","psk","key"])
+            rows.append({
+                "record_type":"android_xml_config_item",
+                "source_file":source,
+                "xml_path":"/".join(path_parts+[attr_name]),
+                "key":attr_name,
+                "value":"" if sensitive else str(attr_value)[:2000],
+                "value_length":len(str(attr_value)),
+                "value_sha256":hashlib.sha256(str(attr_value).encode(errors="ignore")).hexdigest(),
+                "sensitive":sensitive,
+                "manual_next_step":"Android XML attribute setting. Sensitive values are hashed and measured rather than duplicated; use exact XML path/key to validate settings semantics per Android version.",
+            })
+            rows[-1]["xml_element"]=node.tag.split("}")[-1]
         if value and node.tag.split("}")[-1] in {"string","int","long","boolean","value"}:
             key_path="/".join(path_parts+[name])
             lower=name.lower()
@@ -97,6 +113,6 @@ def parse_android_connectivity_file(path: Path, source: str) -> list[dict[str,An
     name=path.name.lower()
     if name=="bt_config.conf" or name.endswith("bt_config.conf"):
         return parse_android_bt_config(path,source)
-    if name in {"wificonfigstore.xml","bt_config.xml"} or ("wifi" in name and name.endswith(".xml")) or ("bluetooth" in name and name.endswith(".xml")):
+    if name in {"wificonfigstore.xml","bt_config.xml"} or name.startswith("settings_") and name.endswith(".xml") or ("wifi" in name and name.endswith(".xml")) or ("bluetooth" in name and name.endswith(".xml")):
         return parse_android_xml_config(path,source)
     return []
