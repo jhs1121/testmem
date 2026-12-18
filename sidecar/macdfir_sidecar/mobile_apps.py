@@ -24,6 +24,7 @@ from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 from .safari_forensics import scan_safari_root
+from .ios_reminders import parse_ios_reminders_database
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -2707,6 +2708,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_ios_calendar_database(path, relative))
             if path.name.lower() in {"applicationstate.db", "applicationstate.sqlite"} or "applicationstate" in relative.lower():
                 specialized_rows.extend(parse_ios_application_state_database(path, relative))
+            if path.name.lower() in {"reminders.sqlite", "reminders.db"} or "reminders" in relative.lower():
+                specialized_rows.extend(parse_ios_reminders_database(path, relative))
             if path.name.lower() in {"history.db", "bookmarks.plist", "downloads.plist", "extensions.plist", "lastsession.plist", "topsites.plist", "cache.db", "cookies.binarycookies"}:
                 try:
                     specialized_rows.extend(scan_safari_root(path, output_dir=output_dir))

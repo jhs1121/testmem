@@ -12,6 +12,7 @@ from macdfir_sidecar.ios_datausage import parse_ios_datausage_database
 from macdfir_sidecar.ios_interactionc import parse_ios_interactionc_database
 from macdfir_sidecar.ios_calendar import parse_ios_calendar_database
 from macdfir_sidecar.ios_appstate import parse_ios_application_state_database
+from macdfir_sidecar.ios_reminders import parse_ios_reminders_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -968,3 +969,16 @@ def test_ios_application_state_inventory(tmp_path: Path):
     rows = parse_ios_application_state_database(db, "applicationState.db")
     row = next(row for row in rows if row.get("record_type") == "ios_application_state")
     assert row["bundle_identifier"] == "com.evil.app" and row["plist_metadata"]["bundleVersion"] == "1.2"
+
+def test_ios_reminders_rows(tmp_path: Path):
+    db = tmp_path / "Reminders.sqlite"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE ZREMCDLIST(Z_PK integer primary key,ZTITLE text)")
+    conn.execute("CREATE TABLE ZREMCDREMINDER(Z_PK integer primary key,ZTITLE text,ZNOTES text,ZDUEDATE real,ZCOMPLETED integer,ZLIST integer)")
+    conn.execute("INSERT INTO ZREMCDLIST VALUES(2,'Secret')")
+    conn.execute("INSERT INTO ZREMCDREMINDER VALUES(5,'Collect flag','flag{reminder}',724634000.0,0,2)")
+    conn.commit(); conn.close()
+    rows = parse_ios_reminders_database(db, "Reminders.sqlite")
+    row = next(row for row in rows if row.get("record_type") == "ios_reminder")
+    assert row["title"] == "Collect flag" and row["list_title"] == "Secret"
+    assert row["due_time_utc"] == "2023-12-18T23:13:20+00:00"

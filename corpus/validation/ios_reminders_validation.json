@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic iOS Reminders.sqlite reminder/list join",
+  "status": "validated",
+  "title": "Collect flag",
+  "notes": "flag{reminder}",
+  "list": "Secret",
+  "manual_handoff": "Reminder rows preserve list joins, due/completion/creation conversions, completion state, priority and explicit non-expansion of recurrence/attachments/shared-list semantics."
+}
