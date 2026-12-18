@@ -1,0 +1,17 @@
+{
+  "sample": "Synthetic AOSP-format Android adb backup generated with independent inverse implementation in unit tests",
+  "status": "validated",
+  "validated_paths": [
+    "AES-256 backup header lines parsed",
+    "PBKDF2-HMAC-SHA1 user-key derivation",
+    "AES-CBC key blob decryption and PKCS7 validation",
+    "[len][IV][len][key][len][checksum] key blob parsing",
+    "Java sign-extended key checksum validation",
+    "AES-CBC payload decryption with padding validation",
+    "zlib decompression and tar evidence recovery",
+    "wrong-password cryptographic rejection"
+  ],
+  "test_result": "2 passed in 0.05s",
+  "secret_handling": "passwords are accepted only through API/environment and never serialized; metadata stores only source category, payload hashes and redaction status",
+  "manual_handoff": "failed decryption reports bounded candidates and preserves encrypted payload SHA256; successful extraction reconstructs tar content as ordinary intermediate evidence"
+}

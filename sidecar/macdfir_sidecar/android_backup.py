@@ -15,35 +15,106 @@ MAX_PAYLOAD_BYTES = 2 * 1024 * 1024 * 1024
 MAX_FILES = 50000
 
 
-def parse_android_backup(path: Path) -> tuple[dict[str, str], bytes]:
+def java_checksum_secret(key: bytes) -> bytes:
+    """Encode key bytes as Java's sign-extended chars, then UTF-8 for PBKDF2."""
+    text="".join(chr(b if b<0x80 else 0xff00|b) for b in key)
+    return text.encode("utf-8")
+
+
+def android_backup_password_candidates(password: str | None = None) -> list[tuple[str, str]]:
+    import os,re
+    candidates=[]
+    if password:candidates.append(("api",password))
+    for index,value in enumerate(re.split(r"[\n,;]+",os.environ.get("MACDFIR_ANDROID_BACKUP_PASSWORDS",""))):
+        value=value.strip()
+        if value:candidates.append((f"environment[{index}]",value))
+    for value in ("1234","12345","123456","password","Password"):
+        candidates.append(("common_acquisition_default",value))
+    unique=[];seen=set()
+    for source,value in candidates:
+        if value not in seen:seen.add(value);unique.append((source,value))
+    return unique
+
+
+def unlock_android_backup_keyblob(version: int,user_salt: bytes,checksum_salt: bytes,rounds: int,user_iv: bytes,key_blob: bytes,password: str) -> tuple[bytes,bytes,str] | None:
+    """Return (payload key, IV, KDF variant) when the password authenticates."""
+    import hashlib
+    from Crypto.Cipher import AES  # type: ignore
+    regimes=["utf8"]+(["8bit"] if version==1 else [])
+    for regime in regimes:
+        secret=password.encode("utf-8") if regime=="utf8" else bytes(ord(ch)&0xff for ch in password)
+        user_key=hashlib.pbkdf2_hmac("sha1",secret,user_salt,rounds,32)
+        try:
+            blob=AES.new(user_key,AES.MODE_CBC,iv=user_iv).decrypt(key_blob)
+            pad=blob[-1]
+            if not (1<=pad<=16) or blob[-pad:]!=bytes([pad])*pad:continue
+            blob=blob[:-pad]
+            parts=[];cursor=0
+            for _ in range(3):
+                if cursor>=len(blob):raise ValueError("short key blob")
+                length=blob[cursor];cursor+=1
+                parts.append(blob[cursor:cursor+length]);cursor+=length
+            iv,key,checksum=parts
+            checksum_secret=java_checksum_secret(key) if regime=="utf8" else bytes(ord(ch)&0xff for ch in "".join(chr(b if b<0x80 else 0xff00|b) for b in key))
+            computed=hashlib.pbkdf2_hmac("sha1",checksum_secret,checksum_salt,rounds,32)
+            if computed==checksum and len(key)==32 and len(iv)==16:return key,iv,regime
+        except Exception:
+            continue
+    return None
+
+
+def parse_android_backup(path: Path, password: str | None = None) -> tuple[dict[str, Any], bytes]:
     raw = path.read_bytes()
     if not raw.startswith(b"ANDROID BACKUP\n"):
         raise ValueError("不是标准 Android .ab 备份文件")
-    cursor = 0
-    lines: list[bytes] = []
-    for _ in range(4):
-        newline = raw.find(b"\n", cursor)
-        if newline < 0:
-            raise ValueError("Android 备份头部不完整")
-        lines.append(raw[cursor:newline])
-        cursor = newline + 1
-    header = {
-        "version": lines[1].decode("ascii", "replace"),
-        "compression": lines[2].decode("ascii", "replace"),
-        "encryption": lines[3].decode("ascii", "replace"),
-    }
-    payload = raw[cursor:]
-    if header["encryption"] != "none":
-        raise ValueError(f"Android 备份已加密（{header['encryption']}）；当前支持 none，加密解密仍在补齐")
-    if header["compression"] == "1":
+    cursor = len(b"ANDROID BACKUP\n")
+    def line() -> bytes:
+        nonlocal cursor
+        newline=raw.find(b"\n",cursor,cursor+4096)
+        if newline<0:raise ValueError("Android 备份头部不完整")
+        value=raw[cursor:newline];cursor=newline+1;return value
+    try:
+        version=int(line())
+    except ValueError as exc:raise ValueError("Android 备份版本号无效") from exc
+    compression=line().decode("ascii","replace")
+    encryption=line().decode("ascii","replace")
+    header:dict[str, Any]={"version":str(version),"compression":compression,"encryption":encryption}
+    payload=raw[cursor:]
+    if encryption == "AES-256":
+        try:
+            user_salt=bytes.fromhex(line().decode());checksum_salt=bytes.fromhex(line().decode());rounds=int(line());user_iv=bytes.fromhex(line().decode());key_blob=bytes.fromhex(line().decode())
+        except Exception as exc:raise ValueError(f"Android AES-256 备份加密头部无效：{exc}") from exc
+        if not (1<=rounds<=1_000_000):raise ValueError(f"Android 备份 PBKDF2 轮数异常：{rounds}")
+        payload=raw[cursor:]
+        header.update({"encrypted_payload_sha256":__import__('hashlib').sha256(payload).hexdigest(),"pbkdf2_rounds":rounds})
+        unlocked=None
+        for source,candidate in android_backup_password_candidates(password):
+            unlocked_pair=unlock_android_backup_keyblob(version,user_salt,checksum_salt,rounds,user_iv,key_blob,candidate)
+            if unlocked_pair:
+                key,iv,kdf_variant=unlocked_pair;unlocked=(source,kdf_variant);break
+        if not unlocked:
+            header["password_candidates_tried"]=len(android_backup_password_candidates(password))
+            raise ValueError("Android 备份已 AES-256 加密；请通过 MACDFIR_ANDROID_BACKUP_PASSWORDS 提供密码（密码不会写入案件/产物）")
+        from Crypto.Cipher import AES  # type: ignore
+        if len(payload)%16:
+            raise ValueError("Android 备份加密载荷长度不是 AES 块大小的倍数（可能截断）")
+        payload=AES.new(key,AES.MODE_CBC,iv=iv).decrypt(payload)
+        pad=payload[-1] if payload else 0
+        if not (1<=pad<=16) or payload[-pad:]!=bytes([pad])*pad:
+            raise ValueError("Android 备份解密后 PKCS7 padding 无效（密码或文件可能不匹配）")
+        payload=payload[:-pad]
+        header.update({"decrypted":True,"password_source":unlocked[0],"kdf_variant":unlocked[1],"decrypted_payload_sha256":__import__('hashlib').sha256(payload).hexdigest(),"passwords_redacted":True})
+    elif encryption != "none":
+        raise ValueError(f"未知 Android 备份加密模式：{encryption}")
+    if compression == "1":
         decompressor = zlib.decompressobj()
         try:
             payload = decompressor.decompress(payload, MAX_PAYLOAD_BYTES)
             payload += decompressor.flush()
         except zlib.error as exc:
             raise ValueError(f"Android 备份压缩数据损坏：{exc}") from exc
-    elif header["compression"] != "0":
-        raise ValueError(f"未知 Android 备份压缩模式：{header['compression']}")
+    elif compression != "0":
+        raise ValueError(f"未知 Android 备份压缩模式：{compression}")
     return header, payload
 
 
