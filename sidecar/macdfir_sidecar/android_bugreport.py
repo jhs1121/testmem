@@ -75,6 +75,17 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
         if match:battery_state[key]=match.group(1).strip()
     if battery_state:rows.append({"record_type":"android_bugreport_battery_state","source_file":source,**battery_state,"section_export":exported.get("battery",""),"manual_next_step":"Battery service key/value projection. Temperature is usually tenths of degrees Celsius but OEM-specific formatting must be checked in source excerpt."})
 
+    packagesec=sections.get("package","")
+    for match in re.finditer(r"^\s*Package \[([^\]]+)\][^\n]*\n((?:\s{4}[^\n]*\n){0,30})",packagesec,re.M):
+        details=match.group(2)
+        def detail_time(name:str)->str:
+            found=re.search(name+r"=((?:19|20)\d\d-\d\d-\d\d [^\s]+)",details)
+            return found.group(1) if found else ""
+        version=(re.search(r"versionName=([^\s]+)",details) or [None,""])[1]
+        installer=(re.search(r"installerPackageName=([^\s]+)",details) or [None,""])[1]
+        rows.append({"record_type":"android_bugreport_installed_package","source_file":source,"package":match.group(1),"version_name":version,"installer":installer,"first_install_local":detail_time("firstInstallTime"),"last_update_local":detail_time("lastUpdateTime"),"section_export":exported.get("package",""),"manual_next_step":"PackageManager package block projection. Install/update values are device-local text from dumpsys package; verify hidden/system flags in the preserved package section before attribution."})
+        if len(rows)>=max_rows:return rows
+
     batterystats=sections.get("batterystats","")
     dump_year=""
     if dumpdate:
