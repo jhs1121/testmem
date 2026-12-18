@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：16375
-- 题目/挑战单元：20477
-- 比赛/组织数：953
-- 附件文件数：8054808
-- 附件体量：2788.53 GiB
-- 仅外链附件的挑战：3984
+- 索引条目：17880
+- 题目/挑战单元：21982
+- 比赛/组织数：1076
+- 附件文件数：8067635
+- 附件体量：2789.87 GiB
+- 仅外链附件的挑战：4004
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 7147 |
-| stego_media | 4483 |
-| encrypted_archive | 4079 |
-| ics_ot | 4042 |
-| server_linux | 3419 |
-| disk | 3400 |
-| memory | 2963 |
-| email | 2696 |
-| vehicle | 2540 |
-| program_reverse | 2468 |
-| other | 2164 |
-| mobile | 1605 |
-| windows | 1474 |
-| database | 1177 |
-| iot | 375 |
-| cloud | 316 |
-| macos_host | 191 |
-| drone | 161 |
+| network | 7978 |
+| stego_media | 5148 |
+| ics_ot | 4485 |
+| encrypted_archive | 4391 |
+| server_linux | 3955 |
+| disk | 3871 |
+| memory | 3365 |
+| email | 3221 |
+| vehicle | 3186 |
+| program_reverse | 2830 |
+| other | 2217 |
+| windows | 1781 |
+| mobile | 1742 |
+| database | 1292 |
+| iot | 451 |
+| cloud | 413 |
+| macos_host | 200 |
+| drone | 165 |
 
 ## 年份分布
 
@@ -65,40 +65,40 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 10537 |
+|  | 12042 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 64011 |
-| png | 6229 |
-| no_extension | 4447 |
-| json | 4307 |
-| py | 3934 |
-| js | 3078 |
-| jpg | 2227 |
-| txt | 2177 |
-| php | 1760 |
-| html | 1701 |
-| zip | 1469 |
-| csv | 1085 |
-| h | 816 |
-| c | 766 |
-| pcap | 750 |
-| sh | 726 |
-| pdf | 689 |
-| yml | 523 |
-| xml | 511 |
-| ts | 492 |
+| md | 72145 |
+| png | 7576 |
+| no_extension | 4918 |
+| json | 4866 |
+| py | 4791 |
+| js | 3153 |
+| txt | 2460 |
+| jpg | 2376 |
+| html | 1769 |
+| php | 1764 |
+| zip | 1492 |
+| csv | 1128 |
+| h | 819 |
+| c | 782 |
+| pcap | 768 |
+| pdf | 761 |
+| sh | 759 |
+| yml | 553 |
+| xml | 518 |
+| ts | 501 |
 | pm | 492 |
-| gif | 417 |
-| css | 304 |
+| gif | 474 |
+| css | 315 |
 | msg | 291 |
-| evtx | 288 |
-| yaml | 274 |
-| log | 263 |
-| cpp | 234 |
+| evtx | 289 |
+| yaml | 287 |
+| log | 268 |
+| cpp | 244 |
 | woff2 | 221 |
 | so | 208 |
 
@@ -131,8 +131,8 @@
 | Malware Traffic Analysis Exercises | 122 |
 | 能力验证 2025 培训 | 120 |
 | 美亚杯 2022 | 112 |
+| RameenMughal__TryHackMeWriteups | 105 |
 | tryhackmewriteups | 105 |
 | winter646258__forensics-standard-ragflow | 104 |
 | 盘古石杯 2025 决赛 | 104 |
 | WatchlistCTF__Watchlist-CTF | 102 |
-| MVS 2025 | 100 |

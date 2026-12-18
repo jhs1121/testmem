@@ -64,6 +64,29 @@
         "zip_password_validated_sha256": "46f5026ea107a61a8231d98f8672f66152d2d567d68f56f5788926b48a82c9b5"
       },
       "notes": "Public writeup confirms the recovered ZIP is a dictionary for a later Godzilla key; automatic cross-artifact use of that dictionary remains a future enhancement."
+    },
+    {
+      "name": "10.数据安全2/2.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "SMTP envelope and DATA message extraction",
+        "four plaintext credential formats across USER_LOGIN/USER_PASS, Username/Password, Login Details/password and ID/KEY",
+        "stream-level credential pair extraction",
+        "packet-level adjacent-line challenge-heuristic extraction",
+        "ordered comma-joined batch MD5 derivation"
+      ],
+      "observed_results": {
+        "packets": 353349,
+        "smtp_messages": 10000,
+        "smtp_credential_messages": 10000,
+        "packet_level_credential_pairs": 10009,
+        "username_md5": "c3e3c938eb1327a83ac69d0167e76cc2",
+        "password_md5": "6d66f31928790f1610b6ae6d41d8eb1d",
+        "combined_md5": "9d4b43e0aad4fe44c3b48e967d32ef77",
+        "public_answer_match": true
+      },
+      "public_expected_answer": "flag{9d4b43e0aad4fe44c3b48e967d32ef77}",
+      "privacy_note": "Credential values are intentionally omitted; only aggregate hashes/counts are recorded."
     }
   ],
   "cross_evidence_chain": {

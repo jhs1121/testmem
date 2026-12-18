@@ -1854,7 +1854,12 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
         if key in seen_keys:
             return
         seen_keys.add(key)
-        rows.append({"kind": kind, "protocol": "HTTP", "direction": direction, "path": path, "key_candidate": key_label, "transforms": transforms, "payload": payload})
+        safe_key_label = key_label
+        for prefix in ("md5-shell-password:", "marker-md5:"):
+            if safe_key_label.startswith(prefix):
+                secret = safe_key_label[len(prefix):]
+                safe_key_label = prefix + "sha256:" + hashlib.sha256(secret.encode()).hexdigest()[:16]
+        rows.append({"kind": kind, "protocol": "HTTP", "direction": direction, "path": path, "key_candidate": safe_key_label, "transforms": transforms, "payload": payload})
 
     for field, value in (form or {}).items():
         text_value = str(value)
@@ -2123,6 +2128,137 @@ def analyze_webshell_form(form: dict[str, Any]) -> dict[str, Any]:
     if decoded_writers:
         result["decoded_file_writers"] = decoded_writers[:10]
     return result
+
+
+def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Extract SMTP envelopes, message bodies and credential-looking fields."""
+    rows: list[dict[str, Any]] = []
+    indicators: list[dict[str, Any]] = []
+    smtp_ports = {25, 465, 587, 2525}
+
+    def parse_message(blob: bytes, meta: dict[str, Any]) -> dict[str, Any] | None:
+        if len(blob) < 12 or len(blob) > 2 * 1024 * 1024:
+            return None
+        header_blob, separator, body = blob.partition(b"\r\n\r\n")
+        if not separator:
+            header_blob, separator, body = blob.partition(b"\n\n")
+        headers: dict[str, str] = {}
+        for line in header_blob.replace(b"\r\n", b"\n").split(b"\n")[:80]:
+            if b":" not in line:
+                continue
+            key, value = line.split(b":", 1)
+            headers[key.decode("latin1", "replace").strip().lower()] = value.decode("utf-8", "replace").strip()
+        body_text = body.replace(b"\r\n", b"\n").decode("utf-8", "replace")
+        transfer_encoding = headers.get("content-transfer-encoding", "").lower()
+        if "base64" in transfer_encoding:
+            compact = re.sub(r"\s+", "", body_text)
+            try:
+                decoded_body = base64.b64decode(compact + "=" * ((-len(compact)) % 4), validate=False)
+                if printable_ratio(decoded_body[:4096]) > 0.65:
+                    body_text = decoded_body.decode("utf-8", "replace")
+            except Exception:
+                pass
+        values: dict[str, str] = {}
+        patterns = [
+            (r"(?im)^\s*(?:user[_-]?login|login|username|user)\s*[:=]\s*([^\s;,&]{1,160})", "username"),
+            (r"(?im)^\s*(?:user[_-]?pass|password|passwd|pass)\s*[:=]\s*([^\s;,&]{1,160})", "password"),
+        ]
+        for pattern, key in patterns:
+            match = re.search(pattern, body_text)
+            if match:
+                values[key] = match.group(1).strip().strip("'\"`")
+        username = values.get("username", "")
+        password = values.get("password", "")
+        if not username:
+            login_details = re.search(r"(?im)^\s*Login Details for\s+([^\s:;,&]{1,160})", body_text)
+            if login_details:
+                username = login_details.group(1).strip().strip("'\"`")
+        if not password:
+            temporary_password = re.search(r"(?im)^\s*(?:Your\s+)?temporary password is\s*:\s*([^\s;,&]{1,160})", body_text)
+            if temporary_password:
+                password = temporary_password.group(1).strip().strip("'\"`")
+        if not username:
+            id_match = re.search(r"(?im)^\s*ID\s*:\s*([^\s;,&]{1,160})", body_text)
+            if id_match:
+                username = id_match.group(1).strip().strip("'\"`")
+        if not password:
+            key_match = re.search(r"(?im)^\s*KEY\s*:\s*([^\s;,&]{1,160})", body_text)
+            if key_match:
+                password = key_match.group(1).strip().strip("'\"`")
+        if not headers and not (username or password):
+            return None
+        row = dict(meta)
+        row.update({
+            "subject": headers.get("subject", ""),
+            "from_header": headers.get("from", ""),
+            "to_header": headers.get("to", ""),
+            "content_type": headers.get("content-type", ""),
+            "body_preview": clean_text(body_text.encode("utf-8", "replace"), 1200),
+            "body_bytes": len(body),
+            "credential_username": username,
+            "credential_password": password,
+            "credential_count": 1 if username or password else 0,
+        })
+        return row
+
+    for key, directions in streams.items():
+        endpoint_ports = {int(key[1] or 0), int(key[3] or 0)} if len(key) >= 4 else set()
+        assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]] = {}
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            first_seen = min((item.get("timestamp", "") for item in segments), default="")
+            assembled[direction] = (data, truncated, first_seen)
+        marker_hit = endpoint_ports & smtp_ports or any(marker in (assembled[direction][0][:4096] if direction in assembled else b"") for direction in assembled for marker in (b"MAIL FROM:", b"RCPT TO:", b"\r\nDATA\r\n", b"EHLO "))
+        if not marker_hit:
+            continue
+        for direction, (data, truncated, first_seen) in assembled.items():
+            if len(data) < 10 or len(data) > 5 * 1024 * 1024:
+                continue
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            if not any(marker in data for marker in (b"MAIL FROM:", b"RCPT TO:", b"DATA\r\n", b"DATA\n")):
+                continue
+            position = 0
+            message_index = 0
+            while position < len(data) and message_index < 100:
+                mail_match = re.search(rb"MAIL FROM:\s*<([^>]{0,320})>", data[position:], re.I)
+                if not mail_match:
+                    break
+                mail_start = position + mail_match.start()
+                data_match = re.search(rb"(?:^|\r?\n)DATA\r?\n", data[mail_start:], re.I)
+                if not data_match:
+                    position = mail_start + max(10, len(mail_match.group(0)))
+                    continue
+                data_start = mail_start + data_match.end()
+                terminator = data.find(b"\r\n.\r\n", data_start)
+                terminator_len = 5
+                if terminator < 0:
+                    terminator = data.find(b"\n.\n", data_start)
+                    terminator_len = 3
+                if terminator < 0:
+                    terminator = min(len(data), data_start + 128 * 1024)
+                message_blob = data[data_start:terminator]
+                message_index += 1
+                meta = {"timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "protocol": "SMTP", "message_index": message_index, "mail_from": mail_match.group(1).decode("utf-8", "replace"), "stream_truncated": truncated}
+                rcpt_match = re.search(rb"RCPT TO:\s*<([^>]{0,320})>", data[mail_start:data_start], re.I)
+                if rcpt_match:
+                    meta["rcpt_to"] = rcpt_match.group(1).decode("utf-8", "replace")
+                row = parse_message(message_blob, meta)
+                if row:
+                    rows.append(row)
+                    if row.get("credential_username") or row.get("credential_password"):
+                        indicators.append({"timestamp": first_seen, "type": "smtp_credential_leakage", "severity": "high", "src": src, "dst": dst, "username": row.get("credential_username", ""), "answer_candidate": row.get("credential_username", ""), "mail_from": row.get("mail_from", ""), "rcpt_to": row.get("rcpt_to", ""), "subject": row.get("subject", ""), "evidence": "SMTP DATA contains credential fields"})
+                position = terminator + terminator_len
+        if len(rows) >= 20000:
+            break
+    credential_rows = [row for row in rows if row.get("credential_username") and row.get("credential_password")]
+    if len(credential_rows) >= 10:
+        usernames = [str(row.get("credential_username") or "") for row in credential_rows]
+        passwords = [str(row.get("credential_password") or "") for row in credential_rows]
+        username_md5 = hashlib.md5(",".join(usernames).encode()).hexdigest()
+        password_md5 = hashlib.md5(",".join(passwords).encode()).hexdigest()
+        combined_md5 = hashlib.md5((username_md5 + password_md5).encode()).hexdigest()
+        indicators.append({"timestamp": credential_rows[0].get("timestamp", ""), "type": "smtp_credential_batch_summary", "severity": "medium", "credential_count": len(credential_rows), "username_md5": username_md5, "password_md5": password_md5, "combined_md5": combined_md5, "answer_candidate": combined_md5, "evidence": f"{len(credential_rows)} SMTP credential pairs; comma-separated ordered batch hashes"})
+    return rows, indicators
 
 
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
@@ -2587,6 +2723,7 @@ def main() -> int:
     layer2_ics_rows: list[dict[str, Any]] = []
     usb_hid_reports: list[dict[str, Any]] = []
     usb_mouse_reports: list[dict[str, Any]] = []
+    smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
     counts = defaultdict(int)
 
     capture_path = input_path
@@ -2650,6 +2787,22 @@ def main() -> int:
                 dport = int(packet[UDP].dport)
             if Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if payload and len(smtp_packet_credential_pairs) < 50000:
+                try:
+                    smtp_text = payload.decode("utf-8", "ignore")
+                    if any(key in smtp_text for key in ("Login Details", "ID", "Username", "USER_LOGIN")):
+                        lines = [line.strip() for line in smtp_text.splitlines() if line.strip()]
+                        user_keys = ("Login Details", "ID", "Username", "USER_LOGIN")
+                        pass_keys = ("password", "KEY", "Password", "USER_PASS")
+                        for line_index in range(len(lines) - 1):
+                            first_line, second_line = lines[line_index], lines[line_index + 1]
+                            if any(key in first_line for key in user_keys) and any(key in second_line for key in pass_keys):
+                                clean_user = re.sub(r"[:=]", " ", first_line).split()
+                                clean_pass = re.sub(r"[:=]", " ", second_line).split()
+                                if clean_user and clean_pass:
+                                    smtp_packet_credential_pairs.append((clean_user[-1], clean_pass[-1], utc_iso(float(packet.time)), index))
+                except Exception:
+                    pass
             if proto == "TCP" and payload.startswith(b"POST ") and len(packet_http_posts) < 1000:
                 try:
                     header_blob, post_body = payload.split(b"\r\n\r\n", 1)
@@ -2804,6 +2957,15 @@ def main() -> int:
                 fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
                 counts["reassembled_ipv4_fragments"] += len(fragments)
     transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams)
+    indicators.extend(smtp_indicators)
+    if smtp_packet_credential_pairs:
+        packet_users = [item[0] for item in smtp_packet_credential_pairs]
+        packet_passwords = [item[1] for item in smtp_packet_credential_pairs]
+        packet_username_md5 = hashlib.md5(",".join(packet_users).encode()).hexdigest()
+        packet_password_md5 = hashlib.md5(",".join(packet_passwords).encode()).hexdigest()
+        packet_combined_md5 = hashlib.md5((packet_username_md5 + packet_password_md5).encode()).hexdigest()
+        indicators.append({"timestamp": smtp_packet_credential_pairs[0][2], "type": "smtp_packet_credential_batch_summary", "severity": "medium", "credential_count": len(smtp_packet_credential_pairs), "username_md5": packet_username_md5, "password_md5": packet_password_md5, "combined_md5": packet_combined_md5, "answer_candidate": packet_combined_md5, "evidence": f"{len(smtp_packet_credential_pairs)} packet-level SMTP credential pairs; adjacent-line ordered batch hashes"})
     ics_rows, ics_indicators = analyze_ics_streams(tcp_streams, udp_streams)
     ics_rows.extend(layer2_ics_rows)
     if len(layer2_ics_rows) >= 100 and any(row.get("protocol") == "goose" for row in layer2_ics_rows):
@@ -3277,12 +3439,16 @@ def main() -> int:
     decoded_sources.extend(dns_answer_sources)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
+    write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
     stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
+    stream_stats["smtp_messages"] = len(smtp_rows)
+    stream_stats["smtp_credential_messages"] = sum(1 for row in smtp_rows if row.get("credential_username") or row.get("credential_password"))
+    stream_stats["smtp_packet_credential_pairs"] = len(smtp_packet_credential_pairs)
     stream_stats["service_inference"] = len(service_rows) if "service_rows" in locals() else 0
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
