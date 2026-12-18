@@ -18,6 +18,7 @@ OUTPUT_TABLES = {
     "reverse_xor_candidates.jsonl": ("reverse_xor", "XOR Decode Candidates"),
     "document_text.jsonl": ("document_text", "Document Text"),
     "document_metadata.jsonl": ("document_metadata", "Document Metadata"),
+    "reverse_rsa.jsonl": ("reverse_rsa", "RSA Weak-Key Decryption"),
 }
 
 

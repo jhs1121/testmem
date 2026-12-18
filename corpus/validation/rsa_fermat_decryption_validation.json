@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic close-prime 511-bit RSA public.txt plus textbook-RSA encrypted PNG fixture modeled on FIC-style public key/encrypted image workflow",
+  "status": "validated",
+  "result": "fermat-factored; PNG variant exported and hidden plaintext recovered",
+  "p_q_difference": 170,
+  "manual_handoff": "reverse_rsa rows expose modulus bit length/hash, factor bit lengths/hash, Fermat step count, ciphertext SHA256, block count and all decrypted padding variants. Analysts inspect exported PNG/ZIP/text variants rather than relying on a single guessed packing mode."
+}

@@ -13,6 +13,11 @@ from typing import Any
 from xml.etree import ElementTree
 
 try:
+    from rsa_crypto import scan_rsa_material
+except ImportError:
+    scan_rsa_material = None
+
+try:
     import pefile
 except Exception:
     pefile = None
@@ -369,6 +374,7 @@ def main() -> int:
     xor_rows = []
     document_rows = []
     metadata_rows = []
+    rsa_rows = scan_rsa_material(input_path, output_dir) if scan_rsa_material is not None else []
     errors = []
     xor_file_budget = 20
     for path in target_files(input_path):
@@ -429,10 +435,11 @@ def main() -> int:
         "reverse_xor_candidates.jsonl": xor_rows,
         "document_text.jsonl": document_rows,
         "document_metadata.jsonl": metadata_rows,
+        "reverse_rsa.jsonl": rsa_rows,
     }
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0
