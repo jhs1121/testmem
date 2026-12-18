@@ -1,0 +1,14 @@
+{
+  "sample": "Synthetic Android-style UPI transaction SQLite table",
+  "status": "validated",
+  "category": "payment_or_order",
+  "normalized_candidates": {
+    "amount": 12500,
+    "currency": "INR",
+    "payee_vpa": "shop@okhdfcbank",
+    "bank": "HDFC",
+    "utr": "UTR123"
+  },
+  "manual_handoff": "raw values remain in row JSON while payment_semantics labels amount scaling and transaction direction as candidates requiring application-schema validation",
+  "coverage": "UPI/VPA/payee/payer/UTR/RRN/bank/currency plus Chinese payment/order/transfer terminology in generic mobile SQLite scans"
+}

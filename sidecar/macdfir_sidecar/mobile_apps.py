@@ -70,10 +70,10 @@ CARVE_TIME_BUDGET_SECONDS = 25.0
 SAMPLE_ROWS_PER_TABLE = 200
 SEMANTIC_FIELDS = {
     "message", "content", "text", "body", "title", "sender", "receiver", "from", "to", "account", "username", "nickname",
-    "amount", "money", "price", "pay", "transfer", "transaction", "order", "phone", "mobile", "email", "url", "time", "timestamp", "create_time", "createtime", "date",
+    "amount", "money", "price", "pay", "payee", "payer", "transfer", "transaction", "txn", "utr", "rrn", "vpa", "upi", "bank", "currency", "instrument", "order", "phone", "mobile", "email", "url", "time", "timestamp", "create_time", "createtime", "date", "金额", "交易", "转账", "订单", "账单", "支付", "收款", "付款",
 }
 CHAT_HINTS = {"message", "msg", "chat", "conversation", "talk", "sms", "mms"}
-PAYMENT_HINTS = {"pay", "payment", "transfer", "transaction", "order", "wallet", "bill", "amount"}
+PAYMENT_HINTS = {"pay", "payment", "transfer", "transaction", "txn", "upi", "vpa", "order", "wallet", "bill", "amount", "alipay", "phonepe", "wechatpay", "支付", "交易", "转账", "金额", "订单", "账单", "收款", "付款"}
 
 
 def is_sqlite_file(path: Path) -> bool:
@@ -762,6 +762,45 @@ def carve_sqlite_btree_records(path: Path, relative: str, max_records: int = 300
     return rows
 
 
+UPI_VPA_RE = re.compile(r"(?<![A-Za-z0-9._+-])([A-Za-z0-9._+-]{2,64}@[A-Za-z]{2,32})(?![A-Za-z0-9._+-])")
+
+
+def payment_semantic_summary(row_dict: dict[str, Any]) -> dict[str, Any]:
+    text_parts=[]
+    amount_candidates=[]
+    references=[]
+    currency=[]
+    banks=[]
+    vpas=[]
+    for key,value in row_dict.items():
+        lowered=str(key).lower()
+        if value is None:
+            continue
+        if isinstance(value,(int,float)) and any(token in lowered for token in ("amount","money","price","fee","total","金额")):
+            amount_candidates.append({"column":key,"raw_value":value,"interpretation_caveat":"units may be minor currency units, integer cents/fen/paise, or application-specific scaled values"})
+        elif any(token in lowered for token in ("utr","rrn","transaction","txn","reference","order","bill","交易","订单","账单")):
+            references.append({"column":key,"value":str(value)[:300]})
+        elif "currency" in lowered or "币种" in str(key):
+            currency.append({"column":key,"value":str(value)[:100]})
+        elif "bank" in lowered or "银行" in str(key):
+            banks.append({"column":key,"value":str(value)[:200]})
+        if isinstance(value,str):
+            text_parts.append(value[:2000])
+            if any(token in lowered for token in ("vpa","upi","payee","payer","account")):
+                vpas.extend({"column":key,"vpa":match} for match in UPI_VPA_RE.findall(value))
+    if not vpas:
+        vpas.extend({"column":"row-text","vpa":match} for match in UPI_VPA_RE.findall(" ".join(text_parts)))
+    result={}
+    if amount_candidates:result["amount_candidates"]=amount_candidates[:12]
+    if references:result["transaction_references"]=references[:12]
+    if currency:result["currency_fields"]=currency[:8]
+    if banks:result["bank_fields"]=banks[:8]
+    if vpas:result["upi_vpa_candidates"]=vpas[:12]
+    if result:
+        result["manual_next_step"]="Payment fields are normalized only as candidates. Validate currency unit scaling, signs, transaction direction, wallet/bank rail and timestamps in application schema or UI before treating them as financial facts."
+    return result
+
+
 def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]] | None = None, max_rows: int = SAMPLE_ROWS_PER_TABLE, carve_deadline: float | None = None) -> dict[str, Any]:
     conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
     conn.row_factory = sqlite3.Row
@@ -814,6 +853,7 @@ def scan_sqlite_database(path: Path, relative: str, db_rows: list[dict[str, Any]
                             "category": category,
                             "interesting_values": compact,
                             "decoded_blobs": decoded_blobs,
+                            "payment_semantics": payment_semantic_summary(row_dict) if category == "payment_or_order" else {},
                             "row": row_dict,
                         })
                 except Exception as exc:
