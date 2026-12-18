@@ -31,6 +31,17 @@ try:
 except ImportError:
     from shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local, KNOWN_FOLDERS as SHELL_KNOWN_FOLDERS
 try:
+    from .ese_reader import EseDatabase, EseError, text_of
+except ImportError:
+    try:
+        from ese_reader import EseDatabase, EseError, text_of
+    except ImportError:
+        EseDatabase = None
+        EseError = Exception
+        def text_of(value):
+            return value
+
+try:
     from mft import PyMftParser
 except ImportError:
     PyMftParser = None
@@ -74,6 +85,8 @@ def candidate_kind(path: Path) -> str:
         return "lnk"
     if name.endswith(".automaticdestinations-ms") or name.endswith(".customdestinations-ms"):
         return "jumplist"
+    if len(header) >= 8 and header[4:8] == b"\xef\xcd\xab\x89":
+        return "ese_database"
     if name.startswith("$i") and path.stat().st_size >= 24:
         return "recycle_bin"
     if name.endswith(".pf") or header.startswith(b"MAM\x04") or (len(header) >= 8 and header[4:8] == b"SCCA"):
@@ -626,12 +639,40 @@ def extract_shimcache_direct(path: Path, max_entries: int = 4096) -> list[dict[s
     return rows
 
 
+
+def registry_binary_candidates(value: Any) -> bytes:
+    raw = value.get("value") if isinstance(value, dict) else value
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw)
+    if isinstance(raw, str) and re.fullmatch(r"[0-9A-Fa-f]{8,}", raw or ""):
+        try:
+            return bytes.fromhex(raw)
+        except ValueError:
+            return b""
+    return b""
+
+
+def meaningful_registry_text(text: str) -> bool:
+    value = (text or "").strip()
+    return len(value) >= 4 and any(ch.isalpha() for ch in value) and not re.fullmatch(r"[0-9A-Fa-f-]{8,}", value)
+
+
+def printable_utf16_strings(data: bytes, min_chars: int = 3) -> list[str]:
+    results: list[str] = []
+    for match in re.finditer(rb"(?:[ -~]\x00){%d,400}" % min_chars, data):
+        text = match.group(0).decode("utf-16le", "replace").strip("\x00")
+        if text and text not in results:
+            results.append(text)
+    return results[:30]
+
+
 def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Decode high-value registry value encodings that flat key dumps cannot explain."""
     userassist: list[dict[str, Any]] = []
     typed_urls: list[dict[str, Any]] = []
     amcache: list[dict[str, Any]] = []
     shimcache: list[dict[str, Any]] = []
+    registry_activity: list[dict[str, Any]] = []
     for row in registry_rows:
         key_path = str(row.get("key_path") or "")
         source = str(row.get("source_file") or "")
@@ -674,6 +715,44 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
             for value in values:
                 if isinstance(value, dict) and str(value.get("name") or "").lower().startswith("url"):
                     typed_urls.append({"name": value.get("name"), "url": value.get("value"), "key_timestamp": row.get("timestamp", ""), "source_file": source})
+        lower_key = key_path.lower()
+        key_timestamp = str(row.get("timestamp") or "")
+        if lower_key.endswith("runmru"):
+            order = ""
+            for value in values:
+                if str(value.get("name") or "").upper() == "MRUList":
+                    order = str(value.get("value") or "")
+            for value in values:
+                name = str(value.get("name") or "")
+                if len(name) == 1 and value.get("value"):
+                    registry_activity.append({"activity_type": "run_mru_command", "command": str(value.get("value")), "mru_letter": name, "mru_order": order, "position": order.find(name) if order else "", "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source})
+        if lower_key.endswith("typedpaths"):
+            for value in values:
+                if str(value.get("name") or "").lower().startswith("url") and value.get("value"):
+                    registry_activity.append({"activity_type": "explorer_typed_path", "path_or_url": str(value.get("value")), "value_name": value.get("name"), "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source})
+        if "recentdocs" in lower_key or "opensavepidlmru" in lower_key or "opensavemru" in lower_key or "lastvisitedpidlmru" in lower_key:
+            artifact_type = "recentdocs_entry" if "recentdocs" in lower_key else "shell_dialog_mru_entry"
+            for value in values:
+                name = str(value.get("name") or "")
+                if name.upper() in {"MRUListEx", "MRUList"}:
+                    continue
+                texts = [text for text in printable_utf16_strings(registry_binary_candidates(value)) if meaningful_registry_text(text)]
+                if not texts and isinstance(value.get("value"), str) and not re.fullmatch(r"[0-9A-Fa-f]{20,}", str(value.get("value"))):
+                    texts = [str(value.get("value"))]
+                for text in texts[:5]:
+                    registry_activity.append({"activity_type": artifact_type, "item_name": text, "value_name": name, "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source, "manual_next_step": "MRU binary order and shell item metadata are preserved in registry rows; correlate item_name with LNK, JumpLists, ShellBags and MFT."})
+        if "usbstor" in lower_key and values:
+            value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
+            if any(value_map.get(name) for name in ("friendlyname", "device desc", "devicedesc", "service")):
+                registry_activity.append({"activity_type": "usb_device_registry", "device_key": re.split(r"[\\/]", key_path)[-1], "friendly_name": value_map.get("friendlyname", ""), "device_description": value_map.get("devicedesc", value_map.get("device desc", "")), "service": value_map.get("service", ""), "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source})
+        if lower_key.endswith("mounteddevices"):
+            for value in values:
+                name = str(value.get("name") or "")
+                if not name.startswith("\\??\\Volume") and not name.lower().endswith("devices\\c:") and name != "C:":
+                    continue
+                raw = registry_binary_candidates(value)
+                texts = printable_utf16_strings(raw, 4)
+                registry_activity.append({"activity_type": "mounted_device", "device_name": name, "volume_signature_hex": raw[:16].hex(), "decoded_device_path": texts[0] if texts else "", "registry_key": key_path, "key_timestamp": key_timestamp, "source_file": source})
         if "appcompatcache" in key_path.lower():
             for value in values:
                 if not isinstance(value, dict) or str(value.get("name") or "").lower() not in {"appcompatcache", "cachemainsdb"}:
@@ -711,7 +790,7 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
                 "source_file": source,
                 "manual_next_step": "FileId/ProgramId are opaque identifiers rather than universally guaranteed SHA1 values across Windows builds; correlate path/name/size/USN with MFT and Prefetch before treating them as hashes.",
             })
-    return {"userassist": userassist, "typed_urls": typed_urls, "amcache": amcache, "shimcache": shimcache}
+    return {"userassist": userassist, "typed_urls": typed_urls, "amcache": amcache, "shimcache": shimcache, "registry_activity": registry_activity}
 
 
 def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
@@ -1438,6 +1517,171 @@ def parse_jumplist_file(path: Path) -> tuple[list[dict[str, Any]], str]:
         return [], str(exc)[:500]
 
 
+
+def ese_value_key(column: Any) -> int:
+    return -column.id if getattr(column, "from_template", False) and column.id >= 256 else column.id
+
+
+def json_safe_ese_value(value: Any) -> Any:
+    value = text_of(value)
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, bytes):
+        preview: dict[str, Any] = {"bytes": len(value), "hex": value[:96].hex()}
+        ascii_strings = [item.decode("cp1252", "replace") for item in re.findall(rb"[ -~]{5,120}", value[:2048])]
+        if ascii_strings:
+            preview["ascii_strings"] = ascii_strings[:8]
+        utf16_strings = printable_utf16_strings(value[:2048], 4)
+        if utf16_strings:
+            preview["utf16_strings"] = utf16_strings[:8]
+        return preview
+    if isinstance(value, (list, tuple)):
+        return [json_safe_ese_value(item) for item in value[:20]]
+    if isinstance(value, dict):
+        return {str(k): json_safe_ese_value(v) for k, v in list(value.items())[:30]}
+    return str(value)
+
+
+
+SRUM_TABLE_NAMES = {
+    "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}": "SRUM Application Resource Usage",
+    "{973F5D5C-1D90-4944-BE8E-24B94231A174}": "SRUM Network Data Usage",
+    "{DD6636C4-8929-4683-974E-22C046A43763}": "SRUM Network Connectivity Usage",
+    "{FEE4E14F-02A9-4550-B5CE-5FA2DA202E37}": "SRUM Energy Usage",
+    "{5C8CF1C7-7257-4F13-B223-970EF5939312}": "SRUM Application Timeline",
+    "{DA73FB89-2BEA-4DDC-86B8-6E048C6DA477}": "SRUM Unknown/Extension Usage",
+}
+
+
+def decode_binary_sid(data: bytes) -> str:
+    if len(data) < 8:
+        return ""
+    revision = data[0]
+    count = data[1]
+    if len(data) < 8 + count * 4:
+        return ""
+    authority = int.from_bytes(data[2:8], "big")
+    subauthorities = [str(int.from_bytes(data[8 + i * 4:12 + i * 4], "little")) for i in range(count)]
+    return "S-" + str(revision) + "-" + str(authority) + (("-" + "-".join(subauthorities)) if subauthorities else "")
+
+
+def decode_srum_id_blob(value: Any, id_type: Any) -> tuple[str, dict[str, Any]]:
+    raw = b""
+    if isinstance(value, dict) and isinstance(value.get("hex"), str):
+        try:
+            raw = bytes.fromhex(value["hex"])
+        except ValueError:
+            raw = b""
+    elif isinstance(value, (bytes, bytearray)):
+        raw = bytes(value)
+    if not raw:
+        return "", {}
+    if int(id_type or 0) == 3:
+        sid = decode_binary_sid(raw)
+        return sid, {"sid": sid}
+    text = raw.decode("utf-16le", "replace").strip("\x00")
+    details: dict[str, Any] = {"srum_text": text}
+    if text.startswith("!!"):
+        parts = text[2:].split("!")
+        if len(parts) >= 4:
+            details.update({"exe_info": parts[0], "exe_timestamp": parts[-3], "exe_info_description": parts[-1]})
+    return str(details.get("exe_info") or text), details
+
+
+def parse_ese_database_file(path: Path, max_rows: int = 10000, max_rows_per_table: int = 500) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+    """Parse ESE/JET Blue databases (SRUDB, Windows.edb, WebCache) with the vendored Apache-2.0 crush reader."""
+    if EseDatabase is None:
+        return [], [], "ESE reader unavailable"
+    record_rows: list[dict[str, Any]] = []
+    table_rows: list[dict[str, Any]] = []
+    try:
+        with path.open("rb") as stream:
+            db = EseDatabase(stream, path.stat().st_size)
+            for table in db.tables:
+                columns = db.table_columns(table)
+                table_rows.append({
+                    "table": table.name,
+                    "table_meaning": SRUM_TABLE_NAMES.get(table.name.upper(), ""),
+                    "fdp": table.fdp,
+                    "columns": [{"name": col.name, "id": col.id, "type": col.type_name, "codepage": col.codepage, "flags": col.flags} for col in columns],
+                    "source_file": str(path),
+                })
+                problems: list[Any] = []
+                count = 0
+                try:
+                    iterator = db.iter_records(table, problems)
+                    for record in iterator:
+                        if len(record_rows) >= max_rows or count >= max_rows_per_table:
+                            break
+                        count += 1
+                        values: dict[str, Any] = {}
+                        for col in columns:
+                            value = record.values.get(ese_value_key(col))
+                            if value not in (None, "", b""):
+                                values[col.name] = json_safe_ese_value(value)
+                        event_time = ""
+                        for value_name, value in list(values.items()):
+                            if "time" not in value_name.lower():
+                                continue
+                            if isinstance(value, int) and 116444736000000000 < value < 2650467743999999999:
+                                decoded_time = windows_filetime(value)
+                                if decoded_time:
+                                    values[value_name + "_utc"] = decoded_time
+                                    event_time = event_time or decoded_time
+                            elif isinstance(value, str) and re.match(r"^\d{4}-\d{2}-\d{2}T", value):
+                                event_time = event_time or value
+                        record_rows.append({
+                            "record_type": "ese_record",
+                            "table": table.name,
+                            "page": record.page,
+                            "tag": record.tag,
+                            "deleted": bool(record.deleted),
+                            "event_time": event_time,
+                            "values": values,
+                            "source_file": str(path),
+                            "manual_next_step": "ESE times are often local/application-specific; inspect table schema and correlate page/tag plus long values before treating rows as user activity.",
+                        })
+                except Exception as exc:
+                    problems.append(str(exc))
+                table_rows[-1]["record_rows_output"] = count
+                if problems:
+                    table_rows[-1]["parse_warnings"] = [str(problem)[:300] for problem in problems[:10]]
+        id_map: dict[int, dict[str, Any]] = {}
+        for row in record_rows:
+            if row.get("table") != "SruDbIdMapTable":
+                continue
+            values = row.get("values") or {}
+            try:
+                index = int(values.get("IdIndex") or 0)
+            except (TypeError, ValueError):
+                continue
+            resolved, details = decode_srum_id_blob(values.get("IdBlob"), values.get("IdType"))
+            if index and resolved:
+                details["resolved"] = resolved
+                id_map[index] = details
+        for row in record_rows:
+            if row.get("table") == "SruDbIdMapTable":
+                continue
+            values = row.get("values") or {}
+            for key, prefix in (("AppId", "resolved_app"), ("UserId", "resolved_user")):
+                try:
+                    mapped = id_map.get(int(values.get(key) or 0))
+                except (TypeError, ValueError):
+                    mapped = None
+                if mapped:
+                    row[prefix] = mapped.get("resolved", "")
+                    if mapped.get("sid"):
+                        row[prefix + "_sid"] = mapped.get("sid")
+                    if mapped.get("srum_text"):
+                        row[prefix + "_raw"] = mapped.get("srum_text")
+            row["table_meaning"] = SRUM_TABLE_NAMES.get(str(row.get("table") or "").upper(), "")
+        return record_rows, table_rows, ""
+    except Exception as exc:
+        return record_rows, table_rows, str(exc)[:500]
+
+
 def parse_lnk_data(data: bytes, source: str) -> tuple[dict[str, Any], str]:
     try:
         if len(data) < 76 or data[:4] != b"L\x00\x00\x00":
@@ -1792,11 +2036,14 @@ def main() -> int:
         "shimcache": output_dir / "windows_shimcache_entries.jsonl",
         "shellbags": output_dir / "windows_shellbags.jsonl",
         "jumplists": output_dir / "windows_jumplist_entries.jsonl",
+        "registry_activity": output_dir / "windows_registry_activity.jsonl",
+        "ese_records": output_dir / "windows_ese_records.jsonl",
+        "ese_tables": output_dir / "windows_ese_tables.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1821,6 +2068,7 @@ def main() -> int:
             direct_shimcache = extract_shimcache_direct(path) if path.name.upper() == "SYSTEM" else []
             behavior["shimcache"].extend(direct_shimcache)
             row_counts["shimcache"] += append_jsonl(output_paths["shimcache"], iter(behavior["shimcache"]))
+            row_counts["registry_activity"] += append_jsonl(output_paths["registry_activity"], iter(behavior.get("registry_activity") or []))
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
@@ -1836,6 +2084,12 @@ def main() -> int:
             if error:
                 errors.append({"file": str(path), "error": error})
             row_counts["jumplists"] += append_jsonl(output_paths["jumplists"], iter(entries))
+        elif kind == "ese_database":
+            records, tables, error = parse_ese_database_file(path)
+            if error:
+                errors.append({"file": str(path), "error": error})
+            row_counts["ese_records"] += append_jsonl(output_paths["ese_records"], iter(records))
+            row_counts["ese_tables"] += append_jsonl(output_paths["ese_tables"], iter(tables))
         elif kind == "lnk":
             row, error = parse_lnk_file(path)
             rows = [row]
@@ -1927,6 +2181,9 @@ def main() -> int:
         "shimcache_entry_rows": row_counts["shimcache"],
         "shellbag_rows": row_counts["shellbags"],
         "jumplist_entry_rows": row_counts["jumplists"],
+        "registry_activity_rows": row_counts["registry_activity"],
+        "ese_record_rows": row_counts["ese_records"],
+        "ese_table_rows": row_counts["ese_tables"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

@@ -923,6 +923,80 @@ def whatsapp_crypt14_header(data: bytes) -> tuple[bytes, bytes, int]:
     return inner[3][0], inner[5][0], offset + header_length
 
 
+
+def parse_whatsapp_key_material(path: Path) -> bytes | None:
+    """Extract crypt14 or crypt15 root key bytes without persisting them."""
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    if len(raw) == 32:
+        return raw
+    if raw[:2] == b"\xac\xed":
+        marker = raw.find(b"\x78\x70")
+        if marker >= 0 and marker + 38 <= len(raw) and int.from_bytes(raw[marker + 2:marker + 6], "big") == 32:
+            return raw[marker + 6:marker + 38]
+    if len(raw) >= 158:
+        return raw
+    try:
+        text = re.sub(r"[\s-]", "", raw.decode("ascii"))
+        if re.fullmatch(r"[0-9A-Fa-f]{64}", text):
+            return bytes.fromhex(text)
+    except UnicodeDecodeError:
+        pass
+    return None
+
+
+
+def parse_whatsapp_incremental_zip(zip_path: Path, source_database: str, max_rows: int = 500) -> list[dict[str, Any]]:
+    """Parse documented JSON members of WhatsApp incremental backup containers."""
+    rows: list[dict[str, Any]] = []
+    try:
+        import zipfile
+        with zipfile.ZipFile(zip_path) as archive:
+            for member in archive.namelist():
+                if len(rows) >= max_rows:
+                    break
+                lower = member.lower()
+                if lower == "messages.bin":
+                    data = archive.read(member)
+                    rows.append({
+                        "record_type": "whatsapp_incremental_protobuf_messages",
+                        "database": source_database,
+                        "member": member,
+                        "size_bytes": len(data),
+                        "sha256": hashlib.sha256(data).hexdigest(),
+                        "manual_next_step": "messages.bin is WhatsApp's internal protobuf-like incremental message container; the authenticated member bytes are preserved in the decrypted ZIP for manual/reverse-engineering continuation.",
+                    })
+                    continue
+                if not lower.endswith(".json"):
+                    continue
+                try:
+                    parsed = json.loads(archive.read(member).decode("utf-8", "replace"))
+                except Exception:
+                    continue
+                if "header" in parsed and isinstance(parsed.get("header"), dict):
+                    rows.append({"record_type": "whatsapp_incremental_header", "database": source_database, "member": member, **{str(k): v for k, v in parsed["header"].items() if isinstance(v, (str, int, float, bool))}})
+                    continue
+                for table, value in parsed.items():
+                    if not isinstance(value, list):
+                        continue
+                    for item in value[:max_rows]:
+                        if len(rows) >= max_rows:
+                            break
+                        base = {"record_type": "whatsapp_incremental_record", "database": source_database, "member": member, "table": table}
+                        if isinstance(item, dict):
+                            base.update({str(k): v for k, v in item.items() if isinstance(v, (str, int, float, bool))})
+                        else:
+                            base["value"] = item
+                            if table == "deleted_ids":
+                                base["deleted_id"] = item
+                        rows.append(base)
+    except Exception:
+        return rows
+    return rows
+
+
 def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_dir: Path, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], max_databases: int = 4, max_bytes: int = 300 * 1024 * 1024) -> list[dict[str, Any]]:
     """Decrypt WhatsApp crypt12/14 backups when the companion key file is present.
 
@@ -939,7 +1013,7 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
         relative_lower = whatsapp_relative(path, root_path).lower()
         if lower.endswith((".crypt12", ".crypt14", ".crypt15")) and ("whatsapp" in relative_lower or lower.startswith("msgstore")):
             targets.append(path)
-        elif lower == "key" and ("whatsapp" in relative_lower or "msgstore" in relative_lower or path.parent == root_path or "files" in relative_lower):
+        elif lower in {"key", "encrypted_backup.key"} and ("whatsapp" in relative_lower or "msgstore" in relative_lower or path.parent == root_path or "files" in relative_lower):
             keys.append(path)
     rows: list[dict[str, Any]] = []
     if not targets:
@@ -966,18 +1040,24 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
         except OSError as exc:
             rows.append({"record_type": "whatsapp_crypt_database", "database": relative, "status": "read_failed", "error": str(exc)[:200]})
             continue
-        selected_key: Path | None = None
+        key_candidates: list[tuple[Path, bytes]] = []
         for key_path in keys:
-            try:
-                if key_path.stat().st_size >= 158:
-                    selected_key = key_path
-                    break
-            except OSError:
-                continue
-        if selected_key is None:
+            material = parse_whatsapp_key_material(key_path)
+            if material:
+                key_candidates.append((key_path, material))
+        if not key_candidates:
             rows.append({"record_type": "whatsapp_crypt_database", "database": relative, "status": "key_invalid_size"})
             continue
-        key_material = selected_key.read_bytes()
+        selected_key, key_material = key_candidates[0]
+        if not target.name.lower().endswith(".crypt15"):
+            try:
+                wanted_signature, _, _ = whatsapp_crypt14_header(encrypted)
+                for candidate_path, candidate_material in key_candidates:
+                    if len(candidate_material) >= 158 and candidate_material[30:62] == wanted_signature:
+                        selected_key, key_material = candidate_path, candidate_material
+                        break
+            except Exception:
+                pass
         key_hash = hashlib.sha256(key_material).hexdigest()
         row: dict[str, Any] = {
             "record_type": "whatsapp_crypt_database",
@@ -1108,6 +1188,8 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
         except Exception as exc:
             row.update({"status": "authentication_or_decode_failed", "error": str(exc)[:300], "manual_next_step": "Authentication failure usually means the key file does not belong to this backup or the crypt revision layout differs; preserve the encrypted database and key hashes for offline analysis."})
         rows.append(row)
+        if row.get("decrypted_content_type") == "zip_container" and row.get("output_path"):
+            rows.extend(parse_whatsapp_incremental_zip(Path(str(row["output_path"])), relative))
     return rows
 
 

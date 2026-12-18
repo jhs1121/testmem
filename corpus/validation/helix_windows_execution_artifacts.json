@@ -35,5 +35,49 @@
     "custom_entries": 2,
     "errors": 0,
     "validation": "DestList v6 access count/pin/path plus embedded shortcut extraction; knownfolder GUIDs resolved to friendly names"
+  },
+  "full_tree_scan": {
+    "candidate_files": 300,
+    "parsed_files": 300,
+    "errors": 0,
+    "evtx_events": 37775,
+    "registry_keys": 46325,
+    "usn_records": 100000,
+    "lnk_files": 7,
+    "prefetch_rows": 133,
+    "userassist_rows": 22,
+    "typed_url_rows": 5,
+    "amcache_program_rows": 121,
+    "shimcache_entry_rows": 204,
+    "shellbag_rows": 3,
+    "jumplist_entry_rows": 8,
+    "registry_transaction_log_rows": 5
+  },
+  "registry_activity": {
+    "ntuser_registry_rows": 2815,
+    "activity_rows_before_noise_filter": 16,
+    "activity_types": [
+      "shell_dialog_mru_entry",
+      "recentdocs_entry"
+    ],
+    "errors": 0,
+    "validation": "RunMRU/TypedPaths/RecentDocs/OpenSaveMRU/USBSTOR/MountedDevices decoder framework; Helix NTUSER produced recent dialog and document entries"
+  },
+  "ese_srum": {
+    "sample": "Helix Windows/System32/SRU/SRUDB.dat",
+    "table_rows": 15,
+    "record_rows": 2408,
+    "errors": 0,
+    "network_usage_rows": 46,
+    "resolved_example": "harddiskvolume3 windows system32 process resolved through SruDbIdMapTable with user SID",
+    "validation": "vendored Apache-2.0 pure-Python ESE reader parses live/deleted rows, schema, SRUM table GUID meanings, application/SID resolution"
+  },
+  "ese_webcache_windows_search": {
+    "webcache_record_rows": 373,
+    "webcache_tables": 10,
+    "windows_edb_record_rows": 3025,
+    "windows_edb_tables": 41,
+    "errors": 0,
+    "validation": "real WebCacheV01.dat exposes Visited URLs with decoded AccessedTime UTC; real 32MB Windows.edb parses SystemIndex tables without errors"
   }
 }

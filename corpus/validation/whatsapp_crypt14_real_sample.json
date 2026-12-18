@@ -25,6 +25,19 @@
       "messages.bin",
       "props_deleted_1.json"
     ],
-    "manual_next_step": "Authenticated plaintext is preserved as ZIP so analysts can inspect internal incremental members even though the format is undocumented."
+    "manual_next_step": "messages.bin protobuf bytes are preserved and hashed; JSON members are converted into structured rows for analyst continuation.",
+    "structured_rows": 53,
+    "parsed_tables": [
+      "sequences",
+      "props",
+      "receipt_user",
+      "receipt_device",
+      "frequent",
+      "jid",
+      "primary_device_version",
+      "user_device",
+      "chat",
+      "header"
+    ]
   }
 }
