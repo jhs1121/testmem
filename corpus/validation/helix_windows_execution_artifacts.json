@@ -29,5 +29,11 @@
     "errors": 0,
     "secondary_reference_rows": 9,
     "validation": "direct BagMRU shell-item walk with Explorer interaction timestamps"
+  },
+  "jumplists": {
+    "automatic_entries": 6,
+    "custom_entries": 2,
+    "errors": 0,
+    "validation": "DestList v6 access count/pin/path plus embedded shortcut extraction; knownfolder GUIDs resolved to friendly names"
   }
 }

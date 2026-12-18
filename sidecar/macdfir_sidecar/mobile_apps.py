@@ -871,6 +871,58 @@ def whatsapp_relative(path: Path, root_path: Path) -> str:
         return path.name
 
 
+
+def protobuf_varint(data: bytes, offset: int) -> tuple[int, int]:
+    value = shift = 0
+    while offset < len(data):
+        byte = data[offset]
+        offset += 1
+        value |= (byte & 0x7F) << shift
+        if byte < 0x80:
+            return value, offset
+        shift += 7
+        if shift > 70:
+            break
+    raise ValueError("invalid protobuf varint")
+
+
+def protobuf_length_delimited_fields(data: bytes) -> dict[int, list[bytes]]:
+    fields: dict[int, list[bytes]] = {}
+    offset = 0
+    while offset < len(data):
+        tag, offset = protobuf_varint(data, offset)
+        field_number, wire_type = tag >> 3, tag & 7
+        if wire_type == 0:
+            _, offset = protobuf_varint(data, offset)
+        elif wire_type == 1:
+            offset += 8
+        elif wire_type == 2:
+            length, offset = protobuf_varint(data, offset)
+            fields.setdefault(field_number, []).append(data[offset:offset + length])
+            offset += length
+        elif wire_type == 5:
+            offset += 4
+        else:
+            raise ValueError("unsupported protobuf wire type")
+    return fields
+
+
+def whatsapp_crypt14_header(data: bytes) -> tuple[bytes, bytes, int]:
+    """Return (key signature, IV, ciphertext offset) for a crypt14 protobuf envelope.
+
+    Layout follows the MIT-licensed WhatsApp-Chat-Exporter android_crypt parser:
+    the outer length-delimited field 2 contains a nested message whose field 3
+    is the key signature and whose field 5 is the AES-GCM IV. The encrypted
+    stream is followed by a 16-byte GCM tag and then a 16-byte trailer.
+    """
+    header_length, offset = protobuf_varint(data, 0)
+    if data[offset:offset + 1] == b"\x01" and data[offset + 1:offset + 2] != b"\x08":
+        offset += 1
+    top = protobuf_length_delimited_fields(data[offset:offset + header_length])
+    inner = protobuf_length_delimited_fields(top[2][0])
+    return inner[3][0], inner[5][0], offset + header_length
+
+
 def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_dir: Path, db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], max_databases: int = 4, max_bytes: int = 300 * 1024 * 1024) -> list[dict[str, Any]]:
     """Decrypt WhatsApp crypt12/14 backups when the companion key file is present.
 
@@ -940,7 +992,8 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             raw_key = key_material[126:158] if len(key_material) >= 158 else key_material[:32]
             if len(raw_key) != 32:
                 raise ValueError("WhatsApp key material does not contain a 32-byte key")
-            derived_key = hmac_module.new(b"\x00" * 32, raw_key, hashlib.sha256).digest()
+            crypt15_intermediate = hmac_module.new(b"\x00" * 32, raw_key, hashlib.sha256).digest()
+            derived_key = hmac_module.new(crypt15_intermediate, b"backup encryption\x01", hashlib.sha256).digest()
             is_crypt15 = target.name.lower().endswith(".crypt15")
             key_candidates = ([derived_key, raw_key] if is_crypt15 else [raw_key, derived_key])
             layouts: list[tuple[str, int, int, bytes, int]] = []
@@ -955,6 +1008,20 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                 ("crypt15-layout-b", 10, 74, b"", 12),
                 ("short-envelope", 12, 24, b"", 12),
             ])
+            crypt14_signature = b""
+            crypt14_key_mismatch = False
+            if not is_crypt15:
+                try:
+                    crypt14_signature, crypt14_iv, crypt14_payload_offset = whatsapp_crypt14_header(encrypted)
+                    nonce_offset = encrypted.find(crypt14_iv, 0, min(len(encrypted), 320))
+                    if crypt14_signature == key_material[30:62] and nonce_offset >= 0:
+                        layouts.insert(0, ("crypt14-protobuf-header-verified", nonce_offset, crypt14_payload_offset, b"", len(crypt14_iv)))
+                        row["crypt14_header_key_signature_match"] = True
+                        row["crypt14_payload_offset"] = crypt14_payload_offset
+                    elif crypt14_signature:
+                        crypt14_key_mismatch = True
+                except Exception:
+                    pass
             protobuf_iv_pos = encrypted.find(b"\x2a\x10", 0, min(len(encrypted), 260))
             if protobuf_iv_pos >= 0:
                 dynamic_len = encrypted[0]
@@ -971,8 +1038,13 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                     nonce = encrypted[nonce_offset:nonce_offset + nonce_length]
                     if len(nonce) != nonce_length:
                         continue
-                    ciphertext = encrypted[payload_offset:-16]
-                    tag = encrypted[-16:]
+                    if layout_name == "crypt14-protobuf-header-verified":
+                        encrypted_tail = encrypted[payload_offset:]
+                        ciphertext = encrypted_tail[:-32] if len(encrypted_tail) > 32 else b""
+                        tag = encrypted_tail[-32:-16] if len(encrypted_tail) > 32 else b""
+                    else:
+                        ciphertext = encrypted[payload_offset:-16]
+                        tag = encrypted[-16:]
                     try:
                         cipher = AES.new(key_candidate, AES.MODE_GCM, nonce=nonce)
                         if aad:
@@ -984,10 +1056,11 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                     inflated = b""
                     for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
                         try:
-                            candidate = zlib.decompress(compressed, wbits)
-                            if candidate.startswith(b"SQLite format 3\x00"):
-                                inflated = candidate
-                                break
+                            # GCM authentication is already cryptographic proof;
+                            # preserve any valid zlib plaintext even when it is an
+                            # incremental ZIP/container rather than a msgstore SQLite DB.
+                            inflated = zlib.decompress(compressed, wbits)
+                            break
                         except zlib.error:
                             pass
                     if not inflated and compressed.startswith(b"SQLite format 3\x00"):
@@ -999,18 +1072,39 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                 if plaintext:
                     break
             if not plaintext:
-                raise ValueError("GCM authentication/SQLite verification failed across crypt12/14/15 layouts: " + (auth_errors[0] if auth_errors else "no candidate layout"))
+                raise ValueError(("crypt14 key signature mismatch; " if crypt14_key_mismatch else "") + "GCM authentication/SQLite verification failed across crypt12/14/15 layouts: " + (auth_errors[0] if auth_errors else "no candidate layout"))
             safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(relative).name) or f"msgstore_{index}"
-            output = output_root / f"{safe_name}.decrypted.sqlite"
+            if plaintext.startswith(b"SQLite format 3\x00"):
+                content_type = "sqlite_database"
+                output = output_root / f"{safe_name}.decrypted.sqlite"
+            elif plaintext.startswith((b"PK\x03\x04", b"PK\x05\x06")):
+                content_type = "zip_container"
+                output = output_root / f"{safe_name}.decrypted.zip"
+            else:
+                content_type = "authenticated_unknown_binary"
+                output = output_root / f"{safe_name}.decrypted.bin"
             output.write_bytes(plaintext)
+            zip_members: list[str] = []
+            if content_type == "zip_container":
+                try:
+                    import zipfile
+                    with zipfile.ZipFile(output) as archive:
+                        zip_members = archive.namelist()[:200]
+                except Exception:
+                    pass
             row.update({
                 "status": "authenticated_decrypted",
                 "output_path": str(output),
                 "output_sha256": hashlib.sha256(plaintext).hexdigest(),
                 "output_bytes": len(plaintext),
+                "decrypted_content_type": content_type,
                 "decryption_format": f"whatsapp {selected_layout} AES-GCM + zlib",
             })
-            scan_sqlite_database(output, f"whatsapp_decrypted/{relative}", db_rows, record_rows, carved_rows, max_rows=150)
+            if zip_members:
+                row["zip_members"] = zip_members[:80]
+                row["manual_next_step"] = "This is a WhatsApp incremental internal ZIP/container, not a full SQLite msgstore; extract or inspect the listed members manually as intermediate evidence."
+            if content_type == "sqlite_database":
+                scan_sqlite_database(output, f"whatsapp_decrypted/{relative}", db_rows, record_rows, carved_rows, max_rows=150)
         except Exception as exc:
             row.update({"status": "authentication_or_decode_failed", "error": str(exc)[:300], "manual_next_step": "Authentication failure usually means the key file does not belong to this backup or the crypt revision layout differs; preserve the encrypted database and key hashes for offline analysis."})
         rows.append(row)

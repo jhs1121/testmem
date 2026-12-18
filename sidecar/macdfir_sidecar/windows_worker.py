@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import codecs
 import hashlib
+import io
 import binascii
 import json
 import logging
@@ -18,12 +19,17 @@ from urllib.parse import quote
 from evtx import PyEvtxParser
 from regipy.registry import RegistryHive
 
+try:
+    import olefile
+except ImportError:
+    olefile = None
+
 logging.getLogger("regipy.utils").setLevel(logging.CRITICAL)
 
 try:
-    from .shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local
+    from .shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local, KNOWN_FOLDERS as SHELL_KNOWN_FOLDERS
 except ImportError:
-    from shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local
+    from shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local, KNOWN_FOLDERS as SHELL_KNOWN_FOLDERS
 try:
     from mft import PyMftParser
 except ImportError:
@@ -66,6 +72,8 @@ def candidate_kind(path: Path) -> str:
         return "browser"
     if name.endswith(".lnk") or (len(header) >= 4 and header[:4] == b"L\x00\x00\x00"):
         return "lnk"
+    if name.endswith(".automaticdestinations-ms") or name.endswith(".customdestinations-ms"):
+        return "jumplist"
     if name.startswith("$i") and path.stat().st_size >= 24:
         return "recycle_bin"
     if name.endswith(".pf") or header.startswith(b"MAM\x04") or (len(header) >= 8 and header[4:8] == b"SCCA"):
@@ -1302,17 +1310,144 @@ def parse_link_info(block: bytes) -> dict[str, Any]:
     return result
 
 
-def parse_lnk_file(path: Path) -> tuple[dict[str, Any], str]:
+
+# Common jump-list AppIDs; unknown IDs remain available for analyst lookup.
+JUMPLIST_APP_IDS = {
+    "1b4dd67f29cb1962": "Windows Explorer", "f01b4d95cf55d32a": "Windows Explorer (8.1+)",
+    "5f7b5f1e01b83767": "Quick Access", "9b9cdc69c1c24e2b": "Notepad (64-bit)",
+    "a7bd71699cd38d1c": "Notepad", "12dc1ea8e34b5a6": "Microsoft Paint",
+    "7e4dca80246863e3": "Control Panel", "fb3b0dbfee58fac8": "Microsoft Word 365",
+    "b8ab77100df80ab2": "Microsoft Excel 365", "cfb56c56fa0f0478": "Microsoft PowerPoint 2016",
+    "9d1f905ce5044aee": "Microsoft Edge", "5c450709f7ae4396": "Firefox",
+    "6824f4a902c78fbd": "Firefox 64-bit", "a52b0784bd667fc4": "Remote Desktop Connection",
+    "9c32e3ab4f0b4c4a": "7-Zip", "290532160612e071": "WinRAR",
+    "9fda41b86ddcf1db": "VLC media player", "de48a32edcbe79e4": "Acrobat Reader DC",
+}
+
+
+def jumplist_app_name(file_name: str) -> tuple[str, str]:
+    app_id = file_name.split(".", 1)[0].lower()
+    return app_id, JUMPLIST_APP_IDS.get(app_id, "")
+
+
+def parse_jumplist_destlist(data: bytes) -> list[dict[str, Any]]:
+    """Parse DestList index entries from automaticDestinations-ms.
+
+    Adapted from the MIT-licensed TRACE Forensic Toolkit jumplist parser.
+    """
+    if len(data) < 32:
+        return []
+    version, count = struct.unpack_from("<II", data, 0)
+    entries: list[dict[str, Any]] = []
+    at = 32
+    for _ in range(min(count, 10000)):
+        if at + 114 > len(data):
+            break
+        host = data[at + 72:at + 88].split(b"\x00", 1)[0].decode("ascii", "replace")
+        number = struct.unpack_from("<I", data, at + 88)[0]
+        accessed = windows_filetime(struct.unpack_from("<Q", data, at + 100)[0])
+        pin = struct.unpack_from("<i", data, at + 108)[0]
+        if version >= 3:
+            access_count = struct.unpack_from("<I", data, at + 116)[0]
+            length_at, tail = 128, 4
+        else:
+            access_count = None
+            length_at, tail = 112, 0
+        if at + length_at + 2 > len(data):
+            break
+        length = struct.unpack_from("<H", data, at + length_at)[0]
+        path_at = at + length_at + 2
+        target_path = data[path_at:path_at + 2 * length].decode("utf-16-le", "replace")
+        entries.append({"entry_number": number, "host": host, "path": target_path, "accessed": accessed, "pinned": pin >= 0, "access_count": access_count})
+        at = path_at + 2 * length + tail
+    return entries
+
+
+def parse_automatic_jumplist(data: bytes) -> list[dict[str, Any]]:
+    if olefile is None:
+        raise RuntimeError("olefile unavailable")
+    ole = olefile.OleFileIO(io.BytesIO(data))
+    try:
+        entries = parse_jumplist_destlist(ole.openstream("DestList").read()) if ole.exists("DestList") else []
+        streams = {name[0].lower(): name[0] for name in ole.listdir() if len(name) == 1 and name[0] != "DestList"}
+        for entry in entries:
+            stream = streams.get(f"{entry['entry_number']:x}")
+            if stream is not None:
+                lnk, error = parse_lnk_data(ole.openstream(stream).read(), f"ole-stream:{stream}")
+                entry["lnk"] = lnk
+                if error:
+                    entry["lnk_parse_error"] = error
+                if not entry.get("path"):
+                    entry["path"] = lnk.get("local_base_path") or lnk.get("relative_path") or ""
+        if not entries:
+            for stream in streams.values():
+                lnk, error = parse_lnk_data(ole.openstream(stream).read(), f"ole-stream:{stream}")
+                if error:
+                    continue
+                entries.append({"path": lnk.get("local_base_path") or lnk.get("relative_path") or "", "accessed": "", "lnk": lnk})
+        return entries
+    finally:
+        ole.close()
+
+
+def parse_custom_jumplist(data: bytes) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    header = b"L\x00\x00\x00"
+    at = data.find(header)
+    while at != -1:
+        following = data.find(header, at + 20)
+        chunk = data[at:following if following != -1 else len(data)]
+        lnk, error = parse_lnk_data(chunk, f"embedded-lnk-offset:{at}")
+        if not error:
+            entries.append({"path": lnk.get("local_base_path") or lnk.get("relative_path") or "", "accessed": "", "embedded_lnk_offset": at, "lnk": lnk})
+        at = following
+    return entries
+
+
+def resolve_knownfolder_path(value: str) -> str:
+    match = re.fullmatch(r"knownfolder:\{([0-9A-Fa-f-]+)\}", value or "")
+    if not match:
+        return value
+    return "knownfolder:" + SHELL_KNOWN_FOLDERS.get(match.group(1).upper(), "{" + match.group(1).upper() + "}")
+
+
+def parse_jumplist_file(path: Path) -> tuple[list[dict[str, Any]], str]:
     try:
         data = path.read_bytes()
+        entries = parse_automatic_jumplist(data) if ".automaticdestinations-ms" in path.name.lower() else parse_custom_jumplist(data)
+        app_id, app_name = jumplist_app_name(path.name)
+        rows = []
+        for entry in entries:
+            lnk = entry.pop("lnk", {}) if isinstance(entry.get("lnk"), dict) else {}
+            rows.append({
+                **entry,
+                "app_id": app_id,
+                "app_name": app_name,
+                "target_path": resolve_knownfolder_path(entry.get("path") or lnk.get("local_base_path") or lnk.get("relative_path") or ""),
+                "target_path_raw": entry.get("path") or "",
+                "lnk_target": lnk.get("local_base_path") or lnk.get("relative_path") or "",
+                "lnk_arguments": lnk.get("arguments", ""),
+                "lnk_created": lnk.get("created", ""),
+                "lnk_modified": lnk.get("modified", ""),
+                "lnk_accessed": lnk.get("accessed", ""),
+                "source_file": str(path),
+                "manual_next_step": "Correlate target_path, access_count, pinned state and DestList access time with LNK timestamps, RecentDocs, ShellBags, Prefetch and MFT parent records.",
+            })
+        return rows, ""
+    except Exception as exc:
+        return [], str(exc)[:500]
+
+
+def parse_lnk_data(data: bytes, source: str) -> tuple[dict[str, Any], str]:
+    try:
         if len(data) < 76 or data[:4] != b"L\x00\x00\x00":
-            return {"source_file": str(path)}, "not a Windows shortcut"
+            return {"source_file": source}, "not a Windows shortcut"
         flags = int.from_bytes(data[20:24], "little")
         created = int.from_bytes(data[28:36], "little")
         accessed = int.from_bytes(data[36:44], "little")
         modified = int.from_bytes(data[44:52], "little")
         result: dict[str, Any] = {
-            "source_file": str(path),
+            "source_file": source,
             "link_flags_hex": f"{flags:08x}",
             "file_attributes_hex": f"{int.from_bytes(data[24:28], 'little'):08x}",
             "created": windows_filetime(created),
@@ -1345,6 +1480,13 @@ def parse_lnk_file(path: Path) -> tuple[dict[str, Any], str]:
         if strings:
             result["extra_printable_strings"] = [item.decode("cp1252", "replace")[:300] for item in strings[:20]]
         return result, ""
+    except Exception as exc:
+        return {"source_file": source}, str(exc)[:500]
+
+
+def parse_lnk_file(path: Path) -> tuple[dict[str, Any], str]:
+    try:
+        return parse_lnk_data(path.read_bytes(), str(path))
     except Exception as exc:
         return {"source_file": str(path)}, str(exc)[:500]
 
@@ -1649,11 +1791,12 @@ def main() -> int:
         "amcache": output_dir / "windows_amcache_programs.jsonl",
         "shimcache": output_dir / "windows_shimcache_entries.jsonl",
         "shellbags": output_dir / "windows_shellbags.jsonl",
+        "jumplists": output_dir / "windows_jumplist_entries.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1688,6 +1831,11 @@ def main() -> int:
             for extra_kind in ["cookies", "credentials", "autofill", "bookmarks"]:
                 row_counts[extra_kind] += append_jsonl(output_paths[extra_kind], iter(extras.get(extra_kind) or []))
             source_info["rows"] = len(history) + len(downloads) + sum(len(extras.get(extra_kind) or []) for extra_kind in ["cookies", "credentials", "autofill", "bookmarks"])
+        elif kind == "jumplist":
+            entries, error = parse_jumplist_file(path)
+            if error:
+                errors.append({"file": str(path), "error": error})
+            row_counts["jumplists"] += append_jsonl(output_paths["jumplists"], iter(entries))
         elif kind == "lnk":
             row, error = parse_lnk_file(path)
             rows = [row]
@@ -1778,6 +1926,7 @@ def main() -> int:
         "amcache_program_rows": row_counts["amcache"],
         "shimcache_entry_rows": row_counts["shimcache"],
         "shellbag_rows": row_counts["shellbags"],
+        "jumplist_entry_rows": row_counts["jumplists"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

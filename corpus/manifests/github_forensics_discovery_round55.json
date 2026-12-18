@@ -1,0 +1,451 @@
+{
+  "created_at": "2026-12-18T11:43:22.929502Z",
+  "discovery_round": 55,
+  "queries": [
+    {
+      "query": "数证杯 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "长安杯 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "陇剑杯 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "蓝帽杯 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "强网杯 取证 题解 in:name,description,readme",
+      "results": 6
+    },
+    {
+      "query": "CISCN 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "网鼎杯 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "美亚杯 取证 题解 in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "平航杯 取证 题解 in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "FIC 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "2025 数字取证 竞赛 in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "2024 数字取证 竞赛 in:name,description,readme",
+      "results": 16
+    },
+    {
+      "query": "电子数据取证 竞赛 样本 in:name,description,readme",
+      "results": 6
+    },
+    {
+      "query": "forensic competition dataset in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "DFIR dataset challenge in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "digital forensics dataset memory disk in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "incident response dataset forensic in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "Windows forensic dataset in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "Android forensic dataset in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "iOS forensic dataset in:name,description,readme",
+      "results": 60
+    }
+  ],
+  "unique_repositories": 32,
+  "selected_for_clone": 32,
+  "cloned": 30,
+  "failed": 2,
+  "repositories": [
+    {
+      "full_name": "jekil/awesome-hacking",
+      "clone_url": "https://github.com/jekil/awesome-hacking.git",
+      "dest": "/tmp/public-forensic-corpus/git/jekil__awesome-hacking",
+      "size_kb": 1361,
+      "description": "Awesome hacking is an awesome collection of hacking tools.",
+      "stars": 4109,
+      "updated_at": "2026-12-18T09:30:46Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "yogsec/Hacking-Tools",
+      "clone_url": "https://github.com/yogsec/Hacking-Tools.git",
+      "dest": "/tmp/public-forensic-corpus/git/yogsec__Hacking-Tools",
+      "size_kb": 2569,
+      "description": "A curated list of 900+ penetration testing and ethical hacking tools.",
+      "stars": 2996,
+      "updated_at": "2026-12-18T09:31:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "mthcht/awesome-lists",
+      "clone_url": "https://github.com/mthcht/awesome-lists.git",
+      "dest": "/tmp/public-forensic-corpus/git/mthcht__awesome-lists",
+      "size_kb": 55281053,
+      "description": "Awesome Security lists for SOC/CERT/CTI",
+      "stars": 2012,
+      "updated_at": "2026-12-18T10:34:27Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "DasterProkio/awesome-ai-companion",
+      "clone_url": "https://github.com/DasterProkio/awesome-ai-companion.git",
+      "dest": "/tmp/public-forensic-corpus/git/DasterProkio__awesome-ai-companion",
+      "size_kb": 8728,
+      "description": "Open-source AI companions, desktop pets, long-term memory & proactive chat. 人机恋开源项目大全。让你的家机能够脱离官端自主存在，拥有记忆和主动性。",
+      "stars": 1404,
+      "updated_at": "2026-12-18T10:54:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DaoYiSec/SecSkills",
+      "clone_url": "https://github.com/DaoYiSec/SecSkills.git",
+      "dest": "/tmp/public-forensic-corpus/git/DaoYiSec__SecSkills",
+      "size_kb": 221,
+      "description": "收集整理渗透测试、漏洞扫描、代码审计、CTF、逆向、安全研究 等网络安全相关的 Skills和MCP",
+      "stars": 1354,
+      "updated_at": "2026-12-18T07:22:24Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "toolsdk-ai/toolsdk-mcp-registry",
+      "clone_url": "https://github.com/toolsdk-ai/toolsdk-mcp-registry.git",
+      "dest": "/tmp/public-forensic-corpus/git/toolsdk-ai__toolsdk-mcp-registry",
+      "size_kb": 73550,
+      "description": "MCPSDK.dev(ToolSDK.ai)'s Awesome MCP Servers and Packages Registry and Database with Structured JSON configurations. Supports OAuth2.1, DCR...",
+      "stars": 683,
+      "updated_at": "2026-12-18T10:16:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ProbiusOfficial/Awsome-Sec.CTF-Videomaker",
+      "clone_url": "https://github.com/ProbiusOfficial/Awsome-Sec.CTF-Videomaker.git",
+      "dest": "/tmp/public-forensic-corpus/git/ProbiusOfficial__Awsome-Sec.CTF-Videomaker",
+      "size_kb": 149,
+      "description": "【Hello CTF】收录国内网络安全以及CTF领域的优秀视频作者",
+      "stars": 258,
+      "updated_at": "2026-12-04T08:00:21Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "jmagly/aiwg",
+      "clone_url": "https://github.com/jmagly/aiwg.git",
+      "dest": "/tmp/public-forensic-corpus/git/jmagly__aiwg",
+      "size_kb": 143341,
+      "description": "Reusable project context and specialist workflows for the AI tools you already use. Agents, skills, rules and MCP tools for Claude Code, Codex, Copilot, Cursor and more, plus SDLC workflows, session memory, and Jev decision support that offloads bounded LLM decisions to save tokens.",
+      "stars": 238,
+      "updated_at": "2026-12-17T00:36:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alphaonedev/ai-memory-mcp",
+      "clone_url": "https://github.com/alphaonedev/ai-memory-mcp.git",
+      "dest": "/tmp/public-forensic-corpus/git/alphaonedev__ai-memory-mcp",
+      "size_kb": 259303,
+      "description": "Persistent memory for any AI — MCP server, HTTP API, CLI. Works with Claude, ChatGPT, Grok, Gemini, Codex, Cursor, OpenClaw, and any MCP client. One Rust binary; SQLite or PostgreSQL + Apache AGE + pgvector; rust-a2a wake plane. Apache-2.0.",
+      "stars": 63,
+      "updated_at": "2026-12-15T07:15:20Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "hasamba/DFIR-Companion",
+      "clone_url": "https://github.com/hasamba/DFIR-Companion.git",
+      "dest": "/tmp/public-forensic-corpus/git/hasamba__DFIR-Companion",
+      "size_kb": 47200,
+      "description": "DFIR forensics companion server + capture extension",
+      "stars": 41,
+      "updated_at": "2026-12-18T07:15:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Neetx/ai-security-research-radar",
+      "clone_url": "https://github.com/Neetx/ai-security-research-radar.git",
+      "dest": "/tmp/public-forensic-corpus/git/Neetx__ai-security-research-radar",
+      "size_kb": 2704,
+      "description": " AI Security Research Radar — AI for security and security for AI",
+      "stars": 9,
+      "updated_at": "2026-12-16T08:21:53Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Dicklesworthstone/frankenos",
+      "clone_url": "https://github.com/Dicklesworthstone/frankenos.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dicklesworthstone__frankenos",
+      "size_kb": 16895,
+      "description": "Design for an agent-native operating system in memory-safe Rust, with a capability kernel, confined Linux applications, deterministic simulation, and a queryable system history.",
+      "stars": 9,
+      "updated_at": "2026-12-15T16:14:50Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Alphalite07/Bioacoustics-Suite",
+      "clone_url": "https://github.com/Alphalite07/Bioacoustics-Suite.git",
+      "dest": "/tmp/public-forensic-corpus/git/Alphalite07__Bioacoustics-Suite",
+      "size_kb": 22456,
+      "description": "Marine & ultrasonic (96–500 kHz) bioacoustics workbench uniting Raven Pro, Triton LTSA, PAMGuard, Praat forensics, ecological indices & active-learning AI.",
+      "stars": 2,
+      "updated_at": "2026-12-17T07:05:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "SynTechRev/ODIA",
+      "clone_url": "https://github.com/SynTechRev/ODIA.git",
+      "dest": "/tmp/public-forensic-corpus/git/SynTechRev__ODIA",
+      "size_kb": 23196,
+      "description": "Civic-accountability intelligence platform for local-only forensic audit of legal & government documents. 10-detector anomaly engine, Cross-Entity Analysis Protocol V1.0, multi-jurisdictional. Python 3.11+, FastAPI, Next.js, Electron desktop. MIT-licensed.",
+      "stars": 2,
+      "updated_at": "2026-11-02T04:30:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ip2867/ctf-re-skills",
+      "clone_url": "https://github.com/ip2867/ctf-re-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/ip2867__ctf-re-skills",
+      "size_kb": 260,
+      "description": "CTF 逆向知识库：14 份方法论技能 + 65 篇可检索条目，纯 Markdown，可被任意 AI 工具加载",
+      "stars": 1,
+      "updated_at": "2026-11-20T11:27:37Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "dahai80/fusion-bench",
+      "clone_url": "https://github.com/dahai80/fusion-bench.git",
+      "dest": "/tmp/public-forensic-corpus/git/dahai80__fusion-bench",
+      "size_kb": 2434,
+      "description": "Reproducible benchmark suite for Apple Silicon AI (M1–M5). Measures tok/s, quantization PPL tax, UMA memory footprint & real-world Agent pass rates across MLX & llama.cpp.",
+      "stars": 1,
+      "updated_at": "2026-12-07T12:30:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "triwahyu45/ARSENAL",
+      "clone_url": "https://github.com/triwahyu45/ARSENAL.git",
+      "dest": "/tmp/public-forensic-corpus/git/triwahyu45__ARSENAL",
+      "size_kb": 2466,
+      "description": "22 Free Local-First AI Agent Skills (Claude Code, Antigravity, OpenCode, Codex) — Video, 3D/CAD, Audio, Robotics, Web UI, DevOps & Windows Forensics.",
+      "stars": 1,
+      "updated_at": "2026-12-14T13:37:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "YANGnh/ForensicsKB",
+      "clone_url": "https://github.com/YANGnh/ForensicsKB.git",
+      "dest": "/tmp/public-forensic-corpus/git/YANGnh__ForensicsKB",
+      "size_kb": 6613,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-05T05:19:24Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "HJSSSRX/autoforensicai_data",
+      "clone_url": "https://github.com/HJSSSRX/autoforensicai_data.git",
+      "dest": "/tmp/public-forensic-corpus/git/HJSSSRX__autoforensicai_data",
+      "size_kb": 917,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-05-09T08:38:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "C1oudfL0w0/CTF_Repo_2024",
+      "clone_url": "https://github.com/C1oudfL0w0/CTF_Repo_2024.git",
+      "dest": "/tmp/public-forensic-corpus/git/C1oudfL0w0__CTF_Repo_2024",
+      "size_kb": 3857376,
+      "description": " 2024 CTF Mainly Web Challenge Package ",
+      "stars": 0,
+      "updated_at": "2026-09-09T11:17:19Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Fuchen1269/ForenDock",
+      "clone_url": "https://github.com/Fuchen1269/ForenDock.git",
+      "dest": "/tmp/public-forensic-corpus/git/Fuchen1269__ForenDock",
+      "size_kb": 2720,
+      "description": "证枢 ForenDock · 面向电子数据取证竞赛与教学的 macOS 离线工作台",
+      "stars": 0,
+      "updated_at": "2026-12-16T01:23:30Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Naga5aki/dsh-forensics",
+      "clone_url": "https://github.com/Naga5aki/dsh-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Naga5aki__dsh-forensics",
+      "size_kb": 708,
+      "description": "dsh-forensics · 本地电子数据取证与证据复核插件，适用于 DeepSeek Harness。",
+      "stars": 0,
+      "updated_at": "2026-12-12T11:54:28Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "TLayol/home-credit-default-risk-ml-pipeline",
+      "clone_url": "https://github.com/TLayol/home-credit-default-risk-ml-pipeline.git",
+      "dest": "/tmp/public-forensic-corpus/git/TLayol__home-credit-default-risk-ml-pipeline",
+      "size_kb": 3784,
+      "description": "Leak-free scikit-learn ML pipeline predicting credit default risk on Home Credit (307,511 loans; Stratified 70/15/15 split, HistGradientBoosting ROC-AUC 0.7664, F2 threshold tuning, FP/FN error forensics, 10/10 pytest)",
+      "stars": 0,
+      "updated_at": "2026-12-18T08:09:06Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Rizkijack/savant-log-forensics",
+      "clone_url": "https://github.com/Rizkijack/savant-log-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rizkijack__savant-log-forensics",
+      "size_kb": 946,
+      "description": "Log forensics over 3.2M tokens of server logs in one SubQ Savant context â€” no chunking, no RAG.",
+      "stars": 0,
+      "updated_at": "2026-12-18T04:59:42Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "virtualtradrs/ethical-hacking-roadmap",
+      "clone_url": "https://github.com/virtualtradrs/ethical-hacking-roadmap.git",
+      "dest": "/tmp/public-forensic-corpus/git/virtualtradrs__ethical-hacking-roadmap",
+      "size_kb": 26,
+      "description": "A curated, legal, step-by-step ethical hacking roadmap from zero to responsible disclosure — eight stages with hand-checked labs and an ethics-first frame.",
+      "stars": 0,
+      "updated_at": "2026-12-18T02:05:38Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Ghostalex07/AEGISRANGE",
+      "clone_url": "https://github.com/Ghostalex07/AEGISRANGE.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ghostalex07__AEGISRANGE",
+      "size_kb": 2347,
+      "description": "Local-first Rust laboratory for telemetry integrity, exact-byte evidence, BLAKE3 hashing and verified resume",
+      "stars": 0,
+      "updated_at": "2026-12-15T09:23:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "junxit/ai-status-archive",
+      "clone_url": "https://github.com/junxit/ai-status-archive.git",
+      "dest": "/tmp/public-forensic-corpus/git/junxit__ai-status-archive",
+      "size_kb": 581,
+      "description": "Git-native forensic archive of AI provider service status. Polls OpenAI, Anthropic, and Google Cloud every 5 minutes and commits only when state changes — the git history is the time-series database.",
+      "stars": 0,
+      "updated_at": "2026-11-12T16:54:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sub1r/ai-media-forensics",
+      "clone_url": "https://github.com/Sub1r/ai-media-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sub1r__ai-media-forensics",
+      "size_kb": 993,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-16T11:21:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dilmani773/APEXIS",
+      "clone_url": "https://github.com/dilmani773/APEXIS.git",
+      "dest": "/tmp/public-forensic-corpus/git/dilmani773__APEXIS",
+      "size_kb": 396,
+      "description": "ML-powered API security intelligence platform — detects threats, scores risk, and generates forensic incident reports using ensemble anomaly detection + RAG-augmented LLM analysis.",
+      "stars": 0,
+      "updated_at": "2026-08-02T11:12:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dhwaniagarwal13/red-flag-indicator",
+      "clone_url": "https://github.com/dhwaniagarwal13/red-flag-indicator.git",
+      "dest": "/tmp/public-forensic-corpus/git/dhwaniagarwal13__red-flag-indicator",
+      "size_kb": 191,
+      "description": "Point-in-time forensic-accounting screener on SEC EDGAR XBRL data: dbt + DuckDB pipeline computing Beneish M-Score, Altman Z-Score, and Piotroski F-Score, validated against real fraud cases and an academic accrual backtest.",
+      "stars": 0,
+      "updated_at": "2026-11-12T13:58:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mr-radix/ChainGuard-TRACE",
+      "clone_url": "https://github.com/mr-radix/ChainGuard-TRACE.git",
+      "dest": "/tmp/public-forensic-corpus/git/mr-radix__ChainGuard-TRACE",
+      "size_kb": 14099,
+      "description": "Bitcoin transaction-graph risk analysis & tracing platform focused on honest temporal evaluation, calibration, abstention, and evidence-linked forensic leads.",
+      "stars": 0,
+      "updated_at": "2026-12-14T21:06:52Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "OptimumAF/LocalLore",
+      "clone_url": "https://github.com/OptimumAF/LocalLore.git",
+      "dest": "/tmp/public-forensic-corpus/git/OptimumAF__LocalLore",
+      "size_kb": 25243,
+      "description": "Source-available single-player storytelling for Windows, with local dialogue, persistent world state, and character memory.",
+      "stars": 0,
+      "updated_at": "2026-12-04T09:50:57Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 42984, \"question_units\": 47086, \"modalities\": {\"network\": 20662, \"ics_ot\": 11019, \"program_reverse\": 8685, \"stego_media\": 14036, \"encrypted_archive\": 9353, \"server_linux\": 12148, \"disk\": 10614, \"other\": 3914, \"vehicle\": 11103, \"memory\": 11188, \"mobile\": 4412, \"database\": 4440, \"email\": 11549, \"drone\": 360, \"windows\": 5855, \"iot\": 1929, \"macos_host\": 681, \"cloud\": 1551}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 47 broadens year-specific and domestic/international competition corpora across QiangWang, LongJian, XihuLunjian, WangDing, XiangYun, PengCheng, Anheng, Meiya, Shuzheng, XCTF, N1CTF, UIUCTF, NahamCon, PatriotCTF, SunshineCTF, LACTF and BuckeyeCTF. Evidence remains outside git; only provenance and indexes are committed."
+}

@@ -1,0 +1,30 @@
+{
+  "sample": "Kaito-Yuzus/reiko_acquisition public WhatsApp extraction",
+  "validated_at": "2026-12-18",
+  "crypt14": {
+    "status": "authenticated_decrypted",
+    "database": "msgstore.db.crypt14",
+    "decryption_format": "protobuf header verified AES-GCM + zlib",
+    "encrypted_sha256": "543a65dd426e06e7f5037d1146d4449d134af411337abba3bee4fff5f664b89c",
+    "output_sha256": "eaf115ff1e9a1001f19e5e93a7e9328e2d24c09e9f2cc43e95fdb3058202930e",
+    "output_bytes": 1662976,
+    "sqlite_tables_scanned": 199,
+    "record_rows_scanned": 1106,
+    "btree_recovery_candidates": 420
+  },
+  "key_rotation_behavior": "four dated backups correctly reported key signature mismatch rather than being falsely decrypted",
+  "incremental_behavior": "msgstore-increment-1 authenticates and exports as an internal ZIP container for manual continuation; it is not falsely treated as a SQLite msgstore",
+  "notes": "crypt14 payload uses protobuf key-signature/IV envelope; GCM tag is the 16 bytes before a 16-byte trailer, not the final bytes. Plaintext key material is never written to artifacts.",
+  "crypt14_incremental": {
+    "status": "authenticated_decrypted",
+    "decrypted_content_type": "zip_container",
+    "output_sha256": "cb8a2d0af7efe3216d7dd2a4e02bc0028f184f89dc1db1a50c9d72ab230600c1",
+    "output_bytes": 4878,
+    "zip_members": [
+      "sequences.json",
+      "messages.bin",
+      "props_deleted_1.json"
+    ],
+    "manual_next_step": "Authenticated plaintext is preserved as ZIP so analysts can inspect internal incremental members even though the format is undocumented."
+  }
+}
