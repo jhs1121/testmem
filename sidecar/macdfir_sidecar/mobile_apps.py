@@ -4176,6 +4176,11 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                 query=f'SELECT local_id,server_id,local_type,real_sender_id,create_time,message_content{","+",".join(optional) if optional else ""} FROM "{table}" LIMIT ?'
                 for row in conn.execute(query,(max_rows_per_table,)):
                     raw=row["message_content"];text,encoding=wcdb_blob_text(raw,zstd_cache)
+                    packed_blob=row["packed_info_data"] if "packed_info_data" in row.keys() else None
+                    compress_blob=row["compress_content"] if "compress_content" in row.keys() else None
+                    if not text and isinstance(compress_blob,(bytes,bytearray)):
+                        compressed_text,compressed_encoding=wcdb_blob_text(bytes(compress_blob),zstd_cache)
+                        if compressed_text:text,encoding=compressed_text,"compress_content:"+compressed_encoding
                     raw_type=int(row["local_type"] or 0);base_type=raw_type&0xffffffff;app_subtype=raw_type>>32
                     label,parsed=parse_wechat4_xml_content(text,base_type)
                     if base_type==49 and app_subtype:label=f"app-{app_subtype}"
@@ -4184,14 +4189,12 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                     if room_match:
                         group_sender=room_match.group(1);parsed=parsed[room_match.end():]
                     media_md5s=sorted({part.lower() for match in re.findall(r"(?i)(?:md5|voicemd5|fullmd5)=[\"']([0-9a-f]{32})[\"']|<fullmd5>([0-9a-f]{32})</fullmd5>",text) for part in ((match,) if isinstance(match,str) else match) if part})
-                    packed_blob=row["packed_info_data"] if "packed_info_data" in row.keys() else None
-                    compress_blob=row["compress_content"] if "compress_content" in row.keys() else None
                     for aux in (packed_blob,compress_blob):
                         if isinstance(aux,(bytes,bytearray)):
                             found=re.search(rb"(?i)([0-9a-f]{32})",bytes(aux))
                             if found and found.group(1).decode().lower() not in media_md5s:media_md5s.append(found.group(1).decode().lower());media_md5s.sort()
                     structured_detail=parse_wechat4_xml_detail(text)
-                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail,"has_packed_info":isinstance(packed_blob,(bytes,bytearray)),"packed_info_sha256":hashlib.sha256(bytes(packed_blob)).hexdigest() if isinstance(packed_blob,(bytes,bytearray)) else "","has_compress_content":isinstance(compress_blob,(bytes,bytearray)),"compress_content_sha256":hashlib.sha256(bytes(compress_blob)).hexdigest() if isinstance(compress_blob,(bytes,bytearray)) else ""}
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail,"has_packed_info":isinstance(packed_blob,(bytes,bytearray)),"packed_info_sha256":hashlib.sha256(bytes(packed_blob)).hexdigest() if isinstance(packed_blob,(bytes,bytearray)) else "","has_compress_content":isinstance(compress_blob,(bytes,bytearray)),"compress_content_sha256":hashlib.sha256(bytes(compress_blob)).hexdigest() if isinstance(compress_blob,(bytes,bytearray)) else "","packed_info_hex_preview":bytes(packed_blob[:256]).hex() if isinstance(packed_blob,(bytes,bytearray)) else "","compress_content_hex_preview":bytes(compress_blob[:256]).hex() if isinstance(compress_blob,(bytes,bytearray)) else ""}
                     if text.strip().startswith("<"):item["decoded_xml"]=text[:20000]
                     elif encoding.startswith("zstd") or text!=parsed:item["decoded_text"]=text[:20000]
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw);item["raw_hex_preview"]=bytes(raw[:256]).hex()
