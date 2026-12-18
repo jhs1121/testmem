@@ -154,6 +154,30 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     assert payment['sender_hint']=='peer'
 
 
+def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):
+    import sqlite3
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';base=root/'data/data/com.tencent.mobileqq/databases';base.mkdir(parents=True)
+    db=base/'123456789.db';conn=sqlite3.connect(db)
+    conn.execute('create table mr_friend_123456789_New(uin text,name text,remark text)')
+    conn.execute('insert into mr_friend_123456789_New values(?,?,?)',('111','Friend Nick','Friend Remark'))
+    conn.execute('create table mr_troop_123456789(troopuin text,troopname text)')
+    conn.execute('insert into mr_troop_123456789 values(?,?)',('222','Group Name'))
+    conn.execute('create table mr_msg_123456789_111(msgData blob,time int,senderuin text,msgtype int)')
+    conn.execute('insert into mr_msg_123456789_111 values(?,?,?,?)',(b'\x01\x02\x03',1765500000,'111',1))
+    conn.commit();conn.close()
+    media=root/'Tencent/QQfile_recv';media.mkdir(parents=True);(media/'evidence.txt').write_text('hello')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    import json
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    assert any(row.get('record_type')=='qq_contact' and row.get('uin')=='111' for row in rows)
+    assert any(row.get('record_type')=='qq_group' and row.get('group_name')=='Group Name' for row in rows)
+    msg=next(row for row in rows if row.get('record_type')=='qq_message')
+    assert msg['encrypted_or_serialized'] is True
+    assert Path(msg['ciphertext_export_path']).read_bytes()==b'\x01\x02\x03'
+    assert any(row.get('record_type')=='qq_media_file' and 'QQfile_recv' in row.get('source_file','') for row in rows)
+
+
 def test_shared_prefs_account_identity_extraction(tmp_path):
     from macdfir_sidecar.mobile_apps import scan_mobile_root
     root=tmp_path/'phone';prefs=root/'data/data/com.ss.android.ugc.aweme/shared_prefs';prefs.mkdir(parents=True)

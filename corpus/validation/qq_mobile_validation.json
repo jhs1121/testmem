@@ -1,0 +1,12 @@
+{
+  "sample": "Synthetic Android MobileQQ numbered SQLite plus QQfile_recv media inventory",
+  "status": "validated",
+  "validated_records": {
+    "contacts": 1,
+    "groups": 1,
+    "messages": 1,
+    "media_inventory": 1
+  },
+  "ciphertext_handoff": "Encrypted/serialized msgData bytes are exported exactly under qq_ciphertext_exports with SHA256 and hex preview; rows do not claim decryption because Android QQ msgData keys are version-specific.",
+  "manual_handoff": "qq_contact/qq_group rows correlate uin/group identifiers to message table suffixes; qq_media_file rows inventory QQfile_recv/chatpic/shortvideo paths for direct analyst review."
+}

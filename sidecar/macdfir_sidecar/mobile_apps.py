@@ -22,6 +22,7 @@ from .sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
 from .wechat_dat import decrypt_wechat_dat
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
+from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -2255,6 +2256,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 wechat_rows = parse_wechat_sqlite_database(path, relative)
                 if wechat_rows:
                     specialized_rows.extend(wechat_rows)
+            if is_qq_database(path, relative):
+                qq_rows = parse_qq_sqlite_database(path, relative, output_dir)
+                if qq_rows:
+                    specialized_rows.extend(qq_rows)
         except Exception as exc:
             errors.append({"database": relative, "error": str(exc)[:500]})
     for path in files:
@@ -2278,6 +2283,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
+    specialized_rows.extend(scan_qq_media_files(files, root_path))
     for mmkv_path in iter_mmkv_candidates(files, root_path):
         try:
             relative_mmkv = mmkv_path.name if root_path.is_file() else mmkv_path.relative_to(root_path).as_posix()
