@@ -3665,13 +3665,13 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"iOS secure messaging scan failed: {str(exc)[:300]}"})
     try:
-        specialized_rows.extend(scan_itunes_keychain(files, root_path, output_dir))
-    except Exception as exc:
-        errors.append({"database": str(root_path), "error": f"iTunes keychain scan failed: {str(exc)[:300]}"})
-    try:
         specialized_rows.extend(scan_itunes_encrypted_backup_files(files, root_path, output_dir, db_rows, record_rows, carved_rows))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"iTunes encrypted backup scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_itunes_keychain(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"iTunes keychain scan failed: {str(exc)[:300]}"})
     try:
         specialized_rows.extend(scan_android_signal_databases(files, root_path, output_dir))
     except Exception as exc:
