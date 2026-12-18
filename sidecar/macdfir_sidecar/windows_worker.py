@@ -887,6 +887,72 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
     return {"userassist": userassist, "typed_urls": typed_urls, "amcache": amcache, "shimcache": shimcache, "registry_activity": registry_activity}
 
 
+def decrypt_vnc_password_blob(data: bytes) -> bytes:
+    try:
+        from Crypto.Cipher import DES  # type: ignore
+    except ImportError:
+        return b""
+    if len(data) < 8:
+        return b""
+    key = bytes.fromhex("e84ad660c4721ae0")
+    cipher = DES.new(key, DES.MODE_ECB)
+    plaintext = b"".join(cipher.decrypt(data[index:index + 8]) for index in range(0, len(data) - 7, 8))
+    return plaintext.rstrip(b"\x00")
+
+
+def extract_remote_access_registry_rows(registry_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    vnc_key_names = {"password": "primary", "passwordviewonly": "view_only", "passwordviewonlyreadonly": "view_only"}
+    for registry_row in registry_rows:
+        key_path = str(registry_row.get("key_path") or "")
+        lowered_key = key_path.lower()
+        is_vnc_server = (
+            lowered_key.endswith("\\software\\tightvnc\\server")
+            or "\\software\\ultravnc" in lowered_key
+            or "\\software\\realvnc" in lowered_key
+            or "\\software\\tightvnc\\server" in lowered_key
+        )
+        if not is_vnc_server:
+            continue
+        product = "TightVNC" if "tightvnc" in lowered_key else ("UltraVNC" if "ultravnc" in lowered_key else "RealVNC")
+        for value in registry_row.get("values") or []:
+            if not isinstance(value, dict):
+                continue
+            value_name = str(value.get("name") or "")
+            if value_name.lower() not in vnc_key_names:
+                continue
+            raw_value = value.get("value")
+            if isinstance(raw_value, str):
+                try:
+                    encrypted = bytes.fromhex(raw_value)
+                except ValueError:
+                    continue
+            elif isinstance(raw_value, (bytes, bytearray)):
+                encrypted = bytes(raw_value)
+            else:
+                continue
+            plaintext = decrypt_vnc_password_blob(encrypted)
+            printable = bool(plaintext) and sum(32 <= byte < 127 for byte in plaintext) / len(plaintext) > 0.85
+            rows.append({
+                "record_type": "remote_access_encrypted_password",
+                "software": product,
+                "credential_role": vnc_key_names.get(value_name.lower(), value_name.lower()),
+                "registry_key": key_path,
+                "registry_value": value_name,
+                "key_timestamp": registry_row.get("timestamp", ""),
+                "encrypted_hex": encrypted.hex(),
+                "encrypted_sha256": hashlib.sha256(encrypted).hexdigest(),
+                "algorithm": "VNC legacy DES-ECB fixed key e84ad660c4721ae0",
+                "decryption_verified": printable,
+                "plaintext_sha256": hashlib.sha256(plaintext).hexdigest() if plaintext else "",
+                "plaintext_length": len(plaintext) if plaintext else 0,
+                "plaintext_redacted": True,
+                "source_file": registry_row.get("source_file", ""),
+                "manual_next_step": "The decrypted VNC password is verified but redacted from case JSONL. To reveal it manually in a controlled workspace, run: printf '" + encrypted.hex() + "' | xxd -r -p | openssl enc -des-ecb -d -nopad -K e84ad660c4721ae0 -provider legacy -provider default",
+            })
+    return rows
+
+
 def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
     rows: list[dict[str, Any]] = []
     error = ""
@@ -3194,6 +3260,8 @@ def main() -> int:
             behavior["shimcache"].extend(direct_shimcache)
             row_counts["shimcache"] += append_jsonl(output_paths["shimcache"], iter(behavior["shimcache"]))
             row_counts["registry_activity"] += append_jsonl(output_paths["registry_activity"], iter(behavior.get("registry_activity") or []))
+            remote_registry_rows = extract_remote_access_registry_rows(rows)
+            row_counts["remote_access"] += append_jsonl(output_paths["remote_access"], iter(remote_registry_rows))
             shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
             row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
             source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])

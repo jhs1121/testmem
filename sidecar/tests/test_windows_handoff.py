@@ -1,5 +1,7 @@
 import json
 import tempfile
+
+import pytest
 from pathlib import Path
 
 from macdfir_sidecar.windows_artifacts import write_windows_analyst_handoff
@@ -24,3 +26,9 @@ def test_parse_simple_john_show():
     from macdfir_sidecar.password_crack import parse_simple_john_show
     rows = parse_simple_john_show("alice:password123\nbob:Secret!2026\n\n1 password hash cracked, 0 left\n")
     assert rows == [{"username": "alice", "password": "password123"}, {"username": "bob", "password": "Secret!2026"}]
+
+def test_vnc_legacy_password_decrypt_redaction_vector():
+    pytest.importorskip("evtx")
+    pytest.importorskip("Crypto.Cipher")
+    from macdfir_sidecar.windows_worker import decrypt_vnc_password_blob
+    assert decrypt_vnc_password_blob(bytes.fromhex("7e9b311248b7c8a8")) == b"Slay4U!!"
