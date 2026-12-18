@@ -27,8 +27,9 @@
     "mobile analyst handoff explicitly aggregates decrypted WeChat/QQ databases, semantic exports, and segmented media outputs",
     "image/video/voice MD5 extraction from message XML",
     "message-export line to decrypted .dat media correlation",
-    "analyst handoff cites correlated message JSONL line beside decoded media"
+    "analyst handoff cites correlated message JSONL line beside decoded media",
+    "JPEG/PNG trailing container footer trimmed and image completeness recorded"
   ],
-  "test_result": "6 passed in 1.00s",
+  "test_result": "6 passed in 0.96s",
   "caveat": "WeChat 4.1.10+ may not retain keys as memory strings and live key capture/instrumentation is outside offline image analysis; exported memory/config artifacts remain required. Full application semantics, CDN media, group-message edge cases and uncommon protobuf payloads still require manual validation; controlled decrypted databases/table rows/media are first-class analyst handoff artifacts"
 }

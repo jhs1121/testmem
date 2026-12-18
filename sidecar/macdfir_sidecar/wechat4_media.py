@@ -36,19 +36,31 @@ def unpad_pkcs7(data: bytes) -> bytes|None:
     if 1<=pad<=16 and data[-pad:]==bytes([pad])*pad:return data[:-pad]
     return None
 
+IMG_END_MARK=((b"\xff\xd8",b"\xff\xd9"),(b"\x89PNG\r\n\x1a\n",b"\x49\x45\x4e\x44\xae\x42\x60\x82"))
 
-def decrypt_wechat4_dat(data: bytes,aes_key: bytes,xor_key: int) -> tuple[bytes|None,str,str]:
+
+def strip_container_footer(plain: bytes) -> tuple[bytes,int]:
+    for start,end in IMG_END_MARK:
+        if not plain.startswith(start) or len(plain)<=len(end):continue
+        if plain.endswith(end):return plain,0
+        index=plain.rfind(end)
+        if index>0 and len(plain)-index-len(end)<=32:return plain[:index+len(end)],len(plain)-index-len(end)
+    return plain,0
+
+
+def decrypt_wechat4_dat(data: bytes,aes_key: bytes,xor_key: int) -> tuple[bytes|None,str,str,int]:
     from Crypto.Cipher import AES
-    if not data.startswith(IMAGE_MAGIC):return None,"","not-wechat4-magic"
-    if len(data)<16:return None,"","incomplete-header"
+    if not data.startswith(IMAGE_MAGIC):return None,"","not-wechat4-magic",0
+    if len(data)<16:return None,"","incomplete-header",0
     aes_len,xor_len=struct.unpack("<II",data[6:14]);body=data[15:]
     aes_block_len=aes_len+16
-    if len(body)<aes_block_len+xor_len:return None,"",f"length-mismatch:aes={aes_len},xor={xor_len},body={len(body)}"
+    if len(body)<aes_block_len+xor_len:return None,"",f"length-mismatch:aes={aes_len},xor={xor_len},body={len(body)}",0
     head=unpad_pkcs7(AES.new(aes_key,AES.MODE_ECB).decrypt(body[:aes_block_len]))
-    if head is None:return None,"","pkcs7-authentication-failed"
+    if head is None:return None,"","pkcs7-authentication-failed",0
     middle_end=len(body)-xor_len
     plain=head+body[aes_block_len:middle_end]+bytes(byte^xor_key for byte in body[middle_end:])
-    return plain,guess_extension(plain),""
+    plain,footer_bytes=strip_container_footer(plain)
+    return plain,guess_extension(plain),"",footer_bytes
 
 
 def collect_wechat4_key_material(files: list[Path],root_path: Path,max_files:int=2000) -> dict[str,Any]:
@@ -92,7 +104,7 @@ def scan_wechat4_dat_files(files: list[Path],root_path: Path,output_dir: Path,ma
                 if attempts>=max_key_attempts:break
                 attempts+=1
                 key=resolved.get((code,wxid)) or derive_image_key(code,wxid);resolved[(code,wxid)]=key
-                plain,ext,error=decrypt_wechat4_dat(data,*key)
+                plain,ext,error,footer_bytes=decrypt_wechat4_dat(data,*key)
                 if error:errors.append(error);continue
                 if plain is None or ext=="bin":errors.append("plaintext-magic-not-recognized");continue
                 digest=hashlib.sha256(plain).hexdigest();decoded_dir.mkdir(parents=True,exist_ok=True)
@@ -105,7 +117,7 @@ def scan_wechat4_dat_files(files: list[Path],root_path: Path,output_dir: Path,ma
                         index=plain.find(marker)
                         if index>=0:
                             hevc_path=str(decoded_dir/f"{digest[:16]}_{safe}.hevc");Path(hevc_path).write_bytes(plain[index:]);break
-                row.update({"decrypted":True,"decoded_path":str(target),"decoded_sha256":digest,"decoded_size":len(plain),"decoded_type":ext,"hevc_stream":hevc_path,"code":code,"xor_key_hex":hex(key[1]),"aes_key_sha256":hashlib.sha256(key[0]).hexdigest(),"wxid":wxid,"manual_next_step":"Open the decoded media. Decryption is authenticated structurally by AES PKCS7 and plaintext magic; correlate wxid/code/source path/hash with the message database manually. AES key bytes are not recorded."})
+                row.update({"decrypted":True,"decoded_path":str(target),"decoded_sha256":digest,"decoded_size":len(plain),"decoded_type":ext,"footer_trimmed_bytes":footer_bytes,"image_complete":bool((ext=="jpg" and plain.endswith(b"\xff\xd9")) or (ext=="png" and plain.endswith(b"\x49\x45\x4e\x44\xae\x42\x60\x82"))),"hevc_stream":hevc_path,"code":code,"xor_key_hex":hex(key[1]),"aes_key_sha256":hashlib.sha256(key[0]).hexdigest(),"wxid":wxid,"manual_next_step":"Open the decoded media. Decryption is authenticated structurally by AES PKCS7 and plaintext magic; correlate wxid/code/source path/hash with the message database manually. AES key bytes are not recorded."})
                 decrypted=True;break
             if decrypted or attempts>=max_key_attempts:break
         if not decrypted:
