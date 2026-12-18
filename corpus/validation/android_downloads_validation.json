@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic Android downloads.db DownloadProvider database",
+  "status": "validated",
+  "url": "https://example.com/evidence.apk",
+  "local_uri": "file:///sdcard/Download/evidence.apk",
+  "bytes": "100/100",
+  "manual_handoff": "Download rows preserve provider row id, URL/title/description, local/content URI, MIME/media type, status, byte progress, last modification, deleted flag, destination and notification package plus raw schema subset for manual correlation with MediaStore."
+}

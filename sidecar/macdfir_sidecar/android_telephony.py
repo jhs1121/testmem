@@ -230,10 +230,53 @@ def parse_contacts_database(path: Path, source: str, max_rows: int = 10000) -> l
     return rows
 
 
+def parse_android_downloads_database(path: Path, source: str, max_rows: int = 10000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = readonly(path)
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "downloads" not in tables:
+            return rows
+        cols = columns(conn, "downloads")
+        select = ",".join(f'"{column}"' for column in cols)
+        order = "lastmod" if "lastmod" in cols else "_id"
+        for item in conn.execute(f"SELECT {select} FROM downloads ORDER BY {order} LIMIT ?", (max_rows,)):
+            row = dict(item)
+            rows.append({
+                "record_type": "android_download",
+                "database": source,
+                "row_id": row.get("_id"),
+                "url": row.get("uri") or "",
+                "title": row.get("title") or "",
+                "description": row.get("description") or "",
+                "local_uri": row.get("local_uri") or row.get("mediaprovider_uri") or "",
+                "media_type": row.get("media_type") or row.get("mimetype") or "",
+                "status": row.get("status"),
+                "bytes_so_far": row.get("current_bytes"),
+                "total_bytes": row.get("total_bytes"),
+                "last_modified_utc": iso_ms(row.get("lastmod")),
+                "deleted": bool(row.get("deleted")),
+                "destination": row.get("destination"),
+                "notification_package": row.get("notificationpackage") or row.get("notificationextras") or "",
+                "raw_subset": {key: row.get(key) for key in list(row.keys())[:40]},
+                "manual_next_step": "Android DownloadProvider row. Validate status/destination/local_uri and byte counts; deleted rows may persist in SQLite carving and media files should be correlated through MediaStore.",
+            })
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+    return rows
+
+
 def parse_android_telephony_database(path: Path, source: str, output_dir: Path | None = None) -> list[dict[str, Any]]:
     name = path.name.lower()
     if name in {"mmssms.db", "sms.db", "mms.db"} or "telephony" in source.lower():
         return parse_mmssms_database(path, source, output_dir)
+    if name in {"downloads.db", "download.db"} or "downloads" in source.lower():
+        return parse_android_downloads_database(path, source)
     if name in {"contacts2.db", "contacts.db", "calllog.db"} or "contacts" in source.lower():
         return parse_contacts_database(path, source)
     return []

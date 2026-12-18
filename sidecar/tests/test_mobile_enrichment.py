@@ -237,6 +237,10 @@ def test_android_sms_contacts_and_call_log(tmp_path):
     conn.execute('create table calls(_id integer,number text,name text,date integer,duration integer,type integer,is_read integer)')
     conn.execute('insert into calls values(1,?,?,1700000000000,32,3,0)',('13800138000','Alice'))
     conn.commit();conn.close()
+    conn=sqlite3.connect(root/'downloads.db')
+    conn.execute('create table downloads(_id integer,uri text,title text,description text,local_uri text,media_type text,status integer,current_bytes integer,total_bytes integer,lastmod integer,deleted integer,destination integer,notificationpackage text)')
+    conn.execute('insert into downloads values(1,?,?,?,?,?,?,?,?,?,?,?,?)',('https://example.com/evidence.apk','evidence.apk','download','file:///sdcard/Download/evidence.apk','application/vnd.android.package-archive',200,100,100,1700000000000,0,0,'com.android.chrome'))
+    conn.commit();conn.close()
     out=tmp_path/'out';scan_mobile_root(root,out)
     rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
     sms=next(row for row in rows if row.get('record_type')=='android_sms_message')
@@ -249,6 +253,8 @@ def test_android_sms_contacts_and_call_log(tmp_path):
     part=next(row for row in rows if row.get('record_type')=='android_mms_part')
     assert pdu['sender']=='+8613800138000' and pdu['recipients']==['+8613900139000']
     assert part['content_type']=='image/jpeg' and part['export_path'] and (tmp_path/'out'/'android_mms_parts'/'mms_1_1_photo.jpg').exists()
+    download=next(row for row in rows if row.get('record_type')=='android_download')
+    assert download['url']=='https://example.com/evidence.apk' and download['bytes_so_far']==100
 
 
 def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):
