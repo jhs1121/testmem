@@ -18,7 +18,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
-from .sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
+from .sqlcipher import decrypt_sqlcipher_auto, entropy as byte_entropy, is_probable_sqlcipher
 from .wechat_dat import decrypt_wechat_dat
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
@@ -2709,6 +2709,63 @@ def parse_firefox_logins_json(path: Path, relative: str, max_rows: int = 5000) -
     return rows
 
 
+def scan_encrypted_mobile_artifacts(files: list[Path], root_path: Path, max_rows: int = 500) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    interesting_names = {"data.xml", "dataupi.xml", "dataerupee.xml", "keystore", "keychain", "master_key", "masterkey"}
+    compressed_magic = (b"PK\x03\x04", b"\x1f\x8b", b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07", b"\xfd7zXZ\x00", b"\x28\xb5\x2f\xfd")
+    for path in files:
+        if len(rows) >= max_rows:
+            break
+        try:
+            size = path.stat().st_size
+            if size < 24 or size > 100 * 1024 * 1024:
+                continue
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+            lowered = relative.lower()
+            name = path.name.lower()
+            suffix = path.suffix.lower()
+            interesting = (
+                name in interesting_names
+                or suffix in {".enc", ".keystore", ".key", ".crypt", ".crypto"}
+                or "keystore" in lowered
+                or "encrypted" in lowered
+                or ("shared_prefs" in lowered and suffix == ".xml")
+            )
+            if not interesting or suffix in {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}:
+                continue
+            with path.open("rb") as handle:
+                sample = handle.read(min(size, 8192))
+            if sample.startswith(compressed_magic):
+                continue
+            entropy_value = byte_entropy(sample)
+            xml_plaintext = sample.lstrip().startswith((b"<", b"<?xml"))
+            explicit = name in interesting_names or suffix in {".enc", ".keystore", ".key", ".crypt", ".crypto"} or "keystore" in lowered or "encrypted" in lowered
+            if not explicit and xml_plaintext:
+                continue
+            if entropy_value < 7.0 and not explicit:
+                continue
+            if "keystore" in lowered or suffix in {".keystore", ".key"}:
+                protection = "android-keystore-or-key-material"
+            elif "shared_prefs" in lowered:
+                protection = "possible-tee-bound-encrypted-shared-preferences"
+            elif entropy_value >= 7.45:
+                protection = "high-entropy-encrypted-or-compressed-application-data"
+            else:
+                protection = "explicitly-named-encrypted-artifact"
+            rows.append({
+                "record_type": "mobile_encrypted_artifact_inventory",
+                "file": relative,
+                "size_bytes": size,
+                "sample_entropy": round(entropy_value, 4),
+                "protection_class": protection,
+                "plaintext_xml": xml_plaintext,
+                "manual_next_step": "Encrypted/protected mobile artifact inventoried without claiming decryption. Determine the app-specific KEK/TEE/keystore wrapping chain from acquisition context, paired device state or application reversing before attempting decryption; compressed/high-entropy files are not proof of encryption.",
+            })
+        except OSError:
+            continue
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -2720,6 +2777,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     scanned = 0
     embedded_media_db_count = 0
     carve_deadline = time.monotonic() + CARVE_TIME_BUDGET_SECONDS
+    specialized_rows.extend(scan_encrypted_mobile_artifacts(files, root_path))
     for path in files:
         if scanned >= MAX_DBS:
             break

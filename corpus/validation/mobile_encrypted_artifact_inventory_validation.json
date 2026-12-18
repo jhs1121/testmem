@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic high-entropy Android shared_prefs/DataUPI.xml artifact",
+  "status": "validated",
+  "entropy": 7.898,
+  "protection_class": "possible-tee-bound-encrypted-shared-preferences",
+  "manual_handoff": "artifact is inventoried with path/size/entropy and no false decryption claim; next steps require KEK/TEE/keystore context or app reversing",
+  "coverage": "Data.xml/DataUPI.xml/DataERUPEE.xml, keystore/key paths, explicit encrypted extensions, high-entropy non-plaintext shared preferences"
+}
