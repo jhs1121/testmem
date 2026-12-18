@@ -20,6 +20,9 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     mail = root / "home/lha/.deepinwine/Foxmail/mail"
     mail.mkdir(parents=True)
     (mail / "phish.eml").write_text("From: hf13338261292@outlook.com\nTo: victim\nSubject: 钓鱼通知\n\nbody", encoding="utf-8")
+    ext = root / "home/lha/.config/google-chrome/Default/Extensions/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/1.0_0"
+    ext.mkdir(parents=True)
+    (ext / "manifest.json").write_text('{"manifest_version":3,"name":"Linux Ext","version":"1.0","permissions":["tabs"],"host_permissions":["<all_urls>"]}', encoding="utf-8")
 
     output = tmp_path / "out"
     summary = scan_linux_root(root, output)
@@ -30,3 +33,6 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     sqlite_rows = [row for row in rows if row.get("record_type") == "linux_desktop_sqlite_record"]
     assert any(row.get("interesting_values", {}).get("value") == "OpenRouter" for row in sqlite_rows)
     assert any(row.get("interesting_values", {}).get("value") == "sk-test" and row.get("ai_config_hint") for row in sqlite_rows)
+    extension_rows = [json.loads(line) for line in (output / "linux_browser_extensions.jsonl").read_text().splitlines() if line.strip()]
+    assert extension_rows and extension_rows[0]["name"] == "Linux Ext"
+    assert "broad-or-sensitive-permission:<all_urls>" in extension_rows[0]["risk_indicators"]

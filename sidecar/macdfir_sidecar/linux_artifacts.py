@@ -14,6 +14,11 @@ from .disk import evidence_container_path, scan_disk_image, sleuthkit_image
 from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .linux_desktop import is_desktop_linux_candidate, parse_desktop_file
+try:
+    from .browser_cache import scan_browser_caches
+    from .browser_extensions import scan_browser_extensions
+except ImportError:
+    scan_browser_caches = scan_browser_extensions = None
 
 SYSLOG_TS = re.compile(r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+(.*)$")
 AUTH_EVENT = re.compile(r"(Accepted|Failed)\s+(password|publickey|keyboard-interactive/pam)\s+for\s+(?:invalid user\s+)?(\S+)\s+from\s+([0-9a-fA-F:.]+)")
@@ -37,6 +42,8 @@ LINUX_TABLES = {
     "linux_nas.jsonl": ("linux_nas", "NAS/Synology/QNAP Artifacts"),
     "linux_elasticsearch.jsonl": ("linux_elasticsearch", "Elasticsearch Artifacts"),
     "linux_desktop_apps.jsonl": ("linux_desktop_apps", "Linux Desktop Application Artifacts"),
+    "linux_browser_cache.jsonl": ("linux_browser_cache", "Linux Browser Cache Entries"),
+    "linux_browser_extensions.jsonl": ("linux_browser_extensions", "Linux Browser Extensions"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -1041,6 +1048,16 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             interesting = [line for line in text.splitlines() if any(token in line.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])]
             for index, line in enumerate(interesting[-500:], 1):
                 tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": index, "raw": line[:500]})
+    if scan_browser_caches is not None:
+        try:
+            tables["linux_browser_cache.jsonl"].extend(scan_browser_caches(root_path, output_dir))
+        except Exception as exc:
+            tables["linux_browser_cache.jsonl"].append({"record_type": "linux_browser_cache_error", "error": str(exc)[:300]})
+    if scan_browser_extensions is not None:
+        try:
+            tables["linux_browser_extensions.jsonl"].extend(scan_browser_extensions(root_path, output_dir))
+        except Exception as exc:
+            tables["linux_browser_extensions.jsonl"].append({"record_type": "linux_browser_extensions_error", "error": str(exc)[:300]})
     tables["linux_server_indicators.jsonl"].append({**indicators, "root_path": str(root_path)})
     output_dir.mkdir(parents=True, exist_ok=True)
     counts = {}

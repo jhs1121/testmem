@@ -1,0 +1,10 @@
+{
+  "sample": "Synthetic Linux home directory with Chrome extension manifest under .config/google-chrome",
+  "status": "validated",
+  "extension_name": "Linux Ext",
+  "risk_indicators": [
+    "<all_urls>",
+    "tabs"
+  ],
+  "manual_handoff": "Linux browser extension rows reuse the same exported script/hash/manifest handoff as Windows; browser cache scan is opportunistic and preserves raw/decoded bodies when Chromium cache directories exist."
+}
