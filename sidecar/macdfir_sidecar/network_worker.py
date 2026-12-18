@@ -3666,7 +3666,100 @@ def parse_tls_stream(data: bytes) -> list[dict[str, Any]]:
     return rows
 
 
-def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None, vault_sync_rows: list[dict[str, Any]] | None = None) -> None:
+def tls_record_prefix_stats(data: bytes, max_records: int = 80) -> dict[str, Any]:
+    """Summarize a TLS-looking byte prefix without requiring handshake visibility."""
+    start = 0
+    for candidate in range(min(16, max(0, len(data) - 5))):
+        if data[candidate] in (20, 21, 22, 23, 24) and data[candidate + 1] == 3:
+            start = candidate
+            break
+    position = start
+    records = 0
+    lengths: list[int] = []
+    types: list[int] = []
+    while position + 5 <= len(data) and records < max_records:
+        record_type = data[position]
+        version_major = data[position + 1]
+        length = int.from_bytes(data[position + 3:position + 5], "big")
+        if record_type not in (20, 21, 22, 23, 24) or version_major != 3 or length <= 0 or length > 20480 or position + 5 + length > len(data):
+            break
+        records += 1
+        types.append(record_type)
+        lengths.append(length)
+        position += 5 + length
+    return {
+        "record_count_prefix": records,
+        "record_types_hex": "".join(f"{value:02x}" for value in types[:40]),
+        "record_lengths_prefix": lengths[:40],
+        "record_bytes_prefix": position,
+        "leading_padding_bytes": start,
+        "starts_with_handshake": bool(types and types[0] == 22),
+        "starts_with_application_data": bool(types and types[0] == 23),
+    }
+
+
+def export_encrypted_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 120, max_bytes: int = 80 * 1024 * 1024) -> list[dict[str, Any]]:
+    """Export raw encrypted TCP directions so analysts can continue offline.
+
+    PCAPs often start after a TLS/RDP handshake. Even when no key material is
+    available, preserving the exact ciphertext bytes, endpoints, packet range,
+    and TLS record-size prefix is a useful intermediate artifact for manual
+    traffic analysis, key matching, or side-channel study.
+    """
+    rows: list[dict[str, Any]] = []
+    export_dir = output_dir / "encrypted_tcp_streams"
+    total_bytes = 0
+    candidates = []
+    for key, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments)
+            if len(assembled) < 20:
+                continue
+            src, sport, dst, dport = direction
+            stats = tls_record_prefix_stats(assembled)
+            tls_port = sport in {443, 465, 636, 853, 993, 995, 3389, 8006, 8443} or dport in {443, 465, 636, 853, 993, 995, 3389, 8006, 8443}
+            tls_magic = len(assembled) >= 3 and assembled[0] in (20, 21, 22, 23, 24) and assembled[1] == 3
+            if not (tls_port or tls_magic or stats["record_count_prefix"]):
+                continue
+            candidates.append((len(assembled), key, direction, segments, assembled, truncated, stats))
+    candidates.sort(reverse=True, key=lambda item: item[0])
+    for size, key, direction, segments, assembled, truncated, stats in candidates:
+        if len(rows) >= max_streams or total_bytes + size > max_bytes:
+            break
+        src, sport, dst, dport = direction
+        export_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(assembled[:8192] + repr(direction).encode()).hexdigest()[:12]
+        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{src}_{sport}_to_{dst}_{dport}_{digest}.bin")[:180]
+        target = export_dir / safe
+        try:
+            target.write_bytes(assembled)
+        except OSError:
+            continue
+        total_bytes += size
+        indexes = [int(item.get("index") or 0) for item in segments if item.get("index")]
+        rows.append({
+            "kind": "encrypted_tcp_stream",
+            "protocol": "TCP",
+            "src": src,
+            "dst": dst,
+            "sport": sport,
+            "dport": dport,
+            "timestamp": segments[0].get("timestamp", "") if segments else "",
+            "stream_truncated": bool(truncated),
+            "bytes": size,
+            "sha256": hashlib.sha256(assembled).hexdigest(),
+            "exported_file": str(target),
+            "packet_index_start": min(indexes) if indexes else "",
+            "packet_index_end": max(indexes) if indexes else "",
+            "packet_count": len(indexes),
+            "connection_key": repr(key),
+            **stats,
+            "manual_next_step": "TLS/RDP ciphertext preserved; no key material was visible in this capture slice. Correlate endpoints with memory/disk key material, then decrypt externally or inspect record sizes/timing.",
+        })
+    return rows
+
+
+def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None, vault_sync_rows: list[dict[str, Any]] | None = None, encrypted_stream_rows: list[dict[str, Any]] | None = None) -> None:
     """Write a compact handoff bundle for manual analyst continuation."""
     def rel(path_value: str) -> str:
         if not path_value:
@@ -3720,6 +3813,8 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
         "kerberos_hashes": sum(1 for row in (kerberos_rows or []) if row.get("hashcat_format")),
         "vault_sync_rows": len(vault_sync_rows or []),
         "vault_sync_decrypted": sum(1 for row in (vault_sync_rows or []) if row.get("status") == "decrypted"),
+        "encrypted_tcp_streams": len(encrypted_stream_rows or []),
+        "encrypted_stream_rows": (encrypted_stream_rows or [])[:200],
         "request_body_exports": [row.get("exported_request_body") for row in transactions if row.get("exported_request_body")][:200],
         "high_value_indicators": [row for row in indicators if row.get("answer_candidate") or row.get("severity") in {"critical", "high"}][:200],
         "rows": handoff_rows[:500],
@@ -3732,6 +3827,7 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
         f"- decoded rows: {len(decoded_rows)}",
         f"- handoff rows: {len(handoff_rows)}",
         f"- webshell rows: {len(webshell_rows)}",
+        f"- encrypted TCP stream exports: {len(encrypted_stream_rows or [])}",
         "",
         "Use `exported_file` paths relative to this network output directory. Each row preserves the protocol endpoint, timestamp, transform chain, SHA256, and a short preview so analysis can continue manually even when automatic decoding stops.",
         "",
@@ -3775,6 +3871,13 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
             except (ValueError, TypeError):
                 rel_body = str(exported.get("path") or "")
             lines.append(f"- `{rel_body}` — `{row.get('method', '')} {row.get('host', '')}{row.get('path', '')}`, {exported.get('size_bytes', 0)} bytes, `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`")
+        lines.append("")
+    if encrypted_stream_rows:
+        lines.extend(["## Encrypted TCP stream exports", ""])
+        for row in encrypted_stream_rows[:100]:
+            lines.append(f"- `{rel(str(row.get('exported_file') or ''))}` — `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`, {row.get('bytes', 0)} bytes, packets `{row.get('packet_index_start', '')}..{row.get('packet_index_end', '')}`, TLS prefix records `{row.get('record_count_prefix', 0)}`, truncated `{row.get('stream_truncated', False)}`")
+            lines.append(f"  - sha256: `{row.get('sha256', '')}`; record lengths prefix: `{row.get('record_lengths_prefix', [])}`")
+            lines.append(f"  - manual next step: {row.get('manual_next_step', '')}")
         lines.append("")
     if tls_rows:
         lines.extend(["## TLS session metadata", ""])
@@ -5177,6 +5280,8 @@ def main() -> int:
     decoded_sources.extend(fragmented_udp_payloads)
     decoded_sources.extend(dns_answer_sources)
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
+    encrypted_stream_rows = export_encrypted_tcp_streams(tcp_streams, output_dir)
+    write_jsonl(output_dir / "network_encrypted_tcp_streams.jsonl", encrypted_stream_rows)
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
     write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
@@ -5215,6 +5320,7 @@ def main() -> int:
     stream_stats["syn_burst_covert_rows"] = len(syn_burst_rows)
     stream_stats["syn_burst_covert_summaries"] = sum(1 for row in syn_burst_rows if row.get("kind") == "syn_burst_covert_channel_summary")
     stream_stats["tls_sessions"] = len(tls_rows)
+    stream_stats["encrypted_tcp_streams"] = len(encrypted_stream_rows)
     stream_stats["kerberos_rows"] = len(kerberos_rows)
     stream_stats["kerberos_hashes"] = sum(1 for row in kerberos_rows if row.get("hashcat_format"))
     stream_stats["kerberos_passwords_cracked"] = len(kerberos_plaintexts)
@@ -5265,7 +5371,7 @@ def main() -> int:
             indicators.append({"timestamp": next((row["first_seen"] for row in service_rows if row["server"] == server), ""), "type": "open_service_ports", "severity": "medium", "server": server, "ports": ports, "answer_candidate": ",".join(str(port) for port in ports), "evidence": "TCP SYN-ACK responses"})
     write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
     write_jsonl(indicators_path, indicators)
-    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows, vault_sync_rows)
+    write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows, vault_sync_rows, encrypted_stream_rows)
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)

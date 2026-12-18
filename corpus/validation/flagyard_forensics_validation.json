@@ -1,14 +1,14 @@
 {
-  "validated_at": "2026-12-18T09:44:53Z",
+  "validated_at": "2026-12-18T10:00:30Z",
   "source": "rniedson/flagyard Forensics challenges",
   "challenge_count": 9,
   "status_counts": {
     "ok": 9
   },
-  "exact_public_flag_hits": 6,
-  "with_any_flag_candidate": 6,
+  "exact_public_flag_hits": 7,
+  "with_any_flag_candidate": 8,
   "with_analyst_handoff": 9,
-  "seconds": 216.83,
+  "seconds": 199.77,
   "results": [
     {
       "challenge_slug": "01-off-ledger",
@@ -258,8 +258,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 320,
-      "seconds": 9.93
+      "intermediate_file_count": 324,
+      "seconds": 9.8
     },
     {
       "challenge_slug": "02-roasted-vault",
@@ -550,8 +550,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 529,
-      "seconds": 92.77
+      "intermediate_file_count": 535,
+      "seconds": 87.12
     },
     {
       "challenge_slug": "06-covid-19",
@@ -601,7 +601,7 @@
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
       "intermediate_file_count": 35,
-      "seconds": 1.57
+      "seconds": 1.5
     },
     {
       "challenge_slug": "12-jseverywhere",
@@ -844,8 +844,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 213,
-      "seconds": 12.56
+      "intermediate_file_count": 217,
+      "seconds": 10.59
     },
     {
       "challenge_slug": "14-compressed-confession",
@@ -878,7 +878,7 @@
           "parser": "builtin",
           "artifact_type": "ioc_extraction",
           "count": 2,
-          "rows": 297
+          "rows": 300
         },
         {
           "parser": "builtin",
@@ -1073,6 +1073,12 @@
           "rows": 8653
         },
         {
+          "parser": "windows-artifacts",
+          "artifact_type": "windows_registry_transaction_log",
+          "count": 1,
+          "rows": 1
+        },
+        {
           "parser": "windows-behavior",
           "artifact_type": "windows_behavior",
           "count": 1,
@@ -1085,11 +1091,13 @@
         "artifacts/job_14/media_analyst_handoff.md",
         "artifacts/job_15/media_analyst_handoff.md"
       ],
-      "flag_candidates": [],
-      "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 118,
-      "seconds": 7.05
+      "flag_candidates": [
+        "FlagY{c002ae7b19e980cf07debb55c8d57450}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 121,
+      "seconds": 6.33
     },
     {
       "challenge_slug": "15-recon101",
@@ -1329,8 +1337,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 339,
-      "seconds": 15.87
+      "intermediate_file_count": 341,
+      "seconds": 14.4
     },
     {
       "challenge_slug": "17-cracky",
@@ -1453,7 +1461,7 @@
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
       "intermediate_file_count": 33,
-      "seconds": 4.37
+      "seconds": 3.73
     },
     {
       "challenge_slug": "18-canyouseeme",
@@ -1480,7 +1488,7 @@
           "parser": "builtin",
           "artifact_type": "ioc_extraction",
           "count": 5,
-          "rows": 57
+          "rows": 63
         },
         {
           "parser": "builtin",
@@ -1559,6 +1567,18 @@
           "artifact_type": "git_refs",
           "count": 1,
           "rows": 0
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_artifact_sources",
+          "count": 1,
+          "rows": 5
+        },
+        {
+          "parser": "linux-artifacts",
+          "artifact_type": "linux_blind_sql_injection",
+          "count": 1,
+          "rows": 141
         },
         {
           "parser": "linux-artifacts",
@@ -1697,13 +1717,16 @@
         "artifacts/job_1/archive_analyst_handoff.md",
         "artifacts/job_13/media_analyst_handoff.md",
         "artifacts/job_14/media_analyst_handoff.md",
-        "artifacts/job_15/media_analyst_handoff.md"
+        "artifacts/job_15/media_analyst_handoff.md",
+        "artifacts/job_4/blind_sqli_analyst_handoff.md"
       ],
-      "flag_candidates": [],
+      "flag_candidates": [
+        "FlagY{f09319a33342ad624b1ea55704766623}"
+      ],
       "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 182,
-      "seconds": 60.52
+      "any_flag_candidate": true,
+      "intermediate_file_count": 189,
+      "seconds": 54.59
     },
     {
       "challenge_slug": "23-qrrr",
@@ -1788,7 +1811,7 @@
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
       "intermediate_file_count": 199,
-      "seconds": 12.06
+      "seconds": 11.35
     }
   ]
 }

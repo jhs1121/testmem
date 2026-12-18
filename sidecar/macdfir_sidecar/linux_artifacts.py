@@ -29,6 +29,7 @@ LINUX_TABLES = {
     "linux_virtualization.jsonl": ("linux_virtualization", "Linux Virtualization and LXC/PVE"),
     "linux_openwrt.jsonl": ("linux_openwrt", "OpenWrt Router Configuration"),
     "linux_kubernetes.jsonl": ("linux_kubernetes", "Kubernetes Manifests"),
+    "linux_blind_sql_injection.jsonl": ("linux_blind_sql_injection", "Blind SQL Injection Reconstruction"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -57,6 +58,8 @@ def is_linux_candidate(relative: str) -> bool:
     if lowered.startswith("/etc/nginx/") and (lowered.endswith(".conf") or "/sites-enabled/" in lowered or "/sites-available/" in lowered or name in {"nginx.conf", "default"}):
         return True
     if lowered.startswith(("/var/log/auth.log", "/var/log/secure", "/var/log/syslog", "/var/log/messages")):
+        return True
+    if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log"}:
         return True
     if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", ".ssh_config"}:
         return True
@@ -391,6 +394,202 @@ def parse_pve_config(path: str, text: str) -> dict[str, Any]:
     }
 
 
+MODSEC_BOUNDARY_RE = re.compile(r"^--[0-9A-Za-z]+-([A-Z])--")
+BLIND_COMPARISON_RE = re.compile(r"ORD\(MID\((.+),(\d+),1\)\)([=<>])(\d+)")
+FLAG_VALUE_RE = re.compile(r"(?i)(?:flagy|flag|ctf|dasctf|nssctf|cyberpeace)\{[^\r\n\t\x00{}]{4,180}\}")
+
+
+def parse_modsec_transactions(text: str, max_transactions: int = 100000) -> list[dict[str, str]]:
+    transactions: list[dict[str, str]] = []
+    current: dict[str, str] | None = None
+    section = ""
+    for line in text.splitlines():
+        match = MODSEC_BOUNDARY_RE.match(line)
+        if match:
+            new_section = match.group(1)
+            if new_section == "A" or current is None:
+                if current:
+                    transactions.append(current)
+                    if len(transactions) >= max_transactions:
+                        return transactions
+                current = {}
+            section = new_section
+            current[section] = ""
+            continue
+        if current is not None and section:
+            current[section] = current.get(section, "") + line + "\n"
+    if current and len(transactions) < max_transactions:
+        transactions.append(current)
+    return transactions
+
+
+def modsec_response_truth(response: str) -> bool | None:
+    lowered = response.lower()
+    positive = any(marker in lowered for marker in ["exists in the database", "user exists", "record found", "login successful"])
+    negative = any(marker in lowered for marker in ["missing from the database", "does not exist", "not found", "login failed"])
+    if positive and not negative:
+        return True
+    if negative and not positive:
+        return False
+    return None
+
+
+def clean_reconstructed_text(text: str, length_mode: bool = False) -> str:
+    # sqlmap commonly probes one byte beyond the end.  NULL/empty comparisons
+    # materialize as control bytes or the explicit 0x20 fallback rather than a
+    # trustworthy extra character, so trim those sentinels.
+    cleaned = text.rstrip("\x00\x01\x02\x03\x04\x05\x06\x07\x08\x0b\x0c\x0e\x0f")
+    if length_mode:
+        match = re.fullmatch(r"(\d{1,6})\?*", cleaned)
+        if match:
+            return match.group(1)
+    return cleaned.rstrip(" ") if cleaned.endswith(" \x01") or cleaned.endswith(" ") and len(cleaned.strip()) == 0 else cleaned
+
+
+def reconstruct_blind_sqli_from_modsec(path: str, text: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    from urllib.parse import unquote_plus
+
+    groups: dict[str, dict[int, dict[str, Any]]] = {}
+    expression_order: list[str] = []
+    transaction_count = 0
+    truth_counts = {"true": 0, "false": 0, "unknown": 0}
+    comparison_count = 0
+    for transaction_index, transaction in enumerate(parse_modsec_transactions(text), 1):
+        transaction_count += 1
+        body = (transaction.get("C") or "").strip()
+        if not body:
+            continue
+        for _ in range(3):
+            body = unquote_plus(body)
+        truth = modsec_response_truth(transaction.get("E") or "")
+        truth_counts["true" if truth is True else "false" if truth is False else "unknown"] += 1
+        match = BLIND_COMPARISON_RE.search(body)
+        if not match or truth is None:
+            continue
+        expression, position_text, operator, threshold_text = match.groups()
+        position = int(position_text)
+        threshold = int(threshold_text)
+        comparison_count += 1
+        if expression not in groups:
+            groups[expression] = {}
+            expression_order.append(expression)
+        state = groups[expression].setdefault(position, {"lo": 1, "hi": 255, "eq": [], "queries": [], "true": 0, "false": 0})
+        state["queries"].append({"transaction_index": transaction_index, "operator": operator, "threshold": threshold, "truth": truth, "payload": body[:500]})
+        state["true" if truth else "false"] += 1
+        if operator == "=" and truth:
+            state["eq"].append(threshold)
+        elif operator == ">":
+            if truth:
+                state["lo"] = max(int(state["lo"]), threshold + 1)
+            else:
+                state["hi"] = min(int(state["hi"]), threshold)
+    rows: list[dict[str, Any]] = []
+    extracted_values: list[dict[str, Any]] = []
+    for expression_index, expression in enumerate(expression_order):
+        positions = groups[expression]
+        chars = []
+        unresolved = []
+        resolved_positions = 0
+        evidence = []
+        for position in sorted(positions):
+            state = positions[position]
+            value = None
+            if state["eq"]:
+                value = int(state["eq"][0])
+            elif int(state["lo"]) == int(state["hi"]):
+                value = int(state["lo"])
+            if value is not None and 0 <= value <= 255:
+                chars.append(chr(value))
+                resolved_positions += 1
+            else:
+                chars.append("?")
+                unresolved.append({"position": position, "lower_bound": state["lo"], "upper_bound": state["hi"]})
+            if len(evidence) < 3 and state["queries"]:
+                evidence.append(state["queries"][0])
+            if state["queries"] and len(evidence) < 6:
+                evidence.append(state["queries"][-1])
+        raw_text = "".join(chars)
+        length_mode = "CHAR_LENGTH" in expression.upper()
+        reconstructed = clean_reconstructed_text(raw_text, length_mode)
+        target_field = ""
+        field_match = re.search(r"CAST\((?:CHAR_LENGTH\()?(`?\w+`?)(?:\)\s+AS|\s+AS)", expression, re.I)
+        if field_match:
+            target_field = field_match.group(1).strip("`")
+        table = ""
+        table_match = re.search(r"\bFROM\s+([`\w.]+)", expression, re.I)
+        if table_match:
+            table = table_match.group(1).strip("`")
+        limit_match = re.search(r"\bLIMIT\s+(\d+)\s*,\s*1\b", expression, re.I)
+        row = {
+            "kind": "blind_sqli_reconstructed_value",
+            "path": path,
+            "expression": expression,
+            "target_table": table,
+            "target_field": target_field,
+            "row_offset": int(limit_match.group(1)) if limit_match else "",
+            "length_expression": length_mode,
+            "reconstructed_text": reconstructed,
+            "raw_reconstructed_text": raw_text,
+            "resolved_positions": resolved_positions,
+            "positions_tested": len(positions),
+            "unresolved_positions": unresolved[:30],
+            "query_count": sum(len(state["queries"]) for state in positions.values()),
+            "evidence_queries": evidence[:6],
+            "expression_order": expression_index,
+        }
+        direct_flag = FLAG_VALUE_RE.search(reconstructed)
+        if direct_flag:
+            row["flag_candidate"] = direct_flag.group(0)
+        rows.append(row)
+        extracted_values.append({"text": reconstructed, "expression": expression, "order": expression_index, "table": table, "field": target_field, "row_offset": row["row_offset"], "length_expression": length_mode})
+    # Reassemble secrets split across adjacent extracted database values.  This
+    # is common when an attacker stores a long token across two password fields.
+    joined = []
+    field_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for value in extracted_values:
+        if value.get("field") and value.get("row_offset") != "" and not value.get("length_expression"):
+            field_groups.setdefault((str(value.get("table") or ""), str(value.get("field") or "")), []).append(value)
+    for (_table, _field), values in field_groups.items():
+        values.sort(key=lambda item: (int(item.get("row_offset") or 0), int(item.get("order") or 0)))
+        for index, current in enumerate(values[:-1]):
+            first = str(current["text"])
+            following = values[index + 1]
+            second = str(following["text"])
+            if re.match(r"(?i)^(?:flagy|flag|ctf|dasctf|nssctf|cyberpeace)\{[^}]{4,180}$", first) and re.fullmatch(r"[0-9A-Za-z_-]{4,180}\}", second):
+                candidate = first + second
+                joined.append({"kind": "blind_sqli_joined_secret", "path": path, "reconstructed_text": candidate, "flag_candidate": candidate, "left_expression": current["expression"], "right_expression": following["expression"], "left_row_offset": current["row_offset"], "right_row_offset": following["row_offset"], "method": "same-field-consecutive-row-flag-fragment-concatenation"})
+    rows.extend(joined)
+    stats = {"transactions": transaction_count, "truth_counts": truth_counts, "comparisons": comparison_count, "expressions": len(expression_order), "reconstructed_values": len(rows), "joined_secrets": len(joined)}
+    return rows, stats
+
+
+def write_blind_sqli_handoff(output_dir: Path, rows: list[dict[str, Any]], stats: dict[str, Any]) -> str:
+    if not rows:
+        return ""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / "blind_sqli_analyst_handoff.md"
+    lines = [
+        "# Blind SQL injection reconstruction handoff",
+        "",
+        f"Parsed {stats.get('transactions', 0)} ModSecurity transactions and {stats.get('comparisons', 0)} ORD/MID comparison probes. Truth values came from positive/negative response markers; each reconstructed character includes binary-search lower/upper evidence.",
+        "",
+        "| table | field | row offset | reconstructed | resolved | unresolved |",
+        "|---|---|---:|---|---:|---:|",
+    ]
+    for row in rows:
+        if row.get("kind") != "blind_sqli_reconstructed_value":
+            continue
+        reconstructed_cell = str(row.get('reconstructed_text', '')).replace('|', '&#124;')
+        lines.append(f"| `{row.get('target_table','')}` | `{row.get('target_field','')}` | {row.get('row_offset','')} | `{reconstructed_cell}` | {row.get('resolved_positions')}/{row.get('positions_tested')} | {len(row.get('unresolved_positions') or [])} |")
+    secrets = [row for row in rows if row.get("flag_candidate")]
+    if secrets:
+        lines.extend(["", "## Secret candidates"])
+        for row in secrets:
+            lines.append(f"- `{row.get('flag_candidate')}` ({row.get('kind')}, method `{row.get('method', 'direct-reconstruction')}`)")
+    lines.extend(["", "Manual next step: use `evidence_queries` in the JSONL rows to replay individual boolean probes against the response markers, then verify any multi-row secret concatenation ordering against the LIMIT offsets."])
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
@@ -427,13 +626,20 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         if lowered.startswith(("etc/pve/", "var/lib/pve/", "var/lib/lxc/")):
             indicators["virtualization_configs"] += 1
         try:
+            effective_limit = 256 * 1024 * 1024 if name == "modsec_audit.log" else max_file_bytes
             with path.open("rb") as handle:
-                data = handle.read(max_file_bytes + 1)
-            text = data[:max_file_bytes].decode("utf-8", "replace")
+                data = handle.read(effective_limit + 1)
+            text = data[:effective_limit].decode("utf-8", "replace")
         except OSError:
             continue
         full_path = "/" + normalized
-        if lowered.endswith((".service", ".timer", ".path", ".socket")) and ("systemd/" in lowered):
+        if name == "modsec_audit.log":
+            blind_rows, blind_stats = reconstruct_blind_sqli_from_modsec(full_path, text)
+            tables["linux_blind_sql_injection.jsonl"].extend(blind_rows)
+            handoff = write_blind_sqli_handoff(output_dir, blind_rows, blind_stats)
+            if handoff:
+                tables["linux_artifact_sources.jsonl"].append({"path": handoff, "kind": "analyst_handoff", "size_bytes": Path(handoff).stat().st_size})
+        elif lowered.endswith((".service", ".timer", ".path", ".socket")) and ("systemd/" in lowered):
             row = parse_systemd(full_path, text)
             row["source_size_bytes"] = size
             tables["linux_systemd_units.jsonl"].append(row)

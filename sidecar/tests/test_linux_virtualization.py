@@ -24,6 +24,39 @@ class LinuxVirtualizationTest(unittest.TestCase):
             self.assertIn('"lxc"', virt)
             self.assertIn('"webserver"', virt)
 
+
+    def test_modsecurity_blind_sqli_joins_split_flag_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "root"
+            logdir = root / "apache2"
+            logdir.mkdir(parents=True)
+            fragments = ["FlagY{f09319a33342ad6", "24b1ea55704766623}"]
+            parts = []
+            counter = 0
+            for row_offset, fragment in enumerate(fragments):
+                expression = f"(SELECT CAST(password AS CHAR) FROM users LIMIT {row_offset},1)"
+                for position, char in enumerate(fragment, 1):
+                    counter += 1
+                    payload = f"id=1 AND ORD(MID({expression},{position},1))={ord(char)}"
+                    tx = f"x{counter:x}"
+                    parts.extend([
+                        f"--{tx}-A--",
+                        "GET /vulnerable HTTP/1.1",
+                        f"--{tx}-B--",
+                        "Host: example.test",
+                        f"--{tx}-C--",
+                        payload,
+                        f"--{tx}-E--",
+                        "User exists in the database",
+                    ])
+            (logdir / "modsec_audit.log").write_text("\n".join(parts) + "\n", encoding="utf-8")
+            result = scan_linux_root(root, Path(directory) / "out")
+            self.assertGreaterEqual(result["linux_blind_sql_injection"], 3)
+            rows = (Path(directory) / "out/linux_blind_sql_injection.jsonl").read_text(encoding="utf-8")
+            self.assertIn("FlagY{f09319a33342ad624b1ea55704766623}", rows)
+            handoff = (Path(directory) / "out/blind_sqli_analyst_handoff.md").read_text(encoding="utf-8")
+            self.assertIn("same-field-consecutive-row-flag-fragment-concatenation", handoff)
+
     def test_integer_ip_conversion_uses_inet_aton_order(self):
         self.assertEqual(integer_ip_text(859467171), "51.58.109.163")
         self.assertEqual(integer_ip_text(0), "0.0.0.0")

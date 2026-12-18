@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：26579
-- 题目/挑战单元：30681
-- 比赛/组织数：1796
-- 附件文件数：8181574
-- 附件体量：2785.79 GiB
-- 仅外链附件的挑战：4253
+- 索引条目：31157
+- 题目/挑战单元：35259
+- 比赛/组织数：1943
+- 附件文件数：8226252
+- 附件体量：2790.26 GiB
+- 仅外链附件的挑战：4843
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 12311 |
-| stego_media | 8401 |
-| server_linux | 6837 |
-| ics_ot | 6694 |
-| disk | 6431 |
-| memory | 6377 |
-| encrypted_archive | 6080 |
-| email | 6061 |
-| vehicle | 5972 |
-| program_reverse | 5101 |
-| windows | 3295 |
-| mobile | 2815 |
-| other | 2726 |
-| database | 2406 |
-| iot | 815 |
-| cloud | 704 |
-| macos_host | 453 |
-| drone | 294 |
+| network | 15088 |
+| stego_media | 10174 |
+| server_linux | 8285 |
+| ics_ot | 7720 |
+| disk | 7687 |
+| memory | 7405 |
+| email | 7307 |
+| vehicle | 7221 |
+| encrypted_archive | 7036 |
+| program_reverse | 6071 |
+| windows | 3772 |
+| mobile | 3087 |
+| other | 3002 |
+| database | 2821 |
+| iot | 975 |
+| cloud | 869 |
+| macos_host | 493 |
+| drone | 326 |
 
 ## 年份分布
 
@@ -65,48 +65,49 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 21176 |
+|  | 25754 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 274558 |
-| png | 17069 |
-| py | 12279 |
-| no_extension | 8408 |
-| json | 7948 |
-| js | 5916 |
-| txt | 5150 |
-| ts | 2979 |
-| html | 2815 |
-| jpg | 2029 |
-| php | 1920 |
-| zip | 1832 |
-| sh | 1502 |
-| yaml | 1422 |
-| h | 1372 |
-| csv | 1302 |
-| tsx | 1256 |
-| c | 1139 |
-| pdf | 1115 |
+| md | 315972 |
+| png | 22520 |
+| py | 16109 |
+| no_extension | 9617 |
+| json | 8456 |
+| js | 6419 |
+| txt | 6099 |
+| jpg | 5414 |
+| html | 3291 |
+| ts | 3073 |
+| zip | 2091 |
+| php | 1963 |
+| sh | 1873 |
+| pdf | 1574 |
+| yaml | 1486 |
+| yml | 1445 |
+| h | 1380 |
+| csv | 1340 |
+| tsx | 1300 |
+| c | 1272 |
+| pem | 1055 |
 | emlx | 1020 |
-| yml | 973 |
-| pcap | 814 |
+| pcap | 865 |
+| log | 854 |
 | pbf | 768 |
+| toml | 748 |
+| css | 697 |
+| xml | 667 |
 | com | 649 |
-| mjs | 621 |
-| cpp | 600 |
-| xml | 596 |
-| css | 557 |
-| toml | 553 |
-| gif | 505 |
+| mjs | 642 |
 
 ## 挑战数最多的来源
 
 | 比赛/组织 | 挑战数 |
 |---|---:|
 | Prajwal0003__inctf-finals-toolkit | 500 |
+| trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | Arnold-26__cylab-academy-writeups | 400 |
 | cylab-academy-writeups | 400 |
@@ -119,20 +120,19 @@
 | jon-brandy__hackthebox | 271 |
 | ffffffff0x__1earn | 268 |
 | ICS/OT Public PCAP Repository | 251 |
+| OwlRC__tryhackme-learning-notes | 221 |
 | CyberDefenders Writeups | 209 |
+| Tan-JunWei__Disclosed | 185 |
 | 盘古石杯 2026 初赛 | 185 |
 | henriksb__CTF-Writeups | 183 |
 | f4zzie__MyNotes | 182 |
 | 数证杯 2025 决赛 | 182 |
+| lsszz2100__VibeHacking | 174 |
 | DigiForensics__DigiForensics-Wiki | 169 |
 | digiforensics-wiki | 169 |
 | AdalbertoCV__Writeups_picoCTF | 168 |
 | rniedson__flagyard | 167 |
+| jon-brandy__CTF-WRITE-UP | 165 |
 | disaster-offsec__ctf-writeups | 163 |
 | ctflearn-writeups | 146 |
 | MoriartyPuth__ctf-writeups | 139 |
-| 电子数据取证理论题库 | 137 |
-| Naga5aki__dsh-forensics | 134 |
-| sroman0__shattered-bytes | 130 |
-| ClassicXTx__dsh-plugin-ctf | 128 |
-| Malware Traffic Analysis Exercises | 122 |
