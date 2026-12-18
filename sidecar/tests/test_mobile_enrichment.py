@@ -806,3 +806,18 @@ def test_android_gmail_message_and_conversation(tmp_path):
     assert message['subject']=='Secret subject' and message['body_preview']=='flag{gmail-body}'
     assert message['from_address']=='attacker@example.com' and message['starred'] is True
     assert conversation['conversation_id']==2 and conversation['num_messages']==1
+
+
+def test_firefox_formhistory_values_and_microsecond_times(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'firefox';root.mkdir()
+    conn=sqlite3.connect(root/'formhistory.sqlite')
+    conn.execute('create table moz_formhistory(id integer,fieldname text,value text,timesUsed integer,firstUsed integer,lastUsed integer,guid text)')
+    conn.execute('insert into moz_formhistory values(1,?,?,?,?,?,?)',('email','alice@example.com',5,1700000000000000,1700000060000000,'g1'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    form=next(row for row in rows if row.get('record_type')=='firefox_form_history')
+    assert form['field_name']=='email' and form['value']=='alice@example.com'
+    assert form['times_used']==5 and form['first_used_utc']=='2023-11-14T22:13:20+00:00'

@@ -1120,6 +1120,15 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                         })
                 except Exception:
                     pass
+        if "moz_formhistory" in tables:
+            cols=tables["moz_formhistory"]
+            select_cols=[name for name in ["id","fieldname","value","timesUsed","firstUsed","lastUsed","guid"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM moz_formhistory ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({"record_type":"firefox_form_history","database":relative,"formhistory_id":row.get("id"),"field_name":row.get("fieldname") or "","value":row.get("value") or "","times_used":row.get("timesUsed") or row.get("timesused"),"first_used_utc":unix_us_time(row.get("firstUsed") or row.get("firstused")),"last_used_utc":unix_us_time(row.get("lastUsed") or row.get("lastused")),"guid":row.get("guid") or "","manual_next_step":"Firefox form history row. firstUsed/lastUsed are Unix microseconds; field/value pairs are plaintext browser evidence and should be correlated with host/session manually."})
+                except Exception:pass
         if "moz_cookies" in tables:
             cols=tables["moz_cookies"]
             select_cols=[name for name in ["id","host","name","value","path","expiry","lastAccessed","creationTime","isSecure","isHttpOnly","inBrowserElement","sameSite","schemeMap"] if name.lower() in cols]

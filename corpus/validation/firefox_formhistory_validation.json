@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic Firefox formhistory.sqlite moz_formhistory database",
+  "status": "validated",
+  "field": "email=alice@example.com",
+  "first_used_utc": "2023-11-14T22:13:20+00:00",
+  "manual_handoff": "Firefox form-history rows preserve plaintext field/value evidence, use counts, GUIDs and correctly converted Unix-microsecond first/last timestamps for manual host/session correlation."
+}
