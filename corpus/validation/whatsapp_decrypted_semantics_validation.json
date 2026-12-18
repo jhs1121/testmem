@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic authenticated crypt14 WhatsApp backup containing a SQLite messages table",
+  "status": "validated",
+  "decrypted_status": "authenticated_decrypted",
+  "semantic_message": "secret hello whatsapp",
+  "manual_handoff": "Authenticated decrypted WhatsApp SQLite outputs are now semantically parsed in the same pass: contacts/messages preserve JID mappings, timestamps and raw schema subsets, while the encrypted/decrypted hashes, GCM layout and output path remain in the container row."
+}

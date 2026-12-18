@@ -1285,7 +1285,7 @@ def parse_whatsapp_sqlite_database(path: Path, relative: str, max_messages: int 
         table = "message" if "message" in tables else "messages"
         columns = table_columns_map(conn, table)
         select = ", ".join(f'"{column}"' for column in columns)
-        order = "timestamp" if "timestamp" in columns else "_id"
+        order = "timestamp" if "timestamp" in columns else "_id" if "_id" in columns else "rowid"
         for item in conn.execute(f"SELECT {select} FROM \"{table}\" ORDER BY {order} LIMIT ?", (max_messages,)):
             row = dict(item)
             lower_keys = {str(key).lower(): key for key in row}
@@ -1686,6 +1686,7 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             "encrypted_sha256": hashlib.sha256(encrypted).hexdigest(),
             "encrypted_bytes": len(encrypted),
         }
+        deferred_semantic_rows: list[dict[str, Any]] = []
         try:
             import hmac as hmac_module
             raw_key = key_material[126:158] if len(key_material) >= 158 else key_material[:32]
@@ -1804,9 +1805,14 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
                 row["manual_next_step"] = "This is a WhatsApp incremental internal ZIP/container, not a full SQLite msgstore; extract or inspect the listed members manually as intermediate evidence."
             if content_type == "sqlite_database":
                 scan_sqlite_database(output, f"whatsapp_decrypted/{relative}", db_rows, record_rows, carved_rows, max_rows=150)
+                semantic_rows = parse_whatsapp_sqlite_database(output, f"whatsapp_decrypted/{relative}")
+                if semantic_rows:
+                    deferred_semantic_rows.extend(semantic_rows)
+                    row["semantic_rows_extracted"] = len(semantic_rows)
         except Exception as exc:
             row.update({"status": "authentication_or_decode_failed", "error": str(exc)[:300], "manual_next_step": "Authentication failure usually means the key file does not belong to this backup or the crypt revision layout differs; preserve the encrypted database and key hashes for offline analysis."})
         rows.append(row)
+        rows.extend(deferred_semantic_rows)
         if row.get("decrypted_content_type") == "zip_container" and row.get("output_path"):
             rows.extend(parse_whatsapp_incremental_zip(Path(str(row["output_path"])), relative))
     return rows

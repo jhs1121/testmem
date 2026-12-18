@@ -364,3 +364,4 @@ def test_whatsapp_crypt14_authenticated_decrypt(tmp_path):
     rows=decrypt_whatsapp_crypt_databases(list(tmp_path.rglob('*')),tmp_path,tmp_path/'out',db,records,carved)
     assert rows[0]['status']=='authenticated_decrypted'
     assert any(row.get('row',{}).get('text')=='secret hello whatsapp' for row in records)
+    assert any(row.get('record_type')=='whatsapp_message' and row.get('text')=='secret hello whatsapp' for row in rows)
