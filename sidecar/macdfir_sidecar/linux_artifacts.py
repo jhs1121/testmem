@@ -1049,9 +1049,32 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 if stripped and not stripped.startswith("#") and any(token in stripped for token in ["export ", "alias ", "curl", "wget", "ssh", "nohup"]):
                     tables["linux_persistence.jsonl"].append({"type": "shell_startup", "path": full_path, "line_number": line_number, "command": stripped[:500], "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": False})
         elif lowered.endswith((".bash_history", ".zsh_history", ".mysql_history", ".python_history")):
-            interesting = [line for line in text.splitlines() if any(token in line.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])]
-            for index, line in enumerate(interesting[-500:], 1):
-                tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": index, "raw": line[:500]})
+            lines = text.splitlines()
+            pending_bash_timestamp = ""
+            emitted = 0
+            for source_line_number, line in enumerate(lines, 1):
+                stripped = line.rstrip("\n")
+                if not stripped:
+                    continue
+                timestamp_utc = ""
+                command = stripped
+                if name == ".bash_history" and re.fullmatch(r"#\d{9,12}", stripped):
+                    pending_bash_timestamp = stripped[1:]
+                    continue
+                zsh_match = re.match(r"^: (\d{9,12}):(\d+);(.*)$", stripped)
+                if zsh_match:
+                    timestamp_utc = datetime.fromtimestamp(int(zsh_match.group(1)), tz=timezone.utc).isoformat()
+                    command = zsh_match.group(3)
+                elif pending_bash_timestamp:
+                    try:
+                        timestamp_utc = datetime.fromtimestamp(int(pending_bash_timestamp), tz=timezone.utc).isoformat()
+                    except (OverflowError, ValueError):
+                        timestamp_utc = ""
+                    pending_bash_timestamp = ""
+                interesting = any(token in command.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])
+                if emitted < 1000 and (interesting or timestamp_utc or name in {".zsh_history", ".mysql_history", ".python_history"}):
+                    emitted += 1
+                    tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": source_line_number, "raw": stripped[:500], "command": command[:500], "timestamp_utc": timestamp_utc, "interesting": interesting, "manual_next_step": "Linux shell history row. Bash timestamps are only present when HISTTIMEFORMAT was enabled and appear as preceding #epoch lines; zsh extended history uses ': epoch:duration;command'. Untimed rows still preserve original line order."})
     if scan_browser_caches is not None:
         try:
             tables["linux_browser_cache.jsonl"].extend(scan_browser_caches(root_path, output_dir))

