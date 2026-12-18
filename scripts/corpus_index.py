@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import gzip
 import json
 import re
 from collections import Counter, defaultdict
@@ -1255,10 +1256,12 @@ def main() -> int:
     entries.extend(remote_entries)
     modality_counts.update(remote_modalities)
     extension_counts.update(remote_extensions)
-    jsonl_path = output_dir / "ctf_archive_challenges.jsonl"
-    with jsonl_path.open("w", encoding="utf-8") as handle:
+    jsonl_path = output_dir / "ctf_archive_challenges.jsonl.gz"
+    legacy_jsonl_path = output_dir / "ctf_archive_challenges.jsonl"
+    with gzip.open(jsonl_path, "wt", encoding="utf-8") as handle:
         for entry in entries:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    legacy_jsonl_path.unlink(missing_ok=True)
     write_summary(entries, modality_counts, extension_counts, output_dir / "summary.md")
     print(json.dumps({"entries": len(entries), "question_units": sum(int(entry.get("question_count") or 1) for entry in entries), "modalities": dict(modality_counts), "output_dir": str(output_dir)}, ensure_ascii=False))
     return 0

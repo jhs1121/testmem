@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import lzma
 import shutil
@@ -27,6 +28,9 @@ ARCHIVE_SUFFIXES = {".zip", ".rar", ".7z", ".gz", ".xz", ".tar", ".tgz"}
 
 
 def load_entries(index_path: Path) -> list[dict[str, Any]]:
+    if index_path.suffix == ".gz":
+        with gzip.open(index_path, "rt", encoding="utf-8") as handle:
+            return [json.loads(line) for line in handle if line.strip()]
     return [json.loads(line) for line in index_path.open("r", encoding="utf-8") if line.strip()]
 
 
@@ -227,7 +231,10 @@ def write_markdown(summary: dict[str, Any], output: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--index", default=str(REPO_ROOT / "corpus" / "index" / "ctf_archive_challenges.jsonl"))
+    default_index = REPO_ROOT / "corpus" / "index" / "ctf_archive_challenges.jsonl.gz"
+    if not default_index.exists():
+        default_index = REPO_ROOT / "corpus" / "index" / "ctf_archive_challenges.jsonl"
+    parser.add_argument("--index", default=str(default_index))
     parser.add_argument("--corpus-root", default="/tmp/public-forensic-corpus/ctf-archives-index")
     parser.add_argument("--output-dir", default=str(REPO_ROOT / "corpus" / "validation"))
     parser.add_argument("--work-dir", default="/tmp/macdfir-corpus-validation")

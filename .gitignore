@@ -13,3 +13,6 @@ src-tauri/gen/
 corpus/data/
 corpus/validation-work/
 corpus/downloads/
+
+# large corpus index is committed gzip-compressed only
+corpus/index/ctf_archive_challenges.jsonl
