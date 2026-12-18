@@ -1,0 +1,10 @@
+{
+  "sample": "DFRWS 2011 challenge submission Thumbs.db",
+  "status": "validated",
+  "catalog_entries": 1,
+  "exported_images": 1,
+  "original_name": "2011-05-06 14.43.35.jpg",
+  "modified": "2011-07-04T17:00:20+00:00",
+  "image_sha256": "8b3a765e23c736f4baa6de10ccb6fee84175d875f33513b42fd5cafb1059f48a",
+  "manual_handoff": "Exports embedded thumbnail plus original filename/catalog number/modified FILETIME for deleted-file reconstruction."
+}

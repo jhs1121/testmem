@@ -46,6 +46,7 @@ OUTPUT_TABLES = {
     "windows_dpapi.jsonl": ("windows_dpapi", "Windows DPAPI MasterKey/Blob Metadata"),
     "windows_rdp_cache.jsonl": ("windows_rdp_cache", "Windows RDP Bitmap Cache Tiles"),
     "windows_thumbcache.jsonl": ("windows_thumbcache", "Windows Explorer Thumbnail Cache"),
+    "windows_thumbs_db.jsonl": ("windows_thumbs_db", "Windows XP/Share Thumbs.db"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 

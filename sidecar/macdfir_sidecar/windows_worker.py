@@ -88,6 +88,8 @@ def candidate_kind(path: Path) -> str:
         return "everything_config"
     if name.startswith("thumbcache_") and name.endswith(".db") and header.startswith(b"CMMM"):
         return "thumbcache"
+    if name in {"thumbs.db", "ehthumbs.db", "ehthumbs_vista.db"} and header.startswith(bytes.fromhex("d0cf11e0a1b11ae1")):
+        return "thumbs_db"
     if name.endswith(".rdp"):
         return "rdp_config"
     if header.startswith(RDP_CACHE_MAGIC) or (name.startswith("bcache") and name.endswith(".bmc")):
@@ -2757,6 +2759,112 @@ def export_thumbcache(path: Path, output_dir: Path, max_entries: int = 1500) -> 
     return rows, ""
 
 
+
+def parse_thumbs_db(path: Path) -> tuple[list[dict[str, Any]], str]:
+    if olefile is None:
+        return [], "olefile unavailable"
+    try:
+        data = path.read_bytes()
+        ole = olefile.OleFileIO(io.BytesIO(data))
+    except Exception as exc:
+        return [], f"not a readable Thumbs.db OLE file: {exc}"
+    rows: list[dict[str, Any]] = []
+    try:
+        streams = ["/".join(item) for item in ole.listdir(streams=True, storages=False)]
+        catalog: dict[str, dict[str, Any]] = {}
+        if "Catalog" in streams:
+            raw = ole.openstream("Catalog").read()
+            if len(raw) >= 16:
+                header, _version, _count, width, height = struct.unpack_from("<HHIII", raw, 0)
+                position = header or 16
+                while position + 16 <= len(raw):
+                    length, number, written = struct.unpack_from("<IIQ", raw, position)
+                    if length < 16 or position + length > len(raw):
+                        break
+                    name = raw[position + 16:position + length].decode("utf-16le", "replace").split("\x00", 1)[0]
+                    catalog[str(number)[::-1]] = {"name": name, "number": number, "modified": windows_filetime(written), "width": width, "height": height}
+                    position += length
+        for stream in streams:
+            if stream == "Catalog":
+                continue
+            try:
+                raw = ole.openstream(stream).read()
+            except Exception:
+                continue
+            picture = b""
+            offset_in_stream = 0
+            if len(raw) >= 12:
+                header = struct.unpack_from("<I", raw, 0)[0]
+                if 8 <= header <= 64 and embedded_picture_format(raw[header:header + 16]):
+                    picture = raw[header:]
+                    offset_in_stream = header
+            if not picture:
+                for marker in (b"\xff\xd8\xff", b"\x89PNG", b"BM"):
+                    index = raw.find(marker, 0, 256)
+                    if index >= 0:
+                        picture = raw[index:]
+                        offset_in_stream = index
+                        break
+            known = catalog.get(stream, {})
+            rows.append({
+                "stream": stream,
+                "original_name": known.get("name", ""),
+                "catalog_number": known.get("number"),
+                "modified": known.get("modified", ""),
+                "declared_width": known.get("width"),
+                "declared_height": known.get("height"),
+                "cache_id": stream[4:] if stream.startswith("256_") else "",
+                "picture": picture,
+                "stream_offset": offset_in_stream,
+                "picture_format": embedded_picture_format(picture[:16]),
+            })
+        present = {row["stream"] for row in rows}
+        for stream, known in catalog.items():
+            if stream not in present:
+                rows.append({"stream": stream, "original_name": known.get("name", ""), "catalog_number": known.get("number"), "modified": known.get("modified", ""), "declared_width": known.get("width"), "declared_height": known.get("height"), "cache_id": "", "picture": b"", "stream_offset": 0, "picture_format": ""})
+        rows.sort(key=lambda row: (row.get("catalog_number") is None, row.get("catalog_number") or 0, row.get("stream", "")))
+        return rows, ""
+    finally:
+        ole.close()
+
+
+def export_thumbs_db(path: Path, output_dir: Path, max_entries: int = 1500) -> tuple[list[dict[str, Any]], str]:
+    parsed, error = parse_thumbs_db(path)
+    if error:
+        return [{"record_type": "windows_thumbs_db", "source_file": str(path), "error": error}], error
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:80]
+    export_dir = output_dir / "thumbs_db_images" / safe
+    export_dir.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    exported = 0
+    for index, entry in enumerate(parsed[:max_entries], 1):
+        picture = entry.get("picture") or b""
+        extension = entry.get("picture_format") or "bin"
+        label = re.sub(r"[^A-Za-z0-9_.\-\u4e00-\u9fff]+", "_", entry.get("original_name") or entry.get("stream") or f"entry_{index}")[:100]
+        target = export_dir / f"{index:04d}_{label}.{extension}"
+        if picture:
+            target.write_bytes(picture)
+            exported += 1
+        rows.append({
+            "record_type": "windows_thumbs_db_entry",
+            "source_file": str(path),
+            "stream": entry.get("stream", ""),
+            "stream_offset": entry.get("stream_offset", 0),
+            "original_name": entry.get("original_name", ""),
+            "catalog_number": entry.get("catalog_number"),
+            "modified": entry.get("modified", ""),
+            "declared_width": entry.get("declared_width"),
+            "declared_height": entry.get("declared_height"),
+            "cache_id": entry.get("cache_id", ""),
+            "picture_format": entry.get("picture_format", ""),
+            "image_path": str(target) if picture else "",
+            "image_sha256": hashlib.sha256(picture).hexdigest() if picture else "",
+            "manual_next_step": "Thumbs.db Catalog can preserve original filename and modification time even when the file was deleted. Correlate original_name with the containing directory, MFT and USN records.",
+        })
+    rows.insert(0, {"record_type": "windows_thumbs_db", "source_file": str(path), "entry_count": len(parsed), "exported_image_count": exported, "exported_images_limited": len(parsed) > max_entries, "export_dir": str(export_dir), "manual_next_step": "Review exported thumbnail images and use Catalog original_name/modified values to reconstruct deleted or renamed files."})
+    return rows, ""
+
+
 RDP_CACHE_MAGIC = b"RDP8bmp\x00"
 RDP_CACHE_SLOT = 64
 RDP_CACHE_COLLAGE_COLUMNS = 64
@@ -2974,12 +3082,13 @@ def main() -> int:
         "rdp_configs": output_dir / "windows_rdp_connections.jsonl",
         "rdp_bitmap_cache": output_dir / "windows_rdp_cache.jsonl",
         "thumbcache": output_dir / "windows_thumbcache.jsonl",
+        "thumbs_db": output_dir / "windows_thumbs_db.jsonl",
         "dpapi": output_dir / "windows_dpapi.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -3028,6 +3137,10 @@ def main() -> int:
         elif kind == "thumbcache":
             rows, error = export_thumbcache(path, output_dir)
             row_counts["thumbcache"] += append_jsonl(output_paths["thumbcache"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "thumbs_db":
+            rows, error = export_thumbs_db(path, output_dir)
+            row_counts["thumbs_db"] += append_jsonl(output_paths["thumbs_db"], iter(rows))
             source_info["rows"] = len(rows)
         elif kind == "generic_sqlite":
             rows, error = parse_generic_sqlite_file(path, max_rows)
@@ -3157,6 +3270,7 @@ def main() -> int:
         "windows_rdp_events.jsonl": len(rdp_event_rows),
         "windows_rdp_cache.jsonl": row_counts["rdp_bitmap_cache"],
         "windows_thumbcache.jsonl": row_counts["thumbcache"],
+        "windows_thumbs_db.jsonl": row_counts["thumbs_db"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -3194,6 +3308,7 @@ def main() -> int:
         "rdp_connection_rows": row_counts["rdp_configs"],
         "rdp_bitmap_cache_rows": row_counts["rdp_bitmap_cache"],
         "thumbcache_rows": row_counts["thumbcache"],
+        "thumbs_db_rows": row_counts["thumbs_db"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

@@ -358,6 +358,7 @@
 - Windows RDP/Terminal Services 事件聚合已补：Security 4624 LogonType 10 与 TerminalServices 通道统一输出来源 IP、用户、主机、事件记录号，公开题型的远控来源 IP 可直接人工核验。
 - RDP Bitmap Cache 已解析并导出人工可读画面：`Cache*.bin`（RDP8bmp BGRX）和旧版 `bcache*.bmc`（含 RGB565/固定槽位）均可还原逐块 tile 与 collage.png；真实 dissect.target 样本验证 254+40 tiles，像素 MD5 与上游测试一致。
 - Windows Explorer `thumbcache_*.db` 已解析并批量导出嵌入 JPEG/PNG/BMP 缩略图；每行保留 cache_id_hash、identifier、偏移、尺寸和图片 SHA256，可交给分析员对 Windows.edb/文件系统做原始路径关联。
+- Windows XP/共享目录 `Thumbs.db` OLE 缩略图已解析并导出：Catalog 中的原始文件名、编号、修改时间和内嵌 JPEG/PNG/BMP 均可人工复核；DFRWS 2011 真实样本已验证。
 - BitLocker 恢复密钥格式 IOC 已加入高优先级提取（8×6 数字分组），可与 DOCX/压缩包/OCR/内存字符串中间产物联动；不伪造无法验证的密钥校验。
 - Windows DPAPI 中间证据已补：识别 Protect 下 masterkey 文件，提取 GUID/长度/哈希；Chromium os_crypt encrypted_key 进一步解析目标 masterkey GUID，人工可精确接管浏览器 Cookie/密码解密。
 
