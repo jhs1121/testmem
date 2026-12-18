@@ -12,7 +12,8 @@
       "sstv",
       "olefile",
       "oletools",
-      "pypdf"
+      "pypdf",
+      "opencv-python-headless"
     ]
   },
   "smoke": {

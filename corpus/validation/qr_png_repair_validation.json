@@ -1,0 +1,52 @@
+{
+  "dataset": "public CTF QR and corrupted PNG samples",
+  "validated_at": "2026-12-18",
+  "qr_code": {
+    "input": "ctfwriteup/buuctf/Misc/img/QR_code.png",
+    "pipeline": [
+      "media file detection",
+      "LSB/steg media worker",
+      "OpenCV QRCodeDetector original/grayscale/inverted/upscaled variants",
+      "artifact IOC indexing"
+    ],
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 1.03,
+      "artifact_count": 4,
+      "decoded_text": "secret is here"
+    }
+  },
+  "bad_qr": {
+    "input": "ctf-archives-cn-2025-jksn-quals/a-bad-qr-code.png",
+    "result": {
+      "decoded_text_prefix": "https://short.xxxxlink.cn/?redirectToUrl=",
+      "contains_base64_jump_parameter": true
+    }
+  },
+  "vuw_barcode_png": {
+    "input": "VuwCTF 2026 forensic/barcode/barcode.png 682 bytes",
+    "pipeline": [
+      "PNG chunk parse",
+      "IHDR CRC mismatch repair",
+      "IDAT zlib length analysis",
+      "scanline dimension inference",
+      "repaired PNG output"
+    ],
+    "result": {
+      "original_dimensions": [
+        29,
+        29
+      ],
+      "repaired_dimensions": [
+        116,
+        29
+      ],
+      "bad_crc_chunks": [
+        "IHDR"
+      ],
+      "decompressed_bytes": 3393,
+      "image_opened_after_repair": true
+    },
+    "caveat": "The repaired matrix is now parseable for subsequent analysis; full custom barcode semantics are not yet automatically decoded."
+  }
+}

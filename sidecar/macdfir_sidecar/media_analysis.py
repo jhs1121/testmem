@@ -17,6 +17,8 @@ import os
 import string
 import subprocess
 import traceback
+import struct
+import zlib
 
 target_path = __TARGET_PATH__
 rows_output = __ROWS_OUTPUT__
@@ -859,6 +861,168 @@ try:
             ocr_engine["failed"] = True
             return []
 
+    png_repair_cache = {}
+
+    def png_bytes_per_pixel(bit_depth, color_type):
+        channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type, 1)
+        return max(1, (channels * bit_depth + 7) // 8)
+
+    def prepare_png(path):
+        if not path.lower().endswith(".png"):
+            return path, {}
+        if path in png_repair_cache:
+            return png_repair_cache[path]
+        try:
+            data = open(path, "rb").read()
+            if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                return path, {}
+            offset = 8
+            chunks = []
+            bad_crc = []
+            ihdr = None
+            idat = bytearray()
+            truncated = False
+            while offset + 12 <= len(data) and len(chunks) < 10000:
+                length = struct.unpack(">I", data[offset:offset + 4])[0]
+                ctype = data[offset + 4:offset + 8]
+                payload = data[offset + 8:offset + 8 + length]
+                crc_bytes = data[offset + 8 + length:offset + 12 + length]
+                if len(payload) != length or len(crc_bytes) != 4:
+                    truncated = True
+                    break
+                stored = struct.unpack(">I", crc_bytes)[0]
+                calculated = zlib.crc32(ctype + payload) & 0xffffffff
+                if stored != calculated:
+                    bad_crc.append(ctype.decode("latin1", "replace"))
+                if ctype == b"IHDR":
+                    ihdr = bytearray(payload)
+                if ctype == b"IDAT":
+                    idat.extend(payload)
+                chunks.append((ctype, bytes(payload)))
+                offset += 12 + length
+                if ctype == b"IEND":
+                    break
+            dimension_fix = None
+            filter_fixes = 0
+            if ihdr and idat:
+                width, height, bit_depth, color_type = struct.unpack(">IIBB", bytes(ihdr[:10]))
+                try:
+                    raw = zlib.decompress(bytes(idat))
+                except Exception:
+                    raw = b""
+                bpp = png_bytes_per_pixel(bit_depth, color_type)
+                expected = height * (width * bpp + 1)
+                valid_filters = set(range(5))
+                if raw and len(raw) != expected:
+                    candidates = []
+                    for candidate_width in range(1, 4096):
+                        stride = candidate_width * bpp + 1
+                        if len(raw) % stride:
+                            continue
+                        candidate_height = len(raw) // stride
+                        if not (1 <= candidate_height <= 4096):
+                            continue
+                        filters = [raw[index * stride] for index in range(candidate_height)]
+                        valid_count = sum(value in valid_filters for value in filters)
+                        score = valid_count / candidate_height
+                        if candidate_height == height:
+                            score += 0.5
+                        if candidate_width == width:
+                            score += 0.25
+                        if candidate_width >= candidate_height:
+                            score += 0.05
+                        candidates.append((score, candidate_width, candidate_height, valid_count, stride))
+                    if candidates:
+                        candidates.sort(reverse=True)
+                        score, new_width, new_height, valid_count, stride = candidates[0]
+                        if valid_count == new_height and (new_width, new_height) != (width, height):
+                            struct.pack_into(">II", ihdr, 0, new_width, new_height)
+                            chunks = [(ctype, bytes(ihdr) if ctype == b"IHDR" else payload) for ctype, payload in chunks]
+                            dimension_fix = {"original": [width, height], "repaired": [new_width, new_height], "decompressed_bytes": len(raw)}
+                            width, height = new_width, new_height
+                if raw:
+                    stride = width * bpp + 1
+                    if len(raw) % stride == 0:
+                        rows_count = len(raw) // stride
+                        invalid = [index for index in range(rows_count) if raw[index * stride] not in valid_filters]
+                        if invalid and len(invalid) <= rows_count // 3:
+                            raw = bytearray(raw)
+                            for index in invalid:
+                                raw[index * stride] = 0
+                                filter_fixes += 1
+                            # Rebuild IDAT payload if filters were normalized.
+                            compressed = zlib.compress(bytes(raw))
+                            new_chunks = []
+                            inserted = False
+                            for ctype, payload in chunks:
+                                if ctype == b"IDAT" and not inserted:
+                                    new_chunks.append((ctype, compressed))
+                                    inserted = True
+                                elif ctype != b"IDAT":
+                                    new_chunks.append((ctype, payload))
+                            chunks = new_chunks
+            if bad_crc or dimension_fix or filter_fixes or truncated:
+                repaired = bytearray(data[:8])
+                for ctype, payload in chunks:
+                    repaired.extend(struct.pack(">I", len(payload)))
+                    repaired.extend(ctype)
+                    repaired.extend(payload)
+                    repaired.extend(struct.pack(">I", zlib.crc32(ctype + payload) & 0xffffffff))
+                safe = os.path.basename(path).replace("/", "_")
+                repaired_path = os.path.join(output_dir, f"png_repaired_{safe}")
+                with open(repaired_path, "wb") as handle:
+                    handle.write(bytes(repaired))
+                info = {"png_repaired_path": repaired_path, "png_bad_crc_chunks": bad_crc, "png_dimension_fix": dimension_fix, "png_filter_bytes_normalized": filter_fixes, "png_truncated": truncated}
+                png_repair_cache[path] = (repaired_path, info)
+                return repaired_path, info
+        except Exception:
+            pass
+        png_repair_cache[path] = (path, {})
+        return path, {}
+
+    qr_detector = {"value": None, "failed": False}
+
+    def analyze_qr(path):
+        if qr_detector["failed"]:
+            return []
+        try:
+            import cv2
+            import numpy as np
+            if qr_detector["value"] is None:
+                qr_detector["value"] = cv2.QRCodeDetector()
+            source = cv2.imread(path)
+            if source is None:
+                return []
+            variants = [("original", source)]
+            gray = cv2.cvtColor(source, cv2.COLOR_BGR2GRAY)
+            variants.append(("grayscale", gray))
+            variants.append(("inverted", cv2.bitwise_not(gray)))
+            if min(source.shape[:2]) < 300:
+                variants.append(("upscaled", cv2.resize(source, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)))
+            decoded = []
+            seen_texts = set()
+            for label, image in variants:
+                try:
+                    ok, values, points, _straight = qr_detector["value"].detectAndDecodeMulti(image)
+                    candidates = list(values) if ok else []
+                    if not candidates:
+                        single, single_points, _ = qr_detector["value"].detectAndDecode(image)
+                        candidates = [single] if single else []
+                    for index, text in enumerate(candidates):
+                        text = str(text or "").strip()
+                        if not text or text in seen_texts:
+                            continue
+                        seen_texts.add(text)
+                        decoded.append({"text": text[:4000], "length": len(text), "variant": label, "index": index})
+                except Exception:
+                    continue
+                if decoded:
+                    break
+            return decoded
+        except Exception:
+            qr_detector["failed"] = True
+            return []
+
     def analyze_lsb(path, image):
         rgb = image.convert("RGB")
         pixels = list(rgb.getdata())
@@ -868,6 +1032,10 @@ try:
         if ocr_texts:
             row["ocr_text"] = ocr_texts
             row["ocr_text_joined"] = "\n".join(ocr_texts)[:4000]
+        qr_rows = analyze_qr(path)
+        if qr_rows:
+            row["qr_codes"] = qr_rows
+            row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
         bits = []
         for channel_name, values in zip(["red", "green", "blue"], channels):
             lsb = [value & 1 for value in values]
@@ -930,6 +1098,10 @@ try:
         if texts:
             row["ocr_text"] = texts
             row["ocr_text_joined"] = "\n".join(texts)[:4000]
+        qr_rows = analyze_qr(path)
+        if qr_rows:
+            row["qr_codes"] = qr_rows
+            row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
         rows.append(row)
 
     av_seen = 0
@@ -941,14 +1113,19 @@ try:
         if seen >= max_files:
             break
         try:
-            with Image.open(path) as image:
+            analysis_path, repair_info = prepare_png(path)
+            before_rows = len(rows)
+            with Image.open(analysis_path) as image:
                 if mode == "exif":
-                    add_exif(path, image)
+                    add_exif(analysis_path, image)
                 elif mode == "ocr":
-                    analyze_ocr_rows(path, image)
+                    analyze_ocr_rows(analysis_path, image)
                 else:
-                    analyze_lsb(path, image)
+                    analyze_lsb(analysis_path, image)
                 seen += 1
+            if len(rows) > before_rows:
+                rows[-1]["file"] = path
+                rows[-1].update(repair_info)
         except Exception as exc:
             rows.append({"file": path, "error": str(exc)})
     with open(rows_output, "w", encoding="utf-8") as handle:

@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**7,638 个条目 / 11,740 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**7,884 个条目 / 11,986 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7638 道挑战/实验/题解/数据集单元、11,740 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7884 道挑战/实验/题解/数据集单元、11,986 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -185,6 +185,13 @@
 
 
 
+
+
+## QR 码识别与损坏 PNG 修复
+
+- 媒体分析新增 OpenCV QR 解码：原图、灰度、反色和小图放大变体；识别结果进入 OCR/LSB artifact，进而被全文索引、IOC 和报告覆盖。公开 BUUCTF QR 样本端到端恢复 `secret is here`；“a-bad-qr-code.png” 可解出 phishing redirect URL 及 Base64 jump 参数。
+- 新增 PNG 修复预处理器：逐 chunk 校验 CRC、重组合法 chunk、解压 IDAT 推算 scanline 长度，自动推断被篡改的 IHDR width/height，修复错误 CRC，并在少量非法 filter byte 时归一化。
+- VuwCTF 2026 barcode PNG 真实样本验证：原 IHDR CRC 错误且尺寸被写为 29x29；自动根据 3,393 字节解压数据修复为 116x29 并生成可打开 PNG。自定义 barcode 语义仍需后续专用解码，但文件修复和后续分析链路已打通。结果见 `corpus/validation/qr_png_repair_validation.json`。
 
 ## PDF 文档结构、加密与隐藏内容取证
 

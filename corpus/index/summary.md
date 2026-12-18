@@ -1,9 +1,9 @@
 # 公开取证题库索引摘要
 
-- 索引条目：7638
-- 题目/挑战单元：11740
-- 比赛/组织数：505
-- 附件文件数：7959061
+- 索引条目：7884
+- 题目/挑战单元：11986
+- 比赛/组织数：521
+- 附件文件数：7959307
 - 附件体量：2779.17 GiB
 - 仅外链附件的挑战：3645
 
@@ -11,22 +11,22 @@
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 2343 |
-| encrypted_archive | 1728 |
-| ics_ot | 1644 |
-| other | 1635 |
-| stego_media | 1376 |
-| server_linux | 1061 |
-| mobile | 864 |
-| disk | 824 |
-| program_reverse | 760 |
-| memory | 686 |
-| email | 577 |
-| vehicle | 545 |
-| windows | 518 |
-| database | 392 |
-| macos_host | 71 |
-| drone | 64 |
+| network | 2514 |
+| encrypted_archive | 1836 |
+| ics_ot | 1702 |
+| other | 1612 |
+| stego_media | 1505 |
+| server_linux | 1183 |
+| disk | 963 |
+| mobile | 961 |
+| program_reverse | 834 |
+| memory | 760 |
+| email | 668 |
+| vehicle | 619 |
+| windows | 601 |
+| database | 482 |
+| macos_host | 78 |
+| drone | 67 |
 | iot | 9 |
 | cloud | 9 |
 
@@ -65,7 +65,7 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 1800 |
+|  | 2046 |
 
 ## 主要附件格式
 
@@ -77,11 +77,11 @@
 | no_extension | 1101 |
 | zip | 992 |
 | png | 849 |
+| md | 762 |
 | html | 670 |
 | pcap | 651 |
 | php | 650 |
 | txt | 633 |
-| md | 516 |
 | h | 465 |
 | py | 420 |
 | pdf | 355 |
@@ -130,9 +130,9 @@
 | CTF-Archives China 2025-JKSN-QUALS | 72 |
 | 平航杯 2026 | 71 |
 | HI Cyber Con CTF | 69 |
+| forensicskb | 67 |
 | 广西职业技能大赛 2026 决赛 | 65 |
 | 美亚杯 2025 | 63 |
 | Cellebrite CTF 2021 | 62 |
 | 美亚杯 2021 | 62 |
 | Cellebrite CTF 2023 | 61 |
-| Audio Codec RTP Forensics | 60 |

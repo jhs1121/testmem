@@ -530,10 +530,27 @@ def generic_challenge_dirs(repo: Path) -> list[tuple[str, str, str, Path]]:
     elif name in {"computerforensics-ctfs", "justuswhyte-digital-forensics", "imperial-memory-forensics", "volatility3-memory-lab", "incident-responder-letsdefend"}:
         add(name, "", "training", repo)
     else:
-        for path in sorted(repo.glob("*/*")):
-            if path.is_dir() and path.name.lower() in {"forensics", "forensic", "dfir"}:
-                for child in sorted(path.glob("*")):
-                    add(name, "", path.name, child)
+        # Generic community writeup repositories often keep each challenge as a
+        # standalone Markdown file rather than a directory. Index those files so
+        # newly cloned public writeup collections contribute immediately instead
+        # of requiring a repo-specific rule.
+        markdown_files = []
+        for path in sorted(repo.rglob("*.md")):
+            if ".git" in path.parts or len(path.relative_to(repo).parts) > 5:
+                continue
+            if path.name.lower() in {"readme.md", "license.md", "licence.md", "contributing.md", "code_of_conduct.md"}:
+                continue
+            markdown_files.append(path)
+            if len(markdown_files) >= 400:
+                break
+        if markdown_files:
+            for path in markdown_files:
+                rows.append((name, "", "public-writeup", path))
+        else:
+            for path in sorted(repo.glob("*/*")):
+                if path.is_dir() and path.name.lower() in {"forensics", "forensic", "dfir"}:
+                    for child in sorted(path.glob("*")):
+                        add(name, "", path.name, child)
     return rows
 
 
@@ -871,6 +888,11 @@ def scan_generic_repos(root: Path, hash_small_files: bool = False) -> tuple[list
                 challenge_name = challenge_dir.name
                 challenge_root = challenge_dir
             question = read_question(challenge_root) if challenge_root.is_dir() else ""
+            if challenge_dir.is_file() and challenge_dir.suffix.lower() in TEXT_EXTENSIONS:
+                try:
+                    question = clean_readme(challenge_dir.read_text(encoding="utf-8", errors="replace")) or question
+                except OSError:
+                    pass
             combined_text = question + " " + " ".join(item["path"] for item in files) + " " + challenge_name + " " + category
             modalities = classify(combined_text, exts)
             for modality in modalities:
