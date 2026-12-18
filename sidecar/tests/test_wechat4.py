@@ -109,3 +109,36 @@ def test_wechat4_segmented_media_decrypts_with_kvcomm_code_and_wxid(tmp_path):
     assert row["decrypted"] is True
     assert row["decoded_type"] == "jpg"
     assert Path(row["decoded_path"]).read_bytes() == plain
+
+
+def encrypt_sqlcipher4_raw(plain: bytes, enc_key: bytes, salt: bytes) -> bytes:
+    mac_key = hashlib.pbkdf2_hmac("sha512", enc_key, bytes(byte ^ 0x3A for byte in salt), 2, 32)
+    pages = []
+    for page_number in range(1, len(plain) // 4096 + 1):
+        page = plain[(page_number - 1) * 4096:page_number * 4096]
+        start = 16 if page_number == 1 else 0
+        iv = os.urandom(16)
+        ciphertext = AES.new(enc_key, AES.MODE_CBC, iv).encrypt(page[start:4096 - 80])
+        mac = hmac.new(mac_key, ciphertext + iv + struct.pack("<I", page_number), hashlib.sha512).digest()
+        pages.append((salt if page_number == 1 else b"") + ciphertext + iv + mac)
+    return b"".join(pages)
+
+
+def test_wechat4_raw_key_recovers_from_memory_pattern(tmp_path):
+    root = tmp_path / "case"
+    db_dir = root / "xwechat_files" / "wxid_test" / "db_storage" / "message"
+    db_dir.mkdir(parents=True)
+    plain = sqlite_with_reserve(tmp_path / "plain.db", 80, [
+        b'create table message(content text)',
+        b"insert into message values('raw mode')",
+    ])
+    raw_key = os.urandom(32)
+    salt = os.urandom(16)
+    (db_dir / "message_0.db").write_bytes(encrypt_sqlcipher4_raw(plain, raw_key, salt))
+    (root / "wechat_process.mem").write_bytes(os.urandom(64) + b"x'" + raw_key.hex().encode() + salt.hex().encode() + b"'" + os.urandom(64))
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "wechat4_sqlcipher_database")
+    assert row["decrypted"] is True
+    assert row["key_mode"] == "raw-per-database-key"
+    assert row["key_source"].startswith("memory-pattern:")

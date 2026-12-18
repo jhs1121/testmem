@@ -13,8 +13,12 @@
     "AES-128-ECB PKCS7 head decryption",
     "plaintext middle plus XOR tail reconstruction",
     "kvcomm key_<code>_*.statistic and wxid candidate correlation",
-    "wxgf HEVC stream extraction path"
+    "wxgf HEVC stream extraction path",
+    "ambiguous 64-hex material tried both as account passphrase and per-database raw key",
+    "96-hex key+salt candidate parsing",
+    "older WeChat process-memory x<64hex-key><32hex-salt> pattern recovery",
+    "raw per-database key HMAC verification"
   ],
-  "test_result": "2 passed in 0.57s",
-  "caveat": "full application semantics, CDN media, group-message edge cases and uncommon protobuf payloads still require manual validation; controlled decrypted databases/table rows/media are first-class analyst handoff artifacts"
+  "test_result": "3 passed in 0.86s",
+  "caveat": "WeChat 4.1.10+ may not retain keys as memory strings and live key capture/instrumentation is outside offline image analysis; exported memory/config artifacts remain required. Full application semantics, CDN media, group-message edge cases and uncommon protobuf payloads still require manual validation; controlled decrypted databases/table rows/media are first-class analyst handoff artifacts"
 }

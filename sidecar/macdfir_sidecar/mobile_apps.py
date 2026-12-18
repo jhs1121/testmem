@@ -3840,7 +3840,7 @@ def memory_file_key_candidates(files: list[Path], target_salt: bytes, max_files:
                             if re.fullmatch(rb"[0-9a-fA-F]{64}",key_hex):
                                 key=bytes.fromhex(key_hex.decode("ascii"))
                                 if key not in seen:
-                                    seen.add(key);candidates.append({"key":key,"source":f"memory-pattern:{path.name}","memory_offset":base+key_start,"key_sha256":hashlib.sha256(key).hexdigest()})
+                                    seen.add(key);candidates.append({"key":key,"salt":target_salt,"source":f"memory-pattern:{path.name}","memory_offset":base+key_start,"key_sha256":hashlib.sha256(key).hexdigest()})
                         start=index+1
                     carry=data[-overlap:];base+=len(chunk)
         except OSError:continue
@@ -3850,12 +3850,17 @@ def memory_file_key_candidates(files: list[Path], target_salt: bytes, max_files:
 
 def extract_wechat4_db_keys(files: list[Path],max_files:int=200) -> list[dict[str,Any]]:
     candidates=[];seen=set()
-    def add_hex(text:str,source:str):
+    def add_hex(text:str,source:str,salt_text:str=""):
         compact=text.strip().lower().removeprefix("0x")
+        salt=None
+        if re.fullmatch(r"[0-9a-f]{96}",compact):
+            salt=bytes.fromhex(compact[64:96]);compact=compact[:64]
+        elif re.fullmatch(r"[0-9a-f]{64}",compact) and re.fullmatch(r"[0-9a-fA-F]{32}",salt_text.strip()):
+            salt=bytes.fromhex(salt_text.strip().lower())
         if not re.fullmatch(r"[0-9a-f]{64}",compact):return
         key=bytes.fromhex(compact)
         if key in seen:return
-        seen.add(key);candidates.append({"key":key,"source":source,"key_sha256":hashlib.sha256(key).hexdigest()})
+        seen.add(key);candidates.append({"key":key,"salt":salt,"source":source,"key_sha256":hashlib.sha256(key).hexdigest()})
     for path in files:
         try:
             if len(candidates)>=30 or path.stat().st_size>2*1024*1024:continue
@@ -3867,7 +3872,7 @@ def extract_wechat4_db_keys(files: list[Path],max_files:int=200) -> list[dict[st
                 for obj in iter_json_objects(data):
                     for field in ("key","db_key","passphrase"):
                         value=obj.get(field)
-                        if isinstance(value,str) and any(token in str(obj).lower() or token in lowered for token in ("wechat","xwechat")):add_hex(value,f"json-config:{path.name}")
+                        if isinstance(value,str) and any(token in str(obj).lower() or token in lowered for token in ("wechat","xwechat")):add_hex(value,f"json-config:{path.name}",str(obj.get("salt") or ""))
             if any(token in lowered for token in ("config","key","secret","wechat","xwechat")):
                 text=path.read_text(encoding="utf-8",errors="ignore")[:200000]
                 # Prefer explicitly labelled values, then fall back to any
@@ -3977,25 +3982,31 @@ def scan_wechat4_sqlcipher_databases(files: list[Path], root_path: Path, output_
         except OSError:continue
         targets.append((path,relative))
     if not targets:return rows
-    keys=extract_wechat4_db_keys(files)
+    all_keys=extract_wechat4_db_keys(files)
     secure_dir=output_dir/"wechat4_sqlcipher"
     for path,relative in targets[:max_databases]:
-        row={"record_type":"wechat4_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,"key_candidates":len(keys),"sqlcipher_profile":"SQLCipher4 standard, shared 32-byte passphrase, PBKDF2-HMAC-SHA512 256000, HMAC-SHA512, reserve80, page4096","manual_next_step":"WeChat 4.x databases share one 32-byte passphrase recovered outside the offline image (process extraction/config). Supply config.json wechat.key or a key-export file; first-page HMAC cryptographically selects the correct key."}
+        try:
+            with path.open("rb") as handle:salt=handle.read(16)
+        except OSError:salt=b""
+        keys=[item for item in all_keys if not item.get("salt") or item.get("salt")==salt]
+        keys.extend(memory_file_key_candidates(files,salt) if salt else [])
+        row={"record_type":"wechat4_sqlcipher_database","file":relative,"size_bytes":path.stat().st_size,"key_candidates":len(keys),"salt_sha256":hashlib.sha256(salt).hexdigest() if salt else "","sqlcipher_profile":"SQLCipher4 standard, account passphrase or per-database raw key, HMAC-SHA512, reserve80, page4096","manual_next_step":"WeChat 4.x uses either an account passphrase expanded per-database with PBKDF2-HMAC-SHA512 256000 or a directly recovered per-database raw key. Supply config/key exports or memory containing x'<64hex-key><32hex-salt>'; first-page HMAC cryptographically selects the correct interpretation."}
         verified=[]
         for index,item in enumerate(keys[:30]):
-            ok,message=probe_sqlcipher_first_page(path,item["key"],page_size=4096,kdf_iterations=256000,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=False)
-            if ok:verified.append((index,item,message))
+            for raw_mode in (False,True):
+                ok,message=probe_sqlcipher_first_page(path,item["key"],page_size=4096,kdf_iterations=256000,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=raw_mode)
+                if ok:verified.append((index,item,raw_mode,message));break
         if verified:
-            index,item,message=verified[0]
+            index,item,raw_mode,message=verified[0]
             target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
             try:
-                pages,pages_verified=decrypt_sqlcipher_db(str(path),item["key"],str(target),page_size=4096,kdf_iterations=256000,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=False)
+                pages,pages_verified=decrypt_sqlcipher_db(str(path),item["key"],str(target),page_size=4096,kdf_iterations=256000,hmac_algorithm="sha512",kdf_algorithm="sha512",raw_key=raw_mode)
                 valid,table_count,sqlite_error=sqlite_output_valid(target)
                 if valid:
                     table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
                     exports=export_sqlite_table_jsonl(target,table_dir,("",),max_tables=20,max_rows=2000)
                     semantic=extract_wechat4_semantic_rows(target,relative,output_dir)
-                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_candidate_index":index,"table_exports":exports,"semantic_analysis":semantic,"manual_next_step":"WeChat 4.x database authenticated by page HMAC and decrypted with the shared 32-byte passphrase. Review controlled SQLite/table JSONL and semantic contact/message JSONL; media and uncommon protobuf payloads still require manual correlation. Passphrase bytes are not recorded."})
+                    row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":pages_verified,"table_count":table_count,"decrypted_database":str(target),"decrypted_sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"key_source":item.get("source",""),"key_sha256":item.get("key_sha256",""),"key_candidate_index":index,"key_mode":"raw-per-database-key" if raw_mode else "account-passphrase-pbkdf2","table_exports":exports,"semantic_analysis":semantic,"manual_next_step":"WeChat 4.x database authenticated by page HMAC and decrypted with the shared 32-byte passphrase. Review controlled SQLite/table JSONL and semantic contact/message JSONL; media and uncommon protobuf payloads still require manual correlation. Passphrase bytes are not recorded."})
                 else:row["last_decrypt_error"]=sqlite_error or "decrypted output is not structurally valid SQLite"
             except Exception as exc:row["last_decrypt_error"]=str(exc)[:300]
         rows.append(row)
