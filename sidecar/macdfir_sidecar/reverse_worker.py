@@ -375,6 +375,8 @@ def main() -> int:
             else:
                 metadata, texts = calendar_document(path)
             metadata_rows.append({"path": relative, "kind": kind, "metadata": metadata})
+            if texts:
+                document_rows.append({"path": relative, "kind": kind, "part_index": 0, "text": "".join(texts)[:50000]})
             for index, text in enumerate(texts[:200], 1):
                 document_rows.append({"path": relative, "kind": kind, "part_index": index, "text": text[:50000]})
         for index, value in enumerate(strings[:1000], 1):

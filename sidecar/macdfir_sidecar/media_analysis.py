@@ -31,7 +31,7 @@ steghide_bin = __STEGHIDE_BIN__
 
 result = {"ok": False, "error": "", "files": 0, "rows": 0}
 try:
-    from PIL import Image
+    from PIL import Image, ImageOps
     rows = []
     seen = 0
     printable = set(bytes(string.printable, "ascii"))
@@ -290,6 +290,18 @@ try:
             spec_path = os.path.join(output_dir, f"spectrogram_{os.path.basename(path)}.png".replace("/", "_"))
             Image.fromarray(power, "L").resize((min(1600, power.shape[1] * 2), 513)).save(spec_path)
             row["spectrogram_path"] = spec_path
+            try:
+                with Image.open(spec_path) as spectrogram_image:
+                    spectrogram_texts = analyze_ocr(spec_path, spectrogram_image)
+                if spectrogram_texts:
+                    row["spectrogram_ocr_text"] = spectrogram_texts
+                    row["spectrogram_ocr_text_joined"] = "\n".join(spectrogram_texts)[:4000]
+                enhanced = analyze_spectrogram_text(spec_path)
+                if enhanced:
+                    row["spectrogram_ocr_enhanced"] = enhanced
+                    row["spectrogram_ocr_corrected_candidates"] = sorted({candidate for item in enhanced for candidate in item.get("corrected_candidates", [])})[:40]
+            except Exception:
+                pass
             bands = np.array_split(np.mean(spectrum, axis=0), 32)
             band_means = np.array([float(np.mean(part)) for part in bands])
             band_hash = ''.join('1' if value >= float(np.mean(band_means)) else '0' for value in band_means)
@@ -441,8 +453,18 @@ try:
         return row
 
     def media_paths():
-        if os.path.isfile(target_path) and target_path.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
-            yield target_path
+        if os.path.isfile(target_path):
+            if target_path.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+                yield target_path
+                return
+            try:
+                with open(target_path, "rb") as handle:
+                    magic_kind = detect_magic_bytes(handle.read(4096))
+                if magic_kind in {"wav", "mp3", "flac", "ogg", "mp4", "avi", "mkv", "webm"}:
+                    yield target_path
+                    return
+            except Exception:
+                pass
             return
         if os.path.isdir(target_path):
             for root, _, files in os.walk(target_path):
@@ -1082,6 +1104,96 @@ try:
                 normalized_rows.append(candidate)
         return normalized_rows[:8]
 
+    def corrected_ocr_flag_candidates(text):
+        """Normalize common bitmap/spectrogram OCR confusions inside flags.
+
+        OCR frequently reads braces as brackets or punctuation, confuses narrow
+        letters in the prefix, and drops the closing brace at the image edge.
+        Generate a bounded set of ambiguity variants instead of choosing one.
+        """
+        normalized = (text or "").replace("θ", "0").replace("ϑ", "0").replace("Θ", "0")
+        candidates = []
+
+        def add_variants(base_prefix, base_payload):
+            base = base_prefix + "{" + base_payload + "}"
+            full = re.fullmatch(r"([^\s{}]{2,40})\{([^\s{}]{4,160})\}", base)
+            if not full:
+                return
+            base_prefix, base_payload = full.groups()
+            positions = [index for index, char in enumerate(base_payload) if char in {"l", "I", "1"}][:4]
+            variants = [base]
+            for mask in range(1, 1 << len(positions)):
+                changed = list(base_payload)
+                for bit, position in enumerate(positions):
+                    if mask & (1 << bit):
+                        changed[position] = "1" if base_payload[position] in {"l", "I"} else "l"
+                variants.append(base_prefix + "{" + "".join(changed) + "}")
+
+            # Narrow-prefix OCR substitutions: in rendered bitmap text, T/l/I/1/!
+            # are visually close. Limit branching to the first two ambiguous slots.
+            prefix_variants = [base_prefix]
+            ambiguous = [index for index, char in enumerate(base_prefix) if char in {"1", "!", "|", "I", "l", "T"}][:2]
+            substitution_sets = {
+                "1": ["1", "l", "I", "T"],
+                "!": ["l", "I", "1"],
+                "|": ["l", "I", "1"],
+                "I": ["I", "l", "1"],
+                "l": ["l", "I", "1"],
+                "T": ["T", "1"],
+            }
+            for position in ambiguous:
+                grown = []
+                for prefix_variant in prefix_variants[:12]:
+                    for replacement in substitution_sets.get(base_prefix[position], [base_prefix[position]]):
+                        changed = prefix_variant[:position] + replacement + prefix_variant[position + 1:]
+                        if changed not in grown:
+                            grown.append(changed)
+                prefix_variants = (prefix_variants + grown)[:96]
+            swapped_prefixes = list(prefix_variants)
+            for prefix_variant in prefix_variants[:72]:
+                for swap_index in range(max(0, len(prefix_variant) - 1)):
+                    if prefix_variant[swap_index] == prefix_variant[swap_index + 1]:
+                        continue
+                    swapped = prefix_variant[:swap_index] + prefix_variant[swap_index + 1] + prefix_variant[swap_index] + prefix_variant[swap_index + 2:]
+                    if swapped not in swapped_prefixes:
+                        swapped_prefixes.append(swapped)
+            prefix_variants = swapped_prefixes[:240]
+            for prefix_variant in prefix_variants:
+                if prefix_variant != base_prefix:
+                    variants.append(prefix_variant + "{" + base_payload + "}")
+
+            variants.sort(key=lambda item: (sum(char.isdigit() for char in item), "_" in item), reverse=True)
+            for candidate in variants[:96]:
+                lowered = candidate.split("{", 1)[0].lower()
+                if ("ctf" in lowered or "flag" in lowered or re.fullmatch(r"[A-Z0-9]{2,12}", lowered)) and candidate not in candidates:
+                    candidates.append(candidate)
+
+        pattern = r"\b([\w]{2,32})([\{\[\(])([^{}\[\]\(\)\r\n]{1,140}(?:\r?\n[^{}\[\]\(\)\r\n]{1,140}){0,8})([\}\]\)])"
+        for match in re.finditer(pattern, normalized, re.UNICODE):
+            prefix, _opener, payload, _closer = match.groups()
+            pieces = [piece.strip("_") for piece in re.split(r"\s+", payload.strip())]
+            add_variants(prefix, "_".join(piece for piece in pieces if piece))
+
+        # Edge-cropped spectrogram text often loses the closing brace entirely or
+        # recognizes it as y/3/?. Treat an opener followed by a token at a line or
+        # string boundary as a truncated flag candidate.
+        open_pattern = r"\b([\w]{2,32})([\{\[\(])([A-Za-z0-9_$-]{4,160})(?=$|\s|[yY3?\]\)\}])"
+        for match in re.finditer(open_pattern, normalized, re.UNICODE):
+            prefix, _opener, payload = match.groups()
+            end = match.end(3)
+            closer = normalized[end:end + 1]
+            if closer in {"}", "]", ")"}:
+                continue
+            if closer in {"y", "Y", "3", "?"}:
+                closer = ""
+            elif closer:
+                continue
+            elif payload and payload[-1] in {"y", "Y", "3", "?"}:
+                payload = payload[:-1]
+            pieces = [piece.strip("_") for piece in re.split(r"\s+", payload.strip())]
+            add_variants(prefix, "_".join(piece for piece in pieces if piece))
+        return candidates[:128]
+
     def reconstruct_ocr_flag_candidates(entries):
         positioned = []
         for entry in entries:
@@ -1133,6 +1245,60 @@ try:
             if "{" in candidate and "}" in candidate and candidate not in candidates:
                 candidates.append(candidate)
         return candidates[:8]
+
+    def analyze_spectrogram_text(spec_path):
+        """OCR low-frequency spectrogram captions with transient-click suppression.
+
+        Audio steganography challenges often render text into the bottom frequency
+        band while clicks appear as narrow vertical stripes. A horizontal median
+        filter suppresses those stripes without erasing the much wider glyphs.
+        """
+        rows = []
+        try:
+            import numpy as np
+            with Image.open(spec_path) as source:
+                base = source.convert("L")
+                arr = np.array(base, dtype=np.uint8)
+            if arr.shape[0] < 40 or arr.shape[1] < 80:
+                return rows
+            crop_height = max(36, min(110, int(arr.shape[0] * 0.10)))
+            crop = arr[-crop_height:, :]
+            if crop.shape[1] >= 5:
+                padded = np.pad(crop, ((0, 0), (2, 2)), mode="edge")
+                windows = np.lib.stride_tricks.sliding_window_view(padded, 5, axis=1)
+                crop = np.median(windows, axis=2).astype(np.uint8)
+            width = min(2200, crop.shape[1] * 4)
+            height = min(280, crop.shape[0] * 4)
+            filtered = Image.fromarray(crop, mode="L").resize((width, height), Image.Resampling.LANCZOS)
+            try:
+                analyze_ocr_details(spec_path, base)
+            except Exception:
+                pass
+            engine = ocr_engine.get("value")
+            if engine is None:
+                return rows
+            safe_name = os.path.basename(spec_path).replace("/", "_")
+            for threshold in (220, 230):
+                variant = ImageOps.autocontrast(filtered).point(lambda value: 255 if value > threshold else 0)
+                variant = ImageOps.expand(variant, fill=0, border=60)
+                variant_path = os.path.join(output_dir, f"spectrogram_ocr_t{threshold}_{safe_name}")
+                variant.save(variant_path)
+                try:
+                    ocr_result, _elapsed = engine(variant_path)
+                except Exception:
+                    continue
+                entries = []
+                for item in ocr_result or []:
+                    if len(item) >= 3 and float(item[2] or 0) >= 0.40:
+                        text = str(item[1]).strip()
+                        if text:
+                            entries.append({"text": text, "confidence": round(float(item[2] or 0), 4), "bbox": item[0], "variant": variant_path})
+                if entries:
+                    joined = " ".join(entry["text"] for entry in entries)
+                    rows.append({"threshold": threshold, "path": variant_path, "texts": [entry["text"] for entry in entries][:20], "text_joined": joined[:2000], "corrected_candidates": corrected_ocr_flag_candidates(joined)})
+            return rows[:8]
+        except Exception as exc:
+            return [{"error": str(exc)[:300]}]
 
     png_repair_cache = {}
 
@@ -1598,6 +1764,42 @@ try:
         printable_count = sum(1 for byte in extracted[:4096] if int(byte) in printable)
         row["red_lsb_extracted_preview"] = bytes(extracted[:160]).decode("utf-8", "replace")
         row["red_lsb_printable_ratio"] = round(printable_count / max(1, min(len(extracted), 4096)), 6) if len(extracted) else 0
+        if scan_spatial_bitplanes and total_pixels <= 250_000:
+            bitplane_ocr_rows = []
+            try:
+                from PIL import ImageOps
+                for bit_index in (0, 1):
+                    rgb_planes = []
+                    for channel_index in range(3):
+                        rgb_planes.append(((arr[:, :, channel_index] >> bit_index) & 1).astype(np.uint8) * np.uint8(255))
+                    stacked = np.stack(rgb_planes)
+                    composites = {"rgb_min": stacked.min(axis=0).astype(np.uint8), "rgb_max": stacked.max(axis=0).astype(np.uint8)}
+                    for composite_name, plane_array in composites.items():
+                        for inverted in (False, True):
+                            plane_image = Image.fromarray(plane_array, mode="L")
+                            if inverted:
+                                plane_image = ImageOps.invert(plane_image)
+                            safe_name = os.path.basename(path).replace("/", "_")
+                            plane_path = os.path.join(output_dir, f"bitplane_ocr_{composite_name}{bit_index}{'_inv' if inverted else ''}_{safe_name}.png")
+                            plane_image.save(plane_path)
+                            entries = analyze_ocr_details(plane_path, plane_image)
+                            if not entries:
+                                continue
+                            texts = []
+                            for entry in entries:
+                                if entry["text"] not in texts:
+                                    texts.append(entry["text"])
+                            joined = "\n".join(texts)[:4000]
+                            reconstructed = reconstruct_ocr_flag_candidates(entries)
+                            for wrapped in normalize_wrapped_ocr_flags(joined) + corrected_ocr_flag_candidates(joined):
+                                if wrapped not in reconstructed:
+                                    reconstructed.append(wrapped)
+                            bitplane_ocr_rows.append({"bit": bit_index, "composite": composite_name, "inverted": inverted, "path": plane_path, "texts": texts[:20], "text_joined": joined, "reconstructed_candidates": reconstructed[:8]})
+            except Exception as exc:
+                row["bitplane_ocr_error"] = str(exc)[:240]
+            if bitplane_ocr_rows:
+                row["bitplane_ocr"] = bitplane_ocr_rows[:12]
+                row["bitplane_ocr_text_joined"] = "\n".join(item["text_joined"] for item in bitplane_ocr_rows if item.get("text_joined"))[:4000]
         if total_pixels <= 4_000_000:
             interleaved = (arr.reshape(-1, 3) & 1).astype(np.uint8).reshape(-1)
             packed = np.packbits(interleaved[:len(interleaved) // 8 * 8]).tobytes()
@@ -1641,7 +1843,7 @@ try:
             row["ocr_text_joined"] = "\n".join(texts)[:4000]
             row["ocr_entries"] = ocr_details[:30]
             reconstructed = reconstruct_ocr_flag_candidates(ocr_details)
-            for wrapped in normalize_wrapped_ocr_flags(row["ocr_text_joined"]):
+            for wrapped in normalize_wrapped_ocr_flags(row["ocr_text_joined"]) + corrected_ocr_flag_candidates(row["ocr_text_joined"]):
                 if wrapped not in reconstructed:
                     reconstructed.append(wrapped)
             if reconstructed:

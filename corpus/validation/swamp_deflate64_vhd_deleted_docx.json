@@ -1,0 +1,15 @@
+{
+  "validated_at": "2026-12-18",
+  "source": "Diephho/SwampCTF2025-Forensics",
+  "evidence": "SWAMP_D_image.zip",
+  "capabilities": [
+    "ZIP Deflate64 extraction through 7-Zip fallback",
+    "VHD virtual-disk conversion",
+    "Sleuth Kit deleted FAT file recovery",
+    "deleted DOCX recursive reverse/document extraction",
+    "joined Office XML text IOC scanning"
+  ],
+  "expected_flag": "swampCTF{n0thing_i5_3v3r_d3l3t3d}",
+  "exact_validated": true,
+  "notes": "Manual icat validation recovered identical deleted Hacking Notes.docx payloads; automatic pipeline extracts the filesystem tree and joined document text now yields the exact flag."
+}

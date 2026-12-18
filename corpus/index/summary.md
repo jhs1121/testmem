@@ -1,33 +1,33 @@
 # 公开取证题库索引摘要
 
-- 索引条目：15062
-- 题目/挑战单元：19164
-- 比赛/组织数：878
-- 附件文件数：8039333
-- 附件体量：2784.61 GiB
-- 仅外链附件的挑战：3975
+- 索引条目：15587
+- 题目/挑战单元：19689
+- 比赛/组织数：911
+- 附件文件数：8043661
+- 附件体量：2785.13 GiB
+- 仅外链附件的挑战：3978
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 6668 |
-| stego_media | 4139 |
-| ics_ot | 3842 |
-| encrypted_archive | 3571 |
-| disk | 3206 |
-| server_linux | 3131 |
-| memory | 2735 |
-| email | 2470 |
-| vehicle | 2362 |
-| program_reverse | 2303 |
-| other | 2092 |
-| mobile | 1510 |
-| windows | 1403 |
-| database | 1103 |
-| iot | 361 |
-| cloud | 266 |
-| macos_host | 163 |
+| network | 6956 |
+| stego_media | 4376 |
+| ics_ot | 3951 |
+| encrypted_archive | 3645 |
+| disk | 3313 |
+| server_linux | 3240 |
+| memory | 2814 |
+| email | 2607 |
+| vehicle | 2456 |
+| program_reverse | 2379 |
+| other | 2122 |
+| mobile | 1534 |
+| windows | 1436 |
+| database | 1129 |
+| iot | 372 |
+| cloud | 302 |
+| macos_host | 166 |
 | drone | 159 |
 
 ## 年份分布
@@ -65,39 +65,39 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 9224 |
+|  | 9749 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 59246 |
-| png | 5531 |
-| py | 3427 |
-| json | 2694 |
-| js | 2651 |
-| no_extension | 2627 |
-| jpg | 2085 |
-| txt | 1820 |
-| html | 1620 |
-| zip | 1379 |
+| md | 61440 |
+| png | 6151 |
+| py | 3591 |
+| json | 2956 |
+| js | 2935 |
+| no_extension | 2814 |
+| jpg | 2113 |
+| txt | 1999 |
+| html | 1632 |
+| zip | 1395 |
 | csv | 1082 |
-| php | 1036 |
-| pcap | 729 |
-| pdf | 633 |
-| sh | 572 |
-| xml | 501 |
+| php | 1041 |
+| pcap | 741 |
+| pdf | 645 |
+| sh | 605 |
+| xml | 502 |
+| ts | 489 |
 | h | 477 |
-| c | 442 |
-| yml | 430 |
-| ts | 361 |
-| gif | 328 |
-| evtx | 287 |
+| c | 445 |
+| yml | 443 |
+| gif | 330 |
+| evtx | 288 |
 | css | 264 |
-| log | 255 |
+| log | 259 |
+| yaml | 223 |
 | woff2 | 219 |
 | so | 208 |
-| yaml | 208 |
 | woff | 195 |
 | scss | 184 |
 | db | 131 |
@@ -126,6 +126,7 @@
 | ctflearn-writeups | 146 |
 | 电子数据取证理论题库 | 137 |
 | Naga5aki__dsh-forensics | 134 |
+| sroman0__shattered-bytes | 130 |
 | Malware Traffic Analysis Exercises | 122 |
 | 能力验证 2025 培训 | 120 |
 | 美亚杯 2022 | 112 |
@@ -135,4 +136,3 @@
 | WatchlistCTF__Watchlist-CTF | 102 |
 | MVS 2025 | 100 |
 | 数证杯 2025 初赛 | 100 |
-| PS-003R32__picoCTF | 99 |

@@ -1,0 +1,741 @@
+{
+  "created_at": "2026-12-18T04:31:54.466237Z",
+  "discovery_round": 12,
+  "queries": [
+    {
+      "query": "android forensics ctf writeup",
+      "results": 3
+    },
+    {
+      "query": "ios forensics ctf writeup",
+      "results": 1
+    },
+    {
+      "query": "drone forensics ctf",
+      "results": 0
+    },
+    {
+      "query": "firmware forensics ctf",
+      "results": 4
+    },
+    {
+      "query": "steganography forensics ctf",
+      "results": 30
+    },
+    {
+      "query": "memory forensics challenge windows",
+      "results": 7
+    },
+    {
+      "query": "pcap forensics ctf writeup",
+      "results": 5
+    },
+    {
+      "query": "database forensics ctf",
+      "results": 3
+    },
+    {
+      "query": "email forensics ctf",
+      "results": 10
+    },
+    {
+      "query": "vehicle forensics ctf",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 62,
+  "selected_for_clone": 62,
+  "cloned": 60,
+  "failed": 2,
+  "repositories": [
+    {
+      "full_name": "devploit/awesome-ctf-resources",
+      "clone_url": "https://github.com/devploit/awesome-ctf-resources.git",
+      "dest": "/tmp/public-forensic-corpus/git/devploit__awesome-ctf-resources",
+      "size_kb": 146,
+      "description": "Awesome CTF resources: curated list of Capture The Flag tools, platforms, frameworks, writeups and courses for beginner and experienced players 🚩",
+      "stars": 824,
+      "updated_at": "2026-12-14T11:38:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Nour833/StegoForge",
+      "clone_url": "https://github.com/Nour833/StegoForge.git",
+      "dest": "/tmp/public-forensic-corpus/git/Nour833__StegoForge",
+      "size_kb": 12332,
+      "description": "The ultimate steganography and digital forensics toolkit. Hide and extract data across images, audio, video, documents, and network packets, or run 11 advanced detection engines to uncover hidden payloads.",
+      "stars": 626,
+      "updated_at": "2026-12-15T16:40:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "uppusaikiran/awesome-ctf-cheatsheet",
+      "clone_url": "https://github.com/uppusaikiran/awesome-ctf-cheatsheet.git",
+      "dest": "/tmp/public-forensic-corpus/git/uppusaikiran__awesome-ctf-cheatsheet",
+      "size_kb": 243,
+      "description": "A single-page, copy-paste CTF cheatsheet — recon, web, crypto, forensics, stego, reversing, pwn, cracking and privesc.",
+      "stars": 149,
+      "updated_at": "2026-12-15T21:47:58Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "abathelt/EvidenceWiki",
+      "clone_url": "https://github.com/abathelt/EvidenceWiki.git",
+      "dest": "/tmp/public-forensic-corpus/git/abathelt__EvidenceWiki",
+      "size_kb": 105,
+      "description": "All of my threat intel recommendations for aspiring Information Security Analyst. This section contains information about evidence at analyst's disposal IP, domain, email, hash, files.",
+      "stars": 54,
+      "updated_at": "2026-12-17T05:00:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "isneoz1/revelix",
+      "clone_url": "https://github.com/isneoz1/revelix.git",
+      "dest": "/tmp/public-forensic-corpus/git/isneoz1__revelix",
+      "size_kb": 107992,
+      "description": "Revelix — reverse engineer anything, natively, with AI. 136-tool MCP server, CLI and web UI by isneoz1: Ghidra decompiler built in (180 CPUs), Rust, .NET, Java/Android, iOS, Python, Wasm, Go, firmware, packed apps (Bun, pkg, AutoIt, Inno Setup), 300+ formats; signatures, SBOM (OSV, KEV, EPSS), Sigma hunting, JA4, YARA, IOCs. No Java, no Python.",
+      "stars": 15,
+      "updated_at": "2026-12-08T15:30:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shadawck/seqparser",
+      "clone_url": "https://github.com/shadawck/seqparser.git",
+      "dest": "/tmp/public-forensic-corpus/git/shadawck__seqparser",
+      "size_kb": 82,
+      "description": "Cli tool to find specific regular expression like email, ip adress, phone number, bitcoin adress ... in a file",
+      "stars": 9,
+      "updated_at": "2026-03-04T09:29:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "codelassey/Incident-Responder-LetsDefend",
+      "clone_url": "https://github.com/codelassey/Incident-Responder-LetsDefend.git",
+      "dest": "/tmp/public-forensic-corpus/git/codelassey__Incident-Responder-LetsDefend",
+      "size_kb": 16,
+      "description": "Complete notes, lab writeups, and challenge walkthroughs for the LetsDefend Incident Responder Path. This covers DFIR, memory forensics, Windows Event Log analysis, Active Directory attack hunting, malware triage and more!",
+      "stars": 5,
+      "updated_at": "2026-11-28T11:05:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kavix/medusa-2-perseus-andorid-exploitation-challenge",
+      "clone_url": "https://github.com/kavix/medusa-2-perseus-andorid-exploitation-challenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/kavix__medusa-2-perseus-andorid-exploitation-challenge",
+      "size_kb": 3202,
+      "description": "A medium-difficulty Android CTF challenge application testing mobile security, reverse engineering, and cryptographic skills through database forensics and flag decryption.",
+      "stars": 5,
+      "updated_at": "2026-09-24T03:05:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "rc4ne/Simple-CTF-Writeups",
+      "clone_url": "https://github.com/rc4ne/Simple-CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/rc4ne__Simple-CTF-Writeups",
+      "size_kb": 5856,
+      "description": "CTF Writeups",
+      "stars": 4,
+      "updated_at": "2025-12-09T13:45:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "siddhpant/Junior-InCTF-2017-Writeup",
+      "clone_url": "https://github.com/siddhpant/Junior-InCTF-2017-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/siddhpant__Junior-InCTF-2017-Writeup",
+      "size_kb": 6202,
+      "description": "Writeups for Junior InCTF 2017",
+      "stars": 3,
+      "updated_at": "2023-06-25T05:27:23Z",
+      "cloned": false,
+      "error": "ing Forensic Analysis/(175) Dissection/chal.iso (9.4 MB)\nError downloading object: Forensic Analysis/(175) Dissection/chal.iso (9b655c9): Smudge error: Error downloading Forensic Analysis/(175) Dissection/chal.iso (9b655c9dbb7fd0f6ecee1235776bab90aa72638875846949962c0bea7ba730d9): batch response: Resource not accessible by personal access token\n\nErrors logged to /tmp/public-forensic-corpus/git/siddhpant__Junior-InCTF-2017-Writeup/.git/lfs/logs/20261218T043054.252476098.log\nUse `git lfs logs last` to view the log.\nerror: external filter 'git-lfs filter-process' failed\nfatal: Forensic Analysis/(175) Dissection/chal.iso: smudge filter lfs failed\nwarning: Clone succeeded, but checkout failed.\nYou can inspect what was checked out with 'git status'\nand retry with 'git restore --source=HEAD :/'\n\n"
+    },
+    {
+      "full_name": "moiseyevanton/duckerz",
+      "clone_url": "https://github.com/moiseyevanton/duckerz.git",
+      "dest": "/tmp/public-forensic-corpus/git/moiseyevanton__duckerz",
+      "size_kb": 163559,
+      "description": "Writeups for Duckerz CTF challenges: web, crypto, reverse, OSINT, forensics, pwn, hardware and steganography.",
+      "stars": 3,
+      "updated_at": "2026-11-07T16:49:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "prithakdas/writeups",
+      "clone_url": "https://github.com/prithakdas/writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/prithakdas__writeups",
+      "size_kb": 16611,
+      "description": "Collection of CTF writeups, challenge walkthroughs, and cybersecurity learning notes covering Web Security, Cryptography, OSINT, Digital Forensics, Steganography, and more.",
+      "stars": 2,
+      "updated_at": "2026-09-12T17:52:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "0xl0v3l4c3/ctf-writeups",
+      "clone_url": "https://github.com/0xl0v3l4c3/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xl0v3l4c3__ctf-writeups",
+      "size_kb": 20,
+      "description": "CTF write-ups by L0v3l4c3 — solo and with team f0rk(3);. Web, pwn, reverse engineering, cryptography, forensics, steganography, OSINT, AI/ML, car hacking, blockchain, secure coding, misc and more. Flags partially redacted.",
+      "stars": 2,
+      "updated_at": "2026-12-10T18:25:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Cola-Ca0/misc-dashouzi",
+      "clone_url": "https://github.com/Cola-Ca0/misc-dashouzi.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cola-Ca0__misc-dashouzi",
+      "size_kb": 2122,
+      "description": "Single-file, zero-dependency CTF misc analyzer — images, audio, pcap, archives, encodings, barcodes. Runs fully offline in the browser.",
+      "stars": 2,
+      "updated_at": "2026-11-18T15:35:06Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "amnindersingh12/plainsight",
+      "clone_url": "https://github.com/amnindersingh12/plainsight.git",
+      "dest": "/tmp/public-forensic-corpus/git/amnindersingh12__plainsight",
+      "size_kb": 1618,
+      "description": "Security toolkit for data hidden in plain sight: detect invisible-Unicode prompt injection aimed at AI coding agents (CLI, GitHub Action, pre-commit), hide messages in photos that survive WhatsApp/Instagram compression, and solve CTF steganography in one command.",
+      "stars": 2,
+      "updated_at": "2026-12-05T16:28:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "wolinskis/css-lab-kit",
+      "clone_url": "https://github.com/wolinskis/css-lab-kit.git",
+      "dest": "/tmp/public-forensic-corpus/git/wolinskis__css-lab-kit",
+      "size_kb": 1860,
+      "description": "Self-contained, hands-on security-training kit for CSS exam prep — intentionally-vulnerable web apps + forensics labs (PKI, PCAP, email, TLS, privesc, hashes), each with goals, solutions & practice links. Run locally, authorized use only.",
+      "stars": 2,
+      "updated_at": "2026-11-27T13:48:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "FerranteAbc/Firmware-Reversing-IoT-Security-Forensics",
+      "clone_url": "https://github.com/FerranteAbc/Firmware-Reversing-IoT-Security-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/FerranteAbc__Firmware-Reversing-IoT-Security-Forensics",
+      "size_kb": 26,
+      "description": "Write-ups e relatórios detalhados de CTF focados em segurança IoT (OWASP IoTGoat), engenharia reversa de firmware, forense digital e análise de e-mails/documentos — Defesa Cibernética FIAP.",
+      "stars": 1,
+      "updated_at": "2026-11-11T02:58:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering RFID/NFC contactless card cloning (MIFARE Classic, TapTrace, access badge forensics), hardware reverse engineering (controller teardowns, EEPROM memory analysis, logic analyzers, SPI/I2C protocol sniffing), and embedded firmware exploitation (secure boot bypass, bootloader extraction).",
+      "stars": 1,
+      "updated_at": "2026-12-14T09:37:44Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "NAXD-naxd/CyberStegTool",
+      "clone_url": "https://github.com/NAXD-naxd/CyberStegTool.git",
+      "dest": "/tmp/public-forensic-corpus/git/NAXD-naxd__CyberStegTool",
+      "size_kb": 699,
+      "description": "Windows 桌面版隐写术工具箱：图片 LSB / AES 加密 / 零宽文本 / NTFS 数据流 / 音频 / 视频，附带隐写探测器",
+      "stars": 1,
+      "updated_at": "2026-12-13T06:34:22Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "lucys4nti/stegsolve-rs",
+      "clone_url": "https://github.com/lucys4nti/stegsolve-rs.git",
+      "dest": "/tmp/public-forensic-corpus/git/lucys4nti__stegsolve-rs",
+      "size_kb": 1121,
+      "description": "Fast Rust CTF steganography & forensics suite (JPEG Huffman DCT/JSteg, SSTV/FSK audio, multi-byte XOR, PNG repair, PRNG cracking)",
+      "stars": 1,
+      "updated_at": "2026-12-12T12:00:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Planekirafter/cryptography-algorithms",
+      "clone_url": "https://github.com/Planekirafter/cryptography-algorithms.git",
+      "dest": "/tmp/public-forensic-corpus/git/Planekirafter__cryptography-algorithms",
+      "size_kb": 457,
+      "description": "Cryptography Algorithms is a security library designed to implement core encryption, hashing, and decryption protocols for data protection. Developers and security engineers utilize this toolkit to integrate robust cryptographic functions and protect sensitive data against unauthorized access.",
+      "stars": 1,
+      "updated_at": "2026-11-07T12:59:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "l0n3m4n/Writeups",
+      "clone_url": "https://github.com/l0n3m4n/Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/l0n3m4n__Writeups",
+      "size_kb": 136909,
+      "description": "CTF Public writeups",
+      "stars": 0,
+      "updated_at": "2026-05-25T07:53:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-ics-scada-plc-iot-security-firmware-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-ics-scada-plc-iot-security-firmware-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-ics-scada-plc-iot-security-firmware-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Industrial Control Systems (PLC locked logic, SCADA sensor-to-safety architectures, network microsegmentation) and Internet of Things security (smart home breach forensics, IoT firmware extraction, device telemetry tampering, and baseline hardening).",
+      "stars": 0,
+      "updated_at": "2026-11-02T15:48:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "omimibot/ctfkit",
+      "clone_url": "https://github.com/omimibot/ctfkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/omimibot__ctfkit",
+      "size_kb": 25,
+      "description": "Ultra-lightweight zero-dependency Rust CLI (~390 KiB) for CTF forensics, file carving, recursive encoding/XOR decoding, UTF-16/flag hunting, entropy, and hashing on Linux and Windows",
+      "stars": 0,
+      "updated_at": "2026-12-17T12:56:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "stwater20/sectools",
+      "clone_url": "https://github.com/stwater20/sectools.git",
+      "dest": "/tmp/public-forensic-corpus/git/stwater20__sectools",
+      "size_kb": 18478,
+      "description": "🛡️ SecTools 資安工具箱：免費線上資安與 CTF 工具，JWT、Hash、CVSS、IOC、PCAP、RSA 求解、隱寫分析…全部在瀏覽器本機運算，免註冊、無廣告、不追蹤｜Privacy-first online security & CTF toolkit by SecTools.tw",
+      "stars": 0,
+      "updated_at": "2026-11-08T03:27:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "elkameleya/atast-ctf-writeup",
+      "clone_url": "https://github.com/elkameleya/atast-ctf-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/elkameleya__atast-ctf-writeup",
+      "size_kb": 40581,
+      "description": "Python solvers, audio signal forensics, and cryptanalysis scripts for the ATAST multi-layer CTF challenge (Vigenère + columnar transposition, timing channels, WAV RIFF carving, and FFT spectrograms).",
+      "stars": 0,
+      "updated_at": "2026-12-16T14:02:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rithinkrishnakv/PwnPal",
+      "clone_url": "https://github.com/rithinkrishnakv/PwnPal.git",
+      "dest": "/tmp/public-forensic-corpus/git/rithinkrishnakv__PwnPal",
+      "size_kb": 3259,
+      "description": "Offline-first universal CTF assistant with evidence-labelled flag candidates for crypto, forensics, web, and reverse engineering.",
+      "stars": 0,
+      "updated_at": "2026-12-16T13:37:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "fady-abdalla/ctf-challenges",
+      "clone_url": "https://github.com/fady-abdalla/ctf-challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/fady-abdalla__ctf-challenges",
+      "size_kb": 1,
+      "description": "CTF challenges I solved at APU: cryptography, forensics and steganography, and reverse engineering a Linux binary.",
+      "stars": 0,
+      "updated_at": "2026-12-14T13:49:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "nishan-paul-2022/hackathon-national-cyber-drill-2026",
+      "clone_url": "https://github.com/nishan-paul-2022/hackathon-national-cyber-drill-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/nishan-paul-2022__hackathon-national-cyber-drill-2026",
+      "size_kb": 54995,
+      "description": "🛡️ CTF problem & solution pairs for National Cyber Drill 2026 (Team SAYFSEC), spanning 11 categories — forensics, web, crypto, reversing, pwn, OSINT, IR, VAPT and more. Every challenge is fully reproducible and solvable inside our self-contained CLI Kali Docker lab (96 tools, one image, host stays clean).",
+      "stars": 0,
+      "updated_at": "2026-12-09T10:30:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "powergr/venatus-stego-tools",
+      "clone_url": "https://github.com/powergr/venatus-stego-tools.git",
+      "dest": "/tmp/public-forensic-corpus/git/powergr__venatus-stego-tools",
+      "size_kb": 76,
+      "description": "Tested Python scripts from venatus.me and a file signature dataset",
+      "stars": 0,
+      "updated_at": "2026-11-24T10:05:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "f4rkh4d/hackerdom-writeups",
+      "clone_url": "https://github.com/f4rkh4d/hackerdom-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/f4rkh4d__hackerdom-writeups",
+      "size_kb": 3921,
+      "description": "Hackerdom 2019–2020 CTF writeups & flags (Exam, Cryptography, Assembler, Reverse, Network, Hashes, Steganography) — https://hackerdom.farkhad.dev/",
+      "stars": 0,
+      "updated_at": "2026-11-30T11:28:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mizazhaider-ceh/DF-FRAMEWORK",
+      "clone_url": "https://github.com/mizazhaider-ceh/DF-FRAMEWORK.git",
+      "dest": "/tmp/public-forensic-corpus/git/mizazhaider-ceh__DF-FRAMEWORK",
+      "size_kb": 10785,
+      "description": "DF-Framework by MIHx01: digital forensics and incident response (DFIR) framework for Kali Linux, Linux and Windows. Evidence intake with hash-chained custody, disk/memory/log/USB analysis, one UTC timeline, findings that count their sources, Case Explorer and reports. Works offline.",
+      "stars": 0,
+      "updated_at": "2026-12-07T12:27:54Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "lucys4nti/StegBench-300",
+      "clone_url": "https://github.com/lucys4nti/StegBench-300.git",
+      "dest": "/tmp/public-forensic-corpus/git/lucys4nti__StegBench-300",
+      "size_kb": 1999,
+      "description": "StegBench-300: 300 CTF steganography & forensics benchmark challenges (200 base + 100 hard/ultimate, 100% blind solved by lucys4nti/stegsolve-rs)",
+      "stars": 0,
+      "updated_at": "2026-12-06T14:16:35Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Praso28/StegnoX",
+      "clone_url": "https://github.com/Praso28/StegnoX.git",
+      "dest": "/tmp/public-forensic-corpus/git/Praso28__StegnoX",
+      "size_kb": 13222,
+      "description": "Steganography and CTF toolkit: LSB/parity hiding and extraction, DCT and bit-plane analysis, cipher and XOR solvers, image forensics. React + Flask web app",
+      "stars": 0,
+      "updated_at": "2026-12-06T10:36:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alokafonseka/Building-and-Securing-a-DevSecOps-Pipeline-JuiceShop",
+      "clone_url": "https://github.com/alokafonseka/Building-and-Securing-a-DevSecOps-Pipeline-JuiceShop.git",
+      "dest": "/tmp/public-forensic-corpus/git/alokafonseka__Building-and-Securing-a-DevSecOps-Pipeline-JuiceShop",
+      "size_kb": 4987,
+      "description": "A six-stage cybersecurity Capture The Flag (CTF) project covering steganography, cryptography, web security, network forensics, Linux security, and reverse engineering. Designed using CTFd, Docker, Nginx, MySQL, Redis, and Python.",
+      "stars": 0,
+      "updated_at": "2026-12-04T06:29:47Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "geenuthperera/Operation-Nightfall-CTF",
+      "clone_url": "https://github.com/geenuthperera/Operation-Nightfall-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/geenuthperera__Operation-Nightfall-CTF",
+      "size_kb": 262,
+      "description": "A story-driven, six-stage Capture-the-Flag (CTF) cybersecurity lab featuring OSINT, steganography, cryptography, web exploitation, digital forensics and Linux privilege escalation.",
+      "stars": 0,
+      "updated_at": "2026-11-30T12:51:27Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DevianoCub/nvox",
+      "clone_url": "https://github.com/DevianoCub/nvox.git",
+      "dest": "/tmp/public-forensic-corpus/git/DevianoCub__nvox",
+      "size_kb": 12240,
+      "description": "Modular forensic and steganography analysis framework for images, audio and arbitrary files",
+      "stars": 0,
+      "updated_at": "2026-12-11T06:34:51Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Cmose-source/CTF---Basic-Forensic",
+      "clone_url": "https://github.com/Cmose-source/CTF---Basic-Forensic.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cmose-source__CTF---Basic-Forensic",
+      "size_kb": 221,
+      "description": "This project contains a collection of basic digital forensics challenges designed for Capture The Flag (CTF) competitions and cybersecurity learning. The lab introduces fundamental forensic investigation techniques, including file analysis, metadata examination, file recovery, steganography, and artifact investigation.",
+      "stars": 0,
+      "updated_at": "2026-11-27T15:29:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "K2K22K2K22/Blackout-CTF-Writeups",
+      "clone_url": "https://github.com/K2K22K2K22/Blackout-CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/K2K22K2K22__Blackout-CTF-Writeups",
+      "size_kb": 10,
+      "description": "Writeups and analysis notes for challenges from Blackout CTF, covering reverse engineering, steganography, encoding, and digital forensics.",
+      "stars": 0,
+      "updated_at": "2026-11-27T08:12:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "NGlory7/StegoHunter",
+      "clone_url": "https://github.com/NGlory7/StegoHunter.git",
+      "dest": "/tmp/public-forensic-corpus/git/NGlory7__StegoHunter",
+      "size_kb": 6359,
+      "description": "Audio steganography and forensics suite: sliding-window spectrogram OCR, LSB analysis, DTMF/signal decoders, file carving",
+      "stars": 0,
+      "updated_at": "2026-11-17T18:58:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Superchileno/ctf-arsenal",
+      "clone_url": "https://github.com/Superchileno/ctf-arsenal.git",
+      "dest": "/tmp/public-forensic-corpus/git/Superchileno__ctf-arsenal",
+      "size_kb": 951,
+      "description": "CTF arsenal: 33 skills, 64 writeups saneados, cheatsheets y plantillas. 70% CTF / 30% pentesting y auditoria.",
+      "stars": 0,
+      "updated_at": "2026-11-25T02:55:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "numbpill3d/palimpsest",
+      "clone_url": "https://github.com/numbpill3d/palimpsest.git",
+      "dest": "/tmp/public-forensic-corpus/git/numbpill3d__palimpsest",
+      "size_kb": 1777,
+      "description": "A monochrome terminal workbench for investigating files and building ARGs: metadata, steganography, ciphers, and hidden-file craft.",
+      "stars": 0,
+      "updated_at": "2026-11-23T07:30:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "idiljot-singh/nixu-challenge-ctf",
+      "clone_url": "https://github.com/idiljot-singh/nixu-challenge-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/idiljot-singh__nixu-challenge-ctf",
+      "size_kb": 1,
+      "description": "Multi-layer obfuscated flag recovery from a phishing PCAP (Wireshark, CyberChef) + Windows memory forensics (Volatility)",
+      "stars": 0,
+      "updated_at": "2026-09-23T19:03:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dishonest1002/Ring0-Forensics-Benchmark",
+      "clone_url": "https://github.com/dishonest1002/Ring0-Forensics-Benchmark.git",
+      "dest": "/tmp/public-forensic-corpus/git/dishonest1002__Ring0-Forensics-Benchmark",
+      "size_kb": 13,
+      "description": "Windows kernel-mode rootkit architecture & memory forensics challenge designed for LLM benchmarking.",
+      "stars": 0,
+      "updated_at": "2026-08-19T18:15:44Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alkalinerigor/Reveal",
+      "clone_url": "https://github.com/alkalinerigor/Reveal.git",
+      "dest": "/tmp/public-forensic-corpus/git/alkalinerigor__Reveal",
+      "size_kb": 4680,
+      "description": "Reveal — A blue-team memory forensics challenge. A financial institution workstation was compromised. Analyze a Windows memory dump using Volatility 3 to identify malicious processes, trace the attack chain, recover C2 details, and attribute the malware family. Category: Endpoint Forensics.",
+      "stars": 0,
+      "updated_at": "2026-06-10T11:50:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alkalinerigor/Redline",
+      "clone_url": "https://github.com/alkalinerigor/Redline.git",
+      "dest": "/tmp/public-forensic-corpus/git/alkalinerigor__Redline",
+      "size_kb": 788,
+      "description": "**Redline Lab** is a memory forensics challenge where we investigate a Windows memory dump to uncover a malware attack. Using **Volatility 3**, we trace a malicious process (*oneetx.exe*), find the attacker's IP, and follow their steps — like digital detectives examining a crime scene frozen in RAM.",
+      "stars": 0,
+      "updated_at": "2026-05-08T09:01:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "invictushacker/BlackEnergy-Challenge",
+      "clone_url": "https://github.com/invictushacker/BlackEnergy-Challenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/invictushacker__BlackEnergy-Challenge",
+      "size_kb": 4733,
+      "description": "Memory forensics investigation of a BlackEnergy malware infection using Volatility. This report identifies malicious processes, unauthorized drivers, and reflective DLL injection techniques within a Windows memory dump.",
+      "stars": 0,
+      "updated_at": "2026-02-14T03:58:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "5h1Vm/memdmp-chal",
+      "clone_url": "https://github.com/5h1Vm/memdmp-chal.git",
+      "dest": "/tmp/public-forensic-corpus/git/5h1Vm__memdmp-chal",
+      "size_kb": 19,
+      "description": "Memory forensics CTF challenge - Analyze a Windows memory dump to recover hidden credentials from a compromised workstation. Medium difficulty.",
+      "stars": 0,
+      "updated_at": "2026-02-12T14:20:26Z",
+      "cloned": false,
+      "error": "Cloning into '/tmp/public-forensic-corpus/git/5h1Vm__memdmp-chal'...\nDownloading 2026-02-10 18-33-36.mp4 (52 MB)\nError downloading object: 2026-02-10 18-33-36.mp4 (3a9bb38): Smudge error: Error downloading 2026-02-10 18-33-36.mp4 (3a9bb3827785bbcd7d541236675fa37863b4753bfa0729c1b4b536091d87dd5b): batch response: Resource not accessible by personal access token\n\nErrors logged to /tmp/public-forensic-corpus/git/5h1Vm__memdmp-chal/.git/lfs/logs/20261218T043141.605437779.log\nUse `git lfs logs last` to view the log.\nerror: external filter 'git-lfs filter-process' failed\nfatal: 2026-02-10 18-33-36.mp4: smudge filter lfs failed\nwarning: Clone succeeded, but checkout failed.\nYou can inspect what was checked out with 'git status'\nand retry with 'git restore --source=HEAD :/'\n\n"
+    },
+    {
+      "full_name": "shauryarathore357-hub/SecLeaf-CTF-Writeup",
+      "clone_url": "https://github.com/shauryarathore357-hub/SecLeaf-CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/shauryarathore357-hub__SecLeaf-CTF-Writeup",
+      "size_kb": 9,
+      "description": "Writeups for 13 SecLeaf Q4 CTF challenges by 5h1kh4r: reversing (ELF + custom VM), crypto (Hensel lifting, ECDSA nonce recovery), pcap forensics (DNS exfiltration, DDoS), signal analysis and web. Methods, solve scripts and flags included.",
+      "stars": 0,
+      "updated_at": "2026-11-06T18:05:16Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Shahidan101/DragosCTF2026Writeup",
+      "clone_url": "https://github.com/Shahidan101/DragosCTF2026Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Shahidan101__DragosCTF2026Writeup",
+      "size_kb": 28045,
+      "description": "Walkthroughs and solutions for the Dragos CTF 2026. Covering OT/ICS forensics, PCAP analysis, and digital artifacts.",
+      "stars": 0,
+      "updated_at": "2026-10-29T09:04:44Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "youssef-fadl/CTF-Forensics-Challenges",
+      "clone_url": "https://github.com/youssef-fadl/CTF-Forensics-Challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/youssef-fadl__CTF-Forensics-Challenges",
+      "size_kb": 4,
+      "description": "🕵️‍♂️ A collection of digital forensics CTF challenges and writeups — PCAPs, metadata, steg, and more!",
+      "stars": 0,
+      "updated_at": "2025-06-15T16:39:11Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "TStevie/picoCTF-Gym-PcapPoisoning",
+      "clone_url": "https://github.com/TStevie/picoCTF-Gym-PcapPoisoning.git",
+      "dest": "/tmp/public-forensic-corpus/git/TStevie__picoCTF-Gym-PcapPoisoning",
+      "size_kb": 9,
+      "description": "Writeup for medium difficulty forensic challenge PcapPoisoning",
+      "stars": 0,
+      "updated_at": "2024-08-19T18:28:29Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sixkwnp/SCIST-S3-Final-CTF-Misc",
+      "clone_url": "https://github.com/sixkwnp/SCIST-S3-Final-CTF-Misc.git",
+      "dest": "/tmp/public-forensic-corpus/git/sixkwnp__SCIST-S3-Final-CTF-Misc",
+      "size_kb": 9543,
+      "description": "Official Writeup for SCIST S3 Security Final-Exam CTF Misc Challenge ",
+      "stars": 0,
+      "updated_at": "2026-06-05T14:22:39Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Cybersecurity-CTF-Labs-Collection-OSINT-Investigations-XOR-Cryptanalysis-Hash-Forensics",
+      "clone_url": "https://github.com/sifatnotes/Cybersecurity-CTF-Labs-Collection-OSINT-Investigations-XOR-Cryptanalysis-Hash-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Cybersecurity-CTF-Labs-Collection-OSINT-Investigations-XOR-Cryptanalysis-Hash-Forensics",
+      "size_kb": 5,
+      "description": "A curated, searchable index of hands-on CTF labs covering social media OSINT, search engine intelligence, XOR key breaking and stream decryption, ciphered packet triage, and hash database forensics from Learn SecByte.",
+      "stars": 0,
+      "updated_at": "2026-11-03T06:23:52Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Cybersecurity-CTF-Labs-Collection-Data-Security-DLP-Encryption-Infrastructure-Recovery",
+      "clone_url": "https://github.com/sifatnotes/Cybersecurity-CTF-Labs-Collection-Data-Security-DLP-Encryption-Infrastructure-Recovery.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Cybersecurity-CTF-Labs-Collection-Data-Security-DLP-Encryption-Infrastructure-Recovery",
+      "size_kb": 5,
+      "description": "A curated index of hands-on CTF labs covering Data Loss Prevention (DLP), data recovery forensics, database encryption, tokenization, secure backup hardening, data classification, and infrastructure recovery from Learn SecByte.",
+      "stars": 0,
+      "updated_at": "2026-10-27T07:30:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Digital Forensics Incident Response (memory forensics via Volatility, raw disk imaging, NTFS filesystem timeline reconstruction, network PCAP packet tracing, email inbox forensics, host incident triage) alongside Active Directory domain attack surface mapping , advanced binary exploitation .",
+      "stars": 0,
+      "updated_at": "2026-12-14T09:37:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/secbyte-email-security-authentication-forensics-digital-evidence-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-email-security-authentication-forensics-digital-evidence-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-email-security-authentication-forensics-digital-evidence-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering email security protocols (SPF, DKIM, DMARC, SMTP flow), email header forensics & inbox spoofing triage, Business Email Compromise (BEC) wire fraud analysis, and digital forensics case documentation (chain of custody, evidence timelines, expert testimony prep).",
+      "stars": 0,
+      "updated_at": "2026-11-02T08:41:31Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Hands-on-Phishing-Analysis-Email-Forensics-BEC-Triage-Secure-Email-Deployment-CTF-Labs-SecByte-Index",
+      "clone_url": "https://github.com/sifatnotes/Hands-on-Phishing-Analysis-Email-Forensics-BEC-Triage-Secure-Email-Deployment-CTF-Labs-SecByte-Index.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Hands-on-Phishing-Analysis-Email-Forensics-BEC-Triage-Secure-Email-Deployment-CTF-Labs-SecByte-Index",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering email security analysis, phishing campaign triage, Business Email Compromise (BEC) investigations, spear-phishing tracing, credential harvesting lookalikes, inbox attachment forensics, URL recon, and secure email protocol deployment (SPF, DKIM, DMARC).",
+      "stars": 0,
+      "updated_at": "2026-11-02T08:28:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Hands-on-Network-Forensics-Traffic-Analysis-Detection-Rule-Writing-CTF-Labs-SecByte-Index",
+      "clone_url": "https://github.com/sifatnotes/Hands-on-Network-Forensics-Traffic-Analysis-Detection-Rule-Writing-CTF-Labs-SecByte-Index.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Hands-on-Network-Forensics-Traffic-Analysis-Detection-Rule-Writing-CTF-Labs-SecByte-Index",
+      "size_kb": 4,
+      "description": "A practical catalog of cybersecurity CTF labs covering Network Packet Analysis (Wireshark, Zeek, HTTP/TLS inspection), Detection Signature Engineering (Snort, Suricata, Sigma, YARA), Phishing Analysis, and Business Email Compromise (BEC) investigation.",
+      "stars": 0,
+      "updated_at": "2026-10-28T18:36:27Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Learn-SecByte-Network-Forensics-CTF-Labs-NetFlow-IDS-IPS-Firewall-Logs-VPN-SSH-Packet-Analysis",
+      "clone_url": "https://github.com/sifatnotes/Learn-SecByte-Network-Forensics-CTF-Labs-NetFlow-IDS-IPS-Firewall-Logs-VPN-SSH-Packet-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Learn-SecByte-Network-Forensics-CTF-Labs-NetFlow-IDS-IPS-Firewall-Logs-VPN-SSH-Packet-Analysis",
+      "size_kb": 3,
+      "description": "A curated collection of Learn SecByte cybersecurity labs covering packet and NetFlow analysis, proxy investigations, IDS/IPS alerts, firewall logs, VPN tunnels, email protocols, SSH and FTP forensics, and HTTPS traffic investigation.",
+      "stars": 0,
+      "updated_at": "2026-10-10T12:22:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/learn-secbyte-email-forensics-phishing-dmarc-dkim-spf-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/learn-secbyte-email-forensics-phishing-dmarc-dkim-spf-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__learn-secbyte-email-forensics-phishing-dmarc-dkim-spf-ctf-labs",
+      "size_kb": 3,
+      "description": "A curated collection of Learn SecByte cybersecurity labs covering email IOC hunting, QR-code phishing, suspicious URLs and attachments, email fraud investigations, DMARC, DKIM, SPF, SMTP analysis, and email header forensics.",
+      "stars": 0,
+      "updated_at": "2026-10-10T10:23:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "clone_url": "https://github.com/sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "size_kb": 4,
+      "description": "Hands-on cybersecurity and CTF labs covering email forensics, Windows Registry and Shimcache analysis, PST/OST triage, mobile verification, authorized OSINT, partition recovery, SQL injection, SSRF, and CVSS v3.1 assessment.",
+      "stars": 0,
+      "updated_at": "2026-09-25T06:09:03Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 15439, \"question_units\": 19541, \"modalities\": {\"network\": 6833, \"ics_ot\": 3933, \"program_reverse\": 2372, \"stego_media\": 4367, \"encrypted_archive\": 3644, \"server_linux\": 3233, \"disk\": 3304, \"other\": 2115, \"vehicle\": 2436, \"memory\": 2804, \"mobile\": 1534, \"database\": 1128, \"email\": 2586, \"drone\": 159, \"windows\": 1431, \"iot\": 371, \"macos_host\": 166, \"cloud\": 302}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 10 expands international network/memory/disk/mobile/Windows forensic CTF corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

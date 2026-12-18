@@ -1,0 +1,17 @@
+{
+  "validated_at": "2026-12-18",
+  "source": "Diephho/UlisseCTF2025-Forensics",
+  "evidence": "hyrax.jpg",
+  "capabilities": [
+    "steghide payload extraction",
+    "recursive hidden-payload evidence import",
+    "extensionless MP3 magic detection",
+    "audio spectrogram generation",
+    "horizontal median click-stripe suppression",
+    "thresholded spectrogram OCR",
+    "bounded OCR ambiguity correction"
+  ],
+  "expected_flag": "UlisseCTF{St3g0_M4st3r}",
+  "exact_validated": true,
+  "notes": "Automated corrected OCR candidate list includes exact flag; nearby ambiguity variants are intentionally retained rather than silently choosing one."
+}

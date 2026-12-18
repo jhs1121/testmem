@@ -276,6 +276,47 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             result["results"].append({"action": "polyglot_embedded_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested), "output": {"embedded_evidence": nested}})
         return output
 
+    def execute_media_payload_triage(media_entry: dict[str, Any], max_payloads: int = 4) -> None:
+        if depth >= 3 or not media_entry.get("ok"):
+            return
+        output = media_entry.get("output") or {}
+        artifact_id = output.get("artifact_id")
+        if not artifact_id:
+            return
+        try:
+            row = connect(case_path).execute("SELECT storage_path FROM artifacts WHERE id=?", (int(artifact_id),)).fetchone()
+            if not row:
+                return
+            rows_path = Path(str(row[0]))
+            if not rows_path.exists():
+                return
+            payload_paths = []
+            for line in rows_path.read_text(encoding="utf-8", errors="replace").splitlines()[:200]:
+                try:
+                    media_row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                for key in ("steghide_payload_path", "rgb_lsb_payload_path"):
+                    value = str(media_row.get(key) or "")
+                    if value and value not in payload_paths:
+                        payload_paths.append(value)
+            nested_results = []
+            source_path = str(evidence.get("path") or "")
+            for payload_path in payload_paths[:max_payloads]:
+                candidate = Path(payload_path)
+                if not candidate.is_file() or str(candidate) == source_path or candidate.stat().st_size < 16:
+                    continue
+                try:
+                    nested_evidence = import_evidence(case_path, str(candidate), label=f"{evidence.get('label') or candidate.name} · hidden-payload")
+                    nested_result = triage_evidence(case_path, int(nested_evidence["id"]), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    nested_results.append({"evidence_id": int(nested_evidence["id"]), "path": str(candidate), "category": nested_result.get("category"), "errors": nested_result.get("errors", [])})
+                except Exception as exc:
+                    nested_results.append({"path": str(candidate), "error": str(exc)[-500:]})
+            if nested_results:
+                result["results"].append({"action": "media_hidden_payload_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"nested_evidence": nested_results}})
+        except Exception as exc:
+            result["errors"].append({"action": "media_hidden_payload_triage", "error": str(exc)[-500:]})
+
     if category == "memory":
         selected_profile = memory_profile or "auto"
         result["memory_profile"] = selected_profile
@@ -479,7 +520,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "email":
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
     elif category == "media":
-        attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
+        media_steg = attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
+        execute_media_payload_triage(media_steg)
         attempt("media_ocr", run_media_analysis, case_path, evidence_id, "ocr", 900, 500)
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics")
         execute_polyglot(1)

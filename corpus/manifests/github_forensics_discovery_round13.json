@@ -1,0 +1,224 @@
+{
+  "created_at": "2026-12-18T04:49:48.169872Z",
+  "discovery_round": 13,
+  "queries": [
+    {
+      "query": "router forensics ctf",
+      "results": 4
+    },
+    {
+      "query": "iot malware forensics pcap",
+      "results": 0
+    },
+    {
+      "query": "cloud forensics kubernetes ctf",
+      "results": 4
+    },
+    {
+      "query": "ransomware forensics challenge",
+      "results": 3
+    },
+    {
+      "query": "outlook pst forensics ctf",
+      "results": 0
+    },
+    {
+      "query": "disk image forensics challenge writeup",
+      "results": 0
+    },
+    {
+      "query": "macos forensics ctf writeup",
+      "results": 1
+    },
+    {
+      "query": "linux memory forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "anti forensics ctf writeup",
+      "results": 0
+    },
+    {
+      "query": "gps forensics ctf",
+      "results": 3
+    }
+  ],
+  "unique_repositories": 15,
+  "selected_for_clone": 15,
+  "cloned": 15,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "blueteamvillage/ctf-dot-blueteamvillage-dot-org",
+      "clone_url": "https://github.com/blueteamvillage/ctf-dot-blueteamvillage-dot-org.git",
+      "dest": "/tmp/public-forensic-corpus/git/blueteamvillage__ctf-dot-blueteamvillage-dot-org",
+      "size_kb": 3003,
+      "description": "Blue Team Village CTF at DEF CON 34 — Project Obsidian: container & malware forensics, cloud attack forensics, and the Converged Frontier campaign, run in a local Kubernetes sandbox.",
+      "stars": 4,
+      "updated_at": "2026-12-14T09:13:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "corykitchens/cci-ransomware",
+      "clone_url": "https://github.com/corykitchens/cci-ransomware.git",
+      "dest": "/tmp/public-forensic-corpus/git/corykitchens__cci-ransomware",
+      "size_kb": 342,
+      "description": "Ransomware game for the 2018 Cal Poly CCI Digital Forensics Challenge",
+      "stars": 2,
+      "updated_at": "2021-01-22T01:33:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cornhub69-x/ctf-tool-mcp",
+      "clone_url": "https://github.com/cornhub69-x/ctf-tool-mcp.git",
+      "dest": "/tmp/public-forensic-corpus/git/cornhub69-x__ctf-tool-mcp",
+      "size_kb": 470,
+      "description": "BotDuaChuot Host MCP — offline geo engine (EXIF GPS, DMS/UTM/MGRS, datum), forensics/OSINT probes and OPSEC gate",
+      "stars": 1,
+      "updated_at": "2026-11-22T13:38:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "abhay2008/ctf-skills-share",
+      "clone_url": "https://github.com/abhay2008/ctf-skills-share.git",
+      "dest": "/tmp/public-forensic-corpus/git/abhay2008__ctf-skills-share",
+      "size_kb": 1526,
+      "description": "Portable CTF agent skills pack: 23 routed skills (web/pwn/crypto/forensics/stego/osint/…) + helper scripts, Arena-ready prompt and one-command installer",
+      "stars": 0,
+      "updated_at": "2026-11-11T16:36:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-vpn-tunneling-ipsec-wireguard-bluetooth-forensics-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-vpn-tunneling-ipsec-wireguard-bluetooth-forensics-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-vpn-tunneling-ipsec-wireguard-bluetooth-forensics-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering virtual private network (VPN) technologies (IPsec IKE, OpenVPN config drift, WireGuard routing, split-tunneling traffic analysis, authentication deep dives) and wireless/Bluetooth security (BlueEcho forensics, silent peripheral pairing attacks, BLE beacon tracking).",
+      "stars": 0,
+      "updated_at": "2026-11-01T17:55:27Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Hands-on-VPN-Tunneling-IPsec-OpenVPN-WireGuard-Bluetooth-Wireless-Forensics-CTF-Labs-SecByte-Index",
+      "clone_url": "https://github.com/sifatnotes/Hands-on-VPN-Tunneling-IPsec-OpenVPN-WireGuard-Bluetooth-Wireless-Forensics-CTF-Labs-SecByte-Index.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Hands-on-VPN-Tunneling-IPsec-OpenVPN-WireGuard-Bluetooth-Wireless-Forensics-CTF-Labs-SecByte-Index",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering virtual private network (VPN) technologies (IPsec IKE, OpenVPN config drift, WireGuard routing, split-tunneling traffic analysis, authentication deep dives) and wireless/Bluetooth security (BlueEcho forensics, silent peripheral pairing attacks, BLE beacon tracking).",
+      "stars": 0,
+      "updated_at": "2026-11-01T07:40:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "blank-0x/blackarch-fortress",
+      "clone_url": "https://github.com/blank-0x/blackarch-fortress.git",
+      "dest": "/tmp/public-forensic-corpus/git/blank-0x__blackarch-fortress",
+      "size_kb": 63,
+      "description": "Hardened BlackArch Linux for security researchers — automated installer with LUKS2 encryption, Tor routing, anti-forensics and network isolation",
+      "stars": 0,
+      "updated_at": "2026-03-17T19:39:06Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Mobile Application Security & Reverse Engineering (Android permissions/data storage, APK decompilation/JADX, iOS security baselines, mobile API security, OTP authentication bypasses, Android banking malware analysis, mobile device forensics) and Cloud-Native Container Security ",
+      "stars": 0,
+      "updated_at": "2026-11-02T16:37:13Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "sifatnotes/Hands-on-AWS-Cloud-Security-EKS-WAF-Incident-Response-CTF-Labs-SecByte-Index",
+      "clone_url": "https://github.com/sifatnotes/Hands-on-AWS-Cloud-Security-EKS-WAF-Incident-Response-CTF-Labs-SecByte-Index.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Hands-on-AWS-Cloud-Security-EKS-WAF-Incident-Response-CTF-Labs-SecByte-Index",
+      "size_kb": 4,
+      "description": "A practical collection of cybersecurity CTF labs covering Amazon Web Services (AWS) security, EKS Kubernetes clusters, GuardDuty threat detection, CloudTrail forensics, AWS WAF, Lambda IAM abuse, and AWS Security Hub incident response.",
+      "stars": 0,
+      "updated_at": "2026-10-27T14:07:56Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "singhanjali33375-rgb/ctf-devsecops-kubernetes-lab",
+      "clone_url": "https://github.com/singhanjali33375-rgb/ctf-devsecops-kubernetes-lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/singhanjali33375-rgb__ctf-devsecops-kubernetes-lab",
+      "size_kb": 15,
+      "description": "A Kubernetes-based CTF DevSecOps lab featuring Crypto, Web, and Forensics challenges, deployed using containerization, CI/CD automation, and cloud-native practices.",
+      "stars": 0,
+      "updated_at": "2026-02-08T05:14:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sroman0/shattered-bytes",
+      "clone_url": "https://github.com/sroman0/shattered-bytes.git",
+      "dest": "/tmp/public-forensic-corpus/git/sroman0__shattered-bytes",
+      "size_kb": 68124,
+      "description": "Shattered Bytes is an educational digital forensics serious game that puts players in the role of a junior forensic analyst, guiding them through raw binary evidence recovery, fragmented file reconstruction, MBR analysis, anti-forensics challenges, and final incident reporting.",
+      "stars": 0,
+      "updated_at": "2026-07-08T19:57:10Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jon-brandy/abyssos",
+      "clone_url": "https://github.com/jon-brandy/abyssos.git",
+      "dest": "/tmp/public-forensic-corpus/git/jon-brandy__abyssos",
+      "size_kb": 98,
+      "description": "Abyssos is a research-oriented malware sample, specifically a ransomware, used to support digital forensics, incident response training, and CTF-style forensic challenges. ",
+      "stars": 0,
+      "updated_at": "2026-02-08T13:00:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "l0n3m4n/Writeups",
+      "clone_url": "https://github.com/l0n3m4n/Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/l0n3m4n__Writeups",
+      "size_kb": 136909,
+      "description": "CTF Public writeups",
+      "stars": 0,
+      "updated_at": "2026-05-25T07:53:23Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "Dabuynyx/osint-writeup-cytech-old-friends",
+      "clone_url": "https://github.com/Dabuynyx/osint-writeup-cytech-old-friends.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dabuynyx__osint-writeup-cytech-old-friends",
+      "size_kb": 197,
+      "description": "Cryptix CTF (HTU Cyber Club x CYS-TECH) Write-Up: Old Friends (OSINT / Forensics) — Web archive snapshot analysis, Base64 JPEG extraction & EXIF GPS geolocation.",
+      "stars": 0,
+      "updated_at": "2026-10-18T14:51:46Z",
+      "cloned": true,
+      "error": "already-present"
+    },
+    {
+      "full_name": "gorkemguler/MetaPeek",
+      "clone_url": "https://github.com/gorkemguler/MetaPeek.git",
+      "dest": "/tmp/public-forensic-corpus/git/gorkemguler__MetaPeek",
+      "size_kb": 3904,
+      "description": "Native macOS metadata viewer for CTF and OSINT: EXIF/GPS, hashes, entropy, ELA and LSB image forensics, PDF/Office/archive/binary metadata from any file",
+      "stars": 0,
+      "updated_at": "2026-09-12T22:22:05Z",
+      "cloned": true,
+      "error": "already-present"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 15587, \"question_units\": 19689, \"modalities\": {\"network\": 6956, \"ics_ot\": 3951, \"program_reverse\": 2379, \"stego_media\": 4376, \"encrypted_archive\": 3645, \"server_linux\": 3240, \"disk\": 3313, \"other\": 2122, \"vehicle\": 2456, \"memory\": 2814, \"mobile\": 1534, \"database\": 1129, \"email\": 2607, \"drone\": 159, \"windows\": 1436, \"iot\": 372, \"macos_host\": 166, \"cloud\": 302}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 10 expands international network/memory/disk/mobile/Windows forensic CTF corpora. Evidence remains outside git; only provenance and indexes are committed."
+}

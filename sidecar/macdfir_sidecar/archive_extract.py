@@ -882,7 +882,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             else:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
-                except (ValueError, zipfile.BadZipFile) as zip_error:
+                except (ValueError, zipfile.BadZipFile, NotImplementedError) as zip_error:
                     repaired_result = strip_zip_encryption_flags(archive_path, payload_dir, max_files, max_bytes)
                     if repaired_result:
                         extracted, skipped, extracted_bytes = repaired_result

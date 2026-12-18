@@ -127,6 +127,54 @@ def tcp_checksum_valid(ip_packet: Any) -> bool | None:
         return None
 
 
+def strip_telnet_controls(data: bytes) -> bytes:
+    """Remove Telnet IAC negotiation while preserving literal data bytes."""
+    output = bytearray()
+    index = 0
+    while index < len(data):
+        byte = data[index]
+        if byte != 0xFF:
+            output.append(byte)
+            index += 1
+            continue
+        if index + 1 >= len(data):
+            break
+        command = data[index + 1]
+        if command == 0xFF:
+            output.append(0xFF)
+            index += 2
+        elif command == 0xFA:
+            end = data.find(b"\xff\xf0", index + 2)
+            index = len(data) if end < 0 else end + 2
+        elif command in {0xFB, 0xFC, 0xFD, 0xFE}:
+            index += 3
+        else:
+            index += 2
+    return bytes(output)
+
+
+def interactive_terminal_text(data: bytes) -> str:
+    """Normalize one direction of a Telnet-like interactive terminal stream."""
+    cleaned = strip_telnet_controls(data)
+    cleaned = re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]", b"", cleaned)
+    cleaned = re.sub(rb"\x1b\][^\x07]*(?:\x07|\x1b\\)", b"", cleaned)
+    output = bytearray()
+    index = 0
+    while index < len(cleaned):
+        byte = cleaned[index]
+        if byte == 0x0D:
+            output.append(0x0A)
+            if index + 1 < len(cleaned) and cleaned[index + 1] in {0x00, 0x0A}:
+                index += 1
+        elif byte in {0x08, 0x7F}:
+            while output and output[-1] not in {0x0A, 0x0D}:
+                output.pop()
+        elif byte in {0x09, 0x0A} or 32 <= byte <= 126 or byte >= 0x80:
+            output.append(byte)
+        index += 1
+    return output.decode("utf-8", "replace")
+
+
 def assemble_segments(segments: list[dict[str, Any]], max_bytes: int = MAX_STREAM_BYTES) -> tuple[bytes, bool]:
     # Resolve deliberate TCP overlap/checksum evasion the way a receiving host
     # would: when the same sequence range carries conflicting bytes and some
@@ -1620,6 +1668,36 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     return transactions, indicators, dict(stats)
 
 
+MORSE_LETTERS = {
+    ".-": "A", "-...": "B", "-.-.": "C", "-..": "D", ".": "E", "..-.": "F", "--.": "G", "....": "H", "..": "I", ".---": "J", "-.-": "K", ".-..": "L", "--": "M", "-.": "N", "---": "O", ".--.": "P", "--.-": "Q", ".-.": "R", "...": "S", "-": "T", "..-": "U", "...-": "V", ".--": "W", "-..-": "X", "-.--": "Y", "--..": "Z",
+    "-----": "0", ".----": "1", "..---": "2", "...--": "3", "....-": "4", ".....": "5", "-....": "6", "--...": "7", "---..": "8", "----.": "9",
+}
+
+
+def decode_toggle_morse(events: list[dict[str, Any]], invert: bool = False, merge_delta: float = 1.5) -> str:
+    """Decode smart-switch on/off events as timestamp-delimited Morse letters."""
+    letters: list[str] = []
+    current = ""
+    previous_timestamp: float | None = None
+    for event in sorted(events, key=lambda item: (float(item.get("capture_index") or 0))):
+        bit = int(event.get("onoff") or 0)
+        if invert:
+            bit = 1 - bit
+        symbol = "." if bit else "-"
+        try:
+            timestamp = float(event.get("device_timestamp"))
+        except Exception:
+            timestamp = 0.0
+        if current and previous_timestamp is not None and abs(timestamp - previous_timestamp) > merge_delta:
+            letters.append(current)
+            current = ""
+        current += symbol
+        previous_timestamp = timestamp
+    if current:
+        letters.append(current)
+    return "".join(MORSE_LETTERS.get(letter, "") for letter in letters)
+
+
 GPP_AES_KEY = bytes.fromhex("4e9906e8fcb66cc9faf49310620ffee8f496e806cc057990209b09a433b66c1b")
 
 
@@ -2102,6 +2180,40 @@ def main() -> int:
                 "part_count": len(parts),
                 "payload": payload,
             })
+    toggle_groups: dict[tuple[str, str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for capture_index, transaction in enumerate(transactions):
+        preview = str(transaction.get("request_body_preview") or "")
+        try:
+            parsed_toggle = json.loads(preview)
+        except Exception:
+            continue
+        if not isinstance(parsed_toggle, dict):
+            continue
+        payload_obj = parsed_toggle.get("payload") if isinstance(parsed_toggle.get("payload"), dict) else {}
+        toggle_obj = payload_obj.get("togglex") if isinstance(payload_obj.get("togglex"), dict) else payload_obj.get("toggle") if isinstance(payload_obj.get("toggle"), dict) else {}
+        if "onoff" not in toggle_obj:
+            continue
+        header_obj = parsed_toggle.get("header") if isinstance(parsed_toggle.get("header"), dict) else {}
+        try:
+            onoff = int(toggle_obj.get("onoff"))
+        except Exception:
+            continue
+        if onoff not in {0, 1}:
+            continue
+        key = (str(transaction.get("src") or ""), str(transaction.get("dst") or ""), str(transaction.get("host") or ""), str(transaction.get("path") or transaction.get("url") or ""))
+        toggle_groups[key].append({"onoff": onoff, "device_timestamp": header_obj.get("timestamp", capture_index), "capture_index": capture_index})
+    for (src, dst, host, path), events in toggle_groups.items():
+        if len(events) < 12:
+            continue
+        for invert in (False, True):
+            decoded_text = decode_toggle_morse(events, invert=invert)
+            if len(decoded_text) < 8 or sum(char.isalpha() for char in decoded_text) / len(decoded_text) < 0.85:
+                continue
+            label = "iot_toggle_timing_morse_inverted" if invert else "iot_toggle_timing_morse"
+            decoded_sources.append({"kind": label, "protocol": "HTTP", "src": src, "dst": dst, "host": host, "path": path, "event_count": len(events), "payload": decoded_text.encode()})
+            indicators.append({"timestamp": transactions[0].get("timestamp", "") if transactions else "", "type": "iot_covert_timing_morse", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "event_count": len(events), "answer_candidate": decoded_text, "evidence": decoded_text[:500]})
+            break
+
     for key, directions in udp_streams.items():
         for direction, segments in directions.items():
             # UDP has no sequence-space overlap semantics. assemble_segments is
@@ -2118,11 +2230,33 @@ def main() -> int:
                 src, sport, dst, dport = direction
                 decoded_sources.append({"kind": "udp_stream", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": False, "payload": assembled_udp})
     for key, directions in tcp_streams.items():
+        telnet_transcript_parts = []
+        telnet_meta = {}
+        telnet_timestamp = ""
+        telnet_truncated = False
         for direction, segments in directions.items():
             assembled_tcp, truncated_tcp = assemble_segments(segments)
             if assembled_tcp and not HTTP_START.search(assembled_tcp[:4096]):
                 src, sport, dst, dport = direction
                 decoded_sources.append({"kind": "tcp_stream", "protocol": "TCP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": truncated_tcp, "payload": assembled_tcp})
+            src, sport, dst, dport = direction
+            if sport == 23 or dport == 23:
+                role = "server_output" if sport == 23 else "client_input"
+                terminal_text = interactive_terminal_text(assembled_tcp)
+                if terminal_text.strip():
+                    telnet_transcript_parts.append((role, terminal_text, src, sport, dst, dport))
+                    telnet_meta[direction] = {"role": role, "bytes": len(assembled_tcp), "text_chars": len(terminal_text)}
+                    telnet_timestamp = telnet_timestamp or segments[0].get("timestamp", "")
+                    telnet_truncated = telnet_truncated or truncated_tcp
+        if telnet_transcript_parts:
+            ordered = sorted(telnet_transcript_parts, key=lambda item: 0 if item[0] == "client_input" else 1)
+            transcript = "\n\n".join(f"===== {role} {src}:{sport} -> {dst}:{dport} =====\n{text}" for role, text, src, sport, dst, dport in ordered)
+            client_text = "\n".join(text for role, text, *_rest in ordered if role == "client_input")
+            client_lines = [line.strip() for line in client_text.splitlines() if line.strip()]
+            first_direction = next((direction for direction, meta in telnet_meta.items() if meta.get("role") == "client_input"), next(iter(telnet_meta), ("", 0, "", 0)))
+            src, sport, dst, dport = first_direction
+            decoded_sources.append({"kind": "telnet_interactive_session", "protocol": "TELNET", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": telnet_timestamp, "stream_truncated": telnet_truncated, "client_input_lines": client_lines[:200], "payload": transcript.encode("utf-8")})
+            indicators.append({"timestamp": telnet_timestamp, "type": "interactive_terminal_recovered", "severity": "medium", "src": src, "dst": dst, "summary": f"Telnet 交互会话已还原，客户端输入 {len(client_lines)} 行"})
     numeric_array_rows = []
     for direction, packets_numeric in numeric_packet_groups.items():
         packets_numeric.sort(key=lambda item: item[0])

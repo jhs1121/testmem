@@ -104,10 +104,14 @@ def valid_flag_candidate(value: str) -> bool:
     if not match:
         return False
     prefix, payload = match.groups()
-    if any(not char.isprintable() for char in value):
+    if any(not char.isprintable() or char == "\ufffd" for char in value):
         return False
     lowered_prefix = prefix.lower()
-    if lowered_prefix in {"attr", "attrs", "uevent", "body", "div", "span", "style", "function", "return", "var", "json", "xml", "html", "class", "id", "key", "value", "data"}:
+    if lowered_prefix in {"attr", "attrs", "uevent", "body", "div", "span", "style", "function", "return", "try", "finally", "catch", "throw", "else", "var", "let", "const", "json", "xml", "html", "class", "id", "key", "value", "data", "width", "margin", "padding", "position", "float"}:
+        return False
+    if prefix[0].isdigit():
+        return False
+    if len(prefix) <= 2 and prefix.islower() and "ctf" not in lowered_prefix and "flag" not in lowered_prefix:
         return False
     if "ctf" in lowered_prefix or "flag" in lowered_prefix:
         return True
@@ -172,6 +176,31 @@ def nested_base64_flag_candidates(data: bytes, depth: int = 0, seen: set[bytes] 
     return found
 
 
+def plaintext_likelihood(value: str) -> int:
+    """Heuristic natural-language score used only to resolve ROT13 ambiguity."""
+    if "{" not in value or "}" not in value:
+        return 0
+    prefix, payload = value.split("{", 1)[0].lower(), value.split("{", 1)[1].rsplit("}", 1)[0].lower()
+    leet = payload.translate(str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}))
+    score = 0
+    if "ctf" in prefix or "flag" in prefix:
+        score += 6
+    common = ("the", "ing", "ion", "ent", "hidden", "delete", "secret", "password", "not", "gone", "but", "you", "did", "this", "that", "here", "there", "found", "win", "cool", "really", "bought", "trust")
+    for token in common:
+        if token in leet:
+            score += 3
+    letters = [char for char in payload if char.isalpha()]
+    if letters:
+        vowel_ratio = sum(char in "aeiou" for char in letters) / len(letters)
+        if 0.25 <= vowel_ratio <= 0.58:
+            score += 2
+        elif vowel_ratio < 0.12:
+            score -= 2
+    if "_" in payload:
+        score += 1
+    return score
+
+
 def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     found: Counter[tuple[str, str]] = Counter()
     for name, pattern in COMPILED.items():
@@ -218,6 +247,22 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     # challenge formats often nest base64 documents several layers deep.
     for value in nested_base64_flag_candidates(data):
         found[("flag", value)] += 1
+    # An encoded ROT13 flag still matches the generic flag shape. When its
+    # inverse is clearly more flag-like (CTF/FLAG prefix), report the decoded
+    # value instead of retaining the accidental encoded-looking candidate.
+    for (ioc_type, value), count in list(found.items()):
+        if ioc_type != "flag" or not value:
+            continue
+        plaintext = value.encode("utf-8", "ignore").translate(ROT13_TABLE).decode("utf-8", "replace")
+        if plaintext == value or not valid_flag_candidate(plaintext) or "{" not in plaintext:
+            continue
+        original_prefix = value.split("{", 1)[0].lower()
+        plaintext_prefix = plaintext.split("{", 1)[0].lower()
+        prefix_bonus = 4 if ("ctf" in plaintext_prefix or "flag" in plaintext_prefix) and not ("ctf" in original_prefix or "flag" in original_prefix) else 0
+        if plaintext_likelihood(plaintext) + prefix_bonus >= plaintext_likelihood(value) + 4:
+            del found[(ioc_type, value)]
+            if ("flag", plaintext) not in found:
+                found[(ioc_type, plaintext)] += count
     return found
 
 
