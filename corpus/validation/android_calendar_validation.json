@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic Android CalendarProvider calendar.db",
+  "status": "validated",
+  "event_title": "Meet attacker",
+  "description": "flag{calendar-event}",
+  "attendee": "attacker@example.com",
+  "manual_handoff": "Calendar rows preserve calendar/event/attendee/reminder join ids, account ownership, timestamps, timezone, location, descriptions and deleted/dirty flags so analysts can manually validate event chronology and attendee semantics."
+}

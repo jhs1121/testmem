@@ -438,3 +438,24 @@ def test_android_legacy_email_provider_messages_bodies_attachments(tmp_path):
     assert message['subject']=='flag email' and message['sender']=='attacker@example.com'
     assert body['message_key']==1 and body['text_content']=='flag{email-body}'
     assert attachment['file_name']=='evil.apk'
+
+
+def test_android_calendar_events_attendees(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'calendar';root.mkdir()
+    conn=sqlite3.connect(root/'calendar.db')
+    conn.execute('create table Calendars(_id integer,account_name text,account_type text,calendar_displayName text,ownerAccount text,sync_events integer)')
+    conn.execute('insert into Calendars values(1,?,?,?,?,1)',('user@example.com','com.google','Personal','user@example.com'))
+    conn.execute('create table Events(_id integer,calendar_id integer,title text,eventLocation text,description text,dtstart integer,dtend integer,allDay integer,organizer text,eventTimezone text,deleted integer)')
+    conn.execute('insert into Events values(1,1,?,?,?,1700000000000,1700003600000,0,?,?,0)',('Meet attacker','Cafe','flag{calendar-event}','attacker@example.com','Asia/Shanghai'))
+    conn.execute('create table Attendees(_id integer,event_id integer,attendeeName text,attendeeEmail text,attendeeRelationship integer,attendeeStatus integer)')
+    conn.execute('insert into Attendees values(1,1,?,?,2,1)',('Attacker','attacker@example.com'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    event=next(row for row in rows if row.get('record_type')=='android_calendar_event')
+    attendee=next(row for row in rows if row.get('record_type')=='android_calendar_attendee')
+    assert event['title']=='Meet attacker' and event['description']=='flag{calendar-event}'
+    assert event['start_timestamp_utc']=='2023-11-14T22:13:20+00:00'
+    assert attendee['email']=='attacker@example.com' and attendee['event_id']==1
