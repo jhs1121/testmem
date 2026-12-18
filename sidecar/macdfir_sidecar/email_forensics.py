@@ -17,7 +17,7 @@ from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .toolchain import venv_python
 
-EMAIL_EXTENSIONS = {".eml", ".mbox", ".pst", ".ost", ".msg"}
+EMAIL_EXTENSIONS = {".eml", ".emlx", ".mbox", ".pst", ".ost", ".msg"}
 MAX_EMAIL_BYTES = 1024 * 1024 * 1024
 MAX_FILES = 1000
 MAX_MESSAGES = 20000
@@ -135,6 +135,20 @@ def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence
 def parse_eml_file(path: Path, relative: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     raw = path.read_bytes()
     row, attachments = parse_email_message(raw, relative)
+    return [row], attachments
+
+
+def parse_emlx_file(path: Path, relative: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    raw = path.read_bytes()
+    first_line, separator, remainder = raw.partition(b"\n")
+    if not separator or not first_line.strip().isdigit():
+        raise ValueError("not a length-prefixed Apple .emlx message")
+    declared_length = int(first_line.strip())
+    payload = remainder[:declared_length]
+    row, attachments = parse_email_message(payload, relative)
+    row["apple_emlx_declared_length"] = declared_length
+    row["apple_emlx_trailer_bytes"] = max(len(remainder) - declared_length, 0)
+    row["manual_next_step"] = "Apple Mail .emlx payload recovered from the length-prefixed container. The trailing plist is inventoried by length only; return to the original .emlx for message flags/account metadata."
     return [row], attachments
 
 
@@ -266,6 +280,8 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
             try:
                 if path.suffix.lower() == ".eml":
                     new_rows, new_attachments = parse_eml_file(path, source_label)
+                elif path.suffix.lower() == ".emlx":
+                    new_rows, new_attachments = parse_emlx_file(path, source_label)
                 elif path.suffix.lower() == ".mbox" or path.name.lower() == "mbox":
                     new_rows, new_attachments = parse_mbox_file(path, source_label, max_messages - len(rows))
                 else:

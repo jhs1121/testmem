@@ -14,7 +14,8 @@
       "oletools",
       "msoffcrypto-tool",
       "pypdf",
-      "opencv-python-headless"
+      "opencv-python-headless",
+      "pillow-heif"
     ]
   },
   "smoke": {

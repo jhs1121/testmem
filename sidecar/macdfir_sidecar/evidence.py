@@ -18,7 +18,7 @@ from .db import audit, connect, get_case_id, row_to_dict, utc_now
 MEMORY_EXTENSIONS = {".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".aff4", ".vmss", ".vmemz"}
 DISK_EXTENSIONS = {".e01", ".ex01", ".dd", ".img", ".dmg", ".sparseimage", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".aff", ".001", ".iso"}
 ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".zst", ".tzst", ".7z", ".rar", ".z01", ".ad1", ".ufdr"}
-MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm"}
+MEDIA_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".mp4", ".mov", ".avi", ".mkv", ".webm"}
 NETWORK_EXTENSIONS = {".pcap", ".pcapng", ".cap"}
 
 
@@ -95,6 +95,8 @@ def sniff_binary_type(path: Path) -> str:
     if header.startswith(b"%PDF-"):
         return "pdf_document"
     if header.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"BM", b"RIFF", b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
+        return "media_file"
+    if len(header) >= 12 and header[4:8] == b"ftyp" and any(brand in header[8:32] for brand in (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1")):
         return "media_file"
     if header.startswith(b"regf"):
         return "windows_registry_hive"
@@ -249,7 +251,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "pdf_document", {"extension": suffix}
     if suffix in {".csv", ".tsv"}:
         return "tabular_data", {"extension": suffix}
-    if suffix in {".eml", ".mbox", ".msg"}:
+    if suffix in {".eml", ".emlx", ".mbox", ".msg"}:
         return "email_evidence", {"extension": suffix}
     if suffix in {".pst", ".ost"}:
         return "email_archive", {"extension": suffix}

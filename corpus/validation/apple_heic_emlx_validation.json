@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic Apple HEIC and Apple Mail .emlx fixtures",
+  "status": "validated",
+  "heic_detection": "media_file via extension and ISO BMFF HEIF brands",
+  "heic_manual_handoff": "normalized PNG preview exported and original evidence retained for exact pixels/metadata",
+  "emlx_payload": "length-prefixed RFC822 payload parsed; subject/body flag recovered and plist trailer length inventoried",
+  "validated_flag": "flag{emlx}"
+}

@@ -33,6 +33,11 @@ steghide_bin = __STEGHIDE_BIN__
 result = {"ok": False, "error": "", "files": 0, "rows": 0}
 try:
     from PIL import Image, ImageOps
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+    except Exception:
+        pass
     rows = []
     seen = 0
     printable = set(bytes(string.printable, "ascii"))
@@ -48,7 +53,7 @@ try:
         paths = []
         for root, _, files in os.walk(target_path):
             for name in files:
-                if name.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp")):
+                if name.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif")):
                     paths.append(os.path.join(root, name))
         try:
             paths.sort(key=lambda value: os.path.getsize(value), reverse=True)
@@ -68,7 +73,31 @@ try:
         gps = exif.get_ifd(0x8825) if hasattr(exif, "get_ifd") else {}
         if gps:
             row["gps_raw"] = {str(k): repr(v) for k, v in gps.items()}
+        try:
+            preview_dir = os.path.join(output_dir, "image_previews")
+            os.makedirs(preview_dir, exist_ok=True)
+            preview_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(path))[:100] + ".png"
+            preview_path = os.path.join(preview_dir, preview_name)
+            if not os.path.exists(preview_path):
+                preview = ImageOps.exif_transpose(image).convert("RGB")
+                preview.thumbnail((1600, 1600))
+                preview.save(preview_path)
+            row["manual_preview_path"] = preview_path
+            row["manual_next_step"] = "A normalized PNG preview is exported for direct analyst inspection even when the original uses HEIC/HEIF or another camera/container format; return to the original evidence file for exact pixels and metadata."
+        except Exception:
+            pass
         rows.append(row)
+
+    def export_image_preview(path, image):
+        preview_dir = os.path.join(output_dir, "image_previews")
+        os.makedirs(preview_dir, exist_ok=True)
+        preview_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(path))[:100] + ".png"
+        preview_path = os.path.join(preview_dir, preview_name)
+        if not os.path.exists(preview_path):
+            preview = ImageOps.exif_transpose(image).convert("RGB")
+            preview.thumbnail((1600, 1600))
+            preview.save(preview_path)
+        return preview_path
 
     def ffprobe_info(path):
         try:
@@ -2330,6 +2359,10 @@ try:
             analysis_path, repair_info = prepare_png(path)
             before_rows = len(rows)
             with Image.open(analysis_path) as image:
+                try:
+                    preview_path = export_image_preview(analysis_path, image)
+                except Exception:
+                    preview_path = ""
                 if mode == "exif":
                     add_exif(analysis_path, image)
                 elif mode == "ocr":
@@ -2339,6 +2372,9 @@ try:
                 seen += 1
             if len(rows) > before_rows:
                 rows[-1]["file"] = path
+                if preview_path:
+                    rows[-1]["manual_preview_path"] = preview_path
+                    rows[-1]["manual_next_step"] = "A normalized PNG preview is exported for direct analyst inspection even when the original uses HEIC/HEIF or another camera/container format; return to the original evidence file for exact pixels and metadata."
                 rows[-1].update(repair_info)
         except Exception as exc:
             rows.append({"file": path, "error": str(exc)})
