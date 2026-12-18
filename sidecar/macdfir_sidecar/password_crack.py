@@ -272,3 +272,105 @@ john --show --pot=/work/john.pot /work/ntlm_hashes.txt > /work/show.txt 2>/work/
     update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(cracked_rows)}/{len(rows)} 个哈希破解", result=result)
     audit(conn, "password.ntlm_network_crack", {"job_id": job_id, "cracked_count": len(cracked_rows), "hash_rows": len(rows)})
     return {"job_id": job_id, "status": "completed", **result}
+
+
+def parse_simple_john_show(text: str) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for line in text.splitlines():
+        if not line or line.startswith("0 password") or "password hashes cracked" in line:
+            continue
+        username, sep, password = line.partition(":")
+        if sep and username and password:
+            rows.append({"username": username, "password": password})
+    return rows
+
+
+def crack_sam_nt_hashes(case_path: str, evidence_id: int, timeout: int = 60) -> dict[str, Any]:
+    """Crack extracted local SAM NT hashes with bounded dictionaries.
+
+    Plaintext passwords are process-only. Redacted artifacts retain username and
+    password SHA256 so cracking success can be correlated without persisting
+    credentials in the case database or exported evidence package.
+    """
+    conn = connect(case_path)
+    artifact = conn.execute(
+        "SELECT * FROM artifacts WHERE evidence_id=? AND artifact_type='windows_sam_accounts' ORDER BY id DESC LIMIT 1",
+        (evidence_id,),
+    ).fetchone()
+    if not artifact:
+        return {"status": "skipped", "reason": "no windows_sam_accounts artifact"}
+    rows = []
+    try:
+        for line in Path(str(artifact["storage_path"])).read_text(encoding="utf-8", errors="replace").splitlines():
+            row = json.loads(line)
+            if row.get("nt_hash"):
+                rows.append(row)
+    except (OSError, json.JSONDecodeError):
+        rows = []
+    if not rows:
+        return {"status": "skipped", "reason": "no non-empty SAM NT hashes"}
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "password:sam-nt-crack", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=15, message="破解 SAM NT 哈希")
+    hash_path = output_dir / "sam_nt_hashes.txt"
+    hash_path.write_text("\n".join(f"{row.get('username') or 'user'}:{row['nt_hash']}" for row in rows) + "\n", encoding="utf-8")
+    candidates = artifact_password_candidates(case_path, limit=240)
+    candidates_path = output_dir / "candidates.txt"
+    candidates_path.write_text("\n".join(candidates) + "\n", encoding="utf-8")
+    script = f"""
+set -eu
+rm -f /work/john.pot /work/show.txt /work/john.log
+(timeout {int(timeout)} john --pot=/work/john.pot --wordlist=/work/candidates.txt --format=nt /work/sam_nt_hashes.txt > /work/john.log 2>&1 || true)
+if [ ! -s /work/john.pot ]; then
+  remaining={max(5, int(timeout // 2))}
+  (timeout "$remaining" john --pot=/work/john.pot --wordlist=/usr/share/john/password.lst --format=nt /work/sam_nt_hashes.txt >> /work/john.log 2>&1 || true)
+fi
+john --show --pot=/work/john.pot --format=nt /work/sam_nt_hashes.txt > /work/show.txt 2>/work/show.err || true
+"""
+    command = ["docker", "run", "--rm", "-v", f"{output_dir}:/work", john_image(), "-c", script]
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout + 60)
+    except subprocess.TimeoutExpired:
+        update_job(conn, job_id, status="failed", progress=100, message="SAM NT 哈希破解超时", error=f"超过 {timeout + 60} 秒")
+        return {"job_id": job_id, "status": "failed", "error": "SAM NT 哈希破解超时"}
+    (output_dir / "stdout.txt").write_text(completed.stdout or "", encoding="utf-8", errors="replace")
+    (output_dir / "stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+    show = ""
+    try:
+        show = (output_dir / "show.txt").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        pass
+    cracked_rows = parse_simple_john_show(show)
+    for sensitive_name in ("john.pot", "show.txt", "candidates.txt", "john.log"):
+        try:
+            (output_dir / sensitive_name).unlink(missing_ok=True)
+        except OSError:
+            pass
+    redacted_path = output_dir / "sam_nt_cracked.redacted.jsonl"
+    with redacted_path.open("w", encoding="utf-8") as handle:
+        for row in cracked_rows:
+            handle.write(json.dumps({"username": row["username"], "cracked": True, "password_sha256": hashlib.sha256(row["password"].encode()).hexdigest()}, ensure_ascii=False) + "\n")
+    result = {
+        "output_dir": str(output_dir),
+        "hash_rows": len(rows),
+        "candidates": len(candidates),
+        "cracked_count": len(cracked_rows),
+        "cracked_usernames": [row["username"] for row in cracked_rows],
+        "cracked_password_sha256": {row["username"]: hashlib.sha256(row["password"].encode()).hexdigest() for row in cracked_rows},
+        "passwords_redacted": True,
+    }
+    cur = conn.execute(
+        """
+        INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json)
+        VALUES(?,?,?,?,?,?,?,?,datetime('now'),?)
+        """,
+        (case_id, evidence_id, job_id, "sam_nt_crack", "john-nt", "SAM NT Hash Crack", len(cracked_rows), str(redacted_path), json.dumps({key: value for key, value in result.items() if key != "output_dir"}, ensure_ascii=False)),
+    )
+    conn.commit()
+    result["artifact_id"] = int(cur.lastrowid)
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(cracked_rows)}/{len(rows)} 个哈希破解", result=result)
+    audit(conn, "password.sam_nt_crack", {"job_id": job_id, "cracked_count": len(cracked_rows), "hash_rows": len(rows)})
+    return {"job_id": job_id, "status": "completed", **result}

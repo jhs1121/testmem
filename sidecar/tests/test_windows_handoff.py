@@ -19,3 +19,8 @@ def test_windows_handoff_preserves_source_paths_and_next_steps():
         assert str(evtx) in text
         assert "4624/4625" in text
         assert (out / "windows_analyst_handoff.json").exists()
+
+def test_parse_simple_john_show():
+    from macdfir_sidecar.password_crack import parse_simple_john_show
+    rows = parse_simple_john_show("alice:password123\nbob:Secret!2026\n\n1 password hash cracked, 0 left\n")
+    assert rows == [{"username": "alice", "password": "password123"}, {"username": "bob", "password": "Secret!2026"}]

@@ -42,7 +42,7 @@ from .ransomware import run_ransomware_analysis
 from .office import run_office_scan
 from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
-from .password_crack import crack_ntlm_network_hashes, crack_password
+from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
 from .reverse_analysis import run_reverse_analysis
@@ -481,6 +481,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
         execute_polyglot(120)
         if windows_result.get("ok"):
+            attempt("sam_nt_crack", crack_sam_nt_hashes, case_path, evidence_id)
             attempt("windows_behavior", build_windows_behavior, case_path)
             attempt("security_detections", scan_detections, case_path)
         if category == "directory" and depth < 3:

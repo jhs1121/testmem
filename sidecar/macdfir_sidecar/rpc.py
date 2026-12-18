@@ -46,7 +46,7 @@ from .office import run_office_scan
 from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
 from .offlinepack import export_toolchain_package, import_toolchain_package
-from .password_crack import crack_password
+from .password_crack import crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
 from .reverse_analysis import run_reverse_analysis
 from .sqlite_extract import extract_sqlite_database
@@ -190,6 +190,7 @@ METHODS: dict[str, Handler] = {
     "android.extract_backup": extract_android_backup,
     "android.live_scan": run_android_live_scan,
     "password.crack": crack_password,
+    "password.crack_sam": crack_sam_nt_hashes,
     "encrypted.decrypt": decrypt_container,
     "sqlcipher.decrypt": run_sqlcipher_decrypt,
     "sqldump.parse": run_sqldump_parse,

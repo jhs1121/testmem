@@ -1,0 +1,11 @@
+{
+  "sample": "synthetic John NT-format validation plus DragosCTF2026 real SAM hash extraction",
+  "status": "validated",
+  "john_format": "nt",
+  "synthetic_known_nt_hash_cracked": true,
+  "real_sample_hash_rows": 5,
+  "real_sample_default_dictionary_cracks": 0,
+  "plaintext_passwords_recorded": false,
+  "automation": "Windows artifact triage now extracts SAM NT hashes, runs bounded case-derived and John built-in dictionaries, deletes pot/show/candidate/log files, and records only usernames plus password SHA256 in redacted artifacts.",
+  "manual_handoff": "Unbroken hashes remain in windows_sam_accounts.jsonl with hashcat mode 1000 guidance; analysts can use larger rulesets, masks, or case-specific password candidates without re-parsing the hives."
+}
