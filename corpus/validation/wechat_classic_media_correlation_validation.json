@@ -1,0 +1,14 @@
+{
+  "artifact": "wechat_classic_media_correlation",
+  "status": "validated",
+  "scope": "classic Android/iOS/PC WeChat unencrypted and XOR media manual handoff correlation",
+  "validated_paths": [
+    "unencrypted image/video/voice media controlled export with SHA256/MD5",
+    "exact imgPath/content filename-stem correlation from message rows to media objects",
+    "correlation JSONL/Markdown intermediate handoff generated for manual continuation"
+  ],
+  "test_result": "1 passed in 0.25s",
+  "limitations": [
+    "version-specific thumbnail/original prefixes and directory layout variance still require manual review"
+  ]
+}

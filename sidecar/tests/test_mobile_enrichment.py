@@ -1036,3 +1036,22 @@ def test_ios_device_plist_scalars_and_redaction(tmp_path: Path):
     assert any(row.get("plist_key")=="DeviceName" and row.get("value")=="Berg iPhone" for row in rows)
     token = next(row for row in rows if row.get("plist_key")=="PasswordToken")
     assert token["secret_redacted"] is True and "secret123" not in json.dumps(token)
+
+
+def test_classic_wechat_media_exact_stem_correlation(tmp_path):
+    import sqlite3
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';base=root/'data/data/com.tencent.mm/MicroMsg/abc'
+    (base/'image2/ab/cd').mkdir(parents=True)
+    db=base/'EnMicroMsg-decrypted.sqlite'
+    conn=sqlite3.connect(db)
+    conn.execute('create table message(msgId int,msgSvrId int,type int,isSend int,createTime int,talker text,content text,imgPath text)')
+    conn.execute('insert into message values(1,2,3,0,1700000000000,?,?,?)',('wxid_peer','image','abcdef1234567890'))
+    conn.commit();conn.close()
+    media=base/'image2/ab/cd/abcdef1234567890.jpg';media.write_bytes(b'\xff\xd8\xff\xe0testdata\xff\xd9')
+    out=tmp_path/'out';result=scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines()]
+    message=next(row for row in rows if row.get('record_type')=='wechat_message')
+    assert message['correlated_media'][0]['sha256']
+    assert result['classic_wechat_media_correlation']['matched_messages']==1
+    assert (out/'wechat_media_correlation/classic_correlation.md').exists()

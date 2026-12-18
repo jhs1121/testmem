@@ -2302,6 +2302,47 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
     return rows
 
 
+def correlate_classic_wechat_media(specialized_rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Any]:
+    media_index={}
+    for row in specialized_rows:
+        if str(row.get("record_type") or "") not in {"wechat_dat_decoded","wechat_voice_file","wechat_media_file"}:continue
+        source=str(row.get("source_file") or row.get("relative_source") or "")
+        name=Path(source).name.lower();stem=Path(name).stem.lower()
+        for key in {name,stem}:
+            if key:media_index.setdefault(key,[]).append(row)
+    matches=[];unmatched=0
+    for message in specialized_rows:
+        if message.get("record_type")!="wechat_message":continue
+        refs=[]
+        media_path=str(message.get("media_path") or "")
+        if media_path:
+            base=Path(media_path.replace("\\","/")).name.lower();stem=Path(base).stem.lower()
+            refs.extend([base,stem])
+        content=str(message.get("content") or "")
+        refs.extend(match.lower() for match in re.findall(r"(?i)(msg_\d{6,}|\b[0-9a-f]{16,64}\b)",content)[:4])
+        hits=[];seen=set()
+        for ref in refs:
+            if not ref:continue
+            for hit in media_index.get(ref,[]):
+                ident=(hit.get("record_type"),hit.get("source_file") or hit.get("relative_source"))
+                if ident in seen:continue
+                seen.add(ident);hits.append(hit)
+        if hits:
+            message["correlated_media"]=[{"record_type":hit.get("record_type"),"source_file":hit.get("source_file") or hit.get("relative_source"),"decoded_path":hit.get("decoded_path") or hit.get("exported_path") or hit.get("wav_file"),"sha256":hit.get("decoded_sha256") or hit.get("sha256")} for hit in hits[:10]]
+            matches.append({"message_source":message.get("source_database",""),"table":message.get("source_table",""),"message_id":message.get("message_id"),"media_count":len(hits),"media":message["correlated_media"]})
+        elif media_path:unmatched+=1
+    correlation_dir=output_dir/"wechat_media_correlation";correlation_dir.mkdir(parents=True,exist_ok=True)
+    jsonl_path=correlation_dir/"classic_correlation.jsonl";md_path=correlation_dir/"classic_correlation.md"
+    with jsonl_path.open("w",encoding="utf-8") as handle:
+        for item in matches:handle.write(json.dumps(item,ensure_ascii=False)+"\n")
+    with md_path.open("w",encoding="utf-8") as handle:
+        handle.write("# Classic WeChat media correlation\n\nExact filename/stem correlation only. Review unmatched references manually because WeChat directory layout and version-specific prefixes vary.\n\n")
+        for item in matches[:1000]:
+            handle.write(f"- message `{item.get('message_id')}` in `{item.get('message_source')}` matched {item.get('media_count')} media object(s)\n")
+            for media in item.get("media",[])[:5]:handle.write(f"  - `{media.get('decoded_path') or media.get('source_file')}` sha256 `{str(media.get('sha256',''))[:16]}`\n")
+    return {"matched_messages":len(matches),"unmatched_media_path_messages":unmatched,"jsonl":str(jsonl_path),"markdown":str(md_path)}
+
+
 def build_modern_im_conversation_index(specialized_rows: list[dict[str, Any]], output_dir: Path, max_lines: int = 200000) -> dict[str, Any]:
     """Merge authenticated QQ NT/WeChat message exports into analyst-friendly chronological indexes."""
     entries=[]
@@ -2949,6 +2990,29 @@ def scan_wechat_voice_files(files: list[Path], root_path: Path, output_dir: Path
         else:
             export=voice_dir/(safe+".amr");export.write_bytes(data);row["amr_export"]=str(export)
         rows.append(row)
+    return rows
+
+
+def scan_wechat_unencrypted_media(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 500, max_bytes: int = 200*1024*1024) -> list[dict[str, Any]]:
+    rows=[];count=0;root_is_file=root_path.is_file();export_root=output_dir/"wechat_media_exports"
+    extensions={".jpg",".jpeg",".png",".gif",".webp",".bmp",".mp4",".mov",".m4v",".amr",".silk"}
+    for path in files:
+        if count>=max_files:break
+        if path.suffix.lower() not in extensions or not path.is_file():continue
+        try:
+            relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+            size=path.stat().st_size
+        except OSError:continue
+        lowered=relative.lower().replace("\\","/")
+        if not any(token in lowered for token in ["micromsg","wechat","weixin","tencent.mm","filestorage","voice2","video/","image2"]):continue
+        if size<=0 or size>max_bytes:continue
+        count+=1
+        try:data=path.read_bytes()
+        except OSError:continue
+        digest=hashlib.sha256(data).hexdigest();export_root.mkdir(parents=True,exist_ok=True)
+        safe=re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[-140:]
+        target=export_root/(digest[:16]+"_"+safe);target.write_bytes(data)
+        rows.append({"record_type":"wechat_media_file","source_file":relative,"exported_path":str(target),"size_bytes":size,"sha256":digest,"md5":hashlib.md5(data).hexdigest(),"manual_next_step":"Unencrypted WeChat media exported with hashes. Correlate filename stem with message imgPath/server IDs and chat timestamps before attribution."})
     return rows
 
 
@@ -4943,6 +5007,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_voice_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_wechat_unencrypted_media(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat4_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat4_file_video_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
@@ -4980,11 +5045,12 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     ios_backup_exports = export_ios_backup_file_map(ios_manifest_rows, output_dir) if ios_manifest_rows else {}
     specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
+    classic_wechat_media_correlation=correlate_classic_wechat_media(specialized_rows,output_dir)
     modern_im_index=build_modern_im_conversation_index(specialized_rows,output_dir)
     wechat4_media_correlation=correlate_wechat4_media(specialized_rows,output_dir)
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation,"modern_im_index": modern_im_index}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation,"modern_im_index": modern_im_index,"classic_wechat_media_correlation": classic_wechat_media_correlation}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
