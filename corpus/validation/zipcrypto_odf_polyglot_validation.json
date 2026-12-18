@@ -1,0 +1,38 @@
+{
+  "created_at": "2026-12-18T02:35:00Z",
+  "sources": {
+    "thelightbrokers": "https://github.com/0xandra/alphactf-2022 forensic TheLightBrokers public challenge/writeup",
+    "hide_and_seek": "https://github.com/0xandra/alphactf-2022 forensic hide_and_seek public challenge/writeup",
+    "reduce_recycle": "https://github.com/cscamp23/buckeyectf-2024-public forensic reduce_recycle public challenge/writeup"
+  },
+  "validated": [
+    {
+      "sample": "TheLightBrokers/nsa_hacking_tools.zip",
+      "capability": "ZipCrypto internal keys recovered from adjacent public writeup; bkcrack direct member decryption; recursive evidence triage",
+      "exact_result": "alphaCTF{c4nt_B3l1ev3_NS4_1s_Us1Ng_Z1PL3gacy_3NCryptiong}",
+      "status": "passed"
+    },
+    {
+      "sample": "reduce_recycle/dogs_wearing_tools.zip",
+      "capability": "writeup password harvesting and prioritized archive password candidates",
+      "exact_result": "password candidate 2n3Ad3&ZxDvV ranked first; encrypted ZIP opened without user input",
+      "status": "passed"
+    },
+    {
+      "sample": "hide_and_seek/challenge directory",
+      "capability": "ODF spreadsheet content extraction, bare high-entropy password inference from artifacts, AES ZIP extraction, PDF scan",
+      "exact_result": "password Y0u_c4n1_cr4ck_th1$_l0ng_pa$$ recovered and secret.pdf extracted automatically",
+      "status": "passed"
+    },
+    {
+      "sample": "hide_and_seek extracted secret.pdf",
+      "capability": "polyglot ZIP carving with OOXML false-positive suppression and recursive archive extraction",
+      "exact_result": "alphaCTF{h1ding_data_1n$ide_f1les_1s_r3ally_c00l}",
+      "status": "passed"
+    }
+  ],
+  "notes": [
+    "bkcrack known-plaintext attack is integrated as a bounded fallback; writeup-supplied keys and passwords are tried first because full attacks can take minutes",
+    "password values are used for extraction but are not written into artifact rows or command lines by the bkcrack direct-decryption path"
+  ]
+}

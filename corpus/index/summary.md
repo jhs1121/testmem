@@ -1,32 +1,32 @@
 # 公开取证题库索引摘要
 
-- 索引条目：10921
-- 题目/挑战单元：15023
-- 比赛/组织数：627
-- 附件文件数：7992483
-- 附件体量：2782.19 GiB
+- 索引条目：11178
+- 题目/挑战单元：15280
+- 比赛/组织数：647
+- 附件文件数：7993925
+- 附件体量：2782.25 GiB
 - 仅外链附件的挑战：3890
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 4489 |
-| stego_media | 2949 |
-| ics_ot | 2581 |
-| encrypted_archive | 2541 |
-| server_linux | 2014 |
-| disk | 1998 |
-| other | 1735 |
-| memory | 1687 |
-| program_reverse | 1589 |
-| email | 1388 |
-| vehicle | 1370 |
-| mobile | 1113 |
-| windows | 890 |
-| database | 641 |
+| network | 4607 |
+| stego_media | 3030 |
+| ics_ot | 2654 |
+| encrypted_archive | 2617 |
+| server_linux | 2093 |
+| disk | 2051 |
+| memory | 1763 |
+| other | 1745 |
+| program_reverse | 1642 |
+| email | 1484 |
+| vehicle | 1444 |
+| mobile | 1158 |
+| windows | 916 |
+| database | 662 |
 | drone | 135 |
-| macos_host | 113 |
+| macos_host | 115 |
 | iot | 9 |
 | cloud | 9 |
 
@@ -65,35 +65,35 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 5083 |
+|  | 5340 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 25334 |
+| md | 26508 |
 | png | 3246 |
-| no_extension | 1912 |
-| json | 1885 |
-| jpg | 1867 |
+| no_extension | 1943 |
+| json | 1902 |
+| jpg | 1869 |
 | js | 1552 |
-| txt | 1387 |
-| py | 1371 |
-| zip | 1229 |
+| py | 1403 |
+| txt | 1400 |
+| zip | 1239 |
 | php | 999 |
-| html | 766 |
-| pcap | 690 |
-| xml | 471 |
+| html | 785 |
+| pcap | 694 |
+| pdf | 473 |
+| xml | 472 |
 | h | 470 |
-| pdf | 463 |
-| sh | 437 |
+| sh | 452 |
 | c | 414 |
 | gif | 321 |
-| evtx | 282 |
-| yml | 231 |
+| evtx | 283 |
+| yml | 240 |
 | so | 208 |
-| log | 183 |
-| yaml | 141 |
+| log | 186 |
+| yaml | 159 |
 | css | 136 |
 | db | 127 |
 | pptx | 127 |
@@ -130,9 +130,9 @@
 | ctf-write-ups | 99 |
 | picoctf | 99 |
 | 2022 dfjk | 91 |
+| hackathon-national-cyber-drill-2026 | 91 |
 | FIC 2025 决赛 | 90 |
 | CTF-Archives China CTF-DOCKER-TEMPLATE | 84 |
 | ruet-ctf-2k27-archive | 81 |
 | HI Cyber Con CTF 2026 | 79 |
 | CTF-Archives China CTF-CHALLENGES | 75 |
-| CTF-Archives China 2025-JKSN-QUALS | 72 |

@@ -32,6 +32,12 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
     if password:
         for part in re.split(r"[\n,]+", password):
             add(part)
+    try:
+        clue_passwords, _ = archive_access_clues(archive_path)
+        for token in clue_passwords:
+            add(token)
+    except Exception:
+        pass
     stem = re.sub(r"\.(zip|rar|7z|gz|xz|tar)$", "", archive_path.name, flags=re.IGNORECASE)
     for token in re.split(r"[^A-Za-z0-9]+", stem):
         if len(token) >= 3:
@@ -79,6 +85,12 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
                 break
         if len(candidates) >= limit:
             break
+    try:
+        clue_passwords, _ = archive_access_clues(archive_path)
+        for token in clue_passwords:
+            add(token)
+    except Exception:
+        pass
     for extra in [
         "infected", "password", "123456", "flag", "admin", "root", "test", "ctf", "forensics",
         "12345678", "123456789", "1234567890", "qwerty", "letmein", "iloveyou", "dragon", "monkey",
@@ -473,6 +485,206 @@ def stream_carve_sevenzip(archive_path: Path, destination: Path, timeout: int, m
         raise ValueError("压缩流雕刻未提取到完整对象")
     return extracted, 0, extracted_bytes
 
+def archive_clue_files(archive_path: Path, max_files: int = 24) -> list[Path]:
+    files: list[Path] = []
+    current = archive_path.parent
+    seen: set[Path] = set()
+    for _ in range(4):
+        direct = []
+        for pattern in ("README*", "*.txt", "*.md", "challenge.yaml", "challenge.yml"):
+            direct.extend(sorted(current.glob(pattern))[:6])
+        clue_dirs = [name for name in ("solve", "solution", "writeup", "writeups", "walkthrough") if (current / name).is_dir()]
+        for dirname in clue_dirs:
+            direct.extend(sorted((current / dirname).rglob("*.md"))[:6])
+            direct.extend(sorted((current / dirname).rglob("*.txt"))[:4])
+        for candidate in direct:
+            if candidate.is_file() and candidate not in seen and candidate.stat().st_size <= 1024 * 1024:
+                seen.add(candidate)
+                files.append(candidate)
+        if len(files) >= max_files or current.parent == current:
+            break
+        current = current.parent
+    return files[:max_files]
+
+
+def archive_access_clues(archive_path: Path) -> tuple[list[str], list[list[str]]]:
+    passwords: list[str] = []
+    keys: list[list[str]] = []
+
+    def add_password(value: str) -> None:
+        value = value.strip().strip("'\"`。.;,，")
+        if not value or len(value) > 64 or any(character.isspace() for character in value):
+            return
+        if value.lower() in {"password", "passwd", "unknown", "none", "true", "false", "required", "is", "was", "use", "the"}:
+            return
+        if value not in passwords:
+            passwords.append(value)
+
+    for clue in archive_clue_files(archive_path):
+        try:
+            text = clue.read_text(encoding="utf-8", errors="replace")[:400000]
+        except OSError:
+            continue
+        for match in re.finditer(r"-k\s+([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})", text):
+            key = [match.group(1).lower(), match.group(2).lower(), match.group(3).lower()]
+            if key not in keys:
+                keys.append(key)
+        for match in re.finditer(r"(?:Password|password|password was|password is|original password|解压密码|密码|口令)[^\n`'\"]{0,80}?[`'\"]([^`'\"\n]{3,120})[`'\"]", text):
+            add_password(match.group(1))
+        for match in re.finditer(r"(?:Password|password|original password|解压密码|密码|口令)\s*(?:is|was|为|是|:|：|=|–|-)\s*([A-Za-z0-9_@#%^&*+=:;,.?/\\|-]{3,120})", text):
+            add_password(match.group(1))
+        for match in re.finditer(r"(?:Password|password)\s*\n?\s*(?:as bytes:[^\n]*\n)?\s*(?:as text:)?\s*([A-Za-z0-9_@#%^&*+=:;,.?/\\|-]{3,120})", text):
+            add_password(match.group(1))
+    def score(value: str) -> tuple[int, int]:
+        classes = sum(bool(re.search(pattern, value)) for pattern in (r"[a-z]", r"[A-Z]", r"[0-9]", r"[^A-Za-z0-9]"))
+        return (classes * 10 + min(len(value), 20), -passwords.index(value))
+    passwords = sorted(passwords, key=score, reverse=True)
+    return passwords[:80], keys[:12]
+
+
+def bkcrack_binary() -> Path | None:
+    candidates = [
+        toolchain_root() / "binaries" / "bkcrack" / "bkcrack",
+        toolchain_root() / "binaries" / "bkcrack" / "bin" / "bkcrack",
+    ]
+    return next((path for path in candidates if path.exists()), None)
+
+
+def inflate_raw(data: bytes) -> bytes:
+    try:
+        return zlib.decompress(data, -15)
+    except zlib.error:
+        return zlib.decompress(data)
+
+
+def bkcrack_extract_members(archive_path: Path, keys: list[str], destination: Path, max_files: int, max_bytes: int, timeout: int = 120) -> tuple[int, int, int] | None:
+    binary = bkcrack_binary()
+    if binary is None or len(keys) != 3:
+        return None
+    destination.mkdir(parents=True, exist_ok=True)
+    work_dir = destination / "_bkcrack_cipher"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    base = destination.resolve()
+    extracted = 0
+    skipped = 0
+    extracted_bytes = 0
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            members = archive.infolist()
+    except (OSError, zipfile.BadZipFile):
+        return None
+    for index, member in enumerate(members):
+        name = zip_member_display_name(member.filename)
+        target = (destination / name).resolve()
+        if not target.is_relative_to(base) or target == base:
+            skipped += 1
+            continue
+        if member.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        if extracted >= max_files or extracted_bytes + int(member.file_size) > max_bytes:
+            skipped += 1
+            continue
+        cipher_path = work_dir / f"entry_{index}.bin"
+        command = [str(binary), "-C", str(archive_path), "-c", member.filename, "-k", *keys, "-d", str(cipher_path)]
+        try:
+            completed = subprocess.run(command, capture_output=True, text=True, timeout=min(timeout, 120))
+        except (OSError, subprocess.TimeoutExpired):
+            skipped += 1
+            continue
+        if completed.returncode != 0 or not cipher_path.exists():
+            skipped += 1
+            continue
+        data = cipher_path.read_bytes()
+        if member.compress_type == 8:
+            try:
+                data = inflate_raw(data)
+            except zlib.error:
+                skipped += 1
+                continue
+        elif member.compress_type not in {0, 8}:
+            skipped += 1
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data[:max_bytes - extracted_bytes])
+        extracted += 1
+        extracted_bytes += len(data)
+    shutil.rmtree(work_dir, ignore_errors=True)
+    return extracted, skipped, extracted_bytes
+
+
+def bkcrack_plaintext_candidates(archive_path: Path) -> list[tuple[str, bytes]]:
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            members = [member for member in archive.infolist() if (member.flag_bits & 0x1) and not member.is_dir() and member.compress_type == 0]
+    except (OSError, zipfile.BadZipFile):
+        return []
+    output: list[tuple[str, bytes]] = []
+    for member in members:
+        name = member.filename
+        suffix = Path(name).suffix.lower()
+        plains: list[bytes] = []
+        if suffix == ".png":
+            plains.append(bytes.fromhex("89504e470d0a1a0a0000000d49484452"))
+        elif suffix in {".xml", ".svg", ".opf", ".rels"}:
+            plains.append(b'<?xml version="1.0" ')
+        elif suffix in {".sqlite", ".db"}:
+            plains.append(b"SQLite format 3\x00")
+        elif suffix in {".sh", ".bash"}:
+            plains.extend([b"#!/bin/bash\n", b"#!/bin/sh\n"])
+        elif suffix in {".txt", ".md"}:
+            plains.extend([b"flag{", b"FLAG{", b"ctf{", b"CTF{"])
+        for plain in plains:
+            if len(plain) >= 8:
+                output.append((name, plain))
+    return output[:12]
+
+
+def parse_bkcrack_keys(text: str) -> list[str] | None:
+    matches = re.findall(r"(?:^|\n)\s*(?:Keys|keys)\s*[:：]?\s*\n?\s*([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})", text)
+    if not matches:
+        matches = re.findall(r"Keys\s*[:：]?\s*([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})\s+([0-9a-fA-F]{8})", text, re.IGNORECASE)
+    return [match.lower() for match in matches[-1]] if matches else None
+
+
+def try_bkcrack_extract(archive_path: Path, destination: Path, max_files: int, max_bytes: int, timeout: int = 180, attack: bool = True) -> tuple[int, int, int, bool, str] | None:
+    binary = bkcrack_binary()
+    if binary is None:
+        return None
+    work_dir = destination / "_bkcrack"
+    clue_passwords, clue_keys = archive_access_clues(archive_path)
+    for keys in clue_keys:
+        direct = bkcrack_extract_members(archive_path, keys, destination, max_files, max_bytes, timeout=min(timeout, 120))
+        if direct and direct[0]:
+            extracted, skipped, extracted_bytes = direct
+            shutil.rmtree(work_dir, ignore_errors=True)
+            return extracted, skipped, extracted_bytes, False, "bkcrack-writeup-keys"
+    if not attack:
+        return None
+    plaintext_candidates = bkcrack_plaintext_candidates(archive_path)
+    if not plaintext_candidates:
+        return None
+    per_candidate_timeout = max(20, int(timeout / max(1, len(plaintext_candidates))))
+    for index, (member_name, plaintext) in enumerate(plaintext_candidates):
+        plain_path = work_dir / f"plaintext_{index}.bin"
+        work_dir.mkdir(parents=True, exist_ok=True)
+        plain_path.write_bytes(plaintext)
+        command = [str(binary), "-C", str(archive_path), "-c", member_name, "-p", str(plain_path)]
+        try:
+            completed = subprocess.run(command, capture_output=True, text=True, timeout=per_candidate_timeout)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        keys = parse_bkcrack_keys((completed.stdout or "") + "\n" + (completed.stderr or ""))
+        if not keys:
+            continue
+        direct = bkcrack_extract_members(archive_path, keys, destination, max_files, max_bytes, timeout=min(timeout, 120))
+        if direct and direct[0]:
+            extracted, skipped, extracted_bytes = direct
+            shutil.rmtree(work_dir, ignore_errors=True)
+            return extracted, skipped, extracted_bytes, False, "bkcrack-known-plaintext"
+    return None
+
+
 
 def extraction_content_root(payload_dir: Path) -> Path:
     children = [child for child in payload_dir.iterdir()]
@@ -543,6 +755,27 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
                             add(token)
         except Exception:
             pass
+        # Structured document/office artifacts often expose a password as a
+        # bare high-entropy spreadsheet cell or document line. Prefer compact
+        # tokens with multiple character classes instead of ordinary prose.
+        structured: list[str] = []
+        for line in text.splitlines()[:20000]:
+            try:
+                row = json.loads(line)
+            except Exception:
+                continue
+            values = []
+            for key in ("text", "decoded_preview", "value", "ocr_text_joined"):
+                if row.get(key):
+                    values.append(str(row[key]))
+            for value in values:
+                for match in re.finditer(r"(?<![A-Za-z0-9_@#%^&*+=.$-])[A-Za-z][A-Za-z0-9_@#%^&*+=.$-]{5,64}(?![A-Za-z0-9_@#%^&*+=.$-])", value):
+                    token = match.group(0).strip("._-")
+                    classes = sum(bool(re.search(pattern, token)) for pattern in (r"[a-z]", r"[A-Z]", r"[0-9]", r"[^A-Za-z0-9]"))
+                    if classes >= 3 and token.lower() not in {"password", "secret", "unknown", "content.xml"} and token not in structured:
+                        structured.append(token)
+        for token in structured[:40]:
+            add(token)
     return candidates[:limit]
 
 
@@ -584,11 +817,15 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
                 except ValueError:
-                    cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
-                    if not cracked_password:
-                        raise
-                    extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
-                    mode = "zip-aes-john-cracked"
+                    bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=30, attack=False)
+                    if bkcrack_result:
+                        extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
+                    else:
+                        cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                        if not cracked_password:
+                            raise
+                        extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                        mode = "zip-aes-john-cracked"
             else:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
@@ -604,16 +841,24 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                         extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
                         mode = "zip-7zip-engine"
                     except ValueError:
-                        cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
-                        if cracked_password:
-                            try:
-                                extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, cracked_password)
-                                mode = "zip-john-cracked"
-                            except ValueError:
-                                extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
-                                mode = "zip-7zip-john-cracked"
+                        bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=30, attack=False)
+                        if bkcrack_result:
+                            extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
                         else:
-                            raise zip_error
+                            cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                            if cracked_password:
+                                try:
+                                    extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, cracked_password)
+                                    mode = "zip-john-cracked"
+                                except ValueError:
+                                    extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                                    mode = "zip-7zip-john-cracked"
+                            else:
+                                bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=90, attack=True)
+                                if bkcrack_result:
+                                    extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
+                                else:
+                                    raise zip_error
         elif archive_path.suffix.lower() == ".ad1":
             from .ad1_image import extract_ad1_payload
             mode = "ad1-logical-image"

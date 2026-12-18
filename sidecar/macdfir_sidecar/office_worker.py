@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
-OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}
+OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".odt", ".ods", ".odp"}
 PRINTABLE = set(range(32, 127)) | {9}
 
 
@@ -21,7 +21,7 @@ def xml_texts(xml_bytes: bytes) -> list[str]:
         root = ElementTree.fromstring(xml_bytes)
     except Exception:
         return []
-    return [node.text or "" for node in root.iter() if local_name(node.tag) in {"t", "text"} and node.text]
+    return [node.text or "" for node in root.iter() if local_name(node.tag) in {"t", "text", "p", "span", "h"} and node.text]
 
 
 def metadata_rows(xml_bytes: bytes, source: str, source_file: str) -> list[dict]:
@@ -50,6 +50,7 @@ def analyze_ooxml(path: Path) -> list[dict]:
                 rows.extend(metadata_rows(archive.read(part), part, str(path)))
             except KeyError:
                 pass
+        suffix = path.suffix.lower()
         for name in names:
             lowered = name.lower()
             try:
@@ -86,6 +87,10 @@ def analyze_ooxml(path: Path) -> list[dict]:
                         rows.append({"kind": "spreadsheet_visibility_summary", "file": str(path), "part": name, "hidden_rows": hidden_rows, "hidden_columns": hidden_cols, "outline_rows": outline_rows})
                 except Exception:
                     pass
+            if lowered == "content.xml" and suffix in {".odt", ".ods", ".odp"}:
+                texts = xml_texts(data)
+                if texts:
+                    rows.append({"kind": "odf_content_text", "file": str(path), "part": name, "text": "\n".join(texts)[:20000], "text_count": len(texts)})
             if lowered.endswith("comments.xml") or "comments" in lowered and lowered.endswith(".xml"):
                 texts = xml_texts(data)
                 if texts:

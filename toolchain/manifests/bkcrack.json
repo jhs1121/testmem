@@ -1,0 +1,30 @@
+{
+  "id": "bkcrack",
+  "name": "bkcrack ZipCrypto Known-Plaintext",
+  "purpose": "传统 ZipCrypto 已知明文攻击、内部密钥恢复和无密码解密",
+  "risk": "中",
+  "install": {
+    "type": "download",
+    "version": "1.5.0/1.8.1",
+    "executable": "bkcrack",
+    "downloads": {
+      "linux-x86_64": {
+        "url": "https://github.com/kimci86/bkcrack/releases/download/v1.5.0/bkcrack-1.5.0-Linux.tar.gz",
+        "sha256": "1bc8b759c33b08573f0c96055979627c0ab69a1631fd3ff4cd43bddbee243b00"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/kimci86/bkcrack/releases/download/v1.8.1/bkcrack-1.8.1-macOS-arm64.tar.gz",
+        "sha256": "14c58845a03e8cb5b9f40edfe00af249c2271b947ded091d11bc73a9c61f5069"
+      },
+      "darwin-x86_64": {
+        "url": "https://github.com/kimci86/bkcrack/releases/download/v1.8.1/bkcrack-1.8.1-macOS-x86_64.tar.gz",
+        "sha256": "d25501fc4c6d18b3e19c5b69c7d6c1eb3a34f7ce094b120283c61161fa02734d"
+      }
+    }
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/bkcrack/bkcrack", "-h"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

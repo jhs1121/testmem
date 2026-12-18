@@ -192,7 +192,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "windows_event_log", {"extension": suffix}
     if path.name.upper() in {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}:
         return "windows_registry_hive", {"filename": path.name}
-    if suffix in {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}:
+    if suffix in {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".odt", ".ods", ".odp"}:
         return "office_document", {"extension": suffix}
     if suffix in {".uf2", ".hex"}:
         return "firmware_image", {"extension": suffix}

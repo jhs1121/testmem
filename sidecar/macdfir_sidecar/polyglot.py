@@ -124,6 +124,16 @@ def scan_polyglot_file(path: Path, output_dir: Path, max_carves: int = 8) -> tup
     rows: list[dict[str, Any]] = []
     carved_paths: list[str] = []
     hits = scan_signatures(path)
+    try:
+        if path.read_bytes()[:4].startswith((b"PK\x03\x04", b"PK\x05\x06")) and zipfile.is_zipfile(path):
+            # ZIP/OOXML/APK containers naturally contain repeated local-file
+            # headers for their members. Treating those member headers as
+            # appended polyglot payloads creates misleading duplicate evidence.
+            # A PDF/image polyglot does not itself start with PK, so embedded
+            # ZIP payloads in those files are still preserved.
+            hits = [hit for hit in hits if hit.get("embedded_type") != "zip"]
+    except Exception:
+        pass
     rows.append({"kind": "polyglot_summary", "file": str(path), "size": path.stat().st_size, "magic_hits": len(hits), "nonzero_magic_hits": sum(not hit["at_file_start"] for hit in hits)})
     rows.extend({**hit, "file": str(path)} for hit in hits)
     carved_count = 0
