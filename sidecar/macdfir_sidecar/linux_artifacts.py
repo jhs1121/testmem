@@ -52,6 +52,7 @@ LINUX_TABLES = {
     "linux_journal.jsonl": ("linux_journal", "Linux systemd Journal Entries"),
     "linux_audit.jsonl": ("linux_audit", "Linux auditd Events"),
     "linux_ssh.jsonl": ("linux_ssh", "Linux SSH Keys and Configuration"),
+    "linux_packages.jsonl": ("linux_packages", "Linux Package Inventory and History"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -94,6 +95,8 @@ def is_linux_candidate(relative: str) -> bool:
     if lowered.startswith(("/var/log/auth.log", "/var/log/secure", "/var/log/syslog", "/var/log/messages")):
         return True
     if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log", "audit.log"}:
+        return True
+    if lowered in {"/var/log/apt/history.log", "/var/lib/dpkg/status"}:
         return True
     if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history", ".ssh_config"}:
         return True
@@ -916,6 +919,34 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         elif lowered.startswith(("var/log/sunlogin", "var/log/todesk")) or name.startswith(("sunlogin", "todesk")):
             software = "sunlogin" if "sunlogin" in lowered else "todesk"
             tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
+        elif lowered == "var/lib/dpkg/status":
+            for paragraph in text.split("\n\n")[:20000]:
+                fields={}
+                key=""
+                for raw_line in paragraph.splitlines():
+                    if raw_line.startswith((" ", "\t")) and key:
+                        fields[key]+=" "+raw_line.strip()
+                    elif ":" in raw_line:
+                        key,value=raw_line.split(":",1);fields[key.strip()]=value.strip()
+                if fields.get("Package"):
+                    tables["linux_packages.jsonl"].append({"record_type":"dpkg_installed_package","path":full_path,"package":fields.get("Package",""),"version":fields.get("Version",""),"status":fields.get("Status",""),"architecture":fields.get("Architecture",""),"section":fields.get("Section",""),"description":fields.get("Description","")[:300],"manual_next_step":"dpkg status inventory row. Status should normally be 'install ok installed'; unusual half-installed/config-files states are evidence of failed or removed package operations."})
+        elif lowered == "var/log/apt/history.log":
+            block={}
+            def flush_apt(block):
+                if not block:return
+                for action in ("Install","Upgrade","Remove","Purge"):
+                    if block.get(action):
+                        packages=[]
+                        for match in re.finditer(r"([^(),\s]+)(?:\s*\(([^)]*)\))?",block[action]):
+                            name=match.group(1)
+                            if name and name not in {",":""}:packages.append({"name":name,"detail":match.group(2) or ""})
+                        tables["linux_packages.jsonl"].append({"record_type":"apt_transaction","path":full_path,"start_date":block.get("Start-Date",""),"end_date":block.get("End-Date",""),"action":action.lower(),"packages":packages[:500],"package_count":len(packages),"commandline":block.get("Commandline",""),"requested_by":block.get("Requested-By",""),"manual_next_step":"APT transaction row. Install/upgrade/remove/purge package lists preserve version detail tuples; correlate exact dates and command lines with shell history and audit logs."})
+            for line in text.splitlines()+[""]:
+                if not line.strip():
+                    flush_apt(block);block={};continue
+                if ":" in line:
+                    key,value=line.split(":",1);block[key.strip()]=value.strip()
+            flush_apt(block)
         elif "/.ssh/" in lowered or lowered.endswith("/.ssh/config"):
             ssh_file = lowered.rsplit("/.ssh/",1)[-1]
             if ssh_file == "authorized_keys":

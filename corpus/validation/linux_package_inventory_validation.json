@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic /var/lib/dpkg/status and /var/log/apt/history.log",
+  "status": "validated",
+  "installed": "evilpkg 1.0 amd64 install ok installed",
+  "transaction": "apt install evilpkg action install",
+  "manual_handoff": "Package inventory and APT transaction rows preserve version/status/architecture, exact date strings, command lines, requesting users and package detail tuples for correlation against shell history and audit events."
+}

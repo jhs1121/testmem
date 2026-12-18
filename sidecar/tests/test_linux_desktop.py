@@ -31,6 +31,10 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (ssh_dir / "config").write_text('Host evil\n  HostName 10.0.0.8\n  IdentityFile ~/.ssh/id_ed25519\n', encoding="utf-8")
     fish_dir = root / "home/lha/.local/share/fish"; fish_dir.mkdir(parents=True)
     (fish_dir / "fish_history").write_text('- cmd: kubectl delete pod x\n  when: 1700000120\n', encoding="utf-8")
+    apt_dir = root / "var/log/apt"; apt_dir.mkdir(parents=True)
+    (apt_dir / "history.log").write_text('Start-Date: 2023-11-14  22:13:20\nCommandline: apt install evilpkg\nInstall: evilpkg:amd64 (1.0, automatic)\nEnd-Date: 2023-11-14  22:13:30\n\n', encoding="utf-8")
+    dpkg_dir = root / "var/lib/dpkg"; dpkg_dir.mkdir(parents=True)
+    (dpkg_dir / "status").write_text('Package: evilpkg\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\nDescription: test package\n\n', encoding="utf-8")
     audit_dir = root / "var/log/audit"; audit_dir.mkdir(parents=True)
     (audit_dir / "audit.log").write_text('type=EXECVE msg=audit(1700000000.123:456): argc=3 a0="bash" a1="-c" a2=6563686f20666c6167\n', encoding="utf-8")
     journal_dir = root / "var/log/journal/test"; journal_dir.mkdir(parents=True)
@@ -73,4 +77,7 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert audit_row["command"]=="bash -c echo flag" 
     ssh_rows=[json.loads(line) for line in (output / "linux_ssh.jsonl").read_text().splitlines() if line.strip()]
     assert any(row.get("record_type")=="ssh_authorized_key" and row.get("comment")=="attacker@host" and row.get("fingerprint_sha256","").startswith("SHA256:") for row in ssh_rows)
-    assert any(row.get("record_type")=="ssh_client_config" and row.get("host")=="evil" and row.get("directive")=="identityfile" for row in ssh_rows)
+    assert any(row.get("record_type")=="ssh_client_config" and row.get("host")=="evil" and row.get("directive")=="identityfile" for row in ssh_rows) 
+    package_rows=[json.loads(line) for line in (output / "linux_packages.jsonl").read_text().splitlines() if line.strip()]
+    assert any(row.get("record_type")=="dpkg_installed_package" and row.get("package")=="evilpkg" and row.get("version")=="1.0" for row in package_rows)
+    assert any(row.get("record_type")=="apt_transaction" and row.get("action")=="install" and row.get("package_count")>=1 and "apt install evilpkg"==row.get("commandline") for row in package_rows)
