@@ -1,0 +1,1 @@
+Minimal extraction engine vendored unmodified from Mihir-Choudhary/Android-Phonepe-Forensics (MIT license): core primitives plus Android extractors. Flask/web/report layers are intentionally omitted; MacDFIR consumes the normalized extractor dictionaries as intermediate evidence rows.
