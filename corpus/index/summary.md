@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：34703
-- 题目/挑战单元：38805
-- 比赛/组织数：2095
-- 附件文件数：8283296
-- 附件体量：2793.78 GiB
-- 仅外链附件的挑战：5003
+- 索引条目：35851
+- 题目/挑战单元：39953
+- 比赛/组织数：2135
+- 附件文件数：8309695
+- 附件体量：2795.34 GiB
+- 仅外链附件的挑战：5012
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 16880 |
-| stego_media | 11456 |
-| server_linux | 9420 |
-| disk | 8707 |
-| memory | 8625 |
-| ics_ot | 8529 |
-| email | 8431 |
-| vehicle | 8313 |
-| encrypted_archive | 7733 |
-| program_reverse | 6956 |
-| windows | 4326 |
-| mobile | 3460 |
-| other | 3211 |
-| database | 3201 |
-| iot | 1059 |
-| cloud | 927 |
-| macos_host | 543 |
-| drone | 333 |
+| network | 17584 |
+| stego_media | 11952 |
+| server_linux | 9925 |
+| disk | 9202 |
+| ics_ot | 9103 |
+| memory | 9022 |
+| email | 8851 |
+| vehicle | 8706 |
+| encrypted_archive | 7924 |
+| program_reverse | 7523 |
+| windows | 5001 |
+| mobile | 3916 |
+| database | 3304 |
+| other | 3241 |
+| iot | 1496 |
+| cloud | 1190 |
+| macos_host | 599 |
+| drone | 343 |
 
 ## 年份分布
 
@@ -65,39 +65,39 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 29300 |
+|  | 30448 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 393117 |
-| png | 23863 |
-| py | 19359 |
-| no_extension | 11533 |
-| json | 9029 |
-| js | 7208 |
-| txt | 7113 |
-| jpg | 5696 |
-| html | 4894 |
+| md | 440406 |
+| png | 24003 |
+| py | 19746 |
+| no_extension | 11638 |
+| json | 9162 |
+| js | 7360 |
+| txt | 7276 |
+| jpg | 5706 |
+| html | 5003 |
 | ts | 3294 |
-| sh | 2205 |
-| zip | 2180 |
+| sh | 2225 |
+| zip | 2209 |
 | php | 2111 |
-| pdf | 1664 |
-| yml | 1657 |
-| yaml | 1547 |
-| c | 1460 |
-| h | 1456 |
+| yml | 1680 |
+| pdf | 1666 |
+| c | 1635 |
+| h | 1616 |
+| yaml | 1553 |
+| csv | 1537 |
 | tsx | 1426 |
-| csv | 1362 |
 | pem | 1060 |
 | emlx | 1020 |
-| log | 963 |
-| pcap | 938 |
+| log | 969 |
+| pcap | 941 |
 | mjs | 899 |
-| css | 796 |
-| toml | 787 |
+| toml | 835 |
+| css | 811 |
 | pbf | 768 |
 | xml | 691 |
 | com | 649 |
@@ -110,6 +110,7 @@
 | trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | Arnold-26__cylab-academy-writeups | 400 |
+| HamrazAhmed__tryhackme-CTF-Writeups | 400 |
 | Void-Walkers-Community__Writeups | 400 |
 | cylab-academy-writeups | 400 |
 | lionelsabdani36-ai__cylab-ctf-writeups | 400 |
@@ -135,4 +136,3 @@
 | digiforensics-wiki | 169 |
 | AdalbertoCV__Writeups_picoCTF | 168 |
 | rniedson__flagyard | 167 |
-| jon-brandy__CTF-WRITE-UP | 165 |

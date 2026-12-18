@@ -424,13 +424,13 @@ def scan_covenant_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     stage0_response = next((row for row in messages if row.get("type") == 0 and row.get("transport_form") != "post_form"), None)
     setup_key = b""
     setup_key_source = ""
-    memory_cache: list[tuple[Path, bytes, list[tuple[str, bytes]]]] = []
+    setup_memory_path: Path | None = None
+    setup_memory_data = b""
     if stage0_request:
         iv = base64.b64decode(stage0_request["iv"])
         ciphertext = base64.b64decode(stage0_request["encrypted_message"])
         for memory_path in memory_files:
             memory_data, candidates = extract_memory_candidates(memory_path)
-            memory_cache.append((memory_path, memory_data, candidates))
             for source, candidate in candidates:
                 try:
                     plain = aes_cbc_decrypt(ciphertext, candidate, iv)
@@ -440,12 +440,14 @@ def scan_covenant_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                     setup_key = candidate
                     setup_key_source = f"{memory_path}:{source}"
                     break
+            if not setup_key:
+                hit = brute_force_setup_key(memory_data, iv, ciphertext)
+                if hit:
+                    source, setup_key = hit
+                    setup_key_source = f"{memory_path}:{source}"
             if setup_key:
-                break
-            hit = brute_force_setup_key(memory_data, iv, ciphertext)
-            if hit:
-                source, setup_key = hit
-                setup_key_source = f"{memory_path}:{source}"
+                setup_memory_path = memory_path
+                setup_memory_data = memory_data
                 break
     key_rows: list[dict[str, Any]] = []
     modulus = 0
@@ -473,7 +475,11 @@ def scan_covenant_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
 
     rsa_rows: list[dict[str, Any]] = []
     if modulus:
-        for memory_path, memory_data, _candidates in memory_cache:
+        for memory_path in memory_files:
+            if setup_memory_path == memory_path and setup_memory_data:
+                memory_data = setup_memory_data
+            else:
+                memory_data, _candidates = extract_memory_candidates(memory_path)
             rsa_rows.extend(extract_rsa_private_keys(memory_data, modulus, output_dir, exponent))
     stats["rsa_keys"] = len(rsa_rows)
 

@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**34,703 个条目 / 38,805 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**35,851 个条目 / 39,953 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，34,703 道挑战/实验/题解/数据集条目、38,805 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，35,851 道挑战/实验/题解/数据集条目、39,953 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -72,6 +72,8 @@
 - 新华联 `CharlieBrown-PC.elf`：Volatility 2 `imageinfo` 正确识别 `Win7SP1x64` 与 VirtualBox ELF core format，直接 `pslist` 恢复 38 行进程；产品已加入 Volatility 3 进程为空/大量失败时自动运行 Volatility 2 fallback（pslist/pstree/cmdline/netscan）。
 
 - 合成 Covenant C2 全链路验证：PCAP 中提取 Type0/任务消息，内存中恢复对齐 raw SetupAESKey，按模数/素数布局重建 RSA 私钥，OAEP 恢复 SessionKey，解密任务输出并恢复 flag；输出 `covenant_messages.jsonl`、`covenant_decrypted/` 和 `covenant_analyst_handoff.md`。
+- TCP 部分重叠规避修复：checksum-invalid 短零前缀不再覆盖 checksum-valid TLS/RDP 记录头，Covid 样本客户端方向 TLS record prefix 从 0 恢复为 80 条；加密流导出更适合人工续作。
+- 移动应用与 Windows artifact 新增 `mobile_analyst_handoff` / `windows_analyst_handoff`：保留数据库/EVTX/注册表/浏览器源文件路径、SHA256、表/行数、加密库提示和人工续作查询重点。
 
 ## 下一步能力优先级
 

@@ -1,875 +1,1449 @@
 {
-  "generated_at": "2026-12-18T02:33:40Z",
-  "candidate_total": 300,
-  "triage": {
-    "case_count": 35,
-    "status_counts": {
-      "ok": 33,
-      "errors": 2
+  "generated_at": "2026-12-18T10:26:14Z",
+  "candidate_total": 80,
+  "light": {
+    "candidate_count": 80,
+    "type_counts": {
+      "archive": 50,
+      "file": 14,
+      "media_file": 8,
+      "network_capture": 7,
+      "android_backup": 1
     },
-    "seconds": 284.27,
+    "modality_type_counts": {
+      "memory": {
+        "archive": 6,
+        "network_capture": 1,
+        "media_file": 1
+      },
+      "program_reverse": {
+        "archive": 10,
+        "network_capture": 1,
+        "media_file": 1
+      },
+      "encrypted_archive": {
+        "archive": 38,
+        "file": 2
+      },
+      "disk": {
+        "archive": 9,
+        "media_file": 2
+      },
+      "network": {
+        "network_capture": 7,
+        "archive": 2,
+        "media_file": 1
+      },
+      "stego_media": {
+        "archive": 11,
+        "media_file": 8,
+        "file": 3,
+        "network_capture": 1
+      },
+      "mobile": {
+        "archive": 3,
+        "file": 2,
+        "media_file": 1,
+        "android_backup": 1
+      },
+      "email": {
+        "archive": 7,
+        "network_capture": 4,
+        "file": 1
+      },
+      "ics_ot": {
+        "archive": 11,
+        "file": 1,
+        "network_capture": 1,
+        "android_backup": 1
+      },
+      "windows": {
+        "archive": 4,
+        "file": 3
+      },
+      "server_linux": {
+        "archive": 8,
+        "file": 1
+      },
+      "database": {
+        "file": 6,
+        "archive": 2
+      },
+      "other": {
+        "archive": 5,
+        "file": 2
+      },
+      "vehicle": {
+        "file": 4,
+        "archive": 3,
+        "media_file": 1
+      },
+      "drone": {
+        "file": 3,
+        "archive": 1
+      }
+    },
+    "unrecognized_count": 14,
+    "rows": [
+      {
+        "challenge": "The_Joker",
+        "event": "0xL4ugh",
+        "year": "2024",
+        "modalities": [
+          "memory",
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xL4ugh/2024/forensic/The_Joker/public.zip",
+        "size_bytes": 315,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Batman_The_Dark_Knight",
+        "event": "0xL4ugh",
+        "year": "2024",
+        "modalities": [
+          "disk",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xL4ugh/2024/forensic/Batman_The_Dark_Knight/public.zip",
+        "size_bytes": 9403544,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Ghost",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "network",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Ghost/wallpaper.png",
+        "size_bytes": 61443,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "Mina_Gallery",
+        "event": "0xV01D",
+        "year": "2026",
+        "modalities": [
+          "mobile",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026/forensic/Mina_Gallery/mina.zip",
+        "size_bytes": 2835,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Queen_Roselias_Diamond",
+        "event": "BITSCTF",
+        "year": "2026",
+        "modalities": [
+          "email",
+          "ics_ot",
+          "windows",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BITSCTF/2026/forensic/Queen_Roselias_Diamond/queen_roselias_diamond.zip",
+        "size_bytes": 1893879,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Melodie",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "server_linux",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Melodie/Drums.zip",
+        "size_bytes": 9435689,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Echoes_in_the_WAL",
+        "event": "0xV01D",
+        "year": "2026-V2",
+        "modalities": [
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026-V2/forensic/Echoes_in_the_WAL/night-shift-phone-export.zip",
+        "size_bytes": 18172,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "saveme",
+        "event": "Akasec",
+        "year": "2024",
+        "modalities": [
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/Akasec/2024/forensic/saveme/saveme-chall.zip",
+        "size_bytes": 405850,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Bard",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Bard/Bart.jpg",
+        "size_bytes": 7053,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "Nothing_Expected",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Nothing_Expected/Nothing_Expected.zip",
+        "size_bytes": 86413,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Logging",
+        "event": "1337UP",
+        "year": "2024",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1337UP/2024/forensic/Logging/app.log.xz",
+        "size_bytes": 16208,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Where_did_he_go",
+        "event": "1753CTF",
+        "year": "2025",
+        "modalities": [
+          "memory",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1753CTF/2025/forensic/Where_did_he_go/where-did-he-go.zip",
+        "size_bytes": 6542,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "camouflaged",
+        "event": "AirOverflow",
+        "year": "2024",
+        "modalities": [
+          "disk",
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/AirOverflow/2024/forensic/camouflaged/images.zip",
+        "size_bytes": 3212014,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Rimal_Capture",
+        "event": "0xV01D",
+        "year": "2026",
+        "modalities": [
+          "network",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026/forensic/Rimal_Capture/rimal.zip",
+        "size_bytes": 1502,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Rest_In_Peace",
+        "event": "1753CTF",
+        "year": "2025",
+        "modalities": [
+          "mobile",
+          "vehicle",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1753CTF/2025/forensic/Rest_In_Peace/rest-in-peace_backup.zip",
+        "size_bytes": 31225,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Company_Discount",
+        "event": "BrunnerCTF",
+        "year": "2026",
+        "modalities": [
+          "email",
+          "ics_ot",
+          "windows",
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BrunnerCTF/2026/forensic/Company_Discount/forensics_company-discount.zip",
+        "size_bytes": 2888,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Phantom_Drift",
+        "event": "CSCTF",
+        "year": "2026",
+        "modalities": [
+          "ics_ot",
+          "drone",
+          "server_linux",
+          "program_reverse"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CSCTF/2026/forensic/Phantom_Drift/radio_intercept.log.xz",
+        "size_bytes": 1068,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "chart",
+        "event": "0RAYS__CBCTF",
+        "year": "",
+        "modalities": [
+          "email",
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/0RAYS__CBCTF/chart/templates/NOTES.txt",
+        "size_bytes": 1777,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Custom_Tunnel",
+        "event": "BlitzCTF",
+        "year": "2025",
+        "modalities": [
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BlitzCTF/2025/forensic/Custom_Tunnel/handover.rar",
+        "size_bytes": 13500182,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "DTMF",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/DTMF/message.wav.xz",
+        "size_bytes": 4172,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "kd",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/kd/kd.zip",
+        "size_bytes": 51855106,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Chalkboard_Gag",
+        "event": "BCACTF",
+        "year": "2024",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2024/forensic/Chalkboard_Gag/chalkboardgag.txt",
+        "size_bytes": 2100021,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Ramen_lockdown",
+        "event": "ApoorvCTF",
+        "year": "2025",
+        "modalities": [
+          "memory",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/ApoorvCTF/2025/forensic/Ramen_lockdown/recipe.zip",
+        "size_bytes": 90008,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Finders_Keepers",
+        "event": "BITSCTF",
+        "year": "2025",
+        "modalities": [
+          "disk",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BITSCTF/2025/forensic/Finders_Keepers/weird.png",
+        "size_bytes": 704876,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "NULLSTAR_BREACH",
+        "event": "0xV01D",
+        "year": "2026-V2",
+        "modalities": [
+          "network",
+          "email"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026-V2/forensic/NULLSTAR_BREACH/capture.pcap.xz",
+        "size_bytes": 4092,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      },
+      {
+        "challenge": "Forenscript",
+        "event": "BackdoorCTF",
+        "year": "2023",
+        "modalities": [
+          "ics_ot",
+          "mobile"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BackdoorCTF/2023/forensic/Forenscript/a.bin",
+        "size_bytes": 128184,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Silent_Injection",
+        "event": "CREST",
+        "year": "2026",
+        "modalities": [
+          "windows",
+          "vehicle",
+          "drone"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CREST/2026/forensic/Silent_Injection/CacheTag.dat",
+        "size_bytes": 30,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Thorin_s_Amulet",
+        "event": "CyberApocalypse",
+        "year": "2025",
+        "modalities": [
+          "ics_ot",
+          "server_linux",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CyberApocalypse/2025/forensic/Thorin_s_Amulet/forensics_thorins_amulet.zip",
+        "size_bytes": 400,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "dcode-extras-2026-10",
+        "event": "123wang388__LUTCTF-Toolkit",
+        "year": "",
+        "modalities": [
+          "stego_media",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/123wang388__LUTCTF-Toolkit/renderer/ebctf/addons/dcode-extras-2026-10/data/lexicon-fr.txt",
+        "size_bytes": 796265,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "RGBinary",
+        "event": "BlueHens",
+        "year": "2024",
+        "modalities": [
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BlueHens/2024/forensic/RGBinary/RGBinary.zip",
+        "size_bytes": 806246,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Lines_of_Contact",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Lines_of_Contact/Lines_of_Contact.rar",
+        "size_bytes": 896144,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Sidr_Blackbox",
+        "event": "0xV01D",
+        "year": "2026",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026/forensic/Sidr_Blackbox/xy10lm.zip",
+        "size_bytes": 21972,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Mysterious_Melody",
+        "event": "BCACTF",
+        "year": "2024",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2024/forensic/Mysterious_Melody/melody.wav.xz",
+        "size_bytes": 16692260,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Banking_chaos",
+        "event": "Axiom",
+        "year": "2026",
+        "modalities": [
+          "memory",
+          "network",
+          "email"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/Axiom/2026/forensic/Banking_chaos/capture.pcap.xz",
+        "size_bytes": 3598536,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      },
+      {
+        "challenge": "Package_Delivery",
+        "event": "BSidesAlgiers",
+        "year": "2025",
+        "modalities": [
+          "network",
+          "email",
+          "disk",
+          "server_linux",
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BSidesAlgiers/2025/forensic/Package_Delivery/evidence.zip",
+        "size_bytes": 9270482,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Two_Sides_of_Midnight",
+        "event": "0xV01D",
+        "year": "2026-V2",
+        "modalities": [
+          "network",
+          "program_reverse"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026-V2/forensic/Two_Sides_of_Midnight/two-sides-of-midnight.pcapng.xz",
+        "size_bytes": 3420,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      },
+      {
+        "challenge": "Sonic_Hide_and_Seek",
+        "event": "BackdoorCTF",
+        "year": "2023",
+        "modalities": [
+          "mobile",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BackdoorCTF/2023/forensic/Sonic_Hide_and_Seek/hideandseek.wav",
+        "size_bytes": 4137938,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "Last_Commit",
+        "event": "CSCTF",
+        "year": "2026",
+        "modalities": [
+          "ics_ot",
+          "windows",
+          "vehicle",
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CSCTF/2026/forensic/Last_Commit/last-commit.zip",
+        "size_bytes": 84979,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Night_of_the_13th",
+        "event": "CyberZerk",
+        "year": "2026",
+        "modalities": [
+          "server_linux"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CyberZerk/2026/forensic/Night_of_the_13th/access.log.xz",
+        "size_bytes": 1588,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "tests",
+        "event": "EGKrb__x64dbg",
+        "year": "",
+        "modalities": [
+          "vehicle",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/EGKrb__x64dbg/src/tests/CMakeLists.txt",
+        "size_bytes": 7904,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "save_the_water",
+        "event": "COMPFEST",
+        "year": "2026",
+        "modalities": [
+          "vehicle",
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/COMPFEST/2026/forensic/save_the_water/public.7z",
+        "size_bytes": 100326786,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Batman_Gothams_Secret",
+        "event": "0xL4ugh",
+        "year": "2024",
+        "modalities": [
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xL4ugh/2024/forensic/Batman_Gothams_Secret/public.zip",
+        "size_bytes": 52196581,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "BlackOut_1",
+        "event": "0xV01D",
+        "year": "2026-V2",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026-V2/forensic/BlackOut_1/0xV01D_Blackout_player.zip",
+        "size_bytes": 11502,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Wiretapped",
+        "event": "BCACTF",
+        "year": "2024",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2024/forensic/Wiretapped/wiretapped.wav.xz",
+        "size_bytes": 41920,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Marlboro",
+        "event": "BITSCTF",
+        "year": "2026",
+        "modalities": [
+          "memory",
+          "email",
+          "disk",
+          "server_linux",
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BITSCTF/2026/forensic/Marlboro/SaveMeFromThisHell.zip",
+        "size_bytes": 4712498,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "cyberdyneadc",
+        "event": "BSidesSF",
+        "year": "2024",
+        "modalities": [
+          "ics_ot",
+          "disk"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BSidesSF/2024/forensic/cyberdyneadc/cyberdyne_disk.tar.xz",
+        "size_bytes": 8310664,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "CTF_Mind_Tricks",
+        "event": "1337UP",
+        "year": "2024",
+        "modalities": [
+          "network"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1337UP/2024/forensic/CTF_Mind_Tricks/mind_tricks.pcap.xz",
+        "size_bytes": 21027844,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      },
+      {
+        "challenge": "Free_Play",
+        "event": "BrunnerCTF",
+        "year": "2026",
+        "modalities": [
+          "email",
+          "ics_ot",
+          "mobile",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BrunnerCTF/2026/forensic/Free_Play/forensics_free-play.zip",
+        "size_bytes": 339685,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Geometry_Dash_2.1",
+        "event": "CyberSpace",
+        "year": "2024",
+        "modalities": [
+          "windows",
+          "drone"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CyberSpace/2024/forensic/Geometry_Dash_2.1/CCLocalLevels.dat",
+        "size_bytes": 8533,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "small_pieces",
+        "event": "HumanVsMachine",
+        "year": "2026",
+        "modalities": [
+          "server_linux"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/HumanVsMachine/2026/forensic/small_pieces/access.log.xz",
+        "size_bytes": 17636,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "database_callbacks",
+        "event": "EGKrb__x64dbg",
+        "year": "",
+        "modalities": [
+          "vehicle",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/EGKrb__x64dbg/src/tests/database_callbacks/test.comment-single.txt",
+        "size_bytes": 262,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Event_analyze",
+        "event": "CPCTF",
+        "year": "2025",
+        "modalities": [
+          "ics_ot",
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CPCTF/2025/forensic/Event_analyze/forensics.zip",
+        "size_bytes": 69642326,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Rimal_Transit",
+        "event": "0xV01D",
+        "year": "2026",
+        "modalities": [
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026/forensic/Rimal_Transit/pme87n.zip",
+        "size_bytes": 986,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Midnight_Trace_1",
+        "event": "0xV01D",
+        "year": "2026-V2",
+        "modalities": [
+          "email",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026-V2/forensic/Midnight_Trace_1/midnight_trace.zip",
+        "size_bytes": 1921,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Good_Comms",
+        "event": "BCACTF",
+        "year": "2025",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2025/forensic/Good_Comms/comms.wav.xz",
+        "size_bytes": 1810300,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Meow_Transmission",
+        "event": "BITSCTF",
+        "year": "2026",
+        "modalities": [
+          "memory",
+          "disk",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BITSCTF/2026/forensic/Meow_Transmission/transmission.png",
+        "size_bytes": 3792,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "sgai_1",
+        "event": "BSidesSF",
+        "year": "2024",
+        "modalities": [
+          "ics_ot",
+          "disk",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BSidesSF/2024/forensic/sgai_1/sgai.tar.xz",
+        "size_bytes": 7353348,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "The_Puzzled_Protocol",
+        "event": "1337UP",
+        "year": "2024",
+        "modalities": [
+          "network",
+          "email",
+          "ics_ot",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1337UP/2024/forensic/The_Puzzled_Protocol/puzzled_protocol.pcap.xz",
+        "size_bytes": 4796,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      },
+      {
+        "challenge": "Operation_Dawn_The_Medics_Phone",
+        "event": "CSCTF",
+        "year": "2026",
+        "modalities": [
+          "ics_ot",
+          "mobile"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CSCTF/2026/forensic/Operation_Dawn_The_Medics_Phone/medic-phone.ab",
+        "size_bytes": 2809,
+        "evidence_type": "android_backup",
+        "inner_type": "",
+        "effective_type": "android_backup"
+      },
+      {
+        "challenge": "Unmask",
+        "event": "Cygenix",
+        "year": "2024",
+        "modalities": [
+          "windows",
+          "drone",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/Cygenix/2024/forensic/Unmask/challenge.dat",
+        "size_bytes": 3549654,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "HoldOnTight",
+        "event": "L3akCTF",
+        "year": "2024",
+        "modalities": [
+          "email",
+          "server_linux",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/L3akCTF/2024/forensic/HoldOnTight/etc.zip",
+        "size_bytes": 12272830,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "dcode-extras-2026-10",
+        "event": "Henglie__EBCrypto",
+        "year": "",
+        "modalities": [
+          "stego_media",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/Henglie__EBCrypto/addons/dcode-extras-2026-10/data/lexicon-fr.txt",
+        "size_bytes": 796265,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Social_Distancing",
+        "event": "CyberSpace",
+        "year": "2024",
+        "modalities": [
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CyberSpace/2024/forensic/Social_Distancing/handout_social-distancing.zip",
+        "size_bytes": 2900,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Elfs_Snapshot",
+        "event": "ATCWinterVibesCommunity",
+        "year": "2026",
+        "modalities": [
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/ATCWinterVibesCommunity/2026/forensic/Elfs_Snapshot/elfsnapshot.png",
+        "size_bytes": 121,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "Broke",
+        "event": "AirOverflow",
+        "year": "2024",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/AirOverflow/2024/forensic/Broke/broke.zip",
+        "size_bytes": 6426526,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "something_is_off",
+        "event": "BCACTF",
+        "year": "2025",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2025/forensic/something_is_off/somethingsoff.txt",
+        "size_bytes": 4371,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Meow_Transmission_Revenge",
+        "event": "BITSCTF",
+        "year": "2026",
+        "modalities": [
+          "memory",
+          "disk",
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BITSCTF/2026/forensic/Meow_Transmission_Revenge/meow_transmission_revenge.zip",
+        "size_bytes": 15589,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "cdimage",
+        "event": "BSidesSF",
+        "year": "2026",
+        "modalities": [
+          "ics_ot",
+          "disk",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BSidesSF/2026/forensic/cdimage/cdimage_dist.tar.xz",
+        "size_bytes": 4236948,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Broken_Tooth",
+        "event": "ApoorvCTF",
+        "year": "2025",
+        "modalities": [
+          "network"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/ApoorvCTF/2025/forensic/Broken_Tooth/Blackbeard.pcapng.xz",
+        "size_bytes": 571788,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      },
+      {
+        "challenge": "The_Magic_of_Magic_Numbers",
+        "event": "HASBLCTF",
+        "year": "2026",
+        "modalities": [
+          "mobile"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/HASBLCTF/2026/forensic/The_Magic_of_Magic_Numbers/Aphelios.bin",
+        "size_bytes": 198113,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Operation_Pensieve_Breach_1",
+        "event": "HeroCTF",
+        "year": "2025",
+        "modalities": [
+          "windows",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/HeroCTF/2025/forensic/Operation_Pensieve_Breach_1/ministry_winevt.7z",
+        "size_bytes": 1432264,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Mysterious_Website_Incident",
+        "event": "OSCTF",
+        "year": "2024",
+        "modalities": [
+          "server_linux"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/OSCTF/2024/forensic/Mysterious_Website_Incident/nginx_logs.txt",
+        "size_bytes": 104616,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Breakfast Club",
+        "event": "MasonCompetitiveCyber__PatriotCTF2023",
+        "year": "",
+        "modalities": [
+          "vehicle",
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/MasonCompetitiveCyber__PatriotCTF2023/Crypto/Breakfast Club/BreakfastPasswords.txt",
+        "size_bytes": 1455,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Tin_Balloon",
+        "event": "DEADFACE",
+        "year": "2023",
+        "modalities": [
+          "vehicle",
+          "program_reverse",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/DEADFACE/2023/forensic/Tin_Balloon/Sequence 01.mp3",
+        "size_bytes": 9903700,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "Blurry",
+        "event": "AirOverflow",
+        "year": "2024",
+        "modalities": [
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/AirOverflow/2024/forensic/Blurry/chall.png",
+        "size_bytes": 151307,
+        "evidence_type": "media_file",
+        "inner_type": "",
+        "effective_type": "media_file"
+      },
+      {
+        "challenge": "Cut",
+        "event": "AirOverflow",
+        "year": "2024",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/AirOverflow/2024/forensic/Cut/cut.zip",
+        "size_bytes": 3588078,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "tune_in",
+        "event": "BCACTF",
+        "year": "2025",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2025/forensic/tune_in/transmission.wav.xz",
+        "size_bytes": 5149468,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Excavator",
+        "event": "BSidesAlgiers",
+        "year": "2025",
+        "modalities": [
+          "memory",
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BSidesAlgiers/2025/forensic/Excavator/excavator.zip",
+        "size_bytes": 85857,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Advanced_Steak",
+        "event": "BYUCTF",
+        "year": "2024",
+        "modalities": [
+          "ics_ot",
+          "disk",
+          "stego_media",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BYUCTF/2024/forensic/Advanced_Steak/steak.zip",
+        "size_bytes": 20501923,
+        "evidence_type": "archive",
+        "inner_type": "",
+        "effective_type": "archive"
+      },
+      {
+        "challenge": "Routine_Checks",
+        "event": "ApoorvCTF",
+        "year": "2026",
+        "modalities": [
+          "network",
+          "email"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/ApoorvCTF/2026/forensic/Routine_Checks/challenge.pcap.xz",
+        "size_bytes": 23016,
+        "evidence_type": "archive",
+        "inner_type": "network_capture",
+        "effective_type": "network_capture"
+      }
+    ],
+    "unrecognized": [
+      {
+        "challenge": "chart",
+        "event": "0RAYS__CBCTF",
+        "year": "",
+        "modalities": [
+          "email",
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/0RAYS__CBCTF/chart/templates/NOTES.txt",
+        "size_bytes": 1777,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Chalkboard_Gag",
+        "event": "BCACTF",
+        "year": "2024",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2024/forensic/Chalkboard_Gag/chalkboardgag.txt",
+        "size_bytes": 2100021,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Forenscript",
+        "event": "BackdoorCTF",
+        "year": "2023",
+        "modalities": [
+          "ics_ot",
+          "mobile"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BackdoorCTF/2023/forensic/Forenscript/a.bin",
+        "size_bytes": 128184,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Silent_Injection",
+        "event": "CREST",
+        "year": "2026",
+        "modalities": [
+          "windows",
+          "vehicle",
+          "drone"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CREST/2026/forensic/Silent_Injection/CacheTag.dat",
+        "size_bytes": 30,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "dcode-extras-2026-10",
+        "event": "123wang388__LUTCTF-Toolkit",
+        "year": "",
+        "modalities": [
+          "stego_media",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/123wang388__LUTCTF-Toolkit/renderer/ebctf/addons/dcode-extras-2026-10/data/lexicon-fr.txt",
+        "size_bytes": 796265,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "tests",
+        "event": "EGKrb__x64dbg",
+        "year": "",
+        "modalities": [
+          "vehicle",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/EGKrb__x64dbg/src/tests/CMakeLists.txt",
+        "size_bytes": 7904,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Geometry_Dash_2.1",
+        "event": "CyberSpace",
+        "year": "2024",
+        "modalities": [
+          "windows",
+          "drone"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/CyberSpace/2024/forensic/Geometry_Dash_2.1/CCLocalLevels.dat",
+        "size_bytes": 8533,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "database_callbacks",
+        "event": "EGKrb__x64dbg",
+        "year": "",
+        "modalities": [
+          "vehicle",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/EGKrb__x64dbg/src/tests/database_callbacks/test.comment-single.txt",
+        "size_bytes": 262,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Unmask",
+        "event": "Cygenix",
+        "year": "2024",
+        "modalities": [
+          "windows",
+          "drone",
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/Cygenix/2024/forensic/Unmask/challenge.dat",
+        "size_bytes": 3549654,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "dcode-extras-2026-10",
+        "event": "Henglie__EBCrypto",
+        "year": "",
+        "modalities": [
+          "stego_media",
+          "database"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/Henglie__EBCrypto/addons/dcode-extras-2026-10/data/lexicon-fr.txt",
+        "size_bytes": 796265,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "something_is_off",
+        "event": "BCACTF",
+        "year": "2025",
+        "modalities": [
+          "other"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BCACTF/2025/forensic/something_is_off/somethingsoff.txt",
+        "size_bytes": 4371,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "The_Magic_of_Magic_Numbers",
+        "event": "HASBLCTF",
+        "year": "2026",
+        "modalities": [
+          "mobile"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/HASBLCTF/2026/forensic/The_Magic_of_Magic_Numbers/Aphelios.bin",
+        "size_bytes": 198113,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Mysterious_Website_Incident",
+        "event": "OSCTF",
+        "year": "2024",
+        "modalities": [
+          "server_linux"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/OSCTF/2024/forensic/Mysterious_Website_Incident/nginx_logs.txt",
+        "size_bytes": 104616,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      },
+      {
+        "challenge": "Breakfast Club",
+        "event": "MasonCompetitiveCyber__PatriotCTF2023",
+        "year": "",
+        "modalities": [
+          "vehicle",
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/git/MasonCompetitiveCyber__PatriotCTF2023/Crypto/Breakfast Club/BreakfastPasswords.txt",
+        "size_bytes": 1455,
+        "evidence_type": "file",
+        "inner_type": "",
+        "effective_type": "file"
+      }
+    ]
+  },
+  "triage": {
+    "case_count": 12,
+    "status_counts": {
+      "ok": 12
+    },
+    "seconds": 69.0,
     "timeout_note": "",
     "results": [
       {
-        "challenge": "crypto",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "memory",
-          "server_linux"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/crypto/Poly/flag.txt",
-        "size_bytes": 33,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.36
-      },
-      {
-        "challenge": "Lab 0",
-        "event": "Abiral DF Labs",
-        "year": "",
-        "modalities": [
-          "network",
-          "email",
-          "ics_ot",
-          "disk",
-          "windows",
-          "stego_media",
-          "database"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/abiral-digital-forensics-labs/Lab 0/walkthrough/screenshots/13_recovered_hashes.png",
-        "size_bytes": 96287,
-        "evidence_type": "media_file",
-        "status": "ok",
-        "category": "media",
-        "artifact_count": 5,
-        "errors": [],
-        "actions": [
-          {
-            "action": "media_steg",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "media_ai_forensics",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_embedded_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 6
-          }
-        ],
-        "seconds": 7.51
-      },
-      {
-        "challenge": "Lab 1",
-        "event": "Abiral DF Labs",
-        "year": "",
-        "modalities": [
-          "network",
-          "ics_ot",
-          "mobile",
-          "server_linux",
-          "stego_media"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/abiral-digital-forensics-labs/Lab 1/walkthrough/screenshots/02b_conversations_ipv4.png",
-        "size_bytes": 91916,
-        "evidence_type": "media_file",
-        "status": "ok",
-        "category": "media",
-        "artifact_count": 5,
-        "errors": [],
-        "actions": [
-          {
-            "action": "media_steg",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "media_ai_forensics",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 3
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 7.79
-      },
-      {
-        "challenge": "linux",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "mobile",
-          "server_linux"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/linux/tasks_maker/chall/flag.txt",
-        "size_bytes": 42,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 3
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.39
-      },
-      {
-        "challenge": "TheLightBrokers",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "ics_ot",
-          "windows",
-          "server_linux",
-          "stego_media",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/forensics/TheLightBrokers/nsa_hacking_tools.zip",
-        "size_bytes": 3148711,
-        "evidence_type": "archive",
-        "status": "ok",
-        "category": "archive",
-        "artifact_count": 2,
-        "errors": [],
-        "actions": [
-          {
-            "action": "archive_extract",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "recursive_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "archive_extraction",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 4,
-            "rows": 1264
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 6,
-            "rows": 0
-          },
-          {
-            "parser": "detection-engine",
-            "artifact_type": "security_detection",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_files",
-            "count": 2,
-            "rows": 10
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_telemetry",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_attachments",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_files",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_messages",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_commits",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_objects",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_patches",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_reflog",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_refs",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "linux-artifacts",
-            "artifact_type": "linux_server",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 4,
-            "rows": 2
-          },
-          {
-            "parser": "midi-forensics",
-            "artifact_type": "midi_forensics",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "office-worker",
-            "artifact_type": "office_document",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "pdf-forensics",
-            "artifact_type": "pdf_forensics",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_entries",
-            "count": 2,
-            "rows": 24
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_files",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 2,
-            "rows": 174
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 2,
-            "rows": 27
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 2,
-            "rows": 564
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "tabular-scan",
-            "artifact_type": "tabular_data",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "windows-artifacts",
-            "artifact_type": "windows_artifact_sources",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "windows-behavior",
-            "artifact_type": "windows_behavior",
-            "count": 2,
-            "rows": 0
-          }
-        ],
-        "seconds": 15.15
-      },
-      {
-        "challenge": "Poly",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "server_linux"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/crypto/Poly/flag.txt",
-        "size_bytes": 33,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.51
-      },
-      {
-        "challenge": "shangmibei",
-        "event": "CTF-Archives China 2024-SHANGMICUP",
+        "challenge": "The_Joker",
+        "event": "0xL4ugh",
         "year": "2024",
         "modalities": [
-          "database",
+          "memory",
+          "program_reverse",
           "encrypted_archive"
         ],
-        "path": "/tmp/public-forensic-corpus/git/ctf-archives-cn-2024-shangmicup/shangmibei-master/shangmibei/协同签名源码文件.zip",
-        "size_bytes": 4961,
-        "evidence_type": "archive",
-        "status": "errors",
-        "category": "archive",
-        "artifact_count": 0,
-        "errors": [
-          {
-            "action": "archive_extract",
-            "error": "ZIP 已加密，自动候选密码未命中；请在界面输入解压密码"
-          }
-        ],
-        "actions": [
-          {
-            "action": "archive_extract",
-            "ok": false,
-            "error": "ZIP 已加密，自动候选密码未命中；请在界面输入解压密码"
-          }
-        ],
-        "artifacts": [],
-        "seconds": 1.32
-      },
-      {
-        "challenge": "cure",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "vehicle",
-          "program_reverse"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/reverse/cure/src/flag.txt",
-        "size_bytes": 96,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.5
-      },
-      {
-        "challenge": "hide_and_seek",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "ics_ot",
-          "stego_media",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/forensics/hide_and_seek/challenge/secret.pdf.zip",
-        "size_bytes": 2117,
-        "evidence_type": "archive",
-        "status": "errors",
-        "category": "archive",
-        "artifact_count": 0,
-        "errors": [
-          {
-            "action": "archive_extract",
-            "error": "RAR/7z 已加密或损坏，自动候选密码未命中；请在界面输入解压密码"
-          }
-        ],
-        "actions": [
-          {
-            "action": "archive_extract",
-            "ok": false,
-            "error": "RAR/7z 已加密或损坏，自动候选密码未命中；请在界面输入解压密码"
-          }
-        ],
-        "artifacts": [],
-        "seconds": 1.7
-      },
-      {
-        "challenge": "reduce_recycle",
-        "event": "buckeyectf-2024-public",
-        "year": "",
-        "modalities": [
-          "ics_ot",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/buckeyectf-2024-public/forensics/reduce_recycle/dogs_wearing_tools.zip",
-        "size_bytes": 4954033,
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xL4ugh/2024/forensic/The_Joker/public.zip",
+        "size_bytes": 315,
         "evidence_type": "archive",
         "status": "ok",
         "category": "archive",
@@ -894,12 +1468,6 @@
         ],
         "artifacts": [
           {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 4,
-            "rows": 5
-          },
-          {
             "parser": "builtin",
             "artifact_type": "archive_extraction",
             "count": 1,
@@ -908,238 +1476,13 @@
           {
             "parser": "builtin",
             "artifact_type": "ioc_extraction",
-            "count": 5,
-            "rows": 0
+            "count": 1,
+            "rows": 6
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
-            "count": 6,
-            "rows": 0
-          },
-          {
-            "parser": "detection-engine",
-            "artifact_type": "security_detection",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_telemetry",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_attachments",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_messages",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_commits",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_objects",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_patches",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_reflog",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_refs",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "linux-artifacts",
-            "artifact_type": "linux_server",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
             "count": 2,
-            "rows": 8
-          },
-          {
-            "parser": "midi-forensics",
-            "artifact_type": "midi_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "office-worker",
-            "artifact_type": "office_document",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "pdf-forensics",
-            "artifact_type": "pdf_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_entries",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 82
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "tabular-scan",
-            "artifact_type": "tabular_data",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-artifacts",
-            "artifact_type": "windows_artifact_sources",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-behavior",
-            "artifact_type": "windows_behavior",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 45.29
-      },
-      {
-        "challenge": "src",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "other"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/reverse/mind_torture/src/flag.txt",
-        "size_bytes": 35,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
             "rows": 0
           },
           {
@@ -1170,57 +1513,53 @@
             "parser": "reverse-static",
             "artifact_type": "reverse_strings",
             "count": 1,
-            "rows": 0
+            "rows": 3
           },
           {
             "parser": "reverse-static",
             "artifact_type": "reverse_xor",
             "count": 1,
             "rows": 0
+          },
+          {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 5
           },
           {
             "parser": "yara",
             "artifact_type": "yara_scan",
             "count": 1,
-            "rows": 1
+            "rows": 0
           }
         ],
-        "seconds": 0.36
+        "seconds": 0.34
       },
       {
-        "challenge": "scrambled",
-        "event": "alphactf-2022",
-        "year": "",
+        "challenge": "Batman_The_Dark_Knight",
+        "event": "0xL4ugh",
+        "year": "2024",
         "modalities": [
-          "memory",
+          "disk",
           "encrypted_archive"
         ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/crypto/scrambled/data.txt",
-        "size_bytes": 2114,
-        "evidence_type": "file",
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xL4ugh/2024/forensic/Batman_The_Dark_Knight/public.zip",
+        "size_bytes": 9403544,
+        "evidence_type": "archive",
         "status": "ok",
-        "category": "generic",
-        "artifact_count": 10,
+        "category": "archive",
+        "artifact_count": 2,
         "errors": [],
         "actions": [
           {
-            "action": "xor_scan",
+            "action": "archive_extract",
             "ok": true,
             "error": null
           },
           {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
+            "action": "recursive_triage",
+            "ok": false,
             "error": null
           },
           {
@@ -1232,87 +1571,42 @@
         "artifacts": [
           {
             "parser": "builtin",
-            "artifact_type": "ioc_extraction",
+            "artifact_type": "archive_extraction",
             "count": 1,
-            "rows": 0
+            "rows": 1
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
             "count": 1,
             "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "xor-recovery",
-            "artifact_type": "xor_recovery",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 0
           }
         ],
-        "seconds": 0.37
+        "seconds": 1.94
       },
       {
-        "challenge": "Lab 2",
-        "event": "Abiral DF Labs",
-        "year": "",
+        "challenge": "Ghost",
+        "event": "0xFUN",
+        "year": "2026",
         "modalities": [
-          "email",
-          "ics_ot",
-          "disk",
+          "network",
           "stego_media"
         ],
-        "path": "/tmp/public-forensic-corpus/git/abiral-digital-forensics-labs/Lab 2/images/08_carved_files.png",
-        "size_bytes": 139470,
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Ghost/wallpaper.png",
+        "size_bytes": 61443,
         "evidence_type": "media_file",
         "status": "ok",
         "category": "media",
-        "artifact_count": 5,
+        "artifact_count": 6,
         "errors": [],
         "actions": [
           {
             "action": "media_steg",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "media_ocr",
             "ok": true,
             "error": null
           },
@@ -1328,7 +1622,7 @@
           },
           {
             "action": "polyglot_embedded_triage",
-            "ok": true,
+            "ok": false,
             "error": null
           },
           {
@@ -1344,420 +1638,42 @@
         ],
         "artifacts": [
           {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 1,
-            "rows": 1
-          },
-          {
             "parser": "builtin",
             "artifact_type": "ioc_extraction",
-            "count": 2,
+            "count": 1,
             "rows": 0
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
-            "count": 2,
+            "count": 1,
             "rows": 0
           },
           {
             "parser": "media-tools",
             "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 2
+            "count": 3,
+            "rows": 3
           },
           {
             "parser": "polyglot-scan",
             "artifact_type": "polyglot_forensics",
             "count": 1,
-            "rows": 4
+            "rows": 3
           }
         ],
-        "seconds": 8.06
+        "seconds": 11.85
       },
       {
-        "challenge": "01_silent_packets",
-        "event": "alexandria-forensics-ctf",
-        "year": "",
-        "modalities": [
-          "network",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alexandria-forensics-ctf/challenges/01_silent_packets/alexandria_0317.pcap",
-        "size_bytes": 2039,
-        "evidence_type": "network_capture",
-        "status": "ok",
-        "category": "network",
-        "artifact_count": 12,
-        "errors": [],
-        "actions": [
-          {
-            "action": "network",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "network_object_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 4,
-            "rows": 4
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 7,
-            "rows": 10
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 7,
-            "rows": 34
-          },
-          {
-            "parser": "detection-engine",
-            "artifact_type": "security_detection",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_files",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_telemetry",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_attachments",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_files",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_messages",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_commits",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_objects",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_patches",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_reflog",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_refs",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "linux-artifacts",
-            "artifact_type": "linux_server",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 4,
-            "rows": 0
-          },
-          {
-            "parser": "midi-forensics",
-            "artifact_type": "midi_forensics",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "office-worker",
-            "artifact_type": "office_document",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "pdf-forensics",
-            "artifact_type": "pdf_forensics",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_entries",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_files",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 2,
-            "rows": 14
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 2,
-            "rows": 8
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "scapy",
-            "artifact_type": "network_analysis",
-            "count": 10,
-            "rows": 36
-          },
-          {
-            "parser": "tabular-scan",
-            "artifact_type": "tabular_data",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "windows-artifacts",
-            "artifact_type": "windows_artifact_sources",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "windows-behavior",
-            "artifact_type": "windows_behavior",
-            "count": 2,
-            "rows": 0
-          }
-        ],
-        "seconds": 2.71
-      },
-      {
-        "challenge": "Feed_Me",
-        "event": "BloodCodeCTF",
-        "year": "",
+        "challenge": "Mina_Gallery",
+        "event": "0xV01D",
+        "year": "2026",
         "modalities": [
           "mobile",
-          "program_reverse",
-          "stego_media"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/bloodcode-ctf/Reverse_Engineering/Feed_Me/hungry.apk",
-        "size_bytes": 8434160,
-        "evidence_type": "android_apk",
-        "status": "ok",
-        "category": "mobile_apk",
-        "artifact_count": 15,
-        "errors": [],
-        "actions": [
-          {
-            "action": "apk_static",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "androguard",
-            "artifact_type": "apk_certificates",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "androguard",
-            "artifact_type": "apk_components",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "androguard",
-            "artifact_type": "apk_files",
-            "count": 1,
-            "rows": 728
-          },
-          {
-            "parser": "androguard",
-            "artifact_type": "apk_interesting_strings",
-            "count": 1,
-            "rows": 4
-          },
-          {
-            "parser": "androguard",
-            "artifact_type": "apk_permissions",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "androguard",
-            "artifact_type": "apk_summary",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 13
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 33
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 3.22
-      },
-      {
-        "challenge": "solve",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "windows",
-          "server_linux",
-          "stego_media",
           "encrypted_archive"
         ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/forensics/TheLightBrokers/solve/nsa_hacking_tools/putty-0.76.tar.gz",
-        "size_bytes": 2735687,
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026/forensic/Mina_Gallery/mina.zip",
+        "size_bytes": 2835,
         "evidence_type": "archive",
         "status": "ok",
         "category": "archive",
@@ -1790,1541 +1706,20 @@
           {
             "parser": "builtin",
             "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 1261
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "detection-engine",
-            "artifact_type": "security_detection",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_files",
-            "count": 1,
-            "rows": 10
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_telemetry",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_attachments",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_messages",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_commits",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_objects",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_patches",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_reflog",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_refs",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "linux-artifacts",
-            "artifact_type": "linux_server",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "midi-forensics",
-            "artifact_type": "midi_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "office-worker",
-            "artifact_type": "office_document",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "pdf-forensics",
-            "artifact_type": "pdf_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_entries",
-            "count": 1,
-            "rows": 24
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_files",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 120
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 24
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 554
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "tabular-scan",
-            "artifact_type": "tabular_data",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-artifacts",
-            "artifact_type": "windows_artifact_sources",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-behavior",
-            "artifact_type": "windows_behavior",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 5.25
-      },
-      {
-        "challenge": "chall",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "server_linux"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/linux/tasks_maker/chall/flag.txt",
-        "size_bytes": 42,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
+            "count": 4,
             "rows": 3
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.41
-      },
-      {
-        "challenge": "Digital_Currency",
-        "event": "Frank Xu Digital Forensics Labs",
-        "year": "",
-        "modalities": [
-          "ics_ot",
-          "database"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/frankwxu-digital-forensics-lab/Digital_Currency/LabFiles/Chrome_History_Cryptocurrency_Lab.db",
-        "size_bytes": 196608,
-        "evidence_type": "sqlite_database",
-        "status": "ok",
-        "category": "database",
-        "artifact_count": 18,
-        "errors": [],
-        "actions": [
-          {
-            "action": "sqlite_extract",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 175
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "sqlite",
-            "artifact_type": "database_analysis",
-            "count": 16,
-            "rows": 233
-          }
-        ],
-        "seconds": 0.1
-      },
-      {
-        "challenge": "do_not_run_me",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "program_reverse"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/reverse/do_not_run_me/challenge/chall.exe",
-        "size_bytes": 7241695,
-        "evidence_type": "program_binary",
-        "status": "ok",
-        "category": "program_binary",
-        "artifact_count": 3,
-        "errors": [],
-        "actions": [
-          {
-            "action": "binary_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 1,
-            "rows": 18
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 5
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 3.02
-      },
-      {
-        "challenge": "Decode",
-        "event": "azctf-15",
-        "year": "",
-        "modalities": [
-          "stego_media"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/azctf-15/Steganography/Decode/q.png",
-        "size_bytes": 947314,
-        "evidence_type": "media_file",
-        "status": "ok",
-        "category": "media",
-        "artifact_count": 5,
-        "errors": [],
-        "actions": [
-          {
-            "action": "media_steg",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "media_ai_forensics",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_embedded_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 8
-          }
-        ],
-        "seconds": 11.01
-      },
-      {
-        "challenge": "calanthes-secrets",
-        "event": "ccsc-ctf-2020",
-        "year": "",
-        "modalities": [
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/ccsc-ctf-2020/crypto/calanthes-secrets/setup/pt.txt",
-        "size_bytes": 739,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 10,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "xor-recovery",
-            "artifact_type": "xor_recovery",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 0.39
-      },
-      {
-        "challenge": "Bsmillah",
-        "event": "azctf-15",
-        "year": "",
-        "modalities": [
-          "other"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/azctf-15/Cryptography/Bsmillah/good_for_first_issue.txt",
-        "size_bytes": 145,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 0.5
-      },
-      {
-        "challenge": "AirgapBender",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "memory",
-          "network",
-          "ics_ot",
-          "database"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/forensics/AirgapBender/challenge/capture.pcapng",
-        "size_bytes": 8328868,
-        "evidence_type": "network_capture",
-        "status": "ok",
-        "category": "network",
-        "artifact_count": 12,
-        "errors": [],
-        "actions": [
-          {
-            "action": "network",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "scapy",
-            "artifact_type": "network_analysis",
-            "count": 10,
-            "rows": 0
-          }
-        ],
-        "seconds": 58.81
-      },
-      {
-        "challenge": "02_the_lost_note",
-        "event": "alexandria-forensics-ctf",
-        "year": "",
-        "modalities": [
-          "network",
-          "email",
-          "disk",
-          "windows",
-          "stego_media",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alexandria-forensics-ctf/challenges/02_the_lost_note/alexandria_usb.dd",
-        "size_bytes": 16777216,
-        "evidence_type": "disk_image",
-        "status": "ok",
-        "category": "disk",
-        "artifact_count": 8,
-        "errors": [],
-        "actions": [
-          {
-            "action": "disk_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "linux_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "disk_extract_tree",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "extracted_tree_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "carve",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "file_carving",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "detection-engine",
-            "artifact_type": "security_detection",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_telemetry",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_attachments",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_messages",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_commits",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_objects",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_patches",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_reflog",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_refs",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "linux-artifacts",
-            "artifact_type": "linux_server",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "midi-forensics",
-            "artifact_type": "midi_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "office-worker",
-            "artifact_type": "office_document",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "pdf-forensics",
-            "artifact_type": "pdf_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_entries",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "sleuthkit",
-            "artifact_type": "disk_extracted_tree",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "sleuthkit",
-            "artifact_type": "disk_files",
-            "count": 1,
-            "rows": 6
-          },
-          {
-            "parser": "sleuthkit",
-            "artifact_type": "disk_partitions",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "tabular-scan",
-            "artifact_type": "tabular_data",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-artifacts",
-            "artifact_type": "windows_artifact_sources",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-behavior",
-            "artifact_type": "windows_behavior",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "xor-recovery",
-            "artifact_type": "xor_recovery",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 3.42
-      },
-      {
-        "challenge": "03_the_radio_message",
-        "event": "alexandria-forensics-ctf",
-        "year": "",
-        "modalities": [
-          "network",
-          "stego_media",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alexandria-forensics-ctf/challenges/03_the_radio_message/03_the_radio_message.zip",
-        "size_bytes": 11717,
-        "evidence_type": "archive",
-        "status": "ok",
-        "category": "archive",
-        "artifact_count": 2,
-        "errors": [],
-        "actions": [
-          {
-            "action": "archive_extract",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "recursive_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "archive_extraction",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 5
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "detection-engine",
-            "artifact_type": "security_detection",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "drone-telemetry",
-            "artifact_type": "drone_telemetry",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_attachments",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "email-forensics",
-            "artifact_type": "email_messages",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_commits",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_objects",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_patches",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_reflog",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "git-forensics",
-            "artifact_type": "git_refs",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "linux-artifacts",
-            "artifact_type": "linux_server",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 4
-          },
-          {
-            "parser": "midi-forensics",
-            "artifact_type": "midi_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "office-worker",
-            "artifact_type": "office_document",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "pdf-forensics",
-            "artifact_type": "pdf_forensics",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_entries",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "plist-scan",
-            "artifact_type": "plist_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 4
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "tabular-scan",
-            "artifact_type": "tabular_data",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-artifacts",
-            "artifact_type": "windows_artifact_sources",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "windows-behavior",
-            "artifact_type": "windows_behavior",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 9.89
-      },
-      {
-        "challenge": "heaping-praise",
-        "event": "ccsc-ctf-2020",
-        "year": "",
-        "modalities": [
-          "mobile",
-          "server_linux"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/ccsc-ctf-2020/pwn/heaping-praise/flag.txt",
-        "size_bytes": 35,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 0
-          }
-        ],
-        "seconds": 0.41
-      },
-      {
-        "challenge": "SecureBank",
-        "event": "duckerz",
-        "year": "",
-        "modalities": [
-          "windows",
-          "vehicle",
-          "program_reverse",
-          "stego_media"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/duckerz/reverse/SecureBank/protected_bank.exe",
-        "size_bytes": 64203,
-        "evidence_type": "program_binary",
-        "status": "ok",
-        "category": "program_binary",
-        "artifact_count": 3,
-        "errors": [],
-        "actions": [
-          {
-            "action": "binary_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 1,
-            "rows": 20
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.09
-      },
-      {
-        "challenge": "viwk",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "server_linux"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/linux/viwk/chall/flag.txt",
-        "size_bytes": 41,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.33
-      },
-      {
-        "challenge": "P250-witness",
-        "event": "Watchlist CTF",
-        "year": "2026",
-        "modalities": [
-          "database",
-          "encrypted_archive"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/watchlist-ctf/2026/poi/P250-witness/files/26bf84684d31d6f7.zip",
-        "size_bytes": 687488,
-        "evidence_type": "archive",
-        "status": "ok",
-        "category": "archive",
-        "artifact_count": 2,
-        "errors": [],
-        "actions": [
-          {
-            "action": "archive_extract",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "recursive_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "archive_extraction",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
             "count": 5,
-            "rows": 14
+            "rows": 0
           },
           {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 6,
-            "rows": 27737
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
+            "count": 1,
+            "rows": 0
           },
           {
             "parser": "detection-engine",
@@ -3347,20 +1742,26 @@
           {
             "parser": "email-forensics",
             "artifact_type": "email_attachments",
-            "count": 2,
+            "count": 1,
             "rows": 0
           },
           {
             "parser": "email-forensics",
             "artifact_type": "email_files",
-            "count": 2,
-            "rows": 2
+            "count": 1,
+            "rows": 0
           },
           {
             "parser": "email-forensics",
             "artifact_type": "email_messages",
-            "count": 2,
-            "rows": 6
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
+            "count": 1,
+            "rows": 0
           },
           {
             "parser": "git-forensics",
@@ -3399,10 +1800,16 @@
             "rows": 1
           },
           {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 1
+          },
+          {
             "parser": "media-tools",
             "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 2
+            "count": 3,
+            "rows": 3
           },
           {
             "parser": "midi-forensics",
@@ -3477,10 +1884,22 @@
             "rows": 0
           },
           {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 5
+          },
+          {
             "parser": "sqlite",
             "artifact_type": "database_analysis",
+            "count": 4,
+            "rows": 2
+          },
+          {
+            "parser": "sqlite-raw-hex",
+            "artifact_type": "sqlite_raw_deleted_hex",
             "count": 3,
-            "rows": 27803
+            "rows": 0
           },
           {
             "parser": "tabular-scan",
@@ -3501,197 +1920,20 @@
             "rows": 0
           }
         ],
-        "seconds": 7.95
+        "seconds": 10.03
       },
       {
-        "challenge": "easy_reverse",
-        "event": "alphactf-2022",
-        "year": "",
+        "challenge": "Queen_Roselias_Diamond",
+        "event": "BITSCTF",
+        "year": "2026",
         "modalities": [
-          "program_reverse"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/reverse/easy_reverse/src/flag.txt",
-        "size_bytes": 49,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.34
-      },
-      {
-        "challenge": "First Penitent",
-        "event": "azctf-15",
-        "year": "",
-        "modalities": [
-          "stego_media"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/azctf-15/Steganography/First Penitent/hackpoint.png",
-        "size_bytes": 6758435,
-        "evidence_type": "media_file",
-        "status": "ok",
-        "category": "media",
-        "artifact_count": 5,
-        "errors": [],
-        "actions": [
-          {
-            "action": "media_steg",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "media_ai_forensics",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "polyglot_embedded_triage",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "binary-static",
-            "artifact_type": "program_binary",
-            "count": 1,
-            "rows": 2
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 2,
-            "rows": 10
-          },
-          {
-            "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 2,
-            "rows": 0
-          },
-          {
-            "parser": "media-tools",
-            "artifact_type": "media_analysis",
-            "count": 2,
-            "rows": 2
-          },
-          {
-            "parser": "polyglot-scan",
-            "artifact_type": "polyglot_forensics",
-            "count": 1,
-            "rows": 35
-          }
-        ],
-        "seconds": 40.51
-      },
-      {
-        "challenge": "the-kings-curse",
-        "event": "ccsc-ctf-2020",
-        "year": "",
-        "modalities": [
+          "email",
           "ics_ot",
+          "windows",
           "encrypted_archive"
         ],
-        "path": "/tmp/public-forensic-corpus/git/ccsc-ctf-2020/forensics/the-kings-curse/the-kings-curse.zip",
-        "size_bytes": 71225434,
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/BITSCTF/2026/forensic/Queen_Roselias_Diamond/queen_roselias_diamond.zip",
+        "size_bytes": 1893879,
         "evidence_type": "archive",
         "status": "ok",
         "category": "archive",
@@ -3719,7 +1961,7 @@
             "parser": "binary-static",
             "artifact_type": "program_binary",
             "count": 1,
-            "rows": 7
+            "rows": 2
           },
           {
             "parser": "builtin",
@@ -3731,12 +1973,18 @@
             "parser": "builtin",
             "artifact_type": "ioc_extraction",
             "count": 2,
-            "rows": 15
+            "rows": 2
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
             "count": 3,
+            "rows": 0
+          },
+          {
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
+            "count": 1,
             "rows": 0
           },
           {
@@ -3749,7 +1997,7 @@
             "parser": "drone-telemetry",
             "artifact_type": "drone_files",
             "count": 1,
-            "rows": 1
+            "rows": 0
           },
           {
             "parser": "drone-telemetry",
@@ -3772,6 +2020,12 @@
           {
             "parser": "email-forensics",
             "artifact_type": "email_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
             "count": 1,
             "rows": 0
           },
@@ -3812,9 +2066,513 @@
             "rows": 1
           },
           {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 1
+          },
+          {
             "parser": "media-tools",
             "artifact_type": "media_analysis",
+            "count": 3,
+            "rows": 3
+          },
+          {
+            "parser": "midi-forensics",
+            "artifact_type": "midi_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "office-worker",
+            "artifact_type": "office_document",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "pdf-forensics",
+            "artifact_type": "pdf_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_entries",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "polyglot-scan",
+            "artifact_type": "polyglot_forensics",
+            "count": 1,
+            "rows": 16
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_metadata",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_text",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_imports",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_strings",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_xor",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "tabular-scan",
+            "artifact_type": "tabular_data",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-artifacts",
+            "artifact_type": "windows_artifact_sources",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-behavior",
+            "artifact_type": "windows_behavior",
+            "count": 1,
+            "rows": 0
+          }
+        ],
+        "seconds": 4.3
+      },
+      {
+        "challenge": "Melodie",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "server_linux",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Melodie/Drums.zip",
+        "size_bytes": 9435689,
+        "evidence_type": "archive",
+        "status": "ok",
+        "category": "archive",
+        "artifact_count": 2,
+        "errors": [],
+        "actions": [
+          {
+            "action": "archive_extract",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "recursive_triage",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "timeline",
+            "ok": true,
+            "error": null
+          }
+        ],
+        "artifacts": [
+          {
+            "parser": "binary-static",
+            "artifact_type": "program_binary",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "archive_extraction",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "ioc_extraction",
             "count": 2,
+            "rows": 13
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "timeline",
+            "count": 3,
+            "rows": 0
+          },
+          {
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "detection-engine",
+            "artifact_type": "security_detection",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_telemetry",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_attachments",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_commits",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_objects",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_patches",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_reflog",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_refs",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "linux-artifacts",
+            "artifact_type": "linux_server",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "media-tools",
+            "artifact_type": "media_analysis",
+            "count": 3,
+            "rows": 2
+          },
+          {
+            "parser": "midi-forensics",
+            "artifact_type": "midi_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "office-worker",
+            "artifact_type": "office_document",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "pdf-forensics",
+            "artifact_type": "pdf_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_entries",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "polyglot-scan",
+            "artifact_type": "polyglot_forensics",
+            "count": 1,
+            "rows": 42
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_metadata",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_text",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_imports",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_strings",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_xor",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "tabular-scan",
+            "artifact_type": "tabular_data",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-artifacts",
+            "artifact_type": "windows_artifact_sources",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-behavior",
+            "artifact_type": "windows_behavior",
+            "count": 1,
+            "rows": 0
+          }
+        ],
+        "seconds": 17.8
+      },
+      {
+        "challenge": "Echoes_in_the_WAL",
+        "event": "0xV01D",
+        "year": "2026-V2",
+        "modalities": [
+          "database",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xV01D/2026-V2/forensic/Echoes_in_the_WAL/night-shift-phone-export.zip",
+        "size_bytes": 18172,
+        "evidence_type": "archive",
+        "status": "ok",
+        "category": "archive",
+        "artifact_count": 2,
+        "errors": [],
+        "actions": [
+          {
+            "action": "archive_extract",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "recursive_triage",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "timeline",
+            "ok": true,
+            "error": null
+          }
+        ],
+        "artifacts": [
+          {
+            "parser": "builtin",
+            "artifact_type": "archive_extraction",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "ioc_extraction",
+            "count": 4,
+            "rows": 7
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "timeline",
+            "count": 5,
+            "rows": 0
+          },
+          {
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "detection-engine",
+            "artifact_type": "security_detection",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_files",
+            "count": 1,
+            "rows": 3
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_telemetry",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_attachments",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_commits",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_objects",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_patches",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_reflog",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_refs",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "linux-artifacts",
+            "artifact_type": "linux_server",
+            "count": 2,
+            "rows": 2
+          },
+          {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 2,
+            "rows": 4
+          },
+          {
+            "parser": "media-tools",
+            "artifact_type": "media_analysis",
+            "count": 3,
             "rows": 0
           },
           {
@@ -3851,7 +2609,7 @@
             "parser": "polyglot-scan",
             "artifact_type": "polyglot_forensics",
             "count": 1,
-            "rows": 62
+            "rows": 10
           },
           {
             "parser": "reverse-static",
@@ -3887,6 +2645,42 @@
             "parser": "reverse-static",
             "artifact_type": "reverse_xor",
             "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 17
+          },
+          {
+            "parser": "sleuthkit",
+            "artifact_type": "disk_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sleuthkit",
+            "artifact_type": "disk_hidden_data",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sleuthkit",
+            "artifact_type": "disk_partitions",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "sqlite",
+            "artifact_type": "database_analysis",
+            "count": 4,
+            "rows": 12
+          },
+          {
+            "parser": "sqlite-raw-hex",
+            "artifact_type": "sqlite_raw_deleted_hex",
+            "count": 2,
             "rows": 0
           },
           {
@@ -3908,40 +2702,607 @@
             "rows": 0
           }
         ],
-        "seconds": 44.55
+        "seconds": 2.08
       },
       {
-        "challenge": "altctrl",
-        "event": "buet-ctf-2026-preliminary",
-        "year": "",
+        "challenge": "saveme",
+        "event": "Akasec",
+        "year": "2024",
+        "modalities": [
+          "program_reverse",
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/Akasec/2024/forensic/saveme/saveme-chall.zip",
+        "size_bytes": 405850,
+        "evidence_type": "archive",
+        "status": "ok",
+        "category": "archive",
+        "artifact_count": 2,
+        "errors": [],
+        "actions": [
+          {
+            "action": "archive_extract",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "recursive_triage",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "timeline",
+            "ok": true,
+            "error": null
+          }
+        ],
+        "artifacts": [
+          {
+            "parser": "binary-static",
+            "artifact_type": "program_binary",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "archive_extraction",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "ioc_extraction",
+            "count": 3,
+            "rows": 2
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "timeline",
+            "count": 4,
+            "rows": 0
+          },
+          {
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "detection-engine",
+            "artifact_type": "security_detection",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_telemetry",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_attachments",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_commits",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_objects",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_patches",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_reflog",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_refs",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "linux-artifacts",
+            "artifact_type": "linux_server",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "media-tools",
+            "artifact_type": "media_analysis",
+            "count": 3,
+            "rows": 30
+          },
+          {
+            "parser": "midi-forensics",
+            "artifact_type": "midi_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "office-worker",
+            "artifact_type": "office_document",
+            "count": 2,
+            "rows": 44
+          },
+          {
+            "parser": "pdf-forensics",
+            "artifact_type": "pdf_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_entries",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "polyglot-scan",
+            "artifact_type": "polyglot_forensics",
+            "count": 1,
+            "rows": 15
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_metadata",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_text",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_files",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_imports",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_strings",
+            "count": 1,
+            "rows": 96
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_xor",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "tabular-scan",
+            "artifact_type": "tabular_data",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-artifacts",
+            "artifact_type": "windows_artifact_sources",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-behavior",
+            "artifact_type": "windows_behavior",
+            "count": 1,
+            "rows": 0
+          }
+        ],
+        "seconds": 2.3
+      },
+      {
+        "challenge": "Bard",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "stego_media"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Bard/Bart.jpg",
+        "size_bytes": 7053,
+        "evidence_type": "media_file",
+        "status": "ok",
+        "category": "media",
+        "artifact_count": 6,
+        "errors": [],
+        "actions": [
+          {
+            "action": "media_steg",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "media_ocr",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "media_ai_forensics",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "polyglot_scan",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "ioc",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "timeline",
+            "ok": true,
+            "error": null
+          }
+        ],
+        "artifacts": [
+          {
+            "parser": "builtin",
+            "artifact_type": "ioc_extraction",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "timeline",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "media-tools",
+            "artifact_type": "media_analysis",
+            "count": 3,
+            "rows": 3
+          },
+          {
+            "parser": "polyglot-scan",
+            "artifact_type": "polyglot_forensics",
+            "count": 1,
+            "rows": 1
+          }
+        ],
+        "seconds": 6.83
+      },
+      {
+        "challenge": "Nothing_Expected",
+        "event": "0xFUN",
+        "year": "2026",
+        "modalities": [
+          "encrypted_archive"
+        ],
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/0xFUN/2026/forensic/Nothing_Expected/Nothing_Expected.zip",
+        "size_bytes": 86413,
+        "evidence_type": "archive",
+        "status": "ok",
+        "category": "archive",
+        "artifact_count": 2,
+        "errors": [],
+        "actions": [
+          {
+            "action": "archive_extract",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "recursive_triage",
+            "ok": true,
+            "error": null
+          },
+          {
+            "action": "timeline",
+            "ok": true,
+            "error": null
+          }
+        ],
+        "artifacts": [
+          {
+            "parser": "binary-static",
+            "artifact_type": "program_binary",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "archive_extraction",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "ioc_extraction",
+            "count": 2,
+            "rows": 16
+          },
+          {
+            "parser": "builtin",
+            "artifact_type": "timeline",
+            "count": 3,
+            "rows": 0
+          },
+          {
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "detection-engine",
+            "artifact_type": "security_detection",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_telemetry",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_attachments",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_commits",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_objects",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_patches",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_reflog",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_refs",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "linux-artifacts",
+            "artifact_type": "linux_server",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "media-tools",
+            "artifact_type": "media_analysis",
+            "count": 3,
+            "rows": 3
+          },
+          {
+            "parser": "midi-forensics",
+            "artifact_type": "midi_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "office-worker",
+            "artifact_type": "office_document",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "pdf-forensics",
+            "artifact_type": "pdf_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_entries",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "polyglot-scan",
+            "artifact_type": "polyglot_forensics",
+            "count": 1,
+            "rows": 4
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_metadata",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "document_text",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_imports",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_strings",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "reverse-static",
+            "artifact_type": "reverse_xor",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "tabular-scan",
+            "artifact_type": "tabular_data",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-artifacts",
+            "artifact_type": "windows_artifact_sources",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-behavior",
+            "artifact_type": "windows_behavior",
+            "count": 1,
+            "rows": 0
+          }
+        ],
+        "seconds": 8.81
+      },
+      {
+        "challenge": "Logging",
+        "event": "1337UP",
+        "year": "2024",
         "modalities": [
           "other"
         ],
-        "path": "/tmp/public-forensic-corpus/git/buet-ctf-2026-preliminary/rev/altctrl/flag.txt",
-        "size_bytes": 46,
-        "evidence_type": "file",
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1337UP/2024/forensic/Logging/app.log.xz",
+        "size_bytes": 16208,
+        "evidence_type": "archive",
         "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
+        "category": "archive",
+        "artifact_count": 2,
         "errors": [],
         "actions": [
           {
-            "action": "xor_scan",
+            "action": "archive_extract",
             "ok": true,
             "error": null
           },
           {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
+            "action": "recursive_triage",
             "ok": true,
             "error": null
           },
@@ -3954,94 +3315,78 @@
         "artifacts": [
           {
             "parser": "builtin",
+            "artifact_type": "archive_extraction",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "builtin",
             "artifact_type": "ioc_extraction",
             "count": 1,
-            "rows": 2
+            "rows": 6
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
-            "count": 1,
+            "count": 2,
             "rows": 0
           },
           {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
+            "parser": "linux-artifacts",
+            "artifact_type": "linux_server",
             "count": 1,
             "rows": 1
           },
           {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 2
+          },
+          {
+            "parser": "sleuthkit",
+            "artifact_type": "disk_files",
             "count": 1,
             "rows": 0
           },
           {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
+            "parser": "sleuthkit",
+            "artifact_type": "disk_hidden_data",
             "count": 1,
             "rows": 0
           },
           {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
+            "parser": "sleuthkit",
+            "artifact_type": "disk_partitions",
             "count": 1,
             "rows": 1
           }
         ],
-        "seconds": 0.4
+        "seconds": 0.79
       },
       {
-        "challenge": "mind_torture",
-        "event": "alphactf-2022",
-        "year": "",
+        "challenge": "Where_did_he_go",
+        "event": "1753CTF",
+        "year": "2025",
         "modalities": [
           "memory",
-          "program_reverse"
+          "encrypted_archive"
         ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/reverse/mind_torture/src/flag.txt",
-        "size_bytes": 35,
-        "evidence_type": "file",
+        "path": "/tmp/public-forensic-corpus/ctf-archives-index/ctfs/1753CTF/2025/forensic/Where_did_he_go/where-did-he-go.zip",
+        "size_bytes": 6542,
+        "evidence_type": "archive",
         "status": "ok",
-        "category": "generic",
-        "artifact_count": 9,
+        "category": "archive",
+        "artifact_count": 2,
         "errors": [],
         "actions": [
           {
-            "action": "xor_scan",
+            "action": "archive_extract",
             "ok": true,
             "error": null
           },
           {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
+            "action": "recursive_triage",
             "ok": true,
             "error": null
           },
@@ -4054,117 +3399,153 @@
         "artifacts": [
           {
             "parser": "builtin",
-            "artifact_type": "ioc_extraction",
-            "count": 1,
+            "artifact_type": "archive_extraction",
+            "count": 2,
             "rows": 2
           },
           {
             "parser": "builtin",
-            "artifact_type": "timeline",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_metadata",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "document_text",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_files",
-            "count": 1,
-            "rows": 1
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_imports",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_strings",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "reverse-static",
-            "artifact_type": "reverse_xor",
-            "count": 1,
-            "rows": 0
-          },
-          {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
-            "count": 1,
-            "rows": 1
-          }
-        ],
-        "seconds": 0.37
-      },
-      {
-        "challenge": "solution",
-        "event": "alphactf-2022",
-        "year": "",
-        "modalities": [
-          "network",
-          "email",
-          "disk",
-          "stego_media"
-        ],
-        "path": "/tmp/public-forensic-corpus/git/alphactf-2022/forensics/exfiltration/solution/packets.txt",
-        "size_bytes": 51276,
-        "evidence_type": "file",
-        "status": "ok",
-        "category": "generic",
-        "artifact_count": 10,
-        "errors": [],
-        "actions": [
-          {
-            "action": "xor_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "reverse_scan",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "yara_builtin",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "ioc",
-            "ok": true,
-            "error": null
-          },
-          {
-            "action": "timeline",
-            "ok": true,
-            "error": null
-          }
-        ],
-        "artifacts": [
-          {
-            "parser": "builtin",
             "artifact_type": "ioc_extraction",
             "count": 1,
-            "rows": 0
+            "rows": 4
           },
           {
             "parser": "builtin",
             "artifact_type": "timeline",
+            "count": 3,
+            "rows": 0
+          },
+          {
+            "parser": "covenant-worker",
+            "artifact_type": "covenant_c2_messages",
             "count": 1,
             "rows": 0
+          },
+          {
+            "parser": "detection-engine",
+            "artifact_type": "security_detection",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_files",
+            "count": 1,
+            "rows": 9
+          },
+          {
+            "parser": "drone-telemetry",
+            "artifact_type": "drone_telemetry",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_attachments",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "email-forensics",
+            "artifact_type": "email_messages",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "fragment-scan",
+            "artifact_type": "fragment_reassembly",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_commits",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_objects",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_patches",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_reflog",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "git-forensics",
+            "artifact_type": "git_refs",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "linux-artifacts",
+            "artifact_type": "linux_server",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "log-correlation",
+            "artifact_type": "log_correlation",
+            "count": 1,
+            "rows": 1
+          },
+          {
+            "parser": "media-tools",
+            "artifact_type": "media_analysis",
+            "count": 3,
+            "rows": 0
+          },
+          {
+            "parser": "midi-forensics",
+            "artifact_type": "midi_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "office-worker",
+            "artifact_type": "office_document",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "pdf-forensics",
+            "artifact_type": "pdf_forensics",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_entries",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "plist-scan",
+            "artifact_type": "plist_files",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "polyglot-scan",
+            "artifact_type": "polyglot_forensics",
+            "count": 1,
+            "rows": 9
           },
           {
             "parser": "reverse-static",
@@ -4182,7 +3563,7 @@
             "parser": "reverse-static",
             "artifact_type": "reverse_files",
             "count": 1,
-            "rows": 1
+            "rows": 8
           },
           {
             "parser": "reverse-static",
@@ -4194,7 +3575,7 @@
             "parser": "reverse-static",
             "artifact_type": "reverse_strings",
             "count": 1,
-            "rows": 0
+            "rows": 1
           },
           {
             "parser": "reverse-static",
@@ -4203,19 +3584,31 @@
             "rows": 0
           },
           {
-            "parser": "xor-recovery",
-            "artifact_type": "xor_recovery",
+            "parser": "sensitive-data-scan",
+            "artifact_type": "sensitive_data",
+            "count": 1,
+            "rows": 6
+          },
+          {
+            "parser": "tabular-scan",
+            "artifact_type": "tabular_data",
             "count": 1,
             "rows": 0
           },
           {
-            "parser": "yara",
-            "artifact_type": "yara_scan",
+            "parser": "windows-artifacts",
+            "artifact_type": "windows_artifact_sources",
+            "count": 1,
+            "rows": 0
+          },
+          {
+            "parser": "windows-behavior",
+            "artifact_type": "windows_behavior",
             "count": 1,
             "rows": 0
           }
         ],
-        "seconds": 0.51
+        "seconds": 1.74
       }
     ]
   }
