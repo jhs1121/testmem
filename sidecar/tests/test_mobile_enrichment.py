@@ -365,3 +365,17 @@ def test_whatsapp_crypt14_authenticated_decrypt(tmp_path):
     assert rows[0]['status']=='authenticated_decrypted'
     assert any(row.get('row',{}).get('text')=='secret hello whatsapp' for row in records)
     assert any(row.get('record_type')=='whatsapp_message' and row.get('text')=='secret hello whatsapp' for row in rows)
+
+
+def test_android_gms_download_schema_real_sample_when_available():
+    from pathlib import Path
+    path=Path('/tmp/public-forensic-corpus/ctf-archives-index/ctfs/UCTF/2023/forensic/Deleted_Message/data/com.google.android.gms/databases/downloads.db')
+    if not path.exists():
+        import pytest
+        pytest.skip('public UCTF Android download sample unavailable')
+    from macdfir_sidecar.android_telephony import parse_android_downloads_database
+    rows=parse_android_downloads_database(path,'downloads.db')
+    assert len(rows)==1
+    assert rows[0]['url']=='https://dl.google.com/vision/1/creditcard/params_expdate_c45e5b7.dat'
+    assert rows[0]['title']=='params_expdate_c45e5b7.dat'
+    assert rows[0]['sha1']=='c45e5b78490cf2cdf106ae1412f2919541964402'

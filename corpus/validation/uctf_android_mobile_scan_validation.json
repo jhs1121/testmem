@@ -1,0 +1,14 @@
+{
+  "sample": "Real UCTF 2023 Deleted_Message Android data directory",
+  "status": "validated",
+  "scan_summary": {
+    "databases": 62,
+    "tables": 414,
+    "semantic_records": 701,
+    "carved_text": 4919,
+    "specialized_records_before_download_fix": 407,
+    "elapsed_seconds": 32
+  },
+  "gms_download_url": "https://dl.google.com/vision/1/creditcard/params_expdate_c45e5b7.dat",
+  "manual_handoff": "Real-directory scan produces mobile DB/table inventories, semantic records, carved compressed text, MediaStore/source-app rows, shared preferences, download rows and a compact analyst handoff; schema variants such as GMS downloads preserve sha1/filename/size rather than dropping evidence."
+}
