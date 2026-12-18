@@ -560,3 +560,20 @@ def test_ios_keychain_backup_metadata_redacts_payload(tmp_path):
     assert item['account']=='alice' and item['service']=='com.example'
     assert item['payload_length']==15 and item['payload_present']
     assert 'encrypted-token' not in json.dumps(rows)
+
+
+def test_ios_backup_manifest_file_map_and_handoff(tmp_path):
+    import sqlite3,plistlib,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'backup';root.mkdir()
+    conn=sqlite3.connect(root/'Manifest.db')
+    conn.execute('create table Files(fileID text,domain text,relativePath text,flags integer,file blob)')
+    conn.execute('insert into Files values(?,?,?,?,?)',('aabbcc','HomeDomain','Library/Preferences/test.plist',2,plistlib.dumps({'Size':123,'ProtectionClass':4})))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    item=next(row for row in rows if row.get('record_type')=='ios_backup_manifest_file')
+    assert item['backup_storage_path']=='aa/aabbcc'
+    assert item['relative_path']=='Library/Preferences/test.plist' and item['logical_size']==123
+    assert (out/'ios_backup_file_map.csv').read_text().count('Library/Preferences/test.plist')==1
+    assert 'first two hex chars' in (out/'ios_backup_analyst_handoff.md').read_text()

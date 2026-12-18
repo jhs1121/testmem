@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic iTunes-style Manifest.db file entry",
+  "status": "validated",
+  "semantic_path": "HomeDomain / Library/Preferences/test.plist",
+  "backup_storage_path": "aa/aabbcc",
+  "manual_handoff": "Manifest.db now produces row-level fileID/domain/path mappings plus ios_backup_file_map.csv and an explicit analyst handoff explaining how to copy exact original files using first-two-hex/fileID backup paths; encrypted metadata remains metadata-only."
+}

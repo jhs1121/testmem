@@ -31,6 +31,7 @@ from .android_calendar import parse_android_calendar_database
 from .browser_bookmarks import scan_chromium_bookmarks
 from .android_connectivity import parse_android_connectivity_file
 from .ios_keychain import parse_ios_keychain_backup
+from .ios_backup import parse_ios_backup_manifest, export_ios_backup_file_map
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2531,6 +2532,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             scan_sqlite_database(path, relative, db_rows, record_rows, carved_rows, carve_deadline=carve_deadline)
             if path.name.endswith("-dmv2.db") or "com.atebits.tweetie.databases" in relative:
                 specialized_rows.extend(parse_x_dmv2_database(path, relative))
+            if path.name.lower() == "manifest.db":
+                specialized_rows.extend(parse_ios_backup_manifest(path, relative))
             if path.name.lower() == "cache4.db" or "org.telegram.messenger" in relative.lower() or "telegram" in relative.lower():
                 telegram_rows = parse_telegram_cache_database(path, relative, output_dir)
                 if telegram_rows:
@@ -2631,11 +2634,13 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     write_jsonl(output_dir / "mobile_db_tables.jsonl", db_rows)
     write_jsonl(output_dir / "mobile_app_records.jsonl", record_rows)
     write_jsonl(output_dir / "mobile_carved_text.jsonl", carved_rows)
+    ios_manifest_rows = [row for row in specialized_rows if row.get("record_type") == "ios_backup_manifest_file"]
+    ios_backup_exports = export_ios_backup_file_map(ios_manifest_rows, output_dir) if ios_manifest_rows else {}
     specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", "")}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
