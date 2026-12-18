@@ -71,10 +71,15 @@
       "capability": "FAT16 boot-sector disk-image recognition despite .raw extension; filesystem tree extraction",
       "exact_result": "10 filesystem entries and 6 training artifacts extracted with no triage errors",
       "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/07_logs access.log + audit.jsonl",
+      "capability": "common access-log parsing, JSONL audit parsing, request_id correlation, download-completion evidence chain, timezone-aware answer-format candidate",
+      "exact_result": "flag{192.0.2.44_091831}",
+      "status": "passed"
     }
   ],
   "remaining_semantic_gaps": [
-    "multi-log correlation such as deriving flag{IP_HHMMSS} from access.log plus audit.jsonl is represented as evidence but not yet automatically joined into a synthetic flag",
     "synthetic memory-training summaries are parsed as files but cannot be executed as real Volatility memory images"
   ]
 }

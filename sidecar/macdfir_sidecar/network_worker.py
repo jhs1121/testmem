@@ -1927,6 +1927,62 @@ def main() -> int:
                     header_lines.append(f"{label}-header: {name}: {value}")
         if header_lines:
             decoded_sources.append({"kind": "http_headers", "protocol": "HTTP", "src": transaction.get("src"), "dst": transaction.get("dst"), "timestamp": transaction.get("timestamp"), "name": str(transaction.get("path") or ""), "payload": "\n".join(header_lines).encode()})
+    # Some exfiltration channels split one blob across many short, independent
+    # HTTP posts instead of fragments inside a single TCP stream. Reassemble
+    # numeric JSON chunks grouped by endpoint before recursive decoding.
+    json_part_groups: dict[tuple[str, str], dict[int, str]] = defaultdict(dict)
+    json_part_meta: dict[tuple[str, str], dict[str, Any]] = {}
+    for transaction in transactions:
+        preview = str(transaction.get("request_body_preview") or "")
+        try:
+            parsed_chunk = json.loads(preview)
+        except Exception:
+            continue
+        if not isinstance(parsed_chunk, dict):
+            continue
+        chunk_index = parsed_chunk.get("id", parsed_chunk.get("index", parsed_chunk.get("seq")))
+        part_value = parsed_chunk.get("part", parsed_chunk.get("data", parsed_chunk.get("chunk")))
+        try:
+            chunk_index = int(chunk_index)
+        except Exception:
+            continue
+        if not isinstance(part_value, str) or not part_value:
+            continue
+        key = (str(transaction.get("host") or ""), str(transaction.get("path") or transaction.get("url") or ""))
+        json_part_groups[key][chunk_index] = part_value
+        json_part_meta[key] = {"host": key[0], "path": key[1], "src": transaction.get("src"), "dst": transaction.get("dst"), "timestamp": transaction.get("timestamp")}
+    for key, parts in json_part_groups.items():
+        if len(parts) < 8:
+            continue
+        ordered_indexes = sorted(parts)
+        contiguous = ordered_indexes == list(range(min(ordered_indexes), max(ordered_indexes) + 1))
+        dense_enough = len(parts) >= max(8, int((max(ordered_indexes) - min(ordered_indexes) + 1) * 0.75))
+        if not contiguous and not dense_enough:
+            continue
+        joined_text = "".join(parts[index] for index in ordered_indexes)
+        compact_text = re.sub(r"\s+", "", joined_text)
+        payloads = []
+        try:
+            if len(compact_text) % 4 == 0 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact_text):
+                decoded = base64.b64decode(compact_text, validate=True)
+                if decoded:
+                    payloads.append(("json-indexed-parts:base64", decoded))
+        except Exception:
+            pass
+        payloads.append(("json-indexed-parts", joined_text.encode()))
+        meta = json_part_meta.get(key, {})
+        for label, payload in payloads:
+            decoded_sources.append({
+                "kind": label,
+                "protocol": "HTTP",
+                "src": meta.get("src"),
+                "dst": meta.get("dst"),
+                "timestamp": meta.get("timestamp", ""),
+                "host": key[0],
+                "path": key[1],
+                "part_count": len(parts),
+                "payload": payload,
+            })
     for key, directions in udp_streams.items():
         for direction, segments in directions.items():
             # UDP has no sequence-space overlap semantics. assemble_segments is

@@ -1,0 +1,22 @@
+{
+  "id": "ibd2sql",
+  "name": "ibd2sql InnoDB Tablespace Parser",
+  "purpose": "MySQL/MariaDB InnoDB .ibd/ibdata 表空间 DDL 和数据恢复",
+  "risk": "低",
+  "license_note": "GPLv3 外部工具；不并入 MacDFIR 源码，仅在用户一键安装后作为独立解析器调用",
+  "install": {
+    "type": "python-git",
+    "repositories": [
+      {
+        "name": "ibd2sql",
+        "url": "https://github.com/ddcw/ibd2sql.git",
+        "requirements": "__no_requirements__"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{python}", "{repo0}/main.py", "--version"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

@@ -17,12 +17,14 @@ from .drone import run_drone_scan
 from .encrypted_containers import decrypt_container
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
+from .fragments import run_fragment_scan
 from .git_forensics import run_git_forensics
 from .harmonyos import run_harmonyos_scan
 from .email_forensics import run_email_forensics
 from .ioc import extract_iocs
 from .leapp import run_leapp_parser
 from .linux_artifacts import run_linux_artifact_scan
+from .log_correlation import run_log_correlation
 from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
@@ -101,6 +103,8 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "directory"
         add("windows_scan", "递归扫描 Windows artifacts", "通用目录可能包含 Windows 用户目录、winevt 日志、注册表 hive 或浏览器 profile，自动递归识别并解析。", "high")
         add("linux_scan", "Linux/服务器 artifact 解析", "提取 systemd、cron、fstab、auth.log、nginx、账号、shell 历史、Docker/k8s/MySQL 线索。", "high")
+        add("log_correlation", "Web/应用审计日志关联", "按 request_id/session/user/IP 关联 access.log 与 JSONL 审计事件，恢复下载完成链路和常见答案格式候选。", "high")
+        add("fragment_scan", "part/fragment 分片重组", "识别 part1/part2、fragmentN 等跨文件分片并按序号拼接，恢复跨分区或跨目录拆分的 flag/密钥。", "high")
         add("plist_scan", "plist/配置文件结构化扫描", "递归解析 plist 键值和 FeatureFlags 统计。", "medium")
         add("git_scan", "Git 历史/删除内容恢复", "提取 commit、reflog、unreachable/dangling blob 内容，适合回滚、删除文件和工单号线索。", "high")
         add("reverse_scan", "程序/APK/文档静态分析", "提取 PE imports/sections、APK manifest/权限/组件、可疑字符串、单字节 XOR 候选和 PDF/Office/邮件/日历文本。", "high")
@@ -145,6 +149,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "media"
         add("media_steg", "媒体隐写/频谱/关键帧分析", "识别为图片、音频或视频；执行 EXIF、LSB、音频频谱、视频关键帧和音视频指纹分析。", "high")
         add("media_ai_forensics", "AI 鉴伪/内容溯源元数据分析", "识别扩展名魔数冲突、ContentProducer/C2PA/JUMBF、PNG 文本块、ComfyUI/Stable Diffusion seed/workflow、EXIF 注入异常和厂商拍摄链。", "high")
+        add("media_ocr", "图片 OCR 文字恢复", "识别删除恢复扫描件、截图、二维码旁文字和文档照片中的可见 flag/账号/线索。", "high")
         add("polyglot_scan", "附加压缩包/嵌入文件雕刻", "扫描 ZIP/7z/RAR/GZIP/SQLite/PDF/ELF/PE 等非零偏移魔数，验证并递归分流有效嵌入文件。", "high")
         add("ioc", "IOC/flag 自动提取", "对媒体原始字节和提取结果执行 flag、URL、邮箱、哈希模式扫描。", "medium")
     elif evidence_type in {"ransomware_incident", "ransomware_encrypted_file"}:
@@ -187,6 +192,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "database"
         add("sqldump_parse", "SQL dump 全表重建", "解析 mysqldump/备份 SQL 的 CREATE/INSERT，重建结构化表，识别 maccms 等 CMS 并自动把整数 IP 转成点分 IPv4。", "high")
         add("ioc", "IOC/flag 自动提取", "对 SQL dump 原始文本执行域名、URL、IP、账号、密钥和 flag 模式扫描。", "medium")
+    elif evidence_type == "log_file":
+        category = "log_file"
+        add("log_correlation", "Web/应用审计日志关联", "解析 common/combined access log 与 JSONL 审计事件，按 request_id、用户、IP 和时间关联请求链。", "high")
+        add("linux_scan", "Linux/服务器 artifact 解析", "提取 auth.log/syslog/systemd/cron/nginx 等服务器痕迹。", "medium")
     elif evidence_type == "network_capture":
         category = "network"
         add("network", "PCAP 流量解析", "识别为网络抓包，提取数据包、会话、DNS、HTTP 元数据和 payload 预览。", "high")
@@ -406,12 +415,15 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("apk_static", run_apk_analysis, case_path, evidence_id)
         windows_result = attempt("windows_scan", run_windows_artifact_scan, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
+        attempt("log_correlation", run_log_correlation, case_path, evidence_id)
+        attempt("fragment_scan", run_fragment_scan, case_path, evidence_id)
         attempt("zeek_scan", run_zeek_scan, case_path, evidence_id)
         attempt("mysql_forensics", run_mysql_forensics, case_path, evidence_id)
         attempt("plist_scan", run_plist_scan, case_path, evidence_id)
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
+        attempt("media_ocr", run_media_analysis, case_path, evidence_id, "ocr", 900, 200)
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics", 900, 500)
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
         attempt("office_scan", run_office_scan, case_path, evidence_id)
@@ -451,6 +463,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                     nested_results.append({"path": str(nested), "error": str(exc)[-500:]})
             if nested_results:
                 result["results"].append({"action": "nested_evidence_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_results), "output": {"nested_evidence": nested_results}})
+    elif category == "log_file":
+        attempt("log_correlation", run_log_correlation, case_path, evidence_id)
+        attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
     elif category == "encrypted_container":
         if container_password:
             decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, container_password, False, False, None, False)
@@ -465,6 +480,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("email_scan", run_email_forensics, case_path, evidence_id)
     elif category == "media":
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg")
+        attempt("media_ocr", run_media_analysis, case_path, evidence_id, "ocr", 900, 500)
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics")
         execute_polyglot(1)
     elif category == "database":

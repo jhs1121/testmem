@@ -241,6 +241,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
                 return "drone_log", {"extension": suffix}
         except Exception:
             pass
+        if suffix == ".log":
+            return "log_file", {"extension": suffix}
     if suffix == ".pdf":
         return "pdf_document", {"extension": suffix}
     if suffix in {".csv", ".tsv"}:

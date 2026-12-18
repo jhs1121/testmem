@@ -89,7 +89,7 @@ def parse_fls(output: str, partition_offset: int, max_rows: int) -> list[dict[st
         if name in {".", ".."}:
             continue
         type_parts = inode.split("-")
-        parsed_entry_type = "directory" if entry_type.startswith("d/") else "file" if entry_type.startswith("r/") else entry_type
+        parsed_entry_type = "directory" if entry_type.startswith("d/") or entry_type.endswith("/d") else "file" if entry_type.startswith("r/") or entry_type.endswith("/r") else entry_type
         if ":" in name and len(type_parts) >= 3 and type_parts[-2] == "128":
             parsed_entry_type = "file"
         rows.append({
@@ -105,6 +105,135 @@ def parse_fls(output: str, partition_offset: int, max_rows: int) -> list[dict[st
             break
     return rows
 
+
+
+def analyze_extended_partition_chain(image_path: Path, max_chain: int = 4096) -> list[dict[str, Any]]:
+    """Decode hidden bitstreams carried by extended-partition boot flags.
+
+    Extended boot records form a linked list. Most forensic tools treat them as
+    container metadata, but CTF/anti-forensic samples can use the active/boot
+    indicator bit of each logical partition as an ordered covert channel.
+    """
+    try:
+        size = image_path.stat().st_size
+        with image_path.open("rb") as handle:
+            mbr = handle.read(512)
+            if len(mbr) < 512 or mbr[510:512] != b"\x55\xaa":
+                return []
+            rows = []
+            for slot in range(4):
+                entry = mbr[446 + slot * 16:446 + (slot + 1) * 16]
+                ptype = entry[4]
+                if ptype not in {0x05, 0x0F, 0x85}:
+                    continue
+                extended_start = int.from_bytes(entry[8:12], "little")
+                extended_size = int.from_bytes(entry[12:16], "little")
+                if not extended_start or not extended_size:
+                    continue
+                chain = []
+                seen = set()
+                ebr_sector = extended_start
+                while ebr_sector and ebr_sector not in seen and len(chain) < max_chain and ebr_sector * 512 + 512 <= size:
+                    seen.add(ebr_sector)
+                    handle.seek(ebr_sector * 512)
+                    ebr = handle.read(512)
+                    if len(ebr) < 512:
+                        break
+                    first = ebr[446:462]
+                    second = ebr[462:478]
+                    bootable = first[0] == 0x80
+                    own_type = first[4]
+                    next_type = second[4]
+                    next_relative = int.from_bytes(second[8:12], "little")
+                    chain.append({
+                        "ebr_sector": ebr_sector,
+                        "bootable": bootable,
+                        "partition_type": hex(own_type),
+                        "signature": ebr[510:512] == b"\x55\xaa",
+                        "next_type": hex(next_type),
+                        "next_relative": next_relative,
+                    })
+                    if next_type not in {0x05, 0x0F, 0x85} or not next_relative:
+                        break
+                    ebr_sector = extended_start + next_relative
+                if len(chain) >= 8:
+                    bits = "".join("1" if item["bootable"] else "0" for item in chain)
+                    payload = int(bits[:len(bits) // 8 * 8], 2).to_bytes(len(bits) // 8, "big") if len(bits) >= 8 else b""
+                    printable = sum(byte in b"\t\n\r" or 32 <= byte < 127 for byte in payload)
+                    flags = [match.group(0).decode("ascii", "replace") for match in re.finditer(rb"[A-Za-z0-9_]{2,32}\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}", payload)]
+                    rows.append({
+                        "kind": "extended_partition_chain",
+                        "extended_start_sector": extended_start,
+                        "extended_size_sectors": extended_size,
+                        "chain_length": len(chain),
+                        "active_count": sum(1 for item in chain if item["bootable"]),
+                        "signature_count": sum(1 for item in chain if item["signature"]),
+                        "boot_bitstream": bits[:4096],
+                        "decoded_bytes_hex": payload.hex(),
+                        "decoded_ascii_preview": payload.decode("utf-8", "replace") if printable / max(1, len(payload)) >= 0.7 else "",
+                        "flag_candidates": flags,
+                        "chain_preview": chain[:80],
+                    })
+            return rows
+    except OSError:
+        return []
+
+
+def scan_orphaned_filesystem_offsets(image_path: Path, existing_offsets: set[int], max_scan_bytes: int = 1024 * 1024 * 1024) -> list[dict[str, Any]]:
+    """Find filesystem signatures in unallocated space after partition-table loss.
+
+    This is not a replacement for partition recovery: it only proposes aligned
+    candidate offsets, which are then validated by Sleuth Kit fls. Ext backup
+    superblocks may produce a few false candidates; those fail fast and are
+    recorded as partition errors rather than evidence.
+    """
+    candidates: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    try:
+        size = image_path.stat().st_size
+    except OSError:
+        return candidates
+    scan_size = min(size, max_scan_bytes)
+    if scan_size < 4096:
+        return candidates
+    chunk_size = 8 * 1024 * 1024
+    overlap = 131072
+    absolute_start = 0
+    try:
+        with image_path.open("rb") as handle:
+            while absolute_start < scan_size:
+                handle.seek(absolute_start)
+                data = handle.read(min(chunk_size + overlap, scan_size - absolute_start + overlap))
+                if not data:
+                    break
+                base = absolute_start
+                searches = [
+                    (b"NTFS    ", -3, "ntfs"),
+                    (b"\x53\xef", -1080, "ext"),
+                    (b"XFSB", 0, "xfs"),
+                ]
+                for magic, delta, filesystem in searches:
+                    position = 0
+                    while True:
+                        position = data.find(magic, position)
+                        if position < 0:
+                            break
+                        absolute = base + position + delta
+                        if absolute >= 0 and absolute % 512 == 0 and absolute < scan_size:
+                            sector = absolute // 512
+                            if sector not in existing_offsets and sector not in seen:
+                                seen.add(sector)
+                                candidates.append({"offset_sectors": sector, "description": f"recovered unallocated {filesystem} filesystem candidate", "raw": "signature-scan"})
+                        position += 1
+                        if len(candidates) >= 24:
+                            return candidates
+                if base + len(data) >= scan_size:
+                    break
+                absolute_start += chunk_size
+    except OSError:
+        return candidates
+    candidates.sort(key=lambda row: int(row["offset_sectors"]))
+    return candidates[:24]
 
 
 def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, timeout: int = 1800) -> tuple[Path, dict[str, Any]]:
@@ -323,6 +452,15 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     partitions = parse_partitions(mmls.stdout or "") if mmls.returncode == 0 else []
     if not partitions:
         partitions = [{"offset_sectors": 0, "description": "single filesystem / unknown partition table", "raw": ""}]
+    else:
+        try:
+            # Deleted partition entries are common in anti-forensic/disk CTF
+            # images. Validate signature candidates through fls below instead
+            # of trusting the partition table alone.
+            orphans = scan_orphaned_filesystem_offsets(analysis_path, {int(row.get("offset_sectors") or 0) for row in partitions})
+            partitions.extend(orphans)
+        except Exception:
+            pass
     update_job(conn, job_id, status="running", progress=20, message=f"递归读取 {len(partitions)} 个分区文件列表")
 
     rows: list[dict[str, Any]] = []
@@ -359,6 +497,16 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         else:
             errors.extend(apfs_errors)
 
+    hidden_rows = []
+    try:
+        hidden_rows = analyze_extended_partition_chain(analysis_path)
+    except Exception:
+        hidden_rows = []
+    hidden_path = output_dir / "disk_hidden_data.jsonl"
+    with hidden_path.open("w", encoding="utf-8") as handle:
+        for row in hidden_rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
     files_path = output_dir / "disk_files.jsonl"
     with files_path.open("w", encoding="utf-8") as handle:
         for row in rows:
@@ -372,6 +520,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     for artifact_type, name, path, count in [
         ("disk_partitions", "Disk Partitions", partitions_path, len(partition_results)),
         ("disk_files", "Disk Filesystem Entries", files_path, len(rows)),
+        ("disk_hidden_data", "Disk Hidden/Partition-Channel Data", hidden_path, len(hidden_rows)),
     ]:
         cur = conn.execute(
             """

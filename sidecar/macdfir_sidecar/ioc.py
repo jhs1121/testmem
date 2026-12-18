@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -28,7 +29,7 @@ PATTERNS: dict[str, bytes] = {
     "aws_access_key": rb"\bAKIA[0-9A-Z]{16}\b",
     "github_token": rb"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,255}\b",
     "slack_token": rb"\bxox[baprs]-[A-Za-z0-9-]{10,120}\b",
-    "flag": rb"\b(?:[A-Za-z0-9_]*(?:ctf|CTF|flag|FLAG)[A-Za-z0-9_]*|[A-Z0-9_]{2,32}|[a-z0-9_]{2,32}(?=\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{8,160}\}))\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}",
+    "flag": rb"\b(?:[A-Za-z0-9_]*(?:ctf|CTF|flag|FLAG)[A-Za-z0-9_]*|[A-Z0-9_]{2,32}|[A-Za-z0-9_]{2,32}(?=\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{8,160}\}))\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}",
 }
 COMPILED = {name: re.compile(pattern) for name, pattern in PATTERNS.items()}
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -92,6 +93,36 @@ def valid_cn_id_card(value: str) -> bool:
     return check_codes[sum(int(value[index]) * weights[index] for index in range(17)) % 11] == value[-1].upper()
 
 
+ROT13_TABLE = bytes.maketrans(
+    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    b"NOPQRSTUVWXYZABCDEFGHIJKLMnopqrstuvwxyzabcdefghijklm",
+)
+
+
+def valid_flag_candidate(value: str) -> bool:
+    match = re.fullmatch(r"([^\s{}]{2,40})\{([^\s{}]{4,160})\}", value)
+    if not match:
+        return False
+    prefix, payload = match.groups()
+    if any(not char.isprintable() for char in value):
+        return False
+    lowered_prefix = prefix.lower()
+    if lowered_prefix in {"attr", "attrs", "uevent", "body", "div", "span", "style", "function", "return", "var", "json", "xml", "html", "class", "id", "key", "value", "data"}:
+        return False
+    if "ctf" in lowered_prefix or "flag" in lowered_prefix:
+        return True
+    if re.fullmatch(r"[A-Z]{2,12}\d{0,4}", prefix) or re.fullmatch(r"[A-Za-z]*\d+[A-Za-z]*", prefix):
+        # Event prefixes such as NC3/NCD2026/InIt are legitimate. Payloads in
+        # real flags almost always have separators, digits, or mixed-case leet;
+        # this filters camel-case config values and ordinary CSS-like braces.
+        return any(char.isdigit() for char in payload) or "_" in payload or "-" in payload or any(char in payload for char in "!@#$%^&*+=?/")
+    # Unknown prefixes need a stronger payload shape to avoid source-code and
+    # stylesheet false positives.
+    return len(payload) >= 8 and not any(char in payload for char in ";:,") and (
+        any(char.isdigit() for char in payload) or "_" in payload or "-" in payload or any(char in payload for char in "!@#$%^&*+=?/")
+    )
+
+
 def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     found: Counter[tuple[str, str]] = Counter()
     for name, pattern in COMPILED.items():
@@ -101,7 +132,59 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
                 continue
             if name == "id_card_cn" and not valid_cn_id_card(value):
                 continue
+            if name == "flag" and not valid_flag_candidate(value):
+                continue
             found[(name, value)] += 1
+    # Flags are not guaranteed to be ASCII: international CTFs use accented
+    # Latin, Greek and IPA characters inside the payload. The byte regex above
+    # is deliberately conservative, so supplement it with a Unicode text pass.
+    try:
+        unicode_text = data.decode("utf-8", "ignore")
+    except Exception:
+        unicode_text = ""
+    if unicode_text:
+        for match in re.finditer(r"\b[\w]{2,32}\{[^\s{}]{4,160}\}", unicode_text, re.UNICODE):
+            value = match.group(0)
+            if any(ord(char) > 127 for char in value) and valid_flag_candidate(value):
+                found[("flag", value)] += 1
+    # ROT13 is a common final wrapper in deleted-file and puzzle-style CTF
+    # evidence. Only scan the transformed text for high-value flag patterns;
+    # applying every IOC regex to Caesar-shifted binary noise would create
+    # large false-positive sets.
+    transformed = data.translate(ROT13_TABLE)
+    for match in COMPILED["flag"].finditer(transformed):
+        value = match.group(0).decode("utf-8", "replace")
+        if valid_flag_candidate(value):
+            found[("flag", value)] += 1
+    # PowerShell `-enc` payloads are base64-encoded UTF-16LE. Logs and parsed
+    # artifacts often keep the base64 blob but not the decoded command, so scan
+    # bounded tokens through UTF-8/UTF-16 interpretations for flag patterns.
+    token_count = 0
+    for match in re.finditer(rb"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{20,2000}={0,2})(?![A-Za-z0-9+/=])", data):
+        token_count += 1
+        if token_count > 200:
+            break
+        token = match.group(1)
+        if len(token) % 4:
+            continue
+        try:
+            decoded = base64.b64decode(token, validate=True)
+        except Exception:
+            continue
+        interpretations = [decoded]
+        for encoding in ("utf-16le", "utf-16be"):
+            try:
+                text = decoded.decode(encoding, errors="strict")
+            except Exception:
+                continue
+            printable = sum(char.isprintable() or char in "\r\n\t" for char in text)
+            if len(text) >= 8 and printable / len(text) >= 0.85:
+                interpretations.append(text.encode("utf-8"))
+        for variant in interpretations:
+            for flag_match in COMPILED["flag"].finditer(variant):
+                value = flag_match.group(0).decode("utf-8", "replace")
+                if valid_flag_candidate(value):
+                    found[("flag", value)] += 1
     return found
 
 

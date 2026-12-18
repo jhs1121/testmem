@@ -1,0 +1,61 @@
+{
+  "created_at": "2026-12-18T03:30:23Z",
+  "validated": [
+    {
+      "challenge": "NC3 Støvledans",
+      "source": "/tmp/public-forensic-corpus/git/nc3ctf2026/challenges/Støvledans/raw/forensics_stovledans.zip",
+      "capability": "extended partition chain boot-bitstream decoding",
+      "exact_result": "NC3{gl3m_th3_tr0uble_4nd_7he_b0vl}",
+      "status": "passed"
+    },
+    {
+      "challenge": "Walking Dead Memory/Partitions",
+      "source": "/tmp/wdead/walking_dead.img",
+      "capability": "orphan filesystem scan + cross-partition part1/part2 fragment reassembly",
+      "exact_result": "GDG{Und3ad_Part1t10n_Fr4gm3nt}",
+      "status": "passed"
+    },
+    {
+      "challenge": "NC3 Ekstra Mange Lag: Godt Begyndt",
+      "source": "/tmp/public-forensic-corpus/git/nc3ctf2026/challenges/Ekstra_Mange_Lag_Godt_Begyndt/raw/forensics_ekstra-mange-lag-godt-begyndt.zip",
+      "capability": "multipart email HTML extraction + embedded quoted-printable Unicode decoding",
+      "exact_result": "NC3{ÈñçÔð¹Ñğ—ÏßŅˊΤ—ƐƝȻɌȳΡτϊσπ}",
+      "status": "passed"
+    },
+    {
+      "challenge": "Operation Lost Evidence",
+      "source": "/tmp/public-forensic-corpus/git/operation_lost_evidence",
+      "capability": "CSV/base64 evidence-note decoding plus bounded large-image media triage",
+      "exact_result": "FLAG{preserve_the_original_evidence}",
+      "status": "passed"
+    },
+    {
+      "challenge": "NCD hard Linux memory",
+      "source": "/tmp/public-forensic-corpus/git/ncdctf2026 hard memory sample",
+      "capability": "xz-compressed memory extraction + MemNixFS custom symbols analysis",
+      "exact_result": [
+        "NCD2026{v0l3_c4rv3d_th3_c2_t0k3n}",
+        "NCD2026{fd_h3ld_t0_d3l3t3d_r3c0v3ry}"
+      ],
+      "status": "passed"
+    },
+    {
+      "challenge": "NC3 PostNordpolen InnoDB datadir",
+      "source": "/tmp/public-forensic-corpus/git/nc3ctf2026/challenges/PostNordpolen_1_Hentekoder/raw/forensics_postnordpolen-hentekoder.zip",
+      "capability": "ibd2sql InnoDB tablespace extraction and queryable SQLite reconstruction",
+      "exact_result": "8 IBD files, 200,531 recovered SQL rows in direct validation; semantic pickup-code question remains instance-dependent",
+      "status": "capability-passed"
+    }
+  ],
+  "regressions_fixed": [
+    "large JPEG spatial-bitplane scans now use vectorized arrays and skip noise-prone exhaustive bitplane extraction, avoiding multi-GB multi-minute stalls",
+    "steghide clue extraction no longer treats filenames such as secret.txt as password statements",
+    "Unicode non-ASCII flag payloads are detected instead of only ASCII CTF flags",
+    "IOC false positives from udev ATTRS{...} and CSS body{...} constructs are filtered"
+  ],
+  "remaining_semantic_gaps": [
+    "PostNordpolen final pickup-code answer depends on row-level joins/instance behavior rather than a stored flag; recovered tables are now queryable but no public exact flag exists in the local writeup",
+    "Smugkig custom 3D MESH label rasterization is not yet implemented",
+    "Volatility 3 still lacks automatic use of adjacent compressed Linux ISF symbols; MemNixFS succeeds independently"
+  ]
+}

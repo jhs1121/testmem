@@ -1,0 +1,655 @@
+{
+  "created_at": "2026-12-18T03:25:17Z",
+  "discovery_round": 9,
+  "queries": [
+    {
+      "query": "forensics ctf writeup 2024",
+      "results": 13
+    },
+    {
+      "query": "memory forensics ctf writeup",
+      "results": 8
+    },
+    {
+      "query": "disk forensics ctf writeup",
+      "results": 1
+    },
+    {
+      "query": "mobile forensics ctf",
+      "results": 22
+    },
+    {
+      "query": "pcap ctf forensics writeup",
+      "results": 5
+    },
+    {
+      "query": "ctfd forensics challenges",
+      "results": 7
+    },
+    {
+      "query": "数证杯",
+      "results": 30
+    },
+    {
+      "query": "陇剑杯 取证",
+      "results": 0
+    },
+    {
+      "query": "蓝帽杯 取证",
+      "results": 0
+    },
+    {
+      "query": "电子数据取证 比赛",
+      "results": 0
+    },
+    {
+      "query": "盘古石 取证",
+      "results": 0
+    },
+    {
+      "query": "CTF 取证 writeup",
+      "results": 2
+    }
+  ],
+  "unique_repositories": 87,
+  "selected_for_clone": 59,
+  "cloned": 59,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "Mik2133/ctf-writeups",
+      "clone_url": "https://github.com/Mik2133/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Mik2133__ctf-writeups",
+      "size_kb": 35595,
+      "description": "CTF writeups in English: MoeCTF 2024 (misc, web, pwn, reverse)",
+      "stars": 1,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "raouf-005/Ramadan-Spark2024-writeup",
+      "clone_url": "https://github.com/raouf-005/Ramadan-Spark2024-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/raouf-005__Ramadan-Spark2024-writeup",
+      "size_kb": 3639,
+      "description": "Ramadan Spark 2024 write-ups - pwn challenges plus network capture and access-log forensics",
+      "stars": 1,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rniedson/flagyard",
+      "clone_url": "https://github.com/rniedson/flagyard.git",
+      "dest": "/tmp/public-forensic-corpus/git/rniedson__flagyard",
+      "size_kb": 46573,
+      "description": "Writeups, solve scripts, and tooling for the FlagYard 160+ challenge training-lab pool — spanning Crypto, Reverse Engineering, Forensics, PWN, Web, Hardware, and a few bundled CTF events (CyberNights 2024/2025, SAFCSP booth @ BlackHat MEA).",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sneha-chandra/ctf-writeups",
+      "clone_url": "https://github.com/Sneha-chandra/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sneha-chandra__ctf-writeups",
+      "size_kb": 11,
+      "description": "CTF competition writeups — 1st Place Capture the Ops 2024 & PATN 2024 (IET Delhi). Web exploitation, cryptography, digital forensics, steganography, network analysis.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "noamgariani11/picoCTF-2024-Writeup",
+      "clone_url": "https://github.com/noamgariani11/picoCTF-2024-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/noamgariani11__picoCTF-2024-Writeup",
+      "size_kb": 44,
+      "description": "picoCTF 2024 Writeup (Capture the Flag Competition) with the solutions for the challenges.",
+      "stars": 57,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Anjai7/TryHack3M-Bricks-Heist",
+      "clone_url": "https://github.com/Anjai7/TryHack3M-Bricks-Heist.git",
+      "dest": "/tmp/public-forensic-corpus/git/Anjai7__TryHack3M-Bricks-Heist",
+      "size_kb": 1731,
+      "description": "TryHackMe CTF writeup — WordPress RCE via CVE-2024-25600, crypto miner forensics, and LockBit ransomware group identification",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ZuanAce/picoCTF2024_writeups",
+      "clone_url": "https://github.com/ZuanAce/picoCTF2024_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ZuanAce__picoCTF2024_writeups",
+      "size_kb": 17,
+      "description": "picoCTF is a renowned cybersecurity competition that offers a diverse range of challenges covering various topics such as cryptography, reverse engineering, web exploitation, forensics, and more.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rstacks/n00bzCTF2024-writeup",
+      "clone_url": "https://github.com/rstacks/n00bzCTF2024-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/rstacks__n00bzCTF2024-writeup",
+      "size_kb": 857,
+      "description": "Writeups for the challenges I attempted at n00bzCTF 2024.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rstacks/corCTF2024-writeup",
+      "clone_url": "https://github.com/rstacks/corCTF2024-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/rstacks__corCTF2024-writeup",
+      "size_kb": 1038,
+      "description": "Writeups for the challenges I attempted at corCTF 2024.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rstacks/DownUnderCTF2024-writeup",
+      "clone_url": "https://github.com/rstacks/DownUnderCTF2024-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/rstacks__DownUnderCTF2024-writeup",
+      "size_kb": 2153,
+      "description": "Writeups for the challenges I attempted at DownUnderCTF 2024.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rstacks/WaniCTF2024-writeup",
+      "clone_url": "https://github.com/rstacks/WaniCTF2024-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/rstacks__WaniCTF2024-writeup",
+      "size_kb": 145,
+      "description": "Writeups for the challenges I attempted at WaniCTF 2024.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "box777555888/HTB-2024-CTF-Phreaky",
+      "clone_url": "https://github.com/box777555888/HTB-2024-CTF-Phreaky.git",
+      "dest": "/tmp/public-forensic-corpus/git/box777555888__HTB-2024-CTF-Phreaky",
+      "size_kb": 533,
+      "description": "Writeup on Phreaky (Medium)(Forensics)",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Radiumxploit/utctf2024-Forensics-Contracts",
+      "clone_url": "https://github.com/Radiumxploit/utctf2024-Forensics-Contracts.git",
+      "dest": "/tmp/public-forensic-corpus/git/Radiumxploit__utctf2024-Forensics-Contracts",
+      "size_kb": 3548,
+      "description": "This is a forensics challenge writeup from the UTCTF 2024 CTF",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "TYUHCLFHJM/Hidden-Signals-CTF-Forensics-Writeup",
+      "clone_url": "https://github.com/TYUHCLFHJM/Hidden-Signals-CTF-Forensics-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/TYUHCLFHJM__Hidden-Signals-CTF-Forensics-Writeup",
+      "size_kb": 5151,
+      "description": "Personal cybersecurity CTF write-up documenting RSA modulus discovery, digital forensic investigation, steganography, memory analysis, and cryptographic techniques from BarqSec Hidden Signals.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "lkh1-max/CTF-WriteUp",
+      "clone_url": "https://github.com/lkh1-max/CTF-WriteUp.git",
+      "dest": "/tmp/public-forensic-corpus/git/lkh1-max__CTF-WriteUp",
+      "size_kb": 13,
+      "description": "CTF forensics write-ups: DWM memory dump screen recovery, NTDS.dit krbtgt key extraction",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "yuanfangdeshanlaoou/ctf-writeups",
+      "clone_url": "https://github.com/yuanfangdeshanlaoou/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/yuanfangdeshanlaoou__ctf-writeups",
+      "size_kb": 27,
+      "description": "COMPFEST18 CTF writeups — 4 solved challenges (400pts/170th): generalized Wiener RSA, memory forensics + unicorn emulation, hand-rolled ECDSA+RLP on-chain exploit, Heavens Gate reversing. Each writeup ends with a real-world offensive mapping.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dabai-sec/ctf-writeups",
+      "clone_url": "https://github.com/dabai-sec/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/dabai-sec__ctf-writeups",
+      "size_kb": 25,
+      "description": "CTF writeups and security research notes: binary exploitation, reverse engineering, memory forensics. All work in authorized lab/CTF environments.",
+      "stars": 1,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "gautam737/DFIR-PORTFOLIO",
+      "clone_url": "https://github.com/gautam737/DFIR-PORTFOLIO.git",
+      "dest": "/tmp/public-forensic-corpus/git/gautam737__DFIR-PORTFOLIO",
+      "size_kb": 5845,
+      "description": "DFIR-focused cybersecurity portfolio containing forensic CTF writeups, packet analysis, memory forensics, and malware investigations.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Manalx0/digital-forensics-writeups",
+      "clone_url": "https://github.com/Manalx0/digital-forensics-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Manalx0__digital-forensics-writeups",
+      "size_kb": 22,
+      "description": "DFIR-oriented CTF write-ups covering disk, memory, and artifact-based analysis using various tools and techniques",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "TakaFrey/takafrey.github.io",
+      "clone_url": "https://github.com/TakaFrey/takafrey.github.io.git",
+      "dest": "/tmp/public-forensic-corpus/git/TakaFrey__takafrey.github.io",
+      "size_kb": 78,
+      "description": "Digital Forensics & Incident Response Portfolio — memory forensics, network analysis, malware triage, CTF writeups, automation scripts.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "el-gastra/ISI-Mini-CTF-Forensics-Writeups",
+      "clone_url": "https://github.com/el-gastra/ISI-Mini-CTF-Forensics-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/el-gastra__ISI-Mini-CTF-Forensics-Writeups",
+      "size_kb": 3526,
+      "description": "A beginner friendly CTF wher I created a windows7 Memory Dump in order to Investigate a killchain attack ",
+      "stars": 3,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rif-x43/ruet-ctf-2k27-archive",
+      "clone_url": "https://github.com/rif-x43/ruet-ctf-2k27-archive.git",
+      "dest": "/tmp/public-forensic-corpus/git/rif-x43__ruet-ctf-2k27-archive",
+      "size_kb": 61853,
+      "description": "Archive of all 81 challenges from RUET CSE Fest 2K27 CTF (GZCTF), across Web, Pwn, Reverse, Crypto, Forensics, OSINT, Misc, Hardware and Mobile, with attachments, hints and my solutions, for practice.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Trubl1on/CTF-Inter-Ecole-2026",
+      "clone_url": "https://github.com/Trubl1on/CTF-Inter-Ecole-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/Trubl1on__CTF-Inter-Ecole-2026",
+      "size_kb": 201,
+      "description": "Writeups du CTF Inter-École 2026 — 20 challenges (Crypto, Forensic, Fullpwn, IA, ICS, Mobile, Pwn, Web)",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "arif-offsec/ctfvault",
+      "clone_url": "https://github.com/arif-offsec/ctfvault.git",
+      "dest": "/tmp/public-forensic-corpus/git/arif-offsec__ctfvault",
+      "size_kb": 165,
+      "description": "A curated, deduplicated list of 100+ free & top freemium CTF platforms, wargames, vulnerable labs, and challenge archives — web, crypto, pwn, forensics, AD, cloud, mobile, and more.",
+      "stars": 14,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DarCampbell/HuntressCTF2026Writeups",
+      "clone_url": "https://github.com/DarCampbell/HuntressCTF2026Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/DarCampbell__HuntressCTF2026Writeups",
+      "size_kb": 47,
+      "description": "Python automation pipeline for Huntress CTF 2026 (91st of 2,304, top 4%). A daily Windows scheduled task pulls challenges from the game API, solves them across forensics, malware/script analysis, binary, web, and mobile categories, and generates a write-up for each solve.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs",
+      "clone_url": "https://github.com/sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs",
+      "size_kb": 5,
+      "description": "A practical collection of cybersecurity CTF labs covering Mobile Application Security & Reverse Engineering (Android permissions/data storage, APK decompilation/JADX, iOS security baselines, mobile API security, OTP authentication bypasses, Android banking malware analysis, mobile device forensics) and Cloud-Native Container Security ",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "joebuzz-22/ecu-x-ncng-ctf-writeup",
+      "clone_url": "https://github.com/joebuzz-22/ecu-x-ncng-ctf-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/joebuzz-22__ecu-x-ncng-ctf-writeup",
+      "size_kb": 82,
+      "description": "Writeups for the ECU x NCNG CTF (HackTheBox): web, OAuth, mobile/API, AI prompt injection, and malware forensics.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DHRUV-MULANI/zero-trace-ctf-writeups",
+      "clone_url": "https://github.com/DHRUV-MULANI/zero-trace-ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/DHRUV-MULANI__zero-trace-ctf-writeups",
+      "size_kb": 498,
+      "description": "18 HackCTF / Zero Trace CTF 2026 writeups — 4th place overall. Full exploitation chains across web, pwn, crypto, forensics, stego, OSINT and mobile, with solve scripts and captured flags.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hax1ng/H7CTF-2026-Quals",
+      "clone_url": "https://github.com/hax1ng/H7CTF-2026-Quals.git",
+      "dest": "/tmp/public-forensic-corpus/git/hax1ng__H7CTF-2026-Quals",
+      "size_kb": 1361,
+      "description": "Writeups and solutions for 52 challenges solved at H7CTF 2026 Quals (ai, cloud, crypto, forensics, hardware, misc, mobile, pwn, rev, web, web3).",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Santust/toonastra",
+      "clone_url": "https://github.com/Santust/toonastra.git",
+      "dest": "/tmp/public-forensic-corpus/git/Santust__toonastra",
+      "size_kb": 226,
+      "description": "Scope-gated, modular security MCP server — 205 tools across 26 skill packs (red/blue/OSINT/cloud/AD/post-ex/IoT/Wi-Fi/AI-LLM/mobile/forensics/CTF) with an attack-path engine, credential vault & ATT&CK reporting. For authorized engagements.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "itatipaul/Safaricom-CTF-2026-Writeups",
+      "clone_url": "https://github.com/itatipaul/Safaricom-CTF-2026-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/itatipaul__Safaricom-CTF-2026-Writeups",
+      "size_kb": 249,
+      "description": "Writeups for all 37 challenges we solved at **Safaricom's PwnZone CTF 2026** (pre-qualifiers, 2–4 October 2026), covering web, cloud, crypto, forensics, mobile forensics, OSINT, reverse engineering, CVE and AI.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "clone_url": "https://github.com/sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/sifatnotes__Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF",
+      "size_kb": 4,
+      "description": "Hands-on cybersecurity and CTF labs covering email forensics, Windows Registry and Shimcache analysis, PST/OST triage, mobile verification, authorized OSINT, partition recovery, SQL injection, SSRF, and CVSS v3.1 assessment.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "fzzdh0/Agent-Bypass",
+      "clone_url": "https://github.com/fzzdh0/Agent-Bypass.git",
+      "dest": "/tmp/public-forensic-corpus/git/fzzdh0__Agent-Bypass",
+      "size_kb": 33,
+      "description": "AgentBypass — Omni Operator LLM Agent Skill (Cknb): Turn any LLM into RE / Pwn / CTF / Pentest / Protocol / Crypto / Mobile / Forensics operator. 20 modules, zero-dependency, all agents.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ziadelboshy/writeups",
+      "clone_url": "https://github.com/ziadelboshy/writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ziadelboshy__writeups",
+      "size_kb": 13005,
+      "description": "A well-curated collection of redacted cybersecurity writeups from authorized labs, CTFs, and platforms. It documents evidence-led investigation, validation, and lessons across web, cloud, forensics, Active Directory, mobile, cryptography, reverse engineering, and network security—built for responsible, reproducible learning and practical reporting.",
+      "stars": 1,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "boymirza-rejavaliyev/cyber-apocalypse-2026-writeups",
+      "clone_url": "https://github.com/boymirza-rejavaliyev/cyber-apocalypse-2026-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/boymirza-rejavaliyev__cyber-apocalypse-2026-writeups",
+      "size_kb": 38,
+      "description": "Writeups for HackTheBox Cyber Apocalypse CTF 2026 — 92/136 flags captured solo across Web, Pwn, Crypto, Reversing, Forensics, OSINT, Cloud, Mobile, Hardware and Secure Coding challenges.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kavix/medusa-2-perseus-andorid-exploitation-challenge",
+      "clone_url": "https://github.com/kavix/medusa-2-perseus-andorid-exploitation-challenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/kavix__medusa-2-perseus-andorid-exploitation-challenge",
+      "size_kb": 3202,
+      "description": "A medium-difficulty Android CTF challenge application testing mobile security, reverse engineering, and cryptographic skills through database forensics and flag decryption.",
+      "stars": 5,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ALLAKORI/Ecowas_ctf_2026",
+      "clone_url": "https://github.com/ALLAKORI/Ecowas_ctf_2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/ALLAKORI__Ecowas_ctf_2026",
+      "size_kb": 79,
+      "description": "Writeups and notes from ECOWAS CTF 2026 across web, pwn, mobile, forensics, and steganography.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "eustormy/Pentest_Sandbox",
+      "clone_url": "https://github.com/eustormy/Pentest_Sandbox.git",
+      "dest": "/tmp/public-forensic-corpus/git/eustormy__Pentest_Sandbox",
+      "size_kb": 3867,
+      "description": "Intentionally vulnerable Flask sandbox for pentest/CTF training — 60+ missions across web, network, crypto, forensics, reverse engineering, cloud, and mobile.",
+      "stars": 1,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "0xETX/CTF-Writeups",
+      "clone_url": "https://github.com/0xETX/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xETX__CTF-Writeups",
+      "size_kb": 16594,
+      "description": "Writeups for CTF challenges I have completed in the past. Contains different challenge categories such as Programming, Forensics, OSINT, Mobile and many, many more!",
+      "stars": 4,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sahil3276/NCIIPC-Pentathon-1.0",
+      "clone_url": "https://github.com/sahil3276/NCIIPC-Pentathon-1.0.git",
+      "dest": "/tmp/public-forensic-corpus/git/sahil3276__NCIIPC-Pentathon-1.0",
+      "size_kb": 3757,
+      "description": "Writeups for NCIIPC Pentathon 1.0. Categories WEB, Forensics , Reversing, Pwn , OT & Mobile",
+      "stars": 11,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "W4W1R3/MOBILE-FORENSICS",
+      "clone_url": "https://github.com/W4W1R3/MOBILE-FORENSICS.git",
+      "dest": "/tmp/public-forensic-corpus/git/W4W1R3__MOBILE-FORENSICS",
+      "size_kb": 12379,
+      "description": "Mobile forensics Capture The Flag (CTF) competitions are designed to test participants' skills and knowledge in extracting and analyzing data from mobile devices. These challenges usually involve investigating various aspects of mobile forensics, such as recovering deleted data, analyzing app artifacts anddeciphering encrypted data.",
+      "stars": 5,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "k0imet/CTFs",
+      "clone_url": "https://github.com/k0imet/CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/k0imet__CTFs",
+      "size_kb": 908,
+      "description": "A compilation of writeups from past CTFs covering various topics and categories available in CTFs.all levels of skill accounted for ",
+      "stars": 50,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cybermouflons/CCSC-CTF-2020",
+      "clone_url": "https://github.com/cybermouflons/CCSC-CTF-2020.git",
+      "dest": "/tmp/public-forensic-corpus/git/cybermouflons__CCSC-CTF-2020",
+      "size_kb": 95223,
+      "description": "All challenges for the CCSC 2020 CTF",
+      "stars": 10,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shauryarathore357-hub/SecLeaf-CTF-Writeup",
+      "clone_url": "https://github.com/shauryarathore357-hub/SecLeaf-CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/shauryarathore357-hub__SecLeaf-CTF-Writeup",
+      "size_kb": 9,
+      "description": "Writeups for 13 SecLeaf Q4 CTF challenges by 5h1kh4r: reversing (ELF + custom VM), crypto (Hensel lifting, ECDSA nonce recovery), pcap forensics (DNS exfiltration, DDoS), signal analysis and web. Methods, solve scripts and flags included.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Shahidan101/DragosCTF2026Writeup",
+      "clone_url": "https://github.com/Shahidan101/DragosCTF2026Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Shahidan101__DragosCTF2026Writeup",
+      "size_kb": 28045,
+      "description": "Walkthroughs and solutions for the Dragos CTF 2026. Covering OT/ICS forensics, PCAP analysis, and digital artifacts.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "youssef-fadl/CTF-Forensics-Challenges",
+      "clone_url": "https://github.com/youssef-fadl/CTF-Forensics-Challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/youssef-fadl__CTF-Forensics-Challenges",
+      "size_kb": 4,
+      "description": "🕵️‍♂️ A collection of digital forensics CTF challenges and writeups — PCAPs, metadata, steg, and more!",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "TStevie/picoCTF-Gym-PcapPoisoning",
+      "clone_url": "https://github.com/TStevie/picoCTF-Gym-PcapPoisoning.git",
+      "dest": "/tmp/public-forensic-corpus/git/TStevie__picoCTF-Gym-PcapPoisoning",
+      "size_kb": 9,
+      "description": "Writeup for medium difficulty forensic challenge PcapPoisoning",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sixkwnp/SCIST-S3-Final-CTF-Misc",
+      "clone_url": "https://github.com/sixkwnp/SCIST-S3-Final-CTF-Misc.git",
+      "dest": "/tmp/public-forensic-corpus/git/sixkwnp__SCIST-S3-Final-CTF-Misc",
+      "size_kb": 9543,
+      "description": "Official Writeup for SCIST S3 Security Final-Exam CTF Misc Challenge ",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "lkarlslund/nc3ctf2026",
+      "clone_url": "https://github.com/lkarlslund/nc3ctf2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/lkarlslund__nc3ctf2026",
+      "size_kb": 38364,
+      "description": "Working record of NC3CTF 2026, NC3's Danish Christmas CTF: 48 of 51 challenges solved, 17 first bloods, 20th of 254 teams. Challenge notes and writeups, the Go tools built for them, and a CTFd client.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Tharukshi-Jayasingha/Operation_NightHawk-ctfD",
+      "clone_url": "https://github.com/Tharukshi-Jayasingha/Operation_NightHawk-ctfD.git",
+      "dest": "/tmp/public-forensic-corpus/git/Tharukshi-Jayasingha__Operation_NightHawk-ctfD",
+      "size_kb": 61,
+      "description": "NEXORA Breach – CTF Security Challenge Platform CTFd, Docker, Kali Linux, Flask Designed a six-stage Capture The Flag (CTF) platform covering OSINT, Steganography, Cryptography, Web Security, Digital Forensics, and Linux Privilege Escalation.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shewonherath55-web/BREACHPOINT---CTF",
+      "clone_url": "https://github.com/shewonherath55-web/BREACHPOINT---CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/shewonherath55-web__BREACHPOINT---CTF",
+      "size_kb": 50,
+      "description": "BREACHPOINT is an isolated, web-based Capture The Flag (CTF) Play Box. Framed around a fictional corporate data breach, participants act as incident responders solving 6 progressive challenges spanning Steganography, Web Security, Cryptography, Forensics, and Networking. Deployed using Docker, CTFd, and Nginx for a secure, air-gapped environment.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shehanrevon/IE3132-CTF-PlayBox",
+      "clone_url": "https://github.com/shehanrevon/IE3132-CTF-PlayBox.git",
+      "dest": "/tmp/public-forensic-corpus/git/shehanrevon__IE3132-CTF-PlayBox",
+      "size_kb": 10244,
+      "description": "A 6-stage CTF platform for IE3132, taking players through OSINT, Networking, Web Security, Forensics, Cryptography, and a final Linux privilege-escalation challenge. Built on CTFd with Docker/VM-isolated stages, chained together so each solved flag unlocks the next.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kushaniC/Paper-Zero_CTF-BOX",
+      "clone_url": "https://github.com/kushaniC/Paper-Zero_CTF-BOX.git",
+      "dest": "/tmp/public-forensic-corpus/git/kushaniC__Paper-Zero_CTF-BOX",
+      "size_kb": 447,
+      "description": "Paper Zero is a CTF platform featuring six progressive cybersecurity challenges in steganography, web security, digital forensics, Linux security, scripting, and reverse engineering. Built with CTFd, Docker, and Docker Compose, it provides an isolated environment for hands-on penetration testing and cybersecurity learning.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sasnuka/CodePlus-CTF-2026",
+      "clone_url": "https://github.com/sasnuka/CodePlus-CTF-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/sasnuka__CodePlus-CTF-2026",
+      "size_kb": 22630,
+      "description": "CodePlus CTF 2026 – Campus Breach is a cybersecurity Capture The Flag platform built using CTFd, Docker, Python, and Flask. It features six challenges covering Steganography, Cryptography, Web Security, Digital Forensics, Networking, and Linux Security.",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kaid0x/WSH-write-ups",
+      "clone_url": "https://github.com/kaid0x/WSH-write-ups.git",
+      "dest": "/tmp/public-forensic-corpus/git/kaid0x__WSH-write-ups",
+      "size_kb": 9,
+      "description": "Official write-ups for WSH'26 (intraschool) - Westminster School Dubai's first intraschool CTF. 30+ challenges across Web Exploitation, Cryptography, Reverse Engineering, Forensics, Steganography, OSINT and Misc.",
+      "stars": 1,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Yan-W-u/forensic-master",
+      "clone_url": "https://github.com/Yan-W-u/forensic-master.git",
+      "dest": "/tmp/public-forensic-corpus/git/Yan-W-u__forensic-master",
+      "size_kb": 457,
+      "description": "数字取证比赛与实战全流程作战手册：三档分类法 + 40 条失分陷阱 + 26 项开工检查表 + 6 个专用工具集。来自 2026 美亚杯（128题）与龙信杯（75题）实战复盘。",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "smallmushrooms7/shuzheng-cup",
+      "clone_url": "https://github.com/smallmushrooms7/shuzheng-cup.git",
+      "dest": "/tmp/public-forensic-corpus/git/smallmushrooms7__shuzheng-cup",
+      "size_kb": 85565,
+      "description": "数证杯的ai鉴伪赛道wp分享",
+      "stars": 0,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Cava1i/YGGDRASIL_OS",
+      "clone_url": "https://github.com/Cava1i/YGGDRASIL_OS.git",
+      "dest": "/tmp/public-forensic-corpus/git/Cava1i__YGGDRASIL_OS",
+      "size_kb": 5937,
+      "description": "一个专为非即时判分的 CTF 及电子数字取证竞赛打造的团队协作系统，旨在协助团队进行证据收集、答案比对、Writeups管理以及最终结果的提交。",
+      "stars": 4,
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ffffffff0x/1earn",
+      "clone_url": "https://github.com/ffffffff0x/1earn.git",
+      "dest": "/tmp/public-forensic-corpus/git/ffffffff0x__1earn",
+      "size_kb": 63309,
+      "description": "ffffffff0x 团队维护的安全知识框架,内容包括不仅限于 web安全、工控安全、取证、应急、蓝队设施部署、后渗透、Linux安全、各类靶机writup",
+      "stars": 5746,
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "entries": 13137,
+    "question_units": 17239
+  },
+  "notes": "Round 9 expanded public international/domestic CTF writeups and challenge archives. Large evidence remains outside git; this manifest records provenance only."
+}

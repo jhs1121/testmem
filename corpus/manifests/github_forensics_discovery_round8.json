@@ -1,0 +1,358 @@
+{
+  "generated_at": "2026-12-18T02:55:05.439328Z",
+  "discovery_round": "round8-github-api-2025-2026-disk-usb",
+  "queries": [
+    "\"forensics\" \"ctf\" 2026",
+    "\"dfir\" \"ctf\" 2026",
+    "\"forensic challenge\" 2025 ctf",
+    "\"memory forensics\" 2025 ctf",
+    "2025 取证 CTF",
+    "2026 取证 CTF",
+    "CTF 电子数据取证",
+    "网络安全 取证 比赛 writeup",
+    "CTF disk forensics",
+    "CTF usb forensics"
+  ],
+  "candidate_count": 42,
+  "cloned": 42,
+  "already_present": 0,
+  "failed": 0,
+  "items": [
+    {
+      "repo": "lkarlslund/nc3ctf2026",
+      "url": "https://github.com/lkarlslund/nc3ctf2026",
+      "size_kb": 38364,
+      "stars": 0,
+      "description": "Working record of NC3CTF 2026, NC3's Danish Christmas CTF: 48 of 51 challenges solved, 17 first bloods, 20th of 254 teams. Challenge notes and writeups, the Go tools built for them, and a CTFd client.",
+      "status": "ok"
+    },
+    {
+      "repo": "miguellmtnz/cri2026-thalassa-ctf-writeup",
+      "url": "https://github.com/miguellmtnz/cri2026-thalassa-ctf-writeup",
+      "size_kb": 34,
+      "stars": 0,
+      "description": "Industrial cybersecurity CTF write-up: incident response, digital forensics and ICS analysis.",
+      "status": "ok"
+    },
+    {
+      "repo": "ygormendesx/Writeups-CTF2026",
+      "url": "https://github.com/ygormendesx/Writeups-CTF2026",
+      "size_kb": 333,
+      "stars": 2,
+      "description": "CTF writeups across Web, Pwn, Crypto, Reverse Engineering, Blockchain, Forensics, OSINT, and more. A growing collection of technical analyses and exploits.",
+      "status": "ok"
+    },
+    {
+      "repo": "dimitrisv2005/WolvCTF-2026",
+      "url": "https://github.com/dimitrisv2005/WolvCTF-2026",
+      "size_kb": 8939,
+      "stars": 1,
+      "description": "WolvCTF 2026 write-ups by Team DuthFryers — 20 solved challenges across crypto, forensics, OSINT, pwn, rev & web, each with a full solution walkthrough.",
+      "status": "ok"
+    },
+    {
+      "repo": "VietUniverse/init-ctf-2026-writeups",
+      "url": "https://github.com/VietUniverse/init-ctf-2026-writeups",
+      "size_kb": 91476,
+      "stars": 0,
+      "description": "Write-up 26 challenge InIt CTF 2026 (OSINT, Crypto, Forensics, Misc, Web) + toan bo handout",
+      "status": "ok"
+    },
+    {
+      "repo": "cseh26/Operation_Lost_Evidence",
+      "url": "https://github.com/cseh26/Operation_Lost_Evidence",
+      "size_kb": 10438,
+      "stars": 0,
+      "description": "TECHNOVA 2026 CTF Challenge 3 – Operation: Lost Evidence. A Digital Forensics and Log Analysis challenge involving CCTV camera records, incident reports, timestamps, and Base64 decoding.",
+      "status": "ok"
+    },
+    {
+      "repo": "redsubversionforce/CSCTF-2026-RSF",
+      "url": "https://github.com/redsubversionforce/CSCTF-2026-RSF",
+      "size_kb": 58,
+      "stars": 0,
+      "description": "Official Red Subversion Force (0xRSF) write-ups for CSCTF 2026: Total Warfare, featuring challenge solutions, forensic investigations, exploitation techniques, and technical analysis by our CTF team members.",
+      "status": "ok"
+    },
+    {
+      "repo": "SanayKrishna/spookyctf-2026-writeups",
+      "url": "https://github.com/SanayKrishna/spookyctf-2026-writeups",
+      "size_kb": 20,
+      "stars": 0,
+      "description": "My writeups for SpookyCTF 2026 (NJIT CSN) ,21 flags across crypto, binrev, forensics, web, misc, and OSINT. First CTF.",
+      "status": "ok"
+    },
+    {
+      "repo": "VictoriaGraceL/NCL_Capture_The_Flag_FALL2026",
+      "url": "https://github.com/VictoriaGraceL/NCL_Capture_The_Flag_FALL2026",
+      "size_kb": 11816,
+      "stars": 0,
+      "description": "National Cyber League (NCL) Capture The Flag Fall 2026 - Collection of solutions, scripts, write-ups, and cybersecurity challenges completed during the NCL CTF competition, covering topics such as cryptography, web security, networking, digital forensics, OSINT, password cracking, and log analysis.",
+      "status": "ok"
+    },
+    {
+      "repo": "dianac00680/HUCTF-2026-Writeups",
+      "url": "https://github.com/dianac00680/HUCTF-2026-Writeups",
+      "size_kb": 2255,
+      "stars": 0,
+      "description": "Hofstra University CTF 2026 | Hands-on cybersecurity challenges covering web exploitation, cryptography, binary exploitation, digital forensics, and vulnerability analysis using Kali Linux, Python, and security testing tools.",
+      "status": "ok"
+    },
+    {
+      "repo": "BagaskaraAP-Dev/Writeup-Techtonic-CTF-2026",
+      "url": "https://github.com/BagaskaraAP-Dev/Writeup-Techtonic-CTF-2026",
+      "size_kb": 1704,
+      "stars": 0,
+      "description": "Writeup TechtonicExpo CTF 2026, HMTI Universitas Bangka Belitung (Crypto, Forensics, Pwn, Web) oleh Bagaskara Amukti Palapa.",
+      "status": "ok"
+    },
+    {
+      "repo": "skymahnoor/TechBiz_All_Pakistan_CTF_Write-Ups",
+      "url": "https://github.com/skymahnoor/TechBiz_All_Pakistan_CTF_Write-Ups",
+      "size_kb": 12,
+      "stars": 0,
+      "description": "Write-ups for the All-Pakistan TechBiz Security CTF (Oct 2026): OSINT, Web, Crypto, Forensics, Stego and Reversing.",
+      "status": "ok"
+    },
+    {
+      "repo": "Shahidan101/DragosCTF2026Writeup",
+      "url": "https://github.com/Shahidan101/DragosCTF2026Writeup",
+      "size_kb": 28045,
+      "stars": 0,
+      "description": "Walkthroughs and solutions for the Dragos CTF 2026. Covering OT/ICS forensics, PCAP analysis, and digital artifacts.",
+      "status": "ok"
+    },
+    {
+      "repo": "secbymorchid/RPCTF2026",
+      "url": "https://github.com/secbymorchid/RPCTF2026",
+      "size_kb": 1063,
+      "stars": 1,
+      "description": "1st Place (6,750 pts) Writeups for Red Phoenix CTF 2026 (ENSA Oujda). Curated in-depth walkthroughs for the 8 most interesting challenges out of 30 across Pwn, Rev, Web, Crypto, and Forensics.",
+      "status": "ok"
+    },
+    {
+      "repo": "Ask99Ayush/The-Sudo-Shebang-Void-CTF-2026-Writeups",
+      "url": "https://github.com/Ask99Ayush/The-Sudo-Shebang-Void-CTF-2026-Writeups",
+      "size_kb": 12,
+      "stars": 0,
+      "description": "Write-ups and solutions for Void CTF 2026 by Ask99Ayush and The Sudo Shebang. This repository documents solved challenges across Forensics, Cryptography, Steganography, OSINT, and Miscellaneous, covering investigation techniques, tools, decoding methods, and step-by-step approaches for educational purposes and future reference.",
+      "status": "ok"
+    },
+    {
+      "repo": "anurag-rvnkr1/After-Hours-TryHackMe-Walkthrough",
+      "url": "https://github.com/anurag-rvnkr1/After-Hours-TryHackMe-Walkthrough",
+      "size_kb": 6693,
+      "stars": 0,
+      "description": "Professional TryHackMe forensic walkthrough for Hacker Holidays 2026 — Day 12: After Hours. Covers hidden WMI configuration, encoded PowerShell, Base64/Deflate payload recovery, Windows PE identification, and .NET static analysis with ILSpy.",
+      "status": "ok"
+    },
+    {
+      "repo": "NYCT4L3/CTF-Challenges-2026",
+      "url": "https://github.com/NYCT4L3/CTF-Challenges-2026",
+      "size_kb": 2948,
+      "stars": 0,
+      "description": "Five CTF challenges I authored: metadata OSINT, hidden-data audio forensics, layered crypto and more.",
+      "status": "ok"
+    },
+    {
+      "repo": "Sudo-Zaid/Cyber-Apocalypse-CTF-2026",
+      "url": "https://github.com/Sudo-Zaid/Cyber-Apocalypse-CTF-2026",
+      "size_kb": 250,
+      "stars": 2,
+      "description": "Write-ups for 43 HackTheBox Cyber Apocalypse 2026 challenges: DFIR, OSINT, crypto, pwn, reversing, web, blockchain and AI security.",
+      "status": "ok"
+    },
+    {
+      "repo": "aleemladha/Jack-of-all-Hacks-DFIR-CTF---By-Null404-and-ArcLight6",
+      "url": "https://github.com/aleemladha/Jack-of-all-Hacks-DFIR-CTF---By-Null404-and-ArcLight6",
+      "size_kb": 2139,
+      "stars": 2,
+      "description": "Null404 CTF Jack of All Hacks 2026 · DFIR casebook -",
+      "status": "ok"
+    },
+    {
+      "repo": "iamRUDRAKSH/Forensics",
+      "url": "https://github.com/iamRUDRAKSH/Forensics",
+      "size_kb": 4425,
+      "stars": 0,
+      "description": "These are digital forensics challenges made by me for the QuestCON CTF 2025.",
+      "status": "ok"
+    },
+    {
+      "repo": "ArutyunyanA/picoCTF-2025---Disko-2-Forensics-Challenge-PoC-Walkthrough-",
+      "url": "https://github.com/ArutyunyanA/picoCTF-2025---Disko-2-Forensics-Challenge-PoC-Walkthrough-",
+      "size_kb": 2,
+      "stars": 1,
+      "description": "Walkthrough for picoCTF 2025 “Disko2” forensics challenge. Shows how to extract the correct flag from a disk image with fake flags using fdisk, dd, and Python. Includes step-by-step guide, analysis, and a proof-of-concept script to identify the unique valid flag.",
+      "status": "ok"
+    },
+    {
+      "repo": "L1NUXexe/WolvCTF-2025-Forensics-WU",
+      "url": "https://github.com/L1NUXexe/WolvCTF-2025-Forensics-WU",
+      "size_kb": 3,
+      "stars": 0,
+      "description": "Here you will find my WU for the Breakout Forensics challenge",
+      "status": "ok"
+    },
+    {
+      "repo": "Rakshit-Jadon/operation-darkleaf",
+      "url": "https://github.com/Rakshit-Jadon/operation-darkleaf",
+      "size_kb": 1233,
+      "stars": 0,
+      "description": "End-to-end forensic investigation of a simulated breach: packet capture, SSH log and disk image analysis, mapped to MITRE ATT&CK, with reproducible scripts and an incident report.",
+      "status": "ok"
+    },
+    {
+      "repo": "A3lxq/synnefo-veteran-aftermath",
+      "url": "https://github.com/A3lxq/synnefo-veteran-aftermath",
+      "size_kb": 744,
+      "stars": 0,
+      "description": "Halcyon Protocol Case File 7 (Veteran) — a forensics CTF box: log correlation, pcap/memory/disk analysis, one credential-reuse pivot. 10 flags, no decoys.",
+      "status": "ok"
+    },
+    {
+      "repo": "sifatnotes/secbyte-digital-forensics-disk-imaging-devsecops-pipeline-security-ctf-labs",
+      "url": "https://github.com/sifatnotes/secbyte-digital-forensics-disk-imaging-devsecops-pipeline-security-ctf-labs",
+      "size_kb": 5,
+      "stars": 0,
+      "description": "A practical collection of cybersecurity CTF labs covering digital evidence handling (disk imaging deep dives, file recovery carving, timeline analysis, chain of custody verification) and DevSecOps security (pipeline hardening, infrastructure-as-code scanning, HashiCorp Vault secret management, container runtime escape detection).",
+      "status": "ok"
+    },
+    {
+      "repo": "Panagiotis-INS/BTCMP-16-Disk-Mem-Forensics-CTF",
+      "url": "https://github.com/Panagiotis-INS/BTCMP-16-Disk-Mem-Forensics-CTF",
+      "size_kb": 711,
+      "stars": 0,
+      "description": null,
+      "status": "ok"
+    },
+    {
+      "repo": "sparflag/disk-carver",
+      "url": "https://github.com/sparflag/disk-carver",
+      "size_kb": 2,
+      "stars": 0,
+      "description": "picoclone CTF challenge: Disk Carver (forensics · medium)",
+      "status": "ok"
+    },
+    {
+      "repo": "calvin-aprilian/ctf-forensics",
+      "url": "https://github.com/calvin-aprilian/ctf-forensics",
+      "size_kb": 20,
+      "stars": 0,
+      "description": "CTF forensics & steganography scripts — ext4 analysis, stego detection, disk forensics",
+      "status": "ok"
+    },
+    {
+      "repo": "bishwabikash/Hashcatizer",
+      "url": "https://github.com/bishwabikash/Hashcatizer",
+      "size_kb": 230,
+      "stars": 2,
+      "description": "Hashcatizer — Single-binary Rust tool that extracts hashes from 89 encrypted file formats (SSH keys, KeePass, PDF, Office, crypto wallets, disk images, and more) and outputs them ready to crack with hashcat.",
+      "status": "ok"
+    },
+    {
+      "repo": "MorganIsaac999/Malware-Analysis-on-cartel.rar",
+      "url": "https://github.com/MorganIsaac999/Malware-Analysis-on-cartel.rar",
+      "size_kb": 317,
+      "stars": 0,
+      "description": "Forensic static and dynamic analysis report for the 24-Hour Malware Analysis CTF challenge, investigating the isolated cartel.img disk image payload.",
+      "status": "ok"
+    },
+    {
+      "repo": "kdaley2024/DiskForensics-CTF",
+      "url": "https://github.com/kdaley2024/DiskForensics-CTF",
+      "size_kb": 2432,
+      "stars": 0,
+      "description": null,
+      "status": "ok"
+    },
+    {
+      "repo": "p3g4-su5/Sleuth-kit-intro-Forensics-Git-Disko4-Pico-CTF",
+      "url": "https://github.com/p3g4-su5/Sleuth-kit-intro-Forensics-Git-Disko4-Pico-CTF",
+      "size_kb": 14,
+      "stars": 2,
+      "description": "Giving an introduction to Sleuth Kit, through the Forensics Git 0-2 and Disko4 Challenges from pico CTF",
+      "status": "ok"
+    },
+    {
+      "repo": "JoeSherif97/shadow-forensics",
+      "url": "https://github.com/JoeSherif97/shadow-forensics",
+      "size_kb": 1119,
+      "stars": 0,
+      "description": "DFIR CTF challenges developed for ShadowBrokers CTF (GDGoC FA), focusing on disk forensics and steganography. Includes realistic investigation scenarios involving hidden partitions, data carving, embedded archives, and evidence reconstruction using tools like mmls, binwalk, and Autopsy.",
+      "status": "ok"
+    },
+    {
+      "repo": "ChristopherMonteleone/Holmes-CTF-2026-Lessons-Learned",
+      "url": "https://github.com/ChristopherMonteleone/Holmes-CTF-2026-Lessons-Learned",
+      "size_kb": 1268,
+      "stars": 0,
+      "description": "Lessons learned from my first CTF: eight Holmes 2026 flags covering VPN logs, remote management settings, and USB forensics, with screenshots.",
+      "status": "ok"
+    },
+    {
+      "repo": "coldsami/Digital-forensic-CTF_CASE",
+      "url": "https://github.com/coldsami/Digital-forensic-CTF_CASE",
+      "size_kb": 3419,
+      "stars": 0,
+      "description": "Digital forensic examination of a FAT16 USB image  integrity verification, triage, unallocated-space carving, and timeline reconstruction using Sleuth Kit.",
+      "status": "ok"
+    },
+    {
+      "repo": "hongbosi/Digital-Forensic-Examination-reports-",
+      "url": "https://github.com/hongbosi/Digital-Forensic-Examination-reports-",
+      "size_kb": 2,
+      "stars": 0,
+      "description": "Digital Forensics and Incident Response CTF – Forensic examination of a USB image using SIFT Workstation.",
+      "status": "ok"
+    },
+    {
+      "repo": "WangYihang/USB-Mouse-Pcap-Visualizer",
+      "url": "https://github.com/WangYihang/USB-Mouse-Pcap-Visualizer",
+      "size_kb": 865,
+      "stars": 284,
+      "description": "USB mouse traffic packet forensic tool, mainly used to draw mouse movements and dragging trajectories",
+      "status": "ok"
+    },
+    {
+      "repo": "thespaceio/HID-Keycode-Decoder",
+      "url": "https://github.com/thespaceio/HID-Keycode-Decoder",
+      "size_kb": 6,
+      "stars": 2,
+      "description": "Decodes raw HID keyboard reports from binary files into human-readable text. Useful for forensics, CTFs, and USB traffic analysis. Handles shift-modified characters and common special keys. ",
+      "status": "ok"
+    },
+    {
+      "repo": "m31r0n/USB2TEXT-CTF",
+      "url": "https://github.com/m31r0n/USB2TEXT-CTF",
+      "size_kb": 6,
+      "stars": 0,
+      "description": "A simple USB-HID keystroke decoder for CTF forensics.   Automatically extracts and decodes HID reports from `.pcap`/`.pcapng` (via `tshark`) or raw hex.",
+      "status": "ok"
+    },
+    {
+      "repo": "omarebeid24/hiddenForensics",
+      "url": "https://github.com/omarebeid24/hiddenForensics",
+      "size_kb": 1,
+      "stars": 0,
+      "description": "A beginner-friendly cyber forensics CTF challenge focused on detecting and recovering a hidden USB partition to extract a secret flag.",
+      "status": "ok"
+    },
+    {
+      "repo": "TeamRocketIst/ctf-usb-keyboard-parser",
+      "url": "https://github.com/TeamRocketIst/ctf-usb-keyboard-parser",
+      "size_kb": 64,
+      "stars": 115,
+      "description": "This is the updated script from https://teamrocketist.github.io/2017/08/29/Forensics-Hackit-2017-USB-ducker/",
+      "status": "ok"
+    },
+    {
+      "repo": "GeenStack/KeyboardPcapExtracter",
+      "url": "https://github.com/GeenStack/KeyboardPcapExtracter",
+      "size_kb": 2,
+      "stars": 4,
+      "description": "This is CTF forensics tools for usb_keyboard_pcap_dump",
+      "status": "ok"
+    }
+  ]
+}

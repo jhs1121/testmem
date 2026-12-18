@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import mailbox
+import quopri
+import re
 import shutil
 import subprocess
 from email import policy
@@ -27,6 +29,24 @@ def safe_text(value: Any, limit: int = 1000) -> str:
         return ""
     return str(value)[:limit]
 
+
+
+def embedded_quoted_printable_decodes(text: str, limit: int = 20) -> list[str]:
+    # CTF evidence often places a second quoted-printable layer inside an
+    # already decoded text/html part. Decode only long contiguous triplets so
+    # normal '=' punctuation is not mangled.
+    candidates: list[str] = []
+    for match in re.finditer(r"(?<![0-9A-Fa-f])((?:=[0-9A-Fa-f]{2}){8,})(?![0-9A-Fa-f])", text):
+        token = match.group(1)
+        try:
+            decoded = quopri.decodestring(token).decode("utf-8", "strict")
+        except Exception:
+            continue
+        if decoded and decoded not in candidates:
+            candidates.append(decoded)
+        if len(candidates) >= limit:
+            break
+    return candidates
 
 def message_body_preview(message) -> str:
     plain_parts: list[str] = []
@@ -57,7 +77,11 @@ def message_body_preview(message) -> str:
                 html_parts.append(payload)
     except Exception:
         return ""
-    text = "\n".join(plain_parts or html_parts)
+    fragments = plain_parts + html_parts
+    decoded = []
+    for fragment in fragments:
+        decoded.extend(embedded_quoted_printable_decodes(fragment))
+    text = "\n".join(fragments + decoded)
     return text[:BODY_PREVIEW]
 
 

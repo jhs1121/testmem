@@ -71,7 +71,7 @@ try:
 
     def ffprobe_info(path):
         try:
-            completed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,sample_rate,channels", "-of", "json", path], capture_output=True, text=True, timeout=20)
+            completed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,sample_rate,channels", "-of", "json", path], capture_output=True, text=True, timeout=8)
             return json.loads(completed.stdout or "{}") if completed.returncode == 0 else {}
         except Exception:
             return {}
@@ -991,35 +991,148 @@ try:
         return unique[:12]
 
     ocr_engine = {"value": None, "failed": False}
+    ocr_detail_cache = {}
 
-    def analyze_ocr(path, image):
+    def analyze_ocr_details(path, image):
         if image.width * image.height > 12_000_000 or min(image.width, image.height) < 12:
             return []
         if ocr_engine["failed"]:
             return []
+        cache_key = (path, image.width, image.height)
+        if cache_key in ocr_detail_cache:
+            return ocr_detail_cache[cache_key]
         try:
             if ocr_engine["value"] is None:
                 from rapidocr_onnxruntime import RapidOCR
                 ocr_engine["value"] = RapidOCR()
-            ocr_result, _elapsed = ocr_engine["value"](path)
-            texts = []
-            for item in ocr_result or []:
-                if len(item) >= 3 and float(item[2] or 0) >= 0.45:
-                    text = str(item[1]).strip()
-                    if text and text not in texts:
-                        texts.append(text)
-                if len(texts) >= 30:
-                    break
-            return texts
+            variants = [(1, path)]
+            # Very large camera photos make OCR dominate whole-case triage and
+            # can consume gigabytes through ONNX worker threads. A bounded
+            # downscaled copy preserves document/signage text while keeping OCR
+            # interactive; small scans still get the lossless original.
+            if image.width * image.height > 4_000_000:
+                scale = min(1.0, (2_500_000 / max(1, image.width * image.height)) ** 0.5)
+                try:
+                    variant_path = os.path.join(output_dir, "ocr_downscaled_" + os.path.basename(path).replace("/", "_") + ".png")
+                    if not os.path.exists(variant_path):
+                        width = max(1, int(image.width * scale))
+                        height = max(1, int(image.height * scale))
+                        image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS).save(variant_path)
+                    variants = [(round(scale, 4), variant_path)]
+                except Exception:
+                    pass
+            # Small scan/card images often use one-bit bitmap fonts. OCR engines
+            # regularly split or miss underscores at native resolution; modest
+            # upscaling materially improves line segmentation.
+            if image.width * image.height <= 4_000_000:
+                for scale in (2, 3):
+                    try:
+                        variant_path = os.path.join(output_dir, f"ocr_upscaled_{scale}x_" + os.path.basename(path).replace("/", "_") + ".png")
+                        if not os.path.exists(variant_path):
+                            image.convert("L").resize((image.width * scale, image.height * scale), Image.Resampling.LANCZOS).save(variant_path)
+                        variants.append((scale, variant_path))
+                    except Exception:
+                        pass
+            all_entries = []
+            for scale, variant_path in variants:
+                try:
+                    ocr_result, _elapsed = ocr_engine["value"](variant_path)
+                except Exception:
+                    continue
+                entries = []
+                for item in ocr_result or []:
+                    if len(item) >= 3 and float(item[2] or 0) >= 0.45:
+                        text = str(item[1]).strip()
+                        if text:
+                            entries.append({"text": text, "confidence": round(float(item[2] or 0), 4), "bbox": item[0], "scale": scale, "variant": variant_path})
+                if entries:
+                    all_entries.append((scale, entries))
+            # Prefer the variant with the most high-confidence character coverage;
+            # retain scale metadata so consumers can distinguish raw and reconstructed text.
+            if all_entries:
+                def score(item):
+                    scale, entries = item
+                    return sum(len(entry["text"]) for entry in entries) + sum(entry["confidence"] for entry in entries) * 2 + (2 if scale == 2 else 0)
+                entries = max(all_entries, key=score)[1]
+            else:
+                entries = []
+            ocr_detail_cache[cache_key] = entries[:40]
+            return ocr_detail_cache[cache_key]
         except Exception:
             ocr_engine["failed"] = True
             return []
+
+    def analyze_ocr(path, image):
+        texts = []
+        for entry in analyze_ocr_details(path, image):
+            text = entry["text"]
+            if text not in texts:
+                texts.append(text)
+            if len(texts) >= 30:
+                break
+        return texts
+
+    def reconstruct_ocr_flag_candidates(entries):
+        positioned = []
+        for entry in entries:
+            try:
+                xs = [float(point[0]) for point in entry.get("bbox") or []]
+                ys = [float(point[1]) for point in entry.get("bbox") or []]
+                if xs and ys:
+                    positioned.append({**entry, "x0": min(xs), "x1": max(xs), "yc": sum(ys) / len(ys), "height": max(ys) - min(ys)})
+            except Exception:
+                pass
+        candidates = []
+        if not positioned:
+            return candidates
+        median_height = sorted(item["height"] for item in positioned)[len(positioned) // 2] or 1
+        lines = []
+        for item in sorted(positioned, key=lambda row: (row["yc"], row["x0"])):
+            for line in lines:
+                if abs(item["yc"] - line["yc"]) <= max(8, median_height * 0.65):
+                    line["items"].append(item)
+                    line["yc"] = (line["yc"] * (len(line["items"]) - 1) + item["yc"]) / len(line["items"])
+                    break
+            else:
+                lines.append({"yc": item["yc"], "items": [item]})
+        for line in lines:
+            items = sorted(line["items"], key=lambda row: row["x0"])
+            if not any("{" in item["text"] or "}" in item["text"] for item in items):
+                continue
+            candidate = ""
+            previous_end = None
+            gaps = []
+            for item in items:
+                text = item["text"].strip()
+                if not text:
+                    continue
+                if candidate and previous_end is not None:
+                    gap = item["x0"] - previous_end
+                    separator = ""
+                    # Bitmap underscores are frequently below the recognizer's
+                    # detection threshold. In a flag-like line, adjacent token
+                    # pieces separated by a small visual gap are very often
+                    # underscore-separated.
+                    if "{" in candidate and "}" not in candidate and candidate[-1].isalnum() and text[0].isalnum() and 12 <= gap <= max(120, median_height * 2.8):
+                        separator = "_"
+                        gaps.append(round(gap, 2))
+                    candidate += separator + text
+                else:
+                    candidate += text
+                previous_end = item["x1"]
+            if "{" in candidate and "}" in candidate and candidate not in candidates:
+                candidates.append(candidate)
+        return candidates[:8]
 
     png_repair_cache = {}
 
     def png_bytes_per_pixel(bit_depth, color_type):
         channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type, 1)
         return max(1, (channels * bit_depth + 7) // 8)
+
+    def png_scanline_stride(width, bit_depth, color_type):
+        channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type, 1)
+        return (int(width) * channels * int(bit_depth) + 7) // 8 + 1
 
     def prepare_png(path):
         if not path.lower().endswith(".png"):
@@ -1070,12 +1183,12 @@ try:
                 except Exception:
                     raw = b""
                 bpp = png_bytes_per_pixel(bit_depth, color_type)
-                expected = height * (width * bpp + 1)
+                expected = height * png_scanline_stride(width, bit_depth, color_type)
                 valid_filters = set(range(5))
                 if raw and len(raw) != expected:
                     candidates = []
                     for candidate_width in range(1, 4096):
-                        stride = candidate_width * bpp + 1
+                        stride = png_scanline_stride(candidate_width, bit_depth, color_type)
                         if len(raw) % stride:
                             continue
                         candidate_height = len(raw) // stride
@@ -1100,7 +1213,7 @@ try:
                             dimension_fix = {"original": [width, height], "repaired": [new_width, new_height], "decompressed_bytes": len(raw)}
                             width, height = new_width, new_height
                 if raw:
-                    stride = width * bpp + 1
+                    stride = png_scanline_stride(width, bit_depth, color_type)
                     if len(raw) % stride == 0:
                         rows_count = len(raw) // stride
                         invalid = [index for index in range(rows_count) if raw[index * stride] not in valid_filters]
@@ -1184,13 +1297,15 @@ try:
 
     def steghide_candidates(path, image, ocr_texts):
         candidates = []
+        sources = {}
 
-        def add(value):
+        def add(value, source="generic"):
             value = str(value or "").strip().strip("'\"`")
             if len(value) <= 120 and value not in candidates:
                 candidates.append(value)
+                sources[value] = source
 
-        add("")
+        add("", "empty")
         combined = []
         try:
             combined.extend(str(value) for value in image.info.values() if isinstance(value, (str, bytes)))
@@ -1203,24 +1318,56 @@ try:
             combined.extend(item.decode("utf-8", "replace") for item in raw_strings[:200])
         except Exception:
             pass
+        try:
+            clue_files = []
+            roots = []
+            parent = os.path.dirname(path)
+            for candidate_root in [parent, os.path.dirname(parent)]:
+                if candidate_root and candidate_root not in roots:
+                    roots.append(candidate_root)
+            for candidate_root in roots:
+                try:
+                    for name in sorted(os.listdir(candidate_root)):
+                        clue_path = os.path.join(candidate_root, name)
+                        if len(clue_files) >= 30:
+                            break
+                        if os.path.isfile(clue_path) and os.path.splitext(name)[1].lower() in {".txt", ".md", ".json"} and os.path.getsize(clue_path) <= 1024 * 1024:
+                            clue_files.append(clue_path)
+                        elif os.path.isfile(clue_path) and os.path.dirname(clue_path) == parent and os.path.getsize(clue_path) <= 10 * 1024 * 1024:
+                            try:
+                                raw_clue = open(clue_path, "rb").read(2 * 1024 * 1024)
+                                strings = b"\n".join(re.findall(rb"[\x20-\x7e]{8,240}", raw_clue)[:200])
+                                if strings:
+                                    combined.append(strings.decode("utf-8", "replace"))
+                            except OSError:
+                                pass
+                except OSError:
+                    continue
+            for clue_path in clue_files:
+                try:
+                    clue_text = open(clue_path, "r", encoding="utf-8", errors="replace").read(300000)
+                    combined.append(clue_text)
+                except OSError:
+                    pass
+        except Exception:
+            pass
         import re as local_re
         for text in combined:
-            match = local_re.search(r"(?:password|passphrase|secret(?:\s+key)?)\s*(?:is|:|=)?\s*([^\s,;]+)", str(text), local_re.I)
-            if match:
-                add(match.group(1))
+            for match in local_re.finditer(r"(?:password|passphrase|secret(?:\s+key)?)\s*(?:is|:|=)\s*([^\s,;)\]]+)", str(text), local_re.I):
+                add(match.group(1), "explicit-clue")
         for text in ocr_texts or []:
             for match in local_re.finditer(r"\b[A-Za-z][A-Za-z0-9_@#%^+=.-]{2,40}\b", str(text)):
                 token = match.group(0).strip("._-")
                 if token.lower() not in {"password", "secret", "flag", "the", "and", "image"}:
-                    add(token)
+                    add(token, "ocr")
         stem = os.path.splitext(os.path.basename(path))[0]
         for token in local_re.split(r"[^A-Za-z0-9]+", stem):
             if len(token) >= 3:
-                add(token)
-                add(token.lower())
+                add(token, "filename")
+                add(token.lower(), "filename")
         for value in ["password", "123456", "pass123", "password123", "flag", "secret", "admin", "test", "ctf", "steg", "steghide"]:
-            add(value)
-        return candidates[:40]
+            add(value, "dictionary")
+        return [(value, sources.get(value, "generic")) for value in candidates[:40]]
 
     def analyze_steghide(path, image, ocr_texts):
         if not steghide_bin or not os.path.exists(steghide_bin):
@@ -1231,11 +1378,24 @@ try:
         # the extension gate permissive costs only one fast probe on malformed files.
         output_base = os.path.join(output_dir, f"steghide_{os.path.basename(path)}.bin".replace("/", "_"))
         attempts = []
-        for password in steghide_candidates(path, image, ocr_texts):
+        candidate_entries = steghide_candidates(path, image, ocr_texts)
+        try:
+            carrier_size = os.path.getsize(path)
+        except OSError:
+            carrier_size = 0
+        if carrier_size > 4 * 1024 * 1024:
+            # Large JPEG/WAV carriers make every wrong steghide attempt expensive.
+            # Do not burn minutes brute-forcing generic dictionary words when no
+            # local clue exists; explicit puzzle clues and OCR/filename hints are
+            # still attempted.
+            candidate_entries = [item for item in candidate_entries if item[1] in {"empty", "explicit-clue", "ocr", "filename"}][:10]
+        else:
+            candidate_entries = candidate_entries[:16]
+        for password, _password_source in candidate_entries:
             try:
                 if os.path.exists(output_base):
                     os.unlink(output_base)
-                completed = subprocess.run([steghide_bin, "extract", "-sf", path, "-xf", output_base, "-p", password, "-f"], capture_output=True, text=True, timeout=20)
+                completed = subprocess.run([steghide_bin, "extract", "-sf", path, "-xf", output_base, "-p", password, "-f"], capture_output=True, text=True, timeout=5)
                 attempts.append({"password_supplied": bool(password), "returncode": completed.returncode})
                 if completed.returncode == 0 and os.path.exists(output_base) and os.path.getsize(output_base) > 0:
                     payload = open(output_base, "rb").read(10 * 1024 * 1024)
@@ -1342,10 +1502,12 @@ try:
         return {}
 
     def analyze_lsb(path, image):
+        import numpy as np
         rgb = image.convert("RGB")
-        pixels = list(rgb.getdata())
-        channels = list(zip(*pixels))
-        row = {"file": path, "format": image.format, "width": image.width, "height": image.height, "pixel_count": len(pixels)}
+        arr = np.asarray(rgb, dtype=np.uint8)
+        total_pixels = int(arr.shape[0] * arr.shape[1])
+        channels = [arr[:, :, index].reshape(-1) for index in range(3)]
+        row = {"file": path, "format": image.format, "width": image.width, "height": image.height, "pixel_count": total_pixels}
         ocr_texts = analyze_ocr(path, image)
         if ocr_texts:
             row["ocr_text"] = ocr_texts
@@ -1381,24 +1543,30 @@ try:
             row["metadata_decoded_candidates"] = decoded_metadata
         row.update(analyze_steghide(path, image, ocr_texts))
         row.update(analyze_png_bitplanes(path, image))
-        bits = []
+        bits = np.array([], dtype=np.uint8)
+        # Spatial bitplanes are authoritative for PNG/BMP lossless images. On
+        # large JPEGs they are mostly compression noise and cost gigabytes of
+        # RAM plus repeated full-image QR scans, so only scan small JPEGs.
+        scan_spatial_bitplanes = str(image.format or "").upper() in {"PNG", "BMP"} or total_pixels <= 1_000_000
         for channel_name, values in zip(["red", "green", "blue"], channels):
-            lsb = [value & 1 for value in values]
-            ones = sum(lsb)
-            total = len(lsb)
-            transitions = sum(1 for index in range(1, total) if lsb[index] != lsb[index - 1])
+            lsb = (values & 1).astype(np.uint8)
+            ones = int(np.sum(lsb))
+            total = int(len(lsb))
+            transitions = int(np.sum(lsb[1:] != lsb[:-1])) if total > 1 else 0
             row[f"{channel_name}_lsb_one_ratio"] = round(ones / total, 6) if total else 0
             row[f"{channel_name}_lsb_transition_ratio"] = round(transitions / max(1, total - 1), 6)
             if channel_name == "red":
                 bits = lsb[:min(len(lsb), 32768)]
+            if not scan_spatial_bitplanes:
+                continue
             channel_index = {"red": 0, "green": 1, "blue": 2}[channel_name]
             bitplane_qr_rows = []
             bitplane_paths = []
             for bit_index in range(4):
                 try:
-                    plane = bytes(255 if ((value >> bit_index) & 1) else 0 for value in values)
+                    plane = ((values >> bit_index) & 1).astype(np.uint8) * np.uint8(255)
                     plane_path = os.path.join(output_dir, f"bitplane_{channel_name}{bit_index}_{os.path.basename(path)}.png".replace("/", "_"))
-                    plane_image = Image.frombytes("L", rgb.size, plane)
+                    plane_image = Image.frombytes("L", rgb.size, plane.tobytes())
                     plane_image.save(plane_path)
                     bitplane_paths.append(plane_path)
                     qr_rows = analyze_qr(plane_path)
@@ -1415,38 +1583,33 @@ try:
                 row[f"{channel_name}_bitplanes"] = bitplane_paths
             if bitplane_qr_rows:
                 row[f"{channel_name}_bitplane_qr_codes"] = bitplane_qr_rows
-        extracted = bytearray()
-        for index in range(0, len(bits) - 7, 8):
-            byte = 0
-            for bit in bits[index:index + 8]:
-                byte = (byte << 1) | bit
-            extracted.append(byte)
-        printable_count = sum(1 for byte in extracted if byte in printable)
+        usable = len(bits) // 8 * 8
+        extracted = np.packbits(bits[:usable]) if usable else np.array([], dtype=np.uint8)
+        printable_count = sum(1 for byte in extracted[:4096] if int(byte) in printable)
         row["red_lsb_extracted_preview"] = bytes(extracted[:160]).decode("utf-8", "replace")
-        row["red_lsb_printable_ratio"] = round(printable_count / len(extracted), 6) if extracted else 0
-        interleaved = []
-        for pixel in pixels:
-            interleaved.extend([pixel[0] & 1, pixel[1] & 1, pixel[2] & 1])
-        packed = bits_to_bytes(interleaved)
-        for endian in ["big", "little"]:
-            declared = int.from_bytes(packed[:4], endian)
-            if 4 <= declared <= min(1024 * 1024, max(4, len(packed) - 4)):
-                hidden = packed[4:4 + declared]
-                if len(hidden) == declared:
-                    candidates = recursive_text_candidates(hidden)
-                    row[f"rgb_lsb_length_prefix_{endian}"] = declared
-                    row["rgb_lsb_hidden_preview"] = hidden[:160].decode("utf-8", "replace")
-                    if candidates:
-                        row["rgb_lsb_decoded_candidates"] = candidates
-                    safe_name = os.path.basename(path).replace("/", "_")
-                    hidden_path = os.path.join(output_dir, f"rgb_lsb_{safe_name}.bin")
-                    try:
-                        with open(hidden_path, "wb") as handle:
-                            handle.write(hidden)
-                        row["rgb_lsb_payload_path"] = hidden_path
-                    except Exception:
-                        pass
-                    break
+        row["red_lsb_printable_ratio"] = round(printable_count / max(1, min(len(extracted), 4096)), 6) if len(extracted) else 0
+        if total_pixels <= 4_000_000:
+            interleaved = (arr.reshape(-1, 3) & 1).astype(np.uint8).reshape(-1)
+            packed = np.packbits(interleaved[:len(interleaved) // 8 * 8]).tobytes()
+            for endian in ["big", "little"]:
+                declared = int.from_bytes(packed[:4], endian)
+                if 4 <= declared <= min(1024 * 1024, max(4, len(packed) - 4)):
+                    hidden = packed[4:4 + declared]
+                    if len(hidden) == declared:
+                        candidates = recursive_text_candidates(hidden)
+                        row[f"rgb_lsb_length_prefix_{endian}"] = declared
+                        row["rgb_lsb_hidden_preview"] = hidden[:160].decode("utf-8", "replace")
+                        if candidates:
+                            row["rgb_lsb_decoded_candidates"] = candidates
+                        safe_name = os.path.basename(path).replace("/", "_")
+                        hidden_path = os.path.join(output_dir, f"rgb_lsb_{safe_name}.bin")
+                        try:
+                            with open(hidden_path, "wb") as handle:
+                                handle.write(hidden)
+                            row["rgb_lsb_payload_path"] = hidden_path
+                        except Exception:
+                            pass
+                        break
         rows.append(row)
 
     def analyze_ocr_rows(path, image):
@@ -1458,10 +1621,18 @@ try:
                     row[f"exif_{tag_id}"] = value if isinstance(value, (str, int, float)) else repr(value)
                 except Exception:
                     pass
-        texts = analyze_ocr(path, image)
+        ocr_details = analyze_ocr_details(path, image)
+        texts = []
+        for entry in ocr_details:
+            if entry["text"] not in texts:
+                texts.append(entry["text"])
         if texts:
             row["ocr_text"] = texts
             row["ocr_text_joined"] = "\n".join(texts)[:4000]
+            row["ocr_entries"] = ocr_details[:30]
+            reconstructed = reconstruct_ocr_flag_candidates(ocr_details)
+            if reconstructed:
+                row["ocr_reconstructed_candidates"] = reconstructed
         qr_rows = analyze_qr(path)
         if qr_rows:
             row["qr_codes"] = qr_rows
