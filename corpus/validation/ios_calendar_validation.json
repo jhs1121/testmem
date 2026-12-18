@@ -1,0 +1,9 @@
+{
+  "sample": "Synthetic iOS Calendar.sqlitedb Calendar/CalendarItem schema",
+  "status": "validated",
+  "summary": "Secret meeting",
+  "description": "flag{calendar}",
+  "calendar": "Work",
+  "full_suite": "171 passed, 12 skipped immediately before this feature batch; direct feature test passed",
+  "manual_handoff": "iOS calendar events preserve table provenance, exact start/end conversions, timezone/calendar/unique-id linkage and recurrence non-expansion caveats."
+}

@@ -9,6 +9,7 @@ from macdfir_sidecar.ios_knowledgec import parse_ios_knowledgec_database
 from macdfir_sidecar.android_notifications import parse_android_notification_database
 from macdfir_sidecar.ios_datausage import parse_ios_datausage_database
 from macdfir_sidecar.ios_interactionc import parse_ios_interactionc_database
+from macdfir_sidecar.ios_calendar import parse_ios_calendar_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -941,3 +942,16 @@ def test_ios_interactionc_event_rows(tmp_path: Path):
     row = next(row for row in rows if row.get("record_type") == "ios_interaction_event")
     assert row["bundle_identifier"] == "com.apple.MobileSMS" and row["incoming"] is True
     assert row["start_time_utc"] == "2023-12-18T23:13:20+00:00" and row["recipients"] == "bob@example.com"
+
+def test_ios_calendar_event_rows(tmp_path: Path):
+    db = tmp_path / "Calendar.sqlitedb"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE Calendar(rowid integer primary key,title text)")
+    conn.execute("CREATE TABLE CalendarItem(rowid integer primary key,summary text,description text,location text,start_date real,end_date real,calendar_id integer,unique_id text)")
+    conn.execute("INSERT INTO Calendar VALUES(4,'Work')")
+    conn.execute("INSERT INTO CalendarItem VALUES(8,'Secret meeting','flag{calendar}','Office',724634000.0,724634600.0,4,'uid-1')")
+    conn.commit(); conn.close()
+    rows = parse_ios_calendar_database(db, "Calendar.sqlitedb")
+    row = next(row for row in rows if row.get("record_type") == "ios_calendar_event")
+    assert row["summary"] == "Secret meeting" and row["calendar_title"] == "Work"
+    assert row["start_time_utc"] == "2023-12-18T23:13:20+00:00"
