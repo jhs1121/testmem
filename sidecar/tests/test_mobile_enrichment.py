@@ -643,3 +643,21 @@ def test_ios_photos_asset_metadata(tmp_path):
     assert asset['device_path']=='DCIM/100APPLE/IMG_0001.JPG'
     assert asset['latitude']==31.1 and asset['width']==1080
     assert asset['created_utc']=='2023-11-21T21:13:20+00:00'
+
+
+def test_mobile_chromium_autofill_entries_and_profiles(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'browser';root.mkdir()
+    conn=sqlite3.connect(root/'Web Data')
+    conn.execute('create table autofill(name text,value text,count integer,date_created integer,date_last_used integer)')
+    conn.execute('insert into autofill values(?,?,?,?,?)',('email','alice@example.com',3,13350000000000000,13350000100000000))
+    conn.execute('create table autofill_profiles(guid text,full_name text,street_address text,city text,zip_code text,email_address text,phone_number text,date_modified integer)')
+    conn.execute('insert into autofill_profiles values(?,?,?,?,?,?,?,?)',('g1','Alice Smith','1 Main St','Shanghai','200000','alice@example.com','+1555',13350000000000000))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    entry=next(row for row in rows if row.get('record_type')=='mobile_chromium_autofill_entry')
+    profile=next(row for row in rows if row.get('record_type')=='mobile_chromium_autofill_profile')
+    assert entry['value']=='alice@example.com' and entry['count']==3
+    assert profile['full_name']=='Alice Smith' and profile['zip_code']=='200000'

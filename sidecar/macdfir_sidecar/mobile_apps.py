@@ -1022,6 +1022,24 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                     })
             except Exception:
                 pass
+        if "autofill" in tables:
+            cols=tables["autofill"]
+            select_cols=[name for name in ["name","value","value_lower","count","date_created","date_last_used"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM autofill ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({"record_type":"mobile_chromium_autofill_entry","database":relative,"field_name":row.get("name") or "","value":row.get("value") or "","count":row.get("count"),"date_created_utc":chromium_time(row.get("date_created")),"date_last_used_utc":chromium_time(row.get("date_last_used")),"manual_next_step":"Chromium autofill entry. Values are plaintext browser form history; validate field_name semantics and timestamps before attribution."})
+                except Exception:pass
+        if "autofill_profiles" in tables:
+            cols=tables["autofill_profiles"]
+            select_cols=[name for name in ["guid","company_name","street_address","dependent_locality","city","state","zip_code","sorting_code","country_code","date_modified","language_code","email_address","phone_number","full_name"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM autofill_profiles ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({"record_type":"mobile_chromium_autofill_profile","database":relative,"guid":row.get("guid") or "","full_name":row.get("full_name") or "","company_name":row.get("company_name") or "","street_address":row.get("street_address") or "","city":row.get("city") or "","state":row.get("state") or "","zip_code":row.get("zip_code") or "","country_code":row.get("country_code") or "","email_address":row.get("email_address") or "","phone_number":row.get("phone_number") or "","date_modified_utc":chromium_time(row.get("date_modified")),"manual_next_step":"Chromium autofill profile row. Personal identity/address fields are preserved because they are the forensic evidence itself; validate profile columns because older Chromium versions store names/emails/phones in auxiliary tables."})
+                except Exception:pass
         if "logins" in tables:
             cols=tables["logins"]
             select_cols=[name for name in ["origin_url","action_url","username_element","username_value","password_element","password_value","submit_element","signon_realm","date_created","date_last_used","date_password_modified","times_used","scheme","display_name"] if name.lower() in cols]

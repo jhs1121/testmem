@@ -1,0 +1,7 @@
+{
+  "sample": "Exact-schema synthetic mobile Chromium Web Data autofill/autofill_profiles database",
+  "status": "validated",
+  "autofill_value": "alice@example.com",
+  "profile": "Alice Smith / Shanghai / 200000",
+  "manual_handoff": "Autofill rows preserve plaintext forensic identity/form values, field names, use counts and correct Chromium timestamps, with schema-version caveats for auxiliary name/email/phone tables."
+}
