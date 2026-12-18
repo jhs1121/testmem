@@ -1,0 +1,1 @@
+RLE and RDP6 bitmap decompression codecs vendored unmodified from ultrasardine/arrdipi (MIT license). Only codec/rle.py, codec/rdp6_bitmap.py and the exception hierarchy are included; arrdipi package __init__ files are emptied to avoid importing the full RDP client.

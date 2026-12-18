@@ -1,0 +1,9 @@
+{
+  "sample": "Synthetic 16bpp compressed .bmc tile using MS-RDP Interleaved RLE color-run encoding; real uncompressed dissect.target bcache24.bmc regression sample",
+  "status": "validated",
+  "compressed_tile_codec": "interleaved-rle-16bpp",
+  "decoded_pixels": "3x1 RGB565 green converted to PNG/BGRX",
+  "real_regression": "40 uncompressed tiles still parsed from dissect.target bcache24.bmc",
+  "manual_handoff": "compressed RDP tiles now decode into tile PNG/collage with tile offsets, cache keys, codec and pixel hashes; failed decompression remains an explicit row rather than hidden skip",
+  "vendored": "MIT arrdipi codec only, full RDP client not vendored"
+}

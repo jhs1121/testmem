@@ -18,6 +18,16 @@ from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import quote
 
+ARRDIPI_VENDOR = Path(__file__).resolve().parents[1] / "vendor" / "arrdipi_codec"
+if ARRDIPI_VENDOR.exists() and str(ARRDIPI_VENDOR) not in sys.path:
+    sys.path.insert(0, str(ARRDIPI_VENDOR))
+try:
+    from arrdipi.codec.rle import RleCodec  # type: ignore
+    from arrdipi.codec.rdp6_bitmap import Rdp6BitmapCodec  # type: ignore
+except Exception:
+    RleCodec = None
+    Rdp6BitmapCodec = None
+
 from evtx import PyEvtxParser
 from regipy.registry import RegistryHive
 
@@ -3201,6 +3211,49 @@ def export_thumbs_db(path: Path, output_dir: Path, max_entries: int = 1500) -> t
     return rows, ""
 
 
+def rgba_topdown_to_bgrx_bottomup(rgba: bytes, width: int, height: int) -> bytes:
+    row_len = width * 4
+    output = bytearray()
+    for row_index in range(height - 1, -1, -1):
+        row = rgba[row_index * row_len:(row_index + 1) * row_len]
+        for pixel in range(0, row_len, 4):
+            red, green, blue = row[pixel], row[pixel + 1], row[pixel + 2]
+            output.extend((blue, green, red, 255))
+    return bytes(output)
+
+
+def infer_bmc_bpp(path: Path) -> list[int]:
+    name = path.name.lower()
+    if name == "bcache2.bmc":
+        return [8]
+    if name == "bcache22.bmc":
+        return [16]
+    if name == "bcache24.bmc":
+        return [32]
+    return [32, 16, 8, 24]
+
+
+def decompress_bmc_tile(payload: bytes, path: Path, width: int, height: int) -> tuple[bytes, str, str]:
+    errors: list[str] = []
+    for bpp in infer_bmc_bpp(path):
+        try:
+            if bpp == 32 and Rdp6BitmapCodec is not None:
+                rgba = Rdp6BitmapCodec.decompress(payload, width, height)
+                codec = "rdp6-planar-32bpp"
+            elif RleCodec is not None:
+                rgba = RleCodec.decompress(payload, width, height, bpp, compressed=True)
+                codec = f"interleaved-rle-{bpp}bpp"
+            else:
+                errors.append("vendored arrdipi codec unavailable")
+                continue
+            converted = rgba_topdown_to_bgrx_bottomup(rgba, width, height)
+            if len(converted) == width * height * 4:
+                return converted, codec, ""
+        except Exception as exc:
+            errors.append(f"{bpp}bpp:{str(exc)[:120]}")
+    return b"", "", "; ".join(errors)[:500]
+
+
 RDP_CACHE_MAGIC = b"RDP8bmp\x00"
 RDP_CACHE_SLOT = 64
 RDP_CACHE_COLLAGE_COLUMNS = 64
@@ -3269,6 +3322,12 @@ def parse_rdp_bitmap_cache(path: Path) -> tuple[dict[str, Any], str]:
                 break
             if flags & 0x08:
                 compressed += 1
+                payload = data[offset:offset + length]
+                pixels, codec, decompress_error = decompress_bmc_tile(payload, path, width, height)
+                if pixels:
+                    tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": pixels, "compressed": True, "codec": codec})
+                else:
+                    tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": b"", "compressed": True, "decode_error": decompress_error})
                 offset += length
                 continue
             if not length or length % (width * height):
@@ -3281,7 +3340,9 @@ def parse_rdp_bitmap_cache(path: Path) -> tuple[dict[str, Any], str]:
             tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": rdp_cache_opaque(pixels) if bpp == 4 else rdp_cache_565_to_bgrx(pixels)})
     if not tiles and not compressed:
         return {}, "not a supported RDP bitmap cache"
-    return {"format": cache_format, "version": version, "tiles": tiles, "compressed": compressed, "bytes": len(data)}, ""
+    decoded_compressed = sum(1 for tile in tiles if tile.get("compressed") and tile.get("bgrx"))
+    failed_compressed = sum(1 for tile in tiles if tile.get("compressed") and not tile.get("bgrx"))
+    return {"format": cache_format, "version": version, "tiles": tiles, "compressed": compressed, "compressed_decoded": decoded_compressed, "compressed_failed": failed_compressed, "bytes": len(data)}, ""
 
 
 def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path, max_tiles: int = 600) -> tuple[list[dict[str, Any]], str]:
@@ -3296,13 +3357,14 @@ def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path
         return [{"record_type": "windows_rdp_bitmap_cache", "source_file": str(path), "cache_format": parsed.get("format", ""), "tile_count": len(tiles), "compressed_tiles": parsed.get("compressed", 0), "error": f"Pillow unavailable: {exc}"}], ""
     try:
         exported_tiles: list[str] = []
-        for tile in tiles[:max_tiles]:
+        renderable_tiles = [tile for tile in tiles if tile.get("bgrx")]
+        for tile in renderable_tiles[:max_tiles]:
             target = cache_dir / f"tile_{tile['index']:04d}_{tile['key']}.png"
             rdp_cache_tile_image(tile).save(target)
             exported_tiles.append(str(target))
-        columns = max(1, min(RDP_CACHE_COLLAGE_COLUMNS, len(tiles)))
-        collage = Image.new("RGB", (columns * RDP_CACHE_SLOT, -(-len(tiles) // columns) * RDP_CACHE_SLOT), "white")
-        for index, tile in enumerate(tiles):
+        columns = max(1, min(RDP_CACHE_COLLAGE_COLUMNS, len(renderable_tiles)))
+        collage = Image.new("RGB", (columns * RDP_CACHE_SLOT, max(1, -(-len(renderable_tiles) // columns)) * RDP_CACHE_SLOT), "white")
+        for index, tile in enumerate(renderable_tiles):
             collage.paste(rdp_cache_tile_image(tile), ((index % columns) * RDP_CACHE_SLOT, (index // columns) * RDP_CACHE_SLOT))
         collage_path = cache_dir / "collage.png"
         collage.save(collage_path)
@@ -3314,6 +3376,8 @@ def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path
             "cache_bytes": parsed.get("bytes", 0),
             "tile_count": len(tiles),
             "compressed_tiles": parsed.get("compressed", 0),
+            "compressed_tiles_decoded": parsed.get("compressed_decoded", 0),
+            "compressed_tiles_failed": parsed.get("compressed_failed", 0),
             "collage_path": str(collage_path),
             "collage_sha256": hashlib.sha256(collage_path.read_bytes()).hexdigest(),
             "exported_tile_count": len(exported_tiles),
@@ -3332,7 +3396,10 @@ def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path
                 "width": tile["width"],
                 "height": tile["height"],
                 "image_path": str(target) if target.exists() else "",
-                "pixel_sha256": hashlib.sha256(tile["bgrx"]).hexdigest(),
+                "compressed": bool(tile.get("compressed")),
+                "compression_codec": tile.get("codec", ""),
+                "decode_error": tile.get("decode_error", ""),
+                "pixel_sha256": hashlib.sha256(tile["bgrx"]).hexdigest() if tile.get("bgrx") else "",
             })
         return rows, ""
     except Exception as exc:
