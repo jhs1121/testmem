@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import codecs
 import hashlib
 import json
 import re
@@ -106,6 +107,17 @@ def valid_flag_candidate(value: str) -> bool:
     prefix, payload = match.groups()
     if any(not char.isprintable() or char == "\ufffd" for char in value):
         return False
+    # Structured source artifacts are full of CSS rules and JavaScript blocks
+    # with flag-like braces. Real competition flags virtually never need these
+    # syntactic punctuation characters inside the payload.
+    if any(char in payload for char in ";:,`\"'"):
+        return False
+    try:
+        import codecs as _codecs
+        if looks_like_rot13_code_noise(_codecs.decode(value, "rot13")):
+            return False
+    except Exception:
+        pass
     lowered_prefix = prefix.lower()
     if lowered_prefix in {"attr", "attrs", "uevent", "body", "div", "span", "style", "function", "return", "try", "finally", "catch", "throw", "else", "var", "let", "const", "json", "xml", "html", "class", "id", "key", "value", "data", "width", "margin", "padding", "position", "float"}:
         return False
@@ -125,6 +137,21 @@ def valid_flag_candidate(value: str) -> bool:
     return len(payload) >= 8 and not any(char in payload for char in ";:,") and (
         any(char.isdigit() for char in payload) or "_" in payload or "-" in payload or any(char in payload for char in "!@#$%^&*+=?/")
     )
+
+
+def looks_like_rot13_code_noise(value: str) -> bool:
+    """Identify code/CSS plaintext behind accidental ROT13 flag candidates."""
+    match = re.fullmatch(r"([^\s{}]{2,40})\{([^\s{}]{4,160})\}", value or "")
+    if not match:
+        return False
+    prefix, payload = match.groups()
+    lowered_prefix = prefix.lower()
+    lowered_payload = payload.lower()
+    if lowered_prefix in {"attr", "attrs", "uevent", "body", "div", "span", "style", "function", "return", "try", "finally", "catch", "throw", "else", "var", "let", "const", "json", "xml", "html", "class", "id", "key", "value", "data", "width", "margin", "padding", "position", "float"}:
+        return True
+    code_tokens = ("return", "function", "foreach", "document", "location", "responsetype", "prototype", "constructor", "style", "color", "position", "margin", "padding", "border", "background")
+    operator_count = sum(token in lowered_payload for token in ("=", "==", "=>", ".", ";", ":", "#", "%"))
+    return operator_count >= 2 or sum(token in lowered_payload for token in code_tokens) >= 1
 
 
 def nested_base64_flag_candidates(data: bytes, depth: int = 0, seen: set[bytes] | None = None) -> list[str]:
@@ -242,6 +269,9 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     for match in COMPILED["flag"].finditer(transformed):
         value = match.group(0).decode("utf-8", "replace")
         if valid_flag_candidate(value):
+            inverse = value.encode("utf-8", "ignore").translate(ROT13_TABLE).decode("utf-8", "replace")
+            if looks_like_rot13_code_noise(inverse):
+                continue
             found[("flag", value)] += 1
     # PowerShell `-enc` payloads are base64-encoded UTF-16LE, and structured
     # challenge formats often nest base64 documents several layers deep.

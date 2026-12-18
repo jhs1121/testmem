@@ -1,0 +1,297 @@
+{
+  "source": "github.com/orgs/CTF-Archives/repositories",
+  "discovered_repositories": 140,
+  "cloned": [
+    {
+      "repo": "2026-LanqiaoCup-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-LanqiaoCup-Quals",
+      "size_bytes": 36741,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "2026-LanqiaoCup-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-LanqiaoCup-Finals",
+      "size_bytes": 38129,
+      "elapsed_seconds": 0.68
+    },
+    {
+      "repo": "2025-pengchengcup-quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-pengchengcup-quals",
+      "size_bytes": 39220,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "2025-LanqiaoCup-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-LanqiaoCup-Finals",
+      "size_bytes": 35588,
+      "elapsed_seconds": 0.66
+    },
+    {
+      "repo": "2025-CISCN-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-CISCN-Finals",
+      "size_bytes": 44803,
+      "elapsed_seconds": 0.63
+    },
+    {
+      "repo": "2025-CCB-CISCN-Semis",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-CCB-CISCN-Semis",
+      "size_bytes": 36662,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "2025-CCB-CISCN-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-CCB-CISCN-Quals",
+      "size_bytes": 41455,
+      "elapsed_seconds": 0.69
+    },
+    {
+      "repo": "2024-pengchengcup-quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-pengchengcup-quals",
+      "size_bytes": 33467,
+      "elapsed_seconds": 0.72
+    },
+    {
+      "repo": "2024-LanqiaoCup-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-LanqiaoCup-Finals",
+      "size_bytes": 109034,
+      "elapsed_seconds": 0.65
+    },
+    {
+      "repo": "2024-ISCC-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-ISCC-Quals",
+      "size_bytes": 41231,
+      "elapsed_seconds": 0.65
+    },
+    {
+      "repo": "2024-CISCN-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-Quals",
+      "size_bytes": 38004,
+      "elapsed_seconds": 0.65
+    },
+    {
+      "repo": "2024-CISCN-Finals-trustai",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-Finals-trustai",
+      "size_bytes": 30859,
+      "elapsed_seconds": 0.68
+    },
+    {
+      "repo": "2024-CISCN-Finals-V2X",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-Finals-V2X",
+      "size_bytes": 30830,
+      "elapsed_seconds": 0.7
+    },
+    {
+      "repo": "2024-CISCN-Finals-ICS",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-Finals-ICS",
+      "size_bytes": 32804,
+      "elapsed_seconds": 0.68
+    },
+    {
+      "repo": "2024-CISCN-Finals-Build",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-Finals-Build",
+      "size_bytes": 36361697,
+      "elapsed_seconds": 1.22
+    },
+    {
+      "repo": "2024-CISCN-Finals-AWDP",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-Finals-AWDP",
+      "size_bytes": 30822,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "2024-CCB-CISCN-Semis",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CCB-CISCN-Semis",
+      "size_bytes": 30930,
+      "elapsed_seconds": 0.7
+    },
+    {
+      "repo": "2024-CCB-CISCN-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CCB-CISCN-Quals",
+      "size_bytes": 91353937,
+      "elapsed_seconds": 2.28
+    },
+    {
+      "repo": "NESTCTF2026-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__NESTCTF2026-Quals",
+      "size_bytes": 48986,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "HKCERTCTF2025Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__HKCERTCTF2025Quals",
+      "size_bytes": 43863,
+      "elapsed_seconds": 0.66
+    },
+    {
+      "repo": "CCB2026-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__CCB2026-Quals",
+      "size_bytes": 38122,
+      "elapsed_seconds": 0.66
+    },
+    {
+      "repo": "2026-jksn-quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-jksn-quals",
+      "size_bytes": 49105367,
+      "elapsed_seconds": 1.25
+    },
+    {
+      "repo": "2026-Zeekr-Cybersecurity-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-Zeekr-Cybersecurity-Quals",
+      "size_bytes": 39997,
+      "elapsed_seconds": 0.7
+    },
+    {
+      "repo": "2026-YCB-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-YCB-Quals",
+      "size_bytes": 41347,
+      "elapsed_seconds": 0.66
+    },
+    {
+      "repo": "2026-WQB-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-WQB-Quals",
+      "size_bytes": 49938,
+      "elapsed_seconds": 0.7
+    },
+    {
+      "repo": "2026-WQB-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-WQB-Finals",
+      "size_bytes": 46584,
+      "elapsed_seconds": 1.48
+    },
+    {
+      "repo": "2026-NCO-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-NCO-Quals",
+      "size_bytes": 19176417,
+      "elapsed_seconds": 0.95
+    },
+    {
+      "repo": "2026-NCO-Final",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-NCO-Final",
+      "size_bytes": 4868453,
+      "elapsed_seconds": 0.8
+    },
+    {
+      "repo": "2026-ICSC-ICS-Champ",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-ICSC-ICS-Champ",
+      "size_bytes": 27001208,
+      "elapsed_seconds": 1.03
+    },
+    {
+      "repo": "2026-CCSSSC-Semis",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-CCSSSC-Semis",
+      "size_bytes": 33708,
+      "elapsed_seconds": 0.61
+    },
+    {
+      "repo": "2026-CCSSSC-Final",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-CCSSSC-Final",
+      "size_bytes": 34015,
+      "elapsed_seconds": 0.58
+    },
+    {
+      "repo": "2025-jksn-quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-jksn-quals",
+      "size_bytes": 150851967,
+      "elapsed_seconds": 7.7
+    },
+    {
+      "repo": "2025-jksn-final",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-jksn-final",
+      "size_bytes": 2952056,
+      "elapsed_seconds": 0.89
+    },
+    {
+      "repo": "2025-gyxxaqjnds-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-gyxxaqjnds-Finals",
+      "size_bytes": 979129138,
+      "elapsed_seconds": 8.98
+    },
+    {
+      "repo": "2025-ccb-final",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-ccb-final",
+      "size_bytes": 68267,
+      "elapsed_seconds": 0.67
+    },
+    {
+      "repo": "2025-WQB-Quals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-WQB-Quals",
+      "size_bytes": 13960190,
+      "elapsed_seconds": 1.16
+    },
+    {
+      "repo": "2025-ISCC-Analysis",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-ISCC-Analysis",
+      "size_bytes": 225489,
+      "elapsed_seconds": 0.71
+    },
+    {
+      "repo": "2024-zjsdxs-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-zjsdxs-Finals",
+      "size_bytes": 34001,
+      "elapsed_seconds": 0.68
+    },
+    {
+      "repo": "2024-Shuxincup-Finals",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-Shuxincup-Finals",
+      "size_bytes": 19357690,
+      "elapsed_seconds": 1.23
+    },
+    {
+      "repo": "2024-ISCC-Analysis",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-ISCC-Analysis",
+      "size_bytes": 2623509535,
+      "elapsed_seconds": 7.15
+    },
+    {
+      "repo": "2024-CISCN-SouthEast",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-CISCN-SouthEast",
+      "size_bytes": 15377756,
+      "elapsed_seconds": 0.92
+    },
+    {
+      "repo": "energyCTF2025",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__energyCTF2025",
+      "size_bytes": 55985,
+      "elapsed_seconds": 0.72
+    },
+    {
+      "repo": "GuJianShanCTF2025",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__GuJianShanCTF2025",
+      "size_bytes": 33508,
+      "elapsed_seconds": 1.87
+    },
+    {
+      "repo": "2026-zjsdxs-qualifier",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2026-zjsdxs-qualifier",
+      "size_bytes": 38941,
+      "elapsed_seconds": 0.65
+    },
+    {
+      "repo": "2025-jswa",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-jswa",
+      "size_bytes": 21108786,
+      "elapsed_seconds": 1.37
+    },
+    {
+      "repo": "2025-SDNISC-haixuan",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-SDNISC-haixuan",
+      "size_bytes": 32711,
+      "elapsed_seconds": 0.71
+    },
+    {
+      "repo": "2025-OpenHarmonyCTF",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-OpenHarmonyCTF",
+      "size_bytes": 30072,
+      "elapsed_seconds": 0.64
+    },
+    {
+      "repo": "2024-zjsdxs-qualifier",
+      "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2024-zjsdxs-qualifier",
+      "size_bytes": 34827,
+      "elapsed_seconds": 0.67
+    }
+  ],
+  "already_cloned": 12,
+  "failed": [],
+  "free_gib_after": 18.95
+}

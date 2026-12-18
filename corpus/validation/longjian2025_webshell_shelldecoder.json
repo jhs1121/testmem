@@ -1,0 +1,55 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals network forensics",
+  "source": "CTF-Archives/2025-LongjianCup-Finals plus public writeup https://xz.aliyun.com/news/18957",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "1.webshell/flag.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "encrypted marker/XOR/zlib PHP webshell request and response decryption",
+        "styled HTML hidden fragment reconstruction",
+        "HTTP object export"
+      ],
+      "observed_results": {
+        "marker_xor_gz_webshell_decoded_rows": {"request": 8, "response": 8},
+        "recovered_values": ["/app", "part2!@#", "The_Last_Part_U_Fin3"],
+        "seCr3t_html_fragments": "dGhpc0lzUGFzcw==",
+        "decoded_zip_password": "thisIsPass"
+      },
+      "public_expected_answer": "flag{/app_part2!@#_The_Last_Part_U_Fin3}"
+    },
+    {
+      "name": "5.ShellDecoder/1.pcap",
+      "status": "validated",
+      "capabilities": ["single-character DNS hexadecimal exfiltration reconstruction", "recursive nested Base64 decoding"],
+      "observed_results": {
+        "dns_query_count": 384,
+        "decoded_bytes": 192,
+        "final_password_candidate": "yQkCAH1x@HdY811u"
+      }
+    },
+    {
+      "name": "5.ShellDecoder/2.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "multipart form parsing without corrupting Base64 plus signs",
+        "obfuscated PHP shell deobfuscation",
+        "cookie-carried webshell command decoding",
+        "GBK/GB18030 Windows command output decoding",
+        "numbered hex fragment reassembly into ZIP",
+        "HTTP object export"
+      ],
+      "observed_results": {
+        "webshell_decrypted_payloads": 33,
+        "cookie_webshell_command_indicators": 20,
+        "cookie_webshell_file_reassembly": {"parts": 11, "bytes": 894, "format": "ZIP"},
+        "zip_member": "key.txt",
+        "zip_password_validated": "yQkCAH1x@HdY811u",
+        "fragment_zero_suffix": "-49bf-90f6-04ee62eacb06}",
+        "unique_embedded_hex_candidate": "da2daa7f"
+      },
+      "notes": "Public writeup confirms the recovered ZIP is a dictionary for a later Godzilla key; automatic cross-artifact use of that dictionary remains a future enhancement."
+    }
+  ]
+}

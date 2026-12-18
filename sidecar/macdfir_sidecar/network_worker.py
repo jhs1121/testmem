@@ -18,14 +18,14 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, unquote_to_bytes, urlsplit
 
 from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
 
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
-HTTP_START = re.compile(rb"(?m)^((GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH)\s+[^\s]+\s+HTTP/|HTTP/\d(?:\.\d)?\s+\d{3})")
+HTTP_START = re.compile(rb"((GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH)\s+[^\s]+\s+HTTP/|HTTP/\d(?:\.\d)?\s+\d{3})")
 MAX_STREAM_BYTES = 5 * 1024 * 1024
 BODY_PREVIEW = 2000
 
@@ -272,6 +272,30 @@ def http_messages(data: bytes) -> list[dict[str, Any]]:
 
 def parse_form_fields(headers: dict[str, str], body: bytes) -> dict[str, str]:
     content_type = headers.get("content-type", "")
+    if "multipart/form-data" in content_type.lower():
+        boundary_match = re.search(r'boundary=(?:"([^"]+)"|([^;\s]+))', content_type, re.I)
+        if not boundary_match:
+            return {}
+        boundary = (boundary_match.group(1) or boundary_match.group(2)).encode("latin1", "replace")
+        delimiter = b"--" + boundary
+        parsed_multipart: dict[str, str] = {}
+        for part in body[:2 * 1024 * 1024].split(delimiter)[1:40]:
+            part = part.strip(b"\r\n")
+            if not part or part == b"--" or b"\r\n\r\n" not in part:
+                continue
+            header_blob, value = part.split(b"\r\n\r\n", 1)
+            header_text = header_blob.decode("latin1", "replace")
+            disposition = re.search(r'Content-Disposition:\s*form-data;\s*name="([^"]{1,120})"(?:;\s*filename="([^"]{0,240})")?', header_text, re.I)
+            if not disposition:
+                continue
+            field_name = disposition.group(1)
+            filename = disposition.group(2) or ""
+            value = value.rstrip(b"\r\n-")
+            if len(parsed_multipart) < 80:
+                parsed_multipart[field_name] = value[:512 * 1024].decode("utf-8", "replace")
+            if filename:
+                parsed_multipart[field_name + ".filename"] = filename
+        return parsed_multipart
     sample = body[:500]
     printable = sum(1 for byte in sample if byte in b"\r\n\t" or 32 <= byte < 127)
     mostly_text = bool(sample) and printable / len(sample) > 0.85
@@ -389,7 +413,7 @@ def meaningful_decoded(data: bytes) -> bool:
     if not data:
         return False
     lowered = data[:262144].lower()
-    return data.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"\x89PNG", b"\xff\xd8\xff", b"%PDF", b"\x1f\x8b", b"RIFF")) or any(token in lowered for token in (b"flag{", b"maloy{", b"http://", b"https://", b"password", b"username", b"note", b"-----begin")) or printable_ratio(data) > 0.82
+    return data.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"\x89PNG", b"\xff\xd8\xff", b"%PDF", b"\x1f\x8b", b"RIFF")) or any(token in lowered for token in (b"flag{", b"maloy{", b"http://", b"https://", b"password", b"username", b"note", b"-----begin", b"assert|", b"eval(", b"function", b"getbasicsinfo", b"$_post", b"base64_decode")) or printable_ratio(data) > 0.82
 
 
 def object_magic(data: bytes) -> str:
@@ -432,6 +456,13 @@ def decode_transformations(data: bytes, max_depth: int = 4, max_rows: int = 160)
                 except Exception:
                     pass
         text = value[:2 * 1024 * 1024]
+        if b"%" in text[:512 * 1024]:
+            try:
+                url_decoded = unquote_to_bytes(text)
+                if url_decoded != text:
+                    candidates.append(("url-encoded", url_decoded))
+            except Exception:
+                pass
         compact_hex = re.sub(rb"\s+", b"", text.strip())
         if len(compact_hex) >= 16 and len(compact_hex) % 2 == 0 and len(compact_hex) <= 2 * 1024 * 1024 and re.fullmatch(rb"[0-9A-Fa-f]+", compact_hex):
             try:
@@ -559,7 +590,10 @@ def decode_transformations(data: bytes, max_depth: int = 4, max_rows: int = 160)
                         except Exception:
                             pass
                     candidates.append((label, text_value.encode()))
-        if len(value) <= 512 * 1024:
+        # Do not bit-flip plaintext that is already meaningful: XOR-0x20 merely
+        # swaps ASCII case and otherwise manufactures thousands of false decoded
+        # objects from ordinary HTTP/Telnet traffic.
+        if len(value) <= 512 * 1024 and printable_score(value[: min(len(value), 256 * 1024)]) < 0.80:
             sample = value[:256 * 1024]
             for key in range(1, 256):
                 decoded = bytes(byte ^ key for byte in sample)
@@ -779,7 +813,7 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
         data = bytes(source.get("payload") or b"")
         if not data:
             continue
-        for decoded in decode_transformations(data):
+        for decoded in decode_transformations(data, max_depth=8 if str(source.get("kind", "")).startswith("dns_") else 4):
             path = decoded.get("encoding_path") or []
             row = {key: value for key, value in source.items() if key != "payload"}
             row.update({key: value for key, value in decoded.items() if key != "decoded_data"})
@@ -1503,9 +1537,536 @@ def analyze_ics_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...],
     return rows, ics_indicators
 
 
-def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
+def marker_xor_key_candidates(key_material: dict[str, set[str]] | None = None) -> list[tuple[str, bytes, bytes, bytes]]:
+    seeds = ["123456", "pass", "password", "admin", "key", "shell", "rebeyond"]
+    if key_material:
+        seeds = sorted(key_material.get("passwords", set())) + seeds
+        seeds += sorted(key_material.get("keys", set()))
+    candidates: list[tuple[str, bytes, bytes, bytes]] = []
+    seen = set()
+    for seed in seeds:
+        if not seed or len(seed) > 100:
+            continue
+        digest = hashlib.md5(str(seed).encode()).hexdigest()
+        label = "marker-md5:" + str(seed)
+        if digest in seen:
+            continue
+        seen.add(digest)
+        candidates.append((label, digest[:8].encode(), digest[8:20].encode(), digest[20:32].encode()))
+    return candidates
+
+
+def decrypt_marker_xor_gz_payload(data: bytes, key: bytes, head_marker: bytes, tail_marker: bytes) -> tuple[bytes, str]:
+    if not data or len(data) > 2 * 1024 * 1024 or head_marker not in data or tail_marker not in data:
+        return b"", ""
+    pattern = re.escape(head_marker) + rb"([A-Za-z0-9+/=\s]{8,2000000})" + re.escape(tail_marker)
+    match = re.search(pattern, data)
+    if not match:
+        return b"", ""
+    compact = re.sub(rb"\s+", b"", match.group(1))
+    try:
+        encrypted = base64.b64decode(compact + b"=" * ((-len(compact)) % 4), validate=False)
+    except Exception:
+        return b"", ""
+    if not encrypted:
+        return b"", ""
+    xored = bytes(byte ^ key[index % len(key)] for index, byte in enumerate(encrypted))
+    try:
+        plaintext = zlib.decompress(xored)
+        transforms = "markers/base64/xor-key/zlib"
+    except Exception:
+        plaintext = xored
+        transforms = "markers/base64/xor-key"
+    if webshell_plaintext_valid(plaintext, request_side=True) or webshell_plaintext_valid(plaintext) or re.fullmatch(rb"[ -~\r\n\t]{1,10000}", plaintext):
+        return plaintext, transforms
+    return b"", ""
+
+
+def xor_cycle(data: bytes, key: bytes) -> bytes:
+    if not key:
+        return b""
+    return bytes(byte ^ key[(index + 1) & 15] for index, byte in enumerate(data))
+
+
+def webshell_key_candidates(form: dict[str, Any] | None = None, path: str = "") -> list[tuple[str, bytes]]:
+    seeds: list[str] = []
+
+    def add(value: str) -> None:
+        value = str(value or "").strip().strip("'\"`")
+        if value and len(value) <= 80 and value not in seeds:
+            seeds.append(value)
+
+    for seed in ("key", "rebeyond", "pass", "shell", "admin", "password", "123456"):
+        add(seed)
+    for key_name in (form or {}).keys():
+        add(str(key_name))
+    stem = Path(str(path or "").split("?", 1)[0]).stem
+    if stem:
+        add(stem)
+    candidates: list[tuple[str, bytes]] = []
+    for seed in seeds[:16]:
+        if re.fullmatch(r"[0-9a-fA-F]{16}", seed):
+            candidates.append(("direct:" + seed, seed.encode()))
+        candidates.append(("md5:" + seed, hashlib.md5(seed.encode()).hexdigest()[:16].encode()))
+    deduped: list[tuple[str, bytes]] = []
+    seen = set()
+    for label, key in candidates:
+        if key not in seen:
+            seen.add(key)
+            deduped.append((label, key))
+    return deduped[:24]
+
+
+def webshell_plaintext_valid(data: bytes, request_side: bool = False) -> bool:
+    if not data or len(data) < 4:
+        return False
+    if data.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"\x89PNG", b"\xff\xd8\xff", b"%PDF", b"SQLite format 3\x00")):
+        return True
+    lowered = data[:262144].lower()
+    code_tokens = (b"function", b"eval", b"assert", b"getbasicsinfo", b"$_post", b"base64_decode", b"runtime", b"exec(", b"system(", b"echo ", b"return ", b"methodname")
+    data_tokens = (b"flag{", b"password", b"username", b"directory", b"lastmodified", b"cmd", b"whoami", b"ifconfig", b"volume serial", b"[{", b"root:", b"uid=", b"\"status\"", b"\"msg\"")
+    if request_side:
+        if lowered.startswith((b"methodname", b"parameters", b"filename", b"cmd")) and len(data) >= 8:
+            return True
+        code_hits = sum(token in lowered for token in code_tokens)
+        return code_hits >= 2 and printable_ratio(data) > 0.60
+    if any(token in lowered for token in code_tokens + data_tokens):
+        return printable_ratio(data) > 0.55
+    return printable_ratio(data) > 0.90 and len(data) >= 32
+
+
+def decrypt_godzilla_base64_payload(encoded: bytes | str, key: bytes) -> bytes:
+    if isinstance(encoded, str):
+        encoded = encoded.encode("utf-8", "ignore")
+    compact = re.sub(rb"\s+", b"", encoded.strip())
+    if len(compact) < 16 or len(compact) > 2 * 1024 * 1024 or not re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact):
+        return b""
+    try:
+        padded = compact + b"=" * ((-len(compact)) % 4)
+        raw = base64.b64decode(padded, validate=True)
+    except Exception:
+        return b""
+    return xor_cycle(raw, key)
+
+
+def decrypt_godzilla_response_payload(response_body: bytes, key: bytes) -> tuple[bytes, str]:
+    body = response_body.strip()
+    transforms = []
+    if len(body) > 32:
+        # PHP_XOR_BASE64 wraps the encrypted payload with md5(pass.key) halves.
+        candidate = body[16:-16]
+        if len(candidate) >= 16:
+            body = candidate
+            transforms.append("godzilla-md5-wrapper")
+    decoded = decrypt_godzilla_base64_payload(body, key)
+    if decoded:
+        transforms.extend(["base64", "xor-key"])
+    else:
+        decoded = xor_cycle(body[:2 * 1024 * 1024], key)
+        transforms.append("xor-key")
+    for label, data in (("gzip", decoded),):
+        try:
+            inflated = gzip.decompress(data)
+            if inflated:
+                return inflated, "/".join(transforms + [label])
+        except Exception:
+            pass
+    try:
+        inflated = zlib.decompress(decoded, 16 + zlib.MAX_WBITS)
+        if inflated:
+            return inflated, "/".join(transforms + ["gzip-zlib"])
+    except Exception:
+        pass
+    return decoded, "/".join(transforms)
+
+
+def decrypt_eval_xor_base64_wrapper(value: str) -> bytes:
+    match = re.search(r"eval\s*\(\s*base64_decode\s*\(\s*strrev\s*\(\s*urldecode\s*\(\s*'([^']{16,2000000})'\s*\)\s*\)\s*\)", value, re.I | re.S)
+    if not match:
+        return b""
+    try:
+        inner = unquote(match.group(1))[::-1]
+        return base64.b64decode(inner + "=" * ((-len(inner)) % 4), validate=False)
+    except Exception:
+        return b""
+
+
+def decrypt_behinder_payload(data: bytes, key: bytes) -> tuple[bytes, str]:
+    if not data or len(data) > 2 * 1024 * 1024:
+        return b"", ""
+    candidate = data.strip()
+    transforms = []
+    if re.fullmatch(rb"[A-Za-z0-9+/\s]+={0,2}", candidate) and len(candidate) >= 32:
+        compact = re.sub(rb"\s+", b"", candidate)
+        try:
+            candidate = base64.b64decode(compact + b"=" * ((-len(compact)) % 4), validate=True)
+            transforms.append("base64")
+        except Exception:
+            pass
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        usable = candidate[: len(candidate) // 16 * 16]
+        if len(usable) >= 16:
+            probe_size = max(16, min(len(usable), 4096) // 16 * 16)
+            for mode_name, mode_factory in (("aes-128-cbc-zero-iv", lambda: modes.CBC(b"\x00" * 16)), ("aes-128-ecb", modes.ECB)):
+                probe_decryptor = Cipher(algorithms.AES(key), mode_factory()).decryptor()
+                probe_plaintext = probe_decryptor.update(usable[:probe_size]) + probe_decryptor.finalize()
+                if not (webshell_plaintext_valid(probe_plaintext, request_side=True) or webshell_plaintext_valid(probe_plaintext) or probe_plaintext.lower().startswith((b"assert|", b"eval", b"function"))):
+                    continue
+                decryptor = Cipher(algorithms.AES(key), mode_factory()).decryptor()
+                plaintext = decryptor.update(usable) + decryptor.finalize()
+                plaintext = plaintext.rstrip(b"\x00")
+                return plaintext, "/".join(transforms + [mode_name])
+    except Exception:
+        pass
+    plaintext = xor_cycle(candidate, key)
+    if webshell_plaintext_valid(plaintext, request_side=True):
+        return plaintext, "/".join(transforms + ["xor-key"])
+    return b"", ""
+
+
+def update_webshell_key_material(text: str | bytes, key_material: dict[str, set[str]] | None) -> None:
+    """Recover shell encryption keys from uploaded shell source or SQL hex blobs."""
+    if key_material is None or not text:
+        return
+    data = text if isinstance(text, bytes) else text.encode("latin1", "ignore")
+    variants = [data]
+    try:
+        decoded_url = unquote_to_bytes(data[:512 * 1024])
+        if decoded_url != data[: len(decoded_url)]:
+            variants.append(decoded_url)
+    except Exception:
+        pass
+    for variant in list(variants):
+        for match in re.finditer(rb"0x([0-9a-fA-F]{100,200000})|(?<![0-9a-fA-F])([0-9a-fA-F]{100,200000})(?![0-9a-fA-F])", variant):
+            token = match.group(1) or match.group(2)
+            if len(token) % 2:
+                token = token[:-1]
+            try:
+                decoded_hex = binascii.unhexlify(token)
+            except Exception:
+                continue
+            if any(marker in decoded_hex.lower() for marker in (b"$key", b"openssl_decrypt", b"error_reporting", b"session_start")):
+                variants.append(decoded_hex)
+            if len(variants) >= 12:
+                break
+    for variant in list(variants):
+        for token in re.findall(rb"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{100,200000}={0,2})(?![A-Za-z0-9+/=])", variant)[:12]:
+            if len(token) % 4:
+                continue
+            try:
+                decoded_b64 = base64.b64decode(token, validate=True)
+            except Exception:
+                continue
+            if any(marker in decoded_b64.lower() for marker in (b"$key", b"openssl_decrypt", b"session_start", b"behinder")):
+                variants.append(decoded_b64)
+            if len(variants) >= 16:
+                break
+    for variant in variants[:16]:
+        lowered = variant.lower()
+        if not any(marker in lowered for marker in (b"$key", b"openssl_decrypt", b"behinder", b"session_start")):
+            continue
+        for match in re.finditer(b"\\$key\\s*=\\s*[\"']([0-9a-fA-F]{16})[\"']", variant, re.I):
+            key_material.setdefault("keys", set()).add(match.group(1).decode().lower())
+        for match in re.finditer(b"(?:password|pass|\\xe5\\xaf\\x86\\xe7\\xa0\\x81)\\s*[:=]\\s*[\"']?([A-Za-z0-9_@#%^+=.-]{3,80})", variant, re.I):
+            key_material.setdefault("passwords", set()).add(match.group(1).decode("latin1", "ignore"))
+
+
+def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any], request_body: bytes, response_body: bytes, key_material: dict[str, set[str]] | None = None) -> list[dict[str, Any]]:
+    """Try bounded default/candidate-key decryption for Godzilla and Behinder traffic."""
+    rows: list[dict[str, Any]] = []
+    if len(request_body) > 2 * 1024 * 1024 or len(response_body) > 2 * 1024 * 1024:
+        return rows
+    update_webshell_key_material(path, key_material)
+    update_webshell_key_material(request_body[:512 * 1024], key_material)
+    seen_keys = set()
+
+    def add_row(kind: str, direction: str, payload: bytes, key_label: str, transforms: str) -> None:
+        if not payload or len(rows) >= 12:
+            return
+        digest = hashlib.sha256(payload[:2 * 1024 * 1024]).hexdigest()
+        key = (kind, direction, digest)
+        if key in seen_keys:
+            return
+        seen_keys.add(key)
+        rows.append({"kind": kind, "protocol": "HTTP", "direction": direction, "path": path, "key_candidate": key_label, "transforms": transforms, "payload": payload})
+
+    for field, value in (form or {}).items():
+        text_value = str(value)
+        if len(text_value) < 24:
+            continue
+        wrapper_plaintext = decrypt_eval_xor_base64_wrapper(text_value)
+        if webshell_plaintext_valid(wrapper_plaintext, request_side=True):
+            add_row("antsword_eval_wrapper_decoded", "request", wrapper_plaintext, "none", "urldecode/strrev/base64")
+            if key_material is not None:
+                wrapper_text = wrapper_plaintext.decode("utf-8", "ignore")
+                pass_match = re.search("\\$pass\\s*=\\s*[\"']([^\"']{1,80})[\"']", wrapper_text)
+                direct_key_match = re.search("\\$key\\s*=\\s*[\"']([0-9a-fA-F]{16})[\"']", wrapper_text)
+                if pass_match:
+                    key_material.setdefault("passwords", set()).add(pass_match.group(1))
+                if direct_key_match:
+                    key_material.setdefault("keys", set()).add(direct_key_match.group(1).lower())
+
+    marker_rows = 0
+    for direction, payload in (("request", request_body), ("response", response_body)):
+        if len(payload.strip()) < 24:
+            continue
+        for key_label, key, head_marker, tail_marker in marker_xor_key_candidates(key_material)[:16]:
+            plaintext, transforms = decrypt_marker_xor_gz_payload(payload, key, head_marker, tail_marker)
+            if plaintext:
+                add_row("marker_xor_gz_webshell_decoded", direction, plaintext, key_label, transforms)
+                marker_rows += 1
+                break
+        if marker_rows >= 2:
+            break
+
+    dynamic_candidates: list[tuple[str, bytes]] = []
+    if key_material:
+        for direct_key in sorted(key_material.get("keys", set())):
+            dynamic_candidates.append(("direct-shell-key:" + direct_key, direct_key.encode()))
+        for password in sorted(key_material.get("passwords", set())):
+            dynamic_candidates.append(("md5-shell-password:" + password, hashlib.md5(password.encode()).hexdigest()[:16].encode()))
+    keys = dynamic_candidates + webshell_key_candidates(form, path)
+
+    for field, value in (form or {}).items():
+        text_value = str(value)
+        if len(text_value) < 24 or len(text_value) > 2 * 1024 * 1024 or not re.fullmatch(r"[A-Za-z0-9+/=\s]+", text_value):
+            continue
+        for key_label, key in keys[:12]:
+            plaintext = decrypt_godzilla_base64_payload(text_value, key)
+            if webshell_plaintext_valid(plaintext, request_side=True):
+                add_row("godzilla_xor_base64_decoded", "request", plaintext, key_label, "base64/xor-key")
+                break
+
+    # Behinder POSTs are usually a raw base64 AES-ECB blob without form keys.
+    if method == "POST" and len(request_body.strip()) >= 48 and not form:
+        for key_label, key in keys[:10]:
+            plaintext, transforms = decrypt_behinder_payload(request_body, key)
+            if plaintext:
+                raw_kind = "godzilla_xor_raw_decoded" if any(token in plaintext[:8192].lower() for token in (b"$parameters=array", b"getbasicsinfo", b"function run(")) else "behinder_decoded"
+                add_row(raw_kind, "request", plaintext, key_label, transforms)
+                break
+
+    if len(response_body.strip()) >= 16:
+        response_text = response_body.strip()
+        looks_godzilla_b64 = len(response_text) > 48 and re.fullmatch(rb"[0-9a-fA-F]{16}[A-Za-z0-9+/=\s]+[0-9a-fA-F]{16}", response_text[: min(len(response_text), 2 * 1024 * 1024)]) is not None
+        looks_raw_binary = printable_ratio(response_text[:4096]) < 0.55
+        if looks_godzilla_b64 or looks_raw_binary:
+            for key_label, key in keys[:10]:
+                plaintext, transforms = decrypt_godzilla_response_payload(response_text, key)
+                if webshell_plaintext_valid(plaintext):
+                    add_row("godzilla_response_decoded", "response", plaintext, key_label, transforms)
+                    break
+        looks_base64_blob = len(response_text) >= 48 and re.fullmatch(rb"[A-Za-z0-9+/=\s]+", response_text[: min(len(response_text), 2 * 1024 * 1024)]) is not None
+        if printable_ratio(response_text[:4096]) < 0.90 or looks_base64_blob:
+            for key_label, key in keys[:10]:
+                plaintext, transforms = decrypt_behinder_payload(response_text, key)
+                if plaintext and webshell_plaintext_valid(plaintext):
+                    raw_kind = "godzilla_xor_raw_decoded" if any(token in plaintext[:8192].lower() for token in (b"$parameters=array", b"getbasicsinfo", b"function run(")) else "behinder_decoded"
+                    add_row(raw_kind, "response", plaintext, key_label, transforms)
+                    break
+    return rows
+
+
+def extract_styled_html_fragments(data: bytes) -> dict[str, Any]:
+    """Recover text split across colored/hidden HTML spans."""
+    if not data or len(data) > 2 * 1024 * 1024 or b"<" not in data:
+        return {}
+    text = data.decode("utf-8", "ignore")
+    fragments: list[str] = []
+    for match in re.finditer(r"<span\b([^>]*)>(.*?)</span>", text, re.I | re.S):
+        attrs = match.group(1).lower()
+        hidden_like = any(token in attrs for token in ("text-red", "color:red", "display:none", "visibility:hidden", "font-size:0", "opacity:0"))
+        if not hidden_like:
+            continue
+        fragment = re.sub(r"<[^>]+>", "", match.group(2))
+        fragment = fragment.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").strip()
+        if fragment:
+            fragments.append(fragment)
+    joined = "".join(fragments).strip()
+    if len(joined) < 6 or len(joined) > 8192:
+        return {}
+    result: dict[str, Any] = {"joined_text": joined, "fragment_count": len(fragments)}
+    compact = re.sub(r"\s+", "", joined)
+    if len(compact) >= 8 and len(compact) % 4 == 0 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact):
+        try:
+            decoded = base64.b64decode(compact, validate=True)
+            if meaningful_decoded(decoded) or printable_ratio(decoded) > 0.85:
+                result["decoded_text"] = decoded.decode("utf-8", "replace")
+                result["answer_candidate"] = result["decoded_text"]
+                result["encoding"] = "base64"
+        except Exception:
+            pass
+    return result
+
+
+def analyze_cookie_webshell(request_headers: dict[str, str], response_headers: dict[str, str]) -> dict[str, Any]:
+    """Decode cookie-carried PHP webshell commands and wrapped base64 responses."""
+    cookie_header = request_headers.get("cookie", "")
+    if not cookie_header:
+        return {}
+    cookies: dict[str, str] = {}
+    for item in cookie_header.split(";"):
+        if "=" in item:
+            key, value = item.strip().split("=", 1)
+            if len(key) <= 80:
+                cookies[key] = value
+    command_cookie = cookies.get("cm") or cookies.get("cmd") or cookies.get("c")
+    response_name = cookies.get("cn") or cookies.get("cookie") or ""
+    wrap_value = cookies.get("cp") or cookies.get("prefix") or ""
+    if not command_cookie:
+        return {}
+    try:
+        compact = re.sub(r"\s+", "", command_cookie)
+        command = base64.b64decode(compact + "=" * ((-len(compact)) % 4), validate=False)
+    except Exception:
+        return {}
+    if not command or len(command) > 8192 or printable_ratio(command) < 0.75:
+        return {}
+    result: dict[str, Any] = {"command": command.decode("utf-8", "replace"), "command_cookie": "cm" if cookies.get("cm") else ("cmd" if cookies.get("cmd") else "c"), "command_bytes": command}
+    if response_name:
+        result["response_cookie"] = response_name
+    if wrap_value:
+        result["response_wrapper"] = wrap_value
+    set_cookie = response_headers.get("set-cookie", "")
+    if response_name and set_cookie:
+        match = re.search(r"(?:^|[;,]\s*)" + re.escape(response_name) + r"=([^;\r\n]+)", set_cookie)
+        if match:
+            wrapped = unquote_to_bytes(match.group(1))
+            prefix = wrap_value.encode("latin1", "replace") if wrap_value else b""
+            inner = wrapped
+            wrappers = []
+            if prefix and inner.startswith(prefix):
+                inner = inner[len(prefix):]
+                wrappers.append("prefix")
+            if prefix and inner.endswith(prefix):
+                inner = inner[:-len(prefix)]
+                wrappers.append("suffix")
+            try:
+                compact_response = re.sub(rb"\s+", b"", inner)
+                response_payload = base64.b64decode(compact_response + b"=" * ((-len(compact_response)) % 4), validate=False)
+            except Exception:
+                response_payload = b""
+            if response_payload:
+                result["response_bytes"] = response_payload
+                result["response_transforms"] = ["url-encoded"] + wrappers + ["base64"]
+    return result
+
+
+def analyze_webshell_target(target: str) -> dict[str, Any]:
+    """Extract webshell deployment details from SQLi/LFI/RFI request targets."""
+    decoded = unquote(target)
+    result: dict[str, Any] = {}
+    parameter_match = re.search("\\$_(?:POST|REQUEST|GET)\\s*\\[\\s*[\"']([^\"']{1,100})[\"']\\s*\\]", decoded, re.I)
+    if parameter_match and "eval" in decoded.lower():
+        result["parameter_names"] = [parameter_match.group(1)]
+        result["answer_candidate"] = parameter_match.group(1)
+    outfile_match = re.search("(?i)into\\s+(?:outfile|dumpfile)\\s+[\"']([^\"']{1,240})[\"']", decoded)
+    if outfile_match:
+        result["written_files"] = [outfile_match.group(1)]
+    if result:
+        result["deployment_vector"] = "sql-write" if outfile_match else "request-target"
+    return result
+
+
+def analyze_obfuscated_php_shell(data: bytes) -> dict[str, Any]:
+    """Decode common PHP webshell obfuscation chains seen in traffic races."""
+    if not data or len(data) > 2 * 1024 * 1024:
+        return {}
+    lowered_input = data.lower()
+    if b"base64" not in lowered_input and b"str_replace" not in lowered_input and b"strrev" not in lowered_input:
+        return {}
+    text = data.decode("utf-8", "ignore")
+    encoded_candidates: list[tuple[str, str]] = []
+    for match in re.finditer("str_replace\\s*\\([^,]{1,80},[^,]{1,80},\\s*[\"']([^\"']{80,30000})[\"']\\s*\\)", text, re.I | re.S):
+        encoded_candidates.append(("str_replace-base64", match.group(1)))
+    for match in re.finditer("base64_decode\\s*\\(\\s*[\"']([A-Za-z0-9+/=\\s]{80,30000})[\"']\\s*\\)", text, re.I | re.S):
+        encoded_candidates.append(("base64_decode", match.group(1)))
+    decoded_shells: list[str] = []
+    transforms: list[str] = []
+    seen = set()
+    for transform, encoded in encoded_candidates[:8]:
+        compact = re.sub(r"\s+", "", encoded)
+        if len(compact) < 48 or len(compact) > 30000 or not re.fullmatch(r"[A-Za-z0-9+/=]+", compact):
+            continue
+        try:
+            decoded = base64.b64decode(compact + "=" * ((-len(compact)) % 4), validate=True)
+        except Exception:
+            try:
+                decoded = base64.b64decode(compact + "=" * ((-len(compact)) % 4), validate=False)
+            except Exception:
+                continue
+        lowered = decoded.lower()
+        if not any(token in lowered for token in (b"$_cookie", b"$_post", b"$_request", b"$_get", b"system(", b"eval(", b"assert(", b"shell_exec", b"setcookie")):
+            continue
+        decoded_text = decoded.decode("utf-8", "replace")
+        digest = hashlib.sha256(decoded).hexdigest()
+        if digest not in seen:
+            seen.add(digest)
+            decoded_shells.append(decoded_text[:4000])
+            if transform not in transforms:
+                transforms.append(transform)
+    if not decoded_shells:
+        return {}
+    parameter_names: list[str] = []
+    for shell in decoded_shells:
+        for parameter in re.findall("\\$_(?:COOKIE|POST|REQUEST|GET)\\s*\\[\\s*[\"']([^\"']{1,80})[\"']\\s*\\]", shell, re.I):
+            if parameter not in parameter_names:
+                parameter_names.append(parameter)
+    result: dict[str, Any] = {"parameter_names": parameter_names[:20], "decoded_obfuscated_shells": decoded_shells[:4], "obfuscation_transforms": transforms}
+    if parameter_names:
+        result["answer_candidate"] = ",".join(parameter_names[:6])
+    return result
+
+
+def analyze_webshell_form(form: dict[str, Any]) -> dict[str, Any]:
+    """Extract semantic webshell details from decoded HTTP form fields."""
+    if not isinstance(form, dict) or not form:
+        return {}
+    pairs = [(str(key), str(value)) for key, value in form.items()]
+    joined = "\n".join(f"{key}={value}" for key, value in pairs)
+    lowered = joined.lower()
+    suspicious_tokens = ("eval(", "system(", "file_put_contents", "base64_decode", "shell_exec", "passthru", "assert(", "exec(", "cmd.exe", "/bin/sh", "whoami", "ifconfig", "ipconfig", "echo ", "ini_set", "php_uname", "posix_getpwuid", "dirname(", "file_get_contents", "fwrite", "move_uploaded_file")
+    if not any(token in lowered for token in suspicious_tokens):
+        return {}
+    commands = []
+    for _key, value in pairs:
+        for match in re.finditer(r"(?i)(?:system|shell_exec|passthru|exec)\s*\(\s*['\"]([^'\"]{1,500})['\"]", value):
+            command = match.group(1).strip()
+            if command and command not in commands:
+                commands.append(command)
+    written_files = []
+    decoded_writers = []
+    shell_parameters = []
+    for key, value in pairs:
+        for match in re.finditer(r"(?i)file_put_contents\s*\(\s*['\"]([^'\"]{1,240})['\"]\s*,\s*base64_decode\s*\(\s*['\"]([A-Za-z0-9+/=\s]{16,20000})['\"]", value):
+            filename = match.group(1)
+            if filename not in written_files:
+                written_files.append(filename)
+            try:
+                decoded_writer = base64.b64decode(re.sub(r"\s+", "", match.group(2)), validate=True).decode("utf-8", "replace")
+            except Exception:
+                decoded_writer = ""
+            if decoded_writer:
+                decoded_writers.append({"filename": filename, "preview": decoded_writer[:1000]})
+                for parameter in re.findall(r"\$_(?:POST|REQUEST|GET)\s*\[\s*['\"]([^'\"]{1,80})['\"]\s*\]", decoded_writer, re.I):
+                    if parameter not in shell_parameters:
+                        shell_parameters.append(parameter)
+        if re.fullmatch(r"[A-Za-z0-9_@.-]{1,80}", key) and any(token in value.lower() for token in suspicious_tokens) and key not in shell_parameters:
+            shell_parameters.append(key)
+    result = {"parameter_names": shell_parameters[:20], "commands": commands[:50], "written_files": written_files[:20]}
+    if decoded_writers:
+        result["decoded_file_writers"] = decoded_writers[:10]
+    return result
+
+
+def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
+    webshell_decoded_rows: list[dict[str, Any]] = []
+    webshell_key_material: dict[str, set[str]] = {"passwords": set(), "keys": set()}
+    seen_cookie_webshell_payloads: set[tuple[str, str]] = set()
+    cookie_file_parts: dict[tuple[str, str], dict[int, bytes]] = defaultdict(dict)
     stats = defaultdict(int)
     object_rows: list[dict[str, Any]] = []
     object_bytes = 0
@@ -1562,12 +2123,21 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "location": response_headers.get("location", ""),
                     "content_type": response_headers.get("content-type", ""),
                     "response_body_preview": clean_text(response_body, BODY_PREVIEW),
+                    "response_body_length": len(response_body),
                     "request_content_decoding": request_transforms,
                     "response_content_decoding": response_transforms,
                     "response_headers": response_headers,
                     "stream_truncated": truncated,
                 }
-                if object_dir is not None and response_body and (len(response_body) >= 8 or response_headers.get("content-range")) and len(object_rows) < 400 and object_bytes + len(response_body) <= 100 * 1024 * 1024:
+                for decoded_row in extract_webshell_cryptopayloads(method, path, form, request_body, response_body, webshell_key_material):
+                    if len(webshell_decoded_rows) >= 500:
+                        break
+                    decoded_row.update({"timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host})
+                    webshell_decoded_rows.append(decoded_row)
+                status_int = int(status) if str(status).isdigit() else 0
+                strong_object_magic = response_body.startswith((b"MZ", b"PK\x03\x04", b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"\x7fELF", b"SQLite format 3\x00", b"7z\xbc\xaf", b"Rar!\x1a\x07"))
+                error_response = 400 <= status_int < 600 and not strong_object_magic and len(response_body) < 64 * 1024
+                if object_dir is not None and response_body and not error_response and (len(response_body) >= 8 or response_headers.get("content-range")) and len(object_rows) < 400 and object_bytes + len(response_body) <= 100 * 1024 * 1024:
                     safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + path).strip("_"))[:90] or "object"
                     extension = object_extension(response_headers.get("content-type", ""), response_body)
                     object_name = f"{len(object_rows)+1:04d}_{safe_base}{extension}"
@@ -1594,15 +2164,83 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 if "../" in decoded_target or "..\\" in decoded_target:
                     indicators.append({"timestamp": first_seen, "type": "path_traversal", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": target[:500]})
                 if any(token in combined_text for token in ["redis_port", "redis_host", "db_name", "db_user", "db_pass", "database", "wp-config", ".env"]):
-                    indicators.append({"timestamp": first_seen, "type": "sensitive_config_disclosure", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": clean_text(response_body or request_body, 500)})
+                    successful_response = str(status).startswith("2") and response_body and b"not found" not in response_body[:4096].lower()
+                    # Pure scanner probes without an observed response are too noisy to
+                    # be useful attack evidence; retain only responses or successful disclosure.
+                    if status or response_body:
+                        indicator_type = "sensitive_config_disclosure" if successful_response else "sensitive_config_probe"
+                        indicators.append({"timestamp": first_seen, "type": indicator_type, "severity": "high" if successful_response else "low", "src": src, "dst": dst, "host": host, "path": path, "status": status, "evidence": clean_text(response_body or request_body, 500)})
                 if ".onion" in host.lower() or decoded_target.startswith("/tor/") or dport in {9001, 9030, 9050, 9051} or sport in {9001, 9030, 9050, 9051}:
                     indicators.append({"timestamp": first_seen, "type": "tor_or_darkweb_traffic", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "evidence": target[:500]})
+                config_text = clean_text(response_body or request_body, 20000)
+                user_match = re.search(r"(?i)\b(?:db_?user(?:name)?|database_?user(?:name)?|jdbc_?user(?:name)?|user(?:name)?)\b\s*[:=]\s*['\"]?([A-Za-z0-9_@.-]{2,80})", config_text)
+                pass_match = re.search(r"(?i)\b(?:db_?pass(?:word)?|database_?pass(?:word)?|jdbc_?pass(?:word)?|pass(?:word)?)\b\s*[:=]\s*['\"]?([^\s'\";,]{1,120})", config_text)
+                if user_match and pass_match:
+                    credential = user_match.group(1) + ":" + pass_match.group(1)
+                    indicators.append({"timestamp": first_seen, "type": "database_credentials", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, "username": user_match.group(1), "password": pass_match.group(1), "answer_candidate": credential, "evidence": config_text[:1000]})
+                cve_matches = sorted(set(match.upper() for match in re.findall(r"\bCVE-\d{4}-\d{4,7}\b", combined_text, re.I)))
+                if cve_matches:
+                    filename_match = re.search(r"([A-Za-z0-9_.-]+\.(?:dtd\.xml|xml|so|jar|py|sh|exe|elf))", combined_text, re.I)
+                    cve_answer = cve_matches[0] + ((":" + filename_match.group(1)) if filename_match else "")
+                    indicators.append({"timestamp": first_seen, "type": "cve_exploit_reference", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "cves": cve_matches, "filename": filename_match.group(1) if filename_match else "", "answer_candidate": cve_answer, "evidence": (target + "\n" + config_text)[:1000]})
+                if method == "GET" and str(status).startswith("2") and strong_object_magic:
+                    object_name = Path(path).name or Path(target.split("?", 1)[0]).name
+                    if object_name and len(object_name) <= 160:
+                        indicators.append({"timestamp": first_seen, "type": "tool_or_binary_download", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "filename": object_name, "answer_candidate": object_name, "evidence": target[:500]})
+                target_webshell = analyze_webshell_target(target)
+                if target_webshell:
+                    indicators.append({"timestamp": first_seen, "type": "webshell_deployed", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, **target_webshell, "evidence": target[:1000]})
+                if response_body.startswith((b"->|", b"\x00->|")) or b"->|" in response_body[:256]:
+                    end_marker = response_body.find(b"|<-")
+                    start_marker = response_body.find(b"->|")
+                    if start_marker >= 0 and end_marker > start_marker:
+                        terminal_output = response_body[start_marker + 3:end_marker].strip(b"\x00\r\n\t ")
+                        if terminal_output:
+                            indicators.append({"timestamp": first_seen, "type": "webshell_response_output", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "output_preview": clean_text(terminal_output, 1500), "evidence": clean_text(terminal_output, 500)})
+                webshell_details = analyze_webshell_form(form)
+                obfuscated_details = analyze_obfuscated_php_shell(request_body)
+                if obfuscated_details:
+                    merged = dict(webshell_details)
+                    for detail_key, detail_value in obfuscated_details.items():
+                        if detail_key == "parameter_names":
+                            merged[detail_key] = list(dict.fromkeys(list(merged.get(detail_key, [])) + list(detail_value)))
+                        elif detail_value:
+                            merged[detail_key] = detail_value
+                    webshell_details = merged
+                if webshell_details:
+                    indicators.append({"timestamp": first_seen, "type": "webshell_activity", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, "status": status, **webshell_details, "evidence": (json.dumps(form, ensure_ascii=False) or clean_text(request_body, 1000))[:1000]})
+                styled_hidden = extract_styled_html_fragments(response_body)
+                if styled_hidden:
+                    detail = {"timestamp": first_seen, "type": "html_hidden_text_fragments", "severity": "high", "src": src, "dst": dst, "host": host, "path": path, "status": status, **styled_hidden, "evidence": styled_hidden.get("joined_text", "")[:500]}
+                    indicators.append(detail)
+                    hidden_payload = (styled_hidden.get("decoded_text") or styled_hidden.get("joined_text") or "").encode()
+                    if hidden_payload and len(webshell_decoded_rows) < 500:
+                        webshell_decoded_rows.append({"kind": "html_hidden_text_fragments", "protocol": "HTTP", "direction": "response", "path": path, "timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host, "payload": hidden_payload})
+                cookie_webshell = analyze_cookie_webshell(request["headers"], response_headers)
+                if cookie_webshell:
+                    command_bytes = bytes(cookie_webshell.get("command_bytes") or b"")
+                    response_payload = bytes(cookie_webshell.get("response_bytes") or b"")
+                    indicators.append({"timestamp": first_seen, "type": "cookie_webshell_command", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, "status": status, "command": cookie_webshell.get("command", ""), "answer_candidate": cookie_webshell.get("command", ""), "response_cookie": cookie_webshell.get("response_cookie", ""), "evidence": cookie_webshell.get("command", "")})
+                    part_match = re.fullmatch(r"(?i)(?:type|cat)\s+(\d{1,4})\.(?:txt|part|bin)", str(cookie_webshell.get("command") or "").strip())
+                    if part_match and response_payload:
+                        compact_part = re.sub(rb"\s+", b"", response_payload.strip())
+                        if len(compact_part) >= 8 and len(compact_part) % 2 == 0 and re.fullmatch(rb"[0-9a-fA-F]+", compact_part):
+                            try:
+                                cookie_file_parts[(str(host), str(path))][int(part_match.group(1))] = binascii.unhexlify(compact_part)
+                            except Exception:
+                                pass
+                    for direction_name, payload in (("request", command_bytes), ("response", response_payload)):
+                        digest = hashlib.sha256(payload).hexdigest() if payload else ""
+                        if payload and (direction_name, digest) not in seen_cookie_webshell_payloads and len(webshell_decoded_rows) < 500:
+                            seen_cookie_webshell_payloads.add((direction_name, digest))
+                            webshell_decoded_rows.append({"kind": "cookie_webshell_" + direction_name, "protocol": "HTTP", "direction": direction_name, "path": path, "timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host, "payload": payload})
                 if any(key in form for key in ["cmd", "command", "exec", "shell"]) or any(token in decoded_target for token in ["cmd=", "command=", "shell=", "eval("]):
                     indicators.append({"timestamp": first_seen, "type": "webshell_command", "severity": "critical", "src": src, "dst": dst, "host": host, "path": path, "evidence": json.dumps(form, ensure_ascii=False)[:500] or target[:500]})
                 credential_keys = {key for key in form if any(token in key.lower() for token in ["pass", "pwd"])}
                 user_keys = {key for key in form if any(token in key.lower() for token in ["user", "login", "name"])}
                 if method == "POST" and credential_keys:
-                    row_indicator = {"timestamp": first_seen, "type": "login_attempt", "severity": "medium", "src": src, "dst": dst, "host": host, "path": path, "username": next((form[key] for key in user_keys if form.get(key)), ""), "password_present": True, "status": status, "location": response_headers.get("location", "")}
+                    password_value = next((str(form[key]) for key in sorted(credential_keys) if form.get(key) is not None), "")
+                    row_indicator = {"timestamp": first_seen, "type": "login_attempt", "severity": "medium", "src": src, "dst": dst, "host": host, "path": path, "username": next((form[key] for key in user_keys if form.get(key)), ""), "password": password_value, "password_present": True, "status": status, "location": response_headers.get("location", ""), "response_body_length": len(response_body)}
                     if status in {"200", "301", "302", "303"} and response_headers.get("location") and "login" not in response_headers.get("location", "").lower():
                         row_indicator["type"] = "login_success_candidate"
                         row_indicator["severity"] = "high"
@@ -1617,7 +2255,21 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             login_groups[(str(indicator.get("host")), str(indicator.get("path")), str(indicator.get("src")))].append(indicator)
     for (host, path, src), rows in login_groups.items():
         if len(rows) >= 5:
-            indicators.append({"timestamp": rows[0].get("timestamp", ""), "type": "password_bruteforce", "severity": "high", "src": src, "host": host, "path": path, "attempt_count": len(rows), "success_candidates": sum(1 for row in rows if row.get("type") == "login_success_candidate")})
+            explicit_successes = [row for row in rows if row.get("type") == "login_success_candidate"]
+            success_rows = list(explicit_successes)
+            if not success_rows:
+                response_shapes = defaultdict(list)
+                for row in rows:
+                    response_shapes[(str(row.get("status") or ""), int(row.get("response_body_length") or 0), str(row.get("location") or ""))].append(row)
+                rare_shapes = [shape_rows[0] for shape_rows in response_shapes.values() if len(shape_rows) == 1]
+                if len(rare_shapes) == 1:
+                    success_rows = rare_shapes
+            detail = {"timestamp": rows[0].get("timestamp", ""), "type": "password_bruteforce", "severity": "high", "src": src, "host": host, "path": path, "attempt_count": len(rows), "success_candidates": len(explicit_successes) if explicit_successes else len(success_rows)}
+            if len(success_rows) == 1:
+                success = success_rows[0]
+                credential = str(success.get("username") or "") + ":" + str(success.get("password") or "")
+                detail.update({"username": success.get("username", ""), "password": success.get("password", ""), "credential_candidate": credential, "answer_candidate": credential, "success_status": success.get("status", ""), "success_response_body_length": success.get("response_body_length", 0)})
+            indicators.append(detail)
     if object_dir is not None:
         range_groups: dict[tuple[str, str], list[tuple[int, int, dict[str, Any]]]] = defaultdict(list)
         for object_row in object_rows:
@@ -1652,6 +2304,31 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     stats["content_range_objects"] = stats.get("content_range_objects", 0) + 1
                 except OSError:
                     pass
+    for (host, shell_path), parts in cookie_file_parts.items():
+        if len(parts) < 2:
+            continue
+        best_blob = b""
+        best_numbers: list[int] = []
+        best_score = (-1, -1, -1)
+        numbers = sorted(parts)
+        for start in numbers:
+            sequence = []
+            current = start
+            while current in parts:
+                sequence.append(current)
+                current += 1
+            if len(sequence) < 2:
+                continue
+            blob = b"".join(parts[number] for number in sequence)
+            strong_magic = blob.startswith((b"PK\x03\x04", b"MZ", b"\x7fELF", b"%PDF-", b"SQLite format 3\x00", b"7z\xbc\xaf", b"Rar!\x1a\x07", b"\x89PNG\r\n\x1a\n"))
+            score = (1 if strong_magic else 0, len(sequence), len(blob))
+            if score > best_score:
+                best_score = score
+                best_blob = blob
+                best_numbers = sequence
+        if best_blob and len(best_numbers) >= 2 and len(webshell_decoded_rows) < 500:
+            webshell_decoded_rows.append({"kind": "cookie_webshell_reassembled_file", "protocol": "HTTP", "direction": "response", "path": shell_path, "host": host, "payload": best_blob, "reassembled_parts": best_numbers, "part_count": len(best_numbers)})
+            indicators.append({"type": "cookie_webshell_file_reassembly", "severity": "high", "host": host, "path": shell_path, "part_count": len(best_numbers), "parts": best_numbers[:100], "decoded_bytes": len(best_blob), "answer_candidate": f"{len(best_numbers)} parts/{len(best_blob)} bytes", "evidence": f"reassembled numbered file parts {best_numbers[:20]}"})
     deduped_indicators = []
     seen_attack_tools = set()
     for indicator in indicators:
@@ -1665,7 +2342,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     stats["attack_indicators"] = len(indicators)
     if object_dir is not None:
         write_jsonl(object_dir.parent / "network_http_objects.jsonl", object_rows)
-    return transactions, indicators, dict(stats)
+    return transactions, indicators, dict(stats), webshell_decoded_rows
 
 
 MORSE_LETTERS = {
@@ -1835,6 +2512,8 @@ def main() -> int:
     icmp_payloads: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
+    packet_http_posts: list[dict[str, Any]] = []
+    tcp_synack_events: list[dict[str, Any]] = []
     layer2_ics_rows: list[dict[str, Any]] = []
     usb_hid_reports: list[dict[str, Any]] = []
     usb_mouse_reports: list[dict[str, Any]] = []
@@ -1892,12 +2571,32 @@ def main() -> int:
                 dport = int(packet[TCP].dport)
                 tcp_seq = int(packet[TCP].seq)
                 info = f"flags={packet[TCP].flags}"
+                flags_text = str(packet[TCP].flags)
+                if "S" in flags_text and "A" in flags_text and "R" not in flags_text:
+                    tcp_synack_events.append({"timestamp": utc_iso(float(packet.time)), "server": src, "client": dst, "port": sport, "packet_index": index, "flags": flags_text})
             elif UDP in packet:
                 proto = "UDP"
                 sport = int(packet[UDP].sport)
                 dport = int(packet[UDP].dport)
             if Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "TCP" and payload.startswith(b"POST ") and len(packet_http_posts) < 1000:
+                try:
+                    header_blob, post_body = payload.split(b"\r\n\r\n", 1)
+                    request_line = header_blob.split(b"\r\n", 1)[0].decode("latin1", "replace")
+                    parts = request_line.split()
+                    post_target = parts[1] if len(parts) >= 2 else ""
+                    if post_body:
+                        form_text = []
+                        try:
+                            parsed_form = parse_qs(post_body.decode("utf-8", "replace"), keep_blank_values=True)
+                            for field, values in parsed_form.items():
+                                form_text.append(f"form:{field}=" + "\n".join(str(value) for value in values[:3]))
+                        except Exception:
+                            pass
+                        packet_http_posts.append({"index": index, "timestamp": utc_iso(float(packet.time)), "src": src, "dst": dst, "sport": sport, "dport": dport, "target": post_target, "body": post_body[:1024 * 1024], "form_text": "\n".join(form_text)[:1024 * 1024]})
+                except Exception:
+                    pass
             preview = clean_text(payload) if payload else ""
             row = {
                 "index": index,
@@ -2034,16 +2733,22 @@ def main() -> int:
                 dport = int.from_bytes(assembled[2:4], "big")
                 fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
                 counts["reassembled_ipv4_fragments"] += len(fragments)
-    transactions, indicators, stream_stats = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
     ics_rows, ics_indicators = analyze_ics_streams(tcp_streams, udp_streams)
     ics_rows.extend(layer2_ics_rows)
     if len(layer2_ics_rows) >= 100 and any(row.get("protocol") == "goose" for row in layer2_ics_rows):
         indicators.append({"timestamp": layer2_ics_rows[0].get("timestamp", ""), "type": "possible_goose_storm_or_injection", "severity": "high", "evidence": f"{len(layer2_ics_rows)} layer2 ICS frames"})
     indicators.extend(ics_indicators)
     dns_by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    dns_single_char_groups: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    dns_encoded_payloads: list[dict[str, Any]] = []
     for row in dns_http:
         if row.get("type") == "dns_query":
             dns_by_src[str(row.get("src", ""))].append(row)
+            labels = str(row.get("query", "")).strip().strip(".").split(".")
+            if len(labels) >= 2 and len(labels[0]) <= 1 and (labels[0] in "0123456789abcdefABCDEF" or labels[0] == ""):
+                suffix = ".".join(labels[1:])
+                dns_single_char_groups[(str(row.get("src", "")), str(row.get("dst", "")), suffix)].append(labels[0])
     for src, rows in dns_by_src.items():
         query_rows = [row for row in rows if not row.get("is_response")]
         lengths = [len(str(row.get("query", ""))) for row in query_rows]
@@ -2061,8 +2766,35 @@ def main() -> int:
             sample = str(txt_rows[0].get("query", ""))
             indicators.append({"timestamp": txt_rows[0].get("timestamp", ""), "type": "suspicious_dns_txt_channel", "severity": "high", "src": src, "query_count": len(query_rows), "txt_query_count": len(txt_rows), "repeated_domain": repeated_domain, "repeated_count": repeated_count, "evidence": sample[:300]})
             stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
+    for (src, dst, suffix), chars in dns_single_char_groups.items():
+        if len(chars) < 40:
+            continue
+        hex_text = "".join(chars).strip().lower()
+        if len(hex_text) < 40 or len(hex_text) % 2 or not re.fullmatch(r"[0-9a-f]+", hex_text):
+            continue
+        try:
+            payload = bytes.fromhex(hex_text)
+        except ValueError:
+            continue
+        if printable_ratio(payload[:4096]) < 0.60:
+            continue
+        dns_encoded_payloads.append({"kind": "dns_single_char_hex_stream", "protocol": "DNS", "src": src, "dst": dst, "timestamp": dns_by_src.get(src, [{}])[0].get("timestamp", ""), "name": suffix, "payload": payload, "query_count": len(chars)})
+        indicators.append({"timestamp": dns_by_src.get(src, [{}])[0].get("timestamp", ""), "type": "dns_single_character_hex_exfiltration", "severity": "high", "src": src, "dst": dst, "domain_suffix": suffix, "query_count": len(chars), "decoded_bytes": len(payload), "evidence": clean_text(payload, 500)})
+        stream_stats["dns_tunneling_indicators"] = stream_stats.get("dns_tunneling_indicators", 0) + 1
     stream_stats["attack_indicators"] = len(indicators)
     decoded_sources: list[dict[str, Any]] = []
+    decoded_sources.extend(webshell_decoded_rows)
+    decoded_sources.extend(dns_encoded_payloads)
+    stream_stats["webshell_decrypted_payloads"] = len(webshell_decoded_rows)
+    seen_packet_posts = set()
+    for post in packet_http_posts:
+        body = bytes(post.get("body") or b"")
+        digest = hashlib.sha256((str(post.get("target") or "") + "\n").encode() + body).hexdigest()
+        if digest in seen_packet_posts:
+            continue
+        seen_packet_posts.add(digest)
+        evidence_text = (f"POST {post.get('target')}\n" + str(post.get("form_text") or "") + "\nraw-body:\n").encode() + body
+        decoded_sources.append({"kind": "http_post_form", "protocol": "HTTP", "src": post.get("src"), "dst": post.get("dst"), "sport": post.get("sport"), "dport": post.get("dport"), "timestamp": post.get("timestamp"), "name": post.get("target"), "payload": evidence_text})
     seen_icmp_payloads = set()
     for item in icmp_payloads:
         payload = bytes(item.get("payload") or b"")
@@ -2089,9 +2821,9 @@ def main() -> int:
         if len(ordered) < 4:
             continue
         joined = b"".join(ordered)
-        printable_ratio = sum(byte in printable_bytes for byte in joined) / max(1, len(joined))
+        printable_ratio_value = sum(byte in printable_bytes for byte in joined) / max(1, len(joined))
         single_byte_ratio = sum(len(payload) == 1 for payload in ordered) / len(ordered)
-        if printable_ratio >= 0.65 or single_byte_ratio >= 0.8:
+        if printable_ratio_value >= 0.65 or single_byte_ratio >= 0.8:
             decoded_sources.append({
                 "kind": "icmp_sequence_stream",
                 "protocol": "ICMP",
@@ -2378,8 +3110,8 @@ def main() -> int:
             combined = b"".join(decoded_chunks)
             if len(combined) < 8:
                 continue
-            printable_ratio = sum(byte in printable_bytes for byte in combined[:4096]) / max(1, min(len(combined), 4096))
-            if printable_ratio < 0.8:
+            printable_ratio_value = sum(byte in printable_bytes for byte in combined[:4096]) / max(1, min(len(combined), 4096))
+            if printable_ratio_value < 0.8:
                 continue
             meta = query_channel_meta.get(suffix, {})
             decoded_sources.append({"kind": f"dns_query_sequence_{encoding}", "protocol": "DNS", "name": suffix, "src": meta.get("src", ""), "dst": meta.get("dst", ""), "timestamp": meta.get("timestamp", ""), "sequence_count": len(chunks), "sequences": ordered_sequences, "payload": combined})
@@ -2481,6 +3213,7 @@ def main() -> int:
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
+    stream_stats["service_inference"] = len(service_rows) if "service_rows" in locals() else 0
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
     dns_http_path = output_dir / "network_dns_http.jsonl"
@@ -2491,6 +3224,27 @@ def main() -> int:
     write_jsonl(conversation_path, conversation_rows)
     write_jsonl(dns_http_path, dns_http)
     write_jsonl(transactions_path, transactions)
+    service_map: dict[tuple[str, int], dict[str, Any]] = {}
+    for event in tcp_synack_events:
+        service_key = (str(event.get("server") or ""), int(event.get("port") or 0))
+        service = service_map.setdefault(service_key, {"server": service_key[0], "port": service_key[1], "syn_ack_count": 0, "clients": set(), "first_seen": event.get("timestamp", ""), "last_seen": event.get("timestamp", "")})
+        service["syn_ack_count"] += 1
+        if event.get("client"):
+            service["clients"].add(str(event.get("client")))
+        service["last_seen"] = event.get("timestamp", "")
+    service_rows = []
+    for service in service_map.values():
+        row = dict(service)
+        row["clients"] = sorted(row["clients"])
+        row["client_count"] = len(row["clients"])
+        service_rows.append(row)
+    service_rows.sort(key=lambda row: (row["server"], row["port"]))
+    stream_stats["service_inference"] = len(service_rows)
+    for server in sorted({row["server"] for row in service_rows}):
+        ports = sorted(row["port"] for row in service_rows if row["server"] == server)
+        if ports:
+            indicators.append({"timestamp": next((row["first_seen"] for row in service_rows if row["server"] == server), ""), "type": "open_service_ports", "severity": "medium", "server": server, "ports": ports, "answer_candidate": ",".join(str(port) for port in ports), "evidence": "TCP SYN-ACK responses"})
+    write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
     write_jsonl(indicators_path, indicators)
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)

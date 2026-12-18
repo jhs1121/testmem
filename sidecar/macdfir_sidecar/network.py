@@ -18,6 +18,7 @@ OUTPUT_TABLES = {
     "network_http_objects.jsonl": "network_http_objects",
     "network_decoded_payloads.jsonl": "network_decoded_payloads",
     "network_attack_indicators.jsonl": "network_attack_indicators",
+    "network_service_inference.jsonl": "network_service_inference",
     "network_ics_protocols.jsonl": "network_ics_protocols",
     "network_ics_covert.jsonl": "network_ics_covert",
     "network_usb_hid.jsonl": "network_usb_hid",
