@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：62614
-- 题目/挑战单元：66716
-- 比赛/组织数：3523
-- 附件文件数：8734501
-- 附件体量：2804.51 GiB
+- 索引条目：63153
+- 题目/挑战单元：67255
+- 比赛/组织数：3548
+- 附件文件数：8738525
+- 附件体量：2804.71 GiB
 - 仅外链附件的挑战：5935
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 30182 |
-| stego_media | 20932 |
-| server_linux | 18736 |
-| email | 18519 |
-| vehicle | 17949 |
-| memory | 17345 |
-| disk | 15439 |
-| ics_ot | 15424 |
-| encrypted_archive | 13814 |
-| program_reverse | 12974 |
-| windows | 9111 |
-| database | 6867 |
-| mobile | 6515 |
-| other | 5083 |
-| iot | 2719 |
-| cloud | 2308 |
-| macos_host | 1371 |
-| drone | 441 |
+| network | 30635 |
+| stego_media | 21410 |
+| server_linux | 19194 |
+| email | 18661 |
+| vehicle | 18220 |
+| memory | 17514 |
+| disk | 15898 |
+| ics_ot | 15503 |
+| encrypted_archive | 13838 |
+| program_reverse | 13017 |
+| windows | 9135 |
+| database | 6919 |
+| mobile | 6553 |
+| other | 5088 |
+| iot | 2736 |
+| cloud | 2356 |
+| macos_host | 1376 |
+| drone | 442 |
 
 ## 年份分布
 
@@ -65,41 +65,41 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 57216 |
+|  | 57755 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 878931 |
-| png | 57275 |
-| py | 46548 |
-| json | 42194 |
-| no_extension | 22998 |
-| txt | 15860 |
-| ts | 14134 |
-| js | 10410 |
-| yml | 8905 |
-| html | 8127 |
-| jpg | 7349 |
-| sh | 5837 |
-| zip | 5708 |
+| md | 880234 |
+| png | 57336 |
+| py | 47481 |
+| json | 42770 |
+| no_extension | 23472 |
+| txt | 16742 |
+| ts | 14154 |
+| js | 10443 |
+| yml | 9341 |
+| html | 8140 |
+| jpg | 7411 |
+| sh | 6693 |
+| zip | 5711 |
 | rs | 4579 |
 | php | 3855 |
-| webp | 3759 |
-| yaml | 3734 |
-| tsx | 3355 |
-| pdf | 3191 |
-| smali | 2991 |
-| java | 2893 |
-| csv | 2687 |
-| toml | 2658 |
-| c | 2590 |
-| h | 2444 |
+| webp | 3762 |
+| yaml | 3735 |
+| tsx | 3462 |
+| pdf | 3199 |
+| java | 2899 |
+| csv | 2697 |
+| toml | 2675 |
+| c | 2594 |
+| h | 2445 |
 | pbf | 2304 |
-| mjs | 2153 |
-| css | 1953 |
-| svg | 1901 |
+| mjs | 2162 |
+| smali | 1993 |
+| css | 1963 |
+| svg | 1913 |
 | log | 1869 |
 
 ## 挑战数最多的来源
@@ -111,6 +111,7 @@
 | trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | snchakri__zerosecurectf_challenges | 468 |
+| hackerdogs-ai__hd-mcpservers-docker | 402 |
 | Alright-Tepes__antigravity-pentest-skills | 400 |
 | Arnold-26__cylab-academy-writeups | 400 |
 | Emasoft__AgentlensPro | 400 |
@@ -135,4 +136,3 @@
 | ICS/OT Public PCAP Repository | 251 |
 | I-am-p0wer__CTF-Writeups | 234 |
 | OwlRC__tryhackme-learning-notes | 221 |
-| 0xAldoLim__skills | 220 |
