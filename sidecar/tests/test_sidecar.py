@@ -1318,7 +1318,9 @@ spec:
             secret = next(row for row in rows if row["kind"] == "Secret")
             self.assertEqual(deployment["images"], ["webdevops/php-nginx:7.4"])
             self.assertEqual(deployment["nfs_sources"][0]["path"], "/data/k8s_data/default/dujiaoka")
-            self.assertEqual(secret["secret_values"][0]["value"], "secret")
+            self.assertEqual(secret["secret_values"][0]["value"], "")
+            self.assertEqual(secret["secret_values"][0]["secret_length"], 6)
+            self.assertEqual(secret["secret_values"][0]["secret_sha256"], "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b")
 
     def test_oversized_7z_stream_carving_recovers_embedded_file(self):
         sevenzip = Path.home() / ".macdfir" / "toolchain" / "binaries" / "sevenzip" / "7zz"

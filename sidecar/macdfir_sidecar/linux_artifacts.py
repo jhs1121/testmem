@@ -336,7 +336,8 @@ def parse_kubernetes_document(path: str, document: dict[str, Any], document_inde
                         decoded = base64.b64decode(text_value, validate=True).decode("utf-8", "replace")
                     except Exception:
                         decoded = ""
-                secret_values.append({"key": key, "value": decoded or text_value, "base64_encoded": encoded})
+                secret_value = decoded or text_value
+                secret_values.append({"key": key, "value": "", "secret_present": bool(secret_value), "secret_length": len(secret_value), "secret_sha256": hashlib.sha256(secret_value.encode(errors="ignore")).hexdigest() if secret_value else "", "base64_encoded": encoded})
     return {
         "path": path,
         "document_index": document_index,
