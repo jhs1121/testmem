@@ -3666,6 +3666,93 @@ def decrypt_findmy_page_aes_ofb(path: Path,key: bytes,output: Path) -> tuple[int
     return pages,hashlib.sha256(plain).hexdigest()
 
 
+
+def parse_android_keystore_json(path: Path) -> list[dict[str, Any]]:
+    """Parse acquisition-tool Android Keystore JSON dumps into in-memory secrets."""
+    try:
+        if path.stat().st_size > 100*1024*1024:return []
+        data=json.loads(path.read_text(encoding="utf-8",errors="replace"))
+    except Exception:return []
+    if not isinstance(data,dict):return []
+    secrets=[]
+    for package,items in data.items():
+        if not isinstance(items,list):continue
+        for item in items:
+            if not isinstance(item,dict):continue
+            hex_value=str(item.get("decrypted_data") or "")
+            try:secret=bytes.fromhex(hex_value)
+            except ValueError:continue
+            if not secret:continue
+            secrets.append({"key":secret,"access_group":str(package),"account":str(item.get("key_name") or ""),"service":str(item.get("result_type") or ""),"description":str(item.get("description") or ""),"key_sha256":hashlib.sha256(secret).hexdigest(),"key_bytes":len(secret)})
+    return secrets
+
+
+def android_keystore_json_secrets(files: list[Path]) -> list[dict[str, Any]]:
+    secrets=[]
+    for path in files:
+        if path.stat().st_size > 100*1024*1024:continue
+        lowered=path.name.lower()
+        if path.suffix.lower() not in {".json",""} and "keystore" not in lowered:continue
+        try:head=path.read_bytes()[:4096]
+        except OSError:continue
+        if b"decrypted_data" not in head or b"result_type" not in head:continue
+        found=parse_android_keystore_json(path)
+        for item in found:item["keystore_dump"]=path.name
+        secrets.extend(found)
+    return secrets
+
+
+def high_entropy_database_metadata(path: Path) -> dict[str, Any]:
+    try:
+        if not path.is_file() or path.stat().st_size < 4096 or path.stat().st_size > 500*1024*1024:return {}
+        sample=path.read_bytes()[:4096]
+    except OSError:return {}
+    if sample.startswith(b"SQLite format 3\x00"):return {}
+    value=byte_entropy(sample)
+    if value<7.45:return {}
+    return {"first_page_entropy":round(value,4),"size_bytes":path.stat().st_size}
+
+
+def scan_samsung_sqlcipher_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
+    """Decrypt validated Samsung SQLCipher databases using Android Keystore JSON dumps."""
+    profiles=[
+        ("com.samsung.android.dqagent","dqagent",("dqagent","dqastore.db")),
+        ("com.samsung.android.networkdiagnostic","networkdiagnostic",("networkdiagnostic","networkdiagnostic_database_secure")),
+        ("com.samsung.android.rubin.app","rubin",("rubin.app","/databases/")),
+        ("com.samsung.android.location","slocation",("slocation.db",)),
+    ]
+    secrets=android_keystore_json_secrets(files)
+    rows=[];secure_dir=output_dir/"samsung_sqlcipher"
+    for path in files:
+        try:relative=path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        lowered=relative.lower().replace("\\","/")
+        matched=None
+        for package,name,needles in profiles:
+            if any(needle.lower() in lowered for needle in needles):matched=(package,name);break
+        if not matched:continue
+        metadata=high_entropy_database_metadata(path)
+        if not metadata:continue
+        package,profile_name=matched
+        matching=[item for item in secrets if item["access_group"]==package]
+        row={"record_type":"android_samsung_sqlcipher_database","file":relative,"profile":profile_name,"expected_package":package,**metadata,"key_candidates":len(matching),"manual_next_step":"Samsung SQLCipher database keyed by Android Keystore data blob. decrypted_data bytes are used directly as PBKDF2 passphrase bytes (not decoded as text); first-page HMAC verification selects the correct blob."}
+        for index,secret in enumerate(matching[:20]):
+            target=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:110]+".sqlite")
+            try:
+                pages,verified=decrypt_sqlcipher_db(str(path),secret["key"],str(target),page_size=4096,kdf_iterations=4000,hmac_algorithm="sha1",kdf_algorithm="sha1")
+                if not pages or verified<1:continue
+                valid,table_count,sqlite_error=sqlite_output_valid(target)
+                if not valid:continue
+                table_dir=secure_dir/(re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:100]+"_tables");table_dir.mkdir(parents=True,exist_ok=True)
+                exports=export_sqlite_table_jsonl(target,table_dir,("event","log","location","network","diagnostic","analytics","setting","z"),max_tables=20)
+                row.update({"decrypted":True,"pages":pages,"hmac_verified_pages":verified,"table_count":table_count,"decrypted_database":str(target),"keystore_dump":secret.get("keystore_dump",""),"keychain_account":secret.get("account",""),"keychain_service":secret.get("service",""),"key_description":secret.get("description",""),"key_sha256":secret.get("key_sha256",""),"key_bytes":secret.get("key_bytes",0),"key_candidate_index":index,"table_exports":exports,"manual_next_step":"Samsung SQLCipher database authenticated by first-page HMAC and structurally validated. Review controlled SQLite/table exports; key material remains redacted to hash/length and keystore metadata."})
+                break
+            except Exception as exc:row["last_decrypt_error"]=str(exc)[:240]
+        rows.append(row)
+        if len(rows)>=max_databases:break
+    return rows
+
+
 def scan_findmy_encrypted_databases(files: list[Path], root_path: Path, output_dir: Path, max_databases: int = 20) -> list[dict[str, Any]]:
     rows=[];candidates=[]
     for path in files:
@@ -3781,6 +3868,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         specialized_rows.extend(scan_findmy_encrypted_databases(files, root_path, output_dir))
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"Find My encrypted database scan failed: {str(exc)[:300]}"})
+    try:
+        specialized_rows.extend(scan_samsung_sqlcipher_databases(files, root_path, output_dir))
+    except Exception as exc:
+        errors.append({"database": str(root_path), "error": f"Samsung SQLCipher scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:

@@ -131,7 +131,8 @@ def probe_sqlcipher_first_page(encrypted_path: Path, passphrase: str, page_size:
         if raw_key:
             encryption_key = passphrase if isinstance(passphrase, (bytes, bytearray)) else bytes.fromhex(passphrase)
         else:
-            encryption_key = hashlib.pbkdf2_hmac(kdf_algorithm, passphrase.encode(), salt, kdf_iterations, 32)
+            secret_bytes = passphrase if isinstance(passphrase, (bytes, bytearray)) else passphrase.encode()
+            encryption_key = hashlib.pbkdf2_hmac(kdf_algorithm, bytes(secret_bytes), salt, kdf_iterations, 32)
         hmac_key = hashlib.pbkdf2_hmac(kdf_algorithm, encryption_key, bytes(byte ^ 0x3A for byte in salt), FAST_KDF_ITER, 32)
         digest = getattr(hashlib, hmac_algorithm)
         _body, page_ok = decrypt_page(page, 1, encryption_key, hmac_key, digest, hmac_length, reserve, page_size, plaintext_header_size, use_hmac=use_hmac)
@@ -154,7 +155,8 @@ def decrypt_sqlcipher_db(encrypted_path: str, passphrase: str, output_path: str,
     if raw_key:
         encryption_key = passphrase if isinstance(passphrase, (bytes, bytearray)) else bytes.fromhex(passphrase)
     else:
-        encryption_key = hashlib.pbkdf2_hmac(kdf_algorithm, passphrase.encode(), salt, kdf_iterations, 32)
+        secret_bytes = passphrase if isinstance(passphrase, (bytes, bytearray)) else passphrase.encode()
+        encryption_key = hashlib.pbkdf2_hmac(kdf_algorithm, bytes(secret_bytes), salt, kdf_iterations, 32)
     hmac_key = hashlib.pbkdf2_hmac(kdf_algorithm, encryption_key, bytes(byte ^ 0x3A for byte in salt), FAST_KDF_ITER, 32)
     digest = getattr(hashlib, hmac_algorithm)
     pages: list[bytes] = []
