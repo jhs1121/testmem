@@ -1,0 +1,21 @@
+import json
+import tempfile
+from pathlib import Path
+
+from macdfir_sidecar.windows_artifacts import write_windows_analyst_handoff
+
+
+def test_windows_handoff_preserves_source_paths_and_next_steps():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        evtx = root / "Security.evtx"
+        evtx.write_bytes(b"evtx")
+        out = root / "out"
+        out.mkdir()
+        (out / "windows_artifact_sources.jsonl").write_text(json.dumps({"path": str(evtx), "kind": "evtx", "size_bytes": 4, "rows": 2}) + "\n", encoding="utf-8")
+        result = write_windows_analyst_handoff(out, {"candidate_files": 1, "parsed_files": 1, "evtx_events": 2})
+        text = (out / "windows_analyst_handoff.md").read_text(encoding="utf-8")
+        assert result["sources"] == 1
+        assert str(evtx) in text
+        assert "4624/4625" in text
+        assert (out / "windows_analyst_handoff.json").exists()

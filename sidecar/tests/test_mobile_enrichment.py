@@ -88,3 +88,25 @@ class MobileEnrichmentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_mobile_scan_writes_analyst_handoff():
+    import sqlite3
+    import tempfile
+    from pathlib import Path
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "root"
+        out = Path(tmp) / "out"
+        root.mkdir()
+        db = root / "app.sqlite"
+        conn = sqlite3.connect(db)
+        conn.execute("CREATE TABLE messages(sender TEXT, body TEXT, timestamp INTEGER)")
+        conn.execute("INSERT INTO messages VALUES('alice','hello manual handoff',1765500054490)")
+        conn.commit()
+        conn.close()
+        result = scan_mobile_root(root, out)
+        handoff = (out / "mobile_analyst_handoff.md").read_text(encoding="utf-8")
+        assert result["analyst_handoff"]["databases"] == 1
+        assert "app.sqlite" in handoff
+        assert "mobile_app_records.jsonl" in handoff

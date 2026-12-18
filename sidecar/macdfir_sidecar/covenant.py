@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -40,9 +41,6 @@ def ingest_covenant_outputs(conn, case_id: int, evidence_id: int, job_id: int, o
 def run_covenant_scan(case_path: str, evidence_id: int, timeout: int = 1800) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
-    scan_root = evidence_path if evidence_path.is_dir() else evidence_path.parent
-    if not scan_root.is_dir():
-        raise ValueError("Covenant C2 分析需要目录或可定位的邻近证据目录")
     python = network_python()
     worker = Path(__file__).with_name("covenant_worker.py")
     conn = connect(case_path)
@@ -51,6 +49,36 @@ def run_covenant_scan(case_path: str, evidence_id: int, timeout: int = 1800) -> 
     root = Path(case_path).expanduser().resolve()
     output_dir = root / "artifacts" / f"job_{job_id}"
     output_dir.mkdir(parents=True, exist_ok=True)
+    if evidence_path.is_dir():
+        scan_root = evidence_path
+    elif evidence_path.is_file():
+        # Do not recursively scan an arbitrary parent such as Downloads or /tmp.
+        # Stage only the capture itself plus same-directory memory/capture-looking
+        # siblings as symlinks; this preserves the challenge-bundle correlation
+        # without touching unrelated evidence.
+        scan_root = output_dir / "covenant_input_links"
+        scan_root.mkdir(parents=True, exist_ok=True)
+        candidates = [evidence_path]
+        memory_ext = {".dmp", ".dump", ".mdmp", ".raw", ".mem", ".lime", ".avml"}
+        pcap_ext = {".pcap", ".pcapng"}
+        for sibling in sorted(evidence_path.parent.iterdir()):
+            if len(candidates) >= 100:
+                break
+            if not sibling.is_file() or sibling == evidence_path:
+                continue
+            lower = sibling.name.lower()
+            if sibling.suffix.lower() in memory_ext | pcap_ext or "svchost" in lower or "powershell" in lower:
+                candidates.append(sibling)
+        for index, candidate in enumerate(candidates):
+            link = scan_root / f"{index:03d}_{candidate.name}"
+            try:
+                if link.exists() or link.is_symlink():
+                    link.unlink()
+                os.symlink(candidate, link)
+            except OSError:
+                pass
+    else:
+        raise ValueError("Covenant C2 分析需要目录或可定位的邻近证据目录")
     command = [str(python), str(worker), str(scan_root), str(output_dir)]
     (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
     update_job(conn, job_id, status="running", progress=10, message="扫描 Covenant C2 流量与内存密钥")

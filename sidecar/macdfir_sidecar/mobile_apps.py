@@ -650,6 +650,95 @@ def parse_session_extension_cache(files: list[Path], root_path: Path) -> list[di
     return rows
 
 
+
+def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[Path], db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], specialized_rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Write a compact manual-continuation package for mobile application analysis."""
+    import hashlib
+    databases: dict[str, dict[str, Any]] = {}
+    for row in db_rows:
+        database = str(row.get("database") or "")
+        item = databases.setdefault(database, {"database": database, "tables": 0, "total_rows": 0, "categories": set(), "interesting_tables": []})
+        item["tables"] += 1
+        count = int(row.get("row_count") or 0)
+        if count > 0:
+            item["total_rows"] += count
+        category = str(row.get("category") or "")
+        if category:
+            item["categories"].add(category)
+        if row.get("interesting_columns") or category != "application_record":
+            item["interesting_tables"].append({"table": row.get("table"), "row_count": row.get("row_count"), "category": category, "interesting_columns": row.get("interesting_columns", [])[:12]})
+    file_index = {}
+    root_is_file = root_path.is_file()
+    for path in files:
+        try:
+            relative = path.name if root_is_file else path.relative_to(root_path).as_posix()
+            file_index[relative] = path
+        except Exception:
+            continue
+    inventory = []
+    for database, item in sorted(databases.items()):
+        path = file_index.get(database)
+        entry = {
+            "database": database,
+            "tables": item["tables"],
+            "total_rows": item["total_rows"],
+            "categories": sorted(item["categories"]),
+            "interesting_tables": item["interesting_tables"][:12],
+        }
+        if path:
+            try:
+                stat = path.stat()
+                entry["source_path"] = str(path)
+                entry["size_bytes"] = stat.st_size
+                if stat.st_size <= 50 * 1024 * 1024:
+                    entry["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+            except OSError:
+                pass
+        inventory.append(entry)
+    encrypted = [row for row in specialized_rows if row.get("record_type") == "sqlcipher_encrypted_database"]
+    key_findings = [row for row in specialized_rows if row.get("record_type") != "sqlcipher_encrypted_database"]
+    payload = {
+        "evidence_root": str(root_path),
+        "databases": inventory,
+        "encrypted_databases": encrypted[:100],
+        "semantic_record_count": len(record_rows),
+        "carved_text_count": len(carved_rows),
+        "specialized_record_count": len(specialized_rows),
+        "tables_file": "mobile_db_tables.jsonl",
+        "records_file": "mobile_app_records.jsonl",
+        "carved_file": "mobile_carved_text.jsonl",
+        "specialized_file": "mobile_app_specialized.jsonl",
+    }
+    (output_dir / "mobile_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Mobile application analyst handoff",
+        "",
+        f"- Evidence root: `{root_path}`",
+        f"- SQLite databases inventoried: `{len(inventory)}`",
+        f"- Semantic sample rows: `{len(record_rows)}`; carved compressed text rows: `{len(carved_rows)}`",
+        f"- SQLCipher-encrypted databases: `{len(encrypted)}`",
+        "",
+        "The JSONL files beside this handoff are the primary intermediate evidence. `mobile_db_tables.jsonl` preserves schemas/table counts, `mobile_app_records.jsonl` preserves decoded sample rows and blobs, and `mobile_carved_text.jsonl` preserves recovered WAL/compressed text. Open the original database paths below in DB Browser/SQLite for manual continuation.",
+        "",
+        "## Database inventory",
+    ]
+    for item in inventory[:80]:
+        sha = str(item.get("sha256") or "")[:16]
+        lines.append(f"- `{item['database']}` — {item['tables']} tables, {item['total_rows']} rows, categories `{', '.join(item['categories'][:5])}`" + (f", sha256 `{sha}`" if sha else ""))
+        for table in item.get("interesting_tables", [])[:4]:
+            lines.append(f"  - `{table.get('table')}` rows `{table.get('row_count')}`, category `{table.get('category')}`, columns `{', '.join(table.get('interesting_columns') or [])}`")
+    if encrypted:
+        lines.extend(["", "## Encrypted databases requiring keys"])
+        for row in encrypted[:30]:
+            lines.append(f"- `{row.get('database')}` entropy `{row.get('first_page_entropy')}`; next step: recover the app key/IMEI+UIN/key spec, then run SQLCipher decrypt against this exact file")
+    if key_findings:
+        lines.extend(["", "## Specialized parser findings"])
+        for row in key_findings[:20]:
+            lines.append(f"- `{row.get('record_type')}` `{row.get('app', '')}` `{row.get('database', row.get('path', ''))}`")
+    (output_dir / "mobile_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"databases": len(inventory), "encrypted_databases": len(encrypted), "inventory_entries": len(inventory)}
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -706,7 +795,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors)}
+    handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "analyst_handoff": handoff}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 

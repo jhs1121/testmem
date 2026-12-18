@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -64,6 +65,59 @@ def ingest_windows_outputs(conn, case_id: int, evidence_id: int, job_id: int, ou
     return {"artifact_count": len(artifacts), "total_rows": total_rows, "artifacts": artifacts}
 
 
+def write_windows_analyst_handoff(output_dir: Path, summary: dict[str, Any]) -> dict[str, int]:
+    rows = []
+    sources_path = output_dir / "windows_artifact_sources.jsonl"
+    if sources_path.exists():
+        with sources_path.open("r", encoding="utf-8", errors="replace") as handle:
+            rows = [json.loads(line) for line in handle if line.strip()]
+    enriched = []
+    for row in rows[:300]:
+        item = dict(row)
+        path = Path(str(row.get("path") or ""))
+        try:
+            if path.is_file() and path.stat().st_size <= 200 * 1024 * 1024:
+                item["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            pass
+        enriched.append(item)
+    payload = {
+        "sources": enriched,
+        "summary": summary,
+        "primary_tables": sorted(OUTPUT_TABLES),
+        "manual_next_steps": [
+            "Open Security.evtx rows and filter event_id 4624/4625/4634/4688/4697/7045 for logon, process, service and persistence reconstruction.",
+            "Open registry hives directly for keys not represented in flattened rows; transaction-log handoff may contain uncommitted strings absent from committed hives.",
+            "Open browser History/places.sqlite files directly when URL rows need visit counts, typed counts, transitions or timestamps beyond the flattened export.",
+            "Correlate windows_mft_entries.jsonl with windows_usn_journal.jsonl by record_number/path to reconstruct creation, rename and deletion order.",
+        ],
+    }
+    (output_dir / "windows_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Windows artifact analyst handoff",
+        "",
+        f"- Candidate files: `{summary.get('candidate_files', 0)}`; parsed: `{summary.get('parsed_files', 0)}`; errors: `{summary.get('errors', 0)}`",
+        f"- EVTX `{summary.get('evtx_events', 0)}` rows; registry `{summary.get('registry_keys', 0)}`; browser `{summary.get('browser_history_rows', 0)}`; MFT `{summary.get('mft_entries', 0)}`; USN `{summary.get('usn_records', 0)}`",
+        "",
+        "Primary intermediate tables are the JSONL files beside this handoff. They preserve flattened rows; original artifact paths below remain the authoritative evidence for manual deep dives.",
+        "",
+        "## Source artifacts",
+    ]
+    for row in enriched[:120]:
+        sha = str(row.get("sha256") or "")[:16]
+        lines.append(f"- `{row.get('kind')}` `{row.get('path')}` rows `{row.get('rows', row.get('history_rows', ''))}` size `{row.get('size_bytes', '')}`" + (f" sha256 `{sha}`" if sha else ""))
+    lines.extend([
+        "",
+        "## Manual next steps",
+        "- Filter Security EVTX for event IDs 4624/4625/4634/4688/4697/7045 to reconstruct logons, processes, services and persistence.",
+        "- Inspect registry transaction-log handoff before committed hive keys; deleted/uncommitted UTF-16LE strings often only survive in `.LOG1/.LOG2`.",
+        "- Correlate MFT `record_number` and USN events by path/record number for create-rename-delete ordering.",
+        "- Open browser SQLite files directly when flattened rows omit transition/typed-count details needed by the question.",
+    ])
+    (output_dir / "windows_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"sources": len(enriched)}
+
+
 def run_windows_artifact_scan(case_path: str, evidence_id: int, timeout: int = 1800, max_rows_per_source: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -93,6 +147,8 @@ def run_windows_artifact_scan(case_path: str, evidence_id: int, timeout: int = 1
         return {"job_id": job_id, "status": "failed", "error": error[-4000:]}
     ingestion = ingest_windows_outputs(conn, case_id, evidence_id, job_id, output_dir)
     summary = json.loads((output_dir / "summary.json").read_text(encoding="utf-8")) if (output_dir / "summary.json").exists() else {}
+    handoff = write_windows_analyst_handoff(output_dir, summary)
+    summary["analyst_handoff"] = handoff
     result = {"output_dir": str(output_dir), "summary": summary, **ingestion}
     if not summary.get("candidate_files"):
         message = "完成，但未发现 EVTX/注册表/浏览器 History/places.sqlite 文件"
