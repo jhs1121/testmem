@@ -1,0 +1,9 @@
+{
+  "sample": "Exact-schema synthetic legacy Android EmailProvider.db and EmailProviderBody.db",
+  "status": "validated",
+  "subject": "flag email",
+  "sender": "attacker@example.com",
+  "body": "flag{email-body}",
+  "attachment": "evil.apk",
+  "manual_handoff": "Legacy email rows preserve account/mailbox/message keys, sender/recipient lists, timestamps, server ids, plaintext body keyed by messageKey, HTML length and attachment contentUri metadata for controlled manual joins and recovery."
+}

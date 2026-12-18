@@ -412,3 +412,29 @@ def test_android_accounts_redact_tokens_but_preserve_correlation(tmp_path):
     assert 'token123' not in json.dumps(account)
     assert account['auth_token_sha256']==hashlib.sha256(b'token123').hexdigest()
     assert token['token_sha256']==hashlib.sha256(b'secret-token').hexdigest()
+
+
+def test_android_legacy_email_provider_messages_bodies_attachments(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'mail';root.mkdir()
+    conn=sqlite3.connect(root/'EmailProvider.db')
+    conn.execute('create table Account(_id integer,emailAddress text,displayName text)')
+    conn.execute('insert into Account values(1,?,?)',('user@example.com','User'))
+    conn.execute('create table Message(_id integer,accountKey integer,mailboxKey integer,timeStamp integer,subject text,fromList text,toList text,snippet text,flagRead integer,flagAttachment integer,serverId text)')
+    conn.execute('insert into Message values(1,1,1,1700000000000,?,?,?,?,1,1,?)',('flag email','attacker@example.com','user@example.com','preview','srv1'))
+    conn.execute('create table Attachment(_id integer,messageKey integer,fileName text,mimeType text,size integer,contentUri text)')
+    conn.execute('insert into Attachment values(1,1,?,?,?,?)',('evil.apk','application/vnd.android.package-archive',1234,'content://x'))
+    conn.commit();conn.close()
+    conn=sqlite3.connect(root/'EmailProviderBody.db')
+    conn.execute('create table Body(_id integer,messageKey integer,textContent text,htmlContent text)')
+    conn.execute('insert into Body values(1,1,?,?)',('flag{email-body}','<b>html</b>'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    message=next(row for row in rows if row.get('record_type')=='android_email_message')
+    body=next(row for row in rows if row.get('record_type')=='android_email_body')
+    attachment=next(row for row in rows if row.get('record_type')=='android_email_attachment')
+    assert message['subject']=='flag email' and message['sender']=='attacker@example.com'
+    assert body['message_key']==1 and body['text_content']=='flag{email-body}'
+    assert attachment['file_name']=='evil.apk'
