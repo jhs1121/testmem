@@ -2302,6 +2302,41 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
     return rows
 
 
+def build_modern_im_conversation_index(specialized_rows: list[dict[str, Any]], output_dir: Path, max_lines: int = 200000) -> dict[str, Any]:
+    """Merge authenticated QQ NT/WeChat message exports into analyst-friendly chronological indexes."""
+    entries=[]
+    source_count=0
+    for row in specialized_rows:
+        record_type=str(row.get("record_type") or "")
+        if record_type not in {"wechat4_sqlcipher_database","qqnt_sqlcipher_database"}:continue
+        semantic=row.get("semantic_analysis") or {}
+        app="wechat4" if record_type.startswith("wechat") else "qqnt"
+        exports=[]
+        for table,info in (semantic.get("message_exports") or {}).items():
+            path=(info or {}).get("path","")
+            if path:exports.append((table,path))
+        if not exports and semantic.get("message_export"):exports.append(("messages",semantic["message_export"]))
+        for table,path in exports:
+            try:lines=Path(path).read_text(encoding="utf-8").splitlines()
+            except Exception:continue
+            source_count+=1
+            for line in lines[:max_lines]:
+                try:item=json.loads(line)
+                except Exception:continue
+                entries.append({"app":app,"database":row.get("file",""),"table":table,"timestamp":item.get("timestamp") or item.get("msg_time") or 0,"timestamp_utc":item.get("timestamp_utc",""),"conversation":item.get("conversation_display_name") or item.get("conversation_username") or item.get("peer_uin") or item.get("table") or table,"sender":item.get("sender_wxid") or item.get("sender_uin") or item.get("group_sender_wxid") or "","type":item.get("type_label") or item.get("msg_type") or item.get("type") or "","text":item.get("content") or item.get("display_text") or item.get("text_only") or "","source_export":path,"raw_sha256":item.get("raw_sha256","")})
+    entries.sort(key=lambda item:(int(item.get("timestamp") or 0),str(item.get("app")),str(item.get("table"))))
+    index_dir=output_dir/"modern_im_index";index_dir.mkdir(parents=True,exist_ok=True)
+    jsonl_path=index_dir/"conversation_index.jsonl";md_path=index_dir/"conversation_index.md"
+    with jsonl_path.open("w",encoding="utf-8") as handle:
+        for item in entries:handle.write(json.dumps(item,ensure_ascii=False)+"\n")
+    with md_path.open("w",encoding="utf-8") as handle:
+        handle.write("# Modern IM conversation index\n\nChronological projection of authenticated QQ NT and WeChat 4 message exports. Empty fields mean schema gaps, not absence of evidence; use source_export/raw_sha256 for line-level verification.\n\n")
+        for item in entries[:2000]:
+            text=str(item.get("text","")).replace("\n"," / ")[:500]
+            handle.write(f"- `{item.get('timestamp_utc') or item.get('timestamp')}` **{item.get('app')}** `{item.get('conversation')}` `{item.get('sender')}` {text}\n")
+    return {"entries":len(entries),"source_exports":source_count,"jsonl":str(jsonl_path),"markdown":str(md_path)}
+
+
 def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[Path], db_rows: list[dict[str, Any]], record_rows: list[dict[str, Any]], carved_rows: list[dict[str, Any]], specialized_rows: list[dict[str, Any]]) -> dict[str, int]:
     """Write a compact manual-continuation package for mobile application analysis."""
     import hashlib
@@ -4143,12 +4178,25 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
         safe=re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[:90]
         if "contact" in names:
             export=semantic_dir/(safe+".contacts.jsonl");count=0
+            contact_columns=[row[1] for row in conn.execute('PRAGMA table_info("contact")')]
+            select=[name for name in ("username","remark","nick_name","alias","sex","region","signature","big_head_url","small_head_url") if name in contact_columns]
+            if "username" not in select and contact_columns:select=contact_columns[:8]
             with export.open("w",encoding="utf-8") as handle:
-                for row in conn.execute('SELECT username,remark,nick_name,alias FROM contact LIMIT 5000'):
+                for row in conn.execute('SELECT '+','.join('"'+name+'"' for name in select)+' FROM contact LIMIT 5000'):
                     item=dict(row);item["display_name"]=item.get("remark") or item.get("nick_name") or item.get("alias") or item.get("username")
                     if str(item.get("username","")).endswith("@chatroom"):item["entity_type"]="chatroom"
                     handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
             result["contacts_export"]=str(export);result["contact_rows"]=count
+        contact_md5_map={}
+        contacts_path=result.get("contacts_export","")
+        if contacts_path:
+            try:
+                for line in Path(contacts_path).read_text(encoding="utf-8").splitlines():
+                    try:contact=json.loads(line)
+                    except Exception:continue
+                    username=str(contact.get("username") or "").lower()
+                    if username:contact_md5_map[hashlib.md5(username.encode()).hexdigest()]={"username":contact.get("username",""),"display_name":contact.get("display_name","")}
+            except Exception:pass
         if "chatroom_member" in names:
             try:
                 columns={row[1] for row in conn.execute('PRAGMA table_info("chatroom_member")')}
@@ -4194,7 +4242,7 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                             found=re.search(rb"(?i)([0-9a-f]{32})",bytes(aux))
                             if found and found.group(1).decode().lower() not in media_md5s:media_md5s.append(found.group(1).decode().lower());media_md5s.sort()
                     structured_detail=parse_wechat4_xml_detail(text)
-                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"sort_seq":row["sort_seq"] if "sort_seq" in row.keys() else "","source":row["source"] if "source" in row.keys() else "","type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail,"has_packed_info":isinstance(packed_blob,(bytes,bytearray)),"packed_info_sha256":hashlib.sha256(bytes(packed_blob)).hexdigest() if isinstance(packed_blob,(bytes,bytearray)) else "","has_compress_content":isinstance(compress_blob,(bytes,bytearray)),"compress_content_sha256":hashlib.sha256(bytes(compress_blob)).hexdigest() if isinstance(compress_blob,(bytes,bytearray)) else "","packed_info_hex_preview":bytes(packed_blob[:256]).hex() if isinstance(packed_blob,(bytes,bytearray)) else "","compress_content_hex_preview":bytes(compress_blob[:256]).hex() if isinstance(compress_blob,(bytes,bytearray)) else ""}
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"sort_seq":row["sort_seq"] if "sort_seq" in row.keys() else "","source":row["source"] if "source" in row.keys() else "","conversation_username":contact_md5_map.get(table[4:] if table.startswith("Msg_") else "",{}).get("username",""),"conversation_display_name":contact_md5_map.get(table[4:] if table.startswith("Msg_") else "",{}).get("display_name",""),"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail,"has_packed_info":isinstance(packed_blob,(bytes,bytearray)),"packed_info_sha256":hashlib.sha256(bytes(packed_blob)).hexdigest() if isinstance(packed_blob,(bytes,bytearray)) else "","has_compress_content":isinstance(compress_blob,(bytes,bytearray)),"compress_content_sha256":hashlib.sha256(bytes(compress_blob)).hexdigest() if isinstance(compress_blob,(bytes,bytearray)) else "","packed_info_hex_preview":bytes(packed_blob[:256]).hex() if isinstance(packed_blob,(bytes,bytearray)) else "","compress_content_hex_preview":bytes(compress_blob[:256]).hex() if isinstance(compress_blob,(bytes,bytearray)) else ""}
                     if text.strip().startswith("<"):item["decoded_xml"]=text[:20000]
                     elif encoding.startswith("zstd") or text!=parsed:item["decoded_text"]=text[:20000]
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw);item["raw_hex_preview"]=bytes(raw[:256]).hex()
@@ -4931,10 +4979,11 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     ios_backup_exports = export_ios_backup_file_map(ios_manifest_rows, output_dir) if ios_manifest_rows else {}
     specialized_rows.extend(parse_mobile_analytics_events(carved_rows))
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
+    modern_im_index=build_modern_im_conversation_index(specialized_rows,output_dir)
     wechat4_media_correlation=correlate_wechat4_media(specialized_rows,output_dir)
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "biome": biome_meta, "chinese_apps": chinese_app_meta, "phonepe_deep_parse": phonepe_meta, "paytm_parse": paytm_meta, "mobile_media_cache": media_cache_meta, "embedded_media_databases_scanned": embedded_media_db_count, "keyed_archive_files_scanned": keyed_archive_files_scanned, "wechat4_media_correlation": wechat4_media_correlation,"modern_im_index": modern_im_index}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
