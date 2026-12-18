@@ -23,3 +23,17 @@ def test_popular_chinese_app_database_and_behavior_log_projection(tmp_path):
     event = next(row for row in rows if row.get("record_type") == "douyin_behavior_event")
     assert event["event_name"] == "video_play"
     assert event["params_sha256"]
+
+
+def test_douyin_aweme_id_projection(tmp_path):
+    root = tmp_path / "phone"
+    cache = root / "data/user/0/com.ss.android.ugc.aweme/cache/aweme_video_cache"
+    cache.mkdir(parents=True)
+    aweme = (1700000000000 - 1262304000000) << 22
+    (cache / f"{aweme}.mp4").write_bytes(b"video")
+    out = tmp_path / "out"
+    scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "douyin_aweme_id_evidence")
+    assert row["aweme_id"] == str(aweme)
+    assert row["approximate_publish_time_utc"].startswith("2023-11-14")

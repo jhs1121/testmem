@@ -8,7 +8,8 @@
     "JSON behavior event extraction with timestamp guesses and params hash",
     "controlled manual-next-step caveats for vendor schema variance",
     "DingTalk/WeCom/Lark package-token routing into schema-preserving projections",
-    "JSON API/cache string entity summaries for amount/order/trade/user/time fields"
+    "JSON API/cache string entity summaries for amount/order/trade/user/time fields",
+    "Douyin cached-media snowflake aweme_id heuristic time projection with explicit epoch caveat"
   ],
   "test_result": "1 passed",
   "limitations": [

@@ -212,3 +212,24 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
             row.update({"status":"not-authenticated","error":"no bounded early-version key candidate authenticated; modern MMKV/Keystore or version-specific key material remains manual"})
         rows.append(row)
     return rows
+
+def scan_douyin_aweme_ids(files:list[Path],root_path:Path,max_rows:int=500)->list[dict[str,Any]]:
+    rows=[];root_is_file=root_path.is_file()
+    for path in files:
+        try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:continue
+        if app_for_path(relative)!="douyin":continue
+        for match in re.finditer(r"(?<!\d)([1-9]\d{14,20})(?!\d)",path.stem):
+            try:aweme_id=int(match.group(1))
+            except ValueError:continue
+            # Public reverse-engineering commonly treats Aweme snowflake IDs as a
+            # 41-bit millisecond field shifted by 22. Epoch drift is version/app
+            # dependent; expose this as investigative approximation, not fact.
+            approx_ms=(aweme_id>>22)+1262304000000
+            if 1262304000000<=approx_ms<=4102444800000:
+                approx=datetime.fromtimestamp(approx_ms/1000,timezone.utc).isoformat()
+            else:approx=""
+            rows.append({"record_type":"douyin_aweme_id_evidence","source_file":relative,"aweme_id":str(aweme_id),"approximate_publish_time_utc":approx,"timestamp_method":"(aweme_id >> 22) + 1262304000000 approximation","confidence":"heuristic","manual_next_step":"Aweme ID snowflake projection. Epoch and bit layout vary by client/version; corroborate against cache metadata, behavior logs, URLs or server-side references before relying on the approximate publish time."})
+            break
+        if len(rows)>=max_rows:break
+    return rows[:max_rows]

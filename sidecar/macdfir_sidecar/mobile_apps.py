@@ -27,7 +27,7 @@ from .wechat4_media import scan_wechat4_dat_files
 from .wechat_sqlite import parse_wechat_sqlite_database
 from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
-from .popular_apps import parse_json_event_lines, parse_popular_app_database, scan_popular_sqlcipher_recovery
+from .popular_apps import parse_json_event_lines, parse_popular_app_database, scan_popular_sqlcipher_recovery, scan_douyin_aweme_ids
 from .android_lock import scan_android_lock_files
 from .ios_restrictions import scan_ios_restrictions_material
 from .vault_media import scan_vault_media_files
@@ -5055,6 +5055,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path, output_dir))
     specialized_rows.extend(scan_popular_sqlcipher_recovery(files, root_path, output_dir))
+    specialized_rows.extend(scan_douyin_aweme_ids(files, root_path))
     specialized_rows.extend(scan_android_lock_files(files, root_path))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
     specialized_rows.extend(scan_chromium_bookmarks(root_path))
