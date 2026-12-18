@@ -1,0 +1,15 @@
+{
+  "artifact": "ios_hangtracer_spindump",
+  "status": "validated",
+  "scope": "iOS HangTracer and spindump diagnostic text projection",
+  "validated_paths": [
+    "Hang detected events with process/pid/thread/duration and verbatim lines",
+    "spindump process metadata, footprint/cpu/thread inventory and controlled exact export",
+    "real public JD4iPhone sample: 47 HangTracer events, spindump summary and thread rows"
+  ],
+  "real_sample": "jingyemingyue/jd-ios-hang-forensic-report evidence/spindump_182731.txt and hangtracer_log.txt",
+  "test_result": "1 passed plus real public sample scan",
+  "limitations": [
+    "unsymbolicated frames and sample counts require original binary/log context; timestamps remain device-local"
+  ]
+}
