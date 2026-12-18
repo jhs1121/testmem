@@ -130,3 +130,85 @@ def parse_json_event_lines(path:Path,relative:str,max_rows:int=300)->list[dict[s
     if raw_lines:
         rows.insert(0,{"record_type":f"{app}_behavior_log_inventory","source_file":relative,"json_lines_seen":raw_lines,"events_projected":len(rows),"manual_next_step":"Behavior log inventory. JSON lines often contain complete browsing/click/playback traces and are a fallback when encrypted message databases cannot be opened."})
     return rows
+
+def parse_shared_pref_values(files:list[Path],root_path:Path,app:str,max_files:int=100)->dict[str,list[str]]:
+    values:dict[str,list[str]]={"device_id":[],"iid":[],"uid":[],"install_id":[]}
+    root_is_file=root_path.is_file();seen_files=0
+    for path in files:
+        if path.suffix.lower()!=".xml":continue
+        try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:continue
+        if app_for_path(relative)!=app or "shared_prefs" not in relative.lower():continue
+        seen_files+=1
+        if seen_files>max_files:break
+        try:text=path.read_text(encoding="utf-8",errors="ignore")[:2_000_000]
+        except OSError:continue
+        for match in re.finditer(r'<(?:string|long|int)\b[^>]*name=["\']([^"\']+)["\'][^>]*>([^<>]{1,200})</(?:string|long|int)>',text,re.I):
+            name=match.group(1).lower();value=re.sub(r"\s+","",match.group(2)).strip()
+            if not value or not re.fullmatch(r"[A-Za-z0-9_-]{4,80}",value):continue
+            target=""
+            if "device_id" in name or name.endswith("deviceid"):target="device_id"
+            elif "install_id" in name or name.endswith("iid"):target="iid"
+            elif name in {"uid","user_id","userid"} or name.endswith("_uid"):target="uid"
+            if target and value not in values[target]:values[target].append(value)
+    return values
+
+
+def douyin_sqlcipher_key_candidates(values:dict[str,list[str]],max_candidates:int=12)->list[tuple[str,str]]:
+    combinations=[]
+    for device in values.get("device_id",[])[:2]:
+        for iid in (values.get("iid",[])[:2] or [""]):
+            for uid in (values.get("uid",[])[:2] or [""]):
+                for sep in ("","-",":"):
+                    combinations.append((sep.join(part for part in (device,iid,uid) if part),f"md5(device_id+iid+uid)-sep-{sep or 'none'}"))
+                if uid:
+                    combinations.append((device+uid,"md5(device_id+uid)"))
+                if iid:
+                    combinations.append((device+iid,"md5(device_id+iid)"))
+    candidates=[];seen=set()
+    for material,formula in combinations:
+        if not material:continue
+        digest=hashlib.md5(material.encode()).hexdigest()
+        for value,cut in ((digest,"full32"),(digest[:16],"first16"),(digest[:24],"first24")):
+            label=f"{formula}-{cut}"
+            if value not in seen:
+                seen.add(value);candidates.append((value,label))
+            if len(candidates)>=max_candidates:return candidates
+    return candidates
+
+
+def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:Path,max_databases:int=2,max_candidates:int=12)->list[dict[str,Any]]:
+    """Try version-scoped public key derivations for early Douyin IM databases.
+
+    This is intentionally narrow and authenticated: no random bytes are accepted as
+    keys, no output is treated as plaintext unless the SQLCipher page MAC validates.
+    """
+    from .sqlcipher import decrypt_sqlcipher_auto,is_probable_sqlcipher
+    rows=[];root_is_file=root_path.is_file();prefs=parse_shared_pref_values(files,root_path,"douyin")
+    candidates=douyin_sqlcipher_key_candidates(prefs,max_candidates)
+    if not candidates:return rows
+    tried=0
+    allowed={"sqlcipher2-p4096","sqlcipher2-p1024","android-wechat-legacy-no-hmac-p4096","android-wechat-legacy-no-hmac-p1024","sqlcipher3-p4096","sqlcipher3-p1024"}
+    for path in files:
+        if tried>=max_databases:break
+        if path.suffix.lower() not in {".db",".sqlite",".sqlite3"}:continue
+        try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:continue
+        lowered=relative.lower()
+        if app_for_path(relative)!="douyin" or not any(token in lowered for token in ("im.db","aweme_im","/im/","message")):continue
+        probable,meta=is_probable_sqlcipher(path)
+        if not probable:continue
+        tried+=1
+        target_dir=output_dir/"popular_sqlcipher_recovery"
+        result=None;used_formula="";used_hash=""
+        for candidate,formula in candidates:
+            attempt=decrypt_sqlcipher_auto(path,target_dir,passphrase=candidate,profile_filter=allowed)
+            if attempt.get("status")=="decrypted":
+                result=attempt;used_formula=formula;used_hash=hashlib.sha256(candidate.encode()).hexdigest();break
+        row={"record_type":"douyin_sqlcipher_key_recovery","database":relative,"identity_material_present":{key:bool(value) for key,value in prefs.items()},"candidates_tried":len(candidates),"key_formula":used_formula,"derived_key_sha256":used_hash,"manual_next_step":"Early-version Douyin SQLCipher key recovery is authenticated by database page MAC. The derived secret itself is redacted; validate the application version before relying on any public key formula."}
+        if result:
+            selected=result.get("selected") or {};row.update({"status":"decrypted","profile":selected.get("profile",""),"plaintext_output_path":selected.get("output_path",""),"verified_hmac_pages":selected.get("verified_hmac_pages",0)})
+        else:
+            row.update({"status":"not-authenticated","error":"no bounded early-version key candidate authenticated; modern MMKV/Keystore or version-specific key material remains manual"})
+        rows.append(row)
+    return rows

@@ -261,11 +261,14 @@ def re_split_separators(value: str) -> list[str]:
 
 def sqlcipher_profile_candidates(passphrase: str, raw_key_hex: str | None = None) -> list[dict[str, Any]]:
     profiles = [
-        {"name": "sqlcipher4-default", "kdf_iterations": 256000, "hmac_algorithm": "sha512", "kdf_algorithm": "sha512"},
-        {"name": "sqlcipher4-sha256", "kdf_iterations": 256000, "hmac_algorithm": "sha256", "kdf_algorithm": "sha256"},
-        {"name": "sqlcipher3", "kdf_iterations": 64000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1"},
+        # Cheaper historical profiles first: wrong SQLCipher-4 passphrases cost
+        # hundreds of thousands of PBKDF2 rounds each, which makes multi-candidate
+        # mobile key recovery impractical if tried before authenticated legacy profiles.
         {"name": "sqlcipher2", "kdf_iterations": 4000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1"},
         {"name": "android-wechat-legacy-no-hmac", "kdf_iterations": 4000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1", "use_hmac": False},
+        {"name": "sqlcipher3", "kdf_iterations": 64000, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1"},
+        {"name": "sqlcipher4-default", "kdf_iterations": 256000, "hmac_algorithm": "sha512", "kdf_algorithm": "sha512"},
+        {"name": "sqlcipher4-sha256", "kdf_iterations": 256000, "hmac_algorithm": "sha256", "kdf_algorithm": "sha256"},
         {"name": "raw-key-no-kdf-sha1", "kdf_iterations": 1, "hmac_algorithm": "sha1", "kdf_algorithm": "sha1", "raw_key": bool(raw_key_hex)},
     ]
     if raw_key_hex:
@@ -292,12 +295,14 @@ def sqlcipher_profile_candidates(passphrase: str, raw_key_hex: str | None = None
     return expanded
 
 
-def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: str = "", raw_key_hex: str = "") -> dict[str, Any]:
+def decrypt_sqlcipher_auto(encrypted_path: Path, output_dir: Path, passphrase: str = "", raw_key_hex: str = "", profile_filter: set[str] | None = None) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     attempts = []
     passphrase_candidates = [("", "raw-key")] if raw_key_hex else sqlcipher_passphrase_candidates(passphrase)
     for passphrase_value, derivation in passphrase_candidates:
         for profile in sqlcipher_profile_candidates(passphrase_value, raw_key_hex or None):
+            if profile_filter and profile["name"] not in profile_filter:
+                continue
             output = output_dir / f"{encrypted_path.name}.{profile['name']}.sqlite"
             kwargs = {key: profile[key] for key in ["page_size", "kdf_iterations", "hmac_algorithm", "kdf_algorithm", "raw_key", "plaintext_header_size", "external_salt", "use_hmac"] if key in profile}
             try:
