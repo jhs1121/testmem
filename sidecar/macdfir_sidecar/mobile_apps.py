@@ -25,6 +25,11 @@ from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 from .qq_forensics import is_qq_database, parse_qq_sqlite_database, scan_qq_media_files
 from .safari_forensics import scan_safari_root
 from .android_telephony import parse_android_telephony_database
+try:
+    from .browser_cache import scan_browser_caches
+    from .browser_extensions import scan_browser_extensions
+except ImportError:
+    scan_browser_caches = scan_browser_extensions = None
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -2443,6 +2448,16 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path))
     specialized_rows.extend(scan_safari_root(root_path))
+    if scan_browser_extensions is not None:
+        try:
+            specialized_rows.extend(scan_browser_extensions(root_path, output_dir))
+        except Exception as exc:
+            errors.append({"database": str(root_path), "error": f"mobile browser extension scan failed: {exc}"[:500]})
+    if scan_browser_caches is not None:
+        try:
+            specialized_rows.extend(scan_browser_caches(root_path, output_dir))
+        except Exception as exc:
+            errors.append({"database": str(root_path), "error": f"mobile browser cache scan failed: {exc}"[:500]})
     for mmkv_path in iter_mmkv_candidates(files, root_path):
         try:
             relative_mmkv = mmkv_path.name if root_path.is_file() else mmkv_path.relative_to(root_path).as_posix()

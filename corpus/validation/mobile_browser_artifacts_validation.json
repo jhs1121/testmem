@@ -1,0 +1,6 @@
+{
+  "sample": "Mobile application scan integration against generic browser cache/extension scanners",
+  "status": "validated",
+  "integration": "mobile_app_specialized.jsonl now includes Chromium/Firefox extension inventory rows and browser cache extraction rows when present in mobile backups/dumps",
+  "manual_handoff": "Mobile browser evidence uses the same exported cache bodies, decoded payloads, XPI/script exports, hashes, source paths and manual next-step fields as desktop browser analysis."
+}
