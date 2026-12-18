@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic Discord Linux Local Storage/leveldb directory",
+  "status": "validated",
+  "application_hint": "discord",
+  "storage_context": "local_storage",
+  "manual_handoff": "Linux scans now inventory LevelDB directories with application/storage-context hints, sizes, log/sstable counts and exact paths so Discord/Electron/Chrome artifacts can be deliberately deep-parsed rather than silently missed."
+}

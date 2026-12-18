@@ -31,6 +31,10 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (ssh_dir / "config").write_text('Host evil\n  HostName 10.0.0.8\n  IdentityFile ~/.ssh/id_ed25519\n', encoding="utf-8")
     fish_dir = root / "home/lha/.local/share/fish"; fish_dir.mkdir(parents=True)
     (fish_dir / "fish_history").write_text('- cmd: kubectl delete pod x\n  when: 1700000120\n', encoding="utf-8")
+    leveldb_dir = root / "home/lha/.config/discord/Local Storage/leveldb"; leveldb_dir.mkdir(parents=True)
+    (leveldb_dir / "CURRENT").write_text("MANIFEST-000001\n", encoding="utf-8")
+    (leveldb_dir / "MANIFEST-000001").write_bytes(b"manifest")
+    (leveldb_dir / "000001.log").write_bytes(b"log")
     docker_dir = root / "var/lib/docker/containers/abc123"; docker_dir.mkdir(parents=True)
     (docker_dir / "abc123-json.log").write_text('{"log":"flag{docker-log}\\n","stream":"stdout","time":"2023-11-14T22:13:20Z"}\n', encoding="utf-8")
     etc_dir = root / "etc"; etc_dir.mkdir(parents=True)
@@ -101,4 +105,6 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     container_rows=[json.loads(line) for line in (output / "linux_containers.jsonl").read_text().splitlines() if line.strip()]
     assert any(row.get("record_type")=="docker_container_log" and "flag{docker-log}" in row.get("log","") for row in container_rows) 
     env_row=next(row for row in config_rows if row.get("config_type")=="application_config")
-    assert "supersecret123" not in json.dumps(env_row) and env_row.get("secret_redacted") is True and env_row.get("secret_length")==14
+    assert "supersecret123" not in json.dumps(env_row) and env_row.get("secret_redacted") is True and env_row.get("secret_length")==14 
+    leveldb_rows=[json.loads(line) for line in (output / "linux_leveldb_inventory.jsonl").read_text().splitlines() if line.strip()]
+    assert leveldb_rows and leveldb_rows[0]["application_hint"]=="discord" and leveldb_rows[0]["storage_context"]=="local_storage"

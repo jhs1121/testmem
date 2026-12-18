@@ -55,6 +55,7 @@ LINUX_TABLES = {
     "linux_ssh.jsonl": ("linux_ssh", "Linux SSH Keys and Configuration"),
     "linux_packages.jsonl": ("linux_packages", "Linux Package Inventory and History"),
     "linux_logins.jsonl": ("linux_logins", "Linux wtmp/btmp Login Records"),
+    "linux_leveldb_inventory.jsonl": ("linux_leveldb_inventory", "Linux LevelDB Storage Inventory"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -1324,6 +1325,26 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                     tables["linux_browser_sqlite.jsonl"].extend(browser_rows)
                 except Exception:
                     continue
+    leveldb_dirs=[]
+    try:
+        current_files=list(root_path.rglob("CURRENT"))[:200]
+    except Exception:
+        current_files=[]
+    for current in current_files:
+        directory=current.parent
+        if not directory.is_dir() or directory in leveldb_dirs:continue
+        try:
+            children=list(directory.iterdir())
+            if not any(child.name.startswith("MANIFEST-") or child.suffix in {".log",".ldb",".sst"} for child in children):continue
+            relative=directory.relative_to(root_path).as_posix()
+            size=sum(child.stat().st_size for child in children if child.is_file())
+            lowered=relative.lower()
+            application="discord" if "discord" in lowered else "chrome/chromium/electron" if any(token in lowered for token in ["chrome","chromium","electron"]) else "firefox" if "firefox" in lowered else "unknown-application"
+            context="local_storage" if "local storage" in lowered else "session_storage" if "session storage" in lowered else "indexeddb" if "indexeddb" in lowered else "raw_leveldb"
+            tables["linux_leveldb_inventory.jsonl"].append({"record_type":"linux_leveldb_directory","path":"/"+relative,"application_hint":application,"storage_context":context,"file_count":sum(1 for child in children if child.is_file()),"size_bytes":size,"log_files":[child.name for child in children if child.suffix==".log"][:20],"ldb_files":sum(1 for child in children if child.suffix in {".ldb",".sst"}),"manual_next_step":"LevelDB directory inventoried for manual/deep parsing. ccl_chromium_reader semantic parsing is available in the Windows artifact worker environment; this Linux inventory preserves path/context/file provenance for Discord/Electron/Chrome Local Storage, Session Storage and IndexedDB handoff."})
+            leveldb_dirs.append(directory)
+        except OSError:
+            continue
     journal_files=[]
     for candidate in sorted(root_path.rglob("*.journal"))[:200]:
         if candidate.is_file():
