@@ -15,8 +15,9 @@
     "text/image/file/face element projection",
     "c2c_msg_table numeric-column semantic JSONL",
     "profile_info_v6 contact projection",
-    "unencrypted QQfile_recv/chatpic/shortvideo controlled export with MD5/SHA256 and analyst handoff"
+    "unencrypted QQfile_recv/chatpic/shortvideo controlled export with MD5/SHA256 and analyst handoff",
+    "generic QQ NT message-table extraction beyond c2c when numeric schema matches, enabling manual group-table validation"
   ],
-  "test_result": "3 passed in 0.45s",
+  "test_result": "3 passed in 0.17s",
   "caveat": "uncommon protobuf element types and group messages still require schema validation; semantic projection is evidence-preserving and includes raw blob hashes"
 }

@@ -54,8 +54,10 @@ def make_reserved_sqlite(path: Path) -> bytes:
         if lib.sqlite3_file_control(db, b"main", 38, ctypes.byref(reserve)) != 0:
             pytest.skip("sqlite reserve-bytes file control unavailable")
         lib.sqlite3_exec(db, b'create table c2c_msg_table("40001" integer,"40050" integer,"40013" integer,"40030" integer,"40033" integer,"40011" integer,"40800" blob)', None, None, None)
+        lib.sqlite3_exec(db, b'create table group_msg_table("40001" integer,"40050" integer,"40013" integer,"40030" integer,"40033" integer,"40011" integer,"40800" blob)', None, None, None)
         blob_sql = b"x'" + qq_text_blob("hello").hex().upper().encode() + b"'"
         lib.sqlite3_exec(db, b"insert into c2c_msg_table values(1,1700000000,2,10001,10002,1," + blob_sql + b")", None, None, None)
+        lib.sqlite3_exec(db, b"insert into group_msg_table values(1,1700000060,0,20002,30003,1," + blob_sql + b")", None, None, None)
     finally:
         lib.sqlite3_close(db)
     data = path.read_bytes()
@@ -105,7 +107,8 @@ def test_qqnt_config_key_decrypts_private_header_database(tmp_path):
     assert sqlite3.connect(row["decrypted_database"]).execute('select "40030" from c2c_msg_table').fetchone() == (10001,)
     assert row["table_exports"]["c2c_msg_table"]["rows_exported"] == 1
     semantic = row["semantic_analysis"]
-    assert semantic["message_rows"] == 1
+    assert semantic["message_rows"] == 2
+    assert semantic["message_exports"]["group_msg_table"]["rows_exported"] == 1
     message = json.loads(Path(semantic["message_export"]).read_text().splitlines()[0])
     assert message["display_text"] == "hello"
     assert message["elements"][0]["type"] == "text"

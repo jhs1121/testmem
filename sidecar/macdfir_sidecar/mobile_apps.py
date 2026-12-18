@@ -4362,17 +4362,29 @@ def extract_qqnt_semantic_rows(db_path: Path,relative: str,output_dir: Path,max_
                         handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
                 except Exception:pass
             result.update({"contact_rows":count,"contact_export":str(export)})
-        if "c2c_msg_table" in names:
-            export=semantic_dir/(safe+".messages.jsonl");count=0
+        message_tables=[]
+        for table in sorted(names):
+            try:
+                cols={row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')}
+                if {"40001","40050","40013","40800"}.issubset(cols):message_tables.append(table)
+            except Exception:pass
+        message_exports={};total_messages=0
+        for table in message_tables[:20]:
+            export=semantic_dir/(safe+"."+table+".messages.jsonl");count=0
             with export.open("w",encoding="utf-8") as handle:
                 try:
-                    for row in conn.execute('SELECT "40001" msg_id,"40050" msg_time,"40013" direction,"40030" peer_uin,"40033" sender_uin,"40011" msg_type,"40800" blob FROM c2c_msg_table LIMIT ?',(max_rows,)):
+                    optional=[name for name in ("40030","40033","40011") if name in {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')}]
+                    select='"40001" msg_id,"40050" msg_time,"40013" direction'+(" ," if False else "")+("," if optional else "")+",".join(f'"{name}" '+{"40030":"peer_uin","40033":"sender_uin","40011":"msg_type"}[name] for name in optional)+',"40800" blob'
+                    for row in conn.execute(f'SELECT {select} FROM "{table}" LIMIT ?',(max_rows,)):
                         blob=row["blob"];parsed=parse_qqnt_message_blob(bytes(blob) if isinstance(blob,(bytes,bytearray)) else b"")
                         ts=int(row["msg_time"] or 0)
-                        item={k:row[k] for k in row.keys() if k!="blob"};item.update({"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","is_self":row["direction"] in (1,2),"is_system":row["direction"]==3,"display_text":parsed["display_text"],"text_only":parsed["text_only"],"elements":parsed["elements"],"raw_sha256":hashlib.sha256(bytes(blob)).hexdigest() if isinstance(blob,(bytes,bytearray)) else "","raw_hex_preview":bytes(blob[:512]).hex() if isinstance(blob,(bytes,bytearray)) else ""})
+                        item={k:row[k] for k in row.keys() if k!="blob"};item.update({"source_table":table,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","is_self":row["direction"] in (1,2),"is_system":row["direction"]==3,"display_text":parsed["display_text"],"text_only":parsed["text_only"],"elements":parsed["elements"],"raw_sha256":hashlib.sha256(bytes(blob)).hexdigest() if isinstance(blob,(bytes,bytearray)) else "","raw_hex_preview":bytes(blob[:512]).hex() if isinstance(blob,(bytes,bytearray)) else ""})
                         handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
-                except Exception as exc:result["message_error"]=str(exc)[:200]
-            result.update({"message_rows":count,"message_export":str(export)})
+                except Exception as exc:result.setdefault("message_errors",{})[table]=str(exc)[:200]
+            message_exports[table]={"path":str(export),"rows_exported":count};total_messages+=count
+        if message_tables:
+            first_table="c2c_msg_table" if "c2c_msg_table" in message_exports else message_tables[0]
+            result.update({"message_rows":total_messages,"message_export":message_exports.get(first_table,{}).get("path",""),"message_exports":message_exports,"message_tables":message_tables})
         conn.close()
     except Exception as exc:result["error"]=str(exc)[:300]
     return result
