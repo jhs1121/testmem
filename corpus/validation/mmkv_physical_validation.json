@@ -1,0 +1,16 @@
+{
+  "sample": "Synthetic MMKV mini-protobuf size-holder fixture with overwrite and empty-value deletion history",
+  "status": "validated",
+  "entries_recovered": 3,
+  "validated_features": [
+    "length header",
+    "optional size-holder framing",
+    "physical write order offsets",
+    "key/value byte ranges",
+    "overwrite previous_write_index",
+    "empty delete marker",
+    "UTF-8 text decoding",
+    "CRC sidecar metadata"
+  ],
+  "manual_handoff": "MMKV rows intentionally preserve raw physical ordering, offsets and deletion history rather than collapsing to current state; analysts can recover overwritten tokens/settings and correlate keys with the owning app schema."
+}

@@ -21,6 +21,7 @@ from .jobs import create_job, update_job
 from .sqlcipher import decrypt_sqlcipher_auto, is_probable_sqlcipher
 from .wechat_dat import decrypt_wechat_dat
 from .wechat_sqlite import parse_wechat_sqlite_database
+from .mmkv_forensics import iter_mmkv_candidates, parse_mmkv_file
 
 DB_EXTENSIONS = {".db", ".sqlite", ".sqlite3", ".db3", ".sqlitedb", ".storedata"}
 MAX_DB_BYTES = 1024 * 1024 * 1024
@@ -2197,6 +2198,15 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
+    for mmkv_path in iter_mmkv_candidates(files, root_path):
+        try:
+            relative_mmkv = mmkv_path.name if root_path.is_file() else mmkv_path.relative_to(root_path).as_posix()
+        except Exception:
+            relative_mmkv = mmkv_path.name
+        mmkv_rows, mmkv_meta = parse_mmkv_file(mmkv_path, relative_mmkv)
+        specialized_rows.extend(mmkv_rows)
+        if mmkv_meta.get("parse_error") and not mmkv_meta.get("entries"):
+            errors.append({"database": relative_mmkv, "error": f"mmkv parse incomplete: {mmkv_meta.get('parse_error')}"[:500]})
     wechat_material = extract_wechat_key_material(files, root_path)
     specialized_rows.extend(wechat_material.get("candidates") or [])
     specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))

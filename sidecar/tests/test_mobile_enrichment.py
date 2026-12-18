@@ -154,6 +154,29 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     assert payment['sender_hint']=='peer'
 
 
+def test_mmkv_physical_writes_and_delete_history(tmp_path):
+    import struct
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    def var(n):
+        out=b''
+        while True:
+            b=n&0x7f;n>>=7
+            if n:out+=bytes([b|0x80])
+            else:return out+bytes([b])
+    def item(k,v):return var(len(k))+k+var(len(v))+v
+    body=var(len(item(b'user_id',b'12345')+item(b'token',b'abc')+item(b'token',b'')))+item(b'user_id',b'12345')+item(b'token',b'abc')+item(b'token',b'')
+    root=tmp_path/'phone';d=root/'data/data/com.tencent.mm/MMKV';d.mkdir(parents=True)
+    (d/'account').write_bytes(struct.pack('<I',len(body))+body)
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    import json
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    entries=[row for row in rows if row.get('record_type')=='mmkv_entry']
+    assert len(entries)==3
+    assert entries[0]['value_text']=='12345'
+    assert entries[2]['operation']=='delete'
+    assert entries[2]['previous_write_index']==1
+
+
 def test_wechat_dat_xor_media_decode(tmp_path):
     from macdfir_sidecar.mobile_apps import scan_mobile_root
     root=tmp_path/'phone';cache=root/'data/data/com.tencent.mm/MicroMsg/x/FileStorage/Image'
