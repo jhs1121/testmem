@@ -33,6 +33,7 @@ from .ios_restrictions import scan_ios_restrictions_material
 from .vault_media import scan_vault_media_files
 from .android_users import scan_android_user_xml
 from .ios_diagnostics import scan_ios_diagnostic_files
+from .opus_voice import scan_mobile_opus_files
 from .safari_forensics import scan_safari_root
 from .ios_reminders import parse_ios_reminders_database
 from .android_samsung_secure_folder import parse_samsung_secure_folder_historylog
@@ -5050,6 +5051,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     specialized_rows.extend(scan_vault_media_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_voice_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_mobile_opus_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_unencrypted_media(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat4_dat_files(files, root_path, output_dir))

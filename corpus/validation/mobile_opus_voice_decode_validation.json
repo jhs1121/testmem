@@ -1,0 +1,15 @@
+{
+  "artifact": "mobile_opus_voice_decode",
+  "status": "validated",
+  "scope": "mobile/WhatsApp Opus voice-note controlled source export and derived WAV rendering",
+  "validated_paths": [
+    "source bytes preserved with SHA256",
+    "ffmpeg Opus-to-WAV derived rendering with return code and output hash",
+    "real public 440Hz Opus fixture decoded to 96,078-byte WAV"
+  ],
+  "real_sample": "G33KF/LEXIS tone_440hz_1s.opus",
+  "test_result": "1 passed",
+  "limitations": [
+    "WAV is a derived rendering rather than original evidence; message attribution still requires database/path correlation"
+  ]
+}
