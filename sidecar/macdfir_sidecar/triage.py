@@ -10,6 +10,7 @@ from .archive_extract import artifact_password_candidates, extract_archive
 from .android_backup import extract_android_backup
 from .apk_analysis import run_apk_analysis
 from .android_live import run_android_live_scan
+from .covenant import run_covenant_scan
 from .db import connect
 from .detections import scan_detections
 from .disk import extract_disk_tree, scan_disk_image
@@ -464,6 +465,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("fragment_scan", run_fragment_scan, case_path, evidence_id)
         attempt("zeek_scan", run_zeek_scan, case_path, evidence_id)
         attempt("mysql_forensics", run_mysql_forensics, case_path, evidence_id)
+        attempt("covenant_scan", run_covenant_scan, case_path, evidence_id)
         attempt("plist_scan", run_plist_scan, case_path, evidence_id)
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
@@ -540,6 +542,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         network_result = attempt("network", run_network_analysis, case_path, evidence_id)
         if network_result.get("ok"):
             attempt("ntlm_crack", crack_ntlm_network_hashes, case_path, evidence_id)
+        attempt("covenant_scan", run_covenant_scan, case_path, evidence_id)
         network_output = (network_result or {}).get("output") or {}
         output_dir = Path(str(network_output.get("output_dir") or ""))
         nested_network_results = []

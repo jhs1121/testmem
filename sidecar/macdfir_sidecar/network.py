@@ -28,6 +28,7 @@ OUTPUT_TABLES = {
     "network_ntlm_credentials.jsonl": "network_ntlm_credentials",
     "network_tls_sessions.jsonl": "network_tls_sessions",
     "network_encrypted_tcp_streams.jsonl": "network_encrypted_tcp_streams",
+    "network_encrypted_udp_streams.jsonl": "network_encrypted_udp_streams",
     "network_ics_protocols.jsonl": "network_ics_protocols",
     "network_ics_covert.jsonl": "network_ics_covert",
     "network_usb_hid.jsonl": "network_usb_hid",

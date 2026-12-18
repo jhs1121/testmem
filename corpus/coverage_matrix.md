@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**25,609 个条目 / 29,711 个题目或挑战单元**，覆盖 **1,739+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**34,703 个条目 / 38,805 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，25,609 道挑战/实验/题解/数据集条目、29,711 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，34,703 道挑战/实验/题解/数据集条目、38,805 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -50,7 +50,7 @@
 | 题型 | 已索引挑战数 | 产品当前覆盖 |
 |---|---:|---|
 | encrypted_archive | 1191 | zip/分卷 z01+zip/tar/gz/xz/7z/rar/多卷压缩解包、截断 tar/gzip 部分恢复、超大 7z 不落盘流式雕刻，7-Zip 25.01 支持 RAR1/2/3/5/7zAES；口令候选、README 线索词、John Jumbo 字典破解、AES-ZIP fallback 已实现 |
-| network | 1600 | PCAP/pcapng、ICMP payload、IPv4 分片重组、TCP/UDP 流重组、HTTP 对象/响应头/Content-Range 重建、DNS TXT 索引块重组、hex/base64/base32/base85/quoted-printable/UTF-16/gzip/zlib/XOR 递归解码、ZIP/TAR 成员递归提取、跨协议 XOR share/parity 恢复、manifest 驱动的 AES-GCM 解密、攻击指标和 IOC；MALOY 30 个合成 PCAP 全部端到端恢复精确 flag；250 个公开 ICS/OT PCAP 端到端无错误并提取 41,420 行 Modbus/TCP、EtherNet/IP、IEC-104、S7comm、OPC UA、GOOSE、PROFINET、BACnet、MQTT/DNP3 结构化事件 |
+| network | 1600 | PCAP/pcapng、ICMP payload、IPv4 分片重组、TCP/UDP 流重组、HTTP 对象/响应头/Content-Range 重建、DNS TXT 索引块重组、hex/base64/base32/base85/quoted-printable/UTF-16/gzip/zlib/XOR 递归解码、ZIP/TAR 成员递归提取、跨协议 XOR share/parity 恢复、manifest 驱动的 AES-GCM 解密、Covenant C2 SetupAES/RSA/SessionKey 内存-流量联合恢复与任务输出解密、加密 TCP/UDP 流边界导出、攻击指标和 IOC；MALOY 30 个合成 PCAP 全部端到端恢复精确 flag；250 个公开 ICS/OT PCAP 端到端无错误并提取 41,420 行 Modbus/TCP、EtherNet/IP、IEC-104、S7comm、OPC UA、GOOSE、PROFINET、BACnet、MQTT/DNP3 结构化事件 |
 | stego_media | 1077 | EXIF、RGB 交错 LSB 长度前缀 payload 提取、zlib/base32/base64/hex 递归解码、位平面、音频频谱、400-1900Hz 十六进制音调 nibble 解码、音频能量/频带指纹、视频关键帧和首帧哈希已实现 |
 | disk | 566 | 分区/文件枚举、NTFS ADS 识别/批量内容提取、删除文件自动恢复并递归分流、小型磁盘自动批量文件树提取、inode/批量文件树提取、E01/EWF 自动转 raw、AFF 格式识别、分段 raw `.001-.999` 合并、exFAT GPT 偏移修正、libfsapfs APFS 容器/卷/文件树与批量文件提取、雕刻；VeraCrypt/TrueCrypt/LUKS/BitLocker 已知口令解密导出已实现；btrfs/xfs 仍不足 |
 | ics_ot | 854 | Modbus/TCP function/unit/address/value、MQTT topic/publish/subscribe、OPC UA HEL/secure channel、S7comm PDU、DNP3 link/application、EtherNet/IP encapsulation command/session、IEC-104 ASDU/type/COT、BACnet BVLL、GOOSE/Sampled Values/PROFINET/LLDP 二层识别和控制写入指标已实现；支持伪装 `.pcap` 的 5View 捕获自动转换、Modbus 数值字段 printable/Base32/Base64/hex 隐蔽通道提取，真实样本恢复 `c1f_fi1g_1000` |
@@ -70,6 +70,8 @@
 - 2022 新华联/工控流量样本：伪装 `.pcap` 的 5View 捕获自动转换为标准 PCAP，解析 1,410 条记录、652 个 IP 包、82 个会话、256 行 ICS 事件和 16 条攻击指标；Modbus 数值隐蔽通道恢复 Base32 `MMYWMX3GNEYWOXZRGAYDA===` → `c1f_fi1g_1000`。
 - Linux AltView 自定义内核样本：`deb12-5.15.225-default.elf` 邻近 `symbols-5.15` 自动加入 Volatility `--symbol-dirs`，`linux.pslist` 成功恢复 127 行进程；MemNixFS 显式 ISF `/symbols/5.15.225-lab.json.xz` 可加载并枚举 `/fs` 330 目录/1,790 文件。
 - 新华联 `CharlieBrown-PC.elf`：Volatility 2 `imageinfo` 正确识别 `Win7SP1x64` 与 VirtualBox ELF core format，直接 `pslist` 恢复 38 行进程；产品已加入 Volatility 3 进程为空/大量失败时自动运行 Volatility 2 fallback（pslist/pstree/cmdline/netscan）。
+
+- 合成 Covenant C2 全链路验证：PCAP 中提取 Type0/任务消息，内存中恢复对齐 raw SetupAESKey，按模数/素数布局重建 RSA 私钥，OAEP 恢复 SessionKey，解密任务输出并恢复 flag；输出 `covenant_messages.jsonl`、`covenant_decrypted/` 和 `covenant_analyst_handoff.md`。
 
 ## 下一步能力优先级
 

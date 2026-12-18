@@ -3759,6 +3759,85 @@ def export_encrypted_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[A
     return rows
 
 
+def udp_encrypted_protocol_hint(sport: int, dport: int) -> str:
+    ports = {int(sport or 0), int(dport or 0)}
+    if 9993 in ports:
+        return "zerotier"
+    if 51820 in ports:
+        return "wireguard"
+    if ports & {443, 8443}:
+        return "quic-or-dtls"
+    if 1194 in ports:
+        return "openvpn"
+    if ports & {500, 4500}:
+        return "ipsec-ike-nat-t"
+    return ""
+
+
+def export_encrypted_udp_streams(udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 120, max_bytes: int = 80 * 1024 * 1024) -> list[dict[str, Any]]:
+    """Preserve encrypted UDP datagrams with explicit record boundaries."""
+    rows: list[dict[str, Any]] = []
+    export_dir = output_dir / "encrypted_udp_streams"
+    total_bytes = 0
+    candidates = []
+    for key, directions in udp_streams.items():
+        for direction, segments in directions.items():
+            src, sport, dst, dport = direction
+            hint = udp_encrypted_protocol_hint(sport, dport)
+            if not hint:
+                continue
+            datagrams = []
+            seen = set()
+            for item in sorted(segments, key=lambda row: int(row.get("index") or 0)):
+                payload = bytes(item.get("payload") or b"")
+                if payload and payload not in seen:
+                    datagrams.append((int(item.get("index") or 0), payload, str(item.get("timestamp") or "")))
+                    seen.add(payload)
+            size = sum(len(payload) for _index, payload, _timestamp in datagrams)
+            if datagrams and size:
+                candidates.append((size, key, direction, datagrams, hint))
+    candidates.sort(reverse=True, key=lambda item: item[0])
+    for size, key, direction, datagrams, hint in candidates:
+        if len(rows) >= max_streams or total_bytes + size > max_bytes:
+            break
+        src, sport, dst, dport = direction
+        export_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(repr((direction, [len(item[1]) for item in datagrams])).encode()).hexdigest()[:12]
+        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{hint}_{src}_{sport}_to_{dst}_{dport}_{digest}.udpstream")[:180]
+        target = export_dir / safe
+        try:
+            with target.open("wb") as output:
+                for _index, payload, _timestamp in datagrams:
+                    output.write(len(payload).to_bytes(4, "big"))
+                    output.write(payload)
+        except OSError:
+            continue
+        total_bytes += size
+        indexes = [index for index, _payload, _timestamp in datagrams if index]
+        lengths = [len(payload) for _index, payload, _timestamp in datagrams]
+        rows.append({
+            "kind": "encrypted_udp_stream",
+            "protocol": "UDP",
+            "protocol_hint": hint,
+            "src": src,
+            "dst": dst,
+            "sport": sport,
+            "dport": dport,
+            "timestamp": datagrams[0][2],
+            "bytes": size,
+            "datagram_count": len(datagrams),
+            "datagram_lengths": lengths[:200],
+            "sha256": hashlib.sha256(b"".join(payload for _index, payload, _timestamp in datagrams)).hexdigest(),
+            "exported_file": str(target),
+            "export_format": "repeated uint32-be length prefix followed by one original UDP payload",
+            "packet_index_start": min(indexes) if indexes else "",
+            "packet_index_end": max(indexes) if indexes else "",
+            "connection_key": repr(key),
+            "manual_next_step": f"{hint} datagrams preserved with boundaries. Keys are normally endpoint/session secrets; correlate with host memory, configuration, or endpoint artifacts before attempting protocol-specific decryption.",
+        })
+    return rows
+
+
 def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None, vault_sync_rows: list[dict[str, Any]] | None = None, encrypted_stream_rows: list[dict[str, Any]] | None = None) -> None:
     """Write a compact handoff bundle for manual analyst continuation."""
     def rel(path_value: str) -> str:
@@ -3873,9 +3952,10 @@ def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str,
             lines.append(f"- `{rel_body}` — `{row.get('method', '')} {row.get('host', '')}{row.get('path', '')}`, {exported.get('size_bytes', 0)} bytes, `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`")
         lines.append("")
     if encrypted_stream_rows:
-        lines.extend(["## Encrypted TCP stream exports", ""])
+        lines.extend(["## Encrypted network stream exports", ""])
         for row in encrypted_stream_rows[:100]:
-            lines.append(f"- `{rel(str(row.get('exported_file') or ''))}` — `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`, {row.get('bytes', 0)} bytes, packets `{row.get('packet_index_start', '')}..{row.get('packet_index_end', '')}`, TLS prefix records `{row.get('record_count_prefix', 0)}`, truncated `{row.get('stream_truncated', False)}`")
+            protocol_label = str(row.get('protocol') or '') + (('/' + str(row.get('protocol_hint'))) if row.get('protocol_hint') else '')
+            lines.append(f"- `{rel(str(row.get('exported_file') or ''))}` — `{protocol_label}` `{row.get('src', '')}:{row.get('sport', '')} -> {row.get('dst', '')}:{row.get('dport', '')}`, {row.get('bytes', 0)} bytes, packets `{row.get('packet_index_start', '')}..{row.get('packet_index_end', '')}`, TLS prefix records `{row.get('record_count_prefix', 0)}`, datagrams `{row.get('datagram_count', '')}`, truncated `{row.get('stream_truncated', False)}`")
             lines.append(f"  - sha256: `{row.get('sha256', '')}`; record lengths prefix: `{row.get('record_lengths_prefix', [])}`")
             lines.append(f"  - manual next step: {row.get('manual_next_step', '')}")
         lines.append("")
@@ -5281,7 +5361,10 @@ def main() -> int:
     decoded_sources.extend(dns_answer_sources)
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
     encrypted_stream_rows = export_encrypted_tcp_streams(tcp_streams, output_dir)
+    encrypted_udp_rows = export_encrypted_udp_streams(udp_streams, output_dir)
     write_jsonl(output_dir / "network_encrypted_tcp_streams.jsonl", encrypted_stream_rows)
+    write_jsonl(output_dir / "network_encrypted_udp_streams.jsonl", encrypted_udp_rows)
+    encrypted_stream_rows.extend(encrypted_udp_rows)
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
     write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
@@ -5320,7 +5403,9 @@ def main() -> int:
     stream_stats["syn_burst_covert_rows"] = len(syn_burst_rows)
     stream_stats["syn_burst_covert_summaries"] = sum(1 for row in syn_burst_rows if row.get("kind") == "syn_burst_covert_channel_summary")
     stream_stats["tls_sessions"] = len(tls_rows)
-    stream_stats["encrypted_tcp_streams"] = len(encrypted_stream_rows)
+    stream_stats["encrypted_tcp_streams"] = sum(1 for row in encrypted_stream_rows if row.get("kind") == "encrypted_tcp_stream")
+    stream_stats["encrypted_udp_streams"] = len(encrypted_udp_rows)
+    stream_stats["encrypted_stream_exports"] = len(encrypted_stream_rows)
     stream_stats["kerberos_rows"] = len(kerberos_rows)
     stream_stats["kerberos_hashes"] = sum(1 for row in kerberos_rows if row.get("hashcat_format"))
     stream_stats["kerberos_passwords_cracked"] = len(kerberos_plaintexts)

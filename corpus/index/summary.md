@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：31157
-- 题目/挑战单元：35259
-- 比赛/组织数：1943
-- 附件文件数：8226252
-- 附件体量：2790.26 GiB
-- 仅外链附件的挑战：4843
+- 索引条目：34703
+- 题目/挑战单元：38805
+- 比赛/组织数：2095
+- 附件文件数：8283296
+- 附件体量：2793.78 GiB
+- 仅外链附件的挑战：5003
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 15088 |
-| stego_media | 10174 |
-| server_linux | 8285 |
-| ics_ot | 7720 |
-| disk | 7687 |
-| memory | 7405 |
-| email | 7307 |
-| vehicle | 7221 |
-| encrypted_archive | 7036 |
-| program_reverse | 6071 |
-| windows | 3772 |
-| mobile | 3087 |
-| other | 3002 |
-| database | 2821 |
-| iot | 975 |
-| cloud | 869 |
-| macos_host | 493 |
-| drone | 326 |
+| network | 16880 |
+| stego_media | 11456 |
+| server_linux | 9420 |
+| disk | 8707 |
+| memory | 8625 |
+| ics_ot | 8529 |
+| email | 8431 |
+| vehicle | 8313 |
+| encrypted_archive | 7733 |
+| program_reverse | 6956 |
+| windows | 4326 |
+| mobile | 3460 |
+| other | 3211 |
+| database | 3201 |
+| iot | 1059 |
+| cloud | 927 |
+| macos_host | 543 |
+| drone | 333 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 25754 |
+|  | 29300 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 315972 |
-| png | 22520 |
-| py | 16109 |
-| no_extension | 9617 |
-| json | 8456 |
-| js | 6419 |
-| txt | 6099 |
-| jpg | 5414 |
-| html | 3291 |
-| ts | 3073 |
-| zip | 2091 |
-| php | 1963 |
-| sh | 1873 |
-| pdf | 1574 |
-| yaml | 1486 |
-| yml | 1445 |
-| h | 1380 |
-| csv | 1340 |
-| tsx | 1300 |
-| c | 1272 |
-| pem | 1055 |
+| md | 393117 |
+| png | 23863 |
+| py | 19359 |
+| no_extension | 11533 |
+| json | 9029 |
+| js | 7208 |
+| txt | 7113 |
+| jpg | 5696 |
+| html | 4894 |
+| ts | 3294 |
+| sh | 2205 |
+| zip | 2180 |
+| php | 2111 |
+| pdf | 1664 |
+| yml | 1657 |
+| yaml | 1547 |
+| c | 1460 |
+| h | 1456 |
+| tsx | 1426 |
+| csv | 1362 |
+| pem | 1060 |
 | emlx | 1020 |
-| pcap | 865 |
-| log | 854 |
+| log | 963 |
+| pcap | 938 |
+| mjs | 899 |
+| css | 796 |
+| toml | 787 |
 | pbf | 768 |
-| toml | 748 |
-| css | 697 |
-| xml | 667 |
+| xml | 691 |
 | com | 649 |
-| mjs | 642 |
 
 ## 挑战数最多的来源
 
@@ -110,7 +110,9 @@
 | trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | Arnold-26__cylab-academy-writeups | 400 |
+| Void-Walkers-Community__Writeups | 400 |
 | cylab-academy-writeups | 400 |
+| lionelsabdani36-ai__cylab-ctf-writeups | 400 |
 | kalink0__4n6-notes | 344 |
 | SackOfHacks__ICS-PCAP-Challenges | 334 |
 | ICS/OT PCAP Challenges | 331 |
@@ -128,11 +130,9 @@
 | f4zzie__MyNotes | 182 |
 | 数证杯 2025 决赛 | 182 |
 | lsszz2100__VibeHacking | 174 |
+| deploy103__Forensic-Offline-Search-Web | 172 |
 | DigiForensics__DigiForensics-Wiki | 169 |
 | digiforensics-wiki | 169 |
 | AdalbertoCV__Writeups_picoCTF | 168 |
 | rniedson__flagyard | 167 |
 | jon-brandy__CTF-WRITE-UP | 165 |
-| disaster-offsec__ctf-writeups | 163 |
-| ctflearn-writeups | 146 |
-| MoriartyPuth__ctf-writeups | 139 |
