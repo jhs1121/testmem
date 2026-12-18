@@ -40,7 +40,7 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     dumpdate=re.search(r"^== dumpstate:\s*([^\n]+)",text,re.M)
     rows=[{"record_type":"android_bugreport_summary","source_file":source,"sha256":sha,"dumpstate_time":dumpdate.group(1).strip() if dumpdate else "","build_fingerprint":build.group(1) if build else "","android_sdk_version":(re.search(r"^Android SDK version:\s*(\d+)",text,re.M) or [None,""])[1],"device_serial":prop("ro.boot.serialno") or (re.search(r"androidboot\.serialno=([^\s]+)",text).group(1) if re.search(r"androidboot\.serialno=([^\s]+)",text) else ""),"locale":prop("persist.sys.locale"),"timezone":prop("persist.sys.timezone"),"boot_reason":prop("ro.boot.bootreason"),"service_count":len(sections),"service_names":sorted(sections)[:200],"manual_next_step":"Android bugreport/dumpstate summary. Controlled section excerpts preserve exact text; targeted rows are projections requiring validation against the excerpt because dump formats vary by Android version/OEM."}]
     export_root=output_dir/"android_bugreport_sections";exported={}
-    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops","location","media.camera","audio","media_session","sensorservice"}
+    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops","location","media.camera","audio","media_session","sensorservice","accessibility","input_method","display","window"}
     for name,content in sections.items():
         if name not in interesting:continue
         export_root.mkdir(parents=True,exist_ok=True)
@@ -118,6 +118,34 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     sensors=sections.get("sensorservice","")
     for match in re.finditer(r"^\s*(\d\d:\d\d:\d\d)\s+([+-])\s+(0x[0-9a-fA-F]+)\s+pid\s*=\s*(\d+)\s+uid\s*=\s*(\d+)[^\n]*(?:package=([^\s]+)|\(([^,)]+)[^)]*,\s*([^)]+)\))",sensors,re.M):
         rows.append({"record_type":"android_bugreport_sensor_registration","source_file":source,"time_local":match.group(1),"operation":"register" if match.group(2)=="+" else "unregister","sensor_handle":match.group(3),"pid":int(match.group(4)),"uid":int(match.group(5)),"package":match.group(6) or match.group(8) or "","sensor":match.group(7) or "","raw_line":match.group(0).strip()[:1000],"section_export":exported.get("sensorservice",""),"manual_next_step":"Sensor registration line. Clock-only values are not full dates; inspect surrounding dump and sensor name/package mapping before inferring usage duration."})
+        if len(rows)>=max_rows:return rows
+
+    accessibility=sections.get("accessibility","")
+    enabled_match=re.search(r"Enabled services:\{\{([^}]*)\}\}",accessibility)
+    installed=re.findall(r"^\s*\d+\s*:\s*([^\s]+)(?:\s+\(([^)]+)\))?",accessibility,re.M)
+    if enabled_match or installed:
+        rows.append({"record_type":"android_bugreport_accessibility_services","source_file":source,"enabled_services":[item.strip() for item in (enabled_match.group(1).split(",") if enabled_match else []) if item.strip()],"installed_services":[service[0] for service in installed[:50]],"section_export":exported.get("accessibility",""),"manual_next_step":"Accessibility service inventory. Enabled accessibility services can observe UI/content and are high-value anti-fraud/spyware evidence, but presence alone is not malicious proof."})
+
+    input_method=sections.get("input_method","")
+    selected=(re.search(r"mSelectedMethodId=([^\s]+)",input_method) or re.search(r"mCurMethodId=([^\s]+)",input_method) or [None,""])[1]
+    methods=[]
+    for method in re.finditer(r"mId=([^\s]+).*?packageName=([^\s]+)",input_method,re.S):
+        methods.append({"id":method.group(1),"package":method.group(2)})
+        if len(methods)>=20:break
+    if selected or methods:
+        rows.append({"record_type":"android_bugreport_input_methods","source_file":source,"selected_method":selected,"installed_methods":methods,"section_export":exported.get("input_method",""),"manual_next_step":"Input method inventory. Custom keyboards can observe typed content; correlate enabled/selected state and package installation evidence before treating one as suspicious."})
+    for match in re.finditer(r"time=((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)[^\n]*\n(?:[^\n]*\n){0,3}?\s*targetWin=[^\[]*\[([^\]]+)\]",input_method):
+        rows.append({"record_type":"android_bugreport_input_focus_event","source_file":source,"timestamp_local":match.group(1),"target_window":match.group(2),"section_export":exported.get("input_method",""),"manual_next_step":"Input focus event reconstructed from multi-line StartInput block. The target window is a UI-focus hint, not proof of typed content."})
+        if len(rows)>=max_rows:return rows
+
+    window=sections.get("window","")
+    focus=(re.search(r"mCurrentFocus=Window\{[^}]*\s+u\d+\s+([^}]+)\}",window) or [None,""])[1]
+    app=(re.search(r"mFocusedApp=ActivityRecord\{[^}]*\s+u\d+\s+([^\s}]+)",window) or [None,""])[1]
+    if focus or app:
+        rows.append({"record_type":"android_bugreport_window_focus","source_file":source,"current_focus_window":focus,"focused_app":app,"section_export":exported.get("window",""),"manual_next_step":"Window focus state at bugreport capture time. It is a single-point state, not a historical screen-time record."})
+    display=sections.get("display","")
+    for match in re.finditer(r"^\s*(\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)\s+-\s+BrightnessEvent:[^\n]*(displayState=([A-Z]+)[^\n]*)$",display,re.M):
+        rows.append({"record_type":"android_bugreport_display_event","source_file":source,"timestamp_local":match.group(1),"display_state":match.group(3),"event_text":match.group(2).strip()[:1000],"section_export":exported.get("display",""),"manual_next_step":"Display brightness/state event exported verbatim. Screen OFF/ON is useful device-use evidence but month/day lacks year in some dumps."})
         if len(rows)>=max_rows:return rows
 
     batterystats=sections.get("batterystats","")

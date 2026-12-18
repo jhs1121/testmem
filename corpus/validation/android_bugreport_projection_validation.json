@@ -18,7 +18,11 @@
     "audio focus/playback/recording/volume events",
     "sensor registration/activation evidence",
     "media session playback metadata",
-    "public sensors/media bugreport fixture scan projected location/camera/audio/sensor rows"
+    "public sensors/media bugreport fixture scan projected location/camera/audio/sensor rows",
+    "accessibility enabled/installed service inventory",
+    "input-method selection and multi-line input-focus target windows",
+    "current window focus and display on/off/brightness events",
+    "public sensors/media window-focus fixture scan: 43 rows including accessibility/input/display evidence"
   ],
   "real_sample": "danjethh/sectratek-lab-artifacts bugreportAccountsPower synthetic fixtures",
   "test_result": "1 passed plus public fixture scan",
