@@ -40,7 +40,7 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     dumpdate=re.search(r"^== dumpstate:\s*([^\n]+)",text,re.M)
     rows=[{"record_type":"android_bugreport_summary","source_file":source,"sha256":sha,"dumpstate_time":dumpdate.group(1).strip() if dumpdate else "","build_fingerprint":build.group(1) if build else "","android_sdk_version":(re.search(r"^Android SDK version:\s*(\d+)",text,re.M) or [None,""])[1],"device_serial":prop("ro.boot.serialno") or (re.search(r"androidboot\.serialno=([^\s]+)",text).group(1) if re.search(r"androidboot\.serialno=([^\s]+)",text) else ""),"locale":prop("persist.sys.locale"),"timezone":prop("persist.sys.timezone"),"boot_reason":prop("ro.boot.bootreason"),"service_count":len(sections),"service_names":sorted(sections)[:200],"manual_next_step":"Android bugreport/dumpstate summary. Controlled section excerpts preserve exact text; targeted rows are projections requiring validation against the excerpt because dump formats vary by Android version/OEM."}]
     export_root=output_dir/"android_bugreport_sections";exported={}
-    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops"}
+    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops","location","media.camera","audio","media_session","sensorservice"}
     for name,content in sections.items():
         if name not in interesting:continue
         export_root.mkdir(parents=True,exist_ok=True)
@@ -85,6 +85,39 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
         version=(re.search(r"versionName=([^\s]+)",details) or [None,""])[1]
         installer=(re.search(r"installerPackageName=([^\s]+)",details) or [None,""])[1]
         rows.append({"record_type":"android_bugreport_installed_package","source_file":source,"package":match.group(1),"version_name":version,"installer":installer,"first_install_local":detail_time("firstInstallTime"),"last_update_local":detail_time("lastUpdateTime"),"section_export":exported.get("package",""),"manual_next_step":"PackageManager package block projection. Install/update values are device-local text from dumpsys package; verify hidden/system flags in the preserved package section before attribution."})
+        if len(rows)>=max_rows:return rows
+
+    location=sections.get("location","")
+    for match in re.finditer(r"(?:last location=)?Location\[[^\]\n]+\]",location):
+        text_value=match.group(0)
+        coords=re.search(r"Location\[[^\s]+\s+(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)",text_value)
+        rows.append({"record_type":"android_bugreport_location_state","source_file":source,"location_text":text_value[:1000],"latitude":coords.group(1) if coords else "","longitude":coords.group(2) if coords else "","section_export":exported.get("location",""),"manual_next_step":"Location provider state copied verbatim. Elapsed-time fields are relative timestamps; correlate event log and device boot time before converting to wall time."})
+    for match in re.finditer(r"^\s*(\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?):\s*([^\n]*(?:registration|delivered location|provider [^\n]*enabled)[^\n]*)$",location,re.M):
+        rows.append({"record_type":"android_bugreport_location_event","source_file":source,"timestamp_local":match.group(1),"event_text":match.group(2).strip()[:1000],"section_export":exported.get("location",""),"manual_next_step":"Location event-log line exported nearly verbatim. Month/day lacks year in many dumps; infer year from dumpstate header only with caution."})
+        if len(rows)>=max_rows:return rows
+
+    camera=sections.get("media.camera","")
+    for match in re.finditer(r"^\s*(\d\d-\d\d \d\d:\d\d:\d\d)\s*:\s*((?:CONNECT|DISCONNECT|USER_SWITCH|ADD|Device State)[^\n]*)$",camera,re.M):
+        package_match=re.search(r"package\s+([^\s]+)",match.group(2))
+        rows.append({"record_type":"android_bugreport_camera_event","source_file":source,"timestamp_local":match.group(1),"event_text":match.group(2).strip()[:1000],"package":package_match.group(1) if package_match else "","section_export":exported.get("media.camera",""),"manual_next_step":"Camera service event exported verbatim. CONNECT/DISCONNECT proves camera client activity but not photo content; correlate app/media database timestamps."})
+        if len(rows)>=max_rows:return rows
+
+    audio=sections.get("audio","")
+    for match in re.finditer(r"^\s*((?:\d\d-\d\d|(?:19|20)\d\d-\d\d-\d\d)\s+\d\d:\d\d:\d\d[:.]\d+)[:,]?\s*([^\n]*(?:requestAudioFocus|abandonAudioFocus|new player|player piid|rec start|adjustSuggestedStreamVolume)[^\n]*)$",audio,re.M):
+        rows.append({"record_type":"android_bugreport_audio_event","source_file":source,"timestamp_local":match.group(1).strip(),"event_text":match.group(2).strip()[:1000],"section_export":exported.get("audio",""),"manual_next_step":"Audio focus/playback/recording event exported verbatim. Recording source lines require surrounding uid/package interpretation and do not themselves prove capture content."})
+        if len(rows)>=max_rows:return rows
+
+    media_session=sections.get("media_session","")
+    player=re.search(r"Example player|active=true",media_session)
+    if player:
+        package=(re.search(r"package=([^\s]+)",media_session) or [None,""])[1]
+        state=(re.search(r"state=PlaybackState \{([^}]+)\}",media_session) or [None,""])[1]
+        metadata=(re.search(r"metadata: ([^\n]+)",media_session) or [None,""])[1]
+        rows.append({"record_type":"android_bugreport_media_session","source_file":source,"package":package,"playback_state":state,"metadata_text":metadata[:1000],"section_export":exported.get("media_session",""),"manual_next_step":"Media session projection is indicative only; inspect exact section for owner uid/pid, active flag, playback state and metadata before attribution."})
+
+    sensors=sections.get("sensorservice","")
+    for match in re.finditer(r"^\s*(\d\d:\d\d:\d\d)\s+([+-])\s+(0x[0-9a-fA-F]+)\s+pid\s*=\s*(\d+)\s+uid\s*=\s*(\d+)[^\n]*(?:package=([^\s]+)|\(([^,)]+)[^)]*,\s*([^)]+)\))",sensors,re.M):
+        rows.append({"record_type":"android_bugreport_sensor_registration","source_file":source,"time_local":match.group(1),"operation":"register" if match.group(2)=="+" else "unregister","sensor_handle":match.group(3),"pid":int(match.group(4)),"uid":int(match.group(5)),"package":match.group(6) or match.group(8) or "","sensor":match.group(7) or "","raw_line":match.group(0).strip()[:1000],"section_export":exported.get("sensorservice",""),"manual_next_step":"Sensor registration line. Clock-only values are not full dates; inspect surrounding dump and sensor name/package mapping before inferring usage duration."})
         if len(rows)>=max_rows:return rows
 
     batterystats=sections.get("batterystats","")

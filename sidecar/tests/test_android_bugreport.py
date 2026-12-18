@@ -48,3 +48,26 @@ def test_android_bugreport_zip_direct_projection(tmp_path):
     row = next(item for item in rows if item.get("record_type") == "android_bugreport_account")
     assert row["account_name"] == "zip@example.test"
     assert "::Dump/dumpstate.txt" in row["source_file"]
+
+
+def test_android_bugreport_sensor_media_projection(tmp_path):
+    root = tmp_path / "extracted"; root.mkdir()
+    (root / "bugreport-test.txt").write_text("""== dumpstate: 2024-01-02 03:04:05
+DUMP OF SERVICE location:
+      user 0:
+        last location=Location[fused 12.345678,-45.678901 hAcc=25.0 et=+2h3m4s500ms]
+  Event Log:
+    11-02 08:30:00.123: passive provider [u0] enabled
+DUMP OF SERVICE media.camera:
+  11-02 09:30:30 : CONNECT device 0 client for package com.example.camera (PID 4321)
+DUMP OF SERVICE audio:
+11-02 08:52:56:782 rec start riid:-1 uid:10301 session:137 src:HOTWORD not silenced pack:
+DUMP OF SERVICE sensorservice:
+08:01:00 + 0x00000001 pid= 4321 uid=10300 samplingPeriod=   20000us batchingPeriod= 5000000us result=OK (sensor, package): (example_acc Accelerometer Non-wakeup, com.example.scanner)
+""")
+    out = tmp_path / "out"; scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    assert next(row for row in rows if row.get("record_type") == "android_bugreport_location_state")["latitude"] == "12.345678"
+    assert next(row for row in rows if row.get("record_type") == "android_bugreport_camera_event")["package"] == "com.example.camera"
+    assert next(row for row in rows if row.get("record_type") == "android_bugreport_audio_event")["event_text"].startswith("rec start")
+    assert next(row for row in rows if row.get("record_type") == "android_bugreport_sensor_registration")["package"] == "com.example.scanner"

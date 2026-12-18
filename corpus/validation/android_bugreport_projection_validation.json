@@ -12,7 +12,13 @@
     "BatteryStats top-app/job/wake-lock/shutdown history events with inferred local year",
     "BatteryStats package update/uninstall changes and aggregated wake locks",
     "PackageManager installed package/version/installer/install-time projection when package service exists",
-    "direct bugreport ZIP member extraction with zip::member provenance"
+    "direct bugreport ZIP member extraction with zip::member provenance",
+    "location provider coordinates and registration/delivery events",
+    "camera connect/disconnect events with package attribution hints",
+    "audio focus/playback/recording/volume events",
+    "sensor registration/activation evidence",
+    "media session playback metadata",
+    "public sensors/media bugreport fixture scan projected location/camera/audio/sensor rows"
   ],
   "real_sample": "danjethh/sectratek-lab-artifacts bugreportAccountsPower synthetic fixtures",
   "test_result": "1 passed plus public fixture scan",
