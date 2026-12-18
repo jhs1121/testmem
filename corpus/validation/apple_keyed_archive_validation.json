@@ -1,9 +1,7 @@
 {
-  "sample": "Synthetic binary NSKeyedArchiver plist containing NSDictionary token=secret-token",
+  "sample": "Synthetic binary NSKeyedArchiver plist containing NSDictionary token=secret-token plus iOS keychain-backup.plist regression",
   "status": "validated",
-  "decoded_values": {
-    "token": "secret-token"
-  },
-  "integration": "mobile scans decode plist files and SQLite BLOBs; class metadata is not used as evidence values",
+  "security_behavior": "credential/secret-like keys such as token/v_Data are redacted to length+SHA256 rather than exposed in artifact rows",
+  "decoded_values": "non-sensitive scalar fields remain dotted values; sensitive values are metadata only",
   "manual_handoff": "decoded dotted scalar fields preserve original plist path and include Apple-epoch validation caveat"
 }

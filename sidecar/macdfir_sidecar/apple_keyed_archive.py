@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import plistlib
 from datetime import datetime
 from pathlib import Path
@@ -81,6 +82,18 @@ def flatten_decoded(value: Any, prefix: str = "", output: dict[str, Any] | None 
     return output
 
 
+def redact_sensitive_values(value: Any, key_name: str = "") -> Any:
+    sensitive = any(token in key_name.lower() for token in ("v_data", "password", "passwd", "secret", "token", "credential", "privatekey", "private_key"))
+    if sensitive and isinstance(value, (bytes, str)):
+        raw = value if isinstance(value, bytes) else value.encode("utf-8", "ignore")
+        return {"redacted": True, "value_length": len(raw), "value_sha256": hashlib.sha256(raw).hexdigest(), "redaction_reason": "credential-or-secret-like plist field"}
+    if isinstance(value, dict):
+        return {key: redact_sensitive_values(item, str(key)) for key, item in value.items()}
+    if isinstance(value, list):
+        return [redact_sensitive_values(item, key_name) for item in value]
+    return value
+
+
 def scan_keyed_archive_file(path: Path, relative: str) -> list[dict[str, Any]]:
     try:
         data = path.read_bytes()
@@ -94,6 +107,7 @@ def scan_keyed_archive_file(path: Path, relative: str) -> list[dict[str, Any]]:
         return []
     is_keyed = isinstance(plist, dict) and plist.get("$archiver") == "NSKeyedArchiver"
     decoded = decode_nskeyedarchiver(data) if is_keyed else plist
+    decoded = redact_sensitive_values(decoded)
     flattened = flatten_decoded(decoded)
     interesting = any(any(token in key.lower() for token in ("time", "date", "url", "user", "account", "token", "message", "latitude", "longitude", "phone", "mail")) or isinstance(value, str) and len(value) > 3 for key, value in flattened.items())
     if not flattened or not interesting:
