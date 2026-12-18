@@ -1,0 +1,13 @@
+{
+  "sample": "synthetic Synology/QNAP NAS config/log fixture matching 2025 数证杯 finals NAS shape",
+  "status": "validated",
+  "rows": 8,
+  "share_name": "public",
+  "share_path": "/volume1/public",
+  "validated_fields": [
+    "Synology identity/model/serial key-value extraction",
+    "SMB share sections and share settings with line numbers",
+    "NAS log exact rows with IP/user candidates",
+    "manual-continuation guidance for platform-specific log formats"
+  ]
+}

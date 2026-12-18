@@ -1,0 +1,16 @@
+{
+  "sample": "Sootmark/notifications public fixtures: plaso wpndatabase.db.gz and written wpndatabase-wal.db + WAL",
+  "status": "validated",
+  "plaso_fixture_rows": 6,
+  "wal_fixture_rows": 3,
+  "errors": 0,
+  "example_title": "An app default was reset",
+  "example_body": "An app caused a problem with the default app setting for .htm files, so it was reset to Microsoft Edge.",
+  "wal_example_application": "Contoso.Chat_8wekyb3d8bbwe!App",
+  "validated_fields": [
+    "Notification/NotificationHandler/WNSPushChannel joins",
+    "toast XML title/body extraction",
+    "WAL-backed notification database parsing",
+    "arrival/expiry timestamps and application IDs"
+  ]
+}

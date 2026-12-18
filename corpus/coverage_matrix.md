@@ -348,3 +348,7 @@
 
 - 网络入侵取证新补 WebLogic XMLDecoder/ProcessBuilder 命令提取、PowerShell 解码、MSF/CS 长随机 stage URI、Cobalt Strike URI checksum（92/93）与 public-domain 1768 Beacon 配置解析；真实 beacon.dll 已提取 license-id `987654321`、C2 `3.78.244.11,/dot.gif`、端口 `8080`；并集成 metadata RSA 解密/raw key/AES/HMAC key 提取（公开示例已恢复 raw key `caeab4f452fe41182d504aa24966fbd0`，且 HMAC 验证后解密/解析 CS task/output 帧，实测恢复 `netsh advfirewall show allprofiles` 和命令输出）。
 - 表格数据分析已从“结构画像”升级为话单/资金流聚合：自动识别中英文主被叫、时长、收付款卡号、金额、时间列，预计算通话时长/次数/凌晨/周末、转账排名、流入流出比和资金沉淀卡候选。
+- NAS 取证新增 Synology/QNAP 配置、共享目录、型号/序列号、访问日志结构化提取；日志保留原始行、行号、IP/用户候选，适合人工继续判定共享与访问行为。
+- Elasticsearch 取证新增配置、索引 UUID、日志和 Lucene segment 二进制字符串证据提取；不伪装完整 Lucene 语义解码，但保留索引路径、字符串、大小和下一步，便于人工继续恢复消息。
+
+- Android Amarok 隐藏文件已按上游源码实现取证还原：识别 `.base64!amk/!amk1/!amk2`，自动恢复原始文件名和 bitwise-NOT 内容，导出可人工打开的图片/文件；实测恢复 `Screenshot_20250925-231717.png`。

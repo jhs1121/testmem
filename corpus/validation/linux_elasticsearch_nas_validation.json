@@ -1,0 +1,16 @@
+{
+  "sample": "synthetic Elasticsearch config + Lucene segment fixture and Synology/QNAP NAS fixture",
+  "status": "validated",
+  "elasticsearch_rows": 3,
+  "elasticsearch_cluster_name": "evidence-es",
+  "lucene_interesting_string": "message hello forensic world flag{test}",
+  "nas_rows": 8,
+  "nas_share_name": "public",
+  "validated_fields": [
+    "elasticsearch.yml key extraction",
+    "Elasticsearch index UUID extraction from paths",
+    "Lucene binary printable-string evidence preservation",
+    "manual handoff guidance for version-aware Lucene decoding",
+    "NAS shares/identity/log rows"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "sample": "synthetic Amarok obfuscated Android file plus upstream Amarok-Hider source inspection",
+  "status": "validated",
+  "decoded_filename": "Screenshot_20250925-231717.png",
+  "obfuscation_mark": "!amk2",
+  "restored_transform": "bitwise-not first 8 bytes",
+  "validated_fields": [
+    "leading-dot URL-safe base64 filename decoding",
+    "!amk filename-only restoration",
+    "!amk1 whole-file bitwise-not restoration",
+    "!amk2 first-8-byte bitwise-not restoration",
+    "original/restored hashes and manual handoff",
+    "deltazero.amarok state-file hidden folder/package candidates"
+  ]
+}

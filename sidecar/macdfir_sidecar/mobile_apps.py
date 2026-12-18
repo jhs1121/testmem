@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -1790,6 +1791,99 @@ def decrypt_wechat_databases(files: list[Path], root_path: Path, output_dir: Pat
     return rows
 
 
+
+AMAROK_MARKS = ("!amk", "!amk1", "!amk2")
+
+
+def decode_amarok_filename(filename: str) -> tuple[str, str] | None:
+    if not filename.startswith("."):
+        return None
+    mark = next((mark for mark in sorted(AMAROK_MARKS, key=len, reverse=True) if filename.endswith(mark)), "")
+    if not mark:
+        return None
+    encoded = filename[1:-len(mark)] if mark else filename[1:]
+    try:
+        decoded = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode("utf-8")
+    except Exception:
+        return None
+    if not decoded or "/" in decoded or decoded in {".", ".."}:
+        return None
+    return decoded, mark
+
+
+def restore_amarok_payload(data: bytes, mark: str) -> tuple[bytes, str]:
+    if mark == "!amk1":
+        return bytes((~byte) & 0xFF for byte in data), "bitwise-not whole file"
+    if mark == "!amk2":
+        return bytes((~byte) & 0xFF for byte in data[:8]) + data[8:], "bitwise-not first 8 bytes"
+    return data, "filename-only obfuscation"
+
+
+def scan_amarok_hidden_files(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 1000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    restored_dir = output_dir / "amarok_restored"
+    for path in files:
+        if len(rows) >= max_files:
+            break
+        try:
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except ValueError:
+            relative = path.name
+        lowered = relative.lower()
+        decoded_name = ""
+        mark = ""
+        decoded = decode_amarok_filename(path.name)
+        if decoded:
+            decoded_name, mark = decoded
+        if "deltazero.amarok" in lowered and path.stat().st_size <= 10 * 1024 * 1024:
+            try:
+                data = path.read_bytes()
+            except OSError:
+                continue
+            folder_candidates = sorted(set(match.decode("utf-8", "replace") for match in re.findall(rb"/storage/(?:emulated/\d+/|)[A-Za-z0-9_./% -]{2,240}", data)))
+            package_candidates = sorted(set(match.decode("utf-8", "replace") for match in re.findall(rb"(?:com|cn|org|net|io|me|tv|cc)\.[A-Za-z0-9_.]{3,120}", data)))
+            rows.append({
+                "record_type": "amarok_state_file",
+                "file": relative,
+                "hidden_folder_candidates": folder_candidates[:30],
+                "hidden_app_package_candidates": package_candidates[:30],
+                "file_size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "manual_next_step": "Amarok state is AndroidX DataStore/protobuf-like. Exact bytes are preserved; inspect hidden_folder_candidates and package candidates rather than assuming plaintext preferences.",
+            })
+        if not decoded_name:
+            continue
+        try:
+            data = path.read_bytes()
+        except OSError:
+            continue
+        restored, transform = restore_amarok_payload(data, mark)
+        original_dir = str(Path(relative).parent).replace("/", "_").strip("_") or "root"
+        target_dir = restored_dir / original_dir
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target = target_dir / decoded_name
+        counter = 1
+        while target.exists():
+            target = target_dir / f"{counter}_{decoded_name}"
+            counter += 1
+        target.write_bytes(restored)
+        rows.append({
+            "record_type": "amarok_hidden_file",
+            "hidden_file": relative,
+            "decoded_filename": decoded_name,
+            "obfuscation_mark": mark,
+            "restored_path": str(target),
+            "restored_relative_path": str(target.relative_to(output_dir)),
+            "transform": transform,
+            "original_sha256": hashlib.sha256(data).hexdigest(),
+            "restored_sha256": hashlib.sha256(restored).hexdigest(),
+            "size_bytes": len(data),
+            "answer_candidate": decoded_name,
+            "manual_next_step": "Amarok obfuscate mode encodes filenames as leading-dot URL-safe base64 plus !amk/!amk1/!amk2. This row gives the decoded original filename and a restored payload copy; validate image/document contents manually.",
+        })
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -1855,6 +1949,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             except Exception as exc:
                 errors.append({"database": relative, "error": f"signal log parse failed: {exc}"[:500]})
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
+    specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
     wechat_material = extract_wechat_key_material(files, root_path)
     specialized_rows.extend(wechat_material.get("candidates") or [])
     specialized_rows.extend(decrypt_wechat_databases(files, root_path, output_dir, wechat_material.get("candidates") or [], db_rows, record_rows, carved_rows))

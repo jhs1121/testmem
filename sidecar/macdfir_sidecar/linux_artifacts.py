@@ -33,6 +33,8 @@ LINUX_TABLES = {
     "linux_cups_printing.jsonl": ("linux_cups_printing", "Linux CUPS Printer Activity"),
     "linux_remote_access.jsonl": ("linux_remote_access", "Linux Remote Access Software Logs"),
     "linux_gitlab.jsonl": ("linux_gitlab", "GitLab Server Artifacts"),
+    "linux_nas.jsonl": ("linux_nas", "NAS/Synology/QNAP Artifacts"),
+    "linux_elasticsearch.jsonl": ("linux_elasticsearch", "Elasticsearch Artifacts"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -59,6 +61,12 @@ def is_linux_candidate(relative: str) -> bool:
     if lowered.startswith(("/etc/cups/", "/var/log/cups/", "/var/log/sunlogin", "/var/log/todesk")):
         return True
     if lowered.startswith(("/etc/gitlab/", "/var/log/gitlab/")) and lowered.endswith((".rb", ".log", ".json", ".yml", ".yaml")):
+        return True
+    if lowered in {"/etc/synoinfo.conf", "/etc.defaults/synoinfo.conf", "/etc/smb.conf", "/etc/config/smb.conf", "/etc/config/user.conf"}:
+        return True
+    if lowered.startswith(("/var/log/synolog/", "/volume1/@appstore/")) and lowered.endswith((".log", ".conf", ".json")):
+        return True
+    if lowered.startswith(("/etc/elasticsearch/", "/var/log/elasticsearch/", "/var/lib/elasticsearch/")) and lowered.endswith((".yml", ".yaml", ".json", ".log", ".si", ".cfe", ".cfs", ".fdt", ".fdx", ".tim", ".tip", ".doc", ".pos", ".pay", ".nvd", ".nvm")):
         return True
     if name.startswith(("sunlogin", "todesk")) and (".log" in name or name.endswith((".1", ".2", ".3", ".4", ".5", ".6", ".7", ".8", ".9"))):
         return True
@@ -736,6 +744,94 @@ def parse_cups_rows(path: str, name: str, text: str) -> list[dict[str, Any]]:
     return rows
 
 
+
+def parse_nas_rows(path: str, name: str, text: str, max_rows: int = 20000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    lowered = path.lower()
+    if name in {"synoinfo.conf", "smb.conf", "user.conf"}:
+        section = ""
+        for line_number, raw_line in enumerate(text.splitlines(), 1):
+            if len(rows) >= max_rows:
+                break
+            stripped = raw_line.strip()
+            if not stripped or stripped.startswith(("#", ";")):
+                continue
+            if stripped.startswith("[") and stripped.endswith("]"):
+                section = stripped[1:-1]
+                if section and name == "smb.conf":
+                    rows.append({"record_type": "nas_share_section", "nas_platform": "qnap" if "/etc/config/" in lowered else "synology", "share_name": section, "path": path, "line_number": line_number, "manual_next_step": "Inspect following path/valid-users/read-only rows inside this share section; exported config preserves exact line numbers."})
+                continue
+            if "=" in stripped:
+                key, value = stripped.split("=", 1)
+                key = key.strip()
+                value = value.strip().strip('"')
+                record_type = "nas_config"
+                if key.lower() in {"upnpmodelname", "modelname", "unique", "version", "buildnumber", "serial", "hostname"} or "serial" in key.lower():
+                    record_type = "nas_identity"
+                elif "path" in key.lower() or key.lower() in {"validusers", "readonly", "writeable", "guestok"}:
+                    record_type = "nas_share_setting"
+                rows.append({"record_type": record_type, "nas_platform": "qnap" if "/etc/config/" in lowered else "synology", "section": section, "key": key, "value": value, "path": path, "line_number": line_number, "raw": stripped[:800]})
+    elif lowered.endswith(".log"):
+        for line_number, raw_line in enumerate(text.splitlines(), 1):
+            if len(rows) >= max_rows:
+                break
+            stripped = raw_line.strip()
+            if not stripped:
+                continue
+            ip_match = re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", stripped)
+            user_match = re.search(r"(?:user|account|username)[=: ]+([A-Za-z0-9_.@-]{2,64})", stripped, re.I)
+            rows.append({"record_type": "nas_log_event", "nas_platform": "synology" if "synolog" in lowered else "qnap", "timestamp_text": stripped[:32], "ip": ip_match.group(0) if ip_match else "", "user": user_match.group(1) if user_match else "", "event": stripped[:1000], "path": path, "line_number": line_number, "manual_next_step": "NAS log formats vary; this row preserves exact text, line number, IP/user candidates and source for manual interpretation."})
+    else:
+        for line_number, raw_line in enumerate(text.splitlines(), 1):
+            if len(rows) >= max_rows:
+                break
+            stripped = raw_line.strip()
+            if stripped:
+                rows.append({"record_type": "nas_file_row", "path": path, "line_number": line_number, "raw": stripped[:800]})
+    return rows
+
+
+
+def printable_strings(data: bytes, min_length: int = 5, max_strings: int = 200) -> list[str]:
+    strings: list[str] = []
+    for match in re.finditer(rb"[ -~]{%d,}" % min_length, data):
+        value = match.group().decode("ascii", "replace")
+        if value not in strings:
+            strings.append(value[:300])
+        if len(strings) >= max_strings:
+            break
+    return strings
+
+
+def parse_elasticsearch_rows(path: str, name: str, text: str, data: bytes, max_rows: int = 20000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    lowered = path.lower()
+    index_match = re.search(r"/indices/([A-Za-z0-9_-]{8,})/", path)
+    index_uuid = index_match.group(1) if index_match else ""
+    common = {"path": path, "index_uuid": index_uuid, "file_extension": Path(name).suffix.lower()}
+    if name in {"elasticsearch.yml", "elasticsearch.yaml"}:
+        for line_number, raw_line in enumerate(text.splitlines(), 1):
+            stripped = raw_line.strip()
+            if not stripped or stripped.startswith("#") or ":" not in stripped:
+                continue
+            key, value = stripped.split(":", 1)
+            rows.append({**common, "record_type": "elasticsearch_config", "key": key.strip(), "value": value.strip().strip('\"'), "line_number": line_number, "raw": stripped[:800]})
+    elif lowered.endswith(".log"):
+        for line_number, raw_line in enumerate(text.splitlines(), 1):
+            if len(rows) >= max_rows:
+                break
+            stripped = raw_line.strip()
+            if not stripped:
+                continue
+            index_names = re.findall(r"\[([A-Za-z0-9_.-]{2,120})\]", stripped)
+            rows.append({**common, "record_type": "elasticsearch_log_event", "timestamp_text": stripped[:32], "index_candidates": index_names[:5], "event": stripped[:1200], "line_number": line_number, "manual_next_step": "Elasticsearch logs preserve index lifecycle, recovery and indexing errors with exact timestamps. Correlate index_candidates with /var/lib/elasticsearch/nodes/*/indices UUID directories."})
+    else:
+        strings = printable_strings(data[:4 * 1024 * 1024])
+        interesting = [item for item in strings if any(token in item.lower() for token in ["message", "index", "http", "user", "email", "flag{", "content", "title", "body"])]
+        rows.append({**common, "record_type": "elasticsearch_lucene_file", "file_size": len(data), "printable_string_count": len(strings), "interesting_strings": interesting[:80], "string_preview": strings[:80], "manual_next_step": "Lucene segment files are preserved as binary evidence. interesting_strings/string_preview may expose uncompressed stored fields or terms, but full semantic decoding requires Lucene version-aware tools; use exact path/index UUID and hashes when continuing manually."})
+    return rows
+
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
@@ -779,7 +875,11 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         except OSError:
             continue
         full_path = "/" + normalized
-        if name == "modsec_audit.log":
+        if lowered.startswith(("etc/elasticsearch/", "var/log/elasticsearch/", "var/lib/elasticsearch/")):
+            tables["linux_elasticsearch.jsonl"].extend(parse_elasticsearch_rows(full_path, name, text, data[:max_file_bytes]))
+        elif lowered in {"etc/synoinfo.conf", "etc.defaults/synoinfo.conf", "etc/smb.conf", "etc/config/smb.conf", "etc/config/user.conf"} or lowered.startswith(("var/log/synolog/", "volume1/@appstore/")):
+            tables["linux_nas.jsonl"].extend(parse_nas_rows(full_path, name, text))
+        elif name == "modsec_audit.log":
             blind_rows, blind_stats = reconstruct_blind_sqli_from_modsec(full_path, text)
             tables["linux_blind_sql_injection.jsonl"].extend(blind_rows)
             handoff = write_blind_sqli_handoff(output_dir, blind_rows, blind_stats)
