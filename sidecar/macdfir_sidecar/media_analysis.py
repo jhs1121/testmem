@@ -1747,6 +1747,25 @@ try:
                     continue
                 if decoded:
                     break
+            if not decoded:
+                try:
+                    import shutil
+                    import subprocess
+                    zbarimg = shutil.which("zbarimg")
+                    if zbarimg:
+                        proc = subprocess.run([zbarimg, "--quiet", "--raw", path], capture_output=True, text=True, timeout=5)
+                        for index, line in enumerate((proc.stdout or "").splitlines()):
+                            text = line.strip()
+                            if not text or text in seen_texts:
+                                continue
+                            seen_texts.add(text)
+                            qr_row = {"text": text[:4000], "length": len(text), "variant": "zbarimg", "index": index, "decoder": "zbarimg"}
+                            rot13_decoded = qr_rot13_candidate(text)
+                            if rot13_decoded:
+                                qr_row["rot13_decoded"] = rot13_decoded[:4000]
+                            decoded.append(qr_row)
+                except Exception:
+                    pass
             return decoded
         except Exception:
             qr_detector["failed"] = True

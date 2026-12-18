@@ -16,7 +16,7 @@
       "sequence": 2
     }
   ],
-  "android_leveldb_sources_checked": 20,
+  "android_leveldb_sources_checked": 12,
   "android_parse_errors": 0,
   "manual_handoff": "Rows preserve LevelDB path/context, origin/key/value, sequence and live/deleted state. Large or opaque values are exported as hashed files under leveldb_exports for manual continuation."
 }

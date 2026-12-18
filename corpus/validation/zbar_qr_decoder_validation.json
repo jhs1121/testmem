@@ -1,0 +1,7 @@
+{
+  "sample": "FlowForensics public WeChat QR image",
+  "status": "validated",
+  "opencv_result": "not decoded",
+  "zbarimg_result": "https://u.wechat.com/EBFC78vS3piIctm6iABUU8U",
+  "manual_handoff": "qr_codes rows preserve exact decoded text, decoder identity and variant; original image and gif frame exports remain available for manual repair when both decoders fail."
+}
