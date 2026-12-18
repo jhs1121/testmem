@@ -1,0 +1,6 @@
+{
+  "sample": "Synthetic modern WhatsApp msgstore schema with message and message_media tables",
+  "status": "validated",
+  "link": "message_media.message_row_id=1 linked to file_path Media/WhatsApp Images/IMG.jpg, MIME image/jpeg, size/hash preserved",
+  "manual_handoff": "media rows preserve raw schema subset and instruct validating file existence plus joining message_row_id before attributing media direction/content"
+}

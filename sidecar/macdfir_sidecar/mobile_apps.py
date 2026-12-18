@@ -1582,6 +1582,36 @@ def parse_whatsapp_sqlite_database(path: Path, relative: str, max_messages: int 
                     })
             except Exception:
                 pass
+        if "message_media" in tables:
+            try:
+                media_columns = table_columns_map(conn, "message_media")
+                media_select = ", ".join(f'"{column}"' for column in media_columns)
+                for item in conn.execute(f"SELECT {media_select} FROM message_media LIMIT ?", (max_messages,)):
+                    media_row = dict(item)
+                    lower_media = {str(key).lower(): key for key in media_row}
+                    def media_pick(*names):
+                        for name in names:
+                            key = lower_media.get(name.lower())
+                            if key is not None and media_row.get(key) not in {None, ""}:
+                                return media_row.get(key)
+                        return ""
+                    rows.append({
+                        "record_type": "whatsapp_message_media",
+                        "database": relative,
+                        "table": "message_media",
+                        "row_id": media_pick("_id", "id"),
+                        "message_row_id": media_pick("message_row_id", "message_id"),
+                        "file_path": media_pick("file_path", "media_file_path", "filePath"),
+                        "media_name": media_pick("media_name", "file_name"),
+                        "mime_type": media_pick("mime_type", "media_mime_type"),
+                        "media_size": media_pick("file_size", "media_size"),
+                        "media_hash": media_pick("media_hash", "file_hash"),
+                        "media_key_timestamp": media_pick("media_key_timestamp"),
+                        "raw_subset": {key: media_row.get(key) for key in list(media_row)[:30]},
+                        "manual_next_step": "WhatsApp message_media row links a message row to application media paths/hashes. Validate whether the referenced file still exists under the extraction root and correlate message_row_id with the message table before claiming sent/received media content.",
+                    })
+            except Exception:
+                pass
         table = "message" if "message" in tables else "messages"
         columns = table_columns_map(conn, table)
         select = ", ".join(f'"{column}"' for column in columns)
