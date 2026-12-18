@@ -92,3 +92,19 @@ user=0
     assert events[0]["timestamp_utc"].startswith("2024-01-02T00:17")
     assert events[1]["timestamp_utc"] == ""
     assert events[1]["event_type"] == "DEVICE_SHUTDOWN"
+
+
+def test_android_bugreport_settings_change_projection(tmp_path):
+    root = tmp_path / "extracted"; root.mkdir()
+    (root / "bugreport-test.txt").write_text("""== dumpstate: 2024-01-02 03:04:05
+DUMP OF SERVICE settings:
+SECURE SETTINGS (user 0)
+History (adb_enabled)
+time:10-25 03:07:36.010 mode:update oldValue:0 newValue:1 package:com.android.shell caller:shell
+""")
+    out = tmp_path / "out"; scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "android_bugreport_setting_change")
+    assert row["setting_name"] == "adb_enabled"
+    assert row["new_value"] == "1"
+    assert row["namespace"] == "secure"

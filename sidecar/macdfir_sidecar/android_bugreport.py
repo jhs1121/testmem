@@ -40,7 +40,7 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     dumpdate=re.search(r"^== dumpstate:\s*([^\n]+)",text,re.M)
     rows=[{"record_type":"android_bugreport_summary","source_file":source,"sha256":sha,"dumpstate_time":dumpdate.group(1).strip() if dumpdate else "","build_fingerprint":build.group(1) if build else "","android_sdk_version":(re.search(r"^Android SDK version:\s*(\d+)",text,re.M) or [None,""])[1],"device_serial":prop("ro.boot.serialno") or (re.search(r"androidboot\.serialno=([^\s]+)",text).group(1) if re.search(r"androidboot\.serialno=([^\s]+)",text) else ""),"locale":prop("persist.sys.locale"),"timezone":prop("persist.sys.timezone"),"boot_reason":prop("ro.boot.bootreason"),"service_count":len(sections),"service_names":sorted(sections)[:200],"manual_next_step":"Android bugreport/dumpstate summary. Controlled section excerpts preserve exact text; targeted rows are projections requiring validation against the excerpt because dump formats vary by Android version/OEM."}]
     export_root=output_dir/"android_bugreport_sections";exported={}
-    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops","location","media.camera","audio","media_session","sensorservice","accessibility","input_method","display","window"}
+    interesting={"account","content","backup","user","battery","batterystats","power","deviceidle","procstats","meminfo","package","usagestats","appops","location","media.camera","audio","media_session","sensorservice","accessibility","input_method","display","window","settings"}
     for name,content in sections.items():
         if name not in interesting:continue
         export_root.mkdir(parents=True,exist_ok=True)
@@ -173,6 +173,27 @@ def parse_android_bugreport(path:Path,source:str,output_dir:Path,max_rows:int=10
     for match in re.finditer(r"^\s*#\s*\d+\s*:\s*((?:19|20)\d\d-\d\d-\d\d \d\d:\d\d:\d\d)\s+([^\n]{1,500})$",content,re.M):
         rows.append({"record_type":"android_bugreport_sync_history","source_file":source,"timestamp_local":match.group(1),"sync_line":match.group(0).strip()[:1000],"section_export":exported.get("content",""),"manual_next_step":"Sync history line exported nearly verbatim. Device-local time and account/application attribution must be manually interpreted in surrounding section context."})
         if len(rows)>=max_rows:break
+    settings=sections.get("settings","")
+    namespace="";settings_user="";history_key=""
+    table_names={"GLOBAL SETTINGS":"global","SECURE SETTINGS":"secure","SYSTEM SETTINGS":"system","CONFIG SETTINGS":"config"}
+    for line_number,line in enumerate(settings.splitlines(),1):
+        if len(rows)>=max_rows:break
+        body=line.strip()
+        head,paren,tail=body.partition(" (user ")
+        if paren and head in table_names and tail.endswith(")"):
+            namespace=table_names[head];settings_user=tail[:-1];history_key="";continue
+        if body.startswith("History (") and body.endswith(")"):
+            history_key=body[len("History ("):-1];continue
+        if not body.startswith("time:") or not history_key or namespace=="config":continue
+        marks=[("mode"," mode:"),("old"," oldValue:"),("new"," newValue:"),("package"," package:"),("caller"," caller:")]
+        positions=sorted((body.find(token),name,token) for name,token in marks if body.find(token)>=0)
+        found={"time":body[len("time:"):positions[0][0]].strip() if positions else body[len("time:"):].strip()}
+        for number,(index,name,token) in enumerate(positions):
+            stop=positions[number+1][0] if number+1<len(positions) else len(body)
+            found[name]=body[index+len(token):stop]
+        rows.append({"record_type":"android_bugreport_setting_change","source_file":source,"source_line":line_number,"user":settings_user,"namespace":namespace,"setting_name":history_key,"time_as_printed":found.get("time",""),"mode":found.get("mode",""),"old_value":found.get("old","")[:400],"new_value":found.get("new","")[:400],"package":found.get("package",""),"caller":found.get("caller","")[:200],"section_export":exported.get("settings",""),"manual_next_step":"SettingsProvider change-history row. Month/day often lacks a year and values are provider-retained limited history; validate against the exact section export before inferring user action."})
+
+    # UsageStats "Last 24 hour events" appears both in the usagestats service
     # UsageStats "Last 24 hour events" appears both in the usagestats service
     # dump and in CHECKIN USAGESTATS on some devices. Parse the physical stream
     # rather than only service sections so both variants are preserved.
