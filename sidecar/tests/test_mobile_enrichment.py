@@ -167,6 +167,30 @@ def test_android_build_fingerprint_marketing_model_mapping(tmp_path):
     assert row['marketing_model_confidence']=='codename-mapping-heuristic'
 
 
+def test_whatsapp_semantic_contacts_and_messages(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'phone';root.mkdir()
+    db=root/'msgstore.db';conn=sqlite3.connect(db)
+    conn.execute('create table jid(_id integer primary key,raw_string text,user text,server text)')
+    conn.execute('insert into jid values(1,?,?,?)',('8613800138000@s.whatsapp.net','8613800138000','s.whatsapp.net'))
+    conn.execute('create table chat(_id integer primary key,jid_row_id integer,subject text,sort_timestamp integer)')
+    conn.execute('insert into chat values(1,1,NULL,1700000000000)')
+    conn.execute('create table message(_id integer primary key,chat_row_id integer,from_me integer,key_id text,sender_jid_row_id integer,timestamp integer,text_data text,message_type integer)')
+    conn.execute('insert into message values(1,1,0,?,1,1700000000000,?,0)',('abc','flag{whatsapp-semantic}'))
+    conn.execute('create table wa_contacts(jid text,number text,display_name text,wa_name text)')
+    conn.execute('insert into wa_contacts values(?,?,?,?)',('8613800138000@s.whatsapp.net','8613800138000','Alice','Ali'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    message=next(row for row in rows if row.get('record_type')=='whatsapp_message')
+    contact=next(row for row in rows if row.get('record_type')=='whatsapp_contact')
+    assert message['text']=='flag{whatsapp-semantic}'
+    assert message['sender']=='8613800138000@s.whatsapp.net'
+    assert message['timestamp_utc']=='2023-11-14T22:13:20+00:00'
+    assert contact['display_name']=='Alice'
+
+
 def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):
     import sqlite3
     from macdfir_sidecar.mobile_apps import scan_mobile_root

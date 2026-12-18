@@ -1219,6 +1219,112 @@ def parse_android_property_file(path: Path, relative: str) -> list[dict[str, Any
     }]
 
 
+def table_columns_map(conn: sqlite3.Connection, table: str) -> list[str]:
+    try:
+        return [str(row[1]) for row in conn.execute(f'PRAGMA table_info("{table.replace(chr(34), chr(34) * 2)}")')]
+    except Exception:
+        return []
+
+
+def parse_whatsapp_sqlite_database(path: Path, relative: str, max_messages: int = 10000, max_contacts: int = 5000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite3.connect(sqlite_readonly_uri(path), uri=True)
+        conn.row_factory = sqlite3.Row
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not ({"messages", "message"} & tables):
+            return rows
+        jid_map: dict[int, str] = {}
+        if "jid" in tables:
+            try:
+                for item in conn.execute("SELECT _id, raw_string, user, server FROM jid LIMIT ?", (max_contacts,)):
+                    jid_map[int(item["_id"])] = str(item["raw_string"] or item["user"] or "")
+            except Exception:
+                pass
+        chat_map: dict[int, str] = {}
+        if "chat" in tables:
+            try:
+                columns = table_columns_map(conn, "chat")
+                select = ", ".join(f'"{column}"' for column in columns)
+                for item in conn.execute(f"SELECT {select} FROM chat LIMIT ?", (max_contacts,)):
+                    row = dict(item)
+                    chat_id = int(row.get("_id") or row.get("id") or 0)
+                    jid_value = row.get("jid_row_id")
+                    jid_text = jid_map.get(int(jid_value), "") if jid_value is not None and str(jid_value).isdigit() else ""
+                    chat_map[chat_id] = str(row.get("subject") or jid_text or row.get("raw_string") or row.get("display_name") or "")
+            except Exception:
+                pass
+        if "wa_contacts" in tables:
+            try:
+                columns = table_columns_map(conn, "wa_contacts")
+                select = ", ".join(f'"{column}"' for column in columns)
+                for item in conn.execute(f"SELECT {select} FROM wa_contacts LIMIT ?", (max_contacts,)):
+                    row = dict(item)
+                    rows.append({
+                        "record_type": "whatsapp_contact",
+                        "database": relative,
+                        "jid": str(row.get("jid") or row.get("raw_string") or row.get("number") or ""),
+                        "phone": str(row.get("number") or row.get("phone") or row.get("jid") or ""),
+                        "display_name": str(row.get("display_name") or row.get("name") or row.get("given_name") or ""),
+                        "wa_name": str(row.get("wa_name") or row.get("pushname") or ""),
+                        "raw_subset": {key: row.get(key) for key in ["jid", "number", "display_name", "wa_name", "status", "is_whatsapp_user", "is_wa_created_contact"] if key in row},
+                        "manual_next_step": "WhatsApp contact row preserved from wa_contacts. Correlate jid/phone with chat_row_id and message sender_jid_row_id mappings; exact application version can change schema semantics.",
+                    })
+            except Exception:
+                pass
+        table = "message" if "message" in tables else "messages"
+        columns = table_columns_map(conn, table)
+        select = ", ".join(f'"{column}"' for column in columns)
+        order = "timestamp" if "timestamp" in columns else "_id"
+        for item in conn.execute(f"SELECT {select} FROM \"{table}\" ORDER BY {order} LIMIT ?", (max_messages,)):
+            row = dict(item)
+            lower_keys = {str(key).lower(): key for key in row}
+            def pick(*names):
+                for name in names:
+                    key = lower_keys.get(name.lower())
+                    if key is not None and row.get(key) not in {None, ""}:
+                        return row.get(key)
+                return ""
+            text = pick("text_data", "data", "text", "message", "body", "media_caption")
+            remote_jid = pick("key_remote_jid", "remote_jid", "jid", "remote_resource")
+            chat_row_id = pick("chat_row_id")
+            sender_row_id = pick("sender_jid_row_id")
+            if not remote_jid and chat_row_id not in {"", None}:
+                try:
+                    remote_jid = chat_map.get(int(chat_row_id), "")
+                except Exception:
+                    pass
+            sender = jid_map.get(int(sender_row_id), "") if sender_row_id not in {"", None} and str(sender_row_id).isdigit() else ""
+            message_type = pick("message_type", "media_wa_type", "type")
+            timestamp = pick("timestamp", "received_timestamp", "creation", "date")
+            rows.append({
+                "record_type": "whatsapp_message",
+                "database": relative,
+                "table": table,
+                "row_id": pick("_id", "id"),
+                "key_id": pick("key_id", "key_id_value"),
+                "timestamp": timestamp,
+                "timestamp_utc": iso_from_epoch_ms(timestamp),
+                "chat": remote_jid,
+                "sender": sender,
+                "from_me": pick("from_me", "key_from_me"),
+                "message_type": message_type,
+                "text": str(text or "")[:8000],
+                "media_name": pick("media_name", "media_url", "media_file_path"),
+                "media_hash": pick("media_hash"),
+                "raw_subset": {key: row.get(key) for key in ["_id", "key_remote_jid", "key_from_me", "from_me", "timestamp", "text_data", "data", "message_type", "media_wa_type", "chat_row_id", "sender_jid_row_id", "media_name", "media_hash", "media_url"] if key in row},
+                "manual_next_step": "WhatsApp semantic row. Schema varies by year/version: validate group sender versus chat JID using jid/chat mapping tables and inspect raw_subset/media references before drawing conclusions.",
+            })
+        return rows
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+
+
 def parse_telegram_cache_database(path: Path, relative: str, output_dir: Path, max_messages: int = 10000, max_users: int = 5000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
@@ -2285,6 +2391,10 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 telegram_rows = parse_telegram_cache_database(path, relative, output_dir)
                 if telegram_rows:
                     specialized_rows.extend(telegram_rows)
+            if "whatsapp" in relative.lower() or "msgstore" in path.name.lower():
+                whatsapp_rows = parse_whatsapp_sqlite_database(path, relative)
+                if whatsapp_rows:
+                    specialized_rows.extend(whatsapp_rows)
             browser_rows = parse_mobile_browser_database(path, relative)
             if browser_rows:
                 specialized_rows.extend(browser_rows)

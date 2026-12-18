@@ -1,0 +1,9 @@
+{
+  "sample": "Exact-schema synthetic modern WhatsApp msgstore.db with jid/chat/message/wa_contacts tables",
+  "status": "validated",
+  "contact_display_name": "Alice",
+  "sender": "8613800138000@s.whatsapp.net",
+  "message_text": "flag{whatsapp-semantic}",
+  "timestamp_utc": "2023-11-14T22:13:20+00:00",
+  "manual_handoff": "Rows preserve row ids, key ids, chat/sender JID mappings, raw schema subsets, media references and schema-version caveats so analysts can validate group/private message semantics manually."
+}
