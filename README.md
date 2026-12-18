@@ -8,7 +8,7 @@ MacDFIR 是面向数证杯和实战分析的跨平台综合取证工作台。目
 - **Windows 主机 artifact**：EVTX、注册表 hive、Chrome/Edge `History`、Firefox `places.sqlite` 递归识别、结构化解析和行为摘要
 - **安全检测**：日志清除、登录爆破/密码喷洒、新服务安装、可疑 PowerShell/certutil/LOLBIN、Run 键、IFEO Debugger、可疑服务路径、危险浏览器下载
 - **macOS 主机取证**：mac_apt、Unified Logs、logarchive 自动识别
-- **手机取证**：iLEAPP/ALEAPP、MVT、iTunes/Finder 备份（含加密备份解密流程）、Android adb/androidqf
+- **手机取证**：iLEAPP/ALEAPP、MVT、iTunes/Finder 备份（含加密备份解密/文件重建）、Android adb/androidqf、现代 IM 深度恢复、应用保险箱与隐私空间人工接手证据
 - **磁盘/网络/数据库**：Sleuth Kit 磁盘分区和文件系统递归解析、按 inode 提取文件；PCAP/PCAPNG 会话/DNS/HTTP 提取；SQLite magic 识别和全表导出
 - **比赛工作流**：一键分流、插件自动发现、后台任务、全文索引、统一时间线、IOC/flag/密钥提取、跨 artifact 实体关联、比赛线索排序、HTML/PDF 报告
 - **证据链**：SHA256、证据校验、任务参数、stdout/stderr、审计日志、案件导出/导入
@@ -60,6 +60,23 @@ src-tauri/target/release/bundle/appimage/
 
 也可以使用应用内“导出离线包”生成 `.dfirpack`，在离线机器上通过“导入离线包”恢复。离线包按平台和架构校验；Linux x86_64 包不能直接用于 macOS arm64。
 
+## 现代手机与中文应用深挖
+
+移动端扫描不是只输出“数据库已加密”。可人工接手的能力包括：
+
+- QQ NT/WeChat 4.x：内存/混淆 Config.Cipher 密钥候选、SQLCipher/WAL 认证解密、消息/群聊/联系人和跨库时间线索引；密钥本体不落盘，仅保留哈希用于匹配。
+- WeChat 4.x 媒体：分段 `.dat` AES/XOR 混合格式、文件/视频 MD5 关联、SILK 语音离线转 WAV、附件和图片受控导出。
+- 经典微信：`EnMicroMsg.db` 候选口令认证、群发送者、系统消息模板、朋友圈 protobuf、头像/图片/语音/文件关联。
+- QQ/流行国产应用：QQ 附件导出、schema 保真投影，抖音/快手/支付宝/淘宝/美团/钉钉/企业微信/Lark 的 SQLite、行为日志和 JSON 业务实体摘要。
+- Android/iOS 系统证据：legacy gesture/PIN 离线恢复、Android 多用户/隐私空间 XML、私密相册首字节/XOR 修复、iOS legacy Restrictions PIN、Find My/三星 SQLCipher/加密 iTunes/Android backup 认证解密。
+- 所有重要流程生成 `*_analyst_handoff.md/json`：包含导出文件、来源、偏移/表/文件路径、SHA256、变换链、置信度限制和下一步人工分析建议。
+
+真实公开现代 IM 密钥样本极少，因此 QQ NT/WeChat 4.x 的深度能力主要以公开格式研究、参考实现和合成认证样本验证；没有认证成功时不会把密文误报为明文。
+
+## 公开题库与验证规模
+
+仓库持续索引公开国内外 CTF/DFIR 题目、writeup、样本与远程数据集清单。当前压缩索引已超过 62,000 个条目，覆盖内存、磁盘、Windows、Linux、macOS、手机、浏览器、流量、工控、车辆、无人机、勒索软件、隐写、数据库和中文比赛题型。大型证据文件保留在 `/tmp/public-forensic-corpus` 等一次性本机目录，不提交 git；仓库提交下载 manifest、哈希索引、覆盖矩阵、验证摘要、脚本和产品修复。
+
 ## 典型比赛流程
 
 1. 新建案件。
@@ -105,14 +122,14 @@ sudo avml --compress --source /proc/kcore memory.avml
 
 已在 Linux x86_64 离线环境验证：
 
-- 33/33 Python sidecar tests、TypeScript production build、Rust cargo check
+- 203 项 Python sidecar tests 通过、12 项按外部依赖跳过、TypeScript production build、Rust cargo check
 - Windows 7 / Server 2008 内存：Volatility 2/3、MemProcFS forensic、IOC、时间线
 - Alpine Linux 1GB QEMU raw 内存：MemNixFS 一键分流、124 个 artifact / 162,550 行
 - Windows EVTX/注册表/浏览器 artifact、行为摘要、安全检测
 - ext4/NTFS 磁盘镜像：分区/文件递归解析、inode 文件提取、flag 验证
 - Android 模拟器逻辑采集 + ALEAPP；iTunes/iOS 备份 fixture + iLEAPP/MVT
 - macOS 文件系统 fixture + mac_apt；Big Sur logarchive + Unified Logs，HTML/PDF 报告
-- 23 组件 `.dfirpack` 离线包隔离导入，5 个 Docker 镜像和 MemNixFS 符号缓存恢复（v7 包 871MB，SHA256 `6e987697eafa1c5bd35773c5e88772b428e6c3b7ce831ba22cad7bc8470520c7`）
+- `.dfirpack` 离线包隔离导入/工具链恢复流程（具体组件数和哈希以最新发布包为准）
 - Linux `.deb`/`.AppImage` 成品构建、启动和内置 Python sidecar 烟测
 
 仍需外部环境补验：真实 macOS 编译/DMG 签名公证、真机 iOS 采集、真实加密 iTunes 备份密码解密、APFS 镜像深度解析。上述项目受 Apple 环境、真机或检材可用性限制，不影响当前 Linux 离线比赛工作台使用。
