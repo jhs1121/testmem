@@ -48,6 +48,7 @@ type Artifact = {
   name: string;
   row_count: number;
   created_at: string;
+  storage_path?: string;
 };
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -102,6 +103,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "创建 / 打开案件": "Create / open case",
   "导出案件包": "Export case package",
   "重置分析结果": "Reset analysis results",
+  "打开中间产物": "Open intermediates",
   "移除": "Remove",
   "导入案件包": "Import case package",
   "2. 导入证据": "2. Import evidence",
@@ -493,6 +495,12 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<"overview" | "memory" | "mobile" | "analysis" | "competition" | "all">(() => (window.localStorage.getItem("macdfir-active-tab") as any) || "overview");
   const [language, setLanguage] = useState<"zh" | "en">(() => window.localStorage.getItem("macdfir-language") === "en" ? "en" : "zh");
   const t = (text: string) => language === "en" ? EN_TRANSLATIONS[text] || text : text;
+
+  const selectedArtifactRow = useMemo(() => artifacts.find((artifact) => String(artifact.id) === selectedArtifact), [artifacts, selectedArtifact]);
+  const selectedArtifactOutputDir = useMemo(() => {
+    const storagePath = selectedArtifactRow?.storage_path || "";
+    return storagePath ? storagePath.replace(/[\\/][^\\/]+$/, "") : "";
+  }, [selectedArtifactRow]);
 
   const refresh = useCallback(async () => {
     if (!caseReady) return;
@@ -1480,6 +1488,10 @@ export default function App() {
               setLog(`已导出 ${result.rows_written} 行：${result.output_path}；引用已复制：${result.citation}`);
             })}>{format === "csv" ? t("导出CSV") : t("导出JSONL")}</button>
           ))}
+          <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifactOutputDir} onClick={() => run(async () => {
+            await invoke("open_path", { path: selectedArtifactOutputDir });
+            setLog(`已打开中间产物目录：${selectedArtifactOutputDir}`);
+          })}>{t("打开中间产物")}</button>
           <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || resultOffset === 0} onClick={() => run(async () => loadArtifactRows(Math.max(0, resultOffset - 200)))}>{t("上一页")}</button>
           <button className="secondary small-button" disabled={busy || !caseReady || !selectedArtifact || results.length < 200} onClick={() => run(async () => loadArtifactRows(resultOffset + 200))}>{t("下一页")}</button>
         </div>

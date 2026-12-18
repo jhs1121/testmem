@@ -1,33 +1,33 @@
 # 公开取证题库索引摘要
 
-- 索引条目：24594
-- 题目/挑战单元：28696
-- 比赛/组织数：1602
-- 附件文件数：8149578
-- 附件体量：2783.90 GiB
+- 索引条目：24804
+- 题目/挑战单元：28906
+- 比赛/组织数：1638
+- 附件文件数：8153250
+- 附件体量：2784.15 GiB
 - 仅外链附件的挑战：4252
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 11561 |
-| stego_media | 7775 |
-| ics_ot | 6260 |
-| server_linux | 6143 |
-| disk | 5989 |
-| memory | 5813 |
-| encrypted_archive | 5584 |
-| email | 5564 |
-| vehicle | 5435 |
-| program_reverse | 4538 |
-| windows | 2978 |
-| other | 2591 |
-| mobile | 2478 |
-| database | 2059 |
-| iot | 643 |
-| cloud | 556 |
-| macos_host | 397 |
+| network | 11635 |
+| stego_media | 7836 |
+| ics_ot | 6317 |
+| server_linux | 6195 |
+| disk | 6047 |
+| memory | 5862 |
+| email | 5650 |
+| encrypted_archive | 5611 |
+| vehicle | 5507 |
+| program_reverse | 4561 |
+| windows | 3028 |
+| other | 2605 |
+| mobile | 2505 |
+| database | 2100 |
+| iot | 658 |
+| cloud | 564 |
+| macos_host | 407 |
 | drone | 289 |
 
 ## 年份分布
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 19191 |
+|  | 19401 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 248061 |
-| png | 13745 |
-| py | 9890 |
-| no_extension | 7325 |
-| txt | 4548 |
-| js | 4537 |
-| json | 4536 |
-| html | 2652 |
-| ts | 2529 |
+| md | 248887 |
+| png | 14085 |
+| py | 10606 |
+| no_extension | 7518 |
+| json | 4964 |
+| js | 4716 |
+| txt | 4630 |
+| html | 2675 |
+| ts | 2629 |
 | php | 1860 |
-| zip | 1739 |
+| zip | 1762 |
 | jpg | 1589 |
 | h | 1365 |
-| csv | 1281 |
-| sh | 1275 |
+| sh | 1298 |
+| csv | 1292 |
+| pdf | 1073 |
 | c | 1072 |
-| pdf | 1037 |
-| yaml | 957 |
-| yml | 864 |
+| emlx | 1020 |
+| yaml | 964 |
+| yml | 866 |
 | pcap | 814 |
 | pbf | 768 |
 | tsx | 681 |
 | com | 649 |
 | cpp | 599 |
-| xml | 563 |
-| css | 537 |
-| mjs | 529 |
+| xml | 564 |
+| css | 542 |
+| mjs | 531 |
 | pm | 492 |
-| gif | 489 |
-| toml | 427 |
+| gif | 490 |
 
 ## 挑战数最多的来源
 

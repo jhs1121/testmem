@@ -159,6 +159,39 @@ fn sidecar_request_blocking(method: String, params: Value) -> Result<Value, Stri
 }
 
 #[tauri::command]
+fn open_path(path: String) -> Result<(), String> {
+    let target = PathBuf::from(&path);
+    if !target.exists() {
+        return Err(format!("路径不存在：{path}"));
+    }
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut item = Command::new("open");
+        item.arg(&target);
+        item
+    };
+    #[cfg(target_os = "linux")]
+    let mut command = {
+        let mut item = Command::new("xdg-open");
+        item.arg(&target);
+        item
+    };
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut item = Command::new("explorer");
+        item.arg(&target);
+        item
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+    return Err("当前系统不支持打开路径".to_string());
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+    command
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("打开路径失败：{error}"))
+}
+
+#[tauri::command]
 async fn sidecar_request(method: String, params: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || sidecar_request_blocking(method, params))
         .await
@@ -168,7 +201,7 @@ async fn sidecar_request(method: String, params: Value) -> Result<Value, String>
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sidecar_request])
+        .invoke_handler(tauri::generate_handler![sidecar_request, open_path])
         .run(tauri::generate_context!())
         .expect("error while running MacDFIR");
 }

@@ -787,6 +787,32 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
             evidence_ids = ",".join(str(value) for value in item.get("evidence_ids", []))
             lines.append(f"| {item['score']} | {item['type']} | `{md_cell(item['value'], 110)}` | {item['occurrences']} | {evidence_ids} |")
 
+    handoff_files = sorted((root / "artifacts").glob("job_*/*_analyst_handoff.md")) if (root / "artifacts").exists() else []
+    case_handoff_path = export_dir / f"analyst-handoff-{stamp}.md"
+    if handoff_files:
+        handoff_lines = [
+            "# 人工接手中间产物索引",
+            "",
+            "以下文件由网络、媒体等分析任务生成，包含导出文件相对路径、原始来源、端点/时间、哈希、解码链和建议的人工续作步骤。",
+            "",
+        ]
+        for path in handoff_files:
+            try:
+                relative = path.relative_to(root)
+            except ValueError:
+                relative = path
+            handoff_lines.append(f"- `{relative}`")
+        case_handoff_path.write_text("\n".join(handoff_lines) + "\n", encoding="utf-8")
+        lines.extend(["", "## 人工接手中间产物", "", f"- 汇总索引：`{case_handoff_path.relative_to(root)}`", "", "| 任务输出 | 交接文件 |", "|---|---|"])
+        for path in handoff_files:
+            try:
+                relative = path.relative_to(root)
+                job_name = path.parent.name
+            except ValueError:
+                relative = path
+                job_name = ""
+            lines.append(f"| {job_name} | `{relative}` |")
+
     behavior_artifacts = [item for item in artifact_rows if item.get("artifact_type") == "windows_behavior"]
     if behavior_artifacts:
         behavior_artifact = behavior_artifacts[0]
@@ -903,8 +929,10 @@ def generate_report(case_path: str, title: str = "取证分析报告") -> dict[s
     else:
         pdf_error = "未找到 Chrome/Chromium/Edge，PDF 导出已跳过；HTML/Markdown 报告仍可用"
     pdf_result = str(pdf_path) if pdf_path.exists() and pdf_path.stat().st_size else ""
-    audit(conn, "report.generate", {"markdown": str(md_path), "html": str(html_path), "pdf": pdf_result, "pdf_error": pdf_error})
+    audit(conn, "report.generate", {"markdown": str(md_path), "html": str(html_path), "pdf": pdf_result, "pdf_error": pdf_error, "analyst_handoff": str(case_handoff_path) if case_handoff_path.exists() else ""})
     result = {"markdown_path": str(md_path), "html_path": str(html_path)}
+    if case_handoff_path.exists():
+        result["analyst_handoff_path"] = str(case_handoff_path)
     if pdf_result:
         result["pdf_path"] = pdf_result
     if pdf_error:
