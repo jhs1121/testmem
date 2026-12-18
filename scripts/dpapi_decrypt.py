@@ -102,6 +102,26 @@ def decrypt_blob(path: Path, master_key_hex: str, entropy_hex: str = "") -> dict
     return {"plaintext_hex": plaintext.hex(), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_bytes": len(plaintext), "plaintext_utf8": plaintext.decode("utf-8", "replace")}
 
 
+def decrypt_chromium_value(path: Path, chrome_key_hex: str) -> dict:
+    try:
+        from Crypto.Cipher import AES  # type: ignore
+    except ImportError as exc:
+        raise SystemExit("pycryptodome is required; run with the windows-artifacts tool Python") from exc
+    key = bytes.fromhex(chrome_key_hex)
+    if len(key) != 32:
+        raise SystemExit("--chrome-key must be the decrypted Chromium AES-256 key as 64 hex chars")
+    data = path.read_bytes()
+    if data.startswith(b"v10") or data.startswith(b"v11") or data.startswith(b"v20"):
+        if len(data) < 31:
+            raise SystemExit("Chromium AES-GCM value is too short")
+        cipher = AES.new(key, AES.MODE_GCM, nonce=data[3:15])
+        plaintext = cipher.decrypt_and_verify(data[15:-16], data[-16:])
+    else:
+        cipher = AES.new(key, AES.MODE_GCM, nonce=data[:12])
+        plaintext = cipher.decrypt_and_verify(data[12:-16], data[-16:])
+    return {"version": data[:3].decode("ascii", "replace") if data[:1] == b"v" else "raw_gcm", "plaintext_hex": plaintext.hex(), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_bytes": len(plaintext), "plaintext_utf8": plaintext.decode("utf-8", "replace")}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--masterkey", help="DPAPI Protect/<SID>/<GUID> masterkey file")
@@ -112,10 +132,40 @@ def main() -> int:
     parser.add_argument("--blob", help="DPAPI blob to decrypt after --key is supplied")
     parser.add_argument("--key", help="Decrypted 64-byte master key as hex")
     parser.add_argument("--entropy", help="Optional blob entropy as hex")
+    parser.add_argument("--local-state", help="Chromium Local State JSON; decrypt os_crypt.encrypted_key after --masterkey")
+    parser.add_argument("--chrome-key", help="Decrypted Chromium AES-256 key as hex")
+    parser.add_argument("--chromium-value", help="Raw encrypted Chromium v10/v11/v20 cookie/password bytes file")
     args = parser.parse_args()
     result = {}
     if args.masterkey:
         result["masterkey"] = decrypt_masterkey(Path(args.masterkey), password=read_secret(args), sid=args.sid, ntlm_hash=args.ntlm_hash or "")
+    chrome_key = args.chrome_key or ""
+    if args.local_state:
+        if args.key:
+            dpapi_key = args.key
+        elif "masterkey" in result:
+            dpapi_key = result["masterkey"]["master_key_hex"]
+        else:
+            raise SystemExit("--local-state requires --key or --masterkey")
+        import base64
+        state = json.loads(Path(args.local_state).read_text(encoding="utf-8"))
+        encrypted = base64.b64decode(((state.get("os_crypt") or {}).get("encrypted_key") or ""))
+        if not encrypted:
+            raise SystemExit("Local State does not contain os_crypt.encrypted_key")
+        tmp = Path("/tmp/macdfir-os-crypt-dpapi.bin")
+        try:
+            tmp.write_bytes(encrypted)
+            decoded = decrypt_blob(tmp, dpapi_key)
+        finally:
+            try:
+                tmp.unlink()
+            except FileNotFoundError:
+                pass
+        plain = bytes.fromhex(decoded["plaintext_hex"])
+        chrome_key = plain.hex() if len(plain) == 32 else plain[-32:].hex()
+        if len(bytes.fromhex(chrome_key)) != 32:
+            raise SystemExit("Decrypted os_crypt key did not contain a 32-byte Chromium AES key")
+        result["chromium_os_crypt"] = {"chrome_key_hex": chrome_key, "chrome_key_sha256": hashlib.sha256(bytes.fromhex(chrome_key)).hexdigest()}
     if args.blob:
         if args.key:
             key = args.key
@@ -124,6 +174,10 @@ def main() -> int:
         else:
             raise SystemExit("--blob requires --key or --masterkey")
         result["blob"] = decrypt_blob(Path(args.blob), key, args.entropy or "")
+    if args.chromium_value:
+        if not chrome_key:
+            raise SystemExit("--chromium-value requires --chrome-key or --local-state")
+        result["chromium_value"] = decrypt_chromium_value(Path(args.chromium_value), chrome_key)
     if not result:
         parser.print_help()
         return 2

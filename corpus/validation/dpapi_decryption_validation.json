@@ -7,11 +7,15 @@
     "derive DPAPI prekeys from account password or NT hash",
     "try master and backup masterkey segments",
     "decrypt DPAPI blob and validate its HMAC/signature",
-    "support optional entropy and Chromium DPAPI-prefixed blobs"
+    "support optional entropy and Chromium DPAPI-prefixed blobs",
+    "decrypt Chromium Local State os_crypt.encrypted_key after masterkey recovery",
+    "decrypt Chromium v10/v11/v20 AES-256-GCM cookie/login value bytes when supplied the decrypted browser key"
   ],
   "masterkey_sha256": "2767398652977e4cd06a4fc0c13f6b632ff13addfe1e93650e0ac12662bc7dac",
   "blob_plaintext_sha256": "a97362e53a30d68ba1eaf54ccf49b2747aae0d9576bb3810bdf4c624c107373b",
   "security": "password is read through stdin/prompt rather than embedded in the command line; plaintext master keys are analyst-only output, not persisted into case artifacts",
   "manual_handoff": "When MacDFIR preserves Chromium os_crypt/cookie/login blobs, run this script against the corresponding masterkey file, then use the printed master key to decrypt the blob or Chromium AES-GCM payloads in a controlled analyst workspace.",
-  "plaintext_recovered": true
+  "plaintext_recovered": true,
+  "chromium_value_plaintext_sha256": "d8f2b297f96c6a9d2999b3311c5732367103b1e7fbbe09cef818ebdb76a98a9e",
+  "chromium_value_plaintext_recorded": false
 }
