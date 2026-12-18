@@ -227,3 +227,21 @@ def test_wechat4_media_correlation_links_jsonl_line_to_decoded_dat(tmp_path):
     assert result["matches"] == 1
     assert rows[1]["correlated_messages"][0]["local_id"] == 7
     assert Path(result["markdown"]).exists()
+
+
+def test_wechat4_file_and_video_cache_exports(tmp_path):
+    root = tmp_path / "case"
+    fdir = root / "xwechat_files" / "wxid_test" / "msg" / "file" / "2026-12"
+    vdir = root / "xwechat_files" / "wxid_test" / "msg" / "video" / "2026-12"
+    fdir.mkdir(parents=True);vdir.mkdir(parents=True)
+    (fdir / "evidence.zip").write_bytes(b"PK\x03\x04demo")
+    (vdir / "clip.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42demo")
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    file_row = next(item for item in rows if item.get("record_type") == "wechat4_file_attachment")
+    video_row = next(item for item in rows if item.get("record_type") == "wechat4_video_attachment")
+    assert file_row["original_filename"] == "evidence.zip"
+    assert Path(file_row["exported_path"]).exists()
+    assert video_row["md5"]
+    handoff = (root / "out" / "mobile_analyst_handoff.md").read_text()
+    assert "file/video attachment caches" in handoff

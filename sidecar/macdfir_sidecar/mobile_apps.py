@@ -2446,6 +2446,12 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         lines.extend(["", "## Legacy WeChat voice exports"])
         for row in voice_rows[:30]:
             lines.append(f"- `{row.get('source_file')}` container `{row.get('container')}` frames `{row.get('frames','')}` standard `{row.get('standard_silk', row.get('amr_export',''))}` wav `{row.get('wav_file','')}`")
+    attachment_rows=[row for row in specialized_rows if row.get("record_type") in {"wechat4_file_attachment","wechat4_video_attachment"}]
+    if attachment_rows:
+        lines.extend(["", "## WeChat 4.x file/video attachment caches"])
+        for row in attachment_rows[:30]:
+            lines.append(f"- `{row.get('source_file')}` export `{row.get('exported_path','')}` size `{row.get('size_bytes')}` md5 `{row.get('md5','')}`")
+            if row.get("manual_next_step"):lines.append(f"  - Next step: {row.get('manual_next_step')}")
     media_rows=[row for row in specialized_rows if row.get("record_type")=="wechat4_dat_media"]
     if media_rows:
         lines.extend(["", "## WeChat 4.x segmented media"])
@@ -4474,6 +4480,34 @@ def scan_plaintext_header_sqlcipher_databases(files: list[Path], root_path: Path
 
 
 
+
+def scan_wechat4_file_video_files(files: list[Path], root_path: Path, output_dir: Path, max_files: int = 300, max_bytes: int = 200*1024*1024) -> list[dict[str, Any]]:
+    """Export unencrypted WeChat 4.x file/video attachment caches."""
+    rows=[];root_is_file=root_path.is_file();export_root=output_dir/"wechat4_attachments";count=0
+    for path in files:
+        if count>=max_files:break
+        try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
+        except Exception:relative=path.name
+        normalized=relative.replace("\\","/").lower()
+        is_file="/msg/file/" in "/"+normalized
+        is_video=("/msg/video/" in "/"+normalized and path.suffix.lower() in {".mp4",".mov",".m4v"})
+        if not is_file and not is_video:continue
+        try:size=path.stat().st_size
+        except OSError:continue
+        if size<=0 or size>max_bytes:continue
+        count+=1
+        row={"record_type":"wechat4_file_attachment" if is_file else "wechat4_video_attachment","source_file":relative,"size_bytes":size,"manual_next_step":"Unencrypted WeChat attachment cache copied as intermediate evidence. Correlate original filename/size/MD5 with app-message XML and semantic message rows before attribution."}
+        try:
+            data=path.read_bytes();export_root.mkdir(parents=True,exist_ok=True)
+            safe=re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[-140:]
+            target=export_root/(hashlib.sha256(data).hexdigest()[:16]+"_"+safe)
+            target.write_bytes(data)
+            row.update({"exported_path":str(target),"sha256":hashlib.sha256(data).hexdigest(),"md5":hashlib.md5(data).hexdigest(),"original_filename":path.name})
+        except OSError as exc:row["export_error"]=str(exc)[:160]
+        rows.append(row)
+    return rows
+
+
 def correlate_wechat4_media(specialized_rows: list[dict[str, Any]], output_dir: Path, max_messages: int = 100000) -> dict[str, Any]:
     """Correlate decrypted WeChat message MD5 references with decoded .dat files."""
     media_by_md5: dict[str,list[dict[str,Any]]]={}
@@ -4766,6 +4800,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_wechat_voice_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat4_dat_files(files, root_path, output_dir))
+    specialized_rows.extend(scan_wechat4_file_video_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
     specialized_rows.extend(scan_qq_media_files(files, root_path))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
