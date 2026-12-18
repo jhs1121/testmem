@@ -32,6 +32,7 @@ from .android_lock import scan_android_lock_files
 from .ios_restrictions import scan_ios_restrictions_material
 from .vault_media import scan_vault_media_files
 from .android_users import scan_android_user_xml
+from .ios_diagnostics import scan_ios_diagnostic_files
 from .safari_forensics import scan_safari_root
 from .ios_reminders import parse_ios_reminders_database
 from .android_samsung_secure_folder import parse_samsung_secure_folder_historylog
@@ -5043,6 +5044,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         media_cache_meta={"error":str(exc)[:500]}
         errors.append({"database":str(root_path),"error":f"mobile media cache recovery failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_ios_restrictions_material(output_dir))
+    specialized_rows.extend(scan_ios_diagnostic_files(files, root_path))
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))

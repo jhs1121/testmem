@@ -1,0 +1,16 @@
+{
+  "artifact": "ios_ips_crash_diagnostics",
+  "status": "validated",
+  "scope": "structured iOS .ips crash/hang diagnostic report projection",
+  "validated_paths": [
+    "header/payload JSON separation and incident/app/bundle/OS metadata",
+    "termination namespace/reasons verbatim export",
+    "faulting threads, frame-to-binary-image mappings and locked/unlocked state",
+    "real public JD4iPhone .ips sample: 482 structured rows including watchdog 0x8BADF00D evidence"
+  ],
+  "real_sample": "jingyemingyue/jd-ios-hang-forensic-report evidence/JD4iPhone-2026-10-27-182558.ips",
+  "test_result": "1 passed plus real public sample scan",
+  "limitations": [
+    "symbolication requires matching binaries/dSYMs; diagnostic timestamps retain original timezone in ISO form"
+  ]
+}
