@@ -3004,7 +3004,7 @@ def scan_wechat_unencrypted_media(files: list[Path], root_path: Path, output_dir
             size=path.stat().st_size
         except OSError:continue
         lowered=relative.lower().replace("\\","/")
-        if not any(token in lowered for token in ["micromsg","wechat","weixin","tencent.mm","filestorage","voice2","video/","image2"]):continue
+        if not any(token in lowered for token in ["micromsg","wechat","weixin","tencent.mm","filestorage","voice2","video/","image2","com.tencent.xin","/img/","/audio/"]):continue
         if size<=0 or size>max_bytes:continue
         count+=1
         try:data=path.read_bytes()

@@ -100,8 +100,13 @@ def normalize_message_row(source: str, table: str, row: sqlite3.Row, mapping: di
         "content_sha256": hashlib.sha256(content.encode()).hexdigest() if content else "",
         "media_path": str(get("media_path") or ""),
     }
+    if str(output.get("talker") or "").endswith("@chatroom"):
+        group_match = re.match(r"^([A-Za-z0-9_.+\-@]{1,128}):\r?\n", content)
+        if group_match:
+            output["group_sender_wxid"] = group_match.group(1)
+            output["content"] = content[group_match.end():][:4000]
     output.update(parse_xml_summary(content))
-    output["manual_next_step"] = "Correlate talker/server_message_id with contacts and media_path with exported image2/voice2/video/FileStorage files. type=49 XML fields preserve payment, quote, link and merged-forward metadata for manual reconstruction."
+    output["manual_next_step"] = "Correlate talker/server_message_id with contacts and media_path with exported image2/voice2/video/FileStorage files. group_sender_wxid is the version-specific prefixed sender when present. type=49 XML fields preserve payment, quote, link and merged-forward metadata for manual reconstruction."
     return output
 
 
@@ -160,6 +165,10 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
                         item = normalize_message_row(source, "message", row, mapping, "android-enmicromsg")
                         contact = contacts.get(str(item.get("talker") or ""), {})
                         item.update({"talker_nickname": contact.get("nickname", ""), "talker_remark": contact.get("remark", "")})
+                        sender_contact = contacts.get(str(item.get("group_sender_wxid") or ""), {})
+                        if sender_contact:
+                            item["group_sender_nickname"] = sender_contact.get("nickname", "")
+                            item["group_sender_remark"] = sender_contact.get("remark", "")
                         # Android isSend uses 1 for self, unlike iOS Des semantics.
                         item["sender_hint"] = "self" if str(row["isSend"] if "isSend" in row.keys() else "") == "1" else "peer"
                         rows.append(item)

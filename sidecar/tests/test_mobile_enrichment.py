@@ -152,20 +152,26 @@ def test_wechat_sqlite_semantic_messages_and_payment_xml(tmp_path):
     conn=sqlite3.connect(db)
     conn.execute('create table rcontact(username text,nickname text,conRemark text)')
     conn.execute('insert into rcontact values(?,?,?)',('wxid_peer','Peer Nick','Peer Remark'))
+    conn.execute('insert into rcontact values(?,?,?)',('wxid_sender','Sender Nick','Sender Remark'))
     conn.execute('create table message(msgId int,msgSvrId int,type int,isSend int,createTime int,talker text,content text,imgPath text)')
     xml='<msg><appmsg type="2000"><title>transfer</title><wcpayinfo><paymsgid>p1</paymsgid><feedesc>￥100.00</feedesc></wcpayinfo></appmsg></msg>'
     conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(1,99,49,0,1765500000000,'wxid_peer',xml,'img1'))
     conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(2,100,1,1,1765500001000,'wxid_peer','hello',''))
+    conn.execute('insert into message values(?,?,?,?,?,?,?,?)',(3,101,1,0,1765500002000,'room@chatroom','wxid_sender:\ngroup hello',''))
     conn.commit();conn.close()
     out=tmp_path/'out';scan_mobile_root(root,out)
     import json
     rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
     messages=[row for row in rows if row.get('record_type')=='wechat_message']
-    assert len(messages)==2
+    assert len(messages)==3
     payment=next(row for row in messages if row.get('server_message_id')==99)
     assert payment['payment_feedesc']=='￥100.00'
     assert payment['talker_nickname']=='Peer Nick'
     assert payment['sender_hint']=='peer'
+    group=next(row for row in messages if row.get('server_message_id')==101)
+    assert group['group_sender_wxid']=='wxid_sender'
+    assert group['group_sender_remark']=='Sender Remark'
+    assert group['content']=='group hello'
 
 
 def test_android_build_fingerprint_marketing_model_mapping(tmp_path):

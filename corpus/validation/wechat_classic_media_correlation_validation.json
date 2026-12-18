@@ -5,9 +5,11 @@
   "validated_paths": [
     "unencrypted image/video/voice media controlled export with SHA256/MD5",
     "exact imgPath/content filename-stem correlation from message rows to media objects",
-    "correlation JSONL/Markdown intermediate handoff generated for manual continuation"
+    "correlation JSONL/Markdown intermediate handoff generated for manual continuation",
+    "iOS AppDomain-com.tencent.xin Img/Audio media-path recognition",
+    "classic group-message sender prefix stripping and contact remark/nickname resolution"
   ],
-  "test_result": "1 passed in 0.25s",
+  "test_result": "targeted group and media correlation tests passed",
   "limitations": [
     "version-specific thumbnail/original prefixes and directory layout variance still require manual review"
   ]
