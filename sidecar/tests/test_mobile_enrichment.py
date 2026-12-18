@@ -7,6 +7,7 @@ from pathlib import Path
 from macdfir_sidecar.geointel import enrich_location_row
 from macdfir_sidecar.ios_knowledgec import parse_ios_knowledgec_database
 from macdfir_sidecar.android_notifications import parse_android_notification_database
+from macdfir_sidecar.ios_datausage import parse_ios_datausage_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -915,3 +916,16 @@ def test_android_notification_database_structural_rows(tmp_path: Path):
     row = next(row for row in rows if row.get("record_type") == "android_notification_event")
     assert row["package"] == "com.evil.app" and row["answer_candidate"] == "flag{notification}"
     assert row["timestamp_utc"] == "2023-11-14T22:13:20+00:00"
+
+def test_ios_datausage_process_network_counters(tmp_path: Path):
+    db = tmp_path / "netusage.sqlite"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE ZPROCESS(Z_PK integer primary key,ZBUNDLENAME text,ZPROCNAME text)")
+    conn.execute("CREATE TABLE ZLIVEUSAGE(Z_PK integer primary key,ZHASPROCESS integer,ZTIMESTAMP real,ZWIFIIN integer,ZWIFIOUT integer,ZWWANIN integer,ZWWANOUT integer)")
+    conn.execute("INSERT INTO ZPROCESS VALUES(2,'com.evil.app','evilproc')")
+    conn.execute("INSERT INTO ZLIVEUSAGE VALUES(1,2,724634000.0,100,200,300,400)")
+    conn.commit(); conn.close()
+    rows = parse_ios_datausage_database(db, "netusage.sqlite")
+    row = next(row for row in rows if row.get("record_type") == "ios_network_usage")
+    assert row["bundle_name"] == "com.evil.app" and row["rx_bytes"] == 400 and row["tx_bytes"] == 600
+    assert row["timestamp_utc"] == "2023-12-18T23:13:20+00:00"

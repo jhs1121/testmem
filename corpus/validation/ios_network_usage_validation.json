@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic iOS netusage.sqlite process/live usage join",
+  "status": "validated",
+  "bundle": "com.evil.app",
+  "rx_bytes": 400,
+  "tx_bytes": 600,
+  "manual_handoff": "Network usage rows preserve process/bundle joins, WiFi versus cellular direction counters, timestamp conversion and counter-reset semantic caveats for exfiltration attribution review."
+}
