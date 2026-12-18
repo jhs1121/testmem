@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic Safari History.db plus Bookmarks.plist under Library/Safari",
+  "status": "validated",
+  "history_url": "https://example.com/safari",
+  "history_timestamp_utc": "2023-10-26T08:00:00+00:00",
+  "bookmark_title": "BookmarkTitle",
+  "manual_handoff": "Safari rows preserve Apple epoch conversion, visit ids/titles/status/counts, recursive bookmark folders and plist key paths. Cookies.binarycookies containers are hashed/inventoried when full structural parsing is unavailable rather than falsely decoded."
+}

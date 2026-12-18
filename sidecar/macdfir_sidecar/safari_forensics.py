@@ -1,0 +1,194 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import plistlib
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
+
+
+def apple_time(value: Any) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    try:
+        return datetime.fromtimestamp(number + APPLE_EPOCH.timestamp(), tz=timezone.utc).isoformat()
+    except (OSError, OverflowError, ValueError):
+        return ""
+
+
+def iso_time(value: Any) -> str:
+    if isinstance(value, datetime):
+        return (value if value.tzinfo else value.replace(tzinfo=timezone.utc)).isoformat()
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if number < 1000000000:
+        return apple_time(number)
+    try:
+        return datetime.fromtimestamp(number, tz=timezone.utc).isoformat()
+    except (OSError, OverflowError, ValueError):
+        return ""
+
+
+def sqlite_readonly(path: Path) -> sqlite3.Connection:
+    import urllib.parse
+    conn = sqlite3.connect("file:" + urllib.parse.quote(str(path), safe="/") + "?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def parse_safari_history_db(path: Path, source: str, max_rows: int = 10000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        conn = sqlite_readonly(path)
+    except Exception:
+        return rows
+    try:
+        tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"history_items", "history_visits"} <= tables:
+            return rows
+        query = """
+        SELECT v.id AS visit_id, v.history_item AS history_item_id, v.visit_time, v.title, v.load_successful,
+               i.url, i.domain_expansion, i.visit_count, i.daily_recounts, i.weekly_recounts, i.status_code
+        FROM history_visits v JOIN history_items i ON i.id = v.history_item
+        ORDER BY v.visit_time LIMIT ?
+        """
+        for item in conn.execute(query, (max_rows,)):
+            rows.append({
+                "record_type": "safari_history_visit",
+                "database": source,
+                "visit_id": item["visit_id"],
+                "history_item_id": item["history_item_id"],
+                "timestamp": item["visit_time"],
+                "timestamp_utc": apple_time(item["visit_time"]),
+                "url": item["url"] or "",
+                "title": item["title"] or "",
+                "domain": item["domain_expansion"] or "",
+                "visit_count": item["visit_count"],
+                "load_successful": bool(item["load_successful"]),
+                "status_code": item["status_code"],
+                "manual_next_step": "Safari history visit. visit_time is Apple Core Animation seconds since 2001-01-01 UTC; correlate title/url with history_items aggregated visit_count and cached page artifacts.",
+            })
+    except Exception:
+        return rows
+    finally:
+        conn.close()
+    return rows
+
+
+def walk_plist_urls(value: Any, key_path: str = "") -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if isinstance(value, dict):
+        url_keys = [key for key in value if "url" in str(key).lower()]
+        for key in url_keys:
+            url = value.get(key)
+            if isinstance(url, str) and ("://" in url or url.startswith("file:")):
+                rows.append({
+                    "key_path": key_path,
+                    "url": url,
+                    "title": str(value.get("title") or value.get("Title") or value.get("name") or value.get("Name") or ""),
+                    "date": next((value.get(candidate) for candidate in ["DownloadEntryDateAddedKey", "date", "Date", "LastVisitedDate", "added"] if candidate in value), ""),
+                    "raw_keys": sorted(str(item) for item in value.keys())[:80],
+                })
+        for key, child in value.items():
+            rows.extend(walk_plist_urls(child, f"{key_path}.{key}" if key_path else str(key)))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            rows.extend(walk_plist_urls(child, f"{key_path}[{index}]"))
+    return rows
+
+
+def parse_safari_plist(path: Path, source: str) -> list[dict[str, Any]]:
+    try:
+        with path.open("rb") as handle:
+            value = plistlib.load(handle)
+    except Exception:
+        return []
+    lowered = path.name.lower()
+    rows: list[dict[str, Any]] = []
+    if lowered in {"bookmarks.plist", "bookmarks.plist.plist"} or "bookmark" in lowered:
+        def walk(node: Any, folder: str = "") -> None:
+            if isinstance(node, dict):
+                title = str(node.get("Title") or node.get("title") or "")
+                children = node.get("Children") if isinstance(node.get("Children"), list) else []
+                url = str((node.get("URLString") or node.get("URL") or ""))
+                if url:
+                    rows.append({
+                        "record_type": "safari_bookmark",
+                        "database": source,
+                        "url": url,
+                        "title": str((node.get("URlDictionary") or {}).get("title") if isinstance(node.get("URlDictionary"), dict) else title),
+                        "folder": folder,
+                        "sync_data": bool(node.get("Sync")),
+                        "manual_next_step": "Safari bookmark. Folder path is reconstructed recursively; inspect plist for sync/WebBookmarkType metadata when attribution matters.",
+                    })
+                next_folder = (folder + "/" + title).strip("/") if title else folder
+                for child in children:
+                    walk(child, next_folder)
+            elif isinstance(node, list):
+                for child in node:
+                    walk(child, folder)
+        walk(value)
+    if "download" in lowered:
+        for hit in walk_plist_urls(value):
+            rows.append({
+                "record_type": "safari_download",
+                "database": source,
+                "url": hit["url"],
+                "title": hit["title"],
+                "timestamp_utc": iso_time(hit["date"]),
+                "key_path": hit["key_path"],
+                "raw_keys": hit["raw_keys"],
+                "manual_next_step": "Safari Downloads.plist URL entry. Key names vary by macOS/iOS version; inspect source plist entry at key_path for destination/path/progress metadata.",
+            })
+    return rows
+
+
+def binarycookies_inventory(path: Path, source: str) -> dict[str, Any]:
+    data = path.read_bytes()[:4096]
+    row = {
+        "record_type": "safari_binarycookies_container",
+        "database": source,
+        "size_bytes": path.stat().st_size,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "magic_valid": data.startswith(b"cook"),
+        "manual_next_step": "Safari Cookies.binarycookies container identified and hashed. If binarycookies parsing is unavailable, preserve/export this file and parse with a validated binarycookies parser; do not infer cookie plaintext without structural validation.",
+    }
+    try:
+        import binarycookies  # type: ignore
+        with path.open("rb") as handle:
+            jar = binarycookies.load(handle)
+        row["cookie_count"] = len(list(jar))
+        row["parser"] = "binarycookies"
+    except Exception as exc:
+        row["parser_error"] = str(exc)[:300]
+    return row
+
+
+def scan_safari_root(root_path: Path, max_rows: int = 10000) -> list[dict[str, Any]]:
+    files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
+    rows: list[dict[str, Any]] = []
+    for path in files[:3000]:
+        name = path.name.lower()
+        try:
+            relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        except Exception:
+            relative = path.name
+        lowered = relative.lower()
+        if name == "history.db" and ("safari" in lowered or "/library/safari" in lowered or root_path.is_file()):
+            rows.extend(parse_safari_history_db(path, relative, max_rows))
+        elif name in {"bookmarks.plist", "downloads.plist"} and ("safari" in lowered or root_path.is_file()):
+            rows.extend(parse_safari_plist(path, relative))
+        elif name == "cookies.binarycookies":
+            try:
+                rows.append(binarycookies_inventory(path, relative))
+            except Exception:
+                pass
+    return rows

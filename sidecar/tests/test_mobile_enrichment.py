@@ -191,6 +191,27 @@ def test_whatsapp_semantic_contacts_and_messages(tmp_path):
     assert contact['display_name']=='Alice'
 
 
+def test_safari_history_and_bookmarks(tmp_path):
+    import sqlite3,plistlib,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    safari=tmp_path/'phone/Library/Safari';safari.mkdir(parents=True)
+    db=safari/'History.db';conn=sqlite3.connect(db)
+    conn.execute('create table history_items(id integer primary key,url text,domain_expansion text,visit_count integer,daily_recounts integer,weekly_recounts integer,autocomplete_triggers integer,should_recompute integer,visit_count_score integer,status_code integer)')
+    conn.execute('insert into history_items values(1,?,?,1,0,0,0,0,0,200)',('https://example.com/safari','example.com'))
+    conn.execute('create table history_visits(id integer primary key,history_item integer,visit_time real,title text,load_successful integer,http_non_get integer,attributes integer,score integer,snapshotBitmapCacheItemID integer)')
+    conn.execute('insert into history_visits values(1,1,?,?,1,0,0,0,0)',(720000000,'Safari Test'))
+    conn.commit();conn.close()
+    (safari/'Bookmarks.plist').write_bytes(plistlib.dumps({'Children':[{'Title':'Favorites','Children':[{'URLString':'https://example.com/bookmark','URlDictionary':{'title':'BookmarkTitle'}}]}]}))
+    out=tmp_path/'out';scan_mobile_root(tmp_path/'phone',out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    history=next(row for row in rows if row.get('record_type')=='safari_history_visit')
+    bookmark=next(row for row in rows if row.get('record_type')=='safari_bookmark')
+    assert history['url']=='https://example.com/safari'
+    assert history['timestamp_utc']=='2023-10-26T08:00:00+00:00'
+    assert bookmark['title']=='BookmarkTitle'
+    assert bookmark['folder']=='Favorites'
+
+
 def test_qq_contacts_groups_and_ciphertext_handoff(tmp_path):
     import sqlite3
     from macdfir_sidecar.mobile_apps import scan_mobile_root
