@@ -50,6 +50,7 @@ OUTPUT_TABLES = {
     "windows_rdp_cache.jsonl": ("windows_rdp_cache", "Windows RDP Bitmap Cache Tiles"),
     "windows_thumbcache.jsonl": ("windows_thumbcache", "Windows Explorer Thumbnail Cache"),
     "windows_thumbs_db.jsonl": ("windows_thumbs_db", "Windows XP/Share Thumbs.db"),
+    "windows_leveldb_records.jsonl": ("windows_leveldb_records", "Browser/Application LevelDB Records"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 

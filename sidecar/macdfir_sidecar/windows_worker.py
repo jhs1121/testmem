@@ -52,6 +52,26 @@ except ImportError:
         decrypt_firefox_profile = None
 
 try:
+    from .leveldb_forensics import iter_leveldb_directories, parse_leveldb_directory
+except ImportError:
+    try:
+        from leveldb_forensics import iter_leveldb_directories, parse_leveldb_directory
+    except ImportError:
+        iter_leveldb_directories = None
+        parse_leveldb_directory = None
+
+try:
+    from ccl_chromium_reader.storage_formats import ccl_leveldb
+    from ccl_chromium_reader.ccl_chromium_localstorage import LocalStoreDb
+    from ccl_chromium_reader.ccl_chromium_sessionstorage import SessionStoreDb
+    from ccl_chromium_reader.ccl_chromium_indexeddb import IndexedDb
+except ImportError:
+    ccl_leveldb = None
+    LocalStoreDb = None
+    SessionStoreDb = None
+    IndexedDb = None
+
+try:
     from mft import PyMftParser
 except ImportError:
     PyMftParser = None
@@ -3335,6 +3355,7 @@ def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict
     return rows
 
 
+
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
         print("usage: windows_worker.py input_path output_dir [max_rows_per_source]", file=sys.stderr)
@@ -3382,11 +3403,13 @@ def main() -> int:
         "thumbcache": output_dir / "windows_thumbcache.jsonl",
         "thumbs_db": output_dir / "windows_thumbs_db.jsonl",
         "dpapi": output_dir / "windows_dpapi.jsonl",
+        "leveldb": output_dir / "windows_leveldb_records.jsonl",
+        "leveldb": output_dir / "windows_leveldb_records.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3552,6 +3575,15 @@ def main() -> int:
             registry_log_errors.append({"path": str(log_path), "error": error})
     row_counts["registry_logs"] += append_jsonl(output_paths["registry_logs"], iter(registry_log_rows))
     registry_log_handoff = write_registry_log_handoff(output_dir, registry_log_rows)
+
+    leveldb_sources = 0
+    if iter_leveldb_directories is not None and parse_leveldb_directory is not None:
+        for leveldb_dir in iter_leveldb_directories(input_path):
+            leveldb_rows, leveldb_error = parse_leveldb_directory(leveldb_dir, output_dir)
+            leveldb_sources += 1
+            row_counts["leveldb"] += append_jsonl(output_paths["leveldb"], iter(leveldb_rows))
+            if leveldb_error:
+                errors.append({"path": str(leveldb_dir), "error": leveldb_error})
     rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
     append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
 
@@ -3584,6 +3616,8 @@ def main() -> int:
         "windows_rdp_cache.jsonl": row_counts["rdp_bitmap_cache"],
         "windows_thumbcache.jsonl": row_counts["thumbcache"],
         "windows_thumbs_db.jsonl": row_counts["thumbs_db"],
+        "windows_leveldb_records.jsonl": row_counts["leveldb"],
+        "windows_leveldb_records.jsonl": row_counts["leveldb"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -3626,6 +3660,8 @@ def main() -> int:
         "thumbcache_rows": row_counts["thumbcache"],
         "thumbs_db_rows": row_counts["thumbs_db"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
+        "leveldb_record_rows": row_counts["leveldb"],
+        "leveldb_sources": leveldb_sources,
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),
         "usn_mft_enriched": usn_enriched,

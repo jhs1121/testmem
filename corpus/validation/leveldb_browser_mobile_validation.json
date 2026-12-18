@@ -1,0 +1,22 @@
+{
+  "sample": "Synthetic exact-format Chromium Local Storage LevelDB plus UCTF 2023 Android LevelDB directories",
+  "status": "validated",
+  "local_storage_rows": 2,
+  "decoded_records": [
+    {
+      "origin": "https://example.com",
+      "key": "flag",
+      "value": "ictf{demo}",
+      "sequence": 1
+    },
+    {
+      "origin": "https://example.com",
+      "key": "token",
+      "value": "secret",
+      "sequence": 2
+    }
+  ],
+  "android_leveldb_sources_checked": 20,
+  "android_parse_errors": 0,
+  "manual_handoff": "Rows preserve LevelDB path/context, origin/key/value, sequence and live/deleted state. Large or opaque values are exported as hashed files under leveldb_exports for manual continuation."
+}
