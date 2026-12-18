@@ -19,6 +19,9 @@ APP_TOKENS={
     "alipay":("com.eg.android.alipaygphone","alipay"),
     "taobao":("com.taobao.taobao","com.taobao.idlefish","taobao","idlefish","tmall"),
     "meituan":("com.sankuai.meituan","com.dianping.v1","meituan","dianping","sankuai"),
+    "dingtalk":("com.alibaba.android.rimet","dingtalk","rimet"),
+    "wecom":("com.tencent.wework","wework","wecom"),
+    "lark":("com.ss.android.lark","lark","feishu"),
 }
 DB_HINTS=("msg","im","chat","cache","pcache","search","history","order","locate","location","poi","mtop","user","contact","message","photo","follow","bill","card","health")
 LOG_TOKENS=("applog","alog","qlog","eventlog","behavior")

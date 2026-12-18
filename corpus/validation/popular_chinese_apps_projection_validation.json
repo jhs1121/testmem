@@ -1,12 +1,13 @@
 {
   "artifact": "popular_chinese_apps_projection",
   "status": "validated",
-  "scope": "Douyin/Kuaishou/Alipay/Taobao/Meituan conservative SQLite and behavior-log projections",
+  "scope": "Douyin/Kuaishou/Alipay/Taobao/Meituan/DingTalk/WeCom/Lark conservative SQLite and behavior-log projections",
   "validated_paths": [
     "application database inventory with original table list",
     "schema-preserving SQLite row projection including blob hash/preview",
     "JSON behavior event extraction with timestamp guesses and params hash",
-    "controlled manual-next-step caveats for vendor schema variance"
+    "controlled manual-next-step caveats for vendor schema variance",
+    "DingTalk/WeCom/Lark package-token routing into schema-preserving projections"
   ],
   "test_result": "1 passed",
   "limitations": [
