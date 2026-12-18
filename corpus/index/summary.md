@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：41837
-- 题目/挑战单元：45939
-- 比赛/组织数：2277
-- 附件文件数：8391326
-- 附件体量：2795.40 GiB
-- 仅外链附件的挑战：5266
+- 索引条目：42652
+- 题目/挑战单元：46754
+- 比赛/组织数：2313
+- 附件文件数：8400006
+- 附件体量：2796.01 GiB
+- 仅外链附件的挑战：5561
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 19995 |
-| stego_media | 13732 |
-| server_linux | 11640 |
-| email | 11147 |
-| memory | 10788 |
-| vehicle | 10757 |
-| ics_ot | 10736 |
-| disk | 10428 |
-| encrypted_archive | 9087 |
-| program_reverse | 8556 |
-| windows | 5665 |
-| mobile | 4275 |
-| database | 4233 |
-| other | 3834 |
-| iot | 1878 |
-| cloud | 1498 |
-| macos_host | 664 |
-| drone | 359 |
+| network | 20553 |
+| stego_media | 13995 |
+| server_linux | 12043 |
+| email | 11412 |
+| memory | 11038 |
+| vehicle | 10992 |
+| ics_ot | 10910 |
+| disk | 10585 |
+| encrypted_archive | 9313 |
+| program_reverse | 8663 |
+| windows | 5802 |
+| database | 4397 |
+| mobile | 4347 |
+| other | 3888 |
+| iot | 1903 |
+| cloud | 1526 |
+| macos_host | 669 |
+| drone | 360 |
 
 ## 年份分布
 
@@ -65,41 +65,41 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 36438 |
+|  | 37253 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 574497 |
-| png | 28186 |
-| py | 22338 |
-| json | 13327 |
-| no_extension | 12478 |
-| txt | 7885 |
-| js | 7511 |
-| jpg | 5958 |
-| html | 5240 |
-| ts | 3445 |
-| sh | 2770 |
-| zip | 2315 |
-| php | 2185 |
-| yml | 1897 |
-| pdf | 1790 |
-| yaml | 1635 |
-| csv | 1537 |
+| md | 583888 |
+| png | 28632 |
+| py | 22623 |
+| json | 13422 |
+| no_extension | 12686 |
+| txt | 8059 |
+| js | 7722 |
+| jpg | 6000 |
+| html | 5294 |
+| php | 3506 |
+| ts | 3493 |
+| sh | 2849 |
+| zip | 2337 |
+| yml | 1943 |
+| pdf | 1805 |
+| yaml | 1692 |
+| csv | 1593 |
 | tsx | 1451 |
-| c | 1290 |
-| log | 1095 |
+| c | 1307 |
+| css | 1124 |
+| log | 1105 |
 | h | 1058 |
 | pem | 1057 |
 | emlx | 1020 |
-| toml | 992 |
-| pcap | 959 |
-| mjs | 927 |
-| css | 826 |
+| toml | 996 |
+| pcap | 965 |
+| mjs | 933 |
 | pbf | 768 |
-| xml | 680 |
+| xml | 682 |
 | com | 649 |
 
 ## 挑战数最多的来源
@@ -121,6 +121,7 @@
 | SackOfHacks__ICS-PCAP-Challenges | 334 |
 | harshit-jain52__ctf | 333 |
 | ICS/OT PCAP Challenges | 331 |
+| Luki1235512__CTF-write-ups | 280 |
 | NIST CFReDS Portal | 272 |
 | CyberDefenders BlueYard Labs | 271 |
 | hackthebox | 271 |
@@ -135,4 +136,3 @@
 | 盘古石杯 2026 初赛 | 185 |
 | henriksb__CTF-Writeups | 183 |
 | f4zzie__MyNotes | 182 |
-| 数证杯 2025 决赛 | 182 |

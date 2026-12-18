@@ -5,6 +5,7 @@ import codecs
 import hashlib
 import binascii
 import json
+import logging
 import re
 import sqlite3
 import struct
@@ -16,6 +17,13 @@ from urllib.parse import quote
 
 from evtx import PyEvtxParser
 from regipy.registry import RegistryHive
+
+logging.getLogger("regipy.utils").setLevel(logging.CRITICAL)
+
+try:
+    from .shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local
+except ImportError:
+    from shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local
 try:
     from mft import PyMftParser
 except ImportError:
@@ -390,11 +398,232 @@ def parse_prefetch_file(path: Path) -> dict[str, Any] | None:
         "source_file": str(path),
     }
 
+
+def parse_appcompatcache_entries(data: bytes) -> list[dict[str, Any]]:
+    """Parse ShimCache/AppCompatCache binary data for common Windows formats.
+
+    Adapted from the MIT-licensed TRACE Forensic Toolkit parser; position 0 is
+    the most recent entry. Modified time is file modification metadata, not
+    execution time.
+    """
+    if len(data) < 8:
+        return []
+    signature = struct.unpack_from("<I", data, 0)[0]
+    rows: list[dict[str, Any]] = []
+
+    def add(path: str, modified_raw: int, executed: Any = None, layout: str = "") -> None:
+        rows.append({
+            "path": path.rstrip("\x00"),
+            "file_name": path.rstrip("\x00").rsplit("\\", 1)[-1],
+            "modified_time": windows_filetime(modified_raw),
+            "position": len(rows),
+            "executed": executed,
+            "layout": layout,
+            "interpretation": "ShimCache modified_time is file modification metadata, not execution time; position order is recency.",
+        })
+
+    if signature in (0x30, 0x34) and data[signature:signature + 4] == b"10ts":
+        at = signature
+        while at + 12 <= len(data) and data[at:at + 4] == b"10ts" and len(rows) < 4096:
+            entry_size = struct.unpack_from("<I", data, at + 8)[0]
+            body = data[at + 12:at + 12 + entry_size]
+            if len(body) < 2:
+                break
+            path_size = struct.unpack_from("<H", body, 0)[0]
+            path_end = 2 + path_size
+            if path_end + 8 > len(body):
+                break
+            path = body[2:path_end].decode("utf-16le", "replace")
+            modified = struct.unpack_from("<Q", body, path_end)[0]
+            add(path, modified, None, "windows10-10ts")
+            at += 12 + entry_size
+        return rows
+    if len(data) > 0x84 and data[0x80:0x84] in (b"00ts", b"10ts"):
+        at = 0x80
+        while at + 12 <= len(data) and data[at:at + 4] in (b"00ts", b"10ts") and len(rows) < 4096:
+            win81 = data[at:at + 4] == b"10ts"
+            entry_size = struct.unpack_from("<I", data, at + 8)[0]
+            body = data[at + 12:at + 12 + entry_size]
+            if len(body) < 2:
+                break
+            path_size = struct.unpack_from("<H", body, 0)[0]
+            cursor = 2 + path_size
+            if cursor + 12 > len(body):
+                break
+            path = body[2:cursor].decode("utf-16le", "replace")
+            if win81:
+                if cursor + 2 > len(body):
+                    break
+                package_size = struct.unpack_from("<H", body, cursor)[0]
+                cursor += 2 + package_size
+            if cursor + 12 > len(body):
+                break
+            insert_flags = struct.unpack_from("<I", body, cursor)[0]
+            modified = struct.unpack_from("<Q", body, cursor + 8)[0]
+            add(path, modified, bool(insert_flags & 2), "windows8-" + ("10ts" if win81 else "00ts"))
+            at += 12 + entry_size
+        return rows
+    if signature in (0xBADC0FEE, 0xBADC0FFE):
+        vista = signature == 0xBADC0FFE
+        count = struct.unpack_from("<I", data, 4)[0]
+        header = 8 if vista else 128
+        layouts = [(24, "vista32"), (32, "vista64")] if vista else [(48, "win7-64"), (32, "win7-32")]
+        for size, layout in layouts:
+            if count > 4096 or header + size * count > len(data):
+                continue
+            temp: list[dict[str, Any]] = []
+            valid = True
+            for index in range(count):
+                at = header + index * size
+                length = struct.unpack_from("<H", data, at)[0]
+                try:
+                    if size == 48:
+                        offset, modified, insert_flags = struct.unpack_from("<QQI", data, at + 8)
+                    elif vista:
+                        offset, modified, insert_flags = struct.unpack_from("<QQI", data, at + 8)
+                    else:
+                        offset, modified, insert_flags = struct.unpack_from("<IQI", data, at + 4)
+                except struct.error:
+                    valid = False
+                    break
+                if offset + length > len(data) or length % 2 or length > 4096:
+                    valid = False
+                    break
+                path = data[offset:offset + length].decode("utf-16le", "replace")
+                rows_before = len(rows)
+                add(path, modified, bool(insert_flags & 2), layout)
+                temp.append(rows.pop(rows_before))
+            if valid and temp:
+                rows.extend(temp)
+                return rows
+            rows = []
+    return rows
+
+
+
+
+def parse_shellbags_hive(path: Path, max_entries: int = 5000) -> list[dict[str, Any]]:
+    """Parse ShellBag folder-viewing artifacts directly from NTUSER/UsrClass hives."""
+    try:
+        hive = RegistryHive(str(path))
+    except Exception:
+        return []
+    roots = [
+        r"\Local Settings\Software\Microsoft\Windows\Shell\BagMRU",
+        r"\Software\Microsoft\Windows\Shell\BagMRU",
+        r"\Software\Microsoft\Windows\ShellNoRoam\BagMRU",
+    ]
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def walk(key: Any, parents: list[dict[str, Any]], root_path: str, depth: int) -> None:
+        if depth > 40 or len(rows) >= max_entries:
+            return
+        subkeys: dict[str, Any] = {}
+        try:
+            for subkey in key.iter_subkeys() or []:
+                subkeys[str(subkey.name)] = subkey
+        except Exception:
+            subkeys = {}
+        try:
+            values = list(key.iter_values(as_json=False, trim_values=False) or [])
+        except Exception:
+            values = []
+        for value in values:
+            name = str(getattr(value, "name", ""))
+            raw = getattr(value, "value", b"")
+            if not name.isdigit() or not isinstance(raw, (bytes, bytearray)) or len(raw) < 3:
+                continue
+            data = bytes(raw)
+            size = struct.unpack_from("<H", data, 0)[0]
+            item = parse_shell_item(data[2:size] if 2 < size <= len(data) else data[2:])
+            chain = parents + [item]
+            folder_path = join_shell_path(chain)
+            child = subkeys.get(name)
+            updated = ""
+            if child is not None:
+                updated = windows_filetime(int(getattr(child.header, "last_modified", 0) or 0))
+            if folder_path and folder_path not in seen:
+                seen.add(folder_path)
+                rows.append({
+                    "path": folder_path,
+                    "folder_name": folder_path.rsplit("\\", 1)[-1],
+                    "registry_path": root_path + "\\" + "\\".join(str(part.get("name") or "?") for part in chain if part.get("kind") != "root")[:500],
+                    "bag_value": name,
+                    "depth": depth,
+                    "updated": updated,
+                    "created": shell_iso_local(item.get("created")) or "",
+                    "modified": shell_iso_local(item.get("modified")) or "",
+                    "accessed": shell_iso_local(item.get("accessed")) or "",
+                    "mft_entry": item.get("mft_entry") or "",
+                    "mft_sequence": item.get("mft_sequence") or "",
+                    "kind": item.get("kind", ""),
+                    "source_file": str(path),
+                    "interpretation": "ShellBag updated time approximates last Explorer interaction/view update; item created/modified/accessed values are local DOS times without timezone.",
+                })
+            if child is not None:
+                walk(child, chain, root_path, depth + 1)
+
+    for root_path in roots:
+        try:
+            root = hive.get_key(root_path)
+        except Exception:
+            continue
+        walk(root, [], root_path, 0)
+    return rows
+
+
+def extract_shimcache_direct(path: Path, max_entries: int = 4096) -> list[dict[str, Any]]:
+    """Extract full ShimCache values directly from a SYSTEM hive.
+
+    regipy's JSON recursion intentionally truncates large REG_BINARY values, so
+    the high-value AppCompatCache value must be read without trimming. This is
+    also much faster than walking every key in a large SYSTEM hive.
+    """
+    rows: list[dict[str, Any]] = []
+    try:
+        hive = RegistryHive(str(path))
+    except Exception:
+        return rows
+    seen: set[tuple[str, str, int]] = set()
+    for control_set in ["ControlSet001", "ControlSet002", "CurrentControlSet"]:
+        try:
+            key = hive.get_key(rf"\{control_set}\Control\Session Manager\AppCompatCache")
+        except Exception:
+            continue
+        try:
+            values = list(key.iter_values(as_json=True, trim_values=False))
+        except Exception:
+            continue
+        for value in values:
+            if str(getattr(value, "name", "")).lower() != "appcompatcache":
+                continue
+            raw_value = getattr(value, "value", b"")
+            try:
+                cache_data = bytes.fromhex(raw_value) if isinstance(raw_value, str) and re.fullmatch(r"[0-9A-Fa-f]+", raw_value) else bytes(raw_value)
+            except (TypeError, ValueError):
+                continue
+            for entry in parse_appcompatcache_entries(cache_data):
+                if len(rows) >= max_entries:
+                    return rows
+                key_tuple = (control_set, str(entry.get("path") or ""), int(entry.get("position") or 0))
+                if key_tuple in seen:
+                    continue
+                seen.add(key_tuple)
+                entry["control_set"] = control_set
+                entry["registry_value"] = "AppCompatCache"
+                entry["source_file"] = str(path)
+                entry["direct_registry_parse"] = True
+                rows.append(entry)
+    return rows
+
+
 def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Decode high-value registry value encodings that flat key dumps cannot explain."""
     userassist: list[dict[str, Any]] = []
     typed_urls: list[dict[str, Any]] = []
     amcache: list[dict[str, Any]] = []
+    shimcache: list[dict[str, Any]] = []
     for row in registry_rows:
         key_path = str(row.get("key_path") or "")
         source = str(row.get("source_file") or "")
@@ -437,6 +666,22 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
             for value in values:
                 if isinstance(value, dict) and str(value.get("name") or "").lower().startswith("url"):
                     typed_urls.append({"name": value.get("name"), "url": value.get("value"), "key_timestamp": row.get("timestamp", ""), "source_file": source})
+        if "appcompatcache" in key_path.lower():
+            for value in values:
+                if not isinstance(value, dict) or str(value.get("name") or "").lower() not in {"appcompatcache", "cachemainsdb"}:
+                    continue
+                raw_hex = str(value.get("value") or "")
+                if not re.fullmatch(r"[0-9A-Fa-f]+", raw_hex) or len(raw_hex) % 2:
+                    continue
+                try:
+                    cache_data = bytes.fromhex(raw_hex)
+                except ValueError:
+                    continue
+                for entry in parse_appcompatcache_entries(cache_data):
+                    entry["registry_value"] = value.get("name")
+                    entry["key_timestamp"] = row.get("timestamp", "")
+                    entry["source_file"] = source
+                    shimcache.append(entry)
         if "\\inventoryapplicationfile\\" in key_path.lower() and values:
             value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
             amcache.append({
@@ -458,7 +703,7 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
                 "source_file": source,
                 "manual_next_step": "FileId/ProgramId are opaque identifiers rather than universally guaranteed SHA1 values across Windows builds; correlate path/name/size/USN with MFT and Prefetch before treating them as hashes.",
             })
-    return {"userassist": userassist, "typed_urls": typed_urls, "amcache": amcache}
+    return {"userassist": userassist, "typed_urls": typed_urls, "amcache": amcache, "shimcache": shimcache}
 
 
 def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
@@ -480,7 +725,7 @@ def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]]
                 "key_path": item.get("path"),
                 "key_name": item.get("subkey_name"),
                 "values_count": item.get("values_count"),
-                "values": [compact_value(value) for value in values[:100]],
+                "values": [(value if "appcompatcache" in str(item.get("path") or "").lower() else compact_value(value)) for value in values[:100]],
                 "hive_type": hive_type,
                 "source_file": str(path),
             }
@@ -1402,11 +1647,13 @@ def main() -> int:
         "recycle_bin": output_dir / "windows_recycle_bin.jsonl",
         "typed_urls": output_dir / "windows_typed_urls.jsonl",
         "amcache": output_dir / "windows_amcache_programs.jsonl",
+        "shimcache": output_dir / "windows_shimcache_entries.jsonl",
+        "shellbags": output_dir / "windows_shellbags.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1428,7 +1675,12 @@ def main() -> int:
             row_counts["userassist"] += append_jsonl(output_paths["userassist"], iter(behavior["userassist"]))
             row_counts["typed_urls"] += append_jsonl(output_paths["typed_urls"], iter(behavior["typed_urls"]))
             row_counts["amcache"] += append_jsonl(output_paths["amcache"], iter(behavior["amcache"]))
-            source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"])
+            direct_shimcache = extract_shimcache_direct(path) if path.name.upper() == "SYSTEM" else []
+            behavior["shimcache"].extend(direct_shimcache)
+            row_counts["shimcache"] += append_jsonl(output_paths["shimcache"], iter(behavior["shimcache"]))
+            shellbag_rows = parse_shellbags_hive(path) if path.name.upper() in {"USRCLASS.DAT", "NTUSER.DAT"} else []
+            row_counts["shellbags"] += append_jsonl(output_paths["shellbags"], iter(shellbag_rows))
+            source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"]) + len(behavior["shimcache"])
         elif kind == "browser":
             history, downloads, extras, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
@@ -1500,6 +1752,8 @@ def main() -> int:
         "windows_recycle_bin.jsonl": row_counts["recycle_bin"],
         "windows_typed_urls.jsonl": row_counts["typed_urls"],
         "windows_amcache_programs.jsonl": row_counts["amcache"],
+        "windows_shimcache_entries.jsonl": row_counts["shimcache"],
+        "windows_shellbags.jsonl": row_counts["shellbags"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -1522,6 +1776,8 @@ def main() -> int:
         "recycle_bin_rows": row_counts["recycle_bin"],
         "typed_url_rows": row_counts["typed_urls"],
         "amcache_program_rows": row_counts["amcache"],
+        "shimcache_entry_rows": row_counts["shimcache"],
+        "shellbag_rows": row_counts["shellbags"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

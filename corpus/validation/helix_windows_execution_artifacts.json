@@ -15,5 +15,19 @@
     "program_rows": 121,
     "errors": 0,
     "validation": "InventoryApplicationFile values decoded to path/name/publisher/version/file_id"
+  },
+  "shimcache": {
+    "registry_rows": 36309,
+    "entry_rows": 204,
+    "errors": 0,
+    "runtime_seconds": 99.42,
+    "validation": "direct untrimmed AppCompatCache parse, windows10-10ts layout"
+  },
+  "shellbags": {
+    "usrclass_registry_rows": 2230,
+    "shellbag_rows": 3,
+    "errors": 0,
+    "secondary_reference_rows": 9,
+    "validation": "direct BagMRU shell-item walk with Explorer interaction timestamps"
   }
 }

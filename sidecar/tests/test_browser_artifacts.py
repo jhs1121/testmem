@@ -136,3 +136,16 @@ def test_amcache_inventory_decode():
     assert out['amcache'][0]['path']=='c:\\temp\\test.exe'
     assert out['amcache'][0]['name']=='test.exe'
     assert out['amcache'][0]['file_id']=='abc'
+
+
+def test_shimcache_windows10_synthetic():
+    import struct
+    from macdfir_sidecar.windows_worker import parse_appcompatcache_entries
+    path='C:\\Tools\\demo.exe'.encode('utf-16le')
+    body=len(path).to_bytes(2,'little')+path+(133486382450000000).to_bytes(8,'little')
+    data=bytearray(0x34);data[:4]=(0x34).to_bytes(4,'little')
+    entry=b'10ts'+(0).to_bytes(4,'little')+len(body).to_bytes(4,'little')+body
+    rows=parse_appcompatcache_entries(bytes(data)+entry)
+    assert rows[0]['path']=='C:\\Tools\\demo.exe'
+    assert rows[0]['modified_time']=='2024-01-02T03:04:05+00:00'
+    assert rows[0]['layout']=='windows10-10ts'

@@ -29,6 +29,8 @@ OUTPUT_TABLES = {
     "windows_recycle_bin.jsonl": ("windows_recycle_bin", "Windows Recycle Bin Metadata"),
     "windows_typed_urls.jsonl": ("windows_typed_urls", "Windows Typed URLs"),
     "windows_amcache_programs.jsonl": ("windows_amcache_programs", "Amcache Program Execution Inventory"),
+    "windows_shimcache_entries.jsonl": ("windows_shimcache_entries", "ShimCache Execution Recency"),
+    "windows_shellbags.jsonl": ("windows_shellbags", "Explorer ShellBag Folder Views"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 
@@ -108,7 +110,7 @@ def write_windows_analyst_handoff(output_dir: Path, summary: dict[str, Any]) -> 
         "# Windows artifact analyst handoff",
         "",
         f"- Candidate files: `{summary.get('candidate_files', 0)}`; parsed: `{summary.get('parsed_files', 0)}`; errors: `{summary.get('errors', 0)}`",
-        f"- EVTX `{summary.get('evtx_events', 0)}` rows; registry `{summary.get('registry_keys', 0)}`; browser `{summary.get('browser_history_rows', 0)}` + cookies/creds/autofill `{summary.get('browser_cookie_rows', 0)}/{summary.get('browser_credential_rows', 0)}/{summary.get('browser_autofill_rows', 0)}`; LNK `{summary.get('lnk_files', 0)}`; Prefetch `{summary.get('prefetch_rows', 0)}`; RecycleBin `{summary.get('recycle_bin_rows', 0)}`; Amcache `{summary.get('amcache_program_rows', 0)}`; MFT `{summary.get('mft_entries', 0)}`; USN `{summary.get('usn_records', 0)}`",
+        f"- EVTX `{summary.get('evtx_events', 0)}` rows; registry `{summary.get('registry_keys', 0)}`; browser `{summary.get('browser_history_rows', 0)}` + cookies/creds/autofill `{summary.get('browser_cookie_rows', 0)}/{summary.get('browser_credential_rows', 0)}/{summary.get('browser_autofill_rows', 0)}`; LNK `{summary.get('lnk_files', 0)}`; Prefetch `{summary.get('prefetch_rows', 0)}`; RecycleBin `{summary.get('recycle_bin_rows', 0)}`; Amcache `{summary.get('amcache_program_rows', 0)}`; ShimCache `{summary.get('shimcache_entry_rows', 0)}`; ShellBags `{summary.get('shellbag_rows', 0)}`; MFT `{summary.get('mft_entries', 0)}`; USN `{summary.get('usn_records', 0)}`",
         "",
         "Primary intermediate tables are the JSONL files beside this handoff. They preserve flattened rows; original artifact paths below remain the authoritative evidence for manual deep dives.",
         "",
