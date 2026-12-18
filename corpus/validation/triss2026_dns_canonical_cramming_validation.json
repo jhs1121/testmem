@@ -1,0 +1,30 @@
+{
+  "challenge": "TRISS CTF 2026 Forensics Advanced 2 - canonical DNS cramming",
+  "source_file": "/tmp/public-forensic-corpus/git/BarSides__TRISS_CTF_2026/Forensics/Advanced 2/files/ZmxhZy50eHQg.pcap",
+  "validation_date": "2026-12-18",
+  "status": "passed",
+  "note": "Exact player-facing answer is intentionally withheld because this is a live/upcoming event repository; validation stores structural and hash evidence only.",
+  "checks": {
+    "a_record_script_recovered": true,
+    "chained_cname_script_recovered": true,
+    "alma_exfiltration_fragments": 4,
+    "repeating_xor_plaintext_recovered": true,
+    "xor_key_length": 13,
+    "xor_language_score": 158.876,
+    "xor_plaintext_sha256": "56a15dc67990a41bca1e271e2e017e8d02af37cc19ce4fad599201fe323880d3",
+    "answer_candidate_present": true,
+    "handoff_json_exists": true,
+    "handoff_md_exists": true
+  },
+  "artifact_row_counts": {
+    "network_decoded_payloads.jsonl": 104,
+    "network_attack_indicators.jsonl": 6
+  },
+  "manual_continuation_intermediates": [
+    "deframed A-record batch script with packet index range",
+    "chained CNAME hex batch script with fragment tags",
+    "ALMA per-query fragments and sequence values",
+    "hex-to-base64 ciphertext stages with SHA256/transform chain",
+    "repeating-XOR plaintext/key-length/score with validation caveat"
+  ]
+}

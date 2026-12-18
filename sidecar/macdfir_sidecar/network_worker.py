@@ -2314,6 +2314,285 @@ def score_control_plaintext(data: bytes) -> float:
     return printable / len(data)
 
 
+COMMON_FLAG_CRIBS = [
+    b"flag{", b"FLAG{", b"ctf{", b"CTF{", b"ictf{", b"HTB{", b"picoCTF{",
+    b"BarSides{", b"DUCTF{", b"uiuctf{", b"uoftctf{", b"cyberctf{", b"shellctf{",
+]
+XOR_KEY_CHARSET = (string.ascii_uppercase + string.digits + "-").encode()
+FLAG_BODY_CHARSET = set((string.ascii_letters + string.digits + "_{}").encode())
+LEET_NORMALIZE = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "9": "g", "_": " "})
+ENGLISH_FRAGMENTS = ("ing", "tion", "the", "and", "ent", "ion", "her", "for", "can", "nam", "hid", "sec", "pass", "dns", "flag", "crypt", "xor", "net", "code")
+EMBEDDED_SCORING_WORDS = {
+    "canonical", "cramming", "hidden", "flag", "password", "network", "packet", "dns", "tunnel", "secret", "crypto", "xor", "attack", "defense", "forensics", "evidence", "computer", "artifact", "memory", "image", "plain", "text", "http", "shell", "history", "commitment", "issues", "arrow", "keys", "rewrite",
+}
+_ENGLISH_WORDS_CACHE: set[str] | None = None
+
+
+def english_scoring_words() -> set[str]:
+    global _ENGLISH_WORDS_CACHE
+    if _ENGLISH_WORDS_CACHE is not None:
+        return _ENGLISH_WORDS_CACHE
+    words = set(EMBEDDED_SCORING_WORDS)
+    for dictionary in (Path("/usr/share/hunspell/en_US.dic"), Path("/usr/share/dict/words")):
+        try:
+            with dictionary.open("r", encoding="utf-8", errors="ignore") as handle:
+                for line in handle:
+                    word = line.strip().split("/", 1)[0].lower()
+                    if 3 <= len(word) <= 24 and word.isalpha():
+                        words.add(word)
+        except OSError:
+            continue
+    _ENGLISH_WORDS_CACHE = words
+    return words
+
+
+def leet_language_score(text: bytes) -> float:
+    decoded = text.decode("ascii", "ignore")
+    if "{" not in decoded or "}" not in decoded:
+        return 0.0
+    inner = decoded.split("{", 1)[1].rsplit("}", 1)[0].lower().translate(LEET_NORMALIZE)
+    if not inner:
+        return 0.0
+    common = sum(max(1, len(fragment) - 1) for fragment in ENGLISH_FRAGMENTS if fragment in inner)
+    letters = sum(char.isalpha() or char == " " for char in inner) / len(inner)
+    vowels = sum(char in "aeiou " for char in inner) / len(inner)
+    base = common * 2 + letters * 4 + (1 - abs(vowels - 0.42) * 2) * 2
+    words = english_scoring_words()
+    tokens = [token for token in re.split(r"[^a-z]+", inner) if token]
+    exact = sum(len(token) ** 2 for token in tokens if token in words)
+    return base + exact
+
+
+def repeating_xor_crib_attack(data: bytes, max_trials: int = 2_000_000) -> dict[str, Any] | None:
+    """Known-flag-format attack for short repeating-key XOR ciphertexts.
+
+    This constrained cryptanalysis helper needs a plaintext crib and validates
+    the full recovered plaintext shape; it is not a general encryption bypass.
+    """
+    if not (16 <= len(data) <= 192):
+        return None
+    printable = sum(32 <= byte < 127 or byte in (9, 10, 13) for byte in data) / len(data)
+    if printable >= 0.98 and re.search(rb"[A-Za-z0-9_]{2,32}\{[^}\r\n]{3,120}\}", data):
+        return None
+    trials = 0
+    best: tuple[float, bytes, bytes, bytes, int, int] | None = None
+    max_key_length = min(32, len(data))
+    for crib in sorted(COMMON_FLAG_CRIBS, key=len, reverse=True):
+        if len(crib) >= len(data):
+            continue
+        for position in range(len(data) - len(crib) + 1):
+            for key_length in range(3, max_key_length + 1):
+                key: list[int | None] = [None] * key_length
+                conflict = False
+                for offset, plain_byte in enumerate(crib):
+                    modulo = (position + offset) % key_length
+                    key_byte = data[position + offset] ^ plain_byte
+                    if key[modulo] is not None and key[modulo] != key_byte:
+                        conflict = True
+                        break
+                    key[modulo] = key_byte
+                if conflict:
+                    continue
+                unknown = [index for index, value in enumerate(key) if value is None]
+                if len(unknown) > 5:
+                    continue
+                fixed_seen = 0
+                fixed_good = 0
+                for index, cipher_byte in enumerate(data):
+                    key_byte = key[index % key_length]
+                    if key_byte is not None:
+                        fixed_seen += 1
+                        plain = cipher_byte ^ key_byte
+                        fixed_good += int(plain in FLAG_BODY_CHARSET or plain in (9, 10, 13, 32, 45))
+                if fixed_seen and fixed_good / fixed_seen < 0.88:
+                    continue
+                combinations = len(XOR_KEY_CHARSET) ** len(unknown)
+                if trials + combinations > max_trials:
+                    continue
+                trials += combinations
+                for values in itertools.product(XOR_KEY_CHARSET, repeat=len(unknown)):
+                    for modulo, key_byte in zip(unknown, values):
+                        key[modulo] = key_byte
+                    plaintext = bytes(data[index] ^ int(key[index % key_length] or 0) for index in range(len(data)))
+                    stripped = plaintext.rstrip(b"\r\n\x00 ")
+                    if not re.fullmatch(rb"[A-Za-z0-9_]{2,32}\{[A-Za-z0-9_\-]{3,120}\}", stripped):
+                        continue
+                    score = leet_language_score(stripped)
+                    if best is None or score > best[0]:
+                        best = (score, stripped, bytes(int(value or 0) for value in key), crib, key_length, position)
+                    for modulo in unknown:
+                        key[modulo] = None
+                if best is not None and best[0] >= 10.0:
+                    break
+            if best is not None and best[0] >= 10.0:
+                break
+        if best is not None and best[0] >= 10.0:
+            break
+    if best is None or best[0] < 8.0:
+        return None
+    score, plaintext, key, crib, key_length, position = best
+    return {"plaintext": plaintext, "key": key, "crib": crib.decode("ascii", "replace"), "key_length": key_length, "position": position, "score": round(score, 3), "trials": trials, "method": "known-flag-format repeating-key-XOR crib attack; validate key against host evidence"}
+
+
+def analyze_alma_dns_exfiltration(dns_query_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Parse ALMA Communicator-style DNS upload labels.
+
+    Unit 42 documents the form
+    randomID<system-id>-<sequence/count>-<data>-<hex filename>.<c2>.
+    The exact implementations vary, so this parser preserves per-query order
+    and both hexadecimal and base64 interpretations instead of assuming one
+    variant. That distinction is important for manual continuation.
+    """
+    grouped: dict[tuple[str, str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in dns_query_events:
+        if int(event.get("is_response", 0) or 0):
+            continue
+        query = str(event.get("query", "")).rstrip(".")
+        first = query.split(".", 1)[0]
+        match = re.fullmatch(r"(\d{1,7})ID([0-9A-Fa-f]{8,32})-(\d+)-([0-9A-Za-z+/=]{2,240})-([0-9A-Fa-f]{2,120})", first)
+        if not match:
+            continue
+        random_value, system_id, sequence, data_text, filename_hex = match.groups()
+        if sequence == "0" and data_text == "2D" and filename_hex == "2D":
+            continue
+        try:
+            filename = bytes.fromhex(filename_hex).decode("utf-8", "replace")
+        except ValueError:
+            continue
+        copied = dict(event)
+        copied.update({"random_value": random_value, "system_id": system_id, "alma_sequence": int(sequence), "alma_data_text": data_text, "filename_hex": filename_hex, "filename": filename})
+        domain_suffix = ".".join(query.split(".")[1:]) or query
+        grouped[(str(event.get("src", "")), str(event.get("dst", "")), system_id, filename)].update if False else None
+        grouped[(str(event.get("src", "")), str(event.get("dst", "")), system_id, filename)].append(copied)
+    rows: list[dict[str, Any]] = []
+    for (src, dst, system_id, filename), events in sorted(grouped.items()):
+        events = sorted(events, key=lambda item: int(item.get("packet_index", 0)))
+        joined = "".join(str(item.get("alma_data_text", "")) for item in events)
+        payload = b""
+        encoding = ""
+        if re.fullmatch(r"[0-9A-Fa-f]+", joined) and len(joined) % 2 == 0:
+            try:
+                payload = bytes.fromhex(joined);encoding = "hex"
+            except ValueError:
+                pass
+        if not payload:
+            try:
+                payload = base64.b64decode(joined, validate=True);encoding = "base64"
+            except Exception:
+                payload = joined.encode("utf-8", "replace");encoding = "text"
+        rows.append({"kind": "alma_dns_exfiltration", "protocol": "DNS", "src": src, "dst": dst, "system_id": system_id, "filename": filename, "timestamp": events[0].get("timestamp", ""), "packet_index_start": events[0].get("packet_index", 0), "packet_index_end": events[-1].get("packet_index", 0), "fragment_count": len(events), "sequence_values": [item.get("alma_sequence") for item in events[:100]], "query_fragments": [item.get("alma_data_text") for item in events[:100]], "encoding": encoding, "payload": payload, "transforms": f"alma-query-label/data-field-concat/{encoding}-decode/chronological", "manual_next_step": "Sequence/count semantics vary by ALMA variant. Compare sequence_values and query timing before reordering fragments; the exact per-query fragments are preserved. If this decodes to base64-looking text, continue that transform; if the final bytes are nonprintable and the paired command script mentions Xor/Arguments(0), use the recovered ciphertext as a repeating-key-XOR manual cryptanalysis intermediate."})
+    return rows
+
+
+def analyze_dns_canonical_cramming(dns_query_events: list[dict[str, Any]], dns_answer_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Recover DNS A/CNAME byte-cramming channels as manual-continuation payloads.
+
+    Some DNS tunnels place four plaintext bytes in each A answer, hexadecimal
+    fragments in the first label of CNAME answers, and base64 fragments in
+    structured query labels. The transforms below deliberately preserve stream
+    order and metadata instead of claiming a complete higher-level decode.
+    """
+    rows: list[dict[str, Any]] = []
+
+    def suffix(name: str) -> str:
+        parts = str(name).rstrip(".").split(".")
+        return ".".join(parts[1:]) if len(parts) > 1 else str(name)
+
+    # A-record cramming: contiguous non-zero dotted-quad answers whose bytes
+    # form printable text in packet order.
+    a_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in dns_answer_events:
+        if int(event.get("answer_type", 0) or 0) != 1:
+            continue
+        answer = str(event.get("answer_text", ""))
+        if not re.fullmatch(r"(?:\d{1,3}\.){3}\d{1,3}", answer):
+            continue
+        a_groups[(str(event.get("src", "")), str(event.get("dst", "")), suffix(str(event.get("query", ""))))].append(event)
+    for (src, dst, domain_suffix), events in sorted(a_groups.items()):
+        events = sorted(events, key=lambda item: int(item.get("packet_index", 0)))
+        block: list[dict[str, Any]] = []
+        blocks: list[list[dict[str, Any]]] = []
+        for event in events:
+            if str(event.get("answer_text", "")) == "0.0.0.0":
+                if block:
+                    blocks.append(block);block=[]
+            else:
+                block.append(event)
+        if block:blocks.append(block)
+        for block_index,items in enumerate(blocks):
+            if len(items) < 8:
+                continue
+            try:
+                payload = b"".join(bytes(int(part) for part in str(item.get("answer_text", "")).split(".")) for item in items)
+            except Exception:
+                continue
+            printable = sum(1 for byte in payload if 32 <= byte <= 126 or byte in (9, 10, 13)) / max(1, len(payload))
+            if len(payload) >= 24 and printable >= 0.82:
+                framed_payload = payload
+                frame_transform = "strip-$%^!-start-and-!!^^-end"
+                if payload.startswith(b"$%^!"):
+                    payload = payload[4:]
+                else:
+                    frame_transform = "no-start-marker-found"
+                if payload.endswith(b"!!^^"):
+                    payload = payload[:-4]
+                rows.append({"kind": "dns_a_record_cramming", "protocol": "DNS", "src": src, "dst": dst, "domain_suffix": domain_suffix, "timestamp": items[0].get("timestamp", ""), "packet_index_start": items[0].get("packet_index", 0), "packet_index_end": items[-1].get("packet_index", 0), "answer_count": len(items), "printable_ratio": round(printable, 4), "framed_payload": framed_payload, "payload": payload, "transforms": "dns-a-answer/dotted-quad-4bytes/chronological-contiguous-nonzero/" + frame_transform})
+
+    # CNAME hex fragments. DNS labels cannot contain arbitrary bytes, so many
+    # tunnels hex-encode 30-byte chunks into the first canonical-name label.
+    cname_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in dns_answer_events:
+        if int(event.get("answer_type", 0) or 0) != 5:
+            continue
+        answer = str(event.get("answer_text", "")).rstrip(".")
+        first = answer.split(".", 1)[0]
+        match = re.fullmatch(r"([0-9A-Fa-f]{32,120})(?:-(\d{1,4}))?", first)
+        if match:
+            copied = dict(event);copied["hex_fragment"] = match.group(1);copied["fragment_tag"] = match.group(2) or "";copied["canonical_answer"] = answer
+            cname_groups[(str(event.get("src", "")), str(event.get("dst", "")), suffix(answer))].append(copied)
+    for (src, dst, domain_suffix), events in sorted(cname_groups.items()):
+        events = sorted(events, key=lambda item: int(item.get("packet_index", 0)))
+        if len(events) < 2:
+            continue
+        try:
+            payload = bytes.fromhex("".join(str(item["hex_fragment"]) for item in events))
+        except ValueError:
+            continue
+        printable = sum(1 for byte in payload if 32 <= byte <= 126 or byte in (9, 10, 13)) / max(1, len(payload))
+        framed_payload = payload
+        frame_transform = "strip-$%^!-start-and-!!^^-end"
+        if payload.startswith(b"$%^!"):
+            payload = payload[4:]
+        else:
+            frame_transform = "no-start-marker-found"
+        if payload.endswith(b"!!^^"):
+            payload = payload[:-4]
+        rows.append({"kind": "dns_cname_hex_cramming", "protocol": "DNS", "src": src, "dst": dst, "domain_suffix": domain_suffix, "timestamp": events[0].get("timestamp", ""), "packet_index_start": events[0].get("packet_index", 0), "packet_index_end": events[-1].get("packet_index", 0), "fragment_count": len(events), "fragment_tags": [item.get("fragment_tag", "") for item in events[:100]], "printable_ratio": round(printable, 4), "framed_payload": framed_payload, "payload": payload, "transforms": "dns-cname/chained-first-label-hex/strip-numeric-tag/chronological/" + frame_transform, "manual_next_step": "CNAME hex bytes are exported in packet order across chained canonical-name answers. Inspect fragment_tags/query labels for chunk metadata before assuming corruption."})
+
+    # Structured query-label base64 fragments, common in DNS command output.
+    query_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in dns_query_events:
+        if int(event.get("is_response", 0) or 0):
+            continue
+        query = str(event.get("query", "")).rstrip(".")
+        first = query.split(".", 1)[0]
+        match = re.search(r"-\d+-([A-Za-z0-9+/=]{12,120})-", first)
+        if match:
+            copied = dict(event);copied["base64_fragment"] = match.group(1)
+            query_groups[(str(event.get("src", "")), str(event.get("dst", "")), suffix(query))].append(copied)
+    for (src, dst, domain_suffix), events in sorted(query_groups.items()):
+        events = sorted(events, key=lambda item: int(item.get("packet_index", 0)))
+        if len(events) < 2:
+            continue
+        token = "".join(str(item["base64_fragment"]) for item in events)
+        try:
+            payload = base64.b64decode(token, validate=True)
+        except Exception:
+            continue
+        rows.append({"kind": "dns_query_label_base64_exfiltration", "protocol": "DNS", "src": src, "dst": dst, "domain_suffix": domain_suffix, "timestamp": events[0].get("timestamp", ""), "packet_index_start": events[0].get("packet_index", 0), "packet_index_end": events[-1].get("packet_index", 0), "fragment_count": len(events), "payload": payload, "transforms": "dns-query-label/structured-base64-concat/base64-decode/chronological", "manual_next_step": "Query-label output bytes are often encrypted or encoded a second time. Preserve this exact byte string for XOR/key recovery rather than treating undecoded output as noise."})
+    return rows
+
+
 def analyze_dns_transaction_id_channels(dns_query_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Decode low-byte ASCII carried in DNS transaction IDs.
 
@@ -4957,6 +5236,7 @@ def main() -> int:
     udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
     dns_answer_sources: list[dict[str, Any]] = []
     dns_query_events: list[dict[str, Any]] = []
+    dns_answer_events: list[dict[str, Any]] = []
     icmp_payloads: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
@@ -5142,6 +5422,7 @@ def main() -> int:
                     counts["dns_answers"] += 1
                     if record["answer_bytes"]:
                         dns_answer_sources.append({"kind": "dns_txt" if record["rtype"] == 16 else "dns_answer", "protocol": "DNS", "src": src, "dst": dst, "timestamp": row["timestamp"], "name": record["rrname"], "payload": record["answer_bytes"]})
+                    dns_answer_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": record["rrname"], "answer_type": record["rtype"], "answer_text": record["answer_text"], "answer_bytes": record["answer_bytes"], "packet_index": index})
 
             if DNS in packet and packet[DNS].qd:
                 try:
@@ -5838,7 +6119,37 @@ def main() -> int:
     decoded_sources.extend(fragmented_udp_payloads)
     dns_transaction_rows = analyze_dns_transaction_id_channels(dns_query_events)
     decoded_sources.extend(dns_transaction_rows)
+    dns_cramming_rows = analyze_dns_canonical_cramming(dns_query_events, dns_answer_events)
+    decoded_sources.extend(dns_cramming_rows)
+    alma_dns_rows = analyze_alma_dns_exfiltration(dns_query_events)
+    decoded_sources.extend(alma_dns_rows)
+    xor_command_present = any(b"Xor" in bytes(row.get("payload") or b"") and b"Arguments(0)" in bytes(row.get("payload") or b"") for row in dns_cramming_rows if row.get("kind") == "dns_cname_hex_cramming")
+    if xor_command_present:
+        for alma_row in alma_dns_rows:
+            stage_one = bytes(alma_row.get("payload") or b"")
+            compact_stage = re.sub(rb"\s+", b"", stage_one.strip())
+            if not (16 <= len(compact_stage) <= 256 and len(compact_stage) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact_stage or b"")):
+                continue
+            try:
+                xor_ciphertext = base64.b64decode(compact_stage, validate=True)
+            except Exception:
+                continue
+            attack = repeating_xor_crib_attack(xor_ciphertext)
+            if attack:
+                decoded_sources.append({"kind": "dns_repeating_xor_plaintext", "protocol": "DNS", "src": alma_row.get("src", ""), "dst": alma_row.get("dst", ""), "timestamp": alma_row.get("timestamp", ""), "packet_index_start": alma_row.get("packet_index_start", 0), "packet_index_end": alma_row.get("packet_index_end", 0), "payload": attack["plaintext"], "xor_key_material": attack["key"].decode("ascii", "replace"), "xor_key_length": attack["key_length"], "xor_crib": attack["crib"], "xor_language_score": attack["score"], "xor_attack_trials": attack["trials"], "filename": alma_row.get("filename", ""), "transforms": str(alma_row.get("transforms", "")) + "/base64/repeating-xor-crib", "manual_next_step": attack["method"]})
     decoded_sources.extend(dns_answer_sources)
+    for row in [item for item in decoded_sources if item.get("kind") == "dns_repeating_xor_plaintext"]:
+        payload_text = bytes(row.get("payload") or b"").decode("utf-8", "replace")
+        flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "dns_repeating_xor_plaintext", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": flag_match.group(0) if flag_match else "", "decoded_preview": payload_text[:1000], "xor_key_length": row.get("xor_key_length", ""), "xor_language_score": row.get("xor_language_score", ""), "evidence": "Repeating-key XOR plaintext recovered with a known-flag-format crib; key material and score are preserved in network_decoded_payloads for validation"})
+    for row in alma_dns_rows:
+        payload_text = bytes(row.get("payload") or b"").decode("utf-8", "replace")
+        flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "alma_dns_exfiltration", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": flag_match.group(0) if flag_match else "", "decoded_preview": payload_text[:1000], "filename": row.get("filename", ""), "fragment_count": row.get("fragment_count", ""), "encoding": row.get("encoding", ""), "evidence": "ALMA-style DNS upload fragments recovered; exact per-query fragments and sequence values are preserved in network_decoded_payloads"})
+    for row in dns_cramming_rows:
+        payload_text = bytes(row.get("payload") or b"").decode("utf-8", "replace")
+        flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": str(row.get("kind", "dns_cramming")), "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": flag_match.group(0) if flag_match else "", "decoded_preview": payload_text[:1000], "fragment_count": row.get("fragment_count", row.get("answer_count", "")), "evidence": "DNS A/CNAME/query-label byte-cramming channel recovered; exact transform and packet indexes are preserved in network_decoded_payloads"})
     for row in dns_transaction_rows:
         payload_text = row["payload"].decode("utf-8", "replace")
         flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)

@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：63153
-- 题目/挑战单元：67255
-- 比赛/组织数：3548
-- 附件文件数：8738525
-- 附件体量：2804.71 GiB
-- 仅外链附件的挑战：5935
+- 索引条目：64550
+- 题目/挑战单元：68652
+- 比赛/组织数：3644
+- 附件文件数：8762828
+- 附件体量：2805.41 GiB
+- 仅外链附件的挑战：5946
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 30635 |
-| stego_media | 21410 |
-| server_linux | 19194 |
-| email | 18661 |
-| vehicle | 18220 |
-| memory | 17514 |
-| disk | 15898 |
-| ics_ot | 15503 |
-| encrypted_archive | 13838 |
-| program_reverse | 13017 |
-| windows | 9135 |
-| database | 6919 |
-| mobile | 6553 |
-| other | 5088 |
-| iot | 2736 |
-| cloud | 2356 |
-| macos_host | 1376 |
-| drone | 442 |
+| network | 31203 |
+| stego_media | 22029 |
+| server_linux | 19663 |
+| email | 19164 |
+| vehicle | 18673 |
+| memory | 17864 |
+| disk | 16178 |
+| ics_ot | 15808 |
+| encrypted_archive | 14086 |
+| program_reverse | 13306 |
+| windows | 9244 |
+| database | 6992 |
+| mobile | 6658 |
+| other | 5179 |
+| iot | 2762 |
+| cloud | 2380 |
+| macos_host | 1394 |
+| drone | 443 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 57755 |
+|  | 59152 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 880234 |
-| png | 57336 |
-| py | 47481 |
-| json | 42770 |
-| no_extension | 23472 |
-| txt | 16742 |
-| ts | 14154 |
-| js | 10443 |
-| yml | 9341 |
-| html | 8140 |
-| jpg | 7411 |
-| sh | 6693 |
-| zip | 5711 |
-| rs | 4579 |
-| php | 3855 |
+| md | 916774 |
+| png | 58685 |
+| py | 48383 |
+| json | 43413 |
+| no_extension | 24397 |
+| txt | 17180 |
+| ts | 14298 |
+| js | 11092 |
+| yml | 9526 |
+| html | 8303 |
+| jpg | 7442 |
+| sh | 6848 |
+| zip | 5723 |
+| rs | 4586 |
+| php | 3863 |
+| yaml | 3771 |
 | webp | 3762 |
-| yaml | 3735 |
-| tsx | 3462 |
-| pdf | 3199 |
-| java | 2899 |
-| csv | 2697 |
-| toml | 2675 |
-| c | 2594 |
+| tsx | 3467 |
+| pdf | 3227 |
+| java | 2906 |
+| csv | 2763 |
+| toml | 2763 |
+| c | 2635 |
 | h | 2445 |
 | pbf | 2304 |
-| mjs | 2162 |
+| mjs | 2174 |
+| css | 2015 |
 | smali | 1993 |
-| css | 1963 |
-| svg | 1913 |
-| log | 1869 |
+| svg | 1923 |
+| log | 1883 |
 
 ## 挑战数最多的来源
 
@@ -125,6 +125,7 @@
 | SackOfHacks__ICS-PCAP-Challenges | 334 |
 | harshit-jain52__ctf | 333 |
 | ICS/OT PCAP Challenges | 331 |
+| erkanrzgc__steganography | 295 |
 | jihedbfr-art__cyber-skills | 286 |
 | Luki1235512__CTF-write-ups | 280 |
 | NIST CFReDS Portal | 272 |
@@ -135,4 +136,3 @@
 | ffffffff0x__1earn | 268 |
 | ICS/OT Public PCAP Repository | 251 |
 | I-am-p0wer__CTF-Writeups | 234 |
-| OwlRC__tryhackme-learning-notes | 221 |
