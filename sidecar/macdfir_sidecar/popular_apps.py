@@ -262,14 +262,14 @@ def douyin_sqlcipher_key_candidates(values:dict[str,list[str]],max_candidates:in
 
 
 
-def douyin_mmkv_binary_key_candidates(files:list[Path],root_path:Path,max_entries:int=20)->list[tuple[bytes,str]]:
+def app_mmkv_binary_key_candidates(files:list[Path],root_path:Path,app:str,max_entries:int=20)->list[tuple[bytes,str]]:
     from .mmkv_forensics import iter_mmkv_candidates,parse_mmkv_file
     output=[];seen=set();root_is_file=root_path.is_file()
     for path in iter_mmkv_candidates(files,root_path,max_files=100):
         try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
         except Exception:continue
         lowered=relative.lower()
-        if app_for_path(relative)!="douyin" or not any(token in lowered for token in ("im","message","sqlcipher","sqlite","db")):continue
+        if app_for_path(relative)!=app or not any(token in lowered for token in ("im","message","sqlcipher","sqlite","db")):continue
         rows,_=parse_mmkv_file(path,relative)
         for row in rows:
             if row.get("record_type")!="mmkv_entry":continue
@@ -286,23 +286,25 @@ def douyin_mmkv_binary_key_candidates(files:list[Path],root_path:Path,max_entrie
             if len(value) in {16,24,32,64}:
                 digest=hashlib.sha256(value).hexdigest()
                 if digest not in seen:
-                    seen.add(digest);output.append((bytes(value),f"mmkv-binary-{len(value)}-{key or 'unnamed'}"))
+                    seen.add(digest);output.append((bytes(value),f"{app}-mmkv-binary-{len(value)}-{key or 'unnamed'}"))
             if len(output)>=max_entries:return output
     return output
 
 
-def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:Path,max_databases:int=2,max_candidates:int=12)->list[dict[str,Any]]:
-    """Try version-scoped public key derivations for early Douyin IM databases.
+def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:Path,max_databases:int=3,max_candidates:int=12)->list[dict[str,Any]]:
+    """Try bounded public/local key candidates for popular Chinese IM databases.
 
     This is intentionally narrow and authenticated: no random bytes are accepted as
     keys, no output is treated as plaintext unless the SQLCipher page MAC validates.
     """
     from .sqlcipher import decrypt_sqlcipher_auto,is_probable_sqlcipher
     rows=[];root_is_file=root_path.is_file();prefs=parse_shared_pref_values(files,root_path,"douyin")
-    text_candidates=douyin_sqlcipher_key_candidates(prefs,max_candidates)
-    binary_candidates=douyin_mmkv_binary_key_candidates(files,root_path)
-    candidates=text_candidates+binary_candidates
-    if not candidates:return rows
+    candidates_by_app={
+        "douyin":douyin_sqlcipher_key_candidates(prefs,max_candidates)+app_mmkv_binary_key_candidates(files,root_path,"douyin"),
+        "kuaishou":app_mmkv_binary_key_candidates(files,root_path,"kuaishou"),
+        "taobao":app_mmkv_binary_key_candidates(files,root_path,"taobao"),
+    }
+    if not any(candidates_by_app.values()):return rows
     tried=0
     allowed={"sqlcipher2-p4096","sqlcipher2-p1024","android-wechat-legacy-no-hmac-p4096","android-wechat-legacy-no-hmac-p1024","sqlcipher3-p4096","sqlcipher3-p1024"}
     for path in files:
@@ -311,7 +313,9 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
         try:relative=path.name if root_is_file else path.relative_to(root_path).as_posix()
         except Exception:continue
         lowered=relative.lower()
-        if app_for_path(relative)!="douyin" or not any(token in lowered for token in ("im.db","aweme_im","/im/","message")):continue
+        app=app_for_path(relative)
+        candidates=candidates_by_app.get(app) or []
+        if app not in candidates_by_app or not candidates or not any(token in lowered for token in ("im.db","aweme_im","/im/","message","messagesdk","openim")):continue
         probable,meta=is_probable_sqlcipher(path)
         if not probable:continue
         tried+=1
@@ -321,7 +325,7 @@ def scan_popular_sqlcipher_recovery(files:list[Path],root_path:Path,output_dir:P
             attempt=decrypt_sqlcipher_auto(path,target_dir,passphrase=candidate,profile_filter=allowed)
             if attempt.get("status")=="decrypted":
                 result=attempt;used_formula=formula;used_hash=hashlib.sha256(candidate if isinstance(candidate,bytes) else candidate.encode()).hexdigest();break
-        row={"record_type":"douyin_sqlcipher_key_recovery","database":relative,"identity_material_present":{key:bool(value) for key,value in prefs.items()},"candidates_tried":len(candidates),"key_formula":used_formula,"derived_key_sha256":used_hash,"manual_next_step":"Early-version Douyin SQLCipher key recovery is authenticated by database page MAC. The derived secret itself is redacted; validate the application version before relying on any public key formula."}
+        row={"record_type":f"{app}_sqlcipher_key_recovery","database":relative,"identity_material_present":{key:bool(value) for key,value in prefs.items()},"candidates_tried":len(candidates),"key_formula":used_formula,"derived_key_sha256":used_hash,"manual_next_step":"Popular Chinese-app SQLCipher key recovery is authenticated by database page MAC. The secret itself is redacted; validate the application version before relying on any public key formula or MMKV key interpretation."}
         if result:
             selected=result.get("selected") or {};row.update({"status":"decrypted","profile":selected.get("profile",""),"plaintext_output_path":selected.get("output_path",""),"verified_hmac_pages":selected.get("verified_hmac_pages",0)})
         else:

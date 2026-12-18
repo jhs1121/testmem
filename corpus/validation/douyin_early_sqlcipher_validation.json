@@ -1,7 +1,7 @@
 {
   "artifact": "douyin_early_sqlcipher",
   "status": "validated",
-  "scope": "bounded early-version Douyin IM SQLCipher key recovery",
+  "scope": "bounded popular Chinese-app SQLCipher key recovery (Douyin/Kuaishou/Taobao)",
   "validated_paths": [
     "device_id/install_id/uid extraction from shared_prefs XML",
     "bounded MD5(device_id+iid+uid) full/truncated candidate derivation",
@@ -9,7 +9,8 @@
     "derived-key redaction with SHA256 matching evidence",
     "legacy SQLCipher profiles prioritized before expensive SQLCipher4",
     "binary MMKV key-material reuse as in-memory SQLCipher passphrase candidates",
-    "binary application secrets redacted to SHA256 and MMKV hex previews truncated"
+    "binary application secrets redacted to SHA256 and MMKV hex previews truncated",
+    "Kuaishou/Taobao MMKV binary key candidates generalized with page-MAC authentication"
   ],
   "test_result": "1 passed; existing sqlcipher tests 4 passed",
   "limitations": [

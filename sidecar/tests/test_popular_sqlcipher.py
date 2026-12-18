@@ -65,6 +65,26 @@ def test_douyin_mmkv_binary_sqlcipher_key_recovery(tmp_path):
     rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
     row = next(item for item in rows if item.get("record_type") == "douyin_sqlcipher_key_recovery")
     assert row["status"] == "decrypted"
-    assert row["key_formula"].startswith("mmkv-binary-32")
+    assert row["key_formula"].startswith("douyin-mmkv-binary-32")
     assert row["derived_key_sha256"] == hashlib.sha256(passphrase).hexdigest()
     assert passphrase.hex() not in json.dumps(rows)
+
+
+def test_kuaishou_mmkv_binary_sqlcipher_key_recovery(tmp_path):
+    passphrase = bytes(range(32, 64))
+    root = tmp_path / "phone"
+    appdir = root / "data/user/0/com.smile.gifmaker"
+    mmkvdir = appdir / "files/mmkv"; mmkvdir.mkdir(parents=True)
+    key = b"dbkey"; entry = bytes([len(key)]) + key + bytes([len(passphrase)]) + passphrase
+    mmkv = mmkvdir / "im_store"; mmkv.write_bytes(len(entry).to_bytes(4, "little") + entry)
+    (mmkvdir / "im_store.crc").write_bytes(b"\x00" * 32)
+    dbdir = appdir / "databases"; dbdir.mkdir(parents=True)
+    page_size = 1024
+    plain = bytearray(page_size)
+    plain[:16] = b"SQLite format 3\x00"; plain[16:18] = page_size.to_bytes(2, "big"); plain[18:24] = b"\x01\x01\x00\x40\x20\x20"; plain[100] = 13
+    (dbdir / "messagesdk.db").write_bytes(encrypted_sqlcipher3_page(passphrase, bytes(plain), 1, b"1234567890123456"))
+    out = tmp_path / "out"; scan_mobile_root(root, out)
+    rows = [json.loads(line) for line in (out / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "kuaishou_sqlcipher_key_recovery")
+    assert row["status"] == "decrypted"
+    assert row["key_formula"].startswith("kuaishou-mmkv-binary-32")
