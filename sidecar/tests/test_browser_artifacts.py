@@ -107,7 +107,7 @@ def test_prefetch_uncompressed_synthetic(tmp_path):
     import datetime
     from macdfir_sidecar.windows_worker import parse_prefetch_file
     path=tmp_path/'TEST.EXE-12345678.pf'
-    data=bytearray(0x140);data[:4]=b'SCCA';data[4:8]=(23).to_bytes(4,'little')
+    data=bytearray(0x140);data[:4]=(23).to_bytes(4,'little');data[4:8]=b'SCCA'
     name='TEST.EXE'.encode('utf-16le');data[16:16+len(name)]=name
     data[0x90:0x94]=(7).to_bytes(4,'little')
     dt=datetime.datetime(2024,1,2,3,4,5,tzinfo=datetime.timezone.utc)
@@ -127,3 +127,12 @@ def test_recycle_bin_v2_synthetic(tmp_path):
     assert row['original_name']=='secret.txt'
     assert row['file_size']==1234
     assert row['deletion_time']=='2024-01-02T03:04:05+00:00'
+
+
+def test_amcache_inventory_decode():
+    from macdfir_sidecar.windows_worker import decode_registry_behavior_rows
+    rows=[{"key_path":r"\Root\InventoryApplicationFile\test.exe|abc","timestamp":"t","source_file":"amcache","values":[{"name":"LowerCaseLongPath","value":"c:\\temp\\test.exe"},{"name":"Name","value":"test.exe"},{"name":"Publisher","value":"unit"},{"name":"FileId","value":"abc"}]}]
+    out=decode_registry_behavior_rows(rows)
+    assert out['amcache'][0]['path']=='c:\\temp\\test.exe'
+    assert out['amcache'][0]['name']=='test.exe'
+    assert out['amcache'][0]['file_id']=='abc'

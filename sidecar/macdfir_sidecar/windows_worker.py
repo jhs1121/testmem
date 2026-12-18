@@ -60,7 +60,7 @@ def candidate_kind(path: Path) -> str:
         return "lnk"
     if name.startswith("$i") and path.stat().st_size >= 24:
         return "recycle_bin"
-    if name.endswith(".pf") or header.startswith(b"SCCA"):
+    if name.endswith(".pf") or header.startswith(b"MAM\x04") or (len(header) >= 8 and header[4:8] == b"SCCA"):
         return "prefetch"
     if name.startswith("$mft") or (header.startswith(b"FILE") and path.stat().st_size >= 1024):
         return "mft"
@@ -212,6 +212,104 @@ def parse_recycle_bin_info_file(path: Path) -> dict[str, Any] | None:
     }
 
 
+
+def xpress_huffman_decompress(data: bytes, out_size: int) -> bytes:
+    """Decompress one LZXPRESS Huffman block.
+
+    Implements the Microsoft [MS-XCA] canonical Huffman format; adapted from
+    the Apache-2.0 qnxprobe implementation found in the public crush-forensics
+    project and used here for Windows MAM prefetch containers.
+    """
+    if len(data) < 256:
+        raise ValueError("compressed block shorter than Huffman table")
+    by_length = [[] for _ in range(16)]
+    for index in range(256):
+        byte = data[index]
+        by_length[byte & 15].append(2 * index)
+        by_length[byte >> 4].append(2 * index + 1)
+    table = [0] * 32768
+    filled = 0
+    for length in range(1, 16):
+        span = 1 << (15 - length)
+        for symbol in sorted(by_length[length]):
+            if filled + span > 32768:
+                raise ValueError("invalid Huffman code lengths")
+            table[filled:filled + span] = [symbol * 16 + length] * span
+            filled += span
+    end = len(data)
+    pos = 256
+
+    def word() -> int:
+        nonlocal pos
+        got = data[pos] | (data[pos + 1] << 8) if pos + 2 <= end else 0
+        pos += 2
+        return got
+
+    bits = (word() << 16) | word()
+    count = 32
+    out = bytearray()
+    while len(out) < out_size:
+        entry = table[(bits >> (count - 15)) & 0x7FFF]
+        if not entry:
+            raise ValueError("invalid Huffman bitstream")
+        count -= entry & 15
+        bits &= (1 << count) - 1
+        if count < 16:
+            bits = (bits << 16) | word()
+            count += 16
+        symbol = entry >> 4
+        if symbol < 256:
+            out.append(symbol)
+            continue
+        symbol -= 256
+        length = symbol & 15
+        distance_bits = symbol >> 4
+        if length == 15:
+            if pos >= end:
+                raise ValueError("match length outside compressed block")
+            length = data[pos]
+            pos += 1
+            if length == 255:
+                if pos + 2 > end:
+                    raise ValueError("match length outside compressed block")
+                length = data[pos] | (data[pos + 1] << 8)
+                pos += 2
+                if length < 15:
+                    raise ValueError("invalid long match length")
+                length -= 15
+            length += 15
+        length += 3
+        distance = (bits >> (count - distance_bits)) & ((1 << distance_bits) - 1)
+        count -= distance_bits
+        bits &= (1 << count) - 1
+        if count < 16:
+            bits = (bits << 16) | word()
+            count += 16
+        distance += 1 << distance_bits
+        if distance > len(out):
+            raise ValueError("match distance before output start")
+        begin = len(out) - distance
+        if distance >= length:
+            out += out[begin:begin + length]
+        else:
+            piece = bytes(out[begin:])
+            out += (piece * (-(-length // distance)))[:length]
+    return bytes(out[:out_size])
+
+
+def decompress_mam_prefetch(data: bytes) -> tuple[bytes, str]:
+    if not data.startswith(b"MAM\x04") or len(data) < 12:
+        return data, ""
+    uncompressed_size = int.from_bytes(data[4:8], "little")
+    if uncompressed_size <= 0 or uncompressed_size > 16 * 1024 * 1024:
+        raise ValueError("implausible MAM uncompressed size")
+    try:
+        decompressed = xpress_huffman_decompress(data[8:], uncompressed_size)
+    except Exception as exc:
+        raise ValueError(f"MAM LZXPRESS decompression failed: {exc}") from exc
+    return decompressed, "lzxpress-huffman"
+
+
 def prefetch_filetime_candidates(data: bytes) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for offset in range(0x54, min(len(data) - 8, 0x140), 4):
@@ -227,41 +325,76 @@ def parse_prefetch_file(path: Path) -> dict[str, Any] | None:
         data = path.read_bytes()
     except OSError:
         return None
-    if len(data) < 0x54 or not data.startswith(b"SCCA"):
+    compressed_mam = data.startswith(b"MAM\x04")
+    decompression = ""
+    decompression_error = ""
+    if compressed_mam:
+        try:
+            data, decompression = decompress_mam_prefetch(data)
+        except ValueError as exc:
+            decompression_error = str(exc)
+    if len(data) < 0x54 or data[4:8] != b"SCCA":
+        if compressed_mam:
+            return {
+                "file_name": path.name,
+                "compressed_mam": True,
+                "decompression": decompression,
+                "decompression_error": decompression_error,
+                "parse_confidence": "compressed MAM prefetch preserved but decompression/header validation failed",
+                "source_file": str(path),
+            }
         return None
-    compressed = len(data) >= 8 and data[4:8] == b"MAM\x04"
-    version = int.from_bytes(data[4:8], "little") if not compressed else int.from_bytes(data[8:12], "little") if len(data) >= 12 else 0
+    version = int.from_bytes(data[0:4], "little")
     raw_name = data[16:76]
-    executable_name = raw_name.decode("utf-16le", "ignore").split("\x00", 1)[0].strip("\x00") if not compressed else ""
-    prefetch_hash = hex(int.from_bytes(data[76:80], "little")) if len(data) >= 80 and not compressed else ""
+    executable_name = raw_name.decode("utf-16le", "ignore").split("\x00", 1)[0].strip("\x00")
+    prefetch_hash = hex(int.from_bytes(data[76:80], "little")) if len(data) >= 80 else ""
     run_candidates: dict[str, int] = {}
-    if not compressed:
-        for offset in (0x90, 0xB0, 0xD0):
-            if len(data) >= offset + 4:
-                value = int.from_bytes(data[offset:offset + 4], "little")
-                if 0 < value < 100000:
-                    run_candidates[hex(offset)] = value
-    primary_count = run_candidates.get("0x90") or next(iter(run_candidates.values()), 0)
-    times = prefetch_filetime_candidates(data) if not compressed else []
+    for offset in (0x90, 0xD0):
+        if len(data) >= offset + 4:
+            value = int.from_bytes(data[offset:offset + 4], "little")
+            if 0 < value < 100000:
+                run_candidates[hex(offset)] = value
+    if version in {17, 23}:
+        primary_count = run_candidates.get("0x90", 0)
+    elif version >= 26:
+        primary_count = run_candidates.get("0xd0", 0)
+    else:
+        primary_count = run_candidates.get("0x90") or run_candidates.get("0xd0", 0)
+    times = prefetch_filetime_candidates(data)
+    # Version 17/23 store one FILETIME at absolute 0x78; version 26+ stores
+    # up to eight FILETIME values beginning at absolute 0x80.
+    primary_time = ""
+    exact_times: list[str] = []
+    if version in {17, 23} and len(data) >= 0x80:
+        primary_time = windows_filetime(int.from_bytes(data[0x78:0x80], "little"))
+        exact_times = [primary_time] if primary_time else []
+    elif version >= 26 and len(data) >= 0xC0:
+        exact_times = [stamp for stamp in (windows_filetime(int.from_bytes(data[offset:offset + 8], "little")) for offset in range(0x80, 0xC0, 8)) if stamp]
+        primary_time = exact_times[0] if exact_times else ""
+    if not primary_time and times:
+        primary_time = str(times[-1].get("timestamp") or "")
     return {
         "file_name": path.name,
         "executable_name": executable_name,
         "format_version": version,
-        "compressed_mam": compressed,
+        "compressed_mam": compressed_mam,
+        "decompression": decompression,
+        "decompression_error": decompression_error,
         "prefetch_hash": prefetch_hash,
         "run_count": primary_count,
         "run_count_candidates": run_candidates,
         "filetime_candidates": times,
-        "primary_last_execution": (times[-1].get("timestamp") if times else ""),
-        "parse_confidence": "exact executable/header; run-count and time offsets are heuristic across Windows prefetch versions" if not compressed else "compressed MAM prefetch preserved but decompression is not yet implemented",
+        "last_execution_times": exact_times,
+        "primary_last_execution": primary_time,
+        "parse_confidence": "version-aware SCCA parse" + (" after MAM LZXPRESS decompression" if compressed_mam and decompression else ""),
         "source_file": str(path),
     }
-
 
 def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Decode high-value registry value encodings that flat key dumps cannot explain."""
     userassist: list[dict[str, Any]] = []
     typed_urls: list[dict[str, Any]] = []
+    amcache: list[dict[str, Any]] = []
     for row in registry_rows:
         key_path = str(row.get("key_path") or "")
         source = str(row.get("source_file") or "")
@@ -304,7 +437,28 @@ def decode_registry_behavior_rows(registry_rows: list[dict[str, Any]]) -> dict[s
             for value in values:
                 if isinstance(value, dict) and str(value.get("name") or "").lower().startswith("url"):
                     typed_urls.append({"name": value.get("name"), "url": value.get("value"), "key_timestamp": row.get("timestamp", ""), "source_file": source})
-    return {"userassist": userassist, "typed_urls": typed_urls}
+        if "\\inventoryapplicationfile\\" in key_path.lower() and values:
+            value_map = {str(value.get("name") or "").lower(): value.get("value") for value in values if isinstance(value, dict)}
+            amcache.append({
+                "program_key": key_path.rsplit("\\", 1)[-1],
+                "path": value_map.get("lowercaselongpath", ""),
+                "name": value_map.get("name", ""),
+                "original_file_name": value_map.get("originalfilename", ""),
+                "publisher": value_map.get("publisher", ""),
+                "version": value_map.get("version", ""),
+                "binary_type": value_map.get("binarytype", ""),
+                "product_name": value_map.get("productname", ""),
+                "product_version": value_map.get("productversion", ""),
+                "file_id": value_map.get("fileid", ""),
+                "program_id": value_map.get("programid", ""),
+                "size": value_map.get("size", ""),
+                "link_date": value_map.get("linkdate", ""),
+                "usn": value_map.get("usn", ""),
+                "key_timestamp": row.get("timestamp", ""),
+                "source_file": source,
+                "manual_next_step": "FileId/ProgramId are opaque identifiers rather than universally guaranteed SHA1 values across Windows builds; correlate path/name/size/USN with MFT and Prefetch before treating them as hashes.",
+            })
+    return {"userassist": userassist, "typed_urls": typed_urls, "amcache": amcache}
 
 
 def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
@@ -1247,11 +1401,12 @@ def main() -> int:
         "prefetch": output_dir / "windows_prefetch.jsonl",
         "recycle_bin": output_dir / "windows_recycle_bin.jsonl",
         "typed_urls": output_dir / "windows_typed_urls.jsonl",
+        "amcache": output_dir / "windows_amcache_programs.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -1272,7 +1427,8 @@ def main() -> int:
             behavior = decode_registry_behavior_rows(rows)
             row_counts["userassist"] += append_jsonl(output_paths["userassist"], iter(behavior["userassist"]))
             row_counts["typed_urls"] += append_jsonl(output_paths["typed_urls"], iter(behavior["typed_urls"]))
-            source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"])
+            row_counts["amcache"] += append_jsonl(output_paths["amcache"], iter(behavior["amcache"]))
+            source_info["rows"] = len(rows) + len(behavior["userassist"]) + len(behavior["typed_urls"]) + len(behavior["amcache"])
         elif kind == "browser":
             history, downloads, extras, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
@@ -1343,6 +1499,7 @@ def main() -> int:
         "windows_prefetch.jsonl": row_counts["prefetch"],
         "windows_recycle_bin.jsonl": row_counts["recycle_bin"],
         "windows_typed_urls.jsonl": row_counts["typed_urls"],
+        "windows_amcache_programs.jsonl": row_counts["amcache"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -1364,6 +1521,7 @@ def main() -> int:
         "prefetch_rows": row_counts["prefetch"],
         "recycle_bin_rows": row_counts["recycle_bin"],
         "typed_url_rows": row_counts["typed_urls"],
+        "amcache_program_rows": row_counts["amcache"],
         "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),

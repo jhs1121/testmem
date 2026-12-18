@@ -1,0 +1,19 @@
+{
+  "sample": "dexisworking/Project_Helix_Write-up public Windows host artifact tree",
+  "validated_at": "2026-12-18",
+  "prefetch": {
+    "candidate_files": 133,
+    "parsed_rows": 133,
+    "errors": 0,
+    "compressed_mam_rows": 133,
+    "rows_with_run_count": 29,
+    "rows_with_primary_last_execution": 132,
+    "validation": "MAM LZXPRESS decompression plus version-aware SCCA parse"
+  },
+  "amcache": {
+    "registry_rows": 178,
+    "program_rows": 121,
+    "errors": 0,
+    "validation": "InventoryApplicationFile values decoded to path/name/publisher/version/file_id"
+  }
+}

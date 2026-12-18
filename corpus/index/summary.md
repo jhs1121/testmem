@@ -1,33 +1,33 @@
 # 公开取证题库索引摘要
 
-- 索引条目：41096
-- 题目/挑战单元：45198
-- 比赛/组织数：2261
-- 附件文件数：8372998
-- 附件体量：2796.48 GiB
-- 仅外链附件的挑战：5220
+- 索引条目：41837
+- 题目/挑战单元：45939
+- 比赛/组织数：2277
+- 附件文件数：8391326
+- 附件体量：2795.40 GiB
+- 仅外链附件的挑战：5266
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 19769 |
-| stego_media | 13602 |
-| server_linux | 11338 |
-| email | 10618 |
-| memory | 10571 |
-| ics_ot | 10317 |
-| disk | 10284 |
-| vehicle | 10217 |
-| encrypted_archive | 8854 |
-| program_reverse | 8468 |
-| windows | 5550 |
-| mobile | 4219 |
-| database | 3845 |
-| other | 3813 |
-| iot | 1849 |
-| cloud | 1487 |
-| macos_host | 639 |
+| network | 19995 |
+| stego_media | 13732 |
+| server_linux | 11640 |
+| email | 11147 |
+| memory | 10788 |
+| vehicle | 10757 |
+| ics_ot | 10736 |
+| disk | 10428 |
+| encrypted_archive | 9087 |
+| program_reverse | 8556 |
+| windows | 5665 |
+| mobile | 4275 |
+| database | 4233 |
+| other | 3834 |
+| iot | 1878 |
+| cloud | 1498 |
+| macos_host | 664 |
 | drone | 359 |
 
 ## 年份分布
@@ -65,41 +65,41 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 35697 |
+|  | 36438 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 539504 |
-| png | 28100 |
-| py | 21979 |
-| json | 12926 |
-| no_extension | 12369 |
-| txt | 8180 |
-| js | 7446 |
+| md | 574497 |
+| png | 28186 |
+| py | 22338 |
+| json | 13327 |
+| no_extension | 12478 |
+| txt | 7885 |
+| js | 7511 |
 | jpg | 5958 |
-| html | 5137 |
-| ts | 3360 |
-| sh | 2698 |
+| html | 5240 |
+| ts | 3445 |
+| sh | 2770 |
 | zip | 2315 |
-| php | 2197 |
-| yml | 1882 |
-| pdf | 1818 |
-| c | 1691 |
-| csv | 1653 |
-| h | 1619 |
-| yaml | 1577 |
-| tsx | 1429 |
-| pem | 1062 |
-| log | 1049 |
+| php | 2185 |
+| yml | 1897 |
+| pdf | 1790 |
+| yaml | 1635 |
+| csv | 1537 |
+| tsx | 1451 |
+| c | 1290 |
+| log | 1095 |
+| h | 1058 |
+| pem | 1057 |
 | emlx | 1020 |
-| pcap | 961 |
-| toml | 954 |
-| mjs | 910 |
-| css | 822 |
+| toml | 992 |
+| pcap | 959 |
+| mjs | 927 |
+| css | 826 |
 | pbf | 768 |
-| xml | 698 |
+| xml | 680 |
 | com | 649 |
 
 ## 挑战数最多的来源
@@ -111,6 +111,7 @@
 | trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | Arnold-26__cylab-academy-writeups | 400 |
+| Emasoft__AgentlensPro | 400 |
 | HamrazAhmed__tryhackme-CTF-Writeups | 400 |
 | Void-Walkers-Community__Writeups | 400 |
 | cylab-academy-writeups | 400 |
@@ -135,4 +136,3 @@
 | henriksb__CTF-Writeups | 183 |
 | f4zzie__MyNotes | 182 |
 | 数证杯 2025 决赛 | 182 |
-| Mrpoink__Inventive-Machine-Model | 180 |
