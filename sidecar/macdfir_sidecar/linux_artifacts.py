@@ -13,6 +13,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .disk import evidence_container_path, scan_disk_image, sleuthkit_image
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .linux_desktop import is_desktop_linux_candidate, parse_desktop_file
 
 SYSLOG_TS = re.compile(r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+(.*)$")
 AUTH_EVENT = re.compile(r"(Accepted|Failed)\s+(password|publickey|keyboard-interactive/pam)\s+for\s+(?:invalid user\s+)?(\S+)\s+from\s+([0-9a-fA-F:.]+)")
@@ -35,6 +36,7 @@ LINUX_TABLES = {
     "linux_gitlab.jsonl": ("linux_gitlab", "GitLab Server Artifacts"),
     "linux_nas.jsonl": ("linux_nas", "NAS/Synology/QNAP Artifacts"),
     "linux_elasticsearch.jsonl": ("linux_elasticsearch", "Elasticsearch Artifacts"),
+    "linux_desktop_apps.jsonl": ("linux_desktop_apps", "Linux Desktop Application Artifacts"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -95,6 +97,8 @@ def is_linux_candidate(relative: str) -> bool:
     if name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env", "config.php", "database.php", "wp-config.php"}:
         return True
     if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
+        return True
+    if is_desktop_linux_candidate(path):
         return True
     return False
 
@@ -875,6 +879,11 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         except OSError:
             continue
         full_path = "/" + normalized
+        if is_desktop_linux_candidate(normalized):
+            try:
+                tables["linux_desktop_apps.jsonl"].extend(parse_desktop_file(path, full_path))
+            except Exception as exc:
+                tables["linux_desktop_apps.jsonl"].append({"record_type": "linux_desktop_parse_error", "source_file": full_path, "error": str(exc)[:300]})
         if lowered.startswith(("etc/elasticsearch/", "var/log/elasticsearch/", "var/lib/elasticsearch/")):
             tables["linux_elasticsearch.jsonl"].extend(parse_elasticsearch_rows(full_path, name, text, data[:max_file_bytes]))
         elif lowered in {"etc/synoinfo.conf", "etc.defaults/synoinfo.conf", "etc/smb.conf", "etc/config/smb.conf", "etc/config/user.conf"} or lowered.startswith(("var/log/synolog/", "volume1/@appstore/")):

@@ -1,0 +1,32 @@
+import json
+import sqlite3
+
+from macdfir_sidecar.linux_artifacts import scan_linux_root
+
+
+def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
+    root = tmp_path / "root"
+    ai_dir = root / "home/lha/.config/deepin/deepin-ai-plugin"
+    ai_dir.mkdir(parents=True)
+    conn = sqlite3.connect(ai_dir / "ai.db")
+    conn.execute("create table config(key text,value text)")
+    conn.execute("insert into config values('provider','OpenRouter')")
+    conn.execute("insert into config values('apiKey','sk-test')")
+    conn.commit()
+    conn.close()
+    clash = root / "home/lha/.config/clash-verge"
+    clash.mkdir(parents=True)
+    (clash / "verge.yaml").write_text("mixed-port: 9527\n", encoding="utf-8")
+    mail = root / "home/lha/.deepinwine/Foxmail/mail"
+    mail.mkdir(parents=True)
+    (mail / "phish.eml").write_text("From: hf13338261292@outlook.com\nTo: victim\nSubject: 钓鱼通知\n\nbody", encoding="utf-8")
+
+    output = tmp_path / "out"
+    summary = scan_linux_root(root, output)
+    assert summary["linux_desktop_apps"] >= 5
+    rows = [json.loads(line) for line in (output / "linux_desktop_apps.jsonl").read_text().splitlines() if line.strip()]
+    assert any(row.get("record_type") == "linux_proxy_config" and row.get("value") == "9527" for row in rows)
+    assert any(row.get("record_type") == "linux_email_message" and row.get("from") == "hf13338261292@outlook.com" and row.get("phishing_hint") for row in rows)
+    sqlite_rows = [row for row in rows if row.get("record_type") == "linux_desktop_sqlite_record"]
+    assert any(row.get("interesting_values", {}).get("value") == "OpenRouter" for row in sqlite_rows)
+    assert any(row.get("interesting_values", {}).get("value") == "sk-test" and row.get("ai_config_hint") for row in sqlite_rows)

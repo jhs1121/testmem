@@ -1,0 +1,12 @@
+{
+  "sample": "Synthetic Deepin-style home directory with UOS AI SQLite config, Clash Verge YAML and Foxmail EML",
+  "status": "validated",
+  "validated_results": {
+    "ai_provider": "OpenRouter",
+    "ai_api_key_detected": true,
+    "proxy_mixed_port": "9527",
+    "foxmail_sender": "hf13338261292@outlook.com",
+    "phishing_hint": true
+  },
+  "manual_handoff": "linux_desktop_apps rows preserve SQLite schema/key-value rows, exact YAML directive line numbers and raw EML headers. AI provider and concrete model id are kept separate; analysts inspect full row JSON before answering provider/type versus model questions."
+}
