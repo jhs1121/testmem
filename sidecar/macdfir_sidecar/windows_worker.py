@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import re
 import sqlite3
 import struct
 import sys
@@ -179,6 +182,167 @@ def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]]
         error = str(exc)[-1000:]
     return rows, error
 
+
+ASCII_STRING_RE = re.compile(rb"[ -~]{8,400}")
+UTF16LE_STRING_RE = re.compile(rb"(?:[ -~]\x00){8,400}")
+FLAG_RE = re.compile(r"(?i)(?:flagy|flag|ctf|dasctf|nssctf|cyberpeace)\{[^\r\n\t\x00{}]{4,180}\}")
+
+
+def xor_encoded_text(text: str, key_bytes: bytes) -> str:
+    raw = text.encode("latin1", "ignore")
+    if not key_bytes:
+        return ""
+    return bytes(value ^ key_bytes[index % len(key_bytes)] for index, value in enumerate(raw)).decode("latin1", "ignore")
+
+
+def decode_archive_confession(encoded_name: str) -> dict[str, Any]:
+    """Decode archive filenames used as self-describing covert notes.
+
+    Public triage images have used base64-encoded archive names containing a
+    plaintext confession such as ``Encoding: XOR with 01`` and an encoded flag.
+    Keep the raw and intermediate values so an analyst can reproduce each step.
+    """
+    row: dict[str, Any] = {"base64_filename": encoded_name}
+    padded = encoded_name + "=" * ((4 - len(encoded_name) % 4) % 4)
+    try:
+        decoded = base64.b64decode(padded, validate=True)
+    except (binascii.Error, ValueError):
+        row["status"] = "not-valid-base64"
+        return row
+    row["decoded_bytes_hex"] = decoded[:256].hex()
+    text = decoded.decode("utf-8", "replace")
+    row["decoded_text"] = text
+    encoding = re.search(r"(?im)^\s*Encoding\s*:\s*XOR\s+with\s+([0-9A-Fa-fxX]+)\s*$", text)
+    encoded_flag = re.search(r"(?im)^\s*Encoded\s+Flag\s*:\s*([^\r\n]+)\s*$", text)
+    if encoded_flag:
+        row["encoded_flag"] = encoded_flag.group(1).strip()
+    if encoding and encoded_flag:
+        key_text = encoding.group(1).strip()
+        try:
+            key_bytes = bytes.fromhex(key_text[2:] if key_text.lower().startswith("0x") else key_text)
+        except ValueError:
+            key_bytes = key_text.encode("latin1", "ignore")
+        plaintext = xor_encoded_text(row["encoded_flag"], key_bytes)
+        row["xor_key_hex"] = key_bytes.hex()
+        row["xor_plaintext"] = plaintext
+        match = FLAG_RE.search(plaintext)
+        if match:
+            row["flag_candidate"] = match.group(0)
+            row["status"] = "flag-decoded"
+        else:
+            row["status"] = "xor-decoded"
+    else:
+        match = FLAG_RE.search(text)
+        if match:
+            row["flag_candidate"] = match.group(0)
+            row["status"] = "flag-in-decoded-name"
+        else:
+            row["status"] = "decoded"
+    return row
+
+
+def scan_registry_transaction_log(path: Path, max_strings: int = 20000) -> tuple[list[dict[str, Any]], str]:
+    rows: list[dict[str, Any]] = []
+    error = ""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return rows, str(exc)
+    seen: set[str] = set()
+    try:
+        string_matches = [(match.start(), match.group().decode("latin1", "ignore"), "ascii") for match in ASCII_STRING_RE.finditer(data)]
+        string_matches.extend((match.start(), match.group().decode("utf-16le", "ignore"), "utf16le") for match in UTF16LE_STRING_RE.finditer(data))
+        for offset, text, string_encoding in sorted(string_matches):
+            if len(rows) >= max_strings:
+                break
+            if not re.search(r"(?i)\.(zip|rar|7z)\b", text):
+                continue
+            archive_paths = re.findall(r"(?i)(?:[A-Za-z]:\\|\\\\)?[^\s\"'<>|]{8,260}?\.(?:zip|rar|7z)", text)
+            for archive_path in archive_paths:
+                if archive_path in seen:
+                    continue
+                seen.add(archive_path)
+                basename = archive_path.replace("/", "\\").rsplit("\\", 1)[-1]
+                stem = basename.rsplit(".", 1)[0]
+                row = {
+                    "kind": "registry_transaction_archive_name",
+                    "source_file": str(path),
+                    "offset": offset,
+                    "string_encoding": string_encoding,
+                    "raw_string": text[:1000],
+                    "archive_path": archive_path,
+                    "archive_name": basename,
+                    "archive_name_sha256": __import__("hashlib").sha256(basename.encode("utf-8", "ignore")).hexdigest(),
+                }
+                if re.fullmatch(r"[A-Za-z0-9+/]{20,240}={0,2}", stem):
+                    row.update(decode_archive_confession(stem))
+                direct_flag = FLAG_RE.search(text)
+                if direct_flag and not row.get("flag_candidate"):
+                    row["flag_candidate"] = direct_flag.group(0)
+                rows.append(row)
+    except Exception as exc:
+        error = str(exc)[-1000:]
+    return rows, error
+
+
+def iter_registry_transaction_logs(input_path: Path) -> Iterator[Path]:
+    candidates: list[Path] = []
+    if input_path.is_file():
+        name = input_path.name.lower()
+        if name.endswith((".log1", ".log2")):
+            candidates.append(input_path)
+        else:
+            for suffix in (".LOG1", ".LOG2", ".log1", ".log2"):
+                sibling = input_path.with_name(input_path.name + suffix)
+                if sibling.is_file():
+                    candidates.append(sibling)
+    elif input_path.is_dir():
+        scanned = 0
+        for child in sorted(input_path.rglob("*")):
+            if scanned >= MAX_SCAN_FILES:
+                break
+            if child.is_file():
+                scanned += 1
+                if child.name.lower().endswith((".log1", ".log2")) and child.stat().st_size <= 512 * 1024 * 1024:
+                    candidates.append(child)
+    seen: set[Path] = set()
+    for path in candidates:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            resolved = path
+        if resolved not in seen:
+            seen.add(resolved)
+            yield path
+
+
+def write_registry_log_handoff(output_dir: Path, rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return ""
+    path = output_dir / "registry_transaction_log_handoff.md"
+    lines = [
+        "# Registry transaction-log analyst handoff",
+        "",
+        "These strings came from dirty/uncommitted `.LOG1`/`.LOG2` registry transaction data, not necessarily the committed hive keys.",
+        "",
+    ]
+    for row in rows[:100]:
+        lines.append(f"## `{row.get('archive_path')}`")
+        lines.append(f"- source `{row.get('source_file')}` offset `{row.get('offset')}`")
+        lines.append(f"- archive name SHA256 `{row.get('archive_name_sha256')}`")
+        if row.get("decoded_text"):
+            lines.append("- base64-decoded filename text:")
+            lines.append("```text")
+            lines.append(str(row.get("decoded_text"))[:1200])
+            lines.append("```")
+        if row.get("xor_plaintext"):
+            lines.append(f"- XOR key hex `{row.get('xor_key_hex')}` plaintext `{row.get('xor_plaintext')}`")
+        if row.get("flag_candidate"):
+            lines.append(f"- flag candidate `{row.get('flag_candidate')}`")
+        lines.append("")
+    lines.append("Manual next step: replay the base64 and XOR transforms exactly as recorded, then inspect the recovered archive filename/path in the original filesystem or triage collection.")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
 
 def chrome_time(value: Any) -> Any:
     if not isinstance(value, (int, float)) or value <= 0:
@@ -596,11 +760,12 @@ def main() -> int:
         "downloads": output_dir / "browser_downloads.jsonl",
         "mft": output_dir / "windows_mft_entries.jsonl",
         "usn": output_dir / "windows_usn_journal.jsonl",
+        "registry_logs": output_dir / "windows_registry_transaction_logs.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "mft": 0, "usn": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser": 0, "downloads": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -639,6 +804,16 @@ def main() -> int:
             counts["parsed_files"] += 1
         sources.append(source_info)
 
+    registry_log_rows: list[dict[str, Any]] = []
+    registry_log_errors: list[dict[str, str]] = []
+    for log_path in iter_registry_transaction_logs(input_path):
+        rows, error = scan_registry_transaction_log(log_path)
+        registry_log_rows.extend(rows)
+        if error:
+            registry_log_errors.append({"path": str(log_path), "error": error})
+    row_counts["registry_logs"] += append_jsonl(output_paths["registry_logs"], iter(registry_log_rows))
+    registry_log_handoff = write_registry_log_handoff(output_dir, registry_log_rows)
+
     for output_path in output_paths.values():
         if not output_path.exists():
             output_path.write_text("", encoding="utf-8")
@@ -650,6 +825,7 @@ def main() -> int:
         "browser_downloads.jsonl": row_counts["downloads"],
         "windows_mft_entries.jsonl": row_counts["mft"],
         "windows_usn_journal.jsonl": row_counts["usn"],
+        "windows_registry_transaction_logs.jsonl": row_counts["registry_logs"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -661,6 +837,10 @@ def main() -> int:
         "browser_download_rows": row_counts["downloads"],
         "mft_entries": row_counts["mft"],
         "usn_records": row_counts["usn"],
+        "registry_transaction_log_rows": row_counts["registry_logs"],
+        "registry_transaction_log_flag_candidates": sum(1 for row in registry_log_rows if row.get("flag_candidate")),
+        "registry_transaction_log_handoff": registry_log_handoff,
+        "registry_transaction_log_errors": len(registry_log_errors),
         "usn_mft_enriched": usn_enriched,
         "output_counts": output_counts,
     }

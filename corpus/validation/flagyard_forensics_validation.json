@@ -1,14 +1,14 @@
 {
-  "validated_at": "2026-12-18T09:28:36Z",
+  "validated_at": "2026-12-18T09:44:53Z",
   "source": "rniedson/flagyard Forensics challenges",
   "challenge_count": 9,
   "status_counts": {
     "ok": 9
   },
-  "exact_public_flag_hits": 5,
-  "with_any_flag_candidate": 5,
+  "exact_public_flag_hits": 6,
+  "with_any_flag_candidate": 6,
   "with_analyst_handoff": 9,
-  "seconds": 190.04,
+  "seconds": 216.83,
   "results": [
     {
       "challenge_slug": "01-off-ledger",
@@ -41,7 +41,7 @@
           "parser": "builtin",
           "artifact_type": "ioc_extraction",
           "count": 5,
-          "rows": 99
+          "rows": 112
         },
         {
           "parser": "builtin",
@@ -59,7 +59,7 @@
           "parser": "drone-telemetry",
           "artifact_type": "drone_files",
           "count": 2,
-          "rows": 1
+          "rows": 2
         },
         {
           "parser": "drone-telemetry",
@@ -173,7 +173,7 @@
           "parser": "polyglot-scan",
           "artifact_type": "polyglot_forensics",
           "count": 2,
-          "rows": 14
+          "rows": 17
         },
         {
           "parser": "reverse-static",
@@ -215,13 +215,13 @@
           "parser": "scapy",
           "artifact_type": "network_analysis",
           "count": 16,
-          "rows": 1332
+          "rows": 1341
         },
         {
           "parser": "sensitive-data-scan",
           "artifact_type": "sensitive_data",
           "count": 2,
-          "rows": 2
+          "rows": 108
         },
         {
           "parser": "tabular-scan",
@@ -247,16 +247,19 @@
         "artifacts/job_13/media_analyst_handoff.md",
         "artifacts/job_14/media_analyst_handoff.md",
         "artifacts/job_15/media_analyst_handoff.md",
+        "artifacts/job_28/heartbleed_tls_analyst_handoff.md",
         "artifacts/job_28/network_analyst_handoff.md",
         "artifacts/job_40/media_analyst_handoff.md",
         "artifacts/job_41/media_analyst_handoff.md",
         "artifacts/job_42/media_analyst_handoff.md"
       ],
-      "flag_candidates": [],
-      "public_flag_exact_hit": false,
-      "any_flag_candidate": false,
-      "intermediate_file_count": 216,
-      "seconds": 6.88
+      "flag_candidates": [
+        "FlagY{d82d0689b92048fa72e9d6e6d672ce51}"
+      ],
+      "public_flag_exact_hit": true,
+      "any_flag_candidate": true,
+      "intermediate_file_count": 320,
+      "seconds": 9.93
     },
     {
       "challenge_slug": "02-roasted-vault",
@@ -547,8 +550,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 528,
-      "seconds": 81.61
+      "intermediate_file_count": 529,
+      "seconds": 92.77
     },
     {
       "challenge_slug": "06-covid-19",
@@ -597,8 +600,8 @@
       "flag_candidates": [],
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
-      "intermediate_file_count": 34,
-      "seconds": 1.31
+      "intermediate_file_count": 35,
+      "seconds": 1.57
     },
     {
       "challenge_slug": "12-jseverywhere",
@@ -841,8 +844,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 212,
-      "seconds": 9.03
+      "intermediate_file_count": 213,
+      "seconds": 12.56
     },
     {
       "challenge_slug": "14-compressed-confession",
@@ -1086,7 +1089,7 @@
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
       "intermediate_file_count": 118,
-      "seconds": 6.61
+      "seconds": 7.05
     },
     {
       "challenge_slug": "15-recon101",
@@ -1326,8 +1329,8 @@
       ],
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
-      "intermediate_file_count": 338,
-      "seconds": 12.12
+      "intermediate_file_count": 339,
+      "seconds": 15.87
     },
     {
       "challenge_slug": "17-cracky",
@@ -1450,7 +1453,7 @@
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
       "intermediate_file_count": 33,
-      "seconds": 4.01
+      "seconds": 4.37
     },
     {
       "challenge_slug": "18-canyouseeme",
@@ -1700,7 +1703,7 @@
       "public_flag_exact_hit": false,
       "any_flag_candidate": false,
       "intermediate_file_count": 182,
-      "seconds": 56.33
+      "seconds": 60.52
     },
     {
       "challenge_slug": "23-qrrr",
@@ -1785,7 +1788,7 @@
       "public_flag_exact_hit": true,
       "any_flag_candidate": true,
       "intermediate_file_count": 199,
-      "seconds": 12.02
+      "seconds": 12.06
     }
   ]
 }

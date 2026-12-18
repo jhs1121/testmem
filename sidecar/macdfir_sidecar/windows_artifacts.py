@@ -17,6 +17,7 @@ OUTPUT_TABLES = {
     "browser_downloads.jsonl": ("browser_history", "Browser Downloads"),
     "windows_mft_entries.jsonl": ("windows_mft", "Windows MFT Entries"),
     "windows_usn_journal.jsonl": ("windows_usn", "Windows USN Journal"),
+    "windows_registry_transaction_logs.jsonl": ("windows_registry_transaction_log", "Registry Transaction Log Strings"),
     "windows_artifact_sources.jsonl": ("windows_artifact_sources", "Windows Artifact Sources"),
 }
 
@@ -98,7 +99,7 @@ def run_windows_artifact_scan(case_path: str, evidence_id: int, timeout: int = 1
     else:
         message = (
             f"完成，{summary.get('candidate_files', 0)} 个候选文件，"
-            f"EVTX {summary.get('evtx_events', 0)} 行，注册表 {summary.get('registry_keys', 0)} 行，浏览器 {summary.get('browser_history_rows', 0)} 行，MFT {summary.get('mft_entries', 0)} 行/USN {summary.get('usn_records', 0)} 行"
+            f"EVTX {summary.get('evtx_events', 0)} 行，注册表 {summary.get('registry_keys', 0)} 行，事务日志线索 {summary.get('registry_transaction_log_rows', 0)} 行，浏览器 {summary.get('browser_history_rows', 0)} 行，MFT {summary.get('mft_entries', 0)} 行/USN {summary.get('usn_records', 0)} 行"
         )
     update_job(conn, job_id, status="completed", progress=100, message=message, result=result)
     audit(conn, "windows.scan_artifacts", {"job_id": job_id, "candidate_files": summary.get("candidate_files", 0), "rows": ingestion["total_rows"]})
