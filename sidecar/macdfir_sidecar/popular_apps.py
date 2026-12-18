@@ -34,11 +34,33 @@ def app_for_path(relative:str)->str:
     return ""
 
 
+def json_entity_summary(text:str,depth:int=0)->dict[str,Any]:
+    if depth>2 or len(text)>2_000_000 or not text.strip().startswith(("{","[")):return {}
+    try:obj=json.loads(text)
+    except Exception:return {}
+    interesting={}
+    keys=("amount","price","order","trade","bill","title","name","phone","mobile","uid","user","seller","buyer","status","time","date")
+    def walk(value:Any,path:str=""):
+        if isinstance(value,dict):
+            for key,child in value.items():
+                lowered=str(key).lower()
+                if any(token in lowered for token in keys) and isinstance(child,(str,int,float)):
+                    interesting.setdefault(str(key),str(child)[:300])
+                walk(child,path+"/"+str(key))
+        elif isinstance(value,list):
+            for index,child in enumerate(value[:20]):walk(child,path+f"/{index}")
+    walk(obj)
+    return {"json_type":"array" if isinstance(obj,list) else "object","json_entities":dict(list(interesting.items())[:30])}
+
+
 def scalar(value:Any)->Any:
     if isinstance(value,(bytes,bytearray)):
         raw=bytes(value)
         return {"blob_bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"hex_preview":raw[:160].hex()}
     if isinstance(value,str):
+        summary=json_entity_summary(value)
+        if summary:
+            return {"text_preview":value[:2000],"text_sha256":hashlib.sha256(value.encode()).hexdigest(),**summary}
         return value[:2000]
     return value
 
