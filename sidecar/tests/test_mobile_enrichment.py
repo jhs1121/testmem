@@ -577,3 +577,34 @@ def test_ios_backup_manifest_file_map_and_handoff(tmp_path):
     assert item['relative_path']=='Library/Preferences/test.plist' and item['logical_size']==123
     assert (out/'ios_backup_file_map.csv').read_text().count('Library/Preferences/test.plist')==1
     assert 'first two hex chars' in (out/'ios_backup_analyst_handoff.md').read_text()
+
+
+def test_ios_sms_calls_contacts_semantic_rows(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'ios';root.mkdir()
+    conn=sqlite3.connect(root/'sms.db')
+    conn.execute('create table message(ROWID integer,guid text,text text,handle_id integer,service text,date integer,is_from_me integer)')
+    conn.execute('insert into message values(1,?,?,?,?,722294000,1)',('g1','flag{ios-sms}',2,'iMessage'))
+    conn.execute('create table handle(ROWID integer,id text,country text,service text)')
+    conn.execute('insert into handle values(?,?,?,?)',(2,'+1555','us','iMessage'))
+    conn.commit();conn.close()
+    conn=sqlite3.connect(root/'CallHistory.storedata')
+    conn.execute('create table ZCALLRECORD(Z_PK integer,ZADDRESS text,ZDATE real,ZDURATION real,ZANSWERED integer,ZOUTGOING integer)')
+    conn.execute('insert into ZCALLRECORD values(1,?,?,?,1,1)',('+1555',722294000,30))
+    conn.commit();conn.close()
+    conn=sqlite3.connect(root/'AddressBook.sqlitedb')
+    conn.execute('create table ABPerson(ROWID integer,First text,Last text,Organization text,CreationDate real)')
+    conn.execute('insert into ABPerson values(1,?,?,?,722294000)',('Alice','Smith','ACME'))
+    conn.execute('create table ABMultiValue(ROWID integer,record_id integer,property integer,value text)')
+    conn.execute('insert into ABMultiValue values(1,1,3,?)',('+1555',))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    sms=next(row for row in rows if row.get('record_type')=='ios_sms_message')
+    call=next(row for row in rows if row.get('record_type')=='ios_call_record')
+    person=next(row for row in rows if row.get('record_type')=='ios_contact_person')
+    value=next(row for row in rows if row.get('record_type')=='ios_contact_value')
+    assert sms['text']=='flag{ios-sms}' and sms['handle_id']==2
+    assert call['number']=='+1555' and call['duration_seconds']==30
+    assert person['first_name']=='Alice' and value['value']=='+1555'

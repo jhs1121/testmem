@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic iOS sms.db, CallHistory.storedata CoreData table, and AddressBook.sqlitedb",
+  "status": "validated",
+  "sms_text": "flag{ios-sms}",
+  "call_number": "+1555",
+  "contact": "Alice Smith",
+  "manual_handoff": "iOS telephony rows preserve message/handle row ids for joins, attachment paths, rich attributedBody payload lengths, CoreData Apple-epoch timestamps, direction flags, contacts/multi-value join ids and schema-version caveats for controlled manual validation."
+}
