@@ -53,7 +53,7 @@ try:
         paths = []
         for root, _, files in os.walk(target_path):
             for name in files:
-                if name.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif")):
+                if name.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".jxl", ".astc", ".ktx")):
                     paths.append(os.path.join(root, name))
         try:
             paths.sort(key=lambda value: os.path.getsize(value), reverse=True)

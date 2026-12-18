@@ -1,0 +1,18 @@
+{
+  "sample": "Extension/magic classification fixtures",
+  "status": "validated",
+  "extensions_added": [
+    ".caf",
+    ".aac",
+    ".amr",
+    ".wma",
+    ".3gp",
+    ".3gpp",
+    ".avif",
+    ".jxl",
+    ".wem",
+    ".astc",
+    ".ktx"
+  ],
+  "effect": "mobile/application media assets enter media triage rather than generic file handling; unsupported decoders still produce honest per-file errors while ffmpeg/magic inventory remains available"
+}
