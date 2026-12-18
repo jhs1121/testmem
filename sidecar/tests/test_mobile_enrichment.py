@@ -477,3 +477,24 @@ def test_mobile_firefox_bookmarks_join_places(tmp_path):
     assert bookmark['title']=='BookmarkTitle'
     assert bookmark['url']=='https://example.com/bookmark'
     assert bookmark['date_added_utc']=='2023-11-14T22:13:20+00:00'
+
+
+def test_mobile_chromium_and_firefox_cookies(tmp_path):
+    import sqlite3,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'browser';root.mkdir()
+    conn=sqlite3.connect(root/'Cookies')
+    conn.execute('create table cookies(creation_utc integer,host_key text,name text,value text,encrypted_value blob,path text,expires_utc integer,is_secure integer,is_httponly integer,last_access_utc integer)')
+    conn.execute('insert into cookies values(13350000000000000,?,?,?,?,?,13350000600000000,1,1,13350000300000000)',('.example.com','session','cookie-value',b'', '/',))
+    conn.commit();conn.close()
+    conn=sqlite3.connect(root/'places.sqlite')
+    conn.execute('create table moz_cookies(id integer,host text,name text,value text,path text,expiry integer,lastAccessed integer,creationTime integer,isSecure integer,isHttpOnly integer,sameSite integer)')
+    conn.execute('insert into moz_cookies values(1,?,?,?,?,1700003600,1700000000000000,1700000000000000,1,1,2)',('.example.org','ff','ff-value','/'))
+    conn.commit();conn.close()
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    chromium=next(row for row in rows if row.get('record_type')=='mobile_chromium_cookie')
+    firefox=next(row for row in rows if row.get('record_type')=='mobile_firefox_cookie')
+    assert chromium['value']=='cookie-value' and chromium['secure'] and chromium['httponly']
+    assert chromium['expires_time_utc']=='2024-01-17T21:30:00+00:00'
+    assert firefox['value']=='ff-value' and firefox['expiry_utc']=='2023-11-14T23:13:20+00:00'

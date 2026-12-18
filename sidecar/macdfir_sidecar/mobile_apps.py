@@ -1016,6 +1016,56 @@ def parse_mobile_browser_database(path: Path, relative: str, max_rows: int = 500
                     })
             except Exception:
                 pass
+        if "cookies" in tables:
+            cols = tables["cookies"]
+            select_cols = [name for name in ["creation_utc","host_key","top_frame_site_key","name","value","encrypted_value","path","expires_utc","is_secure","is_httponly","last_access_utc","last_update_utc","source_scheme","source_port"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM cookies ORDER BY rowid DESC LIMIT ?", (max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({
+                            "record_type":"mobile_chromium_cookie",
+                            "database":relative,
+                            "host":row.get("host_key") or "",
+                            "name":row.get("name") or "",
+                            "value":row.get("value") or "",
+                            "encrypted_value_present":bool(row.get("encrypted_value")),
+                            "encrypted_value_length":len(row.get("encrypted_value") or b""),
+                            "path":row.get("path") or "",
+                            "creation_time_utc":chromium_time(row.get("creation_utc")),
+                            "expires_time_utc":chromium_time(row.get("expires_utc")),
+                            "last_access_time_utc":chromium_time(row.get("last_access_utc") or row.get("last_update_utc")),
+                            "secure":bool(row.get("is_secure")),
+                            "httponly":bool(row.get("is_httponly")),
+                            "manual_next_step":"Mobile Chromium cookie row. Plaintext value is preserved when stored plaintext; encrypted_value blobs are inventoried by length/presence only here and require platform-specific key decryption before claiming session content.",
+                        })
+                except Exception:
+                    pass
+        if "moz_cookies" in tables:
+            cols=tables["moz_cookies"]
+            select_cols=[name for name in ["id","host","name","value","path","expiry","lastAccessed","creationTime","isSecure","isHttpOnly","inBrowserElement","sameSite","schemeMap"] if name.lower() in cols]
+            if select_cols:
+                try:
+                    for values in conn.execute(f"SELECT {','.join(select_cols)} FROM moz_cookies ORDER BY rowid DESC LIMIT ?",(max_rows,)):
+                        row=dict(zip(select_cols,values))
+                        rows.append({
+                            "record_type":"mobile_firefox_cookie",
+                            "database":relative,
+                            "cookie_id":row.get("id"),
+                            "host":row.get("host") or "",
+                            "name":row.get("name") or "",
+                            "value":row.get("value") or "",
+                            "path":row.get("path") or "",
+                            "expiry_utc":chromium_time(row.get("expiry")),
+                            "last_accessed_utc":unix_us_time(row.get("lastAccessed")),
+                            "creation_time_utc":unix_us_time(row.get("creationTime")),
+                            "secure":bool(row.get("isSecure")),
+                            "httponly":bool(row.get("isHttpOnly")),
+                            "same_site":row.get("sameSite"),
+                            "manual_next_step":"Firefox mobile cookie row. Firefox creation/lastAccessed timestamps are Unix microseconds while expiry is normally seconds; validate flags/domain/path before treating cookies as active sessions.",
+                        })
+                except Exception:
+                    pass
         if "moz_bookmarks" in tables and "moz_places" in tables:
             bookmark_cols = tables["moz_bookmarks"]
             place_cols = tables["moz_places"]

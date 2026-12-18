@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-schema synthetic mobile Chromium Cookies and Firefox moz_cookies databases",
+  "status": "validated",
+  "chromium_cookie": "session=cookie-value",
+  "firefox_cookie": "ff=ff-value",
+  "encrypted_blob_handling": "encrypted values inventoried by presence/length rather than falsely decrypted",
+  "manual_handoff": "Mobile cookie rows preserve host/name/value/path, secure/httponly/sameSite flags, correct Chromium WebKit versus Firefox microsecond/second timestamp semantics, and explicit encrypted-blob caveats for manual key-based continuation."
+}
