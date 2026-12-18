@@ -56,9 +56,12 @@ def parse_safari_history_db(path: Path, source: str, max_rows: int = 10000) -> l
         tables = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"history_items", "history_visits"} <= tables:
             return rows
-        query = """
+        item_columns = {str(col[1]) for col in conn.execute("PRAGMA table_info(history_items)")}
+        visit_columns = {str(col[1]) for col in conn.execute("PRAGMA table_info(history_visits)")}
+        status_expr = "i.status_code" if "status_code" in item_columns else "NULL AS status_code"
+        query = f"""
         SELECT v.id AS visit_id, v.history_item AS history_item_id, v.visit_time, v.title, v.load_successful,
-               i.url, i.domain_expansion, i.visit_count, i.daily_recounts, i.weekly_recounts, i.status_code
+               i.url, i.domain_expansion, i.visit_count, {status_expr}
         FROM history_visits v JOIN history_items i ON i.id = v.history_item
         ORDER BY v.visit_time LIMIT ?
         """
@@ -78,6 +81,21 @@ def parse_safari_history_db(path: Path, source: str, max_rows: int = 10000) -> l
                 "status_code": item["status_code"],
                 "manual_next_step": "Safari history visit. visit_time is Apple Core Animation seconds since 2001-01-01 UTC; correlate title/url with history_items aggregated visit_count and cached page artifacts.",
             })
+        if "history_tombstones" in tables:
+            try:
+                for tombstone in conn.execute("SELECT id,url,generation,created FROM history_tombstones ORDER BY created LIMIT ?", (max_rows,)):
+                    rows.append({
+                        "record_type": "safari_history_tombstone",
+                        "database": source,
+                        "tombstone_id": tombstone["id"],
+                        "url": tombstone["url"] or "",
+                        "generation": tombstone["generation"],
+                        "timestamp": tombstone["created"],
+                        "timestamp_utc": apple_time(tombstone["created"]),
+                        "manual_next_step": "Safari history tombstone marks a deleted/sync-suppressed URL. Treat it as deletion metadata, not a normal visit; correlate generation/time with live history and SQLite WAL/freelist evidence.",
+                    })
+            except Exception:
+                pass
     except Exception:
         return rows
     finally:

@@ -1,0 +1,9 @@
+{
+  "sample": "Real public macfor-community Safari History.db variants including unicode and large databases",
+  "status": "validated",
+  "history_db_rows": 14,
+  "unicode_rows": 6,
+  "large_rows_capped": 1000,
+  "first_url": "https://www.google.com/search?q=golang+tutorial",
+  "manual_handoff": "Parser now tolerates Safari schema variants without status_code and exposes history tombstones as deletion metadata with Apple timestamps, preserving visit ids/history item ids/titles/load flags and URLs for manual correlation."
+}

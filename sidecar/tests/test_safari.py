@@ -42,3 +42,20 @@ def test_safari_cache_db_real_sample_when_available(tmp_path):
     assert entry["response_headers"]["Set-Cookie"] == "PLANTED-SET-COOKIE=1"
     assert entry["body_bytes"] == 120
     assert entry["body_export_path"] and Path(entry["body_export_path"]).read_bytes().startswith(b"PLANTED-BODY")
+
+
+def test_safari_history_real_schema_variants_when_available():
+    root = Path("/tmp/public-forensic-corpus/git/macfor-io__macfor-community/testdata/safari")
+    if not (root / "History.db").exists():
+        import pytest
+        pytest.skip("public Safari History samples unavailable")
+    from macdfir_sidecar.safari_forensics import parse_safari_history_db
+    rows = parse_safari_history_db(root / "History.db", str(root / "History.db"))
+    assert len(rows) == 14
+    assert rows[0]["url"] == "https://www.google.com/search?q=golang+tutorial"
+    assert rows[0]["timestamp_utc"] == "2024-01-15T10:00:00+00:00"
+    unicode_rows = parse_safari_history_db(root / "History_unicode.db", str(root / "History_unicode.db"))
+    assert len(unicode_rows) == 6
+    assert any("プログラミング言語" in row["url"] for row in unicode_rows)
+    large_rows = parse_safari_history_db(root / "History_large.db", str(root / "History_large.db"))
+    assert len(large_rows) == 1000
