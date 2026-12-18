@@ -2119,6 +2119,22 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         lines.extend(["", "## Encrypted databases requiring keys"])
         for row in encrypted[:30]:
             lines.append(f"- `{row.get('database')}` entropy `{row.get('first_page_entropy')}`; next step: recover the app key/IMEI+UIN/key spec, then run SQLCipher decrypt against this exact file")
+    counts: dict[str, int] = {}
+    for row in specialized_rows:
+        record_type = str(row.get("record_type") or "unknown")
+        counts[record_type] = counts.get(record_type, 0) + 1
+    if counts:
+        lines.extend(["", "## Specialized artifact counts"])
+        for record_type, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:80]:
+            lines.append(f"- `{record_type}` — `{count}` rows")
+    interesting_rows = [row for row in specialized_rows if row.get("answer_candidate") or row.get("text") or row.get("subject") or row.get("url") or row.get("title")]
+    if interesting_rows:
+        lines.extend(["", "## High-value manual-review rows"])
+        for row in interesting_rows[:80]:
+            stamp = row.get("timestamp_utc") or row.get("visit_time_utc") or row.get("last_visit_utc") or row.get("last_visit_time_utc") or row.get("time_utc") or row.get("sent_utc") or row.get("modified_utc") or ""
+            title = row.get("answer_candidate") or row.get("text") or row.get("subject") or row.get("title") or row.get("url") or ""
+            source = row.get("database") or row.get("source_file") or ""
+            lines.append(f"- `{row.get('record_type')}` `{stamp}` `{source}` — `{str(title)[:160]}`")
     wechat_rows = [row for row in specialized_rows if str(row.get("record_type") or "").startswith("wechat_")]
     if wechat_rows:
         lines.extend(["", "## WeChat key recovery and decryption"])

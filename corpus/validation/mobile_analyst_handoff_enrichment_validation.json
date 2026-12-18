@@ -1,0 +1,12 @@
+{
+  "sample": "Synthetic mobile Chromium History scan with generated mobile analyst handoff",
+  "status": "validated",
+  "full_test_suite": "166 passed, 12 skipped",
+  "handoff_sections": [
+    "database inventory with hashes",
+    "specialized artifact counts",
+    "high-value manual-review rows",
+    "encrypted/key recovery sections"
+  ],
+  "manual_handoff": "Mobile scans now surface counts and top high-value browser/message/media rows directly in mobile_analyst_handoff.md while retaining full row evidence in JSONL, making manual continuation much faster."
+}
