@@ -1,0 +1,13 @@
+{
+  "artifact": "wechat_classic_ios_sqlite_contact_resolution",
+  "status": "validated",
+  "scope": "iOS WeChat MM.sqlite Friend-to-Chat table correlation",
+  "validated_paths": [
+    "Friend userName MD5 resolution for Chat_<md5> conversation tables",
+    "nickname and remark projected onto message rows for analyst handoff"
+  ],
+  "test_result": "1 passed in 0.04s",
+  "limitations": [
+    "uncommon iOS schema variants still require manual validation"
+  ]
+}

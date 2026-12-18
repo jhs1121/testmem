@@ -116,7 +116,7 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
         tables = [str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         table_set = set(tables)
         contacts: dict[str, dict[str, str]] = {}
-        for contact_table in ["rcontact", "Contact", "contact"]:
+        for contact_table in ["rcontact", "Contact", "contact", "Friend"]:
             if contact_table not in table_set:
                 continue
             columns = table_columns(conn, contact_table)
@@ -136,6 +136,8 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
                     rows.append({"record_type": "wechat_contact", "source_database": source, "source_table": contact_table, **contact, "manual_next_step": "Use username to correlate message talker values and MsgAttach MD5 buckets; remark is user-assigned and nickname is profile display text."})
             except Exception:
                 pass
+
+        contact_by_md5 = {hashlib.md5(username.encode()).hexdigest().lower(): contact for username, contact in contacts.items()}
 
         # Android decrypted EnMicroMsg.db.
         if "message" in table_set:
@@ -184,6 +186,12 @@ def parse_wechat_sqlite_database(path: Path, source: str, max_rows: int = 1000) 
                     item = normalize_message_row(source, table, row, mapping, "ios-mm-sqlite")
                     if not item.get("talker"):
                         item["conversation_table"] = table
+                        suffix = table[5:].lower()
+                        contact = contact_by_md5.get(suffix, {})
+                        if contact:
+                            item["talker"] = contact.get("username", "")
+                            item["talker_nickname"] = contact.get("nickname", "")
+                            item["talker_remark"] = contact.get("remark", "")
                     rows.append(item)
             except Exception:
                 pass
