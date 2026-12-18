@@ -3976,6 +3976,17 @@ def wcdb_blob_text(value: Any, zstd_cache: dict[bytes, str] | None = None) -> tu
                 if zstd_cache is not None:zstd_cache[raw]=text
                 return text,"zstd-cli"
         except Exception:pass
+        # Some WCDB rows reuse the container prefix but store plain UTF-8 after
+        # a short binary header rather than a valid zstd frame. Recover that
+        # conservative intermediate text instead of dropping the message.
+        for offset in range(0,min(16,len(raw))):
+            chunk=raw[offset:]
+            if b"\x01\x00" in chunk:chunk=chunk.split(b"\x01\x00",1)[0]
+            try:candidate=chunk.decode("utf-8")
+            except UnicodeDecodeError:continue
+            candidate=re.sub(r"[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]+","",candidate).strip()
+            if len(candidate)>=2 and sum(char.isprintable() or char in "\r\n\t" for char in candidate)/len(candidate)>0.9:
+                return candidate,f"wcdb-container-text-offset-{offset}"
         return "",f"zstd-compressed-{len(raw)}-bytes-manual-decode-required"
     return raw.decode("utf-8","replace"),"plain-bytes"
 
@@ -4161,7 +4172,8 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
             if not required.issubset(columns):continue
             export=semantic_dir/(safe+"."+table+".jsonl");count=0
             with export.open("w",encoding="utf-8") as handle:
-                query=f'SELECT local_id,server_id,local_type,real_sender_id,create_time,message_content FROM "{table}" LIMIT ?'
+                optional=[name for name in ("packed_info_data","compress_content","source","sort_seq") if name in columns]
+                query=f'SELECT local_id,server_id,local_type,real_sender_id,create_time,message_content{","+",".join(optional) if optional else ""} FROM "{table}" LIMIT ?'
                 for row in conn.execute(query,(max_rows_per_table,)):
                     raw=row["message_content"];text,encoding=wcdb_blob_text(raw,zstd_cache)
                     raw_type=int(row["local_type"] or 0);base_type=raw_type&0xffffffff;app_subtype=raw_type>>32
@@ -4172,8 +4184,14 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                     if room_match:
                         group_sender=room_match.group(1);parsed=parsed[room_match.end():]
                     media_md5s=sorted({part.lower() for match in re.findall(r"(?i)(?:md5|voicemd5|fullmd5)=[\"']([0-9a-f]{32})[\"']|<fullmd5>([0-9a-f]{32})</fullmd5>",text) for part in ((match,) if isinstance(match,str) else match) if part})
+                    packed_blob=row["packed_info_data"] if "packed_info_data" in row.keys() else None
+                    compress_blob=row["compress_content"] if "compress_content" in row.keys() else None
+                    for aux in (packed_blob,compress_blob):
+                        if isinstance(aux,(bytes,bytearray)):
+                            found=re.search(rb"(?i)([0-9a-f]{32})",bytes(aux))
+                            if found and found.group(1).decode().lower() not in media_md5s:media_md5s.append(found.group(1).decode().lower());media_md5s.sort()
                     structured_detail=parse_wechat4_xml_detail(text)
-                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail}
+                    item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding,"media_md5s":media_md5s,"structured_detail":structured_detail,"has_packed_info":isinstance(packed_blob,(bytes,bytearray)),"packed_info_sha256":hashlib.sha256(bytes(packed_blob)).hexdigest() if isinstance(packed_blob,(bytes,bytearray)) else "","has_compress_content":isinstance(compress_blob,(bytes,bytearray)),"compress_content_sha256":hashlib.sha256(bytes(compress_blob)).hexdigest() if isinstance(compress_blob,(bytes,bytearray)) else ""}
                     if text.strip().startswith("<"):item["decoded_xml"]=text[:20000]
                     elif encoding.startswith("zstd") or text!=parsed:item["decoded_text"]=text[:20000]
                     if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw);item["raw_hex_preview"]=bytes(raw[:256]).hex()

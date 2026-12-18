@@ -246,3 +246,11 @@ def test_wechat4_file_and_video_cache_exports(tmp_path):
     assert video_row["md5"]
     handoff = (root / "out" / "mobile_analyst_handoff.md").read_text()
     assert "file/video attachment caches" in handoff
+
+
+def test_wcdb_container_plain_text_fallback():
+    from macdfir_sidecar.mobile_apps import wcdb_blob_text
+    blob = b"\x28\xb5\x2f\xfd" + b"\x00" * 6 + b"container plain text" + b"\x01\x00\x00"
+    text, encoding = wcdb_blob_text(blob, {})
+    assert text == "container plain text"
+    assert encoding.startswith("wcdb-container-text-offset")
