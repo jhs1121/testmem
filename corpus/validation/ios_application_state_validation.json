@@ -1,0 +1,7 @@
+{
+  "sample": "Synthetic iOS applicationState.db binary plist row",
+  "status": "validated",
+  "bundle": "com.evil.app",
+  "version": "1.2",
+  "manual_handoff": "Application state rows inventory installed bundle identifiers and conservative plist metadata while preserving value lengths/raw column provenance and requiring original bytes for exact entitlement/state interpretation."
+}

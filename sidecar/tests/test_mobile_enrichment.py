@@ -2,6 +2,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+import plistlib
 from pathlib import Path
 
 from macdfir_sidecar.geointel import enrich_location_row
@@ -10,6 +11,7 @@ from macdfir_sidecar.android_notifications import parse_android_notification_dat
 from macdfir_sidecar.ios_datausage import parse_ios_datausage_database
 from macdfir_sidecar.ios_interactionc import parse_ios_interactionc_database
 from macdfir_sidecar.ios_calendar import parse_ios_calendar_database
+from macdfir_sidecar.ios_appstate import parse_ios_application_state_database
 from macdfir_sidecar.leapp import flatten_cached_json
 from macdfir_sidecar.mobile_apps import carve_printable_text, correlate_x_signal_transitions, parse_mobile_analytics_events, parse_signal_log_file, parse_session_extension_cache, parse_x_dmv2_database, parse_mobile_browser_database
 from macdfir_sidecar.mobile_zip_scan import scan_text_root
@@ -955,3 +957,14 @@ def test_ios_calendar_event_rows(tmp_path: Path):
     row = next(row for row in rows if row.get("record_type") == "ios_calendar_event")
     assert row["summary"] == "Secret meeting" and row["calendar_title"] == "Work"
     assert row["start_time_utc"] == "2023-12-18T23:13:20+00:00"
+
+def test_ios_application_state_inventory(tmp_path: Path):
+    db = tmp_path / "applicationState.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE application_identifier_tab(application_identifier text,value blob)")
+    payload = plistlib.dumps({"bundleVersion":"1.2","path":"/Applications/evil.app","isHidden":False},fmt=plistlib.FMT_BINARY)
+    conn.execute("INSERT INTO application_identifier_tab VALUES(?,?)",("com.evil.app",payload))
+    conn.commit(); conn.close()
+    rows = parse_ios_application_state_database(db, "applicationState.db")
+    row = next(row for row in rows if row.get("record_type") == "ios_application_state")
+    assert row["bundle_identifier"] == "com.evil.app" and row["plist_metadata"]["bundleVersion"] == "1.2"
