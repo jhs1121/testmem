@@ -30,6 +30,7 @@ from .android_email import parse_android_email_provider
 from .android_calendar import parse_android_calendar_database
 from .browser_bookmarks import scan_chromium_bookmarks
 from .android_connectivity import parse_android_connectivity_file
+from .ios_keychain import parse_ios_keychain_backup
 try:
     from .browser_cache import scan_browser_caches
     from .browser_extensions import scan_browser_extensions
@@ -2587,6 +2588,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         connectivity_rows = parse_android_connectivity_file(path, relative)
         if connectivity_rows:
             specialized_rows.extend(connectivity_rows)
+        if lower_name in {"keychain-backup.plist", "keychain_backup.plist"} or "keychain-backup" in lower_name:
+            specialized_rows.extend(parse_ios_keychain_backup(path, relative))
         if "org.whispersystems.signal" in lower_name and lower_name.endswith(".log"):
             relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
             try:

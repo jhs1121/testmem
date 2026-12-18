@@ -547,3 +547,16 @@ def test_android_wifi_and_bluetooth_configs_redact_credentials(tmp_path):
     assert 'secretpass' not in json.dumps(rows)
     assert bluetooth['device_address']=='AA:BB:CC:DD:EE:01' and bluetooth['name']=='Car Stereo'
     assert 'abcdef1234567890abcdef1234567890' not in json.dumps(rows)
+
+
+def test_ios_keychain_backup_metadata_redacts_payload(tmp_path):
+    import plistlib,json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'ios';root.mkdir()
+    (root/'keychain-backup.plist').write_bytes(plistlib.dumps({'BackupKeybag':b'abc','items':[{'acct':'alice','svce':'com.example','agrp':'TEAM.com.example','labl':'Example token','pdmn':'ak','v_Data':b'encrypted-token','kcls':1}]}))
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    item=next(row for row in rows if row.get('record_type')=='ios_keychain_item')
+    assert item['account']=='alice' and item['service']=='com.example'
+    assert item['payload_length']==15 and item['payload_present']
+    assert 'encrypted-token' not in json.dumps(rows)

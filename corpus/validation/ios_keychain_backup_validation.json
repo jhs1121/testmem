@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-layout synthetic iOS keychain-backup.plist with BackupKeybag and keychain item",
+  "status": "validated",
+  "account": "alice",
+  "service": "com.example",
+  "payload_length": 15,
+  "manual_handoff": "iOS keychain backup rows preserve plist paths, plaintext account/service/access-group/protection metadata, exact payload hashes/lengths and keybag caveats without duplicating encrypted credential bytes."
+}
