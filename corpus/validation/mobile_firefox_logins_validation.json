@@ -1,0 +1,8 @@
+{
+  "sample": "Exact-layout synthetic mobile Firefox logins.json plus adjacent key4.db",
+  "status": "validated",
+  "hostname": "https://example.com",
+  "times_used": 4,
+  "time_created_utc": "2023-11-14T22:13:20+00:00",
+  "manual_handoff": "Firefox saved-login inventory preserves host/form URLs, form fields, GUIDs, use counts, millisecond timestamps, key4.db presence and encrypted blob hashes/lengths while requiring controlled NSS decryption for plaintext."
+}

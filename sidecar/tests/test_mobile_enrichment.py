@@ -772,3 +772,18 @@ def test_mobile_chromium_credit_cards_inventory_redacts_ciphertext(tmp_path):
     assert masked['last_four']=='4242' and masked['card_type']=='visa'
     assert inventory['encrypted_card_sha256']==hashlib.sha256(b'encrypted-card').hexdigest()
     assert 'encrypted-card' not in json.dumps(rows)
+
+
+def test_mobile_firefox_logins_inventory_redacts_encrypted_blobs(tmp_path):
+    import json
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root=tmp_path/'firefox';root.mkdir()
+    (root/'logins.json').write_text(json.dumps({'logins':[{'guid':'g1','hostname':'https://example.com','formSubmitURL':'https://example.com/login','usernameField':'u','passwordField':'p','timesUsed':4,'timeCreated':1700000000000,'timeLastUsed':1700000060000,'encryptedUsername':'ENCUSER','encryptedPassword':'ENCPASS'}]}),encoding='utf-8')
+    (root/'key4.db').write_bytes(b'x')
+    out=tmp_path/'out';scan_mobile_root(root,out)
+    rows=[json.loads(line) for line in (out/'mobile_app_specialized.jsonl').read_text().splitlines() if line.strip()]
+    login=next(row for row in rows if row.get('record_type')=='firefox_saved_login_inventory')
+    assert login['hostname']=='https://example.com' and login['times_used']==4
+    assert login['time_created_utc']=='2023-11-14T22:13:20+00:00'
+    assert login['key4_db_present'] is True
+    assert 'ENCUSER' not in json.dumps(rows) and 'ENCPASS' not in json.dumps(rows)

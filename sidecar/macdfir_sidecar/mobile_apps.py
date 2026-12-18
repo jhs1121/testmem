@@ -2543,6 +2543,40 @@ def scan_wechat_dat_files(files: list[Path], root_path: Path, output_dir: Path, 
     return rows
 
 
+def parse_firefox_logins_json(path: Path, relative: str, max_rows: int = 5000) -> list[dict[str, Any]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return []
+    rows: list[dict[str, Any]] = []
+    key4_present = (path.parent / "key4.db").is_file()
+    for entry in (data.get("logins") or [])[:max_rows]:
+        if not isinstance(entry, dict):
+            continue
+        user_blob = str(entry.get("encryptedUsername") or "")
+        pass_blob = str(entry.get("encryptedPassword") or "")
+        rows.append({
+            "record_type": "firefox_saved_login_inventory",
+            "source_file": relative,
+            "guid": entry.get("guid") or "",
+            "hostname": entry.get("hostname") or "",
+            "form_submit_url": entry.get("formSubmitURL") or "",
+            "http_realm": entry.get("httpRealm") or "",
+            "username_field": entry.get("usernameField") or "",
+            "password_field": entry.get("passwordField") or "",
+            "times_used": entry.get("timesUsed"),
+            "time_created_utc": unix_us_time((entry.get("timeCreated") or 0) * 1000) if entry.get("timeCreated") else "",
+            "time_last_used_utc": unix_us_time((entry.get("timeLastUsed") or 0) * 1000) if entry.get("timeLastUsed") else "",
+            "encrypted_username_length": len(user_blob),
+            "encrypted_username_sha256": hashlib.sha256(user_blob.encode()).hexdigest() if user_blob else "",
+            "encrypted_password_length": len(pass_blob),
+            "encrypted_password_sha256": hashlib.sha256(pass_blob.encode()).hexdigest() if pass_blob else "",
+            "key4_db_present": key4_present,
+            "manual_next_step": "Firefox logins.json inventory. ASN.1/NSS encrypted blobs are hash/length-only in derived output; with key4.db and any required master password, perform controlled NSS decryption rather than assuming plaintext availability.",
+        })
+    return rows
+
+
 def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     files = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
@@ -2649,6 +2683,8 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             except Exception as exc:
                 errors.append({"database": relative, "error": f"android packages.xml parse failed: {exc}"[:500]})
         relative = path.name if root_path.is_file() else path.relative_to(root_path).as_posix()
+        if lower_name == "logins.json":
+            specialized_rows.extend(parse_firefox_logins_json(path, relative))
         connectivity_rows = parse_android_connectivity_file(path, relative)
         if connectivity_rows:
             specialized_rows.extend(connectivity_rows)
