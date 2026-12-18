@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：49465
-- 题目/挑战单元：53567
-- 比赛/组织数：2629
-- 附件文件数：8498609
-- 附件体量：2799.23 GiB
-- 仅外链附件的挑战：5720
+- 索引条目：50170
+- 题目/挑战单元：54272
+- 比赛/组织数：2652
+- 附件文件数：8508068
+- 附件体量：2799.58 GiB
+- 仅外链附件的挑战：5733
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 23846 |
-| stego_media | 16776 |
-| server_linux | 14220 |
-| email | 13860 |
-| vehicle | 13169 |
-| memory | 12948 |
-| ics_ot | 12546 |
-| disk | 12125 |
-| encrypted_archive | 11319 |
-| program_reverse | 10298 |
-| windows | 6859 |
-| database | 5124 |
-| mobile | 4983 |
-| other | 4259 |
-| iot | 2166 |
-| cloud | 1808 |
-| macos_host | 847 |
-| drone | 392 |
+| network | 24148 |
+| stego_media | 16987 |
+| server_linux | 14562 |
+| email | 14176 |
+| vehicle | 13375 |
+| memory | 13169 |
+| ics_ot | 12746 |
+| disk | 12291 |
+| encrypted_archive | 11434 |
+| program_reverse | 10502 |
+| windows | 6913 |
+| database | 5294 |
+| mobile | 5034 |
+| other | 4286 |
+| iot | 2200 |
+| cloud | 1859 |
+| macos_host | 851 |
+| drone | 395 |
 
 ## 年份分布
 
@@ -65,40 +65,40 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 44066 |
+|  | 44771 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 677689 |
-| png | 38926 |
-| py | 31181 |
-| json | 24684 |
-| no_extension | 14226 |
-| txt | 9722 |
-| js | 8153 |
-| jpg | 6537 |
-| html | 5834 |
+| md | 691464 |
+| png | 39150 |
+| py | 31580 |
+| json | 24700 |
+| no_extension | 14450 |
+| txt | 9859 |
+| js | 8155 |
+| jpg | 6549 |
+| html | 5853 |
 | ts | 5142 |
+| sh | 3995 |
+| yml | 3687 |
 | php | 3595 |
-| yml | 3571 |
-| sh | 3265 |
-| zip | 3056 |
-| yaml | 3008 |
-| pdf | 2050 |
-| csv | 1764 |
+| zip | 3076 |
+| yaml | 3016 |
+| pdf | 2059 |
+| csv | 1772 |
 | tsx | 1679 |
 | mjs | 1639 |
-| c | 1482 |
-| toml | 1446 |
+| c | 1531 |
+| toml | 1454 |
 | css | 1258 |
-| log | 1152 |
+| log | 1153 |
 | h | 1098 |
-| pem | 1060 |
+| pem | 1065 |
 | emlx | 1020 |
 | pcap | 1015 |
-| xml | 825 |
+| xml | 833 |
 | pbf | 768 |
 | svg | 759 |
 
@@ -132,7 +132,7 @@
 | ICS/OT Public PCAP Repository | 251 |
 | I-am-p0wer__CTF-Writeups | 234 |
 | OwlRC__tryhackme-learning-notes | 221 |
+| 0xAldoLim__skills | 220 |
 | Felipebc2__Dispatch | 214 |
 | CyberDefenders Writeups | 209 |
 | limchamroeurn307-bit__CTF-Team-Knowledge | 199 |
-| colza12__ctf_writeup | 188 |
