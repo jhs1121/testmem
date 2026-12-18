@@ -4566,11 +4566,14 @@ def correlate_wechat4_media(specialized_rows: list[dict[str, Any]], output_dir: 
     """Correlate decrypted WeChat message MD5 references with decoded .dat files."""
     media_by_md5: dict[str,list[dict[str,Any]]]={}
     for row in specialized_rows:
-        if row.get("record_type")!="wechat4_dat_media":continue
-        stem=Path(str(row.get("source_file",""))).stem.lower()
-        for suffix in ("_h","_t"):
-            if stem.endswith(suffix):stem=stem[:-len(suffix)]
-        if re.fullmatch(r"[0-9a-f]{32}",stem):media_by_md5.setdefault(stem,[]).append(row)
+        if row.get("record_type")=="wechat4_dat_media":
+            stem=Path(str(row.get("source_file",""))).stem.lower()
+            for suffix in ("_h","_t"):
+                if stem.endswith(suffix):stem=stem[:-len(suffix)]
+            if re.fullmatch(r"[0-9a-f]{32}",stem):media_by_md5.setdefault(stem,[]).append(row)
+        elif row.get("record_type") in {"wechat4_file_attachment","wechat4_video_attachment"} and re.fullmatch(r"[0-9a-f]{32}",str(row.get("md5","")).lower()):
+            row=dict(row);row["decoded_path"]=row.get("exported_path","");row["decoded_sha256"]=row.get("sha256","");row["decoded_type"]=Path(str(row.get("original_filename",""))).suffix.lstrip(".") or "file"
+            media_by_md5.setdefault(str(row.get("md5")).lower(),[]).append(row)
     matches=[];unmatched_media=set(media_by_md5);referenced=set();scanned=0
     for dbrow in specialized_rows:
         if dbrow.get("record_type")!="wechat4_sqlcipher_database":continue

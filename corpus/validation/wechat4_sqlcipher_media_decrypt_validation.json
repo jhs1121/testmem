@@ -30,7 +30,8 @@
     "analyst handoff cites correlated message JSONL line beside decoded media",
     "JPEG/PNG trailing container footer trimmed and image completeness recorded",
     "unencrypted msg/file and msg/video attachment cache export with MD5/SHA256 provenance",
-    "structured XML detail for attachments, payments, references, and media attributes"
+    "structured XML detail for attachments, payments, references, and media attributes",
+    "message XML fullmd5/md5 correlation to unencrypted file/video attachment caches"
   ],
   "test_result": "7 passed",
   "caveat": "WeChat 4.1.10+ may not retain keys as memory strings and live key capture/instrumentation is outside offline image analysis; exported memory/config artifacts remain required. Full application semantics, CDN media, group-message edge cases and uncommon protobuf payloads still require manual validation; controlled decrypted databases/table rows/media are first-class analyst handoff artifacts"
