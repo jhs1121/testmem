@@ -1,32 +1,32 @@
 # 公开取证题库索引摘要
 
-- 索引条目：9844
-- 题目/挑战单元：13946
-- 比赛/组织数：579
-- 附件文件数：7971206
-- 附件体量：2781.94 GiB
-- 仅外链附件的挑战：3871
+- 索引条目：10041
+- 题目/挑战单元：14143
+- 比赛/组织数：600
+- 附件文件数：7972646
+- 附件体量：2782.06 GiB
+- 仅外链附件的挑战：3884
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 3929 |
-| stego_media | 2617 |
-| encrypted_archive | 2321 |
-| ics_ot | 2275 |
-| disk | 1723 |
-| server_linux | 1717 |
-| other | 1681 |
-| program_reverse | 1273 |
-| memory | 1231 |
-| email | 1129 |
-| vehicle | 1051 |
-| mobile | 1024 |
-| windows | 765 |
-| database | 569 |
-| macos_host | 106 |
-| drone | 82 |
+| network | 4038 |
+| stego_media | 2694 |
+| encrypted_archive | 2370 |
+| ics_ot | 2306 |
+| server_linux | 1770 |
+| disk | 1767 |
+| other | 1702 |
+| program_reverse | 1305 |
+| memory | 1288 |
+| email | 1201 |
+| vehicle | 1094 |
+| mobile | 1038 |
+| windows | 780 |
+| database | 589 |
+| macos_host | 107 |
+| drone | 84 |
 | iot | 9 |
 | cloud | 9 |
 
@@ -65,38 +65,38 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 4006 |
+|  | 4203 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 5963 |
-| png | 2795 |
-| jpg | 1865 |
-| json | 1807 |
-| no_extension | 1783 |
-| js | 1527 |
-| txt | 1247 |
-| zip | 1213 |
-| py | 1010 |
-| html | 741 |
-| pcap | 687 |
-| php | 687 |
+| md | 6299 |
+| png | 2957 |
+| jpg | 1867 |
+| no_extension | 1849 |
+| json | 1811 |
+| js | 1540 |
+| txt | 1356 |
+| py | 1250 |
+| zip | 1221 |
+| php | 998 |
+| html | 754 |
+| pcap | 688 |
 | h | 470 |
-| xml | 461 |
-| pdf | 417 |
-| sh | 408 |
+| xml | 467 |
+| sh | 431 |
+| pdf | 419 |
 | c | 404 |
-| gif | 309 |
+| gif | 321 |
 | evtx | 282 |
-| so | 207 |
-| yml | 203 |
-| log | 180 |
+| yml | 226 |
+| so | 208 |
+| log | 181 |
 | yaml | 141 |
-| css | 128 |
+| css | 135 |
 | pptx | 127 |
-| db | 124 |
+| db | 126 |
 | pcap.xz | 104 |
 | db-journal | 98 |
 | pcapng.xz | 88 |

@@ -28,6 +28,12 @@ PROFILES = {
         "windows.svcscan.SvcScan",
         "windows.ldrmodules.LdrModules",
         "windows.malfind.Malfind",
+        "windows.registry.hivelist.HiveList",
+        "windows.registry.hashdump.Hashdump",
+        "windows.registry.cachedump.Cachedump",
+        "windows.registry.lsadump.Lsadump",
+        "windows.registry.userassist.UserAssist",
+        "windows.shimcachemem.ShimcacheMem",
     ],
     "linux_quick": [
         "linux.pslist.PsList",

@@ -6,10 +6,19 @@
   "version": "floating-until-lock",
   "install": {
     "type": "python-venv",
-    "packages": ["volatility3"]
+    "packages": [
+      "volatility3",
+      "pycryptodome",
+      "yara-python",
+      "pefile"
+    ]
   },
   "smoke": {
-    "command": ["{python}", "-c", "import volatility3; print('volatility3 import ok')"],
+    "command": [
+      "{python}",
+      "-c",
+      "import volatility3; print('volatility3 import ok')"
+    ],
     "expect_exit": 0,
     "timeout": 60
   }

@@ -1,0 +1,40 @@
+{
+  "dataset": "public USB HID keyboard/mouse packet captures",
+  "validated_at": "2026-12-18",
+  "implementation": [
+    "USBPcap 27/28-byte interrupt IN parsing",
+    "Linux usbmon mmap 64-byte and legacy 48-byte header parsing",
+    "HID keyboard key rollover reconstruction with modifiers/backspace",
+    "HID mouse 3/4/5-byte report grouping",
+    "mouse movement cumulative trace rendering to PNG",
+    "xy int8/int16 and packed-12-bit coordinate interpretations"
+  ],
+  "keyboard_results": [
+    {
+      "challenge": "THJCC 2026 Summer Afterimage2",
+      "input": "usb_capture.pcap.zip",
+      "exact_flag": "THJCC{hid_k3y5tr0k3_l34k}",
+      "triage_errors": [],
+      "notes": "zip recursive extraction plus Linux usbmon mmap keyboard reconstruction"
+    },
+    {
+      "challenge": "BlueHens 2026 Hens can type",
+      "input": "challenge1.pcapng.xz",
+      "exact_flag": "UDCTF{k3y_StR0K3E_1S_7he_wAy}",
+      "triage_errors": [],
+      "notes": "xz recursive extraction plus USBPcap keyboard reconstruction"
+    },
+    {
+      "challenge": "UTCTF 2024 Gibberish",
+      "input": "keyboard.pcapng.xz",
+      "status": "keyboard stream reconstructed; intentional noisy typed text preserved for challenge-specific decoding"
+    }
+  ],
+  "mouse_results": [
+    {
+      "challenge": "ShunyaCTF 2024 Lost My Keyboard",
+      "input": "Challenge.pcapng.xz",
+      "status": "2265 five-byte mouse reports grouped; xy_i8_i16 and packed12 trace PNGs generated; semantic decoding remains challenge-specific"
+    }
+  ]
+}

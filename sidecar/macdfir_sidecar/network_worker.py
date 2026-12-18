@@ -993,6 +993,38 @@ def usb_hid_character(keycode: int, modifiers: int) -> str:
     return char
 
 
+def parse_usbmon_hid_report(frame: bytes) -> dict[str, Any] | None:
+    # DLT_USB_LINUX_MMAPPED (linktype 220) uses a 64-byte binary header;
+    # the HID payload follows it. Some captures use the older 48-byte
+    # usbmon header, so support both layouts when the fixed fields line up.
+    for header_length in (64, 48):
+        if len(frame) < header_length + 3:
+            continue
+        event_type = frame[8]
+        transfer_type = frame[9]
+        endpoint = frame[10]
+        device = frame[11]
+        bus = int.from_bytes(frame[12:14], "little")
+        if event_type not in b"CES" or transfer_type != 1 or not endpoint & 0x80:
+            continue
+        data_length = int.from_bytes(frame[36:40], "little")
+        payload = frame[header_length:header_length + data_length]
+        if len(payload) not in {3, 4, 5, 8}:
+            continue
+        keys = [value for value in payload[2:8] if value] if len(payload) == 8 else []
+        return {
+            "bus": bus,
+            "device": device,
+            "endpoint": endpoint,
+            "modifiers": payload[0],
+            "keys": keys,
+            "report_length": len(payload),
+            "report_hex": payload.hex(),
+            "capture_format": "usbmon",
+        }
+    return None
+
+
 def parse_usbpcap_hid_report(frame: bytes) -> dict[str, Any] | None:
     if len(frame) < 27:
         return None
@@ -1002,20 +1034,166 @@ def parse_usbpcap_hid_report(frame: bytes) -> dict[str, Any] | None:
     endpoint = frame[21]
     transfer_type = frame[22]
     data_length = int.from_bytes(frame[23:27], "little")
-    if transfer_type != 1 or not endpoint & 0x80 or data_length != 8:
+    if transfer_type != 1 or not endpoint & 0x80 or data_length not in {3, 4, 5, 8}:
         return None
     payload = frame[header_length:header_length + data_length]
-    if len(payload) != 8:
+    if len(payload) not in {3, 4, 5, 8}:
         return None
-    keys = [value for value in payload[2:8] if value]
+    keys = [value for value in payload[2:8] if value] if len(payload) == 8 else []
     return {
         "bus": int.from_bytes(frame[17:19], "little"),
         "device": int.from_bytes(frame[19:21], "little"),
         "endpoint": endpoint,
         "modifiers": payload[0],
         "keys": keys,
+        "report_length": len(payload),
         "report_hex": payload.hex(),
     }
+
+
+def png_chunk(kind: bytes, payload: bytes) -> bytes:
+    return len(payload).to_bytes(4, "big") + kind + payload + binascii.crc32(kind + payload).to_bytes(4, "big")
+
+
+def write_gray_png(path: Path, width: int, height: int, pixels: bytearray) -> None:
+    raw = b"".join(b"\x00" + bytes(pixels[y * width:(y + 1) * width]) for y in range(height))
+    data = b"\x89PNG\r\n\x1a\n"
+    data += png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+    data += png_chunk(b"IDAT", zlib.compress(raw, 6))
+    data += png_chunk(b"IEND", b"")
+    path.write_bytes(data)
+
+
+def signed12(value: int) -> int:
+    return value - 4096 if value & 0x800 else value
+
+
+def decode_mouse_report(payload: bytes, mode: str) -> tuple[int, int, int]:
+    buttons = payload[0] if payload else 0
+    if mode == "packed12" and len(payload) >= 4:
+        x = signed12(payload[1] | ((payload[2] & 0x0F) << 8))
+        y = signed12((payload[2] >> 4) | (payload[3] << 4))
+    elif len(payload) >= 5:
+        x = int.from_bytes(payload[1:2], "little", signed=True)
+        y = int.from_bytes(payload[2:4], "little", signed=True)
+    elif len(payload) >= 3:
+        x = int.from_bytes(payload[1:2], "little", signed=True)
+        y = int.from_bytes(payload[2:3], "little", signed=True)
+    else:
+        x = y = 0
+    return buttons, x, y
+
+
+def render_mouse_trace(points: list[tuple[int, int, int]], output_path: Path, max_dimension: int = 1400) -> dict[str, Any] | None:
+    if len(points) < 8:
+        return None
+    min_x = min(x for x, _, _ in points)
+    max_x = max(x for x, _, _ in points)
+    min_y = min(y for _, y, _ in points)
+    max_y = max(y for _, y, _ in points)
+    span_x = max(1, max_x - min_x)
+    span_y = max(1, max_y - min_y)
+    margin = 12
+    scale = min((max_dimension - margin * 2) / span_x, (max_dimension - margin * 2) / span_y, 8.0)
+    width = max(80, min(max_dimension, int(span_x * scale) + margin * 2))
+    height = max(80, min(max_dimension, int(span_y * scale) + margin * 2))
+    pixels = bytearray([255]) * (width * height)
+
+    def set_pixel(x: int, y: int, value: int = 0) -> None:
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                xx = x + dx
+                yy = y + dy
+                if 0 <= xx < width and 0 <= yy < height:
+                    pixels[yy * width + xx] = value
+
+    def line(a: tuple[int, int], b: tuple[int, int]) -> None:
+        x0, y0 = a
+        x1, y1 = b
+        steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for step in range(steps + 1):
+            x = round(x0 + (x1 - x0) * step / steps)
+            y = round(y0 + (y1 - y0) * step / steps)
+            set_pixel(x, y)
+
+    scaled = []
+    for x, y, buttons in points:
+        scaled.append((margin + round((x - min_x) * scale), margin + round((y - min_y) * scale), buttons))
+    pressed_segments = 0
+    drawing = False
+    previous = None
+    total_segments = 0
+    for point in scaled:
+        x, y, buttons = point
+        pressed = bool(buttons & 1)
+        current = (x, y)
+        if previous and pressed and bool(previous[2] & 1):
+            line((previous[0], previous[1]), current)
+            total_segments += 1
+            pressed_segments += 1
+        previous = (x, y, buttons)
+        drawing = pressed
+    if pressed_segments < 4:
+        pixels = bytearray([255]) * (width * height)
+        previous = None
+        for point in scaled:
+            current = point[:2]
+            if previous:
+                line(previous, current)
+            previous = current
+        mode_note = "all-movement"
+    else:
+        mode_note = "left-button-movement"
+    write_gray_png(output_path, width, height, pixels)
+    return {"path": str(output_path), "width": width, "height": height, "points": len(points), "segments": total_segments, "draw_mode": mode_note}
+
+
+def finalize_usb_mouse_streams(usb_reports: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    grouped: dict[tuple[int, int, int], list[dict[str, Any]]] = defaultdict(list)
+    for report in usb_reports:
+        grouped[(int(report.get("bus", 0)), int(report.get("device", 0)), int(report.get("endpoint", 0)))].append(report)
+    rows: list[dict[str, Any]] = []
+    mouse_dir = output_dir / "usb_mouse_traces"
+    mouse_dir.mkdir(exist_ok=True)
+    for (bus, device, endpoint), reports in sorted(grouped.items()):
+        row: dict[str, Any] = {
+            "kind": "usb_hid_mouse_stream",
+            "bus": bus,
+            "device": device,
+            "endpoint": endpoint,
+            "reports": len(reports),
+            "first_seen": reports[0].get("timestamp", "") if reports else "",
+            "last_seen": reports[-1].get("timestamp", "") if reports else "",
+        }
+        ordered = sorted(reports, key=lambda item: int(item.get("packet_index", 0)))
+        lengths = sorted({int(item.get("report_length", 0)) for item in ordered})
+        row["report_lengths"] = lengths
+        for mode in (["xy_i8_i16", "packed12"] if 5 in lengths else ["xy_i8_i16"]):
+            points = []
+            buttons_pressed = 0
+            for report in ordered:
+                try:
+                    payload = bytes.fromhex(str(report.get("report_hex", "")))
+                    buttons, x, y = decode_mouse_report(payload, mode)
+                    if buttons & 1:
+                        buttons_pressed += 1
+                    if points:
+                        px, py, _ = points[-1]
+                        points.append((px + x, py + y, buttons))
+                    else:
+                        points.append((x, y, buttons))
+                except Exception:
+                    pass
+            movement = sum(1 for index in range(1, len(points)) if points[index][:2] != points[index - 1][:2])
+            if movement < 8:
+                continue
+            output = mouse_dir / f"mouse_bus{bus}_dev{device}_ep{endpoint}_{mode}.png"
+            rendered = render_mouse_trace(points, output)
+            if rendered:
+                row[f"{mode}_trace"] = rendered
+        row["button_press_reports"] = buttons_pressed
+        rows.append(row)
+    return rows
 
 
 def finalize_usb_hid_streams(usb_reports: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1438,6 +1616,7 @@ def main() -> int:
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     layer2_ics_rows: list[dict[str, Any]] = []
     usb_hid_reports: list[dict[str, Any]] = []
+    usb_mouse_reports: list[dict[str, Any]] = []
     counts = defaultdict(int)
 
     capture_path = input_path
@@ -1457,12 +1636,17 @@ def main() -> int:
                     layer2_row["packet_index"] = index
                     layer2_ics_rows.append(layer2_row)
                     counts["layer2_ics"] += 1
-                usb_report = parse_usbpcap_hid_report(bytes(packet))
+                raw_frame = bytes(packet)
+                usb_report = parse_usbpcap_hid_report(raw_frame) or parse_usbmon_hid_report(raw_frame)
                 if usb_report:
                     usb_report["timestamp"] = utc_iso(float(packet.time))
                     usb_report["packet_index"] = index
-                    usb_hid_reports.append(usb_report)
-                    counts["usb_hid_reports"] += 1
+                    if int(usb_report.get("report_length", 8)) == 8:
+                        usb_hid_reports.append(usb_report)
+                        counts["usb_hid_reports"] += 1
+                    else:
+                        usb_mouse_reports.append(usb_report)
+                        counts["usb_mouse_reports"] += 1
                 continue
             src = str(ip.src)
             dst = str(ip.dst)
@@ -1752,6 +1936,7 @@ def main() -> int:
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
+    stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
@@ -1765,10 +1950,11 @@ def main() -> int:
     write_jsonl(transactions_path, transactions)
     write_jsonl(indicators_path, indicators)
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
+    usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
     write_jsonl(output_dir / "network_ics_covert.jsonl", ics_covert_rows)
-    write_jsonl(output_dir / "network_usb_hid.jsonl", usb_hid_rows)
+    write_jsonl(output_dir / "network_usb_hid.jsonl", usb_hid_rows + usb_mouse_rows)
     summary = {
         "status": "completed",
         "packets": len(packets),
@@ -1778,6 +1964,7 @@ def main() -> int:
         "dns_events": int(counts["dns"]),
         "http_requests": int(counts["http"]),
         "usb_hid_keyboard_streams": len(usb_hid_rows),
+        "usb_hid_mouse_streams": len(usb_mouse_rows),
         "fiveview_records": int(counts["fiveview_records"]),
         "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
         "tcp_streams": len(tcp_streams),

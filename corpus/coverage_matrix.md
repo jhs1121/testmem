@@ -191,6 +191,20 @@
 
 
 
+
+
+## Windows 内存凭据与注册表取证增强
+
+- Volatility 3 环境补齐 `pycryptodome/yara-python/pefile`，自动发现插件从 181 增至 **197**：恢复 hashdump/cachedump/lsadump、MFTScan、VAD/全内存 YARA 等此前无法加载的插件族。
+- `windows_quick` 新增 HiveList、Hashdump、Cachedump、Lsadump、UserAssist 和 Shimcache；这些结果纳入统一 artifact、IOC、搜索、时间线和报告。
+- MemLabs Lab 0 1GB 真实 Windows 内存端到端运行 `windows.registry.hashdump.Hashdump`：34.71 秒提取 3 个用户哈希，包含 `hello` 用户 NTLM `101da33f44e92c27835e64322d72e8b7`。结果见 `corpus/validation/memory_credential_registry_validation.json`。
+
+## USB HID 键盘/鼠标流量取证
+
+- PCAP 分流新增 USBPcap 与 Linux usbmon（mmap 64 字节/legacy 48 字节头） interrupt IN HID 报文解析。
+- 键盘流支持 rollover、Shift/修饰键、回退键和多空闲报告去重；鼠标流支持 3/4/5 字节报告、累计轨迹归一化并输出 PNG，同时生成 `xy_i8_i16` 与 packed-12-bit 两种常见坐标解释。
+- THJCC 2026 `Afterimage2` 端到端恢复 `THJCC{hid_k3y5tr0k3_l34k}`；BlueHens 2026 `Hens can type` 端到端恢复 `UDCTF{k3y_StR0K3E_1S_7he_wAy}`；ShunyaCTF 鼠标样本可生成轨迹图但语义解码仍需按题意判断。结果见 `corpus/validation/usb_hid_validation.json`。
+
 ## DTMF 与 Morse 音频信号解码
 
 - 音频分流新增 DTMF 双音多频识别：帧级双频能量检测、静音分隔、重复数字恢复，并自动尝试 hex、十进制两位/三位 ASCII 解码。
