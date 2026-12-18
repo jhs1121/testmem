@@ -1,0 +1,14 @@
+{
+  "artifact": "android_private_space_user_context",
+  "status": "validated",
+  "scope": "Android userlist/per-user XML interpretation for work profile/clone/private-space handoff",
+  "validated_paths": [
+    "userlist.xml user entries with timestamps",
+    "per-user XML flags decoded for MANAGED_PROFILE/DISABLED/QUIET_MODE/CLONE_PROFILE",
+    "heuristic user 95/150/999 secure-folder/private-space caveats"
+  ],
+  "test_result": "1 passed",
+  "limitations": [
+    "OEM user-id assignments are heuristic and must be corroborated with package/artifact evidence"
+  ]
+}

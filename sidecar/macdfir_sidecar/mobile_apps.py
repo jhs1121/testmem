@@ -31,6 +31,7 @@ from .popular_apps import parse_json_event_lines, parse_popular_app_database
 from .android_lock import scan_android_lock_files
 from .ios_restrictions import scan_ios_restrictions_material
 from .vault_media import scan_vault_media_files
+from .android_users import scan_android_user_xml
 from .safari_forensics import scan_safari_root
 from .ios_reminders import parse_ios_reminders_database
 from .android_samsung_secure_folder import parse_samsung_secure_folder_historylog
@@ -4850,6 +4851,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     except Exception as exc:
         errors.append({"database": str(root_path), "error": f"WeChat 4 SQLCipher scan failed: {str(exc)[:300]}"})
     specialized_rows.extend(scan_android_multiuser_context(files, root_path))
+    specialized_rows.extend(scan_android_user_xml(files, root_path))
     specialized_rows.extend(scan_android_package_inventory(files, root_path))
     for path in files:
         if scanned >= MAX_DBS:
