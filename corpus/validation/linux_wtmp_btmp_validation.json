@@ -1,0 +1,8 @@
+{
+  "sample": "Synthetic glibc 384-byte wtmp USER_PROCESS record",
+  "status": "validated",
+  "user": "alice",
+  "host": "10.0.0.8",
+  "timestamp": "2023-11-14T22:13:20Z",
+  "manual_handoff": "wtmp/btmp/utmp records preserve fixed-record offsets, lifecycle type names, terminal/session/pid, source host/user and explicit tampering/corroboration caveats."
+}

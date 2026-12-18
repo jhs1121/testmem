@@ -5,6 +5,7 @@ import json
 import hashlib
 import re
 import shlex
+import struct
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,6 +54,7 @@ LINUX_TABLES = {
     "linux_audit.jsonl": ("linux_audit", "Linux auditd Events"),
     "linux_ssh.jsonl": ("linux_ssh", "Linux SSH Keys and Configuration"),
     "linux_packages.jsonl": ("linux_packages", "Linux Package Inventory and History"),
+    "linux_logins.jsonl": ("linux_logins", "Linux wtmp/btmp Login Records"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -97,6 +99,8 @@ def is_linux_candidate(relative: str) -> bool:
     if name in {"access.log", "error.log", "modsec_audit.log", "other_vhosts_access.log", "audit.log"}:
         return True
     if lowered in {"/var/log/apt/history.log", "/var/lib/dpkg/status"}:
+        return True
+    if name in {"wtmp", "btmp", "utmp"} or name.startswith(("wtmp.", "btmp.")):
         return True
     if name in {".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history", ".ssh_config"}:
         return True
@@ -919,6 +923,17 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         elif lowered.startswith(("var/log/sunlogin", "var/log/todesk")) or name.startswith(("sunlogin", "todesk")):
             software = "sunlogin" if "sunlogin" in lowered else "todesk"
             tables["linux_remote_access.jsonl"].extend(parse_remote_access_rows(full_path, software, text))
+        elif name in {"wtmp", "btmp", "utmp"} or name.startswith(("wtmp.", "btmp.")):
+            fmt="<h2xi32s4s32s256shhiii4i20s";size=struct.calcsize(fmt);type_names={1:"runlevel",2:"boot_time",5:"init_process",6:"login_process",7:"user_process",8:"dead_process",9:"accounting"}
+            for offset in range(0,min(len(data)-size+1,size*5000),size):
+                try:part=struct.unpack_from(fmt,data,offset)
+                except Exception:break
+                def clean(blob):return bytes(blob).split(b"\0",1)[0].decode("utf-8","replace")
+                timestamp=""
+                try:timestamp=datetime.fromtimestamp(int(part[9]),tz=timezone.utc).isoformat()
+                except Exception:pass
+                record_kind=type_names.get(part[0],str(part[0]))
+                tables["linux_logins.jsonl"].append({"record_type":"linux_utmp_record","path":full_path,"offset":offset,"utmp_type":part[0],"type_name":record_kind,"pid":part[1],"line":clean(part[2]),"terminal_id":clean(part[3]),"user":clean(part[4]),"host":clean(part[5]),"session":part[8],"timestamp_utc":timestamp,"raw_time":part[9],"exit_status":part[7],"source_kind":name.split('.',1)[0],"manual_next_step":"Linux utmp/wtmp/btmp fixed-size record decoded using glibc 384-byte layout. btmp rows are failed-login attempts, wtmp rows include boot/login/session lifecycle; corroborate usernames/hosts with auth.log because utmp can be tampered with."})
         elif lowered == "var/lib/dpkg/status":
             for paragraph in text.split("\n\n")[:20000]:
                 fields={}

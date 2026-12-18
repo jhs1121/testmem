@@ -37,6 +37,10 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     (dpkg_dir / "status").write_text('Package: evilpkg\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\nDescription: test package\n\n', encoding="utf-8")
     audit_dir = root / "var/log/audit"; audit_dir.mkdir(parents=True)
     (audit_dir / "audit.log").write_text('type=EXECVE msg=audit(1700000000.123:456): argc=3 a0="bash" a1="-c" a2=6563686f20666c6167\n', encoding="utf-8")
+    import struct
+    utmp_fmt="<h2xi32s4s32s256shhiii4i20s"
+    rec=struct.pack(utmp_fmt,7,1234,b"pts/0",b"tty0",b"alice",b"10.0.0.8",0,0,99,1700000000,0,0,0,0,0,b"")
+    (root / "var/log/wtmp").write_bytes(rec)
     journal_dir = root / "var/log/journal/test"; journal_dir.mkdir(parents=True)
     (journal_dir / "system.journal").write_bytes(b"not-a-real-journal")
     conn = sqlite3.connect(root / "home/lha/.config/google-chrome/Default/History")
@@ -80,4 +84,7 @@ def test_linux_desktop_ai_proxy_and_foxmail_artifacts(tmp_path):
     assert any(row.get("record_type")=="ssh_client_config" and row.get("host")=="evil" and row.get("directive")=="identityfile" for row in ssh_rows) 
     package_rows=[json.loads(line) for line in (output / "linux_packages.jsonl").read_text().splitlines() if line.strip()]
     assert any(row.get("record_type")=="dpkg_installed_package" and row.get("package")=="evilpkg" and row.get("version")=="1.0" for row in package_rows)
-    assert any(row.get("record_type")=="apt_transaction" and row.get("action")=="install" and row.get("package_count")>=1 and "apt install evilpkg"==row.get("commandline") for row in package_rows)
+    assert any(row.get("record_type")=="apt_transaction" and row.get("action")=="install" and row.get("package_count")>=1 and "apt install evilpkg"==row.get("commandline") for row in package_rows) 
+    login_rows=[json.loads(line) for line in (output / "linux_logins.jsonl").read_text().splitlines() if line.strip()]
+    login=next(row for row in login_rows if row.get("record_type")=="linux_utmp_record")
+    assert login["user"]=="alice" and login["host"]=="10.0.0.8" and login["timestamp_utc"]=="2023-11-14T22:13:20+00:00"
