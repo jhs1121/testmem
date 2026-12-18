@@ -197,7 +197,7 @@ def run_worker_parse(path: Path, output_dir: Path | None, max_rows: int) -> tupl
     except Exception as exc:
         return [], {"format": "worker_error", "error": str(exc)[:300]}
     rows: list[dict[str, Any]] = []
-    for name in ("worker_ulog_telemetry.jsonl", "worker_mavlink_telemetry.jsonl"):
+    for name in ("worker_ulog_telemetry.jsonl", "worker_mavlink_telemetry.jsonl", "worker_dji_telemetry.jsonl"):
         row_path = target_dir / name
         if row_path.exists():
             try:
@@ -216,7 +216,7 @@ def scan_drone_evidence(root_path: Path, max_rows: int = 300000, worker_output_d
         rows: list[dict[str, Any]] = []
         summary: dict[str, Any] = {}
         try:
-            if path.suffix.lower() in {".tlog", ".ulg"} or (path.suffix.lower() == ".bin" and is_probable_dataflash_binary(path)):
+            if path.suffix.lower() in {".tlog", ".ulg"} or (path.suffix.lower() == ".bin" and is_probable_dataflash_binary(path)) or ("flightrecord" in path.name.lower() and path.suffix.lower() == ".txt"):
                 worker_result = run_worker_parse(path, worker_output_dir, max_rows)
                 if worker_result is not None and worker_result[1].get("format") != "worker_error" and (path.suffix.lower() in {".ulg", ".bin"} or worker_result[0]):
                     rows, summary = worker_result

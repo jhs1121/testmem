@@ -37,6 +37,18 @@ class DroneForensicsTest(unittest.TestCase):
         self.assertIn("47.3001234", text)
         path.unlink(missing_ok=True)
 
+    def test_legacy_dji_flightrecord_real_sample_when_available(self):
+        sample = Path("/tmp/public-forensic-corpus/git/wakawakalululu__DroneXtract/test-data/TXT-Files/DJIFlightRecord_2016-09-26_[14-55-58].txt")
+        if not sample.exists():
+            self.skipTest("public DJI FlightRecord corpus sample unavailable")
+        from macdfir_sidecar.drone import scan_drone_evidence
+        result = scan_drone_evidence(sample, max_rows=4000, worker_output_dir=Path("/tmp/macdfir-dji-worker-test"))
+        self.assertEqual(result["summary"]["rows"], 3310)
+        self.assertEqual(result["summary"]["position_rows"], 3310)
+        self.assertEqual(result["telemetry_rows"][0]["osd_gps_num"], 11)
+        self.assertAlmostEqual(result["telemetry_rows"][-1]["osd_fly_time"], 358.4, places=1)
+
+
     def test_mavlink_gps_raw_int(self):
         payload = struct.pack("<QiiiHHHHBB", 1000000, int(47.3001234e7), int(8.556789e7), 100000, 10, 20, 30, 40, 3, 12)
         frame = bytes([0xFE, len(payload), 0, 1, 1, 24]) + payload + b"\0\0"

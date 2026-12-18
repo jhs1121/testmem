@@ -5,10 +5,10 @@
   "risk": "低",
   "install": {
     "type": "python-venv",
-    "packages": ["pyulog", "pymavlink"]
+    "packages": ["pyulog", "pymavlink", "pydjirecord"]
   },
   "smoke": {
-    "command": ["{python}", "-c", "import pyulog, pymavlink; print('drone import ok')"],
+    "command": ["{python}", "-c", "import pyulog, pymavlink, pydjirecord; print('drone import ok')"],
     "expect_exit": 0,
     "timeout": 60
   }

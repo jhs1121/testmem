@@ -1,0 +1,14 @@
+{
+  "sample": "DroneXtract public DJIFlightRecord_2016-09-26_[14-55-58].txt",
+  "status": "validated",
+  "version": 8,
+  "records": 18585,
+  "frames": 3310,
+  "position_rows": 3310,
+  "first_position": {
+    "latitude": 41.296003268506944,
+    "longitude": -72.96498474659573
+  },
+  "last_fly_time": 358.4,
+  "manual_handoff": "worker_dji_telemetry.jsonl exports normalized frame rows plus OSD/gimbal/RC/battery fields; worker_dji_metadata.jsonl preserves aircraft serials, start time, detail coordinates and legacy framing diagnostics. v13+ remains explicitly keychain-gated rather than falsely decrypted."
+}
