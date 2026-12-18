@@ -1907,6 +1907,45 @@ def whatsapp_crypt14_header(data: bytes) -> tuple[bytes, bytes, int]:
 
 
 
+def whatsapp_crypt15_header(data: bytes) -> tuple[bytes, int]:
+    """Return (IV, ciphertext offset) for a crypt15 protobuf envelope."""
+    header_length, offset = protobuf_varint(data, 0)
+    top = protobuf_length_delimited_fields(data[offset:offset + header_length])
+    inner = protobuf_length_delimited_fields(top[3][0])
+    iv = inner[1][0]
+    if len(iv) != 16:
+        raise ValueError("crypt15 IV is not 16 bytes")
+    return iv, offset + header_length
+
+
+def decrypt_whatsapp_crypt15_payload(encrypted: bytes, key: bytes) -> tuple[bytes, str]:
+    from Crypto.Cipher import AES  # type: ignore
+    """Authenticated crypt15 payload decryption.
+
+    The encrypted stream is AES-GCM ciphertext, a 16-byte authentication tag and
+    normally an MD5 checksum of ciphertext+tag. Multifile backups omit the MD5
+    checksum and use the final 16 bytes as the tag instead.
+    """
+    iv, payload_offset = whatsapp_crypt15_header(encrypted)
+    payload = encrypted[payload_offset:]
+    if len(payload) < 48:
+        raise ValueError("crypt15 payload too short")
+    checksum = payload[-16:]
+    tag = payload[-32:-16]
+    ciphertext = payload[:-32]
+    multifile = hashlib.md5(encrypted[:payload_offset] + ciphertext + tag).digest() != checksum
+    cipher = AES.new(key, AES.MODE_GCM, nonce=iv)
+    compressed = cipher.decrypt(ciphertext)
+    if multifile:
+        compressed += cipher.decrypt(tag)
+        cipher.verify(checksum)
+        layout = "crypt15-protobuf-multifile"
+    else:
+        cipher.verify(tag)
+        layout = "crypt15-protobuf-verified"
+    return compressed, layout
+
+
 def parse_whatsapp_key_material(path: Path) -> bytes | None:
     """Extract crypt14 or crypt15 root key bytes without persisting them."""
     try:
@@ -1994,7 +2033,7 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             continue
         lower = path.name.lower()
         relative_lower = whatsapp_relative(path, root_path).lower()
-        if lower.endswith((".crypt12", ".crypt14", ".crypt15")) and ("whatsapp" in relative_lower or lower.startswith("msgstore")):
+        if lower.endswith((".crypt12", ".crypt14", ".crypt15")) and ("whatsapp" in relative_lower or lower.startswith(("msgstore", "wa.", "wa-")) or ".db.crypt" in lower or ".backup.crypt" in lower):
             targets.append(path)
         elif lower in {"key", "encrypted_backup.key"} and ("whatsapp" in relative_lower or "msgstore" in relative_lower or path.parent == root_path or "files" in relative_lower):
             keys.append(path)
@@ -2095,7 +2134,25 @@ def decrypt_whatsapp_crypt_databases(files: list[Path], root_path: Path, output_
             plaintext = b""
             selected_layout = ""
             auth_errors: list[str] = []
-            for key_candidate in key_candidates:
+            if is_crypt15:
+                try:
+                    compressed, crypt15_layout = decrypt_whatsapp_crypt15_payload(encrypted, derived_key)
+                    inflated15 = b""
+                    for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+                        try:
+                            inflated15 = zlib.decompress(compressed, wbits)
+                            break
+                        except zlib.error:
+                            pass
+                    if not inflated15 and compressed.startswith((b"SQLite format 3\x00", b"PK\x03\x04")):
+                        inflated15 = compressed
+                    if inflated15:
+                        plaintext = inflated15
+                        selected_layout = crypt15_layout
+                        row["crypt15_protobuf_header"] = True
+                except Exception as exc:
+                    auth_errors.append(f"crypt15 protobuf layout: {str(exc)[:100]}")
+            for key_candidate in [] if plaintext else key_candidates:
                 for layout_name, nonce_offset, payload_offset, aad, nonce_length in layouts:
                     if len(encrypted) <= payload_offset + 16:
                         continue

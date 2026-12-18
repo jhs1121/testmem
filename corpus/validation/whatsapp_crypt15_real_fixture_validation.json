@@ -1,0 +1,19 @@
+{
+  "sample": "Public wa-crypt-tools fixtures: msgstore.db.crypt15 + encrypted_backup.key, plus WhatsApp 2.26 incremental crypt15 container",
+  "status": "validated",
+  "validated_paths": [
+    "Java serialized byte-array encrypted_backup.key root-key extraction",
+    "HKDF/HMAC backup-encryption key derivation",
+    "varint BackupPrefix protobuf parsing",
+    "crypt15 C15_IV extraction",
+    "AES-GCM authentication",
+    "MD5 checksum including protobuf header bytes",
+    "zlib decompression to SQLite",
+    "incremental backup ZIP/container recovery"
+  ],
+  "exact_output_sha256": "1425b944a2e3885fc936a7bb82f6548c5cc09523a2f61f02aa836c4ed8bbd16e",
+  "expected_fixture_sha256": "1425b944a2e3885fc936a7bb82f6548c5cc09523a2f61f02aa836c4ed8bbd16e",
+  "sqlite_tables": 144,
+  "manual_handoff": "decrypted SQLite or incremental ZIP is written as controlled intermediate evidence; ZIP members and messages.bin preservation are explicitly surfaced for manual continuation",
+  "implementation_note": "independent implementation informed by the public format; no GPL wa-crypt-tools code vendored"
+}
