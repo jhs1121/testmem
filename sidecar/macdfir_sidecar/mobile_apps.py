@@ -30,6 +30,7 @@ from .ios_accounts import parse_ios_accounts_database
 from .ios_wifi import parse_ios_wifi_plist
 from .ios_bluetooth import parse_ios_bluetooth_plist
 from .ios_device_plist import parse_ios_device_plist
+from .mobile_media_cache import run_mobile_media_cache_recovery
 from .android_telephony import parse_android_telephony_database
 from .android_system import parse_android_accounts_database, parse_android_packages_xml
 from .android_email import parse_android_email_provider
@@ -2818,6 +2819,12 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
                 specialized_rows.extend(parse_signal_log_file(path, relative))
             except Exception as exc:
                 errors.append({"database": relative, "error": f"signal log parse failed: {exc}"[:500]})
+    try:
+        media_cache_rows, media_cache_meta = run_mobile_media_cache_recovery(root_path, output_dir, files)
+        specialized_rows.extend(media_cache_rows)
+    except Exception as exc:
+        media_cache_meta={"error":str(exc)[:500]}
+        errors.append({"database":str(root_path),"error":f"mobile media cache recovery failed: {str(exc)[:300]}"})
     specialized_rows.extend(parse_session_extension_cache(files, root_path))
     specialized_rows.extend(parse_hawk2_files(files, root_path))
     specialized_rows.extend(scan_amarok_hidden_files(files, root_path, output_dir))
@@ -2859,7 +2866,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(correlate_x_signal_transitions(specialized_rows))
     write_jsonl(output_dir / "mobile_app_specialized.jsonl", specialized_rows)
     handoff = write_mobile_analyst_handoff(output_dir, root_path, files, db_rows, record_rows, carved_rows, specialized_rows)
-    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", "")}
+    summary = {"status": "completed", "databases": scanned, "tables": len(db_rows), "semantic_records": len(record_rows), "carved_text": len(carved_rows), "specialized_records": len(specialized_rows), "errors": len(errors), "wechat_key_candidates": len(wechat_material.get("candidates") or []), "wechat_scanned_files": wechat_material.get("scanned_files", 0), "analyst_handoff": handoff, "ios_backup_file_map": ios_backup_exports.get("csv", ""), "ios_backup_handoff": ios_backup_exports.get("handoff", ""), "mobile_media_cache": media_cache_meta}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 

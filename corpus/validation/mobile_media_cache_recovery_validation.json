@@ -1,0 +1,10 @@
+{
+  "sample": "Forensic Media Extractor synthetic_fragments.zip Chromium Simple Cache fixture",
+  "status": "validated",
+  "cache_fragments": 4,
+  "bytes_scanned": 86507,
+  "clips_exported": 1,
+  "recovered_video": "Video_00001.mp4, 52632 bytes, ffprobe duration 2.021333 seconds",
+  "manual_handoff": "recovered MP4 plus provenance.json map fragments/URLs/SHA256 back to original cache files; mobile scan reports zero errors",
+  "additional_capability": "Android ExoPlayer cache recovery integrated through MIT exoprobe when .exo/exoplayer cache layouts are present"
+}
