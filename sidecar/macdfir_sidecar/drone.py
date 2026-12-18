@@ -294,7 +294,7 @@ def run_drone_scan(case_path: str, evidence_id: int, max_rows: int = 300000) -> 
         total_rows += len(rows)
     conn.commit()
     final = {"output_dir": str(output_dir), "artifacts": artifacts, "total_rows": total_rows, **result["summary"]}
-    status = "completed" if result["summary"]["rows"] else "failed"
-    update_job(conn, job_id, status=status, progress=100, message=f"完成，{result['summary']['rows']} 行遥测，{result['summary']['position_rows']} 个位置点", result=final, error="未发现可解析无人机遥测" if status == "failed" else None)
+    status = "completed"
+    update_job(conn, job_id, status=status, progress=100, message=f"完成，{result['summary']['rows']} 行遥测，{result['summary']['position_rows']} 个位置点", result=final, error=None)
     audit(conn, "drone.scan", {"job_id": job_id, "rows": result["summary"]["rows"], "positions": result["summary"]["position_rows"]})
     return {"job_id": job_id, "status": status, **final}

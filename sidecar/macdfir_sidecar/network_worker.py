@@ -390,6 +390,40 @@ def decode_transformations(data: bytes, max_depth: int = 4, max_rows: int = 160)
                             candidates.append((f"tar-member:{member.name[:60]}", handle.read()))
             except Exception:
                 pass
+        # CTF/telemetry captures often split one payload across numbered UDP
+        # datagrams using a textual FRAME:<index>:<chunk> wrapper. Once the
+        # UDP stream is concatenated the chunks are contiguous but interrupted
+        # by the next wrapper, so strip the wrappers and recurse on the joined
+        # chunk bytes before ordinary base64/hex decoding.
+        frame_matches = list(re.finditer(rb"FRAME:(\d{1,6}):(.*?)(?=FRAME:\d{1,6}:|$)", text, re.S))
+        if len(frame_matches) >= 2:
+            try:
+                frame_parts = {int(match.group(1)): match.group(2).strip() for match in frame_matches}
+                joined_frames = b"".join(frame_parts[index] for index in sorted(frame_parts))
+                if len(joined_frames) >= 8:
+                    candidates.append(("numbered-frames", joined_frames))
+                    compact_frames = re.sub(rb"\s+", b"", joined_frames)
+                    if len(compact_frames) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact_frames):
+                        try:
+                            candidates.append(("numbered-frames:base64", base64.b64decode(compact_frames, validate=True)))
+                        except Exception:
+                            pass
+                    # Some protocols use the same numbered-frame channel for
+                    # multiple independent messages. Try cumulative prefixes and
+                    # standalone chunks so a flag occupying frames 1..N is not
+                    # poisoned by unrelated telemetry in frame N+1.
+                    running = bytearray()
+                    for index in sorted(frame_parts)[:100]:
+                        part = re.sub(rb"\s+", b"", frame_parts[index])
+                        running.extend(part)
+                        for label, blob in ((f"numbered-frame:{index}", part), (f"numbered-frame-prefix:{index}", bytes(running))):
+                            if len(blob) >= 8 and len(blob) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", blob):
+                                try:
+                                    candidates.append((label + ":base64", base64.b64decode(blob, validate=True)))
+                                except Exception:
+                                    pass
+            except Exception:
+                pass
         try:
             parsed_json = json.loads(value[:2 * 1024 * 1024].decode("utf-8"))
         except Exception:
@@ -1895,10 +1929,19 @@ def main() -> int:
             decoded_sources.append({"kind": "http_headers", "protocol": "HTTP", "src": transaction.get("src"), "dst": transaction.get("dst"), "timestamp": transaction.get("timestamp"), "name": str(transaction.get("path") or ""), "payload": "\n".join(header_lines).encode()})
     for key, directions in udp_streams.items():
         for direction, segments in directions.items():
-            assembled_udp, truncated_udp = assemble_segments(segments)
+            # UDP has no sequence-space overlap semantics. assemble_segments is
+            # correct for TCP byte streams but corrupts numbered datagram
+            # protocols by trimming bytes as imagined retransmission overlap.
+            ordered_udp = sorted(segments, key=lambda item: (item.get("timestamp", ""), int(item.get("index") or 0)))
+            parts: list[bytes] = []
+            for item in ordered_udp:
+                payload = bytes(item.get("payload") or b"")
+                if payload and (not parts or payload != parts[-1]):
+                    parts.append(payload)
+            assembled_udp = b"".join(parts)
             if assembled_udp:
                 src, sport, dst, dport = direction
-                decoded_sources.append({"kind": "udp_stream", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": truncated_udp, "payload": assembled_udp})
+                decoded_sources.append({"kind": "udp_stream", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "stream_truncated": False, "payload": assembled_udp})
     for key, directions in tcp_streams.items():
         for direction, segments in directions.items():
             assembled_tcp, truncated_tcp = assemble_segments(segments)

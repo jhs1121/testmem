@@ -1,0 +1,1802 @@
+{
+  "generated_at": "2026-12-18T02:49:51.573075Z",
+  "note": "Clone .git metadata was pruned locally to save evidence-corpus disk space; provenance is retained here and in discovery manifests.",
+  "repo_count": 359,
+  "repos": [
+    {
+      "directory": "2022-magnet-forensics-android-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/modular0558/2022-Magnet-Forensics-Android-CTF.git",
+      "head": "ae31d975bee97f9ce3b153d4c4f874663a2027c1"
+    },
+    {
+      "directory": "30-day-soc-mydfir-challenge-",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cagney201/30-Day-SOC-MyDFIR-Challenge-",
+      "head": "95b66f437fcf9b35aaa8c1f71d5a38cf8a52aa1c"
+    },
+    {
+      "directory": "35c3-junior-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/0xfabiof/35C3_junior_CTF.git",
+      "head": "1a23cc1f1d08c38bf649b4b124ecd92ae8c937aa"
+    },
+    {
+      "directory": "35c3_junior_ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/0xfabiof/35C3_junior_CTF.git",
+      "head": "1a23cc1f1d08c38bf649b4b124ecd92ae8c937aa"
+    },
+    {
+      "directory": "90sqli-skills",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/JiuZero/90sqli-skills.git",
+      "head": "51d767f577dc91021b1e8cf2b36f19288d0c6f86"
+    },
+    {
+      "directory": "aau-qiyas-ctf-2026-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AbolMohamed/AAU-QIYAS-CTF-2026-Writeup.git",
+      "head": "6379d68f8dc94735b6a16da365f87520b35232b4"
+    },
+    {
+      "directory": "alexandria-forensics-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/JijoShibu/alexandria-forensics-ctf",
+      "head": "26441bafaa316ee5a15cc4348dbdb22b9e3d7b57"
+    },
+    {
+      "directory": "alpha-dfir-ctf-write-up",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sargonradiyeh/Alpha-DFIR-CTF-Write-Up",
+      "head": "083cc785539191d76247ed541962e3e4ca137c2b"
+    },
+    {
+      "directory": "alphactf-2022",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/vvxhid/alphaCTF-2022",
+      "head": "26395ad9d9bc68c328c87aa34c220f0a16ed9e1f"
+    },
+    {
+      "directory": "alphactf2k23-write-ups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Walid-Berrouk/AlphaCTF2k23_Write-Ups",
+      "head": "ef769390768872fc62a15414647fe0f36ba5e4d1"
+    },
+    {
+      "directory": "apple-account-control-layer-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Cc-Apple/apple-account-control-layer-forensics.git",
+      "head": "279cbb4f82507c45e5c410c81e5e160ae8ffe05f"
+    },
+    {
+      "directory": "ardupilot-log-to-google-earth",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/juri117/ardupilot-log-to-google-earth",
+      "head": "6f28d8142a42227b5aef0a786085fbd8ab968bc2"
+    },
+    {
+      "directory": "arsenale-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/I0love0/arsenale-ctf.git",
+      "head": "45378cf2f79a7a79e3cb3dddbef257abdf5d4fa5"
+    },
+    {
+      "directory": "athackctf-2026-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/athack-ctf/AtHackCTF-2026-Challenges",
+      "head": "f6504470d7605507ee653af978966c5f30ff98af"
+    },
+    {
+      "directory": "auto-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jacek4yang-labs/auto-ctf.git",
+      "head": "7b9196726c1feb7249fff98c755ca3d4c598924f"
+    },
+    {
+      "directory": "awesome-aigc-image-detection",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/yjtlab/awesome-aigc-image-detection",
+      "head": "3fe0de9bf99ffa6bf5122bc7f5c5e5d8cbdef0c5"
+    },
+    {
+      "directory": "awesome-ctf-cheatsheet",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/uppusaikiran/awesome-ctf-cheatsheet.git",
+      "head": "d9927e5d4fb82d38f390c25aff1266e43aabe799"
+    },
+    {
+      "directory": "awesome-ctf-resources",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/devploit/awesome-ctf-resources.git",
+      "head": "f431af9ffd1cd691e5e6d8f116e346835fa28163"
+    },
+    {
+      "directory": "awesome-osint-toolkit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/GULJAR-E-MOSTAFA/awesome-osint-toolkit.git",
+      "head": "68b5b0cb5e9dd08fa254c9b3845f3b87872e1f8b"
+    },
+    {
+      "directory": "azctf-15",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/0xSA7/AzCTF-15",
+      "head": "8f2a8ea72c06aab1f5ec832340cb78076cbc06c2"
+    },
+    {
+      "directory": "baroudx",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ayadseghairi/BaroudX.git",
+      "head": "a3302250fef6fd0517591899583e4d8d32ec27e4"
+    },
+    {
+      "directory": "behaviorscope",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/x7peeps/behaviorscope.git",
+      "head": "f4eade691fa8fb49d772427cd142cdce9f1737cc"
+    },
+    {
+      "directory": "best-hackathon-uav-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Artemka1806/best-hackathon-uav-analysis",
+      "head": "3bfee9d05ff453074d5d31f991f5e4adecdb2763"
+    },
+    {
+      "directory": "blue-team-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sonyahack1/blue-team-labs",
+      "head": "67cef86d39c6215a7211c81705646e161a97a7bd"
+    },
+    {
+      "directory": "blue-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/J3Ss0u/BLUE-writeup",
+      "head": "90b18c0d2e8deeb23c13f90c59f18903ee0d7ef0"
+    },
+    {
+      "directory": "bluehat-2021",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/fghcvjk/2021bluehat",
+      "head": "1aeffcdb37b6a2f9e3869796b4b3d2d224bb020e"
+    },
+    {
+      "directory": "bluehat-2023-quals",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/CTF-Archives/2023-Bluehat-Quals",
+      "head": "c9ad1338f80809b6a619e4e14e00f898c96b09b3"
+    },
+    {
+      "directory": "br-gen",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/clpbc/BR-Gen",
+      "head": "4ced0e0966e96b9bd637cb34aa4ab8ab8eade782"
+    },
+    {
+      "directory": "breachpoint---ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/shewonherath55-web/BREACHPOINT---CTF.git",
+      "head": "2c79070795c54e850808901cfbd43f5938505747"
+    },
+    {
+      "directory": "btlo-ctf-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cvonfeldt/BTLO-CTF-Challenges",
+      "head": "bde0b1fea75dfe50d4d8cf606f05683a9af016fc"
+    },
+    {
+      "directory": "buckeyectf-2024-public",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cscosu/buckeyectf-2024-public",
+      "head": "e1ebbd7e37b7f01c954bf33f12efe21e5d33166e"
+    },
+    {
+      "directory": "buet-ctf-2026-preliminary",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/buetsec/buet-ctf-2026-preliminary",
+      "head": "60d12cad88e8169073cdf87ad306df330dee82e1"
+    },
+    {
+      "directory": "building-and-securing-a-devsecops-pipeline-juiceshop",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/alokafonseka/Building-and-Securing-a-DevSecOps-Pipeline-JuiceShop.git",
+      "head": "89dc1008eeaeee89b2e9e77bd746a77f023891806bef0588374d2fbf1a28b019"
+    },
+    {
+      "directory": "bytectf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/rishitsaiya/ByteCTF-Writeups",
+      "head": "7de5f60b8ad5ee438c848e8d59400380dc90ca4e"
+    },
+    {
+      "directory": "bytetrail",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/guraove/ByteTrail.git",
+      "head": "2ed526680fdaaff106db9b364d1593fb5b01ad5b"
+    },
+    {
+      "directory": "carhackingvillagectf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AutomotiveDevOps/CarHackingVillageCTF",
+      "head": "abc6780646a367c630954df74cedd48848978224"
+    },
+    {
+      "directory": "case-404-dfir-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/lumawla/case-404-dfir-ctf",
+      "head": "b641face3c8e43c21b9277b105fc856deee7ce19"
+    },
+    {
+      "directory": "case-file-013",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/madhan-tamil/case-file-013",
+      "head": "9cc730038470e47824bb2e2d41f05d69e54e6c40"
+    },
+    {
+      "directory": "ccsc-ctf-2020",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cybermouflons/CCSC-CTF-2020",
+      "head": "9eef1391d9a3f9f5f152b0fdc2e29e478d8f0bb5"
+    },
+    {
+      "directory": "chv-badgetools",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/car-hacking-village/chv_badgetools",
+      "head": "70049cf7afc2fac97a867372cbd6271b7f133c69"
+    },
+    {
+      "directory": "chv-ctf-2022-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/camercu/chv-ctf-2022-writeup",
+      "head": "310a5644ed32306940f7cb8b0dc9f7ff9e00b967"
+    },
+    {
+      "directory": "cifake-alok",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Alok-0601/CIFAKE",
+      "head": "1a65fce51609c482c9a3e183b855d38588744874"
+    },
+    {
+      "directory": "cip-b106-cs2-mobile-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AsmauDanzaria/CIP-B106-CS2-Mobile-Forensics",
+      "head": "690f86428b2f0c689bf72022b58c7f512b3a9228"
+    },
+    {
+      "directory": "ciphernex-301",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/TharuPinsara/CipherNex-301.git",
+      "head": "e8924082380094b8795dd5c680a369ccc578a4b1"
+    },
+    {
+      "directory": "ciscn-finals-ics-2024",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/CTF-Archives/2024-CISCN-Finals-ICS",
+      "head": "2dca39cde2a6c1658300ee9401c0ef7396af6d7b"
+    },
+    {
+      "directory": "ciscn-finals-v2x-2024",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/CTF-Archives/2024-CISCN-Finals-V2X",
+      "head": "f44b6ebd85338e86cfa91f6c5d1dcc9157ab33c8"
+    },
+    {
+      "directory": "cloudforensicscdrp",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SAMSON880/CloudForensicsCDRP.git",
+      "head": "a16663b5a39d1e03613fa0e5fc3538d011d25e70"
+    },
+    {
+      "directory": "common-ctf-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ByamB4/Common-CTF-Challenges.git",
+      "head": "fa3d3f5fd43e723c163ef2fe568c6c724091745f"
+    },
+    {
+      "directory": "creation-of-eclipse-ctf-challenge-writeup-word-macro",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Hatim-Bousseta/Creation-of-Eclipse-CTF-Challenge-Writeup-word-macro",
+      "head": "bba08e1bc815fdd0a7c91785e90d41e3196c7d5c"
+    },
+    {
+      "directory": "creation-of-valorant-disk-forensics-ctf-challenge",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Hatim-Bousseta/Creation-of-Valorant-Disk-Forensics-CTF-Challenge",
+      "head": "b2cb4dc633fc666d43240651f2d9b92bac266d13"
+    },
+    {
+      "directory": "cs-week-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/srioo10/cs-week-ctf",
+      "head": "79077a33fe6645ba2767df4d14f3a8a904aacd38"
+    },
+    {
+      "directory": "csaw-2026-finals-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/TALELMN/csaw-2026-finals-writeups",
+      "head": "fc7f5b630b23c2fb554716ea6d2caa393fb5fb7f"
+    },
+    {
+      "directory": "csaw-ctf-quals-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hax1ng/csaw-ctf-quals-2026.git",
+      "head": "e8b3d9eddf15dfff510bf0bdf937a95965ee0d12"
+    },
+    {
+      "directory": "ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/alirezaomidi/ctf",
+      "head": "9732475a5d8d188561eb9329e2699388111865f6"
+    },
+    {
+      "directory": "ctf-001-the-forgotten-backup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/FerhadYusifov/CTF-001_The-Forgotten-Backup",
+      "head": "a8e04d3d715c090e7d07593947c3eb503adac013"
+    },
+    {
+      "directory": "ctf-2021-01",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/RTN-Team/CTF-2021-01.git",
+      "head": "6a198e2a63e362f07c0d1253519e4db506a55be9"
+    },
+    {
+      "directory": "ctf-agents",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/MacarPeng/CTF-agents.git",
+      "head": "2c0b183876b68623a78c6d32c6e6ad60eea322df"
+    },
+    {
+      "directory": "ctf-ai-solver",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/exp0s3d-sys/ctf-ai-solver.git",
+      "head": "03fab57be25be8e2518a116a1ddfb4cfcb8bd332"
+    },
+    {
+      "directory": "ctf-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/gandhidevansh/CTF-Challenges",
+      "head": "9fabb3c06ef19fcac9abf51fc3b6b7bc037e56f9"
+    },
+    {
+      "directory": "ctf-challenges-linux-dfir-cybersecurity",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jynxora/CTF-Challenges-Linux-DFIR-CyberSecurity",
+      "head": "4a202b4eb18757c97d24d0e9f41345cf0fb473ca"
+    },
+    {
+      "directory": "ctf-devsecops-kubernetes-lab",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/singhanjali33375-rgb/ctf-devsecops-kubernetes-lab.git",
+      "head": "0db299179bc332ede5b8ee5a7a09f1d63b0d077d"
+    },
+    {
+      "directory": "ctf-dot-blueteamvillage-dot-org",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/blueteamvillage/ctf-dot-blueteamvillage-dot-org.git",
+      "head": "f01dbe19328d39009e7e58d09bcee397ff771d76"
+    },
+    {
+      "directory": "ctf-forensics-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/youssef-fadl/CTF-Forensics-Challenges",
+      "head": "9e7b5220f6805866792789b10067a6fec4099f63"
+    },
+    {
+      "directory": "ctf-forensics-extracting-hidden-files-from-network-traffic-pcap-",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/BNS-CYBERLAB-Ltd/CTF-Forensics-Extracting-Hidden-Files-from-Network-Traffic-PCAP-",
+      "head": "9b72757fdab03b2a80d1e4d0e3092c2ed9ee7aef"
+    },
+    {
+      "directory": "ctf-forensics-toolkit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/twitwyb/ctf-forensics-toolkit.git",
+      "head": "836143f99723a2d707ed863cf3d3b4d7cfb6f088"
+    },
+    {
+      "directory": "ctf-forensics-training",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/w1eat/ctf-forensics-training.git",
+      "head": "db8d0e53f4c6176a76707c8ba6ae8980a96f70bd"
+    },
+    {
+      "directory": "ctf-forensics_writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/VanhNguyen2710/ctf-forensics_writeup.git",
+      "head": "3d75d9590b12926563dc45358542a6615705e658"
+    },
+    {
+      "directory": "ctf-framebuffer-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/paulll/ctf-framebuffer-forensics.git",
+      "head": "0d6b75de689231db292dfd5c30b4c1bc68ecf676"
+    },
+    {
+      "directory": "ctf-inter-ecole-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Trubl1on/CTF-Inter-Ecole-2026.git",
+      "head": "c8601b05712e0911207b535b24e72eb47db78bdf"
+    },
+    {
+      "directory": "ctf-memory-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/iamnewbie777/CTF-memory-forensics.git",
+      "head": "85466c8411ea550868a7ee91f5a3e9186ad37ca3"
+    },
+    {
+      "directory": "ctf-misc-arsenal",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/aristorechina/CTF-Misc-Arsenal.git",
+      "head": "fcda8f4fcc1453867b7a896a5ded608c37e911d2"
+    },
+    {
+      "directory": "ctf-neta",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Arinue/CTF-NetA.git",
+      "head": "2723a9966c23a771d2b3df65e7f1d08c5649541a"
+    },
+    {
+      "directory": "ctf-notes",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/1392081456/ctf-notes",
+      "head": "dc425be3ef1e1cd46de1950c390b979663f9ff6c"
+    },
+    {
+      "directory": "ctf-ops",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ggvchen/ctf-ops.git",
+      "head": "2800359e21fc7456f0707eb480f9b36f42b48aa8"
+    },
+    {
+      "directory": "ctf-pcap-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/7-yuan/ctf-pcap-analysis.git",
+      "head": "078a969010a58278ca86c470e0c161e7cf6c1ba1"
+    },
+    {
+      "directory": "ctf-pentest-forensics-skills",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Naga5aki/ctf-pentest-forensics-skills.git",
+      "head": "69e206a468725d263673f1d3b138574775a7d46e"
+    },
+    {
+      "directory": "ctf-solve-teach",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Wangxiaolu0716/ctf-solve-teach",
+      "head": "7d0851db5cd0d7f374fc8d004d0a3e83ee5aaa35"
+    },
+    {
+      "directory": "ctf-tool",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/bbyybb/ctf-tool.git",
+      "head": "6cda22746e1f992b338f3a88d3d1f6b716cd6f18"
+    },
+    {
+      "directory": "ctf-toolkit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hackenproof-public/CTF-Toolkit.git",
+      "head": "6c4ed639da1dd8fea3a8669bfd6ffd3634505ef8"
+    },
+    {
+      "directory": "ctf-windows-registry-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/tanks3c/CTF-Windows-Registry-Forensics.git",
+      "head": "afed4e66aa5e90439129cf9c4e2a202ccee62cf4"
+    },
+    {
+      "directory": "ctf-wr1t3ups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/1r0dm480/CTF-Wr1T3uPs",
+      "head": "9cf4a46c02a802279cba982e9ffe5e03e267aede"
+    },
+    {
+      "directory": "ctf-write-ups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/csivitu/CTF-Write-ups",
+      "head": "875308b9ecab6847c44dbfa3e4ab8d9fccaad50d"
+    },
+    {
+      "directory": "ctf-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/lkh1-max/CTF-WriteUp.git",
+      "head": "5e9df33ac60d55218325df9c9dad1888b46297fb"
+    },
+    {
+      "directory": "ctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/snykk/CTF-WriteUps",
+      "head": "f9ca56cc4ee1128d21fea27feea56c187216134a"
+    },
+    {
+      "directory": "ctf-writeups-2025",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/pasmud/ctf-writeups-2025",
+      "head": "51aa278b36f11ed90c72c1b959932c0f25e618f1"
+    },
+    {
+      "directory": "ctf-writeups-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Haby04/ctf-writeups-forensics",
+      "head": "2f62bc1412bb6575a73504e9999e062f4119f7c1"
+    },
+    {
+      "directory": "ctf-zero-to-hero",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/orgito1015/CTF-zero-to-hero.git",
+      "head": "0f08dd85c351412015a4ffec255240a2202e3dfa"
+    },
+    {
+      "directory": "ctf_agent_kit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/yueyezhifu/ctf_agent_kit.git",
+      "head": "31bad0f3b7913200e82138f912b6dfbe7944f440"
+    },
+    {
+      "directory": "ctf_ai",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/kim080120/CTF_AI.git",
+      "head": "d1acb06912110314bf094289caec5d71cbc43a80"
+    },
+    {
+      "directory": "ctf_misc_script",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/IHK-001/CTF_MISC_script.git",
+      "head": "9c1884cc811185c3ae3b643b68d08ea02ddbbcf7"
+    },
+    {
+      "directory": "ctf_tools",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/gregalletti/CTF_tools.git",
+      "head": "4cbb201afa9251b84aba5a23285b5d43822ad557"
+    },
+    {
+      "directory": "ctfacademy.github.io",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ctfacademy/ctfacademy.github.io",
+      "head": "c98de8383ab4faef83c0c1c9e56495507b6e6b08"
+    },
+    {
+      "directory": "ctflearn-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/rishitsaiya/CTFlearn-Writeups",
+      "head": "2a91944cfa760bf13ad1f137f73d6d61941c2a3b"
+    },
+    {
+      "directory": "ctfs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/k0imet/CTFs",
+      "head": "d90f7af806fec253b402e5ce68fe9e8eb40b2e49"
+    },
+    {
+      "directory": "ctfs-write-up",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/GohEeEn/CTFs-Write-Up",
+      "head": "fc4434a64db325404d57a6f054945c81350edba8"
+    },
+    {
+      "directory": "ctfs_dfir_malware",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/pedhskate/CTFs_DFIR_Malware.git",
+      "head": "db52ba9e50f6e5c7e495b9db4080b4763dbd867c"
+    },
+    {
+      "directory": "ctfte",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Zraght/CTFTE.git",
+      "head": "1bed159ad4d505574c7d37a0092f0482b332396c"
+    },
+    {
+      "directory": "ctfvault",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/arif-offsec/ctfvault.git",
+      "head": "6612d3ecbe4b00352e2fa55eec6c93dc5282ca0d"
+    },
+    {
+      "directory": "cyb3801-network-forensics-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/JustynSinanan/CYB3801-Network-Forensics-CTF.git",
+      "head": "03a6287cb439a3b2edd6f415ea8ec6ac5da19d6a"
+    },
+    {
+      "directory": "cyber-apocalypse-2026-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Sudo-Zaid/Cyber-Apocalypse-CTF-2026",
+      "head": "d899b0a2b3ae8fefe412f4d2bbe64704b878daf0"
+    },
+    {
+      "directory": "cyber-defenders",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Panagiotis-INS/Cyber-Defenders",
+      "head": "b87b39e3c48d225271c3ca7ee1d45240db4a7577"
+    },
+    {
+      "directory": "cyber-frontier-2026-beyond-the-attack",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/BagaskaraAP-Dev/cyber-frontier-2026-beyond-the-attack.git",
+      "head": "63fe7199ebf66267523827f497e6024de0b2dcbe"
+    },
+    {
+      "directory": "cyber-journey",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Umh4m3d/Cyber_Journey",
+      "head": "09b6b51ddd556f571ad46d19d1a42d902379b389"
+    },
+    {
+      "directory": "cyber-squad-forensics-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ZainabAlramadhan/cyber-squad-forensics-ctf",
+      "head": "db841feec2a1a60feec768ec98a48fe3fd79bccd"
+    },
+    {
+      "directory": "cyberchef-mcp",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/doublegate/CyberChef-MCP.git",
+      "head": "6e4e3a23117a3146871dfc1d91b363030b30c260"
+    },
+    {
+      "directory": "cyberdefender-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/FrancisVillalon/cyberdefender-writeups",
+      "head": "a82ef6bda5999d5b0dac6b4f0e56abc9d41b21b2"
+    },
+    {
+      "directory": "cyberdefenders--writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Abends2/Cyberdefenders__WriteUps",
+      "head": "6db0b1b58dc7a447363780186abd52c4f2eb6184"
+    },
+    {
+      "directory": "cyberdefenders-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/phanvankhanh21082002/cyberdefenders-writeups",
+      "head": "dbb521a565cacc40ca01f3e439759f6b21187c27"
+    },
+    {
+      "directory": "cyberdefenders.org",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Y2d1337/CyberDefenders.org",
+      "head": "bd43d2066025f27756250084b0a2489266d0ce99"
+    },
+    {
+      "directory": "cyberlab",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mxyww/cyberlab.git",
+      "head": "f7694ea75b884b808cbde11888c64250bf478b1b"
+    },
+    {
+      "directory": "cyberrookie-digital-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/G1assioS/CyberRookie-Digital-Forensics.git",
+      "head": "c68ac48d01af4bf884eaa2587acfea55d9f6744b"
+    },
+    {
+      "directory": "cybersec-notes-and-investigations",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/somyagupta06/cybersec-notes-and-investigations",
+      "head": "81ae8b4acd194113bb09cb676c65bd8ef3fa41b3"
+    },
+    {
+      "directory": "cybersecurity-ctf-labs-collection-osint-investigations-xor-cryptanalysis-hash-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Cybersecurity-CTF-Labs-Collection-OSINT-Investigations-XOR-Cryptanalysis-Hash-Forensics.git",
+      "head": "20d902b3229da731de7decf8d6f65daa9afb6918"
+    },
+    {
+      "directory": "cybersecurity-ctf-labs-collection-windows-linux-os-internals-forensics-active-directory",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Cybersecurity-CTF-Labs-Collection-Windows-Linux-OS-Internals-Forensics-Active-Directory.git",
+      "head": "fc65f8ef88a9959212a667eb950375729dea9912"
+    },
+    {
+      "directory": "cylab-academy-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Arnold-26/cylab-academy-writeups",
+      "head": "e3ae27de87fe1c3e7c4bfed97a1560f7df9f6e10"
+    },
+    {
+      "directory": "d-hats",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/0xHasanM/D-HATS",
+      "head": "72a1405d6b210dd1aff222f82e2345b1f80bf302"
+    },
+    {
+      "directory": "dcsg-2026-dfir",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cyberh4ts/dcsg-2026-chall",
+      "head": "d67efd077ce272e2b681acbcc184d9987cad23e6"
+    },
+    {
+      "directory": "ddos-detection-pipeline",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Adithyme/ddos-detection-pipeline.git",
+      "head": "0547a5397b00f18c02d04ae6189dc6fc9c482817"
+    },
+    {
+      "directory": "dead-drop-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/baderhamdi-ops/dead-drop-ctf",
+      "head": "4b4c0361158337c8debc99c66811c70b577aef28"
+    },
+    {
+      "directory": "df-framework",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mizazhaider-ceh/DF-FRAMEWORK.git",
+      "head": "9ca12398fabf07c4623cbf8361ac16974589cbfe"
+    },
+    {
+      "directory": "dfir",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/dbissell6/DFIR",
+      "head": "30e763fc7bd568c4e233dfea86047288fef369c7"
+    },
+    {
+      "directory": "dfir-ctf-archive",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/devarjya27/dfir-CTF-archive.git",
+      "head": "0797e38b3194488882e9834ac729b541188a8215"
+    },
+    {
+      "directory": "dfir-ctf-lite-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jynxora/dfir-ctf-lite-challenges.git",
+      "head": "9f1af491321578b15eb90cc1b9a97f7941cb5eab"
+    },
+    {
+      "directory": "dfir-hunters",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/qays3/DFIR-Hunters",
+      "head": "a803d5ff937b03674ea3415642fe54e2cc5f85fc"
+    },
+    {
+      "directory": "dfir-portfolio",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/gautam737/DFIR-PORTFOLIO",
+      "head": "ee7b9608006f96607721313ed12ac8b2c6e29911"
+    },
+    {
+      "directory": "dfir.github.io",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/DFIRDD/DFIR.github.io",
+      "head": "3903fa64ed6fbe66a697afa27d30f7d1179fe9d7"
+    },
+    {
+      "directory": "digiforensics-wiki",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/DigiForensics/DigiForensics-Wiki",
+      "head": "89a703d4771cad78bc64fbabca71c919a421d437"
+    },
+    {
+      "directory": "digital-forensic-ctf-case",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/coldsami/Digital-forensic-CTF_CASE",
+      "head": "b30a688e574cfe0933fdc94a89c2554ef9d9aea1"
+    },
+    {
+      "directory": "digital-forensic-report-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/garr3ttmjo/Digital-Forensic-Report-Writeups",
+      "head": "7477487049e66cec5c5d2e920409c4f415289e0a"
+    },
+    {
+      "directory": "digital-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Justuswhyte/Digital-Forensics",
+      "head": "05daabcfef2bae531eaaf86b59e6a020e88ca40a"
+    },
+    {
+      "directory": "digital-forensics-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Ateke-Nengi/digital-forensics-ctf",
+      "head": "b92e5048549c6bbda949bd20b699e0fb5575bdfd"
+    },
+    {
+      "directory": "digital-forensics-ctf-investigation",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/goldenhycenth4-spec/digital-forensics-ctf-investigation",
+      "head": "cdcdef318cb693275f26228e72a8ceda64c4623e"
+    },
+    {
+      "directory": "digital-forensics-lab",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/JonD4242/digital-forensics-lab.git",
+      "head": "112c3b8320961b0bd83a6037e91ada2b70f90f7d"
+    },
+    {
+      "directory": "digital-forensics-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/abiral-timalsina/Digital-Forensics-Labs.git",
+      "head": "22ced08ab31e6f114ef3ce4625961572e42df06e"
+    },
+    {
+      "directory": "digital-forensics-osint-cve-security-labs-hands-on-cybersecurity-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Digital-Forensics-OSINT-CVE-Security-Labs-Hands-On-Cybersecurity-CTF.git",
+      "head": "58bc13ec8e02f38530de76c7abd8a9fc3dbdcc2e"
+    },
+    {
+      "directory": "dirty-ledger-case",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/BraIke/dirty-ledger-case",
+      "head": "036a590ca3f876d09dd32984fdd2e03cf3bd6cc6"
+    },
+    {
+      "directory": "dji-data-parser",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jaretkadlec/DJI-Data-Parser",
+      "head": "5b04f8e28157351ff0ebc1a78c6589bdb93c1cbe"
+    },
+    {
+      "directory": "dji-flightrecord-parsinglib",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/dji-sdk/FlightRecordParsingLib",
+      "head": "dc4bb0df29f7ff5d9fc139cb5f28bc00d599b6c3"
+    },
+    {
+      "directory": "dji-mavic-forensics-case",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Bigfeezy/SBT-DF204-Case-Study-5-DJI-Mavic-Air-Flight-Forensics",
+      "head": "e3de339b3bdaa0db9f4cb83d1cec2ee47fd6e3f7"
+    },
+    {
+      "directory": "docs.sajunan.cn",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sajunan/docs.sajunan.cn.git",
+      "head": "098ac6b0f42a024087f9f3163b640b7e08895570"
+    },
+    {
+      "directory": "dragonbyte-ctf-toolkit-generation",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SANJAIRATHINAM-R/DragonByte-CTF-Toolkit-generation.git",
+      "head": "907a4a084bc66b1214cb9af53c4d7bcba9dda79a"
+    },
+    {
+      "directory": "drone-log-analyzer",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/tritea/drone-log-analyzer",
+      "head": "8dfe1c1df5e6b905c0bcdb0434cf66c43ecd9d05"
+    },
+    {
+      "directory": "dronekit-la",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/dronekit/dronekit-la",
+      "head": "84b1b9feaaa4b86f0c5cb083feb1697fd5760d82"
+    },
+    {
+      "directory": "dronelogshare",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SanderLeliveldGH/dronelogshare",
+      "head": "89b1336e11ed532f4e1797a2519ae2f3e9ddde76"
+    },
+    {
+      "directory": "droner-cosine",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/swardiantara/droner-cosine",
+      "head": "e1c60bbf2c0eaa2680ed25746a9bd236be388b0a"
+    },
+    {
+      "directory": "dsh-ctf-mode",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Cristallin2006/DSH-CTF-Mode.git",
+      "head": "1197a9fcc1cfa8f94aa9b61afc6a898463ac4d4d"
+    },
+    {
+      "directory": "dsh-plugin-ctf-kit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/flynow-harness/dsh-plugin-ctf-kit.git",
+      "head": "914d8280d83186c6009a729edbe97a204f56aaf6"
+    },
+    {
+      "directory": "duckerz",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/moiseyevanton/duckerz",
+      "head": "63c73347456868c280ad660b9628c2c28ddcdade"
+    },
+    {
+      "directory": "eb-anti-virtualization-vm",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Henglie/EB-Anti-Virtualization-VM.git",
+      "head": "a9203045204dceb39e03d924bfa64b1ed8b40163"
+    },
+    {
+      "directory": "ecowas-ctf-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ALLAKORI/Ecowas_ctf_2026",
+      "head": "71ae143a1a2b188839f6407c79d3dd9a0b437df9"
+    },
+    {
+      "directory": "ecu-x-ncng-ctf-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/joebuzz-22/ecu-x-ncng-ctf-writeup.git",
+      "head": "ebfa116b887e86664f66994a01eec54e97b84fab"
+    },
+    {
+      "directory": "el-caballo-network-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/pinchiguillo/el-caballo-de-troya",
+      "head": "76f0636b09e2c98df89a6fd6036b9f4f9c9311a1"
+    },
+    {
+      "directory": "ensate-ctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mentro999/ensate-ctf-writeups",
+      "head": "9232726545e9bbbb0eb86d42c83d29a02686fd6f"
+    },
+    {
+      "directory": "flagbook",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/uppusaikiran/flagbook",
+      "head": "e5d7539a4aea9c7524af46e38bdc76cdcf7f04db"
+    },
+    {
+      "directory": "fnet",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/fyfhcgch/Fnet.git",
+      "head": "257b2e20e5195a96f6d72d2c4c75acfa80603480"
+    },
+    {
+      "directory": "foldiss-best-hackath0n-2026-test-task",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/YuriiDorosh/Foldiss-BEST-HACKath0n-2026-Test-Task",
+      "head": "9f66a913c10515e29ee1f1f39f1c8e5aaea10b75"
+    },
+    {
+      "directory": "forensic-analysis-of-uav-artifacts-using-nist-cfreds",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/stellakhyatt/Forensic-Analysis-of-UAV-Artifacts-Using-NIST-CFReDS.git",
+      "head": "3334c1a56bd78535858667e5079bce3670cf1c5c"
+    },
+    {
+      "directory": "forensic-beginner-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/fannyhasbi/forensic-beginner-challenges",
+      "head": "c8ec7270c7f2ffb7d2d4f3c0e9c709fff982c4fe"
+    },
+    {
+      "directory": "forensic-ctf-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/zfelcyn/forensic_ctf_challenges",
+      "head": "ecd859c67b9876cdc5c712d53c0824a1481cbd06"
+    },
+    {
+      "directory": "forensic-master",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Yan-W-u/forensic-master",
+      "head": "1631ec1e69aab0d6437a57082d0827cba2461d6a"
+    },
+    {
+      "directory": "forensic_toolkit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/karthik997/Forensic_Toolkit.git",
+      "head": "136a52b08efa9fabda4289553e220c1802b2f7b9"
+    },
+    {
+      "directory": "forensicfortress",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/archcloudlabs/ForensicFortress",
+      "head": "d8ff0aed0263c584c80ad861039b466b605d412a"
+    },
+    {
+      "directory": "forensics-ctf-usb-eviden",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/bitz-1/Forensics-CTF-USB-Eviden",
+      "head": "081709ad587a1d45959776ac5ab38e0a70df4716"
+    },
+    {
+      "directory": "forensics-wiki",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Forensics-wiki/Forensics-Wiki",
+      "head": "8e82373fc6415bff2aac31c987a5da3ed7ff39b9"
+    },
+    {
+      "directory": "forensicskb",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/YANGnh/ForensicsKB",
+      "head": "6012052073e175cb5ea98b7bfae8219ab1ae3012"
+    },
+    {
+      "directory": "forensicspp",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/DyNooob/ForensicsPP.git",
+      "head": "7c46f3efbc87295b68822b766e6f0defe98004d9"
+    },
+    {
+      "directory": "free-cybersecurity-labs-ctf-practice",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Free-Cybersecurity-Labs-CTF-Practice.git",
+      "head": "d61544f41fb9e0dbb1a9417cd8aa7f594f548ec3"
+    },
+    {
+      "directory": "gcdxn7",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AC-Armitage/GCDxN7",
+      "head": "944f6a2ae8156d24c8de5962e8c2116ddf86850f"
+    },
+    {
+      "directory": "girl-in-ctf-2026-chall",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SmallCurl/Girl-in-CTF-2026-chall",
+      "head": "4151cb2c80d1a89386a53bdbf3e190e423a37b8a"
+    },
+    {
+      "directory": "h7ctf-2026-quals",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hax1ng/H7CTF-2026-Quals",
+      "head": "11c87f49008811ada1377f547849bdf95be885d7"
+    },
+    {
+      "directory": "ha-forensics-vulnhub-",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Jazib-Ahmed1/HA-Forensics-Vulnhub-.git",
+      "head": "8e59f805c5439db87764495df5dde8e3f2bff1fa"
+    },
+    {
+      "directory": "hack-the-flag",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/arlindo0x73/Hack-The-Flag",
+      "head": "9f69348d4c82b4ebcb15674a276072751e65298c"
+    },
+    {
+      "directory": "hackathon-national-cyber-drill-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/nishan-paul-2022/hackathon-national-cyber-drill-2026.git",
+      "head": "0c87b5b38b365c7f84ad0609676df48030e32106"
+    },
+    {
+      "directory": "hackerdom-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/f4rkh4d/hackerdom-writeups",
+      "head": "92db976161017bd9ce664c9c03bd06ea6150ef0b"
+    },
+    {
+      "directory": "hackerverse-dfir",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/RishuBurnwal/Hackerverse-DFIR.git",
+      "head": "a53c4ebb0317cf67500a5d740c403778887f06f4"
+    },
+    {
+      "directory": "hackerverse-dfir-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/MohammadThabetHassan/HackerVerse-DFIR-2026",
+      "head": "4cec9e5b025ebd325106f6f3eff9b0924a375ac9"
+    },
+    {
+      "directory": "hackini-2k22",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/nemo256/HackINI-2k22",
+      "head": "3196c508bb8f9c94f879b77e56a50d7bb46fde29"
+    },
+    {
+      "directory": "hackthebox",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jon-brandy/hackthebox",
+      "head": "cb653705b9b2151d2446632c9c22f19e97d2ae29"
+    },
+    {
+      "directory": "hackthebox-sherlocks-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/h0ny/HackTheBox-Sherlocks-Writeups",
+      "head": "6f4eb84ca926585eb57af772b5ec19aafbc00ff4"
+    },
+    {
+      "directory": "hackthebox-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mzfr/HackTheBox-writeups",
+      "head": "58f33fc3a84785a5e15ba7b37f7a16bce282aeb5"
+    },
+    {
+      "directory": "haiou-workshop",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/haiou-666/Haiou-workshop.git",
+      "head": "bc16ead396a6275ffc18f385d04ccc2d81620275"
+    },
+    {
+      "directory": "hands-on-aws-cloud-security-eks-waf-incident-response-ctf-labs-secbyte-index",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Hands-on-AWS-Cloud-Security-EKS-WAF-Incident-Response-CTF-Labs-SecByte-Index.git",
+      "head": "f35d16b5a9090262b57dde05732ec589b179e65a"
+    },
+    {
+      "directory": "hands-on-azure-entra-id-security-container-runtime-forensics-supply-chain-ctf-labs-secbyte-index",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Hands-on-Azure-Entra-ID-Security-Container-Runtime-Forensics-Supply-Chain-CTF-Labs-SecByte-Index.git",
+      "head": "eef83e9e9419591c4826d69fe2cab3285970324e"
+    },
+    {
+      "directory": "hands-on-kubernetes-docker-security-ctf-labs-secbyte-index",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Hands-on-Kubernetes-Docker-Security-CTF-Labs-SecByte-Index.git",
+      "head": "43a9e645cfb1764ef060b35275218aac85e93bbd"
+    },
+    {
+      "directory": "hands-on-siem-splunk-operations-digital-forensics-incident-response-ctf-labs-secbyte-index",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Hands-on-SIEM-Splunk-Operations-Digital-Forensics-Incident-Response-CTF-Labs-SecByte-Index.git",
+      "head": "cc2a45f37a072c642cc7613249795769e5bc7105"
+    },
+    {
+      "directory": "hands-on-vpn-tunneling-ipsec-openvpn-wireguard-bluetooth-wireless-forensics-ctf-labs-secbyte-index",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Hands-on-VPN-Tunneling-IPsec-OpenVPN-WireGuard-Bluetooth-Wireless-Forensics-CTF-Labs-SecByte-Index.git",
+      "head": "2cbada77e2e6f4aaa2ede69f0b77f8dc26305836"
+    },
+    {
+      "directory": "hfctf-2022",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/JasonYanko8/hfctf-2022",
+      "head": "4a41e88ccaaed54b164bdd17da9dc20b6f8b4aa1"
+    },
+    {
+      "directory": "hi-cyber-con-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ushoxa/HI-Cyber-Con-2026-CTF",
+      "head": "5a244e972dd80965ae1d786de3661c334351a04e"
+    },
+    {
+      "directory": "hi-cyber-con-2026-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ushoxa/HI-Cyber-Con-2026-CTF",
+      "head": "5a244e972dd80965ae1d786de3661c334351a04e"
+    },
+    {
+      "directory": "hidden-signals-ctf-forensics-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/TYUHCLFHJM/Hidden-Signals-CTF-Forensics-Writeup.git",
+      "head": "f2349a82ffdaa42d8ce45bb713aa1d8a7141fd4b"
+    },
+    {
+      "directory": "holmes-ctf-2026-reichenbach-directive",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Michel-DV/holmes-ctf-2026-reichenbach-directive",
+      "head": "16083bd3e40bdc550f0dcfa7af4307207f0ffdb7"
+    },
+    {
+      "directory": "holmes-ctf-2026-write-ups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Responsibility-Think/Holmes-CTF-2026-Write-Ups",
+      "head": "d08abf5a66d12ea12df6e20de4c95e6c9471943f"
+    },
+    {
+      "directory": "htb-bugcrowd-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/zakyas1777/HTB_Bugcrowd_CTF",
+      "head": "b26166af4f74adb2670b0c7484c12931926592d2"
+    },
+    {
+      "directory": "htb-forensics-ambassadors-ctf26-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Emon095/HTB-Forensics-Ambassadors-CTF26-Writeups",
+      "head": "f8031cb3f10bf4053e458d4bdcc47f68372d7690"
+    },
+    {
+      "directory": "htb-sherlock-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/conradfriedrich/htb-sherlock-writeups",
+      "head": "8c29db52207f89bdf9249e5aa3f0c0472fabffc3"
+    },
+    {
+      "directory": "huntressctf2026writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/DarCampbell/HuntressCTF2026Writeups",
+      "head": "56975b03921f53b0a9558415c17ba4300893b378"
+    },
+    {
+      "directory": "hust-coursework",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/BiboCat/hust-coursework.git",
+      "head": "baa4cf170cf6c3791ef8ec8661144a4288172f05"
+    },
+    {
+      "directory": "incognito-7.0-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hax1ng/Incognito-7.0-Writeups.git",
+      "head": "a5bcd4851cd6ec9cf7ba505d371c786f09d6c92c"
+    },
+    {
+      "directory": "ios-logical-extraction-and-artifact-parsing-methodology",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Townsend-KR/iOS-Logical-Extraction-and-Artifact-Parsing-Methodology.git",
+      "head": "975fe02a058ee453a5f12ea66dbd5a9a63e629b8"
+    },
+    {
+      "directory": "iot-based-security-advancement-using-bot-iot-dataset-and-ml-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Muvvakotesh2000/IoT-based-Security-Advancement-using-Bot-IoT-Dataset-and-ML-Analysis.git",
+      "head": "4b8bbad28d004564dd63342547ae1f2cea755efd"
+    },
+    {
+      "directory": "iot-cyber-security-with-machine-learning",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/robsss/Iot-Cyber-Security-with-Machine-Learning.git",
+      "head": "dcc18313a5a1a611ffdf4d51ef8eb7db868c4cea"
+    },
+    {
+      "directory": "iot-cyber-security-with-machine-learning-research-project",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/harshilpatel1799/Iot-Cyber-Security-with-Machine-Learning-Research-Project.git",
+      "head": "eb0d1eb0e9c479115529ae791ff0a1c976991aac"
+    },
+    {
+      "directory": "iot-network-intrusion-detection-and-classification-using-explainable-xai-machine-learning",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/harshilpatel1799/IoT-Network-Intrusion-Detection-and-Classification-using-Explainable-XAI-Machine-Learning.git",
+      "head": "fef317e4a882df5919bbe3409fd6bbce7267b37d"
+    },
+    {
+      "directory": "iot_criminaltracker",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SonalyMaharaj/IoT_CriminalTracker.git",
+      "head": "8fa9b6379b2efa74db284a3a3dd11e870bb2bc2a"
+    },
+    {
+      "directory": "ishtar-ctf-archive",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/T4tsuk3i/ishtar-ctf-archive",
+      "head": "751aaf9da0162aad1a8d92b4057f8c6d88bc19fd"
+    },
+    {
+      "directory": "isi-mini-ctf-forensics-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/el-gastra/ISI-Mini-CTF-Forensics-Writeups",
+      "head": "57c371c7ee7bdc9dcb97cfd1533555f5f635d991"
+    },
+    {
+      "directory": "isopach.github.io",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Isopach/isopach.github.io.git",
+      "head": "9b935b6e44b6dc5ad79359bcd83250f9e180008b"
+    },
+    {
+      "directory": "janus",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/tools-web/JANUS.git",
+      "head": "a622c9f8035787f193b8fb267b60d2853bbc926e"
+    },
+    {
+      "directory": "junior-inctf-2017-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/siddhpant/Junior-InCTF-2017-Writeup.git",
+      "head": "0b51e1becabe6748c3e4adcc4ac09d9399c7598c"
+    },
+    {
+      "directory": "justctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cHo0s3N/JustCTF",
+      "head": "6497c67fcd1f81c527771fbf2d2e50c4eb7f44ff"
+    },
+    {
+      "directory": "kubstu-ctf-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hax1ng/KubSTU-CTF-2026.git",
+      "head": "2cd2db8b1a27efb11d0e8d736ea0fe704d94c76e"
+    },
+    {
+      "directory": "lab-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Sweatzer/Lab-WriteUps",
+      "head": "86191e6391ea0191dbc0a6a87a0577063e1a70a9"
+    },
+    {
+      "directory": "learn-secbyte-ctf-labs-collection-multi-format-binary-forensics-network-protocol-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Learn-SecByte-CTF-Labs-Collection-Multi-Format-Binary-Forensics-Network-Protocol-Analysis.git",
+      "head": "294ab6c5f2c7bc8cc039d50629fc2ddf412cef0e"
+    },
+    {
+      "directory": "learn-secbyte-malware-forensics-web-security-ctf-labs-ransomware-xss-sqli-threat-detection",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Learn-SecByte-Malware-Forensics-Web-Security-CTF-Labs-Ransomware-XSS-SQLi-Threat-Detection.git",
+      "head": "3e9d6fb22c8b4fe33f53f724387443afa104a852"
+    },
+    {
+      "directory": "learn-secbyte-windows-digital-forensics-ctf-labs-kape-registry-evtx-timeline-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Learn-SecByte-Windows-Digital-Forensics-CTF-Labs-KAPE-Registry-EVTX-Timeline-Analysis.git",
+      "head": "3dec99dd47c0e28f19b67200761343a043b1fd34"
+    },
+    {
+      "directory": "learn-secbyte-windows-forensics-ctf-labs-memory-dumps-registry-analysis-event-logs-windbg",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Learn-SecByte-Windows-Forensics-CTF-Labs-Memory-Dumps-Registry-Analysis-Event-Logs-WinDbg.git",
+      "head": "bd33f8d14241c20150296ba3ded5ad7105a9fdff"
+    },
+    {
+      "directory": "learn-secbyte-windows-forensics-malware-analysis-registry-incident-response-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/Learn-SecByte-Windows-Forensics-Malware-Analysis-Registry-Incident-Response-CTF-Labs.git",
+      "head": "24251b80ef3886f97777af2f7030fd514129d749"
+    },
+    {
+      "directory": "lensanalysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hilyary/LensAnalysis.git",
+      "head": "c806dbc85b3676125cd9c2b3ebdef27c652575ba"
+    },
+    {
+      "directory": "letsdefend-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/simohowaanaa/LetsDefend-Writeups",
+      "head": "eea593bc1751d47a173c27df750bc8785716a9b0"
+    },
+    {
+      "directory": "linux-command-forensics-ctf-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jynxora/linux-command-forensics-ctf-challenges",
+      "head": "0f5ee6d7700aa521147280e819e4d85164668d84"
+    },
+    {
+      "directory": "linux-incident-lab",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Apolo07206/linux-incident-lab.git",
+      "head": "b27f419d77c9f1e4f8cb16b423281c763168e6f9"
+    },
+    {
+      "directory": "linux-log-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ggvchen/linux-log-analysis.git",
+      "head": "502659097f608fe733ecaf6363b9a8cc4730210a"
+    },
+    {
+      "directory": "lion",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/degenerat3/lion",
+      "head": "d5d732a856edd114e84374b328a9b5d20ec39cec"
+    },
+    {
+      "directory": "liuliang-audit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/chu0119/liuliang-audit.git",
+      "head": "e54cbef39798cd83b82b669b5ef017dae9f1a592"
+    },
+    {
+      "directory": "localctf-wonderland-forensics-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/abderrahmenaissaoui/LocalCTF-Wonderland-Forensics-Writeups",
+      "head": "221f2ffa594217b847c8dfe27d677e25a5e68614"
+    },
+    {
+      "directory": "longjiancup-2023",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/CTF-Archives/2023-longjiancup",
+      "head": "8cf7d0b927a745e5617a389298e30bd5869e76d1"
+    },
+    {
+      "directory": "lovelymem",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Tokeii0/LovelyMem.git",
+      "head": "e604debeaaf295228ad1603ac9a58c8c71e1f264"
+    },
+    {
+      "directory": "lovelymisclab",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/LovelyTeams/LovelyMiscLab.git",
+      "head": "ff6070082e6d17e91da75a1df3c905bef21fb078"
+    },
+    {
+      "directory": "mavpose",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AyushMaria/MAVPose",
+      "head": "c0e650e3ba9c25abf7b9156f021c1566f951f787"
+    },
+    {
+      "directory": "medusa-2-perseus-andorid-exploitation-challenge",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/kavix/medusa-2-perseus-andorid-exploitation-challenge",
+      "head": "1eef1a123b730ac29d70cc7f200748764ae69d9c"
+    },
+    {
+      "directory": "meiyacup-wp",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mrl64/MeiyaCup-wp",
+      "head": "82a431f037fc46153a4e0726cd1f48977873e869"
+    },
+    {
+      "directory": "memdmp-chal",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/5h1Vm/memdmp-chal",
+      "head": "e43aa4d04ef0ff59ca8d67c461487dd43803e46b"
+    },
+    {
+      "directory": "memlabs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/stuxnet999/MemLabs",
+      "head": "adfd85510103730b427d0a2d3b9c3b555fe0d2de"
+    },
+    {
+      "directory": "memory-dump",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sparflag/memory-dump.git",
+      "head": "a9291cda4429c65768c0619657f09d8720d99ff4"
+    },
+    {
+      "directory": "memory-forensics-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/aleprada/memory-forensics-challenges",
+      "head": "0c6ab141134463af3e8a78867ee95939dfc4dba8"
+    },
+    {
+      "directory": "memory-forensics-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Dnyaneshwari-123/Memory-Forensics-CTF.git",
+      "head": "1febc1df74f0461dd6ae3e48d4d82d7118be634a"
+    },
+    {
+      "directory": "memoryforensics-exercise",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/bjohn96i/MemoryForensics-Exercise.git",
+      "head": "80e2f4c5759c1077d1796c161b6d6af3b686dc94"
+    },
+    {
+      "directory": "memoryforensicspracticectf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mayasavino/memoryForensicsPracticeCTF.git",
+      "head": "723923e12d0c496fe5906ec2fe4ad37aa7d4e60e"
+    },
+    {
+      "directory": "metapeek",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/gorkemguler/MetaPeek.git",
+      "head": "978879c10c408bd1ede0c9fe3219d4f716f58431"
+    },
+    {
+      "directory": "mimic-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/StevenQinDev/mimic-writeup",
+      "head": "f437095251093ecce608dd5f737de48008f1e962"
+    },
+    {
+      "directory": "misc-box",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/YuanYe333/Misc-box.git",
+      "head": "e57a4e5d0de58b39991fcf6a6b7f9c3aa6bf55d7"
+    },
+    {
+      "directory": "misc-dashouzi",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Cola-Ca0/misc-dashouzi",
+      "head": "8fc93864486338a5ff6e63909af38e063071c487"
+    },
+    {
+      "directory": "misc-picture-steganography",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/baimao-box/Misc_Picture_Steganography",
+      "head": "d73e167a3941539e25ee79019031ca3e6d6893a0"
+    },
+    {
+      "directory": "mobile-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/W4W1R3/MOBILE-FORENSICS",
+      "head": "bab6f8cb7b2d75ae85a550d3806421237303cce7"
+    },
+    {
+      "directory": "mohe-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/gfuiaewgfueiwsa/mohe-ctf",
+      "head": "2de5bdbd371c8917b5db5b7092e2204479f84ed2"
+    },
+    {
+      "directory": "my-ctf-solutions",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/aadityapurani/My-CTF-Solutions",
+      "head": "0c21034d27d957cb2509bf1198457e1e6e39fb82"
+    },
+    {
+      "directory": "my-ctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/engmohammedaliabd-hash/My-CTF-Writeups",
+      "head": "743c719251cfdcfc0cc82d5d548a8c42524d104d"
+    },
+    {
+      "directory": "my-dfir-challenges",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/h4t3p1ckl3s/My-DFIR-challenges",
+      "head": "17aad41a0ca7ef54d33529d432541ed330136485"
+    },
+    {
+      "directory": "n3tfl0w-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ProbiusOfficial/n3tfl0w-labs.git",
+      "head": "594c9a299477c46d3a0e7cd2a4204f006022b50f"
+    },
+    {
+      "directory": "nciipc-pentathon-1",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sahil3276/NCIIPC-Pentathon-1.0",
+      "head": "5265264e15323ccd2a9b3913a2b13ec55979effa"
+    },
+    {
+      "directory": "nciipc-pentathon-1.0",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sahil3276/NCIIPC-Pentathon-1.0",
+      "head": "5265264e15323ccd2a9b3913a2b13ec55979effa"
+    },
+    {
+      "directory": "network-forensics-with-wireshark",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AnaazaMusse/Network-Forensics-with-Wireshark",
+      "head": "4446539ded454e7553f925208448d959629dbac7"
+    },
+    {
+      "directory": "network-only-iot-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Mdumez7702/network-only-iot-forensics.git",
+      "head": "c64e46970380e827132e52aa09edc66bdcce2e1d"
+    },
+    {
+      "directory": "network-traffic-security-project",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ryh-xiaoren791/Network-Traffic-Security-project.git",
+      "head": "69224cb5913e046e0678e0c6f488ba99cde64430"
+    },
+    {
+      "directory": "newstar_week3-5",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/watermelon1221/Newstar_week3-5.git",
+      "head": "b96e3153dafbaed98edb07a775a34209fd2205e9"
+    },
+    {
+      "directory": "nixu-challenge-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/idiljot-singh/nixu-challenge-ctf.git",
+      "head": "e382fd07059bfcdd1e4399d320ca9376534dac36"
+    },
+    {
+      "directory": "nsa-codebreaker-2020",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/luker983/nsa-codebreaker-2020",
+      "head": "89cda6d875ffdfc44477b90ddb3829d2f6c27753"
+    },
+    {
+      "directory": "ntlmtrace",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/cns1rius/NTLMTrace.git",
+      "head": "f81cd17fabb693e24e0d799fe8f4b178fc76b2c7"
+    },
+    {
+      "directory": "nullorigin-2026-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/White0xdi3/NullOrigin-CTF-2026-Writeups",
+      "head": "fe40f7056c249e9f04e57e76e84496a463c49796"
+    },
+    {
+      "directory": "nullorigin-ctf-2026-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/White0xdi3/NullOrigin-CTF-2026-Writeups",
+      "head": "fe40f7056c249e9f04e57e76e84496a463c49796"
+    },
+    {
+      "directory": "oh-my-misc",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Pluck9527/oh-my-misc.git",
+      "head": "99131f2efcc81655281db65b5ba4e1be0e426c37"
+    },
+    {
+      "directory": "openexplore",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/charleswest775/openexplore.git",
+      "head": "bc5c2353268dc1e9e0dd6c52da91a3a356f8b591"
+    },
+    {
+      "directory": "operation-black-lotus-dfir-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/MontyMahapatra/operation-black-lotus-dfir-ctf.git",
+      "head": "54b995a0463fd79e3df4cda01b3a28a9c530a93b"
+    },
+    {
+      "directory": "operation-cymbal-cold-room-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jyeoh3816-dev/operation-cymbal-cold-room-2026.git",
+      "head": "0dbe27903346b61332238452ce7f68767d61a0f2"
+    },
+    {
+      "directory": "operation-ghost-trace",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/KevalPanchal16/Operation-ghost-trace",
+      "head": "38fe27271af24543a633e877a4c4a84c73ff1702"
+    },
+    {
+      "directory": "operation-nighthawk-ctfd",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Tharukshi-Jayasingha/Operation_NightHawk-ctfD.git",
+      "head": "3465a6f36d2a81bf7905839be3e1fcc59354d411"
+    },
+    {
+      "directory": "otterctf2018-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AhmadEbaid001/OtterCTF2018-Forensics",
+      "head": "f8c096a64458b3ca28f89d2d5b5dbe5bf94af084"
+    },
+    {
+      "directory": "palisade",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/IRsoctierDT/Palisade.git",
+      "head": "608cff05770ef89c0b2a53934efb2797d7947635"
+    },
+    {
+      "directory": "pascalctf-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/PascalCTF/PascalCTF-2026",
+      "head": "20b80a2173b1d9459eba553c6576e4eee39f5179"
+    },
+    {
+      "directory": "pascalctf-beginners-2025",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/PascalCTF/PascalCTF-Beginners-2025",
+      "head": "c421dc5192df199c6cc6013f1e2bac5eab2d4795"
+    },
+    {
+      "directory": "pascalctf-beginners-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/PascalCTF/PascalCTF-Beginners-2026",
+      "head": "c73a7858718b2127fa1df1860bfdc68d1b71995c"
+    },
+    {
+      "directory": "patch-that-wasnt",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AzariyasMekonen/patch-that-wasnt",
+      "head": "a99a5aaa766f01ba7f2aea3104472857d0cfb954"
+    },
+    {
+      "directory": "pcap-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/ggvchen/pcap-forensics.git",
+      "head": "a3aa3f6e28970f53a9f4ca0ef4b67fd5f4393676"
+    },
+    {
+      "directory": "pico-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/jaywyawhare/Pico-CTF",
+      "head": "0bd89be43ee7ed6d6747e4c9ef91feae31fa9bd1"
+    },
+    {
+      "directory": "picoctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/PS-003R32/picoCTF",
+      "head": "bcaf80b370d938d63f2b924f648d681ce5fd96da"
+    },
+    {
+      "directory": "picoctf-2022",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/arvindshima/PicoCTF-2022",
+      "head": "afdfc3e6ad9aa3601d77f945ca729167128c07e3"
+    },
+    {
+      "directory": "picoctf-2022-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/KathleenX7/PicoCTF-2022-Writeup",
+      "head": "6ac233456245335e9ce53ccc2bb4c6c71270c73a"
+    },
+    {
+      "directory": "picoctf-2023-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/noamgariani11/picoCTF-2023-Writeup",
+      "head": "c4f337f9703ef8373f51bbe6b339590f988c519a"
+    },
+    {
+      "directory": "picoctf-2024-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/noamgariani11/picoCTF-2024-Writeup",
+      "head": "a693f833275eb3afb8d272c3304d3f130d3f65da"
+    },
+    {
+      "directory": "picoctf-forensics-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/nguyenhuudang04/picoCTF-Forensics-Writeups",
+      "head": "7eaf245b954303ba1051c8228f05c35e1b81dd0a"
+    },
+    {
+      "directory": "picoctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Moudjib16/PicoCTF-Writeups",
+      "head": "21cfee629a02b1d1b3f52a4c340358d9631bd6f0"
+    },
+    {
+      "directory": "picoctf2021-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/vivian-dai/PicoCTF2021-Writeup",
+      "head": "628e5eb69d504234fcb1581cb4c7d3d8c09b4fb8"
+    },
+    {
+      "directory": "picogym-exclusive-writeup",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/noamgariani11/picoGym-Exclusive-Writeup.git",
+      "head": "1e2d7add3da0786f44e97b4a94468fa275244923"
+    },
+    {
+      "directory": "prune2000.github.io",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Prune2000/prune2000.github.io.git",
+      "head": "e7018e2ddd8b21877c5f0049c7d645b85acc20d9"
+    },
+    {
+      "directory": "questcon",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/radhika23s/questCON",
+      "head": "1d12b4382bb3d621924bdad01149c84bd1b4cbc5"
+    },
+    {
+      "directory": "questcon-2025-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/iamRUDRAKSH/Forensics",
+      "head": "8adfcb579bbae2942c6df29a78da81d5c1f5617d"
+    },
+    {
+      "directory": "r3ctf-2026-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hax1ng/r3ctf-2026-writeups.git",
+      "head": "9fba9f3c4edbdf007c3b05ae0144795728fbf69e"
+    },
+    {
+      "directory": "ransomware-case-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/CYBjava/Ransomware_Case_CTF.git",
+      "head": "833b50eadf49e32a8a02ded8bd9a4f855877028c"
+    },
+    {
+      "directory": "ransomware-ctf-horizon-",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/IzumiYuna/Ransomware-CTF-horizon-.git",
+      "head": "aaaea2e623a841c3a5abd90b02552ebfc91b3d8d"
+    },
+    {
+      "directory": "rapid-scripts",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/0xmra/Rapid-Scripts.git",
+      "head": "95a365aab88f84d2088618d076345462f49f1069"
+    },
+    {
+      "directory": "rev-skills",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/dslsdzc/rev-skills.git",
+      "head": "9dcff4a314494eebb28124a5359fed2c2753e64a"
+    },
+    {
+      "directory": "reverted-commit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AzariyasMekonen/reverted-commit",
+      "head": "e4967fa941f3e4b5e29f0211c18466b1c9446e41"
+    },
+    {
+      "directory": "riffhack-black-market-break-in",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Medbelkacem/RIFFHACK-Black-Market-Break-In.git",
+      "head": "3bc0985c4936ba92e52371f9b0b2795a008ac23b"
+    },
+    {
+      "directory": "ringzer0ctf-forensics-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/0xgbreil/RingZer0CTF-Forensics-Writeups",
+      "head": "62acf8f82b15459a309d313a40e6bf3663d23d13"
+    },
+    {
+      "directory": "rpl-iot-ids-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/hanane-lbg/RPL-IoT-IDS-Analysis.git",
+      "head": "8712883baab5336d6793473972f2133833caed27"
+    },
+    {
+      "directory": "ruet-ctf-2k27-archive",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/rif-x43/ruet-ctf-2k27-archive",
+      "head": "286f27178bf5770b704518a4b1bbf3c08daa3e97"
+    },
+    {
+      "directory": "rust-python-vue-3-web-sql-",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sheepking-oss/Rust-Python-Vue-3-Web-SQL-.git",
+      "head": "603fe677f21c4039baf5a82b281f14c720bea3c0"
+    },
+    {
+      "directory": "saas-launch-datasets-2026",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/best-directories/saas-launch-datasets-2026.git",
+      "head": "b509ab97ac4b704378c3726ba6c2375ae5b28f9f"
+    },
+    {
+      "directory": "safaricom-ctf-2026-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/itatipaul/Safaricom-CTF-2026-Writeups.git",
+      "head": "db0302f4b2e5796c3232c5836c17378bf3d19c58"
+    },
+    {
+      "directory": "scist-s3-final-ctf-misc",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sixkwnp/SCIST-S3-Final-CTF-Misc",
+      "head": "70c706c7b8f525cd322f31b56c887fe988f59f9a"
+    },
+    {
+      "directory": "secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs.git",
+      "head": "ef14e651aad29c1612c2ce81b740e08763eb1bd4"
+    },
+    {
+      "directory": "secbyte-kubernetes-container-runtimes-macos-forensics-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-kubernetes-container-runtimes-macos-forensics-ctf-labs.git",
+      "head": "fbaa04b664050fad42ac41c8185cf8e51b6d24de"
+    },
+    {
+      "directory": "secbyte-kubernetes-docker-container-security-hardening-forensics-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-kubernetes-docker-container-security-hardening-forensics-ctf-labs.git",
+      "head": "09ac795b1fa5cd78a4d4a1eef480bccd7c8ffe85"
+    },
+    {
+      "directory": "secbyte-linux-kernel-internals-macos-file-system-forensics-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-linux-kernel-internals-macos-file-system-forensics-ctf-labs.git",
+      "head": "bb492e25edfadbbad393cb37bed542c4183cc509"
+    },
+    {
+      "directory": "secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-mobile-appsec-android-ios-kubernetes-cluster-security-ctf-labs.git",
+      "head": "25611396d04d07103a9269fd0f0044378418e614"
+    },
+    {
+      "directory": "secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs.git",
+      "head": "9069dbab36bd783f23d6baecd0a383e98ef7d961"
+    },
+    {
+      "directory": "secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-threat-hunting-malware-analysis-ransomware-forensics-ctf-labs.git",
+      "head": "5c663b164cc53f1b19bd2fb8b893a995b40fb7f3"
+    },
+    {
+      "directory": "secbyte-vpn-tunneling-ipsec-wireguard-bluetooth-forensics-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-vpn-tunneling-ipsec-wireguard-bluetooth-forensics-ctf-labs.git",
+      "head": "ce031f601460629e8f612f67bf9ca0782dcb85b0"
+    },
+    {
+      "directory": "secbyte-windows-internals-kernel-forensics-boot-sequence-ctf-labs",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sifatnotes/secbyte-windows-internals-kernel-forensics-boot-sequence-ctf-labs.git",
+      "head": "b5bd1ccee9d8abef161bade2362c317a5168d054"
+    },
+    {
+      "directory": "secone",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/wakawakalululu/SecOne.git",
+      "head": "171859627b30cbd2cd2b540a2ed70d4f52d970ad"
+    },
+    {
+      "directory": "security-memory-forensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SecLeap/security-memory-forensics",
+      "head": "bb815bde2c3aac2ede833fa5924b4a7417aebfbb"
+    },
+    {
+      "directory": "security-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/f23783/security-writeups",
+      "head": "5911c3172e88d48094e567d80e4658bd23424dd2"
+    },
+    {
+      "directory": "sharkyctf-2020",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Hacktogone/SharkyCTF-2020.git",
+      "head": "c9b1e8f858efc3ab00d1ca1c73e0c4dd221c6c98"
+    },
+    {
+      "directory": "shenyang-car-security-ctf-2023",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/CTF-Archives/2023-ShenYangCarSecurity-CTF",
+      "head": "f1b43f1566f856b19aac3cd89b35f4604434ed52"
+    },
+    {
+      "directory": "sidharth-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Sidharth-2007/sidharth-ctf",
+      "head": "8053e0d9370f9159c5a17a26a4bdf6421a5456bd"
+    },
+    {
+      "directory": "simple-ctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/rc4ne/Simple-CTF-Writeups",
+      "head": "87787c889ada620e8419f628795150f1fc081f7e"
+    },
+    {
+      "directory": "sisterhood-of-the-traveling-packets-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/j-karn/Sisterhood-of-the-Traveling-Packets-CTF.git",
+      "head": "3a94b29e2e423265095d449f56d377c939ea9ad7"
+    },
+    {
+      "directory": "skill-hut",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/zlks2012/Skill-Hut.git",
+      "head": "1c36b03bef4c63b54cd6b23bcb65cb1da19a1d16"
+    },
+    {
+      "directory": "soc-ransomware-ctf-investigation",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/grhmmckean33/SOC_Ransomware_CTF_Investigation.git",
+      "head": "de0ac6058e96a807689cf73378c1477e85256977"
+    },
+    {
+      "directory": "solve-capturetheflags",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/tranquanghao708/Solve-CaptureTheFlags",
+      "head": "ca49bd21118bd82862f6bb6a83c122c650eb056b"
+    },
+    {
+      "directory": "sortie",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AdityaShekhawat0504/sortie",
+      "head": "877fea206821bf8e8dc8f0f2b57479ca0d2601ba"
+    },
+    {
+      "directory": "soupbytes",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Crazzyman1081/SoupBytes.git",
+      "head": "dde5fc6ba3cd0f9d045580d4dc6702f00d48ac87"
+    },
+    {
+      "directory": "starmem",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Tokeii0/StarMem.git",
+      "head": "38f374bc9705e0a6587f0c633d12ee27b6427121"
+    },
+    {
+      "directory": "stdu-volatility-flag",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/BGMloop/STDU-Volatility-Flag.git",
+      "head": "470fac21997e2fbdc52f41a52ec7557106173ad3"
+    },
+    {
+      "directory": "steganabara",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/quangntenemy/Steganabara.git",
+      "head": "275c056d91973b5324e2c39e07e297e5353a71ed"
+    },
+    {
+      "directory": "steganography-mcp",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/badchars/steganography-mcp.git",
+      "head": "f73b0e0460962e53031c55c505ae163a8634fa0b"
+    },
+    {
+      "directory": "stegoforge",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Nour833/StegoForge.git",
+      "head": "dc070ce1a582c49b6931f2bdd7060a8de9bf8b8b"
+    },
+    {
+      "directory": "stegroot",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/sarveshvetrivel/stegroot.git",
+      "head": "d26e7645dab8852158aacc782abb3fe4007c56c2"
+    },
+    {
+      "directory": "sunshinectf-2019-public",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/SunshineCTF/SunshineCTF-2019-Public",
+      "head": "a6311eca2e4c1f1878bd41f65ba886c067cf9e6b"
+    },
+    {
+      "directory": "takafrey.github.io",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/TakaFrey/takafrey.github.io.git",
+      "head": "3c3717807116ee881082f278d9541ce3b4a581b4"
+    },
+    {
+      "directory": "techbiz-academy-labs-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/krnlbash/techbiz-academy-labs-writeups",
+      "head": "88d6251b3a27f56aa0fe2c7559f9373753dbb55d"
+    },
+    {
+      "directory": "tg-dfir.github.io",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/tg-dfir/tg-dfir.github.io",
+      "head": "b07010862cb86b2090ebd892953465068d5c5e48"
+    },
+    {
+      "directory": "the-forgotten-attachment",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Hacker182008/the-forgotten-attachment",
+      "head": "af2395f7b5576322afa0c39e25bbcdd367ba6720"
+    },
+    {
+      "directory": "the-last-login",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Hacker182008/the-last-login",
+      "head": "395f062d056425e114a5d04e4d1540cc16abb917"
+    },
+    {
+      "directory": "thg-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Sampriti2803/THG_CTF",
+      "head": "a5f32990d706638001fa5097225b079a52d37ab3"
+    },
+    {
+      "directory": "thryve-ctf-writeup-dfir",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Het-Dalal/Thryve-ctf-writeup-DFIR",
+      "head": "6f8b25b8c0a86224d4c55eb40060f36ca8ca5265"
+    },
+    {
+      "directory": "try-hack-me-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Telieou-source/Try_Hack_Me_Writeups",
+      "head": "14cc3f2bbf266f0ca33858f8af70a1493dc8a16f"
+    },
+    {
+      "directory": "tryhackme",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/starlingvibes/TryHackMe",
+      "head": "8deca5ebd47e5c2f37ff6772a0fc8cb9d593d312"
+    },
+    {
+      "directory": "tryhackme-ctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/theworldofricharda/tryhackme-ctf-writeups.git",
+      "head": "eccc7f0388c11f4ae2cba1566b98e534ae454346"
+    },
+    {
+      "directory": "tryhackme-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/n1cebot/tryhackme-writeups",
+      "head": "2dbd8720da0730dd1807ddc1931ded2f6402b9ea"
+    },
+    {
+      "directory": "tryhackmewriteups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/RameenMughal/TryHackMeWriteups",
+      "head": "d5a8a333935e22feb657354cb50a76e5091cb9da"
+    },
+    {
+      "directory": "uav-forensics-px4-flight-log-analysis",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Akshit0203/uav-forensics-px4-flight-log-analysis",
+      "head": "f42e9c033fbd963c62c4c1cdfd064c96d255d470"
+    },
+    {
+      "directory": "uc3bpr20",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/oeeve/UC3BPR20",
+      "head": "a0a76a7b6287c489c21e681936b83df14cea3c3f"
+    },
+    {
+      "directory": "ultimate",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/dale-lakes/Ultimate.git",
+      "head": "936aba76e961d9b6a9fcaaadeb0a01beb0c787a8"
+    },
+    {
+      "directory": "usbkeyboardanalyse",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/rosynirvana/USBKeyboardAnalyse.git",
+      "head": "9b9ccabb5d5c61ac07ee86b7f711e62f6b01c762"
+    },
+    {
+      "directory": "uwa-so-piano",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Dhev0906/uwa-so-piano",
+      "head": ""
+    },
+    {
+      "directory": "verdex",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Yilanchia/Verdex.git",
+      "head": "f9bf8de1755c0cbc97c01cda1f8d7b8c3fffbbdd"
+    },
+    {
+      "directory": "vol-gui",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/AdityaSec/Vol-GUI.git",
+      "head": "4d4be76699d7d32b75bc1ff92f0a28938dd53880"
+    },
+    {
+      "directory": "volatility-cheatsheet",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Ibrahim119532/volatility-cheatsheet.git",
+      "head": "c0f4737eb43eb75650d3c0840efd58bf78b04242"
+    },
+    {
+      "directory": "volatilitypro",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Tokeii0/VolatilityPro.git",
+      "head": "7d5d39a963a4d4a9962ad18b0497caaa3eeaf4a4"
+    },
+    {
+      "directory": "vyuham26-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/mfscpayload-690/vyuham26_CTF",
+      "head": "a6dbbb082d1bc94336c0d1cbb0d36f43b635dd8d"
+    },
+    {
+      "directory": "wa3r-offsec-kit",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Abdowaer098/Wa3r-OffSec-Kit.git",
+      "head": "bcc04c9f32b282c16ef6caa6f6e445497de283ab"
+    },
+    {
+      "directory": "winregforensics",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Ritik9845/WinRegForensics.git",
+      "head": "3a1545a160ea2f4f0c049ee263ac7e23f1f3c128"
+    },
+    {
+      "directory": "write-up-ctf",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/tnmch/Write_Up_Ctf",
+      "head": "44eb1f174359bb460197136ea8c5ee7c50629521"
+    },
+    {
+      "directory": "writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/l0n3m4n/Writeups",
+      "head": "11028954f98c74c15e413d0c392ce55020860d14"
+    },
+    {
+      "directory": "writeups-community--forensics-ctf-challenge",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Longvu09/Writeups-community--forensics-ctf-challenge",
+      "head": "576de08642bc04ea22c8fb902a78705a9387841c"
+    },
+    {
+      "directory": "wsh-write-ups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/kaid0x/WSH-write-ups.git",
+      "head": "a08dd141ac655ca2129f2b2db23acfa1a81fc839"
+    },
+    {
+      "directory": "yggdrasil_os",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/Cava1i/YGGDRASIL_OS.git",
+      "head": "13dae9df0cc599a9ee04422e77b4f9c9c5c5c942"
+    },
+    {
+      "directory": "zero-trace-ctf-writeups",
+      "origin": "https://git-manager.devin.ai/proxy/github.com/DHRUV-MULANI/zero-trace-ctf-writeups.git",
+      "head": "1d1ac62c4855690109197871d1eea9d5e4b35b71"
+    }
+  ]
+}

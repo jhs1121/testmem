@@ -1,0 +1,80 @@
+{
+  "created_at": "2026-12-18T02:52:00Z",
+  "sources": {
+    "ciphernex": "https://github.com/TharuPinsara/CipherNex-301 public Stage 2 telemetry capture",
+    "ctf_training": "https://github.com/w1eat/ctf-forensics-training public Chinese CTF forensics training materials",
+    "blacklotus": "https://github.com/MontyMahapatra/operation-black-lotus-dfir-ctf public training image"
+  },
+  "validated": [
+    {
+      "sample": "CipherNex Stage 2/telemetry_burst.pcap",
+      "capability": "UDP datagram stream assembly without TCP overlap trimming, FRAME:<index> reassembly, cumulative base64 prefix decoding",
+      "exact_result": "CIPHERNEX{fragmented_udp_burst_recovered}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/01_file/unknown.dat",
+      "capability": "content-aware PNG detection despite .dat extension and PNG textual metadata base64 decoding",
+      "exact_result": "flag{file_type_before_extension}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/02_png/broken_width.png",
+      "capability": "PNG width/CRC repair plus Comment extraction",
+      "exact_result": "flag{crc_checks_the_hypothesis}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/03_lsb/quiet.png",
+      "capability": "PNG red-channel LSB extraction",
+      "exact_result": "flag{one_bit_one_clue}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/04_archive/carrier.bin",
+      "capability": "embedded ZIP carving and recursive extraction",
+      "exact_result": "flag{offsets_make_carving_repeatable}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/05_disk/tiny_fat16.dd",
+      "capability": "FAT16 disk parsing and deleted-entry recovery",
+      "exact_result": "flag{deleted_entry_is_a_clue}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/06_sqlite/case.db",
+      "capability": "SQLite business-record recovery/scan",
+      "exact_result": "flag{query_the_schema_first}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/public_examples/garden_demo.jpg",
+      "capability": "JPEG trailing/plaintext hidden-string extraction",
+      "exact_result": "flag{strings_see_more_than_pixels}",
+      "status": "passed"
+    },
+    {
+      "sample": "ctf-forensics-training/public_examples/cat_demo.jpg",
+      "capability": "JPEG XMP metadata extraction and embedded base64 token decoding",
+      "exact_result": "flag{metadata_then_base64}",
+      "status": "passed"
+    },
+    {
+      "sample": "synthetic forged-flag ZIP",
+      "capability": "clear forged encrypted flag bits in local and central ZIP headers only when plaintext validates",
+      "exact_result": "flag{hello_forensics}",
+      "status": "passed"
+    },
+    {
+      "sample": "operation-black-lotus/KRISHNA-PC_CASE01.zip",
+      "capability": "FAT16 boot-sector disk-image recognition despite .raw extension; filesystem tree extraction",
+      "exact_result": "10 filesystem entries and 6 training artifacts extracted with no triage errors",
+      "status": "passed"
+    }
+  ],
+  "remaining_semantic_gaps": [
+    "multi-log correlation such as deriving flag{IP_HHMMSS} from access.log plus audit.jsonl is represented as evidence but not yet automatically joined into a synthetic flag",
+    "synthetic memory-training summaries are parsed as files but cannot be executed as real Volatility memory images"
+  ]
+}

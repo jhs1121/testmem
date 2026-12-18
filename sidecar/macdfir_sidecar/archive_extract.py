@@ -147,6 +147,59 @@ def safe_extract_zip(archive_path: Path, destination: Path, max_files: int, max_
     return extracted, skipped, extracted_bytes, password_used
 
 
+def strip_zip_encryption_flags(archive_path: Path, destination: Path, max_files: int, max_bytes: int) -> tuple[int, int, int] | None:
+    """Recover ZIPs whose encrypted flag bit was forged but payload is plain.
+
+    CTF/exam samples sometimes set bit 0 in both local and central headers even
+    though no encryption was applied. Clearing the bit is format repair, not
+    decryption; genuinely encrypted entries fail CRC/structure validation and
+    are rejected by the normal zip reader.
+    """
+    try:
+        if archive_path.stat().st_size > 512 * 1024 * 1024:
+            return None
+        data = bytearray(archive_path.read_bytes())
+    except OSError:
+        return None
+    patched = 0
+    position = 0
+    while True:
+        position = data.find(b"PK\x03\x04", position)
+        if position < 0 or position + 8 > len(data):
+            break
+        if data[position + 6] & 1:
+            data[position + 6] &= 0xFE
+            patched += 1
+        position += 4
+    position = 0
+    while True:
+        position = data.find(b"PK\x01\x02", position)
+        if position < 0 or position + 10 > len(data):
+            break
+        if data[position + 8] & 1:
+            data[position + 8] &= 0xFE
+            patched += 1
+        position += 4
+    if not patched:
+        return None
+    repaired = destination.parent / (archive_path.name + ".encryption-flags-cleared.zip")
+    try:
+        repaired.write_bytes(bytes(data))
+        for child in destination.iterdir():
+            if child.is_dir():
+                shutil.rmtree(child, ignore_errors=True)
+            else:
+                child.unlink(missing_ok=True)
+        extracted, skipped, extracted_bytes, _password_used = safe_extract_zip(repaired, destination, max_files, max_bytes, None)
+        if extracted:
+            return extracted, skipped, extracted_bytes
+    except Exception:
+        pass
+    finally:
+        repaired.unlink(missing_ok=True)
+    return None
+
+
 def sevenzip_binary() -> Path | None:
     bundled = toolchain_root() / "binaries" / "sevenzip" / "7zz"
     if bundled.exists():
@@ -830,35 +883,41 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
                 except (ValueError, zipfile.BadZipFile) as zip_error:
-                    if sevenzip_binary() is None:
+                    repaired_result = strip_zip_encryption_flags(archive_path, payload_dir, max_files, max_bytes)
+                    if repaired_result:
+                        extracted, skipped, extracted_bytes = repaired_result
+                        password_used = False
+                        mode = "zip-encryption-flags-cleared"
+                    elif sevenzip_binary() is None:
                         raise
-                    for child in payload_dir.iterdir():
-                        if child.is_dir():
-                            shutil.rmtree(child, ignore_errors=True)
-                        else:
-                            child.unlink(missing_ok=True)
-                    try:
-                        extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
-                        mode = "zip-7zip-engine"
-                    except ValueError:
-                        bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=30, attack=False)
-                        if bkcrack_result:
-                            extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
-                        else:
-                            cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
-                            if cracked_password:
-                                try:
-                                    extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, cracked_password)
-                                    mode = "zip-john-cracked"
-                                except ValueError:
-                                    extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
-                                    mode = "zip-7zip-john-cracked"
+                    else:
+                        for child in payload_dir.iterdir():
+                            if child.is_dir():
+                                shutil.rmtree(child, ignore_errors=True)
                             else:
-                                bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=90, attack=True)
-                                if bkcrack_result:
-                                    extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
+                                child.unlink(missing_ok=True)
+                        try:
+                            extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, password, timeout)
+                            mode = "zip-7zip-engine"
+                        except ValueError:
+                            bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=30, attack=False)
+                            if bkcrack_result:
+                                extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
+                            else:
+                                cracked_password = crack_password_for_archive(case_path, evidence_id, archive_path, password, timeout=20)
+                                if cracked_password:
+                                    try:
+                                        extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, cracked_password)
+                                        mode = "zip-john-cracked"
+                                    except ValueError:
+                                        extracted, skipped, extracted_bytes, password_used = safe_extract_sevenzip(archive_path, payload_dir, max_files, max_bytes, cracked_password, timeout)
+                                        mode = "zip-7zip-john-cracked"
                                 else:
-                                    raise zip_error
+                                    bkcrack_result = try_bkcrack_extract(archive_path, payload_dir, max_files, max_bytes, timeout=90, attack=True)
+                                    if bkcrack_result:
+                                        extracted, skipped, extracted_bytes, password_used, mode = bkcrack_result
+                                    else:
+                                        raise zip_error
         elif archive_path.suffix.lower() == ".ad1":
             from .ad1_image import extract_ad1_payload
             mode = "ad1-logical-image"

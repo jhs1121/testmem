@@ -1,0 +1,329 @@
+{
+  "generated_at": "2026-12-18T02:43:24.375136Z",
+  "discovery_round": "round6-github-api-chinese",
+  "queries": [
+    "CTF 取证",
+    "电子取证 CTF",
+    "数字取证 CTF",
+    "CTF Misc 取证",
+    "网鼎杯 取证",
+    "强网杯 取证",
+    "陇剑杯 取证",
+    "美亚杯 取证",
+    "长安杯 取证",
+    "蓝帽杯 取证",
+    "数证杯 取证",
+    "CTF 内存取证",
+    "CTF 流量分析"
+  ],
+  "candidate_count": 38,
+  "cloned": 35,
+  "already_present": 1,
+  "failed": 2,
+  "items": [
+    {
+      "repo": "tools-web/JANUS",
+      "url": "https://github.com/tools-web/JANUS",
+      "size_kb": 12823,
+      "stars": 0,
+      "description": "JANUS Desktop · 面向 CTF、数字取证与代码分析的 Windows AI Agent 工作台。支持多 Agent 协作、模型直聊、MCP 与行动复核。仅限合法、获授权的非商业用途。",
+      "status": "ok"
+    },
+    {
+      "repo": "dslsdzc/rev-skills",
+      "url": "https://github.com/dslsdzc/rev-skills",
+      "size_kb": 3163,
+      "stars": 314,
+      "description": "122 个逆向工程 AI 技能：恶意软件分析 / 软件逆向 / 固件嵌入式 / 协议逆向 / 移动应用 / 脱壳反混淆 / 软件破解 / 漏洞挖掘 / 托管代码 / 取证情报 / CTF。",
+      "status": "ok"
+    },
+    {
+      "repo": "hilyary/LensAnalysis",
+      "url": "https://github.com/hilyary/LensAnalysis",
+      "size_kb": 7778,
+      "stars": 82,
+      "description": "析镜 LensAnalysis是一款基于 Volatility 3 框架的图形化内存取证工具，专为 CTF 竞赛和安全研究设计。",
+      "status": "ok"
+    },
+    {
+      "repo": "DyNooob/ForensicsPP",
+      "url": "https://github.com/DyNooob/ForensicsPP",
+      "size_kb": 35532,
+      "stars": 21,
+      "description": "Browser-local digital forensics workbench · 浏览器取证工作台，支持完整离线分发",
+      "status": "ok"
+    },
+    {
+      "repo": "Naga5aki/ctf-pentest-forensics-skills",
+      "url": "https://github.com/Naga5aki/ctf-pentest-forensics-skills",
+      "size_kb": 65,
+      "stars": 0,
+      "description": "CTF 解题、授权渗透测试与电子取证的 16 个实用 skills。",
+      "status": "ok"
+    },
+    {
+      "repo": "sajunan/docs.sajunan.cn",
+      "url": "https://github.com/sajunan/docs.sajunan.cn",
+      "size_kb": 2637,
+      "stars": 0,
+      "description": "面向 CTF 新手的系统化学习手册：密码学、Web、Pwn、Reverse、Misc、取证、区块链与 AI 安全。",
+      "status": "ok"
+    },
+    {
+      "repo": "w1eat/ctf-forensics-training",
+      "url": "https://github.com/w1eat/ctf-forensics-training",
+      "size_kb": 372045,
+      "stars": 1,
+      "description": "CTF 取证基础专项培训资料与学习平台",
+      "status": "fail: warning: Clone succeeded, but checkout failed. You can inspect what was checked out with 'git status' and retry with 'git restore --source=HEAD :/'  "
+    },
+    {
+      "repo": "flynow-harness/dsh-plugin-ctf-kit",
+      "url": "https://github.com/flynow-harness/dsh-plugin-ctf-kit",
+      "size_kb": 130,
+      "stars": 1,
+      "description": "DeepSeek Harness 插件：CTF 解题工具箱 — 编解码链 / 古典密码 / 哈希识别 / 文件取证 / PNG LSB 隐写 / JWT / Pwn 辅助，含侧边栏题板工作台；零运行时依赖，88 个单测 + 集成冒烟 + CI",
+      "status": "ok"
+    },
+    {
+      "repo": "ggvchen/ctf-ops",
+      "url": "https://github.com/ggvchen/ctf-ops",
+      "size_kb": 2869,
+      "stars": 1,
+      "description": "CTF/AWD 作战辅助系统：SSH 运维、业务备份、扫描与批量利用、自动交 flag、日志与流量取证、WAF 旁路防护、本地 AI 研判",
+      "status": "ok"
+    },
+    {
+      "repo": "Yilanchia/Verdex",
+      "url": "https://github.com/Yilanchia/Verdex",
+      "size_kb": 376,
+      "stars": 1,
+      "description": "Verdex 是一套证据优先的本地安全研究工具集:源码审计、逆向、pwn、web 侦察与攻防辅助,并通过 MCP 让大模型(如 DeepSeek、Claude Code)自主编排这些能力——不是一张静态工具台,而是一个大模型主导的分析/取证/验证链(全程只读分析、只生成文本,不执行目标、不发起网络请求)。",
+      "status": "ok"
+    },
+    {
+      "repo": "guraove/ByteTrail",
+      "url": "https://github.com/guraove/ByteTrail",
+      "size_kb": 20,
+      "stars": 0,
+      "description": "项目名称： ByteTrail — Follow the Bytes, Find the Truth 项目定位： 面向 CTF 初学者的隐私优先、可视化文件取证工具。 我把第一版确定为纯前端应用：不需要服务器、数据库、API Key 或付费服务，用户上传的文件只在浏览器内分析，不发送到外部服务器。 目前已经完成了文件分析引擎的首轮实现，12 项单元测试全部通过，包括伪装文件检测、PNG 结构解析、ZIP 条目读取、字符串提取、十六进制查看及异常输入处理。",
+      "status": "ok"
+    },
+    {
+      "repo": "Henglie/EB-Anti-Virtualization-VM",
+      "url": "https://github.com/Henglie/EB-Anti-Virtualization-VM",
+      "size_kb": 46651,
+      "stars": 161,
+      "description": "EternalBlaze 调试级去虚拟化虚拟机（2026）基于 VMware 16.1.2 与 Windows 10 1909 专业版，专为逆向工程、病毒分析、CTF 竞赛等高安全需求场景设计。通过整合最新去虚拟化技术，有效绕过主流强壳软件的虚拟机检测。提供基础原型机（EB0）与预装全套逆向工具的成品机（EB1）两个版本，支持快照回溯、文件便捷传输、远程内核调试及秘钥软件持久化等功能。适用于流氓软件取证、DRM研究、驱动开发等，但不支持 DX12 游戏及部分新型 DRM 视频播放。强调仅限合法学习研究，严禁用于盗录或作弊。",
+      "status": "ok"
+    },
+    {
+      "repo": "wakawakalululu/SecOne",
+      "url": "https://github.com/wakawakalululu/SecOne",
+      "size_kb": 1126,
+      "stars": 0,
+      "description": "SecOne - 本地 AI 安全分析工作台：离线优先的 CTF/取证静态分析桌面工具（Windows, PySide6 + llama.cpp）",
+      "status": "ok"
+    },
+    {
+      "repo": "ggvchen/linux-log-analysis",
+      "url": "https://github.com/ggvchen/linux-log-analysis",
+      "size_kb": 78,
+      "stars": 1,
+      "description": "零依赖 Linux 日志取证技能：一条命令从 auth.log / access.log / cron.log 还原攻击者 IP、getshell、提权与持久化后门时间线",
+      "status": "ok"
+    },
+    {
+      "repo": "ggvchen/pcap-forensics",
+      "url": "https://github.com/ggvchen/pcap-forensics",
+      "size_kb": 49,
+      "stars": 1,
+      "description": "零依赖 pcap 流量取证工具与 WorkBuddy 技能：不装 Wireshark 也能还原扫描/注入/上传木马/WebShell/外联全链路",
+      "status": "ok"
+    },
+    {
+      "repo": "LovelyTeams/LovelyMiscLab",
+      "url": "https://github.com/LovelyTeams/LovelyMiscLab",
+      "size_kb": 13214,
+      "stars": 91,
+      "description": "面向取证的节点式可视化工作台 —— 像 ComfyUI 一样搭工作流，专为编码解密、隐写取证、图像分析、密码学而生。",
+      "status": "ok"
+    },
+    {
+      "repo": "haiou-666/Haiou-workshop",
+      "url": "https://github.com/haiou-666/Haiou-workshop",
+      "size_kb": 57180,
+      "stars": 260,
+      "description": "海鸥工坊（Haiou Workshop）｜面向逆向工程、授权渗透测试与安全研发的 AI 专业工作台。内置rea逆向流程，融合 Codex、Claude Code 与 DeepSeek Harness，整合专业技能库、REA 分析能力及按需工具链，辅助开展二进制分析、Web/API 安全评估、代码审计、CTF、数字取证、移动端与协议分析。覆盖任务拆解、脚本编写、工具分析、证据整理、修复建议与技术报告等工作环节，让 AI 深入参与专业分析与开发实践。",
+      "status": "ok"
+    },
+    {
+      "repo": "xl5820894-source/rev-skills",
+      "url": "https://github.com/xl5820894-source/rev-skills",
+      "size_kb": 2317,
+      "stars": 1,
+      "description": "122 个逆向工程 AI 技能：恶意软件分析 / 软件逆向 / 固件嵌入式 / 协议逆向 / 移动应用 / 脱壳反混淆 / 软件破解 / 漏洞挖掘 / 托管代码 / 取证情报 / CTF。",
+      "status": "exists"
+    },
+    {
+      "repo": "jacek4yang-labs/auto-ctf",
+      "url": "https://github.com/jacek4yang-labs/auto-ctf",
+      "size_kb": 516,
+      "stars": 0,
+      "description": "纯 Rust CTF 解题工具链：RSA/格密码/PRNG/取证/pcwn/编码/平台 I/O，零 Python 运行时依赖",
+      "status": "ok"
+    },
+    {
+      "repo": "MacarPeng/CTF-agents",
+      "url": "https://github.com/MacarPeng/CTF-agents",
+      "size_kb": 428,
+      "stars": 4,
+      "description": "长城杯 CTF 人机协同 AI Agent（V3.0）：Web 全自动解题 + 文件/取证 AI 辅助分析",
+      "status": "ok"
+    },
+    {
+      "repo": "JiuZero/90sqli-skills",
+      "url": "https://github.com/JiuZero/90sqli-skills",
+      "size_kb": 43,
+      "stars": 2,
+      "description": "面向已授权渗透测试 / CTF / 靶场场景的 SQL 注入验证与取证 AI Skill，将测试固化为低噪声、证据化、可复核的六环节流程。",
+      "status": "ok"
+    },
+    {
+      "repo": "ryh-xiaoren791/Network-Traffic-Security-project",
+      "url": "https://github.com/ryh-xiaoren791/Network-Traffic-Security-project",
+      "size_kb": 630,
+      "stars": 0,
+      "description": "Windows 终端流量安全检测分析系统：实时流量监测、22 种攻击类型检测、离线 PCAP 分析、CTF 取证（NetScope）",
+      "status": "fail: warning: Clone succeeded, but checkout failed. You can inspect what was checked out with 'git status' and retry with 'git restore --source=HEAD :/'  "
+    },
+    {
+      "repo": "x7peeps/behaviorscope",
+      "url": "https://github.com/x7peeps/behaviorscope",
+      "size_kb": 19,
+      "stars": 0,
+      "description": "BehaveScope 离线软件行为分析器 — Offline software behavior analyzer for CTF/应急/红队现场. 一条命令分析样本行为(静态+动态+取证+流量), 纯本地离线闭环, 输出可提交报告. 署名 x7peeps",
+      "status": "ok"
+    },
+    {
+      "repo": "Tokeii0/LovelyMem",
+      "url": "https://github.com/Tokeii0/LovelyMem",
+      "size_kb": 78407,
+      "stars": 1785,
+      "description": "基于Memprocfs和Volatility的可视化内存取证工具",
+      "status": "ok"
+    },
+    {
+      "repo": "7-yuan/ctf-pcap-analysis",
+      "url": "https://github.com/7-yuan/ctf-pcap-analysis",
+      "size_kb": 17,
+      "stars": 0,
+      "description": "CTF/取证 PCAP 流量分析 skill for opencode",
+      "status": "ok"
+    },
+    {
+      "repo": "twitwyb/ctf-forensics-toolkit",
+      "url": "https://github.com/twitwyb/ctf-forensics-toolkit",
+      "size_kb": 48,
+      "stars": 0,
+      "description": "取证一把梭 v1.0.0 —   CTF取证工具，支持CLI+GUI拖拽分析\"",
+      "status": "ok"
+    },
+    {
+      "repo": "Cava1i/YGGDRASIL_OS",
+      "url": "https://github.com/Cava1i/YGGDRASIL_OS",
+      "size_kb": 5937,
+      "stars": 4,
+      "description": "一个专为非即时判分的 CTF 及电子数字取证竞赛打造的团队协作系统，旨在协助团队进行证据收集、答案比对、Writeups管理以及最终结果的提交。",
+      "status": "ok"
+    },
+    {
+      "repo": "watermelon1221/Newstar_week3-5",
+      "url": "https://github.com/watermelon1221/Newstar_week3-5",
+      "size_kb": 42,
+      "stars": 6,
+      "description": "本文总结了多个CTF题目的解题思路和步骤，涵盖了Misc、Web和区块链等多个领域。通过分析日志、流量、内存取证、智能合约等不同题型，展示了如何利用技术手段获取flag。 在Misc题目中，通过日志分析、流量分析、应急响应等方法解决问题；Web题目涉及SSTI、SSRF、文件上传绕过等漏洞利用；区块链题目则通过分析智能合约漏洞进行攻击。 每个题目都详细记录了分析过程、漏洞利用方法和最终flag获取的完整流程，为CTF比赛和网络安全学习提供了实用参考。",
+      "status": "ok"
+    },
+    {
+      "repo": "Tokeii0/VolatilityPro",
+      "url": "https://github.com/Tokeii0/VolatilityPro",
+      "size_kb": 15416,
+      "stars": 351,
+      "description": "一款用于自动化处理内存取证的Python脚本，并提供GUI界面",
+      "status": "ok"
+    },
+    {
+      "repo": "BiboCat/hust-coursework",
+      "url": "https://github.com/BiboCat/hust-coursework",
+      "size_kb": 32492,
+      "stars": 0,
+      "description": "华中科技大学 网络空间安全 本科课程实验与课程设计归档（2025秋-2026春）：网络流量分析与图算法可视化系统 / TFTP协议实现(RFC1350) / 网络安全综合实践 / 计算机组成原理CPU设计",
+      "status": "ok"
+    },
+    {
+      "repo": "mxyww/cyberlab",
+      "url": "https://github.com/mxyww/cyberlab",
+      "size_kb": 5,
+      "stars": 0,
+      "description": "集 CTF 知识管理与网络流量分析于一体的安全平台。",
+      "status": "ok"
+    },
+    {
+      "repo": "chu0119/liuliang-audit",
+      "url": "https://github.com/chu0119/liuliang-audit",
+      "size_kb": 230,
+      "stars": 1,
+      "description": "专业流量分析审计 Claude Code Skill — pcap 全类型分析（攻防/应急响应/CTF），输出 MD 报告 + HTML 可视化 + MISP IOC 清单",
+      "status": "ok"
+    },
+    {
+      "repo": "cns1rius/NTLMTrace",
+      "url": "https://github.com/cns1rius/NTLMTrace",
+      "size_kb": 2138,
+      "stars": 0,
+      "description": "CTF 流量分析中 从多种协议自动提取NetNTLMv2 hashes",
+      "status": "ok"
+    },
+    {
+      "repo": "sheepking-oss/Rust-Python-Vue-3-Web-SQL-",
+      "url": "https://github.com/sheepking-oss/Rust-Python-Vue-3-Web-SQL-",
+      "size_kb": 51,
+      "stars": 0,
+      "description": "面向 CTF 竞赛的高性能流量分析沙盒。Rust 构建底层的极速流量包解析引擎，Python 负责对切片后的流量进行正则特征提取（如定位 SQL 注入）并进行漏洞重放测试，前端负责直观呈现分析结果。",
+      "status": "ok"
+    },
+    {
+      "repo": "Arinue/CTF-NetA",
+      "url": "https://github.com/Arinue/CTF-NetA",
+      "size_kb": 2112,
+      "stars": 770,
+      "description": "CTF-NetA是一款专门针对CTF比赛的网络流量分析工具，可以对常见的网络流量进行分析，快速自动获取flag。",
+      "status": "ok"
+    },
+    {
+      "repo": "ProbiusOfficial/n3tfl0w-labs",
+      "url": "https://github.com/ProbiusOfficial/n3tfl0w-labs",
+      "size_kb": 3224,
+      "stars": 51,
+      "description": "【Hello-CTF labs】一个流量分析的研究辅助/学习靶场",
+      "status": "ok"
+    },
+    {
+      "repo": "rosynirvana/USBKeyboardAnalyse",
+      "url": "https://github.com/rosynirvana/USBKeyboardAnalyse",
+      "size_kb": 14,
+      "stars": 0,
+      "description": "用于ctf键盘流量分析的脚本，支持Alt+num输入的字符",
+      "status": "ok"
+    },
+    {
+      "repo": "IHK-001/CTF_MISC_script",
+      "url": "https://github.com/IHK-001/CTF_MISC_script",
+      "size_kb": 24,
+      "stars": 15,
+      "description": "CTF misc usb键盘，鼠标，数位板流量分析脚本，图片宽高修复脚本",
+      "status": "ok"
+    }
+  ]
+}

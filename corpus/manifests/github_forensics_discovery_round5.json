@@ -1,0 +1,725 @@
+{
+  "generated_at": "2026-12-18T02:38:04.392589Z",
+  "discovery_round": "round5-github-api",
+  "queries": [
+    "forensics ctf writeups",
+    "dfir ctf forensics",
+    "memory forensics ctf",
+    "android forensics ctf",
+    "ios forensics ctf",
+    "steganography forensics ctf",
+    "磁盘取证 比赛",
+    "电子数据取证 比赛",
+    "misc forensic ctf"
+  ],
+  "candidate_count": 88,
+  "cloned": 64,
+  "already_present": 22,
+  "failed": 2,
+  "items": [
+    {
+      "repo": "devploit/awesome-ctf-resources",
+      "url": "https://github.com/devploit/awesome-ctf-resources",
+      "size_kb": 146,
+      "stars": 824,
+      "description": "Awesome CTF resources: curated list of Capture The Flag tools, platforms, frameworks, writeups and courses for beginner and experienced players 🚩",
+      "status": "ok"
+    },
+    {
+      "repo": "Abdowaer098/Wa3r-OffSec-Kit",
+      "url": "https://github.com/Abdowaer098/Wa3r-OffSec-Kit",
+      "size_kb": 163,
+      "stars": 243,
+      "description": "🔐 Offensive security knowledge base — 50+ docs covering web exploitation, bug bounty, privilege escalation, CTF writeups, APT emulation, and forensics. Real payloads, real workflows, built from the field.",
+      "status": "ok"
+    },
+    {
+      "repo": "ByamB4/Common-CTF-Challenges",
+      "url": "https://github.com/ByamB4/Common-CTF-Challenges",
+      "size_kb": 9789,
+      "stars": 152,
+      "description": "Common CTF Challenges is a collection of tools and resources to help individuals improve their Capture the Flag (CTF) skills. Cover a wide range of challenges, from cryptography to reverse engineering.",
+      "status": "ok"
+    },
+    {
+      "repo": "Prune2000/prune2000.github.io",
+      "url": "https://github.com/Prune2000/prune2000.github.io",
+      "size_kb": 25589,
+      "stars": 37,
+      "description": "My security blog: CTF writeups, pentesting experiments, network forensics, and a long chaotic list of tools. https://prune2000.github.io/",
+      "status": "ok"
+    },
+    {
+      "repo": "noob-atbash/CTF-writeups",
+      "url": "https://github.com/noob-atbash/CTF-writeups",
+      "size_kb": 56117,
+      "stars": 22,
+      "description": "Things we learned from Capture The Flag hacking competitions we participated in",
+      "status": "exists"
+    },
+    {
+      "repo": "0xgbreil/CyberTalents-Digital-Forensics-CTFs",
+      "url": "https://github.com/0xgbreil/CyberTalents-Digital-Forensics-CTFs",
+      "size_kb": 9832,
+      "stars": 16,
+      "description": "This repository contains writeups and solutions for all Digital Forensics challenges on the CyberTalents platform.",
+      "status": "exists"
+    },
+    {
+      "repo": "brootware/CTF-Writeups",
+      "url": "https://github.com/brootware/CTF-Writeups",
+      "size_kb": 42707,
+      "stars": 15,
+      "description": "Write ups to the CTF problems online. ",
+      "status": "exists"
+    },
+    {
+      "repo": "hackenproof-public/CTF-Toolkit",
+      "url": "https://github.com/hackenproof-public/CTF-Toolkit",
+      "size_kb": 4,
+      "stars": 14,
+      "description": "A curated list of tools, online resources and writeups useful for CTF players (crypto, pwn, web, forensics, reverse, recon, etc.). Add PRs / suggestions — every contribution welcome.",
+      "status": "ok"
+    },
+    {
+      "repo": "The-Debarghya/TryHackMe-Writeups",
+      "url": "https://github.com/The-Debarghya/TryHackMe-Writeups",
+      "size_kb": 27893,
+      "stars": 11,
+      "description": "Writeups/walkthroughs for TryHackMe PwnBoxes/Challenges/Rooms",
+      "status": "exists"
+    },
+    {
+      "repo": "sahil3276/NCIIPC-Pentathon-1.0",
+      "url": "https://github.com/sahil3276/NCIIPC-Pentathon-1.0",
+      "size_kb": 3757,
+      "stars": 11,
+      "description": "Writeups for NCIIPC Pentathon 1.0. Categories WEB, Forensics , Reversing, Pwn , OT & Mobile",
+      "status": "exists"
+    },
+    {
+      "repo": "noamgariani11/picoGym-Exclusive-Writeup",
+      "url": "https://github.com/noamgariani11/picoGym-Exclusive-Writeup",
+      "size_kb": 17,
+      "stars": 8,
+      "description": "picoGym Exclusive Writeup with the solutions for the challenges.",
+      "status": "ok"
+    },
+    {
+      "repo": "G1assioS/CyberRookie-Digital-Forensics",
+      "url": "https://github.com/G1assioS/CyberRookie-Digital-Forensics",
+      "size_kb": 16,
+      "stars": 3,
+      "description": "Public learning resources for Digital Forensics, CTF Forensics and Professional DFIR by G1assioS for CyberRookie.",
+      "status": "ok"
+    },
+    {
+      "repo": "phempshall/ctf-dfir-steganography",
+      "url": "https://github.com/phempshall/ctf-dfir-steganography",
+      "size_kb": 1858,
+      "stars": 1,
+      "description": "A collection of my steganography digital forensics capture the flag challenges.",
+      "status": "exists"
+    },
+    {
+      "repo": "devarjya27/dfir-CTF-archive",
+      "url": "https://github.com/devarjya27/dfir-CTF-archive",
+      "size_kb": 63,
+      "stars": 1,
+      "description": "A repository logging the better ctf challenges I've come across in the domains of digital forensics, incident response and malware analysis",
+      "status": "ok"
+    },
+    {
+      "repo": "DAV0H/ctf-writeups",
+      "url": "https://github.com/DAV0H/ctf-writeups",
+      "size_kb": 13,
+      "stars": 1,
+      "description": "My write-ups of forensics, DFIR and blue-team challenges from TryHackMe, CyberDefenders and Blue Team Labs Online, with ATT&CK mapping and detection notes. No flags.",
+      "status": "exists"
+    },
+    {
+      "repo": "Saadi-Khan100/ctf-writeups",
+      "url": "https://github.com/Saadi-Khan100/ctf-writeups",
+      "size_kb": 139,
+      "stars": 1,
+      "description": "Red team and blue team CTF writeups with full command chains, working exploit code and forensic analysis",
+      "status": "exists"
+    },
+    {
+      "repo": "M3RICK/WriteUps",
+      "url": "https://github.com/M3RICK/WriteUps",
+      "size_kb": 7163,
+      "stars": 1,
+      "description": "Vulnerability research with an upstream fix, DFIR investigations, a CVE analysis with detection rules, and CTF write-ups. PDF, written in Typst.",
+      "status": "exists"
+    },
+    {
+      "repo": "fyfhcgch/Fnet",
+      "url": "https://github.com/fyfhcgch/Fnet",
+      "size_kb": 2707,
+      "stars": 1,
+      "description": "面向 CTF 与流量取证的开源分析工具箱：pcap/pcapng 抓包与文本日志统一分析，54 项功能（协议还原、凭据提取、Modbus 寄存器隐写检测、日志审计），本地 WebUI + CLI，纯标准库、抓包解析依赖 tshark。An open-source CTF & forensics toolkit for captures and text logs.",
+      "status": "ok"
+    },
+    {
+      "repo": "GULJAR-E-MOSTAFA/awesome-osint-toolkit",
+      "url": "https://github.com/GULJAR-E-MOSTAFA/awesome-osint-toolkit",
+      "size_kb": 23,
+      "stars": 0,
+      "description": "A curated collection of 250+ OSINT tools, frameworks, and resources for CTF players, ethical hackers, bug bounty hunters, digital forensics, threat intelligence, penetration testing, and cybersecurity research. Covers reconnaissance, SOCMINT, GEOINT, DFIR, malware analysis, and more.",
+      "status": "ok"
+    },
+    {
+      "repo": "pedhskate/CTFs_DFIR_Malware",
+      "url": "https://github.com/pedhskate/CTFs_DFIR_Malware",
+      "size_kb": 848,
+      "stars": 0,
+      "description": "Forensics and Malware CTFs",
+      "status": "ok"
+    },
+    {
+      "repo": "VanhNguyen2710/ctf-forensics_writeup",
+      "url": "https://github.com/VanhNguyen2710/ctf-forensics_writeup",
+      "size_kb": 36383,
+      "stars": 0,
+      "description": "DFIR WU",
+      "status": "ok"
+    },
+    {
+      "repo": "MontyMahapatra/operation-black-lotus-dfir-ctf",
+      "url": "https://github.com/MontyMahapatra/operation-black-lotus-dfir-ctf",
+      "size_kb": 8206,
+      "stars": 0,
+      "description": "Operation Black Lotus — story-driven Digital Forensics CTF with 40 correlated flags and multi-source forensic evidence.",
+      "status": "ok"
+    },
+    {
+      "repo": "jynxora/dfir-ctf-lite-challenges",
+      "url": "https://github.com/jynxora/dfir-ctf-lite-challenges",
+      "size_kb": 290,
+      "stars": 0,
+      "description": "🔍 Hands-on DFIR (Digital Forensics & Incident Response) challenges from my 700-day skill-building journey — includes Linux-based CTF-lite tasks, terminal investigations, and structured write-ups.",
+      "status": "ok"
+    },
+    {
+      "repo": "karthik997/Forensic_Toolkit",
+      "url": "https://github.com/karthik997/Forensic_Toolkit",
+      "size_kb": 441,
+      "stars": 94,
+      "description": "Major tools used for Digital Forensic Investigation, includes tools used for Image, Audio, Memory, Network and Disk Image data analysis. Helpful resource for CTF Challenges.",
+      "status": "ok"
+    },
+    {
+      "repo": "AdityaSec/Vol-GUI",
+      "url": "https://github.com/AdityaSec/Vol-GUI",
+      "size_kb": 25,
+      "stars": 48,
+      "description": "A Python based GUI for volatility. Made by keeping CTFs in focus. Basic memory forensics in Clicks.",
+      "status": "ok"
+    },
+    {
+      "repo": "Tokeii0/StarMem",
+      "url": "https://github.com/Tokeii0/StarMem",
+      "size_kb": 3778,
+      "stars": 14,
+      "description": "StarMem: a Rust memory forensics engine for Windows and Linux",
+      "status": "ok"
+    },
+    {
+      "repo": "Cristallin2006/DSH-CTF-Mode",
+      "url": "https://github.com/Cristallin2006/DSH-CTF-Mode",
+      "size_kb": 5000,
+      "stars": 5,
+      "description": "CTF and security analysis skills for DeepSeek Harness (DSH): supervised continuable Solvers, scoped structured memory, durable task state, and evidence review. TSecBench v1 local mode: 96.94, 71/74 flags. 持续型子代理编排、结构化记忆与证据复核。",
+      "status": "ok"
+    },
+    {
+      "repo": "dale-lakes/Ultimate",
+      "url": "https://github.com/dale-lakes/Ultimate",
+      "size_kb": 1567,
+      "stars": 2,
+      "description": "CTF Forensics Tool to analyze different filesystems, network captures, and memory dumps",
+      "status": "fail: warning: Clone succeeded, but checkout failed. You can inspect what was checked out with 'git status' and retry with 'git restore --source=HEAD :/'  "
+    },
+    {
+      "repo": "ayadseghairi/BaroudX",
+      "url": "https://github.com/ayadseghairi/BaroudX",
+      "size_kb": 1945,
+      "stars": 2,
+      "description": "BaroudX is a powerful cybersecurity toolkit for ethical hackers and CTF players. It features modules for network analysis, cryptography, memory forensics, webcam access, and DDoS simulation. Built for speed, stealth, and extensibility. For authorized use only.",
+      "status": "ok"
+    },
+    {
+      "repo": "abiral-timalsina/Digital-Forensics-Labs",
+      "url": "https://github.com/abiral-timalsina/Digital-Forensics-Labs",
+      "size_kb": 6544,
+      "stars": 1,
+      "description": "CTF-style disk and memory forensics labs with police-case scenarios",
+      "status": "ok"
+    },
+    {
+      "repo": "Gurleen-Brar/ComputerForensics-CTFs",
+      "url": "https://github.com/Gurleen-Brar/ComputerForensics-CTFs",
+      "size_kb": 8476,
+      "stars": 1,
+      "description": "This repository contains write-ups for digital forensics challenges, focusing on memory analysis, disk imaging, metadata examination, and data recovery. Each write-up includes objectives, tools used, and a structured step-by-step methodology for solving the challenge.",
+      "status": "exists"
+    },
+    {
+      "repo": "dabai-sec/ctf-writeups",
+      "url": "https://github.com/dabai-sec/ctf-writeups",
+      "size_kb": 25,
+      "stars": 1,
+      "description": "CTF writeups and security research notes: binary exploitation, reverse engineering, memory forensics. All work in authorized lab/CTF environments.",
+      "status": "exists"
+    },
+    {
+      "repo": "Jazib-Ahmed1/HA-Forensics-Vulnhub-",
+      "url": "https://github.com/Jazib-Ahmed1/HA-Forensics-Vulnhub-",
+      "size_kb": 372,
+      "stars": 1,
+      "description": "A detailed forensics-focused CTF walkthrough from VulnHub's HA: Forensics machine — involving memory dumps, metadata, password cracking, and privilege escalation",
+      "status": "ok"
+    },
+    {
+      "repo": "BGMloop/STDU-Volatility-Flag",
+      "url": "https://github.com/BGMloop/STDU-Volatility-Flag",
+      "size_kb": 6,
+      "stars": 1,
+      "description": "MemLabs six labs is an educational, basic set of CTF-styled challenges designed to inspire students, security researchers, and CTF gamers to explore the field of Memory Forensics.",
+      "status": "ok"
+    },
+    {
+      "repo": "sifatnotes/secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs",
+      "url": "https://github.com/sifatnotes/secbyte-rfid-nfc-card-cloning-hardware-hacking-firmware-ctf-labs",
+      "size_kb": 5,
+      "stars": 1,
+      "description": "A practical collection of cybersecurity CTF labs covering RFID/NFC contactless card cloning (MIFARE Classic, TapTrace, access badge forensics), hardware reverse engineering (controller teardowns, EEPROM memory analysis, logic analyzers, SPI/I2C protocol sniffing), and embedded firmware exploitation (secure boot bypass, bootloader extraction).",
+      "status": "ok"
+    },
+    {
+      "repo": "0xmra/Rapid-Scripts",
+      "url": "https://github.com/0xmra/Rapid-Scripts",
+      "size_kb": 22,
+      "stars": 1,
+      "description": "Rapid Scripts is a project that offers automated scripts for quickly setting up live USB systems tailored to various projects, including malware analysis, penetration testing, programming, SDK development, CTF challenges, forensic analysis, memory analysis and more.",
+      "status": "ok"
+    },
+    {
+      "repo": "TharuPinsara/CipherNex-301",
+      "url": "https://github.com/TharuPinsara/CipherNex-301",
+      "size_kb": 59245,
+      "stars": 1,
+      "description": "CipherNex-301 is an 8-stage educational cybersecurity Capture The Flag (CTF) platform. It guides participants through an incident response scenario involving a compromised CubeSat ground station, covering OSINT, network analysis, volatile memory forensics, cryptography, audio steganography, and Linux privilege escalation.",
+      "status": "ok"
+    },
+    {
+      "repo": "iamnewbie777/CTF-memory-forensics",
+      "url": "https://github.com/iamnewbie777/CTF-memory-forensics",
+      "size_kb": 37,
+      "stars": 0,
+      "description": "CTF memory forensics ",
+      "status": "ok"
+    },
+    {
+      "repo": "mayasavino/memoryForensicsPracticeCTF",
+      "url": "https://github.com/mayasavino/memoryForensicsPracticeCTF",
+      "size_kb": 43,
+      "stars": 0,
+      "description": null,
+      "status": "ok"
+    },
+    {
+      "repo": "sparflag/memory-dump",
+      "url": "https://github.com/sparflag/memory-dump",
+      "size_kb": 2,
+      "stars": 0,
+      "description": "picoclone CTF challenge: Memory Dump (forensics · hard)",
+      "status": "ok"
+    },
+    {
+      "repo": "Dnyaneshwari-123/Memory-Forensics-CTF",
+      "url": "https://github.com/Dnyaneshwari-123/Memory-Forensics-CTF",
+      "size_kb": 6719,
+      "stars": 0,
+      "description": null,
+      "status": "ok"
+    },
+    {
+      "repo": "paulll/ctf-framebuffer-forensics",
+      "url": "https://github.com/paulll/ctf-framebuffer-forensics",
+      "size_kb": 1,
+      "stars": 0,
+      "description": "Memory snapshots from CTF task",
+      "status": "ok"
+    },
+    {
+      "repo": "bjohn96i/MemoryForensics-Exercise",
+      "url": "https://github.com/bjohn96i/MemoryForensics-Exercise",
+      "size_kb": 6,
+      "stars": 0,
+      "description": "This repo contains a Docker container with Volatility 2 and Volatility 3 pre-installed and the first 3 exercises from [Stuxnet999's MemLabs CTF Challenges](https://github.com/stuxnet999/MemLabs). ",
+      "status": "ok"
+    },
+    {
+      "repo": "saiprasanna-SOC/digital-forensics",
+      "url": "https://github.com/saiprasanna-SOC/digital-forensics",
+      "size_kb": 3,
+      "stars": 0,
+      "description": "Digital forensics and memory forensics investigations using practical cybersecurity labs and CTF exercises.",
+      "status": "exists"
+    },
+    {
+      "repo": "Ritik9845/WinRegForensics",
+      "url": "https://github.com/Ritik9845/WinRegForensics",
+      "size_kb": 21,
+      "stars": 0,
+      "description": "Windows Registry Memory Forensics Tool",
+      "status": "ok"
+    },
+    {
+      "repo": "sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "url": "https://github.com/sifatnotes/secbyte-digital-forensics-memory-analysis-ad-enumeration-binary-exploitation-ctf-labs",
+      "size_kb": 5,
+      "stars": 0,
+      "description": "A practical collection of cybersecurity CTF labs covering Digital Forensics Incident Response (memory forensics via Volatility, raw disk imaging, NTFS filesystem timeline reconstruction, network PCAP packet tracing, email inbox forensics, host incident triage) alongside Active Directory domain attack surface mapping , advanced binary exploitation .",
+      "status": "ok"
+    },
+    {
+      "repo": "idiljot-singh/nixu-challenge-ctf",
+      "url": "https://github.com/idiljot-singh/nixu-challenge-ctf",
+      "size_kb": 1,
+      "stars": 0,
+      "description": "Multi-layer obfuscated flag recovery from a phishing PCAP (Wireshark, CyberChef) + Windows memory forensics (Volatility)",
+      "status": "ok"
+    },
+    {
+      "repo": "Ibrahim119532/volatility-cheatsheet",
+      "url": "https://github.com/Ibrahim119532/volatility-cheatsheet",
+      "size_kb": 370,
+      "stars": 0,
+      "description": "Volatility 2 & 3 Interactive Cheatsheet for DFIR, CTF and Memory Forensics",
+      "status": "ok"
+    },
+    {
+      "repo": "siddhpant/Junior-InCTF-2017-Writeup",
+      "url": "https://github.com/siddhpant/Junior-InCTF-2017-Writeup",
+      "size_kb": 6202,
+      "stars": 3,
+      "description": "Writeups for Junior InCTF 2017",
+      "status": "fail: warning: Clone succeeded, but checkout failed. You can inspect what was checked out with 'git status' and retry with 'git restore --source=HEAD :/'  "
+    },
+    {
+      "repo": "Officialpotatoxsudo/ctf-notes",
+      "url": "https://github.com/Officialpotatoxsudo/ctf-notes",
+      "size_kb": 45,
+      "stars": 0,
+      "description": "Practical CTF, Linux, web, network, Android, and forensics cheatsheets.",
+      "status": "exists"
+    },
+    {
+      "repo": "modular0558/2022-Magnet-Forensics-Android-CTF",
+      "url": "https://github.com/modular0558/2022-Magnet-Forensics-Android-CTF",
+      "size_kb": 2822,
+      "stars": 0,
+      "description": "Write up & Presentation for the 2022 Magnet Summit Android CTF",
+      "status": "ok"
+    },
+    {
+      "repo": "Nour833/StegoForge",
+      "url": "https://github.com/Nour833/StegoForge",
+      "size_kb": 12332,
+      "stars": 626,
+      "description": "The ultimate steganography and digital forensics toolkit. Hide and extract data across images, audio, video, documents, and network packets, or run 11 advanced detection engines to uncover hidden payloads.",
+      "status": "ok"
+    },
+    {
+      "repo": "gregalletti/CTF_tools",
+      "url": "https://github.com/gregalletti/CTF_tools",
+      "size_kb": 105,
+      "stars": 408,
+      "description": "List of tools and commands that may be helpful in CTFs",
+      "status": "ok"
+    },
+    {
+      "repo": "uppusaikiran/awesome-ctf-cheatsheet",
+      "url": "https://github.com/uppusaikiran/awesome-ctf-cheatsheet",
+      "size_kb": 243,
+      "stars": 149,
+      "description": "A single-page, copy-paste CTF cheatsheet — recon, web, crypto, forensics, stego, reversing, pwn, cracking and privesc.",
+      "status": "ok"
+    },
+    {
+      "repo": "quangntenemy/Steganabara",
+      "url": "https://github.com/quangntenemy/Steganabara",
+      "size_kb": 154,
+      "stars": 33,
+      "description": "Advanced open-source steganalysis toolkit for uncovering hidden data in images. Includes bit-layer, color, and histogram analysis modules for forensic investigation and CTF use.",
+      "status": "ok"
+    },
+    {
+      "repo": "echobash/CTF-Toolkit",
+      "url": "https://github.com/echobash/CTF-Toolkit",
+      "size_kb": 181,
+      "stars": 15,
+      "description": "Common Errors,self-written scripts related to information security,CTF challenges,steganography,forensics,web,crypto or OSINT and more",
+      "status": "exists"
+    },
+    {
+      "repo": "zlks2012/Skill-Hut",
+      "url": "https://github.com/zlks2012/Skill-Hut",
+      "size_kb": 3,
+      "stars": 14,
+      "description": "- A total of 316 skills across 11 categories: Reverse Engineering (14), Decompilation/Disassembly (38), Cryptography (26), Decryption/Cracking (29), Malware Analysis (47), Steganography (30), Obfuscation/Deobfuscation (21), Digital Forensics (23), Binary Analysis (20), CTF Tools (35), and Unpacking/Deconstruction (33).",
+      "status": "ok"
+    },
+    {
+      "repo": "athack-ctf/AtHackCTF-2025-Challenges",
+      "url": "https://github.com/athack-ctf/AtHackCTF-2025-Challenges",
+      "size_kb": 2581,
+      "stars": 14,
+      "description": "All challenges from atHACKctf 2025.",
+      "status": "exists"
+    },
+    {
+      "repo": "sarveshvetrivel/stegroot",
+      "url": "https://github.com/sarveshvetrivel/stegroot",
+      "size_kb": 67,
+      "stars": 11,
+      "description": " All-in-one Linux CLI for CTF steganography & forensic image analysis. Automates exiftool, zsteg, binwalk, steghide, and more — one command, full report, organized output.",
+      "status": "ok"
+    },
+    {
+      "repo": "badchars/steganography-mcp",
+      "url": "https://github.com/badchars/steganography-mcp",
+      "size_kb": 788,
+      "stars": 6,
+      "description": "128-tool MCP server for steganography analysis — LSB detection, chi-square steganalysis, RS analysis, JPEG/F5/JSteg/OutGuess detection, BPCS, video & GIF stego, network covert channels, MP3 stego, spread spectrum, archive stego, QR code analysis, audio stego, text encoding, file forensics. 100% offline, zero API keys.",
+      "status": "ok"
+    },
+    {
+      "repo": "roerohan/CTF-Write-ups",
+      "url": "https://github.com/roerohan/CTF-Write-ups",
+      "size_kb": 36165,
+      "stars": 5,
+      "description": "Write-ups for CTF challenges.",
+      "status": "exists"
+    },
+    {
+      "repo": "aristorechina/CTF-Misc-Arsenal",
+      "url": "https://github.com/aristorechina/CTF-Misc-Arsenal",
+      "size_kb": 493,
+      "stars": 5,
+      "description": "为 CTF 杂项而生的一站式本地分析工具 | A one-stop local analysis tool built for CTF Misc challenges",
+      "status": "ok"
+    },
+    {
+      "repo": "sibertime/ctf",
+      "url": "https://github.com/sibertime/ctf",
+      "size_kb": 3359,
+      "stars": 3,
+      "description": "Tek bir sorudan oluşan CTF sorumuzda sizi Crpyto, Forensics, Web, Steganography, Reverse Engineering gibi kategorilerle sınamayı hedefliyoruz.",
+      "status": "exists"
+    },
+    {
+      "repo": "RTN-Team/CTF-2021-01",
+      "url": "https://github.com/RTN-Team/CTF-2021-01",
+      "size_kb": 5293,
+      "stars": 6,
+      "description": "RE - Crypto - Forensics - Misc (Jan 08 - Jan 18)",
+      "status": "ok"
+    },
+    {
+      "repo": "callmekriztal/ctf",
+      "url": "https://github.com/callmekriztal/ctf",
+      "size_kb": 17,
+      "stars": 5,
+      "description": "My writeups for picoCTF 2025 challenges, organized by category (Web, Crypto, Forensics, Pwn, Rev, Misc). Each writeup includes the challenge info, my approach, i materials and resources i refered,solution steps, flag, and lessons learned.",
+      "status": "exists"
+    },
+    {
+      "repo": "SANJAIRATHINAM-R/DragonByte-CTF-Toolkit-generation",
+      "url": "https://github.com/SANJAIRATHINAM-R/DragonByte-CTF-Toolkit-generation",
+      "size_kb": 88,
+      "stars": 5,
+      "description": "DragonByte CTF Toolkit is a terminal-based cybersecurity toolkit that helps CTF players solve challenges using a unified command interface built with Bash and a Python backend. It runs on Kali Linux and integrates tools for crypto, stego, OSINT, web, forensics, and misc analysis in one place.",
+      "status": "ok"
+    },
+    {
+      "repo": "bbyybb/ctf-tool",
+      "url": "https://github.com/bbyybb/ctf-tool",
+      "size_kb": 1125,
+      "stars": 4,
+      "description": "全场景 CTF 竞赛工具箱 — 密码学 / Web / 取证 / 逆向 / Pwn / 杂项。All-in-one CTF toolkit with GUI — Crypto / Web / Forensics / Reverse / Pwn / Misc.",
+      "status": "ok"
+    },
+    {
+      "repo": "Isopach/isopach.github.io",
+      "url": "https://github.com/Isopach/isopach.github.io",
+      "size_kb": 29975,
+      "stars": 4,
+      "description": "Collection of my CTF writeups and Security Research. Usually only do Web/Misc/Forensics. Read files under /_posts/ for the .MD files",
+      "status": "ok"
+    },
+    {
+      "repo": "hax1ng/Incognito-7.0-Writeups",
+      "url": "https://github.com/hax1ng/Incognito-7.0-Writeups",
+      "size_kb": 130,
+      "stars": 3,
+      "description": "CTF writeups for Incognito 7.0 — organized by IIIT Lucknow, April 2026. 13 challenges solved across Crypto, Forensics, Misc, OSINT, Pwn, and Reversing.",
+      "status": "ok"
+    },
+    {
+      "repo": "Isopach/CTF-Writeup",
+      "url": "https://github.com/Isopach/CTF-Writeup",
+      "size_kb": 4872,
+      "stars": 2,
+      "description": "[OLD] Collection of my CTF writeups. Usually only do Web/Misc/Forensics",
+      "status": "exists"
+    },
+    {
+      "repo": "Pluck9527/oh-my-misc",
+      "url": "https://github.com/Pluck9527/oh-my-misc",
+      "size_kb": 4646,
+      "stars": 2,
+      "description": "A native, extensible CLI toolkit for CTF Misc analysis and forensics.",
+      "status": "ok"
+    },
+    {
+      "repo": "hax1ng/r3ctf-2026-writeups",
+      "url": "https://github.com/hax1ng/r3ctf-2026-writeups",
+      "size_kb": 99,
+      "stars": 2,
+      "description": "🥉 3rd place writeups for R3CTF 2026 — 17 challenges across crypto/pwn/web/misc/forensics",
+      "status": "ok"
+    },
+    {
+      "repo": "JeffS97/CTFLearn-Writeups",
+      "url": "https://github.com/JeffS97/CTFLearn-Writeups",
+      "size_kb": 55,
+      "stars": 2,
+      "description": "About CTFlearn writeups of all the challenges I have solved. It covers all the domains including Cryptography, Forensics, Reversing, Pwning and other misc problems.",
+      "status": "exists"
+    },
+    {
+      "repo": "orgito1015/CTF-zero-to-hero",
+      "url": "https://github.com/orgito1015/CTF-zero-to-hero",
+      "size_kb": 99,
+      "stars": 2,
+      "description": "A beginner's complete toolkit for Capture The Flag competitions — scripts, payloads, challenge templates, and a full slide deck covering Web, Crypto, Pwn, RE, Forensics & Misc.",
+      "status": "ok"
+    },
+    {
+      "repo": "0xl0v3l4c3/ctf-writeups",
+      "url": "https://github.com/0xl0v3l4c3/ctf-writeups",
+      "size_kb": 20,
+      "stars": 2,
+      "description": "CTF write-ups by L0v3l4c3 — solo and with team f0rk(3);. Web, pwn, reverse engineering, cryptography, forensics, steganography, OSINT, AI/ML, car hacking, blockchain, secure coding, misc and more. Flags partially redacted.",
+      "status": "exists"
+    },
+    {
+      "repo": "hax1ng/KubSTU-CTF-2026",
+      "url": "https://github.com/hax1ng/KubSTU-CTF-2026",
+      "size_kb": 1710,
+      "stars": 1,
+      "description": "Writeups and solutions for KubSTU CTF 2026 — 36 solved challenges across web, crypto, forensics, OSINT, PPC, rev, stego, blockchain, and misc.",
+      "status": "ok"
+    },
+    {
+      "repo": "hax1ng/csaw-ctf-quals-2026",
+      "url": "https://github.com/hax1ng/csaw-ctf-quals-2026",
+      "size_kb": 12581,
+      "stars": 1,
+      "description": "Writeups, exploits, and solve scripts for CSAW CTF Qualification Round 2026 — 25 solved challenges across crypto, forensics, misc, osint, pwn, rev, and web.",
+      "status": "ok"
+    },
+    {
+      "repo": "Medbelkacem/RIFFHACK-Black-Market-Break-In",
+      "url": "https://github.com/Medbelkacem/RIFFHACK-Black-Market-Break-In",
+      "size_kb": 53,
+      "stars": 1,
+      "description": "Riffhack CTF (Biterra) — Black Market Break-In writeups (web/pwn/rev/crypto/forensics/misc) by CL4Y",
+      "status": "ok"
+    },
+    {
+      "repo": "BagaskaraAP-Dev/cyber-frontier-2026-beyond-the-attack",
+      "url": "https://github.com/BagaskaraAP-Dev/cyber-frontier-2026-beyond-the-attack",
+      "size_kb": 39,
+      "stars": 1,
+      "description": "Writeup CTF Cyber Frontier 2026: Beyond the Attack (15 soal: Web, Rev, Crypto, Forensics, Network, Misc, OSINT) oleh Bagaskara Amukti Palapa.",
+      "status": "ok"
+    },
+    {
+      "repo": "YuanYe333/Misc-box",
+      "url": "https://github.com/YuanYe333/Misc-box",
+      "size_kb": 533,
+      "stars": 1,
+      "description": "MiscBox — a Windows toolbox for CTF and security learning. Twenty-plus tools in seven categories: encoding, stego, archives, traffic, forensics, OSINT, setup. Each has Chinese docs: when to use it, how to run it, the pitfalls.  The repo holds framework, docs and download scripts only — no binaries. Nine tools self-install; seven stay manual.",
+      "status": "ok"
+    },
+    {
+      "repo": "kaid0x/WSH-write-ups",
+      "url": "https://github.com/kaid0x/WSH-write-ups",
+      "size_kb": 9,
+      "stars": 1,
+      "description": "Official write-ups for WSH'26 (intraschool) - Westminster School Dubai's first intraschool CTF. 30+ challenges across Web Exploitation, Cryptography, Reverse Engineering, Forensics, Steganography, OSINT and Misc.",
+      "status": "ok"
+    },
+    {
+      "repo": "yueyezhifu/ctf_agent_kit",
+      "url": "https://github.com/yueyezhifu/ctf_agent_kit",
+      "size_kb": 90,
+      "stars": 1,
+      "description": "CTF 攻防特训智能体：面向 CTF 全题型（crypto/rev/pwn/web/forensics/misc）的自主攻防 Agent，含 Planner-Executor 架构、flag 验证器、类别化解题演示、writeup 检索增强与攻防特化模块。基于 DeepSeek-R1 / Qwen2.5-72B / DeepSeek-V4-Flash 模型层。",
+      "status": "ok"
+    },
+    {
+      "repo": "Hacktogone/SharkyCTF-2020",
+      "url": "https://github.com/Hacktogone/SharkyCTF-2020",
+      "size_kb": 3471,
+      "stars": 0,
+      "description": null,
+      "status": "ok"
+    },
+    {
+      "repo": "kim080120/CTF_AI",
+      "url": "https://github.com/kim080120/CTF_AI",
+      "size_kb": 113,
+      "stars": 0,
+      "description": "CTF_AI(web,reversing,forensic,cripto,pwn,misc)",
+      "status": "ok"
+    },
+    {
+      "repo": "Crazzyman1081/SoupBytes",
+      "url": "https://github.com/Crazzyman1081/SoupBytes",
+      "size_kb": 3,
+      "stars": 0,
+      "description": "Basic CTF tool to solve Forensics/Misc challenges...",
+      "status": "ok"
+    },
+    {
+      "repo": "AbolMohamed/AAU-QIYAS-CTF-2026-Writeup",
+      "url": "https://github.com/AbolMohamed/AAU-QIYAS-CTF-2026-Writeup",
+      "size_kb": 6,
+      "stars": 0,
+      "description": "CTF write-up · Web, Crypto, Pwn, Reversing, Forensics, Misc",
+      "status": "ok"
+    },
+    {
+      "repo": "MoriartyPuth/ctf-writeups",
+      "url": "https://github.com/MoriartyPuth/ctf-writeups",
+      "size_kb": 14530,
+      "stars": 0,
+      "description": "Collection of my CTF writeups by category: web, pwn, reverse, crypto, forensics, OSINT, misc, boot2root",
+      "status": "exists"
+    },
+    {
+      "repo": "I0love0/arsenale-ctf",
+      "url": "https://github.com/I0love0/arsenale-ctf",
+      "size_kb": 31,
+      "stars": 0,
+      "description": "Catalogo verificato di repository GitHub per risolvere CTF: crypto, web, SSH, stego, pwn, forensics, misc",
+      "status": "ok"
+    }
+  ]
+}

@@ -90,6 +90,10 @@ def sniff_binary_type(path: Path) -> str:
         return "program_binary"
     if header.startswith(b"ElfFile\x00"):
         return "windows_event_log"
+    if header.startswith(b"%PDF-"):
+        return "pdf_document"
+    if header.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"BM", b"RIFF")):
+        return "media_file"
     if header.startswith(b"regf"):
         return "windows_registry_hive"
     if len(header) >= 512:

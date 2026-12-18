@@ -38,8 +38,11 @@ try:
 
     def image_paths():
         if os.path.isfile(target_path):
-            if target_path.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp")):
-                yield target_path
+            # Evidence typing is content-aware; a disguised image may retain a
+            # .dat/.bin name. When a single evidence file is passed, let PIL
+            # decide instead of trusting the extension. Directory scans remain
+            # extension-filtered for performance.
+            yield target_path
             return
         paths = []
         for root, _, files in os.walk(target_path):
@@ -951,6 +954,19 @@ try:
         except Exception:
             pass
         try:
+            text_payload = payload.decode("utf-8", "ignore")
+            for token in re.findall(r"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{16,}={0,2})(?![A-Za-z0-9+/=])", text_payload)[:12]:
+                if len(token) % 4:
+                    continue
+                try:
+                    decoded = base64.b64decode(token, validate=True)
+                    if decoded and decoded != payload:
+                        found.extend(recursive_text_candidates(decoded, depth + 1))
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        try:
             upper = compact.upper()
             padded = upper + b"=" * ((8 - len(upper) % 8) % 8)
             if len(upper) >= 8:
@@ -1338,6 +1354,31 @@ try:
         if qr_rows:
             row["qr_codes"] = qr_rows
             row["qr_text_joined"] = "\n".join(item["text"] for item in qr_rows)[:4000]
+        metadata_values = []
+        try:
+            for key, value in image.info.items():
+                if isinstance(value, bytes):
+                    value = value.decode("utf-8", "replace")
+                if isinstance(value, (str, int, float)):
+                    text_value = str(value)
+                    metadata_values.append((str(key), text_value))
+            exif = image.getexif()
+            for tag_id, value in exif.items():
+                text_value = str(value if isinstance(value, (str, int, float)) else repr(value))
+                metadata_values.append((f"exif_{tag_id}", text_value))
+        except Exception:
+            pass
+        decoded_metadata = []
+        for key, value in metadata_values[:80]:
+            if len(value) > 200000:
+                continue
+            candidates = recursive_text_candidates(value.encode("utf-8", "replace"))
+            if candidates:
+                decoded_metadata.append({"field": key, "candidates": candidates[:8]})
+        if metadata_values:
+            row["media_metadata_fields"] = {key: value[:1000] for key, value in metadata_values[:40]}
+        if decoded_metadata:
+            row["metadata_decoded_candidates"] = decoded_metadata
         row.update(analyze_steghide(path, image, ocr_texts))
         row.update(analyze_png_bitplanes(path, image))
         bits = []

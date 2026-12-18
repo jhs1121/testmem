@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：11178
-- 题目/挑战单元：15280
-- 比赛/组织数：647
-- 附件文件数：7993925
-- 附件体量：2782.25 GiB
-- 仅外链附件的挑战：3890
+- 索引条目：11956
+- 题目/挑战单元：16058
+- 比赛/组织数：714
+- 附件文件数：8000495
+- 附件体量：2782.82 GiB
+- 仅外链附件的挑战：3907
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 4607 |
-| stego_media | 3030 |
-| ics_ot | 2654 |
-| encrypted_archive | 2617 |
-| server_linux | 2093 |
-| disk | 2051 |
-| memory | 1763 |
-| other | 1745 |
-| program_reverse | 1642 |
-| email | 1484 |
-| vehicle | 1444 |
-| mobile | 1158 |
-| windows | 916 |
-| database | 662 |
-| drone | 135 |
-| macos_host | 115 |
-| iot | 9 |
-| cloud | 9 |
+| network | 4931 |
+| stego_media | 3290 |
+| ics_ot | 2841 |
+| encrypted_archive | 2830 |
+| server_linux | 2295 |
+| disk | 2219 |
+| memory | 2017 |
+| program_reverse | 1789 |
+| other | 1779 |
+| email | 1703 |
+| vehicle | 1594 |
+| mobile | 1243 |
+| windows | 1049 |
+| database | 767 |
+| iot | 252 |
+| cloud | 206 |
+| drone | 139 |
+| macos_host | 130 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 5340 |
+|  | 6118 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 26508 |
-| png | 3246 |
-| no_extension | 1943 |
-| json | 1902 |
-| jpg | 1869 |
-| js | 1552 |
-| py | 1403 |
-| txt | 1400 |
-| zip | 1239 |
-| php | 999 |
-| html | 785 |
-| pcap | 694 |
-| pdf | 473 |
-| xml | 472 |
-| h | 470 |
-| sh | 452 |
-| c | 414 |
-| gif | 321 |
-| evtx | 283 |
-| yml | 240 |
+| md | 30978 |
+| png | 3545 |
+| json | 2120 |
+| no_extension | 2043 |
+| jpg | 1879 |
+| py | 1716 |
+| txt | 1588 |
+| js | 1587 |
+| zip | 1270 |
+| php | 1024 |
+| html | 831 |
+| pcap | 700 |
+| pdf | 510 |
+| h | 476 |
+| xml | 474 |
+| sh | 457 |
+| c | 423 |
+| ts | 355 |
+| gif | 325 |
+| evtx | 284 |
+| yml | 257 |
+| log | 249 |
 | so | 208 |
-| log | 186 |
-| yaml | 159 |
-| css | 136 |
-| db | 127 |
+| yaml | 194 |
+| css | 171 |
+| db | 128 |
 | pptx | 127 |
 | pcap.xz | 104 |
 | db-journal | 98 |
-| pcapng.xz | 88 |
-| pb | 88 |
+| csv | 94 |
 
 ## 挑战数最多的来源
 
@@ -135,4 +135,4 @@
 | CTF-Archives China CTF-DOCKER-TEMPLATE | 84 |
 | ruet-ctf-2k27-archive | 81 |
 | HI Cyber Con CTF 2026 | 79 |
-| CTF-Archives China CTF-CHALLENGES | 75 |
+| janus | 77 |

@@ -20,6 +20,8 @@ MODALITY_RULES = [
     ("windows", {"evtx", "dat", "lnk", "pf", "pfm", "hve"}, ["registry", "evtx", "windows", "ntuser", "prefetch", "event log", "注册表", "事件日志"]),
     ("vehicle", {"asc", "blf", "trc"}, ["vehicle", "can bus", "canbus", "candump", "ecu", "automotive", "汽车", "车联网", "can 总线", "uds"]),
     ("drone", {"srt", "dat"}, ["dji", "drone", "uav", "flightrecord", "flight record", "无人机", "飞控", "飞行记录"]),
+    ("iot", set(), ["iot", "internet of things", "botnet", "smart home", "raspberry pi", "firmware", "router", "sensor", "物联网", "固件"]),
+    ("cloud", set(), ["cloudtrail", "aws", "azure", "gcp", "cloud forensic", "cloud log", "kubernetes", "container escape", "云计算", "云取证"]),
     ("server_linux", {"log", "conf", "sql", "sqlite"}, ["server", "linux", "nginx", "apache", "mysql", "ssh", "auth.log", "syslog", "docker", "kubernetes", "服务器", "运维", "应急响应", "网站"]),
     ("program_reverse", {"exe", "dll", "elf", "so", "jar", "class", "pyc"}, ["reverse", "malware", "binary", "decompile", "launcher.exe", "逆向", "恶意程序", "病毒", "木马", "勒索"]),
     ("stego_media", {"png", "jpg", "jpeg", "gif", "bmp", "wav", "mp3", "mp4", "avi", "mov", "pdf", "docx"}, ["stego", "hidden", "image", "audio", "video", "exif", "picture", "隐写", "图片", "音频", "视频", "深伪"]),

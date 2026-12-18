@@ -1,0 +1,182 @@
+{
+  "generated_at": "2026-12-18T02:44:23.751756Z",
+  "discovery_round": "round7-github-api-undercovered-modalities",
+  "queries": [
+    "macos forensics ctf",
+    "ios forensics dataset",
+    "iphone forensics ctf",
+    "iot forensics dataset",
+    "cloud forensics dataset",
+    "drone forensics dataset",
+    "vehicle forensics ctf",
+    "can bus forensics ctf",
+    "linux memory forensics ctf",
+    "windows registry forensics ctf"
+  ],
+  "candidate_count": 20,
+  "cloned": 20,
+  "already_present": 0,
+  "failed": 0,
+  "items": [
+    {
+      "repo": "0xfabiof/35C3_junior_CTF",
+      "url": "https://github.com/0xfabiof/35C3_junior_CTF",
+      "size_kb": 12,
+      "stars": 3,
+      "description": "Some write-ups for the challenges I solved",
+      "status": "ok"
+    },
+    {
+      "repo": "charleswest775/openexplore",
+      "url": "https://github.com/charleswest775/openexplore",
+      "size_kb": 188,
+      "stars": 0,
+      "description": "Tools to explore and analyze iPhone backup datasets — for understanding, validating, and cross-referencing results from other backup readers",
+      "status": "ok"
+    },
+    {
+      "repo": "Townsend-KR/iOS-Logical-Extraction-and-Artifact-Parsing-Methodology",
+      "url": "https://github.com/Townsend-KR/iOS-Logical-Extraction-and-Artifact-Parsing-Methodology",
+      "size_kb": 47,
+      "stars": 0,
+      "description": "Forensic methodology for acquisition, recovery, preservation, parsing, and correlation of Apple/iOS artifacts from authorized historical datasets spanning 2017–present.",
+      "status": "ok"
+    },
+    {
+      "repo": "Mdumez7702/network-only-iot-forensics",
+      "url": "https://github.com/Mdumez7702/network-only-iot-forensics",
+      "size_kb": 8728,
+      "stars": 0,
+      "description": "Network-Only Forensic Reconstruction Framework for smart-home IoT activity (Amazon Echo, Philips Hue, Somfy — IoT-23 dataset). Rule-based, confidence-scored reconstruction from network traffic alone.",
+      "status": "ok"
+    },
+    {
+      "repo": "hanane-lbg/RPL-IoT-IDS-Analysis",
+      "url": "https://github.com/hanane-lbg/RPL-IoT-IDS-Analysis",
+      "size_kb": 2138,
+      "stars": 1,
+      "description": "Engineered an Intrusion Detection System for RPL networks achieving 96.4% binary accuracy. Beyond modeling with BiGRU and XGBoost, I conducted a deep forensic audit of feature separability using 3D t-SNE, identifying critical 'manifold' challenges in synthetic IoT datasets. Successfully deployed via TensorFlow Lite for Edge AI applications.",
+      "status": "ok"
+    },
+    {
+      "repo": "Adithyme/ddos-detection-pipeline",
+      "url": "https://github.com/Adithyme/ddos-detection-pipeline",
+      "size_kb": 81,
+      "stars": 0,
+      "description": "A scalable Apache Spark + XGBoost pipeline for detecting DDoS attacks using the CIC IoT-DDoS 2024 dataset, with integrated temporal and forensic analysis for security insights.",
+      "status": "ok"
+    },
+    {
+      "repo": "Muvvakotesh2000/IoT-based-Security-Advancement-using-Bot-IoT-Dataset-and-ML-Analysis",
+      "url": "https://github.com/Muvvakotesh2000/IoT-based-Security-Advancement-using-Bot-IoT-Dataset-and-ML-Analysis",
+      "size_kb": 30,
+      "stars": 1,
+      "description": "Enhanced IoT security by assessing machine learning algorithms, achieving a improvement in network forensic ",
+      "status": "ok"
+    },
+    {
+      "repo": "SonalyMaharaj/IoT_CriminalTracker",
+      "url": "https://github.com/SonalyMaharaj/IoT_CriminalTracker",
+      "size_kb": 12,
+      "stars": 0,
+      "description": "Forensics IoT based system for detecting and tracking criminal activities in real-time by harnessing geolocation datasets and employing KMeans Clustering. ",
+      "status": "ok"
+    },
+    {
+      "repo": "robsss/Iot-Cyber-Security-with-Machine-Learning",
+      "url": "https://github.com/robsss/Iot-Cyber-Security-with-Machine-Learning",
+      "size_kb": 8899,
+      "stars": 27,
+      "description": "IoT networks have become an increasingly valuable target of malicious attacks due to the increased amount of valuable user data they contain. In response, network intrusion detection systems have been developed to detect suspicious network activity. UNSW-NB15 is an IoT-based network traffic data set with different categories for normal activities and malicious attack behaviors. UNSW-NB15 botnet datasets with IoT sensors' data are used to obtain results that show that the proposed features have the potential characteristics of identifying and classifying normal and malicious activity. Role of ML algorithms is for developing a network forensic system based on network flow identifiers and features that can track suspicious activities of botnets is possible. The ML model metrics using the UNSW-NB15 dataset revealed that ML techniques with flow identifiers can effectively and efficiently detect botnets’ attacks and their tracks.",
+      "status": "ok"
+    },
+    {
+      "repo": "harshilpatel1799/IoT-Network-Intrusion-Detection-and-Classification-using-Explainable-XAI-Machine-Learning",
+      "url": "https://github.com/harshilpatel1799/IoT-Network-Intrusion-Detection-and-Classification-using-Explainable-XAI-Machine-Learning",
+      "size_kb": 12138,
+      "stars": 61,
+      "description": "The continuing  increase of Internet of Things (IoT) based networks have increased the need for Computer networks intrusion detection systems (IDSs). Over the last few years, IDSs for IoT networks have been increasing reliant on machine learning (ML) techniques, algorithms, and models as traditional cybersecurity approaches become less viable for IoT. IDSs that have developed and implemented using machine learning approaches are effective, and accurate in detecting networks attacks with high-performance capabilities. However, the acceptability and trust of these systems may have been hindered due to many of the ML implementations being ‘black boxes’ where human interpretability, transparency, explainability, and logic in prediction outputs is significantly unavailable. The UNSW-NB15 is an IoT-based network traffic data set with classifying normal activities and malicious attack behaviors. Using this dataset, three ML classifiers: Decision Trees, Multi-Layer Perceptrons, and XGBoost, were trained. The ML classifiers and corresponding algorithm for developing a network forensic system based on network flow identifiers and features that can track suspicious activities of botnets proved to be very high-performing based on model performance accuracies. Thereafter, established Explainable AI (XAI) techniques using Scikit-Learn, LIME, ELI5, and SHAP libraries allowed for visualizations of the decision-making frameworks for the three classifiers to increase explainability in classification prediction. The results determined XAI is both feasible and viable as cybersecurity experts and professionals have much to gain with the implementation of traditional ML systems paired with Explainable AI (XAI) techniques. ",
+      "status": "ok"
+    },
+    {
+      "repo": "harshilpatel1799/Iot-Cyber-Security-with-Machine-Learning-Research-Project",
+      "url": "https://github.com/harshilpatel1799/Iot-Cyber-Security-with-Machine-Learning-Research-Project",
+      "size_kb": 10803,
+      "stars": 80,
+      "description": "IoT networks have become an increasingly valuable target of malicious attacks due to the increased amount of valuable user data they contain. In response, network intrusion detection systems have been developed to detect suspicious network activity. UNSW-NB15 is an IoT-based network traffic data set with different categories for normal activities and malicious attack behaviors. UNSW-NB15 botnet datasets with IoT sensors' data are used to obtain results that show that the proposed features have the potential characteristics of identifying and classifying normal and malicious activity. Role of ML algorithms is for developing a network forensic system based on network flow identifiers and features that can track suspicious activities of botnets is possible. The ML model metrics using the UNSW-NB15 dataset revealed that ML techniques with flow identifiers can effectively and efficiently detect botnets’ attacks and their tracks.",
+      "status": "ok"
+    },
+    {
+      "repo": "best-directories/saas-launch-datasets-2026",
+      "url": "https://github.com/best-directories/saas-launch-datasets-2026",
+      "size_kb": 156,
+      "stars": 0,
+      "description": "CC-BY-4.0 open datasets: 1,889 indie SaaS launches (mortality & HTTP/DNS forensics), 1,667 SaaS directories (Ahrefs DR3 vs DR4), 2,801-domain directory health audit, and cloud vs self-hosting TCO.",
+      "status": "ok"
+    },
+    {
+      "repo": "IRsoctierDT/Palisade",
+      "url": "https://github.com/IRsoctierDT/Palisade",
+      "size_kb": 929,
+      "stars": 0,
+      "description": "Complete AWS Free-Tier baseline hardening documentation, 20-event CloudTrail forensic dataset, Python log-analysis and Jinja2 report-generation repository, and formal incident assessment—built to demonstrate practical cloud security execution.",
+      "status": "ok"
+    },
+    {
+      "repo": "SAMSON880/CloudForensicsCDRP",
+      "url": "https://github.com/SAMSON880/CloudForensicsCDRP",
+      "size_kb": 12,
+      "stars": 1,
+      "description": "Cloud Forensics Investigation and Conflict Resolution Protocol (CDRP) — an academic project implementing forensic dataset management and discrepancy resolution between cloud providers and consumers.",
+      "status": "ok"
+    },
+    {
+      "repo": "Cc-Apple/apple-account-control-layer-forensics",
+      "url": "https://github.com/Cc-Apple/apple-account-control-layer-forensics",
+      "size_kb": 2312,
+      "stars": 0,
+      "description": "Description: 11-month, 9+ device Apple account/cloud/control-layer forensic anomaly dataset with reproducible scripts and SHA256 evidence index.",
+      "status": "ok"
+    },
+    {
+      "repo": "stellakhyatt/Forensic-Analysis-of-UAV-Artifacts-Using-NIST-CFReDS",
+      "url": "https://github.com/stellakhyatt/Forensic-Analysis-of-UAV-Artifacts-Using-NIST-CFReDS",
+      "size_kb": 25235,
+      "stars": 1,
+      "description": "Digital forensics project analyzing UAV artifacts from the NIST CFReDS drone dataset using FTK Imager and CsvView.",
+      "status": "ok"
+    },
+    {
+      "repo": "mizazhaider-ceh/DF-FRAMEWORK",
+      "url": "https://github.com/mizazhaider-ceh/DF-FRAMEWORK",
+      "size_kb": 10785,
+      "stars": 0,
+      "description": "DF-Framework by MIHx01: digital forensics and incident response (DFIR) framework for Kali Linux, Linux and Windows. Evidence intake with hash-chained custody, disk/memory/log/USB analysis, one UTC timeline, findings that count their sources, Case Explorer and reports. Works offline.",
+      "status": "ok"
+    },
+    {
+      "repo": "sifatnotes/Hands-on-SIEM-Splunk-Operations-Digital-Forensics-Incident-Response-CTF-Labs-SecByte-Index",
+      "url": "https://github.com/sifatnotes/Hands-on-SIEM-Splunk-Operations-Digital-Forensics-Incident-Response-CTF-Labs-SecByte-Index",
+      "size_kb": 4,
+      "stars": 0,
+      "description": "A practical collection of cybersecurity CTF labs covering SIEM & Log Analysis (Splunk, Syslog, Windows Event Logs, Linux Logs), Digital Forensics (Memory Forensics, Malicious Documents), Incident Response Handling, and Defensive Security Fundamentals.",
+      "status": "ok"
+    },
+    {
+      "repo": "sifatnotes/Free-Cybersecurity-Labs-CTF-Practice",
+      "url": "https://github.com/sifatnotes/Free-Cybersecurity-Labs-CTF-Practice",
+      "size_kb": 8,
+      "stars": 0,
+      "description": "Additional hands-on cybersecurity labs covering OSINT, source-code reconnaissance, endpoint detection and response, cloud workload security, container security, EDR, TLS auditing, browser-cache forensics, and Windows Registry forensics.",
+      "status": "ok"
+    },
+    {
+      "repo": "tanks3c/CTF-Windows-Registry-Forensics",
+      "url": "https://github.com/tanks3c/CTF-Windows-Registry-Forensics",
+      "size_kb": 16463,
+      "stars": 0,
+      "description": null,
+      "status": "ok"
+    }
+  ]
+}
