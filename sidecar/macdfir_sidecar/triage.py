@@ -136,6 +136,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "msab_xry_container":
         category = "mobile_acquisition_container"
         add("reverse_scan", "XRY 容器元数据/字符串分析", "XRY 为 MSAB 专有容器；当前提取可见元数据、字符串和相邻文件线索，完整文件系统优先使用随附 FFS ZIP。", "medium")
+        add("carve", "XRY 嵌入式媒体/文件雕刻", "XRY 专有记录内常直接嵌有 JPEG/媒体 payload；按魔数导出可人工查看的 carved 文件并保留偏移/大小/哈希。", "high")
     elif evidence_type == "tabular_data":
         category = "tabular_data"
         add("tabular_scan", "CSV/TSV 表格语义分析", "识别分隔符、列名、行数、时间/IP/邮箱/电话/数字类型，并提取发票、离岸路由、账号、密钥和 flag 关键词命中。", "high")
@@ -616,6 +617,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("archive_surface_scan", run_mobile_zip_scan, case_path, evidence_id, 1800, "UFDR")
         else:
             attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
+            if evidence.get("evidence_type") == "msab_xry_container":
+                attempt("carve", carve_evidence, case_path, evidence_id)
     elif category == "macos_logs":
         attempt("unifiedlogs", run_unifiedlogs, case_path, evidence_id)
     elif category == "disk_image":

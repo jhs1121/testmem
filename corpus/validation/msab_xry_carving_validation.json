@@ -1,0 +1,8 @@
+{
+  "sample": "DFRWS 2010 SonyEricsson_K800i.xry public MSAB XRY container (3.2 MiB)",
+  "status": "validated",
+  "triage_errors": 0,
+  "carved_files": 7,
+  "carved_types": "JPEG payloads embedded in proprietary XRY records",
+  "manual_handoff": "carved files are exported with offset-derived filenames for direct analyst inspection while reverse strings preserve container metadata"
+}
