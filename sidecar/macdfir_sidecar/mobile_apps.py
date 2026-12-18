@@ -4076,7 +4076,9 @@ def extract_wechat4_semantic_rows(db_path: Path, relative: str, output_dir: Path
                     if room_match:
                         group_sender=room_match.group(1);parsed=parsed[room_match.end():]
                     item={"table":table,"local_id":row["local_id"],"server_id":row["server_id"],"timestamp":ts,"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","sender_wxid":id_to_sender.get(row["real_sender_id"],"") or group_sender,"group_sender_wxid":group_sender,"type":raw_type,"base_type":base_type,"app_subtype":app_subtype,"type_label":label,"content":parsed,"content_encoding":encoding}
-                    if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw)
+                    if text.strip().startswith("<"):item["decoded_xml"]=text[:20000]
+                    elif encoding.startswith("zstd") or text!=parsed:item["decoded_text"]=text[:20000]
+                    if isinstance(raw,(bytes,bytearray)):item["raw_sha256"]=hashlib.sha256(bytes(raw)).hexdigest();item["raw_bytes"]=len(raw);item["raw_hex_preview"]=bytes(raw[:256]).hex()
                     handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
             result["message_exports"][table]={"path":str(export),"rows_exported":count};result["message_rows"]+=count
         result["voice_analysis"]=extract_wechat4_voice_rows(conn,safe,semantic_dir)
@@ -4248,7 +4250,7 @@ def extract_qqnt_semantic_rows(db_path: Path,relative: str,output_dir: Path,max_
                     for row in conn.execute('SELECT "40001" msg_id,"40050" msg_time,"40013" direction,"40030" peer_uin,"40033" sender_uin,"40011" msg_type,"40800" blob FROM c2c_msg_table LIMIT ?',(max_rows,)):
                         blob=row["blob"];parsed=parse_qqnt_message_blob(bytes(blob) if isinstance(blob,(bytes,bytearray)) else b"")
                         ts=int(row["msg_time"] or 0)
-                        item={k:row[k] for k in row.keys() if k!="blob"};item.update({"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","is_self":row["direction"] in (1,2),"is_system":row["direction"]==3,"display_text":parsed["display_text"],"text_only":parsed["text_only"],"elements":parsed["elements"],"raw_sha256":hashlib.sha256(bytes(blob)).hexdigest() if isinstance(blob,(bytes,bytearray)) else ""})
+                        item={k:row[k] for k in row.keys() if k!="blob"};item.update({"timestamp_utc":datetime.fromtimestamp(ts,timezone.utc).isoformat() if ts else "","is_self":row["direction"] in (1,2),"is_system":row["direction"]==3,"display_text":parsed["display_text"],"text_only":parsed["text_only"],"elements":parsed["elements"],"raw_sha256":hashlib.sha256(bytes(blob)).hexdigest() if isinstance(blob,(bytes,bytearray)) else "","raw_hex_preview":bytes(blob[:512]).hex() if isinstance(blob,(bytes,bytearray)) else ""})
                         handle.write(json.dumps(item,ensure_ascii=False)+"\n");count+=1
                 except Exception as exc:result["message_error"]=str(exc)[:200]
             result.update({"message_rows":count,"message_export":str(export)})
