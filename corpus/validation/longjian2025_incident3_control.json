@@ -1,0 +1,36 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals incident-response persistent webshell control channel",
+  "source": "local public challenge sample 10.应急3/1.pcapng and public challenge statement in 2025-longjiancup-finals README",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "10.应急3/1.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "HTTP object recovery of the downloaded Mach-O arm64 Go control binary",
+        "static extraction of embedded Go cryptographic constants despite packed non-NUL rodata strings",
+        "AES-GCM nonce-prefixed command request decryption",
+        "AES-ECB PKCS7 command response decryption",
+        "listener-port recovery from embedded Go strings",
+        "crypto-function candidate recovery from embedded Go function names",
+        "useradd command parsing with option-aware username extraction",
+        "competition-format MD5 answer synthesis"
+      ],
+      "observed_results": {
+        "packets": 27043,
+        "http_transactions": 1532,
+        "http_objects": 177,
+        "custom_control_channel_rows": 5,
+        "control_binary": "0069_127.0.0.1_6789__control.bin",
+        "listener_port": 34500,
+        "encryption_function": "aesECBEncrypt",
+        "commands": ["ls", "whoami", "cat flag", "useradd -m -s /bin/bash -G sudo -c \"hacker0019293\" hacker0019293"],
+        "added_user": "hacker0019293",
+        "inner_flag": "flag{6655aea4730363a671ce91d307581742}",
+        "answer_material": "34500_aesECBEncrypt_hacker0019293_6655aea4730363a671ce91d307581742",
+        "answer_candidate": "flag{b6c2dbccc08877c81b8c81c45ed738f3}"
+      },
+      "validation_notes": "The control binary HTTP object was truncated before LINKEDIT, but the Go pclntab/rodata region was intact; static constants were recovered without executing the Mach-O arm64 binary. Plaintext keys are represented by SHA256 only in product artifacts."
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import zipfile
 import tarfile
 import itertools
 import struct
+import shlex
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1938,6 +1939,295 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
     return rows
 
 
+def analyze_webshell_command_chains(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reconstruct interactive PHP webshell command/response pairs.
+
+    Competition pcaps often ask investigation questions rather than a literal
+    flag: working directory, output printed by the attacker, and the secret
+    file they read. Godzilla/Behinder decryptors emit paired request and
+    response plaintext rows; correlate those pairs and extract the semantic
+    answers without hard-coding one challenge filename.
+    """
+    grouped: dict[tuple[Any, ...], dict[str, dict[str, Any]]] = defaultdict(dict)
+    for source in sources:
+        kind = str(source.get("kind") or "")
+        if "webshell" not in kind or "decoded" not in kind:
+            continue
+        direction = str(source.get("direction") or "")
+        if direction not in {"request", "response"}:
+            continue
+        key = (
+            source.get("timestamp"), source.get("path"), source.get("src"), source.get("dst"),
+            source.get("sport"), source.get("dport"), source.get("host"),
+        )
+        grouped[key][direction] = source
+    rows: list[dict[str, Any]] = []
+    working_directories: list[str] = []
+    echo_outputs: list[str] = []
+    secret_reads: list[dict[str, str]] = []
+    command_rows = 0
+    for (timestamp, path, src, dst, sport, dport, host), pair in sorted(grouped.items(), key=lambda item: str(item[0][0])):
+        request = bytes((pair.get("request") or {}).get("payload") or b"").decode("utf-8", "replace")
+        response = bytes((pair.get("response") or {}).get("payload") or b"").decode("utf-8", "replace").strip(" \r\n" + chr(0))
+        if not request or not response:
+            continue
+        row_kind = ""
+        answer = ""
+        command = ""
+        if re.search(r"getcwd\s*\(", request):
+            row_kind = "webshell_working_directory"
+            answer = response.splitlines()[0].strip() if response else ""
+            if answer and answer not in working_directories:
+                working_directories.append(answer)
+        else:
+            system_match = re.search(r"@?system\s*\(\s*['\"](?P<command>.*?)['\"]\s*\)", request, re.S)
+            eval_match = re.search(r"(?:exec|shell_exec|passthru)\s*\(\s*['\"](?P<command>.*?)['\"]\s*\)", request, re.S)
+            command = str((system_match or eval_match).group("command")) if (system_match or eval_match) else ""
+            if command:
+                command_rows += 1
+                row_kind = "webshell_command_output"
+                answer = response
+                echo_match = re.match(r"echo\s+['\"]?(?P<text>[^'\"\r\n]+)['\"]?(?:\s+2>&1)?$", command.strip())
+                if echo_match:
+                    echo_text = echo_match.group("text").strip()
+                    if echo_text and not re.fullmatch(r"\d{1,8}", echo_text) and echo_text not in echo_outputs:
+                        echo_outputs.append(echo_text)
+                cat_match = re.match(r"(?:cat|type)\s+(?P<file>[^\s;&|]+)(?:\s+2>&1)?$", command.strip())
+                if cat_match and response:
+                    secret_reads.append({"file": cat_match.group("file"), "content": response})
+        if row_kind:
+            rows.append({
+                "kind": row_kind,
+                "timestamp": timestamp,
+                "path": path,
+                "src": src,
+                "dst": dst,
+                "sport": sport,
+                "dport": dport,
+                "host": host,
+                "command": command or re.sub(r"\s+", " ", request.strip())[:300],
+                "response": response[:4000],
+                "answer_candidate": answer[:1000],
+            })
+    if working_directories or echo_outputs or secret_reads:
+        first_secret = secret_reads[0] if secret_reads else {"file": "", "content": ""}
+        parts = [(working_directories or [""])[0], (echo_outputs or [""])[0], first_secret.get("content", "")]
+        rows.append({
+            "kind": "webshell_investigation_summary",
+            "working_directory_candidates": working_directories[:20],
+            "echo_output_candidates": echo_outputs[:20],
+            "secret_file_reads": secret_reads[:20],
+            "command_output_rows": command_rows,
+            "part1_candidate": parts[0],
+            "part2_candidate": parts[1],
+            "part3_candidate": parts[2],
+            "answer_candidate": "flag{" + "_".join(parts) + "}" if all(parts) else "",
+        })
+    return rows
+
+
+def control_channel_key_candidates(blob: bytes) -> list[bytes]:
+    """Extract plausible AES keys from a captured Go webshell binary.
+
+    Go rodata strings are packed without NUL separators, so adjacent constants
+    can appear as one long printable run. Try boundary and sliding windows;
+    rank runs containing long digit fragments first because challenge keys are
+    often simple alphanumeric constants.
+    """
+    candidates: list[bytes] = []
+    seen: set[bytes] = set()
+
+    def add(value: bytes) -> None:
+        if len(value) in {16, 24, 32} and value not in seen:
+            seen.add(value)
+            candidates.append(value)
+
+    runs = re.findall(rb"[A-Za-z0-9_@#%^+=./-]{16,128}", blob)
+    runs.sort(key=lambda run: (not re.search(rb"\d{6,}", run), -len(run)))
+    for run in runs[:600]:
+        for size in (32, 24, 16):
+            for offset in range(0, max(0, len(run) - size + 1)):
+                add(run[offset:offset + size])
+                if len(candidates) >= 12000:
+                    return candidates
+    return candidates
+
+
+def score_control_plaintext(data: bytes) -> float:
+    if not data:
+        return 0.0
+    printable = sum(32 <= byte < 127 or byte in (9, 10, 13) for byte in data)
+    return printable / len(data)
+
+
+def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
+    """Decrypt nonce+AES-GCM requests / AES-ECB responses used by downloaded Go webshells."""
+    requests: list[dict[str, Any]] = []
+    for transaction in transactions:
+        path = str(transaction.get("path") or "")
+        if "data=" not in path:
+            continue
+        try:
+            encoded = parse_qs(urlsplit(path).query).get("data", [""])[0]
+            decoded = base64.b64decode(encoded)
+        except Exception:
+            continue
+        if len(decoded) >= 28:
+            requests.append({"transaction": transaction, "decoded": decoded})
+    if not requests or object_dir is None or not object_dir.is_dir():
+        return []
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except Exception:
+        return []
+
+    binaries: list[tuple[Path, bytes]] = []
+    for path in sorted(object_dir.iterdir()):
+        try:
+            if not path.is_file() or path.stat().st_size > 20 * 1024 * 1024:
+                continue
+            blob = path.read_bytes()
+        except OSError:
+            continue
+        if b"main." in blob and (b"go1." in blob or b"__gopclntab" in blob or blob.startswith(b"\xcf\xfa\xed\xfe") or blob.startswith(b"\x7fELF")):
+            binaries.append((path, blob))
+    rows: list[dict[str, Any]] = []
+    for object_path, blob in binaries[:12]:
+        candidates = control_channel_key_candidates(blob)
+        request_key = None
+        plaintexts: list[bytes] = []
+        for key in candidates[:12000]:
+            try:
+                first = AESGCM(key).decrypt(requests[0]["decoded"][:12], requests[0]["decoded"][12:], None)
+            except Exception:
+                continue
+            if score_control_plaintext(first) < 0.70:
+                continue
+            request_key = key
+            plaintexts.append(first)
+            break
+        if request_key is None:
+            continue
+        response_key = None
+        first_response = next((transaction.get("response_body_preview") for transaction in (item["transaction"] for item in requests) if transaction.get("response_body_preview")), "")
+        response_plain = b""
+        if first_response:
+            try:
+                response_cipher = base64.b64decode(str(first_response).strip())
+            except Exception:
+                response_cipher = b""
+            best_score = -1.0
+            for key in candidates[:12000]:
+                if len(response_cipher) < 16 or len(response_cipher) % 16:
+                    break
+                try:
+                    plain = Cipher(algorithms.AES(key), modes.ECB()).decryptor().update(response_cipher)
+                except Exception:
+                    continue
+                pad = plain[-1] if plain else 0
+                stripped = plain[:-pad] if 0 < pad <= 16 else plain
+                score = score_control_plaintext(stripped)
+                if score > best_score:
+                    best_score = score
+                    response_key = key
+                    response_plain = stripped
+            if best_score < 0.70:
+                response_key = None
+        function_names = sorted({match.group(1).decode("ascii", "replace") for match in re.finditer(rb"main\.([A-Za-z_]\w*(?:Encrypt|Decrypt|Encode|Decode)\w*)", blob)})
+        port_candidates = sorted({int(match.group(1)) for match in re.finditer(rb"Listening on :(\d{2,5})", blob)})
+        canonical_port = port_candidates[0] if port_candidates else max((int(item["transaction"].get("dport") or 0) for item in requests), key=lambda port: sum(int(other["transaction"].get("dport") or 0) == port for other in requests))
+        usernames: list[str] = []
+        flags: list[str] = []
+        command_rows: list[dict[str, Any]] = []
+        seen_requests: set[tuple[str, bytes]] = set()
+        for item in requests:
+            transaction = item["transaction"]
+            decoded = item["decoded"]
+            try:
+                request_plain = AESGCM(request_key).decrypt(decoded[:12], decoded[12:], None)
+            except Exception:
+                continue
+            response_text = str(transaction.get("response_body_preview") or "").strip()
+            response_plain = b""
+            if response_key is not None and response_text:
+                try:
+                    response_cipher = base64.b64decode(response_text)
+                    plain = Cipher(algorithms.AES(response_key), modes.ECB()).decryptor().update(response_cipher)
+                    pad = plain[-1] if plain else 0
+                    response_plain = plain[:-pad] if 0 < pad <= 16 else plain
+                except Exception:
+                    pass
+            command = request_plain.decode("utf-8", "replace").strip()
+            output = response_plain.decode("utf-8", "replace").strip()
+            dedup_key = (command, hashlib.sha256(response_plain).digest())
+            if dedup_key in seen_requests:
+                continue
+            seen_requests.add(dedup_key)
+            added_user = ""
+            try:
+                shell_tokens = shlex.split(command)
+            except ValueError:
+                shell_tokens = command.split()
+            if len(shell_tokens) >= 2 and shell_tokens[0] in {"useradd", "adduser"}:
+                value_options = {"-s", "--shell", "-G", "--groups", "-c", "--comment", "-d", "--home", "-u", "--uid", "-g", "--gid", "-p", "--password", "-e", "--expiredate", "-f", "--inactive", "-k", "--skel", "-K", "--key", "-b", "--base-dir"}
+                positional: list[str] = []
+                index = 1
+                while index < len(shell_tokens):
+                    token = shell_tokens[index]
+                    if token in value_options:
+                        index += 2
+                        continue
+                    if token.startswith("--") and "=" not in token:
+                        index += 1
+                        continue
+                    if token.startswith("-"):
+                        index += 1
+                        continue
+                    positional.append(token)
+                    index += 1
+                if positional:
+                    added_user = positional[-1]
+            if added_user and added_user not in usernames:
+                usernames.append(added_user)
+            for flag in re.findall(r"(?:flag|ctf|FLAG)\{[^{}\r\n]{1,200}\}", command + "\n" + output):
+                if flag not in flags:
+                    flags.append(flag)
+            command_rows.append({
+                "kind": "custom_control_channel_command",
+                "timestamp": transaction.get("timestamp", ""),
+                "src": transaction.get("src", ""),
+                "dst": transaction.get("dst", ""),
+                "dport": transaction.get("dport"),
+                "path": transaction.get("path", ""),
+                "command": command,
+                "response": output[:4000],
+                "answer_candidate": output or command,
+            })
+        flag_value = flags[0][flags[0].find("{") + 1:-1] if flags else ""
+        encryption_function = next((name for name in function_names if "encrypt" in name.lower()), function_names[0] if function_names else "")
+        material = "_".join([str(canonical_port), encryption_function, usernames[0] if usernames else "", flag_value])
+        rows.extend(command_rows)
+        rows.append({
+            "kind": "custom_control_channel_summary",
+            "binary_object": object_path.name,
+            "listener_port_candidates": port_candidates,
+            "canonical_port": canonical_port,
+            "request_crypto": "base64(nonce12 + AES-GCM ciphertext)",
+            "response_crypto": "AES-ECB + PKCS7 + base64",
+            "request_key_sha256": hashlib.sha256(request_key).hexdigest(),
+            "response_key_sha256": hashlib.sha256(response_key).hexdigest() if response_key else "",
+            "crypto_function_candidates": function_names[:20],
+            "encryption_function_candidate": encryption_function,
+            "added_user_candidates": usernames[:20],
+            "flag_candidates": flags[:20],
+            "flag_value_candidate": flag_value,
+            "answer_material": material,
+            "answer_candidate": "flag{" + hashlib.md5(material.encode()).hexdigest() + "}" if all([canonical_port, encryption_function, usernames, flag_value]) else "",
+        })
+    return rows
+
+
 def extract_styled_html_fragments(data: bytes) -> dict[str, Any]:
     """Recover text split across colored/hidden HTML spans."""
     if not data or len(data) > 2 * 1024 * 1024 or b"<" not in data:
@@ -3076,6 +3366,10 @@ def main() -> int:
         idcard = str(transaction.get("identity_idcard") or "")
         if username or idcard:
             identity_rows.append({"timestamp": transaction.get("timestamp", ""), "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "host": transaction.get("host", ""), "path": transaction.get("path", ""), "username": username, "idcard": idcard})
+    custom_control_rows = analyze_custom_control_channel(transactions, output_dir / "http_objects")
+    for row in custom_control_rows:
+        if row.get("kind") == "custom_control_channel_summary":
+            indicators.append({"timestamp": transactions[0].get("timestamp", "") if transactions else "", "type": "downloaded_binary_control_channel_decrypted", "severity": "high", "binary_object": row.get("binary_object", ""), "port": row.get("canonical_port"), "encryption_function": row.get("encryption_function_candidate", ""), "added_users": row.get("added_user_candidates", []), "flags": row.get("flag_candidates", []), "answer_candidate": row.get("answer_candidate", ""), "evidence": "Recovered Go webshell binary constants and decrypted nonce-GCM command traffic"})
     ntlm_rows = analyze_ntlm_http_auth(transactions)
     if ntlm_rows:
         for row in ntlm_rows:
@@ -3624,6 +3918,9 @@ def main() -> int:
 
     decoded_sources.extend(fragmented_udp_payloads)
     decoded_sources.extend(dns_answer_sources)
+    webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
+    write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
+    write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
     write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
@@ -3632,6 +3929,8 @@ def main() -> int:
     stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
+    stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
+    stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports

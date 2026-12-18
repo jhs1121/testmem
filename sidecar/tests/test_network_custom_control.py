@@ -1,0 +1,45 @@
+import base64
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+
+pytest.importorskip("scapy")
+cryptography = pytest.importorskip("cryptography")
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+from macdfir_sidecar.network_worker import analyze_custom_control_channel
+
+REQ_KEY = b"92837182909483728190123456789012"
+RESP_KEY = b"1234567890alsmdn1234567890abcdef"
+
+
+def test_custom_go_control_channel_decrypts_commands(tmp_path):
+    nonce = b"123456789012"
+    ciphertext = AESGCM(REQ_KEY).encrypt(nonce, b"cat flag", None)
+    encoded = base64.b64encode(nonce + ciphertext).decode()
+    plain = b"flag{testflag}"
+    pad_len = 16 - len(plain) % 16
+    padded = plain + bytes([pad_len]) * pad_len
+    response_cipher = Cipher(algorithms.AES(RESP_KEY), modes.ECB()).encryptor().update(padded)
+    transactions = [{
+        "timestamp": "t",
+        "src": "c",
+        "dst": "s",
+        "sport": 1000,
+        "dport": 34500,
+        "path": "/exec?data=" + encoded,
+        "response_body_preview": base64.b64encode(response_cipher).decode(),
+    }]
+    objects = tmp_path / "objects"
+    objects.mkdir()
+    (objects / "control.bin").write_bytes(b"go1.24.3\0main.aesECBEncrypt\0Listening on :34500\0" + REQ_KEY + b"1234567890" + RESP_KEY)
+    rows = analyze_custom_control_channel(transactions, objects)
+    summary = next(row for row in rows if row["kind"] == "custom_control_channel_summary")
+    assert summary["canonical_port"] == 34500
+    assert summary["encryption_function_candidate"] == "aesECBEncrypt"
+    assert rows[0]["command"] == "cat flag"
+    assert rows[0]["response"] == "flag{testflag}"

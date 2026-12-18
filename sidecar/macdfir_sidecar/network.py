@@ -19,6 +19,8 @@ OUTPUT_TABLES = {
     "network_http_transactions.jsonl": "network_http_transactions",
     "network_http_objects.jsonl": "network_http_objects",
     "network_decoded_payloads.jsonl": "network_decoded_payloads",
+    "network_webshell_command_chains.jsonl": "network_webshell_command_chains",
+    "network_custom_control_channel.jsonl": "network_custom_control_channel",
     "network_attack_indicators.jsonl": "network_attack_indicators",
     "network_service_inference.jsonl": "network_service_inference",
     "network_email_messages.jsonl": "network_email_messages",

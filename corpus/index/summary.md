@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：21691
-- 题目/挑战单元：25793
-- 比赛/组织数：1279
-- 附件文件数：8111714
-- 附件体量：2792.15 GiB
-- 仅外链附件的挑战：4252
+- 索引条目：22690
+- 题目/挑战单元：26792
+- 比赛/组织数：1331
+- 附件文件数：8123338
+- 附件体量：2793.01 GiB
+- 仅外链附件的挑战：4263
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 9974 |
-| stego_media | 6719 |
-| encrypted_archive | 5330 |
-| ics_ot | 5322 |
-| server_linux | 5068 |
-| disk | 4998 |
-| memory | 4706 |
-| email | 4279 |
-| vehicle | 4199 |
-| program_reverse | 3871 |
-| other | 2406 |
-| windows | 2166 |
-| mobile | 1991 |
-| database | 1650 |
-| iot | 538 |
-| cloud | 467 |
-| macos_host | 225 |
-| drone | 179 |
+| network | 10240 |
+| stego_media | 6910 |
+| encrypted_archive | 5508 |
+| ics_ot | 5469 |
+| server_linux | 5288 |
+| disk | 5095 |
+| memory | 4880 |
+| email | 4498 |
+| vehicle | 4336 |
+| program_reverse | 4001 |
+| other | 2859 |
+| windows | 2257 |
+| mobile | 2030 |
+| database | 1790 |
+| iot | 558 |
+| cloud | 479 |
+| macos_host | 229 |
+| drone | 180 |
 
 ## 年份分布
 
@@ -65,47 +65,48 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 15853 |
+|  | 16852 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 199979 |
-| png | 12114 |
-| py | 6906 |
-| no_extension | 6253 |
-| json | 5876 |
-| js | 3846 |
-| txt | 3551 |
-| jpg | 2482 |
-| html | 2442 |
-| php | 1835 |
-| zip | 1716 |
-| csv | 1181 |
-| h | 1177 |
-| ts | 1014 |
-| pdf | 957 |
-| sh | 944 |
-| c | 931 |
-| pcap | 812 |
-| yml | 685 |
+| md | 208932 |
+| png | 12570 |
+| py | 8074 |
+| no_extension | 6455 |
+| json | 6007 |
+| txt | 4147 |
+| js | 3878 |
+| html | 2499 |
+| jpg | 2489 |
+| ts | 2105 |
+| php | 1848 |
+| zip | 1746 |
+| h | 1352 |
+| csv | 1182 |
+| c | 1066 |
+| sh | 1005 |
+| pdf | 996 |
+| pcap | 817 |
+| yml | 692 |
+| com | 650 |
 | cpp | 593 |
-| xml | 530 |
+| xml | 549 |
+| mjs | 492 |
 | pm | 492 |
-| gif | 488 |
-| css | 442 |
-| yaml | 358 |
-| log | 301 |
+| gif | 489 |
+| css | 452 |
+| yaml | 417 |
+| tsx | 400 |
+| log | 303 |
 | evtx | 293 |
-| msg | 291 |
-| woff2 | 222 |
-| enc | 215 |
 
 ## 挑战数最多的来源
 
 | 比赛/组织 | 挑战数 |
 |---|---:|
+| Prajwal0003__inctf-finals-toolkit | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | Arnold-26__cylab-academy-writeups | 400 |
 | cylab-academy-writeups | 400 |
@@ -135,4 +136,3 @@
 | sroman0__shattered-bytes | 130 |
 | Malware Traffic Analysis Exercises | 122 |
 | 能力验证 2025 培训 | 120 |
-| 美亚杯 2022 | 112 |

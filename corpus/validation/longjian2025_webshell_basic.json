@@ -1,0 +1,31 @@
+{
+  "challenge_set": "2025 Longjian Cup Finals basic webshell interaction reconstruction",
+  "source": "local public challenge sample 1.webshell/flag.pcapng with README flag format",
+  "validated_at": "2026-12-18",
+  "samples": [
+    {
+      "name": "1.webshell/flag.pcapng",
+      "status": "validated",
+      "capabilities": [
+        "marker/XOR/gzip PHP webshell request and response decryption",
+        "request/response pair correlation across decrypted webshell rows",
+        "working-directory reconstruction from getcwd",
+        "attacker shell command output reconstruction while excluding numeric probe echoes",
+        "secret-file read reconstruction",
+        "multi-part investigation flag synthesis"
+      ],
+      "observed_results": {
+        "packets": 18158,
+        "http_transactions": 1097,
+        "webshell_decrypted_payloads": 17,
+        "webshell_command_chain_rows": 6,
+        "working_directory": "/app",
+        "meaningful_echo_output": "part2!@#",
+        "secret_file": "something",
+        "secret_content": "The_Last_Part_U_Fin3",
+        "answer_candidate": "flag{/app_part2!@#_The_Last_Part_U_Fin3}"
+      },
+      "notes": "The numeric echo output 40419 is retained as a command row but excluded from summary answer selection because it is a webshell probe rather than attacker-meaningful output."
+    }
+  ]
+}
