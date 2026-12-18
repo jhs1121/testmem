@@ -1,0 +1,14 @@
+{
+  "artifact": "ios_legacy_restrictions_pin",
+  "status": "validated",
+  "scope": "legacy iOS Restrictions/Screen Time PIN recovery from controlled keychain plaintext exports",
+  "validated_paths": [
+    "RestrictionsPasswordKey/Salt discovery across controlled keychain JSON exports",
+    "PBKDF2-HMAC-SHA1 1000-iteration four-digit PIN recovery",
+    "hash-only key/salt provenance and SEP-era limitation caveat"
+  ],
+  "test_result": "1 passed",
+  "limitations": [
+    "iOS 13.4+ SEP-protected Screen Time secrets are outside offline recovery; plaintext keychain export remains required"
+  ]
+}
