@@ -158,7 +158,7 @@ def is_qq_database(path: Path, relative: str) -> bool:
     return bool(re.fullmatch(r"\d{5,12}\.db", path.name.lower())) or path.name.lower() in {"qq.db", "nt_msg.db", "msg2.0.db"}
 
 
-def scan_qq_media_files(files: list[Path], root_path: Path, max_files: int = 1000) -> list[dict[str, Any]]:
+def scan_qq_media_files(files: list[Path], root_path: Path, output_dir: Path|None = None, max_files: int = 1000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     count = 0
     root_is_file = root_path.is_file()
@@ -183,13 +183,21 @@ def scan_qq_media_files(files: list[Path], root_path: Path, max_files: int = 100
         except OSError:
             continue
         count += 1
-        rows.append({
+        row={
             "record_type": "qq_media_file",
             "source_file": relative,
             "size_bytes": stat.st_size,
             "mtime": unix_text(int(stat.st_mtime)),
             "sha256_prefix_1mb": hashlib.sha256(data).hexdigest(),
             "path_category": next((token for token in interesting if token in lowered), "qq"),
-            "manual_next_step": "QQ media/file inventory row. QQfile_recv often contains unencrypted received files; open/export by path and correlate names/timestamps with chat rows.",
-        })
+            "manual_next_step": "QQ media/file evidence row. Unencrypted QQfile_recv/chatpic/shortvideo bytes are copied into the controlled export directory when small enough; correlate filename, size and timestamp with semantic chat rows before attribution.",
+        }
+        if output_dir is not None and stat.st_size <= 100*1024*1024:
+            try:
+                full=path.read_bytes();export_root=output_dir/"qq_media_exports";export_root.mkdir(parents=True,exist_ok=True)
+                digest=hashlib.sha256(full).hexdigest();safe=re.sub(r"[^A-Za-z0-9_.-]+","_",relative)[-140:]
+                target=export_root/(digest[:16]+"_"+safe);target.write_bytes(full)
+                row.update({"exported_path":str(target),"sha256":digest,"md5":hashlib.md5(full).hexdigest()})
+            except OSError as exc:row["export_error"]=str(exc)[:160]
+        rows.append(row)
     return rows

@@ -2452,6 +2452,12 @@ def write_mobile_analyst_handoff(output_dir: Path, root_path: Path, files: list[
         for row in attachment_rows[:30]:
             lines.append(f"- `{row.get('source_file')}` export `{row.get('exported_path','')}` size `{row.get('size_bytes')}` md5 `{row.get('md5','')}`")
             if row.get("manual_next_step"):lines.append(f"  - Next step: {row.get('manual_next_step')}")
+    qq_media_rows=[row for row in specialized_rows if row.get("record_type")=="qq_media_file"]
+    if qq_media_rows:
+        lines.extend(["", "## QQ media/file controlled exports"])
+        for row in qq_media_rows[:30]:
+            lines.append(f"- `{row.get('source_file')}` export `{row.get('exported_path','')}` size `{row.get('size_bytes')}` sha256 `{str(row.get('sha256',''))[:16]}`")
+            if row.get("manual_next_step"):lines.append(f"  - Next step: {row.get('manual_next_step')}")
     media_rows=[row for row in specialized_rows if row.get("record_type")=="wechat4_dat_media"]
     if media_rows:
         lines.extend(["", "## WeChat 4.x segmented media"])
@@ -4850,7 +4856,7 @@ def scan_mobile_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     specialized_rows.extend(scan_wechat4_dat_files(files, root_path, output_dir))
     specialized_rows.extend(scan_wechat4_file_video_files(files, root_path, output_dir))
     specialized_rows.extend(scan_shared_prefs_files(files, root_path))
-    specialized_rows.extend(scan_qq_media_files(files, root_path))
+    specialized_rows.extend(scan_qq_media_files(files, root_path, output_dir))
     specialized_rows.extend(scan_safari_root(root_path, output_dir=output_dir))
     specialized_rows.extend(scan_chromium_bookmarks(root_path))
     if scan_browser_extensions is not None:

@@ -119,3 +119,17 @@ def test_qqnt_memory_pattern_recovers_and_hmac_verifies_key(tmp_path):
     assert row["decrypted"] is True
     assert row["key_source"].startswith("memory-pattern:")
     assert row["key_memory_offset"] is not None
+
+
+def test_qq_media_file_is_copied_with_hashes(tmp_path):
+    from macdfir_sidecar.mobile_apps import scan_mobile_root
+    root = tmp_path / "case"
+    qdir = root / "Tencent" / "MobileQQ" / "qqfile_recv"
+    qdir.mkdir(parents=True)
+    (qdir / "evidence.txt").write_text("qq attachment")
+    scan_mobile_root(root, root / "out")
+    rows = [json.loads(line) for line in (root / "out" / "mobile_app_specialized.jsonl").read_text().splitlines()]
+    row = next(item for item in rows if item.get("record_type") == "qq_media_file")
+    assert row["sha256"]
+    assert Path(row["exported_path"]).read_text() == "qq attachment"
+    assert "QQ media/file controlled exports" in (root / "out" / "mobile_analyst_handoff.md").read_text()
