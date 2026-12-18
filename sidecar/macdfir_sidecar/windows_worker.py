@@ -100,6 +100,8 @@ def candidate_kind(path: Path) -> str:
         return "rdp_bitmap_cache"
     if header.startswith(b"SQLite format 3\x00") and name in {"history", "places.sqlite", "cookies", "cookies.sqlite", "login data", "web data", "formhistory.sqlite"}:
         return "browser"
+    if header.startswith(b"SQLite format 3\x00") and name == "activitiescache.db":
+        return "windows_timeline"
     if header.startswith(b"SQLite format 3\x00") and name.endswith((".db", ".sqlite", ".sqlite3", ".db3")):
         return "generic_sqlite"
     if name in {"bookmarks", "logins.json", "local state"}:
@@ -1306,6 +1308,113 @@ def blob_evidence(value: Any) -> dict[str, Any]:
     elif data:
         result.update({"encryption_scheme": "dpapi_or_legacy_chromium", "decryption_handoff": "No v10/v11/v20 prefix; preserve bytes and try Windows DPAPI user masterkey decryption before browser-value parsing."})
     return result
+
+
+def decode_activity_payload(value: Any) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    if value is None:
+        return result
+    data = value if isinstance(value, (bytes, bytearray)) else str(value).encode("utf-8", "replace")
+    data = bytes(data)
+    if not data:
+        return result
+    result.update({"payload_sha256": hashlib.sha256(data).hexdigest(), "payload_bytes": len(data), "payload_base64": base64.b64encode(data[:8192]).decode()})
+    text = ""
+    try:
+        decoded = data.decode("utf-8")
+        if decoded.startswith(("{", "[")):
+            text = decoded
+    except UnicodeDecodeError:
+        pass
+    if text:
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, dict):
+                for key in ("displayText", "contentUri", "activationUri", "appDisplayName", "description", "type", "backgroundColor"):
+                    if parsed.get(key) not in (None, ""):
+                        result[f"payload_{key}"] = compact_value(parsed.get(key))
+                attribution = parsed.get("attribution")
+                if isinstance(attribution, dict):
+                    for key in ("appDisplayName", "packageId", "alternateId", "iconUri"):
+                        if attribution.get(key):
+                            result[f"attribution_{key}"] = compact_value(attribution.get(key))
+        except json.JSONDecodeError:
+            result["payload_text_preview"] = compact_value(text[:1000])
+    return result
+
+
+def timeline_id_text(value: Any) -> str:
+    if isinstance(value, (bytes, bytearray)) and len(value) == 16:
+        try:
+            return str(uuid.UUID(bytes_le=bytes(value)))
+        except Exception:
+            return bytes(value).hex()
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).hex()
+    return str(value or "")
+
+
+def parse_windows_timeline_db(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str]:
+    try:
+        conn = connect_sqlite_readonly(path)
+    except Exception as exc:
+        return [], str(exc)[:300]
+    rows: list[dict[str, Any]] = []
+    try:
+        conn.row_factory = sqlite3.Row
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        package_names: dict[str, str] = {}
+        if "Activity_PackageId" in tables:
+            for package in conn.execute("SELECT * FROM Activity_PackageId LIMIT 1000"):
+                keys = package.keys()
+                package_names[timeline_id_text(package["ActivityId"] if "ActivityId" in keys else "")] = str(package["PackageName"] if "PackageName" in keys else "")
+        for table, operation in (("Activity", "current"), ("ActivityOperation", "operation_history")):
+            if table not in tables:
+                continue
+            columns = table_columns(conn, table)
+            select = ", ".join(f'"{column}"' for column in sorted(columns))
+            for row in conn.execute(f"SELECT {select} FROM {table} LIMIT ?", (max_rows,)).fetchall():
+                keys = row.keys()
+                get = lambda name: row[name] if name in keys else None
+                activity_id = timeline_id_text(get("Id"))
+                output: dict[str, Any] = {
+                    "record_type": "windows_timeline_activity",
+                    "table": table,
+                    "operation": operation,
+                    "activity_id": activity_id,
+                    "app_id": compact_value(get("AppId")),
+                    "package_name": package_names.get(activity_id, ""),
+                    "app_activity_id": compact_value(get("AppActivityId")),
+                    "activity_type": get("ActivityType"),
+                    "activity_status": get("ActivityStatus"),
+                    "last_modified": unix_time(get("LastModifiedTime")),
+                    "start_time": unix_time(get("StartTime")),
+                    "end_time": unix_time(get("EndTime")),
+                    "expiration_time": unix_time(get("ExpirationTime")),
+                    "last_modified_on_client_raw": get("LastModifiedOnClient"),
+                    "platform_device_id": compact_value(get("PlatformDeviceId")),
+                    "clipboard_payload_present": bool(get("ClipboardPayload")),
+                    "source_file": str(path),
+                    "manual_next_step": "Windows Timeline Activity rows preserve payload hashes/base64 and application/activity identifiers. Correlate StartTime/LastModified with MFT, LNK, JumpLists and browser history; clipboard payloads are preserved as binary metadata rather than decoded plaintext because they may contain credentials.",
+                }
+                if get("ClipboardPayload"):
+                    clip = bytes(get("ClipboardPayload")) if isinstance(get("ClipboardPayload"), (bytes, bytearray)) else str(get("ClipboardPayload")).encode()
+                    output.update({"clipboard_payload_sha256": hashlib.sha256(clip).hexdigest(), "clipboard_payload_bytes": len(clip), "clipboard_payload_base64": base64.b64encode(clip[:4096]).decode()})
+                output.update(decode_activity_payload(get("Payload")))
+                original = decode_activity_payload(get("OriginalPayload"))
+                for key, value in original.items():
+                    output[f"original_{key}"] = value
+                rows.append(output)
+                if len(rows) >= max_rows * 2:
+                    break
+    except Exception as exc:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        return rows, str(exc)[:300]
+    conn.close()
+    return rows, ""
 
 
 def parse_browser_extras(conn: sqlite3.Connection, source: Path, max_rows: int) -> dict[str, list[dict[str, Any]]]:
@@ -3221,6 +3330,7 @@ def main() -> int:
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
         "remote_access": output_dir / "windows_remote_access.jsonl",
         "notifications": output_dir / "windows_notifications.jsonl",
+        "windows_timeline": output_dir / "windows_timeline.jsonl",
         "wifi_profiles": output_dir / "windows_wifi_profiles.jsonl",
         "everything_history": output_dir / "windows_everything_history.jsonl",
         "generic_sqlite": output_dir / "windows_generic_sqlite.jsonl",
@@ -3233,7 +3343,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
+    row_counts = {"evtx": 0, "registry": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0}
     sources: list[dict[str, Any]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
 
@@ -3308,6 +3418,10 @@ def main() -> int:
         elif kind == "wifi_profile":
             rows, error = parse_wifi_profile_file(path)
             row_counts["wifi_profiles"] += append_jsonl(output_paths["wifi_profiles"], iter(rows))
+            source_info["rows"] = len(rows)
+        elif kind == "windows_timeline":
+            rows, error = parse_windows_timeline_db(path, max_rows)
+            row_counts["windows_timeline"] += append_jsonl(output_paths["windows_timeline"], iter(rows))
             source_info["rows"] = len(rows)
         elif kind == "windows_notifications":
             rows, error = parse_windows_notifications_db(path, max_rows)
@@ -3459,6 +3573,7 @@ def main() -> int:
         "browser_session_rows": row_counts["browser_sessions"],
         "remote_access_rows": row_counts["remote_access"],
         "notification_rows": row_counts["notifications"],
+        "windows_timeline_rows": row_counts["windows_timeline"],
         "wifi_profile_rows": row_counts["wifi_profiles"],
         "everything_history_rows": row_counts["everything_history"],
         "generic_sqlite_rows": row_counts["generic_sqlite"],

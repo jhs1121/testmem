@@ -1,0 +1,10 @@
+{
+  "sample": "ImaginaryCTF 2025 obfuscated-1 public Windows user profile ActivitiesCache.db",
+  "status": "validated",
+  "timeline_rows": 1,
+  "activity_guid_decoded": "3c7f710e-0c76-5a1e-1bb3-5472353065ff",
+  "activity_timestamp": "2025-09-01T01:36:26+00:00",
+  "clipboard_plaintext_recorded": false,
+  "errors": 0,
+  "manual_handoff": "Rows preserve Activity GUID, app identifiers, activity type/status, start/modified times, payload SHA256/base64 and clipboard binary metadata. Analysts can correlate application usage without trusting opaque binary payload decoding."
+}

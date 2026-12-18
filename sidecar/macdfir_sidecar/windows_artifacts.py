@@ -40,6 +40,7 @@ OUTPUT_TABLES = {
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),
     "windows_remote_access.jsonl": ("windows_remote_access", "Windows Remote Access Software Logs"),
     "windows_notifications.jsonl": ("windows_notifications", "Windows System Notifications"),
+    "windows_timeline.jsonl": ("windows_timeline", "Windows Timeline Activities"),
     "windows_wifi_profiles.jsonl": ("windows_wifi_profiles", "Windows WLAN Profiles"),
     "windows_everything_history.jsonl": ("windows_everything_history", "Everything Search/Run History"),
     "windows_generic_sqlite.jsonl": ("windows_generic_sqlite", "Windows Application SQLite Records"),
