@@ -6,6 +6,32 @@ from typing import Any
 from .ios_telephony import apple_time, readonly
 
 
+STREAM_HINTS = {
+    "/app/usage": "application usage interval",
+    "/app/infocus": "application in foreground/focus",
+    "/app/install": "application installation/update activity",
+    "/device/islocked": "device lock state transition",
+    "/device/unlocked": "device unlock activity",
+    "/display/isbacklit": "screen backlight on/off state",
+    "/wifi/connection": "WiFi connection state/network metadata",
+    "/bluetooth/isconnected": "Bluetooth connection state",
+    "/audio/outputroute": "audio output route change",
+    "/media/nowplaying": "now-playing media metadata",
+    "/safari/history": "Safari/browser activity hint",
+    "/spotlight/donations": "app/action donation metadata",
+}
+
+
+def stream_hint(stream_name: Any) -> str:
+    lowered = str(stream_name or "").lower()
+    if lowered in STREAM_HINTS:
+        return STREAM_HINTS[lowered]
+    for prefix, hint in STREAM_HINTS.items():
+        if lowered.startswith(prefix):
+            return hint
+    return ""
+
+
 def parse_ios_knowledgec_database(path: Path, source: str, max_rows: int = 20000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     try:
@@ -61,6 +87,7 @@ def parse_ios_knowledgec_database(path: Path, source: str, max_rows: int = 20000
                 "database": source,
                 "object_id": item.get("Z_PK"),
                 "stream_name": item.get("ZSTREAMNAME") or "",
+                "semantic_hint": stream_hint(item.get("ZSTREAMNAME")),
                 "bundle_identifier": bundle,
                 "start_time_utc": apple_time(item.get("ZSTARTDATE")),
                 "end_time_utc": apple_time(item.get("ZENDDATE")),

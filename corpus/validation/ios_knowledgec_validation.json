@@ -4,5 +4,6 @@
   "stream": "/app/usage",
   "bundle": "com.evil.app",
   "start": "2023-12-18T23:13:20Z end 2023-12-18T23:14:20Z",
-  "manual_handoff": "KnowledgeC rows preserve stream names, exact start/end/creation conversions, bundle/device joins, raw source and metadata identifiers, and schema-version semantics caveats for manual attribution."
+  "manual_handoff": "KnowledgeC rows preserve stream names, exact start/end/creation conversions, bundle/device joins, raw source and metadata identifiers, and schema-version semantics caveats for manual attribution.",
+  "semantic_hint_enrichment": "Common KnowledgeC streams now receive cautious hints for app usage/focus/install, lock/unlock, backlight, WiFi/Bluetooth, audio route, media, Safari and Spotlight donation activity while retaining exact stream names."
 }
