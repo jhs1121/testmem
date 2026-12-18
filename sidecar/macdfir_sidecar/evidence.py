@@ -190,7 +190,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "windows_event_log", {"extension": suffix}
     if path.name.upper() in {"SAM", "SYSTEM", "SECURITY", "SOFTWARE", "NTUSER.DAT", "USRCLASS.DAT", "DEFAULT"}:
         return "windows_registry_hive", {"filename": path.name}
-    if suffix in {".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}:
+    if suffix in {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}:
         return "office_document", {"extension": suffix}
     if suffix in {".uf2", ".hex"}:
         return "firmware_image", {"extension": suffix}
@@ -227,12 +227,16 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
                 return "vehicle_can_log", {"extension": suffix}
         except Exception:
             pass
+    if suffix == ".pdf":
+        return "pdf_document", {"extension": suffix}
     if suffix in {".csv", ".tsv"}:
         return "tabular_data", {"extension": suffix}
     if suffix in {".eml", ".mbox", ".msg"}:
         return "email_evidence", {"extension": suffix}
     if suffix in {".pst", ".ost"}:
         return "email_archive", {"extension": suffix}
+    if suffix in {".mid", ".midi"}:
+        return "midi_file", {"extension": suffix}
     if suffix in MEDIA_EXTENSIONS:
         return "media_file", {"extension": suffix}
     zip_container_suffixes = {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".jar", ".apk", ".app", ".hap"}

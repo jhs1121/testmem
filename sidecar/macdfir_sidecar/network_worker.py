@@ -1656,6 +1656,51 @@ def main() -> int:
         if payload and key not in seen_icmp_payloads:
             seen_icmp_payloads.add(key)
             decoded_sources.append(item)
+    icmp_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for item in icmp_payloads:
+        key = (item.get("src"), item.get("dst"), item.get("icmp_type"), item.get("icmp_code"), item.get("icmp_id"))
+        icmp_groups[key].append(item)
+    printable_bytes = set(range(32, 127)) | {9, 10, 13}
+    for (src, dst, icmp_type, icmp_code, icmp_id), items in icmp_groups.items():
+        if len(items) < 4:
+            continue
+        by_sequence: dict[int, bytes] = {}
+        for item in items:
+            payload = bytes(item.get("payload") or b"")
+            seq = int(item.get("icmp_seq") or 0)
+            if payload and seq not in by_sequence:
+                by_sequence[seq] = payload
+        ordered = [by_sequence[key] for key in sorted(by_sequence)]
+        if len(ordered) < 4:
+            continue
+        joined = b"".join(ordered)
+        printable_ratio = sum(byte in printable_bytes for byte in joined) / max(1, len(joined))
+        single_byte_ratio = sum(len(payload) == 1 for payload in ordered) / len(ordered)
+        if printable_ratio >= 0.65 or single_byte_ratio >= 0.8:
+            decoded_sources.append({
+                "kind": "icmp_sequence_stream",
+                "protocol": "ICMP",
+                "src": src,
+                "dst": dst,
+                "icmp_type": icmp_type,
+                "icmp_code": icmp_code,
+                "icmp_id": icmp_id,
+                "timestamp": items[0].get("timestamp", ""),
+                "packet_count": len(items),
+                "single_byte_ratio": round(single_byte_ratio, 4),
+                "payload": joined,
+            })
+            if single_byte_ratio >= 0.8 or len(joined) <= max(16, len(items) * 4):
+                indicators.append({
+                    "timestamp": items[0].get("timestamp", ""),
+                    "type": "icmp_covert_channel",
+                    "severity": "high",
+                    "src": src,
+                    "dst": dst,
+                    "icmp_id": icmp_id,
+                    "packet_count": len(items),
+                    "evidence": joined[:300].decode("utf-8", "replace"),
+                })
     for transaction in transactions:
         header_lines = []
         for label, headers in [("request", transaction.get("request_headers") or {}), ("response", transaction.get("response_headers") or {})]:

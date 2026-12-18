@@ -1,11 +1,11 @@
 # 公开取证题库索引摘要
 
-- 索引条目：7624
-- 题目/挑战单元：11726
+- 索引条目：7638
+- 题目/挑战单元：11740
 - 比赛/组织数：505
 - 附件文件数：7959061
 - 附件体量：2779.17 GiB
-- 仅外链附件的挑战：3631
+- 仅外链附件的挑战：3645
 
 ## 题型覆盖
 
@@ -14,16 +14,16 @@
 | network | 2343 |
 | encrypted_archive | 1728 |
 | ics_ot | 1644 |
-| other | 1627 |
+| other | 1635 |
 | stego_media | 1376 |
 | server_linux | 1061 |
 | mobile | 864 |
-| disk | 821 |
+| disk | 824 |
 | program_reverse | 760 |
 | memory | 686 |
 | email | 577 |
-| vehicle | 543 |
-| windows | 517 |
+| vehicle | 545 |
+| windows | 518 |
 | database | 392 |
 | macos_host | 71 |
 | drone | 64 |
@@ -38,7 +38,7 @@
 | 2026-V2 | 5 |
 | 2026-Summer | 5 |
 | 2026 | 1275 |
-| 2025 | 2217 |
+| 2025 | 2231 |
 | 2024 | 966 |
 | 2023 | 344 |
 | 2022 | 237 |
@@ -125,12 +125,12 @@
 | 2022 dfjk | 91 |
 | FIC 2025 决赛 | 90 |
 | CTF-Archives China CTF-DOCKER-TEMPLATE | 84 |
+| HI Cyber Con CTF 2026 | 79 |
 | CTF-Archives China CTF-CHALLENGES | 75 |
 | CTF-Archives China 2025-JKSN-QUALS | 72 |
 | 平航杯 2026 | 71 |
 | HI Cyber Con CTF | 69 |
 | 广西职业技能大赛 2026 决赛 | 65 |
-| HI Cyber Con CTF 2026 | 65 |
 | 美亚杯 2025 | 63 |
 | Cellebrite CTF 2021 | 62 |
 | 美亚杯 2021 | 62 |

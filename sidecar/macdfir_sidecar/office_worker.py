@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
-OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}
+OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt"}
 PRINTABLE = set(range(32, 127)) | {9}
 
 
@@ -191,6 +191,134 @@ def render_points(points: list[tuple[int, int]], output_path: Path) -> dict:
     return row
 
 
+def printable_score(data: bytes) -> float:
+    if not data:
+        return 0.0
+    return sum(byte in PRINTABLE or byte in {10, 13} for byte in data) / len(data)
+
+
+def xor_bruteforce_candidates(data: bytes, source: str, limit: int = 8) -> list[dict]:
+    rows = []
+    for key in range(1, 256):
+        decoded = bytes(byte ^ key for byte in data)
+        score = printable_score(decoded)
+        text = decoded.decode("utf-8", "replace")
+        flags = re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,30}\{[\x20-\x7e]{3,200}\}", text)
+        if score >= 0.92 or flags:
+            letters = [char for char in text if char.isalpha()]
+            lowercase_ratio = sum(char.islower() for char in letters) / max(1, len(letters))
+            readability = score + lowercase_ratio * 0.5 + (2.0 if flags else 0.0)
+            rows.append({"kind": "vba_xor_candidate", "source": source, "xor_key": key, "xor_key_hex": hex(key), "printable_ratio": round(score, 4), "lowercase_ratio": round(lowercase_ratio, 4), "readability_score": round(readability, 4), "decoded_preview": text[:1000], "flags": flags})
+    rows.sort(key=lambda row: (bool(row.get("flags")), float(row.get("readability_score", 0))), reverse=True)
+    return rows[:limit]
+
+
+def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
+    rows = []
+    assignments: dict[str, str] = {}
+    for match in re.finditer(r"(?im)^\s*([A-Za-z_]\w*)\s*=\s*\"([^\"]*)\"\s*(?:'.*)?$", code):
+        assignments[match.group(1)] = match.group(2)
+    for match in re.finditer(r"(?im)^\s*([A-Za-z_]\w*)\s*=\s*((?:[A-Za-z_]\w*\s*&\s*)+[A-Za-z_]\w*)\s*(?:'.*)?$", code):
+        target, expression = match.groups()
+        parts = [part.strip() for part in expression.split("&")]
+        if parts and all(part in assignments for part in parts):
+            joined = "".join(assignments[part] for part in parts)
+            rows.append({"kind": "vba_joined_string", "file": source_file, "module": module, "variable": target, "parts": parts, "length": len(joined), "value": joined[:1000]})
+            import base64
+            compact = re.sub(r"\s+", "", joined)
+            if len(compact) >= 8 and len(compact) % 4 == 0 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact):
+                try:
+                    decoded = base64.b64decode(compact, validate=True)
+                    rows.append({"kind": "vba_base64_decode", "file": source_file, "module": module, "variable": target, "decoded_hex": decoded.hex()[:1000], "decoded_preview": decoded.decode("utf-8", "replace")[:1000], "printable_ratio": round(printable_score(decoded), 4)})
+                    rows.extend(xor_bruteforce_candidates(decoded, f"{source_file}:{module}:{target}"))
+                except Exception:
+                    pass
+    arrays: dict[str, list[int]] = {}
+    # Numeric arrays are a common macro payload encoding. Preserve both raw values and
+    # simple +/- transforms used by the surrounding macro loop.
+    indexed_arrays: dict[str, dict[int, int]] = {}
+    for match in re.finditer(r"(?im)^\s*([A-Za-z_]\w*)\((\d+)\)\s*=\s*(\d+)\s*(?:'.*)?$", code):
+        indexed_arrays.setdefault(match.group(1), {})[int(match.group(2))] = int(match.group(3))
+    for name, values in indexed_arrays.items():
+        if len(values) < 8:
+            continue
+        ordered = [values[index] for index in sorted(values)]
+        arrays[name] = ordered
+        rows.append({"kind": "vba_numeric_array", "file": source_file, "module": module, "variable": name, "entries": len(ordered), "values": ordered[:1000]})
+        for delta_match in re.finditer(rf"(?im){re.escape(name)}\((\w+)\)\s*=\s*{re.escape(name)}\(\1\)\s*([+-])\s*(\d+)", code):
+            sign, amount = delta_match.groups()[1:]
+            delta = int(amount) if sign == "+" else -int(amount)
+            transformed = bytes((value + delta) & 0xFF for value in ordered)
+            rows.append({"kind": "vba_numeric_array_transform", "file": source_file, "module": module, "variable": name, "transform": f"{'+' if delta >= 0 else '-'}{abs(delta)}", "decoded_preview": transformed.decode("latin-1", "replace")[:1000], "printable_ratio": round(printable_score(transformed), 4)})
+            rows.extend(xor_bruteforce_candidates(transformed, f"{source_file}:{module}:{name}{delta:+d}"))
+    for match in re.finditer(r"(?im)([A-Za-z_]\w*)\s*=\s*Array\(([^)]{10,20000})\)", code):
+        name, body = match.groups()
+        try:
+            values = [int(item.strip()) for item in body.split(",") if item.strip().isdigit()]
+        except Exception:
+            continue
+        if len(values) >= 8:
+            arrays[name] = values
+            data = bytes(value & 0xFF for value in values)
+            rows.append({"kind": "vba_numeric_array", "file": source_file, "module": module, "variable": name, "entries": len(values), "values": values[:1000]})
+            rows.extend(xor_bruteforce_candidates(data, f"{source_file}:{module}:{name}"))
+    # Emulate the common two-stage Array-XOR pattern used by macro challenges:
+    # first array XOR a numeric key, second array XOR the resulting plaintext.
+    scalar_assignments = {match.group(1): int(match.group(2)) for match in re.finditer(r"(?im)([A-Za-z_]\w*)\s*=\s*(\d+)(?!\d)", code)}
+    first_match = re.search(r"Chr\((\w+)\(i\)\s+Xor\s+Asc\(Mid\(Chr\((\w+)\)", code, re.I)
+    if first_match:
+        first_name, key_name = first_match.groups()
+        if first_name in arrays and key_name in scalar_assignments:
+            key = scalar_assignments[key_name] & 0xFF
+            stage_one = bytes((value & 0xFF) ^ key for value in arrays[first_name])
+            rows.append({"kind": "vba_array_xor_stage", "file": source_file, "module": module, "stage": 1, "input_variable": first_name, "key_variable": key_name, "key_hex": hex(key), "decoded_preview": stage_one.decode("utf-8", "replace")[:1000], "printable_ratio": round(printable_score(stage_one), 4), "flags": re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,30}\{[\x20-\x7e]{3,200}\}", stage_one.decode("utf-8", "replace"))})
+            second_match = None
+            for candidate in re.finditer(r"Chr\((\w+)\(i\)\s+Xor\s+Asc\(Mid\((\w+)", code, re.I):
+                if candidate.group(2).lower() != "chr":
+                    second_match = candidate
+                    break
+            if second_match:
+                second_name, key_text_name = second_match.groups()
+                if second_name in arrays and key_text_name.lower() in {"v9", "key", "keytext", "stageone"} or second_name in arrays:
+                    stage_two = bytes((value & 0xFF) ^ stage_one[index % len(stage_one)] for index, value in enumerate(arrays.get(second_name, []))) if stage_one else b""
+                    if stage_two:
+                        text = stage_two.decode("utf-8", "replace")
+                        rows.append({"kind": "vba_array_xor_stage", "file": source_file, "module": module, "stage": 2, "input_variable": second_name, "key_variable": key_text_name, "decoded_preview": text[:1000], "printable_ratio": round(printable_score(stage_two), 4), "flags": re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,30}\{[\x20-\x7e]{3,200}\}", text)})
+    return rows
+
+
+def analyze_vba(path: Path) -> list[dict]:
+    try:
+        from oletools.olevba import VBA_Parser
+    except Exception as exc:
+        return [{"kind": "vba_error", "file": str(path), "error": f"oletools unavailable: {exc}"}]
+    rows = []
+    try:
+        parser = VBA_Parser(str(path))
+    except Exception as exc:
+        return [{"kind": "vba_error", "file": str(path), "error": str(exc)}]
+    try:
+        has_macros = bool(parser.detect_vba_macros())
+        rows.append({"kind": "vba_summary", "file": str(path), "has_macros": has_macros})
+        if not has_macros:
+            return rows
+        try:
+            for category, keyword, description in parser.analyze_macros():
+                rows.append({"kind": "vba_keyword", "file": str(path), "category": category, "keyword": keyword, "description": description})
+        except Exception as exc:
+            rows.append({"kind": "vba_analysis_error", "file": str(path), "error": str(exc)})
+        for container, module, filename, code in parser.extract_macros():
+            code = code or ""
+            rows.append({"kind": "vba_module", "file": str(path), "container": container, "module": module, "filename": filename, "code_length": len(code), "code_preview": code[:4000]})
+            rows.extend(analyze_vba_code(code, module or filename or "", str(path)))
+    finally:
+        try:
+            parser.close()
+        except Exception:
+            pass
+    return rows
+
+
 def analyze_ole(path: Path, output_dir: Path) -> list[dict]:
     rows = []
     try:
@@ -261,8 +389,10 @@ def main() -> int:
         try:
             if zipfile.is_zipfile(path):
                 rows.extend(analyze_ooxml(path))
+                rows.extend(analyze_vba(path))
             elif path.read_bytes()[:8] == bytes.fromhex("d0cf11e0a1b11ae1"):
                 rows.extend(analyze_ole(path, output_dir))
+                rows.extend(analyze_vba(path))
             else:
                 rows.append({"kind": "office_error", "file": str(path), "error": "not OOXML ZIP or OLE CFB"})
         except Exception as exc:

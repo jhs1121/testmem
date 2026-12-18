@@ -10,7 +10,9 @@
       "numpy",
       "rapidocr-onnxruntime",
       "sstv",
-      "olefile"
+      "olefile",
+      "oletools",
+      "pypdf"
     ]
   },
   "smoke": {

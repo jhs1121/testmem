@@ -1,12 +1,12 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**7,624 个条目 / 11,726 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
+> 最新索引规模：**7,638 个条目 / 11,740 个题目或挑战单元**，覆盖 **294+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集，远程体量约 344.7GB。
 
 本矩阵来自两类来源：
 
 - [2026 数证杯主赛道实操题公开练习](https://www.digiforensics.cn/challenges/shuzheng-cup-2026-practical)：68 题，当前无公开下载入口。
 - [第二届数证杯初赛公开题解](https://forensics.xidian.edu.cn/writeups/Shuzheng2025Preliminary/)：服务器、流量、APK、二进制、计算机、内存、物联网、移动终端和数据分析。
-- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7624 道挑战/实验/题解/数据集单元、11,726 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
+- `sajjadium/ctf-archives` 公开 forensic/dfir 稀疏语料，叠加 US Cyber Open、BloodCodeCTF、FAST NUCES DF Lab、Watchlist CTF、CTF Training、CyberDefenders writeups：截至本次索引，7638 道挑战/实验/题解/数据集单元、11,740 个题目单元，另含长安杯 53 个带答案题、蓝帽杯 43 个取证题、AutoForensicAI 69 个国内题和数证杯 AI 10 个真实题；NIST CFReDS Portal API 另索引 272 个公开数据集（含 2025/2026 MVS、MSAB、Cellebrite、Magnet CTF 远程下载链接），另索引 Ashemery/Internet Archive 38 个 DFIR 实战案例及其远程文件清单，详见 `index/summary.md`。
 
 ## 2026 数证杯公开题目映射
 
@@ -181,6 +181,36 @@
 - 新加入 HI Cyber Con 2026（69 个综合挑战仓库，覆盖 forensics/memory/steg/network/hardware/android/AI）、atHACK CTF 2026、PascalCTF 2026、DEF CON SG 2026 DFIR、QuestCON 2025、Dirty Ledger、Cyber Apocalypse/NullOrigin/NCIIPC writeups 与 UAX 网络取证练习。
 - `modern_ctf_2025_2026_questions.json` 已结构化提取 96 题，其中 95 题带公开 flag/答案，可直接进入比赛工作台自动验证。
 
+
+
+
+
+
+## PDF 文档结构、加密与隐藏内容取证
+
+- 新增 `pdf_document` 和 `pdf.scan`：对象/stream 统计、多个 `%%EOF` 增量更新、FlateDecode 解压、literal/hex string 解码、附件名、JavaScript/OpenAction/Launch/EmbeddedFiles、不可见文本 `3 Tr`、加密标记和 empty/common password 解密尝试。
+- pypdf 解析在 `media-tools` worker 中运行，raw tolerant scanner 同时保留，因此既能处理标准 PDF，也能处理故意损坏、畸形 xref、签名 hex blob 和增量追加的 CTF PDF。
+- 真实样本验证：UofTCTF Secret Message 1 自动空密码解密并恢复 `uoftctf{fired_for_leaking_secrets_in_a_pdf}`；OSCTF PDF Puzzle 解压 stream 恢复 `OSCTF{H3il_M3taD4tA}`；KubSTU Last Chance 检测 1 个增量更新并解出签名隐藏片段 `part1_f4k3_s1g`。结果见 `corpus/validation/pdf_forensics_2024_2026.json`。
+
+## Office VBA 宏与恶意文档静态取证
+
+- Office 识别扩展到 `.docm/.xlsm/.pptm`；媒体工具链新增 `oletools`，可提取 OOXML/OLE 中的 VBA module、AutoExec/suspicious keywords、split Base64 concatenation、numeric byte arrays、`Array(...)` payload 和简单 `+N/-N` loop transform。
+- 新增 split Base64 → XOR brute-force 排名解码，按 flag pattern、printable ratio、lowercase/readability 排序，覆盖 Eclipse 类 `p1 & p2 & p3 & p4` 拼接载荷。
+- 新增常见两阶段 Array-XOR 宏 emulation：第一阶段 `Array(...) XOR numeric key`，第二阶段 `Array(...) XOR stage-one plaintext repeating key`。
+- UofTCTF 2024 EnableMe 真实 `invoice.docm` 端到端验证：0.25 秒、无错误，自动恢复 `uoftctf{d0cx_f1l35_c4n_run_c0de_t000}` 和第二阶段提示 `YOU HAVE BEEN HACKED! Just kidding :)`。结果见 `corpus/validation/uoftctf2024_enableme_vba.json`。
+
+## MIDI 音频隐写与音符编码取证
+
+- 新增 `midi_file` 识别和 `midi.scan`：解析 MThd/MTrk、track/meta/lyrics、note pitch/velocity 序列，并支持 CTF 常见的 malformed printable-byte/zero-pair、正反向 ASCII hidden stream。
+- 候选结果按 flag pattern、花括号、entropy 和 alphanumeric ratio 排名，避免把正常音符误报成海量伪候选。
+- SpringForwardCTF 2024 `cool_songs/coolsong1.mid` 真实样本端到端验证：0.09 秒、3 artifacts、无错误，自动恢复反向隐藏文本 `zpff{5q429825-723p-4q74-8iju-8h1vg1c29067}`。结果见 `corpus/validation/springforward2024_coolsongs_midi.json`。
+
+## 内存反取证雕刻与 ICMP 隐蔽通道重组
+
+- 新增 memory-carve：扫描 EPROCESS-like 记录、进程链表 incoming references、LIST_ENTRY self-link/DKOM unlink、ROOT 标记 `pid/key/len` XOR payload。它不替代 Volatility，而是补充被破坏、裁剪或训练型内存镜像。
+- Volatility 自动快速扫描增加 fail-fast：小于典型物理内存镜像或未识别 OS banner 时跳过漫长误扫，仍保留手工 profile/plugin 执行；Memory Liar 16MiB 训练镜像一键分流从可能数十分钟降为 1.41 秒。
+- 新增 ICMP covert-channel 流重组：按 src/dst/type/id 分组、按 sequence 拼接 payload，识别单字节 exfil 并生成 `icmp_covert_channel` 高严重度指标。
+- HI Cyber Con 2026 真实公开样本验证：Memory Liar 自动发现隐藏 `winxnet.exe` PID 1337 并 XOR 恢复 `hiCTF{dk0m_unl1nk_3pr0c3ss_l1st_cr0ss_ch3ck_7c3a9f}`；Ghost in the Wire 自动重组 26 个 ICMP 单字节包恢复 `hiCTF{1cmp_3xf1l_d3t3ct3d}`。结果见 `corpus/validation/hi2026_memory_network_validation.json`。
 
 ## 勒索软件事件密钥恢复与金融表格取证
 

@@ -1,0 +1,23 @@
+{
+  "dataset": "CTF archives UofTCTF 2024 forensic/EnableMe invoice.docm",
+  "validated_at": "2026-12-18",
+  "input": "invoice.docm 178,113 bytes macro-enabled Word document",
+  "pipeline": [
+    "macro-enabled Office extension detection",
+    "OOXML vbaProject.bin discovery",
+    "oletools VBA extraction",
+    "AutoExec/suspicious keyword extraction",
+    "VBA Array numeric payload extraction",
+    "generic two-stage Array XOR emulation"
+  ],
+  "result": {
+    "triage_errors": [],
+    "elapsed_seconds": 0.25,
+    "artifact_count": 4,
+    "office_rows": 40,
+    "vba_stage1": "uoftctf{d0cx_f1l35_c4n_run_c0de_t000}",
+    "vba_stage2": "YOU HAVE BEEN HACKED! Just kidding :)",
+    "key_hex": "0x17"
+  },
+  "additional_real_sample": "vonderchild digital-forensics-lab YearlyBonus.docm validated for macro/module extraction, AutoOpen detection, byteArray numeric extraction and +3 loop transform; its remaining layered substitution is preserved as evidence but not yet automatically solved."
+}

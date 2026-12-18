@@ -1,0 +1,48 @@
+{
+  "dataset": "CTF archives PDF forensic challenges",
+  "validated_at": "2026-12-18",
+  "uoftctf_secret_message_1": {
+    "input": "secret.pdf 2,319 bytes; standard-encrypted PDF with empty user password",
+    "pipeline": [
+      "PDF detection",
+      "pypdf standards extraction",
+      "empty/common password trial",
+      "metadata/page text extraction",
+      "flag extraction"
+    ],
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 0.34,
+      "artifact_count": 3,
+      "pdf_rows": 8,
+      "flag": "uoftctf{fired_for_leaking_secrets_in_a_pdf}"
+    }
+  },
+  "osctf_pdf_puzzle": {
+    "input": "My_pdf.pdf 18,080 bytes",
+    "pipeline": [
+      "raw object scan",
+      "FlateDecode stream decompression",
+      "literal string extraction"
+    ],
+    "result": {
+      "flag": "OSCTF{H3il_M3taD4tA}",
+      "rows": 128,
+      "streams": 11
+    }
+  },
+  "kubstu_last_chance": {
+    "input": "last chance.pdf 4,481 bytes",
+    "pipeline": [
+      "incremental EOF counting",
+      "signature/Contents hex decoding",
+      "OpenAction detection"
+    ],
+    "result": {
+      "eof_markers": 2,
+      "incremental_updates": 1,
+      "decoded_fragment": "part1_f4k3_s1g",
+      "openaction_detected": true
+    }
+  }
+}

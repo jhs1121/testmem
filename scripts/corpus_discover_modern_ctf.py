@@ -58,6 +58,32 @@ def read_first(path: Path) -> str:
         return ""
 
 
+def extract_answer_tables(text: str) -> list[tuple[str, str]]:
+    rows: list[tuple[str, str]] = []
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if not line.strip().startswith("|") or "answer" not in line.lower():
+            continue
+        headers = [cell.strip().lower() for cell in line.strip().strip("|").split("|")]
+        try:
+            answer_col = headers.index("answer")
+        except ValueError:
+            continue
+        question_col = 1 if len(headers) > 2 else 0
+        cursor = index + 1
+        if cursor < len(lines) and re.fullmatch(r"\s*\|?\s*:?-{3,}.*", lines[cursor]):
+            cursor += 1
+        while cursor < len(lines) and lines[cursor].strip().startswith("|"):
+            cells = [cell.strip().strip("`") for cell in lines[cursor].strip().strip("|").split("|")]
+            if len(cells) > answer_col and cells[answer_col]:
+                question = re.sub(r"<[^>]+>", "", cells[question_col]).strip()
+                answer = re.sub(r"<[^>]+>", "", cells[answer_col]).strip()
+                if question and answer:
+                    rows.append((question, answer))
+            cursor += 1
+    return rows
+
+
 def scan_hi() -> list[dict]:
     repo = GIT_ROOT / "hi-cyber-con-2026"
     rows = []
@@ -79,20 +105,36 @@ def scan_hi() -> list[dict]:
                 answer = match.group(0) if match else ""
             title = challenge.name
             question = clean_question(text)
+            challenge_category = category_for(f"{category_dir.name} {title} {question}", category_dir.name)
             rows.append({
                 "event": "HI Cyber Con CTF 2026",
                 "platform": "github_challenge_source",
                 "title": title,
                 "number": len(rows) + 1,
                 "points": 0,
-                "category": category_for(f"{category_dir.name} {title} {question}", category_dir.name),
+                "category": challenge_category,
                 "question": question,
                 "answer": answer,
                 "answer_source": "challenge flag.txt or public writeup flag",
                 "confidence": "high" if flag_file.exists() else "medium",
                 "writeup_path": str(docs[0].relative_to(repo)),
-                "modalities": [category_for(f"{category_dir.name} {title} {question}", category_dir.name)],
+                "modalities": [challenge_category],
             })
+            for sub_index, (sub_question, sub_answer) in enumerate(extract_answer_tables(text), 1):
+                rows.append({
+                    "event": "HI Cyber Con CTF 2026",
+                    "platform": "github_challenge_source",
+                    "title": f"{title} 第{sub_index}题",
+                    "number": len(rows) + 1,
+                    "points": 0,
+                    "category": challenge_category,
+                    "question": sub_question,
+                    "answer": sub_answer,
+                    "answer_source": "public writeup answer table",
+                    "confidence": "medium",
+                    "writeup_path": str(docs[0].relative_to(repo)),
+                    "modalities": [challenge_category],
+                })
     return rows
 
 

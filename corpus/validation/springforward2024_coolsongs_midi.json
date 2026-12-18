@@ -1,0 +1,23 @@
+{
+  "dataset": "CTF archives SpringForwardCTF 2024 forensic/cool_songs",
+  "validated_at": "2026-12-18",
+  "input": "coolsong1.mid 69,841 bytes; format 1, 17 tracks",
+  "pipeline": [
+    "MIDI magic/extension detection",
+    "MThd/MTrk parsing",
+    "strict event/meta parsing",
+    "malformed printable-byte/zero-pair scan",
+    "reverse ASCII extraction",
+    "entropy/flag-like candidate ranking"
+  ],
+  "result": {
+    "triage_errors": [],
+    "elapsed_seconds": 0.09,
+    "artifact_count": 3,
+    "midi_rows": 98,
+    "ascii_candidates_after_ranking": 4,
+    "recovered_text": "zpff{5q429825-723p-4q74-8iju-8h1vg1c29067}",
+    "encoding": "printable-byte-zero-pairs reverse"
+  },
+  "notes": "The hidden bytes are embedded in a malformed first track rather than standards-compliant note events; strict MIDI parsers alone do not expose the payload."
+}

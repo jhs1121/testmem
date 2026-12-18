@@ -25,6 +25,9 @@ from .linux_artifacts import run_linux_artifact_scan
 from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
+from .memory_carve import run_memory_carve
+from .midi_forensics import run_midi_scan
+from .pdf_forensics import run_pdf_scan
 from .mobile_apps import run_mobile_app_scan
 from .mobile_zip_scan import run_mobile_zip_scan
 from .mobile_acquisition import run_mobile_acquisition_metadata
@@ -61,6 +64,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
 
     if evidence_type == "memory_image":
         category = "memory"
+        add("memory_carve", "内存反取证雕刻", "扫描 EPROCESS-like 记录、DKOM unlink/self-link、ROOT 标记 XOR payload，补充 Volatility 对破坏或训练型内存镜像的覆盖。", "high")
         add("memory_quick", "内存快速画像", "优先运行 Volatility 3 快速插件组，提取进程、命令行、网络和可疑注入。", "high")
         add("memprocfs", "MemProcFS 深度取证", "Windows 内存建议运行 forensic 模式，覆盖进程、注册表、文件、网络和时间线。", "high")
         add("memnixfs", "MemNixFS Linux 深度取证", "Linux 内存建议导出 /sys、/forensic、/search，覆盖进程、文件、内核对象、时间线和 IOC。", "high")
@@ -120,6 +124,12 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "tabular_data"
         add("tabular_scan", "CSV/TSV 表格语义分析", "识别分隔符、列名、行数、时间/IP/邮箱/电话/数字类型，并提取发票、离岸路由、账号、密钥和 flag 关键词命中。", "high")
         add("ioc", "表格 IOC/flag 提取", "对表格原文执行 URL、IP、邮箱、哈希、钱包和 flag 模式扫描。", "medium")
+    elif evidence_type == "pdf_document":
+        category = "pdf_document"
+        add("pdf_scan", "PDF 结构与隐藏内容分析", "解析对象/stream/增量更新/加密元数据/页面文本，提取嵌入文件、JavaScript/OpenAction、不可见文本、hex payload 和 flag。", "high")
+    elif evidence_type == "midi_file":
+        category = "midi_file"
+        add("midi_scan", "MIDI 音频隐写分析", "解析 track/meta/lyrics、音符与力度序列，尝试正反向 ASCII、printable-byte/zero-pair 等 CTF MIDI 隐蔽编码。", "high")
     elif evidence_type in {"email_evidence", "email_archive"}:
         category = "email"
     elif evidence_type == "media_file":
@@ -230,6 +240,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     if category == "memory":
         selected_profile = memory_profile or "auto"
         result["memory_profile"] = selected_profile
+        attempt("memory_carve", run_memory_carve, case_path, evidence_id)
         attempt("volatility3_quick", run_profile, case_path, evidence_id, selected_profile, 120)
         quick = next((item for item in result["results"] if item["action"] == "volatility3_quick"), None)
         output = (quick or {}).get("output") or {}
@@ -281,8 +292,14 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("mobile_zip_surface_scan", run_mobile_zip_scan, case_path, analysis_evidence_id)
     elif category == "ransomware_incident":
         attempt("ransomware_analysis", run_ransomware_analysis, case_path, evidence_id)
+    elif category == "pdf_document":
+        attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
+    elif category == "midi_file":
+        attempt("midi_scan", run_midi_scan, case_path, evidence_id)
+        attempt("pdf_scan", run_pdf_scan, case_path, evidence_id)
     elif category == "tabular_data":
         attempt("tabular_scan", run_tabular_scan, case_path, evidence_id)
+        attempt("midi_scan", run_midi_scan, case_path, evidence_id)
     elif category == "program_binary":
         attempt("binary_scan", run_binary_scan, case_path, evidence_id)
     elif category == "firmware_image":
@@ -382,7 +399,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                         continue
                     lowered_name = candidate.name.lower()
                     is_archive = candidate.suffix.lower() in ARCHIVE_EXTENSIONS or bool(re.search(r"\.(7z|zip)\.001$", lowered_name))
-                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc", ".uf2", ".hex", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
+                    evidence_extensions = {".pcap", ".pcapng", ".cap", ".raw", ".mem", ".dmp", ".vmem", ".lime", ".avml", ".img", ".dd", ".e01", ".ex01", ".vmdk", ".vhd", ".vhdx", ".qcow2", ".db", ".sqlite", ".sqlite3", ".ab", ".apk", ".hap", ".evtx", ".eml", ".mbox", ".msg", ".pst", ".ost", ".sql", ".csv", ".tsv", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".log", ".asc", ".trc", ".uf2", ".hex", ".mid", ".midi", ".pdf", ".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".enc", ".encrypted"}
                     is_structured_evidence = candidate.suffix.lower() in evidence_extensions
                     size_limit = 100 * 1024 * 1024 * 1024 if is_archive else 24 * 1024 * 1024 * 1024
                     if candidate.stat().st_size > size_limit:

@@ -300,9 +300,32 @@ def detect_memory_profile(case_path: str, evidence_id: int) -> dict[str, str]:
 def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plugin: int = 300) -> dict[str, Any]:
     detected_banner = ""
     if profile == "auto":
+        try:
+            evidence = get_evidence(case_path, evidence_id)
+            evidence_size = Path(evidence["path"]).stat().st_size
+        except Exception:
+            evidence_size = 0
+        if evidence_size and evidence_size < 64 * 1024 * 1024:
+            return {
+                "profile": "undetected",
+                "detected_banner": "",
+                "total": 0,
+                "completed": 0,
+                "failed": 0,
+                "results": [{"plugin": "auto-detect", "status": "skipped", "error": "image is smaller than a typical physical memory capture; automatic Volatility scan skipped, memory carving still runs"}],
+            }
         detected = detect_memory_profile(case_path, evidence_id)
         profile = detected["profile"]
         detected_banner = detected["banner"]
+        if not detected_banner.strip():
+            return {
+                "profile": "undetected",
+                "detected_banner": "",
+                "total": 0,
+                "completed": 0,
+                "failed": 0,
+                "results": [{"plugin": "auto-detect", "status": "skipped", "error": "no recognizable Windows/Linux/macOS banner found; use memory carving or select a profile manually"}],
+            }
     if profile not in PROFILES:
         raise ValueError(f"未知分析 profile：{profile}")
     results = []

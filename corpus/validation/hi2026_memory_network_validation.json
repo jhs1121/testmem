@@ -1,0 +1,44 @@
+{
+  "dataset": "me0wxy/HI-Cyber-Con-CTF-2026 selected Forensics challenges",
+  "validated_at": "2026-12-18",
+  "memory_liar": {
+    "input": "memory.raw 16 MiB synthetic Windows memory capture",
+    "pipeline": [
+      "memory image auto-detection",
+      "memory anti-forensics carving",
+      "EPROCESS-like record scan",
+      "DKOM list-entry self-link detection",
+      "ROOT tagged XOR payload decoding",
+      "IOC extraction"
+    ],
+    "result": {
+      "triage_errors": [],
+      "elapsed_seconds": 1.41,
+      "artifact_count": 5,
+      "process_records": 10,
+      "root_blobs": 1,
+      "hidden_process": "winxnet.exe",
+      "pid": 1337,
+      "xor_key_hex": "0x5d",
+      "flag": "hiCTF{dk0m_unl1nk_3pr0c3ss_l1st_cr0ss_ch3ck_7c3a9f}"
+    },
+    "notes": "Volatility auto scan is skipped for undersized training memory images after no banner validation; this avoids minutes of false scanning while memory carving completes in seconds."
+  },
+  "ghost_in_the_wire": {
+    "input": "ghost_traffic.pcap 30 ICMP echo requests",
+    "pipeline": [
+      "network capture triage",
+      "ICMP flow grouping by src/dst/type/id",
+      "sequence-ordered payload reassembly",
+      "covert-channel indicator generation"
+    ],
+    "result": {
+      "triage_errors": [],
+      "artifact_count": 12,
+      "icmp_stream_packets": 26,
+      "single_byte_ratio": 1.0,
+      "flag": "hiCTF{1cmp_3xf1l_d3t3ct3d}",
+      "indicator": "icmp_covert_channel"
+    }
+  }
+}
