@@ -1,0 +1,17 @@
+{
+  "sample": "synthetic exact-layout DPAPI masterkey plus DPAPI blob fixture",
+  "status": "validated",
+  "script": "scripts/dpapi_decrypt.py",
+  "capabilities": [
+    "infer user SID from Protect/<SID>/<GUID> path",
+    "derive DPAPI prekeys from account password or NT hash",
+    "try master and backup masterkey segments",
+    "decrypt DPAPI blob and validate its HMAC/signature",
+    "support optional entropy and Chromium DPAPI-prefixed blobs"
+  ],
+  "masterkey_sha256": "2767398652977e4cd06a4fc0c13f6b632ff13addfe1e93650e0ac12662bc7dac",
+  "blob_plaintext_sha256": "a97362e53a30d68ba1eaf54ccf49b2747aae0d9576bb3810bdf4c624c107373b",
+  "security": "password is read through stdin/prompt rather than embedded in the command line; plaintext master keys are analyst-only output, not persisted into case artifacts",
+  "manual_handoff": "When MacDFIR preserves Chromium os_crypt/cookie/login blobs, run this script against the corresponding masterkey file, then use the printed master key to decrypt the blob or Chromium AES-GCM payloads in a controlled analyst workspace.",
+  "plaintext_recovered": true
+}

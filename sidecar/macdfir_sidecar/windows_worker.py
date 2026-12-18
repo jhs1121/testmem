@@ -2591,7 +2591,7 @@ def parse_dpapi_blob_metadata(data: bytes) -> dict[str, Any]:
             "dpapi_flags": hex(int(blob["Flags"])),
             "dpapi_description": blob["Description"].decode("utf-16le", "replace").rstrip("\x00"),
             "dpapi_data_bytes": len(blob["Data"]),
-            "dpapi_manual_next_step": "Recover/decrypt the referenced user masterkey GUID, then pass the decrypted 64-byte master key to DPAPI blob decryption. The masterkey GUID exactly selects the file under Protect/<SID>/<GUID>.",
+            "dpapi_manual_next_step": "Recover/decrypt the referenced user masterkey GUID, then pass the decrypted 64-byte master key to DPAPI blob decryption. The masterkey GUID exactly selects the file under Protect/<SID>/<GUID>; scripts/dpapi_decrypt.py can perform this manually when the analyst supplies the account password or NT hash through stdin.",
         }
     except Exception as exc:
         return {"dpapi_parse_error": str(exc)[:200]}
@@ -2616,7 +2616,7 @@ def parse_dpapi_masterkey_file(path: Path) -> tuple[list[dict[str, Any]], str]:
             "backupkey_len": int(mkf["BackupKeyLen"]),
             "credhist_len": int(mkf["CredHistLen"]),
             "domainkey_len": int(mkf["DomainKeyLen"]),
-            "manual_next_step": "This is a DPAPI user masterkey container. To decrypt Chromium/DPAPI blobs, derive the user prekey from the account password or NTLM hash, decrypt the MasterKey segment, then use the resulting 64-byte key against blobs whose dpapi_masterkey_guid matches this file name/GUID.",
+            "manual_next_step": "This is a DPAPI user masterkey container. To decrypt Chromium/DPAPI blobs, derive the user prekey from the account password or NTLM hash, decrypt the MasterKey segment, then use the resulting 64-byte key against blobs whose dpapi_masterkey_guid matches this file name/GUID. Use scripts/dpapi_decrypt.py with the password supplied through stdin; do not store the plaintext key in the case database.",
         }
         return [row], ""
     except Exception as exc:
