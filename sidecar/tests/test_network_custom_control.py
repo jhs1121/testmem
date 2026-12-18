@@ -167,3 +167,18 @@ def test_kerberos_asrep_etype23_generated_candidate_crack():
     assert cracked[("svc_backup", "")] == password
     assert row["password_cracked"] is True
     assert "password_sha256" in row
+
+
+def test_heartbleed_split_pem_line_overlap_merge():
+    from macdfir_sidecar.heartbleed_recovery import _merge_split_line
+    trailing = "V00Co/zZYrtfHIWGCQ5sgXV7frOz9KPfrtUR/RJGtyO8hXSG+H/uDuMgErj5b87b9b00ad5a18eb"
+    leading = "5375ac2015c40bd5498aaea10406534dda261f37fc634120a875fa4478392603857fd205fff2c503840530rOz9KPfrtUR/RJGtyO8hXSG+H/uDuMgErjpdO4P"
+    assert _merge_split_line(trailing, leading) == "V00Co/zZYrtfHIWGCQ5sgXV7frOz9KPfrtUR/RJGtyO8hXSG+H/uDuMgErjpdO4P"
+
+
+def test_heartbleed_fragmented_base64_secret_overlap_merge():
+    from macdfir_sidecar.heartbleed_recovery import _overlap_merge_base64
+    prefix = "NsgI7xcyaGRZbpt86P2KaCUuNoKp"
+    suffix = "UuNoKpeH9nSdPF3c0SjpQ="
+    merged = _overlap_merge_base64(prefix, suffix)
+    assert merged == "NsgI7xcyaGRZbpt86P2KaCUuNoKpeH9nSdPF3c0SjpQ="

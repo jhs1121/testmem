@@ -27,6 +27,11 @@ from urllib.parse import parse_qs, unquote, unquote_to_bytes, urlsplit
 
 from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
 
+try:
+    from .heartbleed_recovery import recover_heartbleed_tls
+except ImportError:
+    from heartbleed_recovery import recover_heartbleed_tls
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
@@ -5165,6 +5170,10 @@ def main() -> int:
         if row.get("status") == "decrypted":
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "vault_sync_payload_decrypted", "severity": "high", "src": "", "dst": "", "host": row.get("host", ""), "path": row.get("path", ""), "user": row.get("user", ""), "exported_file": row.get("plaintext_file", ""), "answer_candidate": row.get("plaintext_sha256", ""), "evidence": "PBKDF2-SHA256(username) + AES-GCM vault-sync payload decrypted using an in-memory cracked Kerberos credential"})
     decoded_sources.extend(vault_sync_sources)
+    heartbleed_rows, heartbleed_sources, heartbleed_indicators = recover_heartbleed_tls(capture_path, output_dir)
+    write_jsonl(output_dir / "network_heartbleed_tls_recovery.jsonl", heartbleed_rows)
+    indicators.extend(heartbleed_indicators)
+    decoded_sources.extend(heartbleed_sources)
     decoded_sources.extend(fragmented_udp_payloads)
     decoded_sources.extend(dns_answer_sources)
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
@@ -5210,6 +5219,11 @@ def main() -> int:
     stream_stats["kerberos_hashes"] = sum(1 for row in kerberos_rows if row.get("hashcat_format"))
     stream_stats["kerberos_passwords_cracked"] = len(kerberos_plaintexts)
     stream_stats["vault_sync_decrypted"] = sum(1 for row in vault_sync_rows if row.get("status") == "decrypted")
+    stream_stats["heartbleed_leaks"] = sum(1 for row in heartbleed_rows if row.get("kind") == "heartbleed_response")
+    stream_stats["heartbleed_rsa_keys"] = sum(1 for row in heartbleed_rows if row.get("kind") == "reconstructed_rsa_private_key")
+    stream_stats["tls_rsa_sessions_decrypted"] = sum(1 for row in heartbleed_rows if row.get("kind") == "decrypted_tls_rsa_session")
+    stream_stats["vault_checkout_envelopes_decrypted"] = sum(1 for row in heartbleed_rows if row.get("kind") == "vault_checkout_envelope")
+    stream_stats["git_dangling_repos"] = sum(1 for row in heartbleed_rows if row.get("kind") == "git_dangling_recovery")
     stream_stats["usb_hid_reports"] = int(counts["usb_hid_reports"])
     stream_stats["usb_mouse_reports"] = int(counts["usb_mouse_reports"])
     stream_stats["decoded_exported_objects"] = decoded_exports
