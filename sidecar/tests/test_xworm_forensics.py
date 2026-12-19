@@ -484,3 +484,18 @@ def test_abused_tooling_webdriver_user_dir(tmp_path):
 def test_abused_tooling_negative(tmp_path):
     from macdfir_sidecar.reverse_worker import analyze_abused_legitimate_tooling
     assert analyze_abused_legitimate_tooling(tmp_path / "app.js", b"console.log(1)", "app.js") == []
+
+
+def test_macho_stealer_capability_tags():
+    from macdfir_sidecar.reverse_worker import macho_behavior_tags
+    info = {"dylib_names": ["/usr/lib/libpam.2.dylib", "/System/Library/Frameworks/Security.framework/Versions/A/Security"], "universal_binary": False, "architecture_names": ["arm64"], "max_section_entropy": 5.0, "undefined_import_count": 200}
+    tags = macho_behavior_tags([], info)
+    assert "pam_linked_system_password_prompt_capability" in tags
+    assert "security_framework_keychain_access_capability" in tags
+
+
+def test_macho_benign_no_stealer_tags():
+    from macdfir_sidecar.reverse_worker import macho_behavior_tags
+    info = {"dylib_names": ["/usr/lib/libSystem.B.dylib"], "universal_binary": False, "architecture_names": ["arm64"], "max_section_entropy": 5.0, "undefined_import_count": 200}
+    tags = macho_behavior_tags([], info)
+    assert "pam_linked_system_password_prompt_capability" not in tags

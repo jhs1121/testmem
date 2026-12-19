@@ -523,6 +523,15 @@ def macho_behavior_tags(strings: list[str], info: dict[str, Any]) -> list[str]:
         tags.append("quarantine_evasion_or_dropper_execution_reference")
     if re.search(r"/api/(?:feed|bots|tasks|metrics)/", joined):
         tags.append("stealer_c2_api_path_reference")
+    dylibs_joined = "\n".join(info.get("dylib_names") or []).lower()
+    if "libpam" in dylibs_joined:
+        tags.append("pam_linked_system_password_prompt_capability")
+    if "security.framework" in dylibs_joined:
+        tags.append("security_framework_keychain_access_capability")
+    if re.search(r"\bchainlist\b|eth_call|/rpcs\.json|0x[0-9a-f]{40}", joined):
+        tags.append("blockchain_rpc_c2_resolution_reference")
+    if re.search(r"/tmp/[a-z0-9]{6,}|userinformation|keychain-db|login keychain", joined):
+        tags.append("macos_stealer_staging_reference")
     return tags
 
 
