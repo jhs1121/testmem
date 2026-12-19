@@ -3348,6 +3348,90 @@ def analyze_ntlm_http_auth(transactions: list[dict[str, Any]]) -> list[dict[str,
     return rows
 
 
+def ntlm_token_end(token: bytes) -> int:
+    """Infer the end of an NTLMSSP token from security-buffer offsets."""
+    if len(token) < 16:
+        return 0
+    end = 64 if len(token) >= 64 else len(token)
+    for offset in (12, 20, 28, 36, 44, 52):
+        if len(token) >= offset + 8:
+            length = struct.unpack("<H", token[offset:offset + 2])[0]
+            position = struct.unpack("<I", token[offset + 4:offset + 8])[0]
+            if position < len(token) and position + length <= len(token):
+                end = max(end, position + length)
+    return min(end, len(token))
+
+
+def analyze_raw_ntlmssp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for stream_key, directions in streams.items():
+        challenges: list[dict[str, Any]] = []
+        pending_type3: list[dict[str, Any]] = []
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            first_seen = min((str(item.get("timestamp", "")) for item in segments), default="")
+            for match in re.finditer(rb"NTLMSSP\x00", data):
+                raw = data[match.start():match.start() + min(8192, len(data) - match.start())]
+                end = ntlm_token_end(raw)
+                token = raw[:end] if end else raw
+                if len(token) < 12:
+                    continue
+                message_type = int.from_bytes(token[8:12], "little")
+                if message_type == 2 and len(token) >= 32:
+                    target_name_raw = ntlm_security_buffer(token, 12)
+                    challenges.append({"challenge": token[24:32], "target_name_raw": target_name_raw, "src": src, "dst": dst, "timestamp": first_seen})
+                elif message_type == 3 and len(token) >= 64:
+                    challenge_info = challenges[-1] if challenges else {}
+                    challenge = bytes(challenge_info.get("challenge") or b"")
+                    nt_response = ntlm_security_buffer(token, 20)
+                    lm_response = ntlm_security_buffer(token, 12)
+                    domain_raw = ntlm_security_buffer(token, 28)
+                    user_raw = ntlm_security_buffer(token, 36)
+                    workstation_raw = ntlm_security_buffer(token, 44)
+                    flags = struct.unpack("<I", token[60:64])[0] if len(token) >= 64 else 1
+                    encoding = "utf-16-le" if flags & 1 else "latin1"
+                    username = user_raw.decode(encoding, "replace")
+                    domain = domain_raw.decode(encoding, "replace")
+                    workstation = workstation_raw.decode(encoding, "replace")
+                    target_name = bytes(challenge_info.get("target_name_raw") or b"").decode("utf-16-le", "replace").strip("\x00")
+                    row = {
+                        "timestamp": first_seen,
+                        "src": src,
+                        "dst": dst,
+                        "sport": sport,
+                        "dport": dport,
+                        "host": "",
+                        "path": "",
+                        "transport": "raw_tcp_ntlmssp",
+                        "username": username,
+                        "domain": domain,
+                        "authentication_domain": domain,
+                        "workstation": workstation,
+                        "server_challenge": challenge.hex(),
+                        "target_name": target_name,
+                        "lm_response_length": len(lm_response),
+                        "nt_response_length": len(nt_response),
+                        "token_offset": match.start(),
+                        "stream_truncated": bool(truncated),
+                        "manual_next_step": "NTLMSSP authentication material carved from raw TCP/SMB bytes. Pair the row with packet context and validate direction; hashcat string is evidence, not proof of successful relay or cracking.",
+                    }
+                    if len(nt_response) > 16 and challenge:
+                        nt_proof = nt_response[:16].hex()
+                        blob = nt_response[16:].hex()
+                        row["hashcat_mode"] = "5600"
+                        row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_proof}:{blob}"
+                    elif len(nt_response) == 24 and challenge:
+                        row["hashcat_mode"] = "5500"
+                        row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_response.hex()}"
+                    fingerprint = row.get("hashcat_format") or f"{src}|{match.start()}|{username}"
+                    if fingerprint not in seen:
+                        seen.add(fingerprint)
+                        rows.append(row)
+    return rows
+
+
 def extract_json_identity(data: bytes) -> dict[str, str]:
     """Extract username/idcard-like identity fields from a JSON HTTP body."""
     if not data or len(data) > 1024 * 1024 or not data.lstrip().startswith((b"{", b"[")):
@@ -5961,6 +6045,9 @@ def main() -> int:
         if row.get("kind") == "custom_control_channel_summary":
             indicators.append({"timestamp": transactions[0].get("timestamp", "") if transactions else "", "type": "downloaded_binary_control_channel_decrypted", "severity": "high", "binary_object": row.get("binary_object", ""), "port": row.get("canonical_port"), "encryption_function": row.get("encryption_function_candidate", ""), "added_users": row.get("added_user_candidates", []), "flags": row.get("flag_candidates", []), "answer_candidate": row.get("answer_candidate", ""), "evidence": "Recovered Go webshell binary constants and decrypted nonce-GCM command traffic"})
     ntlm_rows = analyze_ntlm_http_auth(transactions)
+    raw_ntlm_rows = analyze_raw_ntlmssp_streams(tcp_streams)
+    existing_hashes = {row.get("hashcat_format") for row in ntlm_rows if row.get("hashcat_format")}
+    ntlm_rows.extend(row for row in raw_ntlm_rows if row.get("hashcat_format") not in existing_hashes)
     if ntlm_rows:
         for row in ntlm_rows:
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "ntlm_network_credential_extracted", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "username": row.get("username", ""), "domain": row.get("domain", ""), "hashcat_mode": row.get("hashcat_mode", ""), "answer_candidate": row.get("username", ""), "evidence": "NTLM authentication material recovered; hashcat-format row stored in network_ntlm_credentials"})
