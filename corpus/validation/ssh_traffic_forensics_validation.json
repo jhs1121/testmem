@@ -1,0 +1,19 @@
+{
+  "source": "networkforensics-book public SSH pcaps and wolinskis/css-lab-kit case3_ssh_bruteforce.pcap public training capture.",
+  "validated": [
+    "Reassembled TCP streams on port 22 or with SSH banners are parsed without assuming encrypted content is recoverable.",
+    "SSH protocol banners are extracted bidirectionally, including protocol version, software version and optional comments.",
+    "SSH binary packet framing is validated using packet length, padding length and pre-encryption block alignment before parsing message types.",
+    "KEXINIT name-lists are decoded for key exchange, host-key, encryption, MAC, compression and language algorithms in each direction.",
+    "Legacy/weak algorithm candidates are reported as metadata leads: diffie-hellman-group1-sha1/group14-sha1, CBC/3DES/arcfour cipher families, ssh-dss and weak MACs.",
+    "networkforensics-book ssh_cap.pcap reconstructs OpenSSH_7.6p1 server and libssh_0.8.1 client banners plus bidirectional curve25519/legacy algorithm lists; malformed DNS packets in the same capture no longer abort analysis.",
+    "case3_ssh_bruteforce.pcap reconstructs 15 short-lived sessions from 10.0.0.66 to 10.0.0.10, all libssh2_1.10.0 to OpenSSH_8.9, and emits a repeated-connection behavior row while explicitly warning that this does not prove password guessing or successful login.",
+    "Raw reassembled SSH streams are exported with hashes for manual continuation; network_ssh_sessions.jsonl preserves endpoints, timestamps, algorithms and caveats."
+  ],
+  "tests": "test_ssh_forensics.py: 3 passed in network-tools venv, including exact public fixture validation.",
+  "caveats": [
+    "SSH session plaintext, commands, passwords and authentication success are not decrypted or inferred. After NEWKEYS the exported stream is encrypted evidence only.",
+    "Repeated short connections are consistent with brute force/scanning/automation but are behavioral evidence, not proof; correlate auth.log or server telemetry for outcome attribution.",
+    "Nonstandard SSH ports are only analyzed when a stream starts with an SSH banner; encrypted or bannerless nonstandard traffic may be missed."
+  ]
+}

@@ -61,12 +61,24 @@ try:
 except ImportError:
     from usbms_forensics import write_usbms_outputs
 
+try:
+    from .ssh_forensics import analyze_ssh_streams, summarize_ssh_behavior
+except ImportError:
+    from ssh_forensics import analyze_ssh_streams, summarize_ssh_behavior
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
 HTTP_START = re.compile(rb"((GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH)\s+[^\s]+\s+HTTP/|HTTP/\d(?:\.\d)?\s+\d{3})")
 MAX_STREAM_BYTES = 5 * 1024 * 1024
 BODY_PREVIEW = 2000
+
+
+def safe_scapy_attr(obj: Any, name: str, default: Any = "") -> Any:
+    try:
+        return getattr(obj, name, default)
+    except Exception:
+        return default
 
 
 def convert_5view_capture(input_path: Path, output_dir: Path) -> tuple[Path, dict[str, int]] | None:
@@ -8326,7 +8338,7 @@ def analyze_redis_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, st
     return rows
 
 
-def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
+def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]], list[dict[str, Any]]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
     webshell_decoded_rows: list[dict[str, Any]] = []
@@ -8344,6 +8356,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     object_rows: list[dict[str, Any]] = []
     object_bytes = 0
     redis_rows: list[dict[str, Any]] = []
+    ssh_rows: list[dict[str, Any]] = []
     ftp_rows: list[dict[str, Any]] = []
     postgres_rows: list[dict[str, Any]] = []
     mysql_rows: list[dict[str, Any]] = []
@@ -8641,6 +8654,9 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         stream_redis_rows = analyze_redis_streams(assembled, object_dir)
         indicators.extend(stream_redis_rows)
         redis_rows.extend(stream_redis_rows)
+        stream_ssh_rows = analyze_ssh_streams(assembled, object_dir)
+        indicators.extend(stream_ssh_rows)
+        ssh_rows.extend(stream_ssh_rows)
         stream_ftp_rows = analyze_ftp_streams(assembled, object_dir)
         indicators.extend(stream_ftp_rows)
         ftp_rows.extend(stream_ftp_rows)
@@ -8823,7 +8839,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     stats["ftp_file_exports"] = sum(1 for row in ftp_rows if row.get("export_path"))
     stats["cobaltstrike_traffic_candidates"] = len(cobaltstrike_traffic_rows)
     stats["cobaltstrike_metadata_decrypted"] = sum(1 for row in cobaltstrike_traffic_rows if row.get("decryption_status") == "metadata_decrypted")
-    return transactions, indicators, dict(stats), webshell_decoded_rows
+    return transactions, indicators, dict(stats), webshell_decoded_rows, ssh_rows
 
 
 MORSE_LETTERS = {
@@ -9810,23 +9826,24 @@ def main() -> int:
             except Exception:
                 dns_qd = None
             if dns_qd is not None:
-                try:
-                    query = dns_qd.qname.decode("utf-8", "replace").rstrip(".")
-                except Exception:
-                    query = repr(getattr(dns_qd, "qname", b""))
+                qname = safe_scapy_attr(dns_qd, "qname", b"")
+                if isinstance(qname, bytes):
+                    query = qname.decode("utf-8", "replace").rstrip(".")
+                else:
+                    query = str(qname or "")
                 dns_row = {
                     "timestamp": row["timestamp"],
                     "type": "dns_query",
                     "src": src,
                     "dst": dst,
                     "query": query,
-                    "response_code": getattr(dns_layer, "rcode", ""),
-                    "qtype": getattr(dns_qd, "qtype", ""),
-                    "is_response": int(getattr(dns_layer, "qr", 0) or 0),
-                    "dns_id": int(getattr(dns_layer, "id", 0) or 0),
+                    "response_code": safe_scapy_attr(dns_layer, "rcode", ""),
+                    "qtype": safe_scapy_attr(dns_qd, "qtype", ""),
+                    "is_response": int(safe_scapy_attr(dns_layer, "qr", 0) or 0),
+                    "dns_id": int(safe_scapy_attr(dns_layer, "id", 0) or 0),
                     "packet_index": index,
                 }
-                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "dns_id": int(getattr(packet[DNS], "id", 0) or 0), "packet_index": index, "is_response": int(getattr(dns_layer, "qr", 0) or 0)})
+                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "dns_id": int(safe_scapy_attr(dns_layer, "id", 0) or 0), "packet_index": index, "is_response": int(safe_scapy_attr(dns_layer, "qr", 0) or 0)})
                 dns_http.append(dns_row)
                 counts["dns"] += 1
 
@@ -9892,7 +9909,7 @@ def main() -> int:
         flag_match = re.search(r"(?:FlagY|flag|CTF|ctf)\{[^\s{}]{4,160}\}", decoded)
         if len(decoded) >= 8:
             syn_indicators.append({"timestamp": row.get("timestamp", ""), "type": "syn_burst_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "decoded_text": decoded, "burst_count": row.get("burst_count"), "destination_count": row.get("destination_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "evidence": "Pure TCP SYN retransmission burst lengths decode as ASCII in chronological order"})
-    transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    transactions, indicators, stream_stats, webshell_decoded_rows, ssh_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
     for row in portscan_rows:
         if row.get("kind") == "udp_portscan_behavior":
             scan_evidence = f"{row.get('udp_probe_packets')} UDP probes across {row.get('unique_destination_ports')} destination ports"
@@ -10924,6 +10941,11 @@ def main() -> int:
     if sqli_rows:
         write_jsonl(output_dir / "network_sqli_comparisons.jsonl", sqli_rows)
     stream_stats["sqli_comparison_rows"] = len(sqli_rows)
+    ssh_behavior_rows = summarize_ssh_behavior(ssh_rows)
+    ssh_rows.extend(ssh_behavior_rows)
+    indicators.extend(ssh_behavior_rows)
+    stream_stats["ssh_session_rows"] = len(ssh_rows)
+    stream_stats["ssh_repeated_connection_behaviors"] = len(ssh_behavior_rows)
     write_jsonl(indicators_path, indicators)
     write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows, vault_sync_rows, encrypted_stream_rows)
     wifi_summary_rows = wifi_tracker.summaries()
@@ -10978,6 +11000,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
     write_jsonl(output_dir / "network_wireguard.jsonl", wireguard_rows)
     write_jsonl(output_dir / "network_bluetooth_hci.jsonl", bluetooth_rows)
+    write_jsonl(output_dir / "network_ssh_sessions.jsonl", ssh_rows)
     write_jsonl(output_dir / "network_sip_signaling.jsonl", sip_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
@@ -11023,6 +11046,8 @@ def main() -> int:
         "wireguard_messages": len(wireguard_rows),
         "bluetooth_hci_frames": len(bluetooth_rows),
         "sip_udp_messages": len(sip_rows),
+        "ssh_session_rows": len(ssh_rows),
+        "ssh_repeated_connection_behaviors": len(ssh_behavior_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",

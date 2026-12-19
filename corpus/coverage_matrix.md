@@ -232,6 +232,12 @@
 - WRITE(10)/READ(10) 数据按 `LBA*512` 生成稀疏写入/回读磁盘片段，逐传输导出 byte-exact `.bin`；自动扫描 FAT 32-byte 目录项、删除标记 `0xE5`、首簇/文件大小和嵌入文件 magic，生成 `usb_mass_storage_analyst_handoff.md` 供人工把文件名、FAT 和数据簇继续串起来。
 - Wireshark 公开 create/delete 样本精确验证：创建样本恢复 `NEWFIL~1`（cluster 3、4320 bytes）并在稀疏扇区中恢复重复文本；删除样本识别同一目录项被 `0xE5` 覆盖。CrewCTF 2024 `Recursion` USBPcap 样本恢复嵌套 gzip→pcapng，并递归解析出第二层 USB 传输与 `LAYER3.7Z` 等目录证据。结果见 `corpus/validation/usb_mass_storage_forensics_validation.json`。
 
+## SSH 加密会话元数据与行为取证
+
+- 新增 SSH 重组流协议面解析：双向 banner、protocol/software/comments、SSH binary packet padding/alignment 校验、KEXINIT 十组 name-list（kex/host-key/cipher/MAC/compression/language）和弱算法候选。
+- 明确区分“可验证元数据”与“不可恢复密文”：NEWKEYS 后内容只导出带哈希的原始重组流，不伪造命令、密码或登录成功；每行都带人工续作 caveat。
+- `ssh_cap.pcap` 精确恢复 OpenSSH_7.6p1/libssh_0.8.1 与双向 curve25519/legacy 算法；`case3_ssh_bruteforce.pcap` 精确识别 10.0.0.66→10.0.0.10 的 15 次短连接及 libssh2_1.10.0/OpenSSH_8.9 指纹，同时保留“不能仅凭次数证明爆破成功”的研判提示。结果见 `corpus/validation/ssh_traffic_forensics_validation.json`。
+
 ## DTMF 与 Morse 音频信号解码
 
 - 音频分流新增 DTMF 双音多频识别：帧级双频能量检测、静音分隔、重复数字恢复，并自动尝试 hex、十进制两位/三位 ASCII 解码。
