@@ -79,3 +79,33 @@ def test_ext4_depth_one_extent_tree_read(tmp_path):
     recovered, truncated = fs.read_inode_data(12, len(expected))
     assert not truncated
     assert recovered == expected
+
+
+@pytest.mark.skipif(shutil.which("mkfs.ext4") is None or shutil.which("mount") is None, reason="e2fsprogs/mount unavailable")
+def test_ext4_journal_commit_metadata(tmp_path):
+    if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0:
+        pytest.skip("passwordless sudo unavailable")
+    image = tmp_path / "journal.img"
+    image.write_bytes(b"\x00" * 64 * 1024 * 1024)
+    subprocess.run(["mkfs.ext4", "-q", "-F", str(image)], check=True)
+    mountpoint = tmp_path / "mnt"
+    mountpoint.mkdir()
+    subprocess.run(["sudo", "mount", "-o", "loop", str(image), str(mountpoint)], check=True)
+    try:
+        subprocess.run(["sudo", "sh", "-c", f"echo one > {mountpoint}/a.txt && echo two > {mountpoint}/b.txt"], check=True)
+        subprocess.run(["sudo", "sync"], check=True)
+    finally:
+        subprocess.run(["sudo", "umount", str(mountpoint)], check=False)
+
+    output = tmp_path / "out-journal"
+    summary = scan_ext4_image(image, output)
+    assert summary["journal_status"] == "parsed"
+    assert summary["journal_commits"] >= 1
+    journal_rows = rows(output / "ext4_journal_transactions.jsonl")
+    superblock = next(row for row in journal_rows if row["kind"] == "jbd2_superblock")
+    assert superblock["block_size"] == 4096
+    commit = next(row for row in journal_rows if row["kind"] == "jbd2_commit")
+    assert commit["commit_time_utc"]
+    descriptor = next(row for row in journal_rows if row["kind"] == "jbd2_descriptor")
+    assert descriptor["tag_count"] >= 1
+    assert Path(output / "ext4_journal.bin").stat().st_size > 0

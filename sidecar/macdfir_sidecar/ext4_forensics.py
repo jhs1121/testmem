@@ -6,6 +6,7 @@ import json
 import re
 import struct
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -464,6 +465,94 @@ def carve_zlib_and_git_objects(blob: bytes, output_dir: Path, max_objects: int =
     return rows
 
 
+def be32(data: bytes, offset: int) -> int:
+    return struct.unpack_from(">I", data, offset)[0]
+
+
+def be64(data: bytes, offset: int) -> int:
+    return struct.unpack_from(">Q", data, offset)[0]
+
+
+def parse_ext4_journal(journal: bytes) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if len(journal) < 4096 or be32(journal, 0) != 0xC03B3998:
+        return rows, {"status": "not-jbd2-journal"}
+    block_size = be32(journal, 0x0C) or 4096
+    if block_size < 1024 or block_size > 65536 or len(journal) < block_size:
+        return rows, {"status": "invalid-journal-block-size", "block_size": block_size}
+    superblock = {
+        "kind": "jbd2_superblock",
+        "journal_block": 0,
+        "sequence": be32(journal, 8),
+        "block_size": block_size,
+        "max_len": be32(journal, 0x10),
+        "first": be32(journal, 0x14),
+        "start": be32(journal, 0x1C),
+        "errno": be32(journal, 0x20),
+        "feature_incompat": be32(journal, 0x28),
+        "uuid_hex": journal[0x30:0x40].hex(),
+        "nr_users": be32(journal, 0x40),
+        "checksum_type": journal[0x50] if len(journal) > 0x50 else 0,
+        "manual_next_step": "JBD2 journal superblock. Start/sequence identify the circular journal head, but parsing here is transaction metadata only; it is not journal replay or proof of current filesystem state.",
+    }
+    rows.append(superblock)
+    is_64bit = bool(superblock["feature_incompat"] & 0x2)
+    type_names = {1: "descriptor", 2: "commit", 3: "superblock-v1", 4: "superblock-v2", 5: "revoke"}
+    parse_errors = 0
+    unknown_blocks = 0
+    block_count = min(len(journal) // block_size, int(superblock["max_len"] or len(journal) // block_size))
+    for journal_block in range(1, block_count):
+        block = journal[journal_block * block_size:(journal_block + 1) * block_size]
+        if len(block) < 12 or be32(block, 0) != 0xC03B3998:
+            unknown_blocks += 1
+            continue
+        block_type = be32(block, 4)
+        sequence = be32(block, 8)
+        row: dict[str, Any] = {"kind": f"jbd2_{type_names.get(block_type, 'unknown')}", "journal_block": journal_block, "sequence": sequence, "block_type": block_type, "block_type_name": type_names.get(block_type, "unknown")}
+        if block_type == 1:
+            tags = []
+            cursor = 12
+            while cursor + 16 <= len(block) and len(tags) < 200:
+                flags = be32(block, cursor + 4)
+                low = be32(block, cursor)
+                high = be32(block, cursor + 8) if is_64bit else 0
+                block_number = (high << 32) | low
+                same_uuid = bool(flags & 0x2)
+                last = bool(flags & 0x8)
+                if block_number:
+                    tags.append({"filesystem_block": block_number, "escaped": bool(flags & 1), "same_uuid": same_uuid})
+                cursor += 16 if same_uuid else 32
+                if last:
+                    break
+            row.update({"tag_count": len(tags), "filesystem_blocks": [tag["filesystem_block"] for tag in tags[:100]], "tags": tags[:100], "manual_next_step": "JBD2 descriptor block: tags identify filesystem blocks whose metadata/data copies belong to this transaction sequence. This parser exposes transaction membership but does not yet replay tagged block contents into prior inode states."})
+        elif block_type == 2 and len(block) >= 0x3C:
+            seconds = be64(block, 0x30)
+            nanoseconds = be32(block, 0x38)
+            timestamp = ""
+            try:
+                timestamp = datetime.fromtimestamp(seconds, tz=timezone.utc).isoformat()
+            except Exception:
+                pass
+            row.update({"commit_seconds": seconds, "commit_nanoseconds": nanoseconds, "commit_time_utc": timestamp, "manual_next_step": "JBD2 commit block. A commit proves transaction completion ordering/time, not by itself which semantic file operation occurred; correlate descriptor tags and filesystem metadata."})
+        elif block_type == 5 and len(block) >= 16:
+            byte_count = min(be32(block, 12), len(block))
+            entry_size = 8 if is_64bit else 4
+            revoked = []
+            for cursor in range(16, max(16, byte_count - entry_size + 1), entry_size):
+                if cursor + entry_size > len(block):
+                    break
+                revoked.append(be64(block, cursor) if entry_size == 8 else be32(block, cursor))
+            row.update({"revoked_count": len(revoked), "revoked_blocks": revoked[:200], "manual_next_step": "JBD2 revoke block: these old block versions must not be replayed. Presence can indicate metadata reuse/deletion activity but requires transaction correlation."})
+        elif block_type in {3, 4}:
+            row["manual_next_step"] = "Additional journal superblock copy."
+        else:
+            parse_errors += 1
+            row["parse_warning"] = "unknown or unsupported jbd2 block type"
+        rows.append(row)
+    metadata = {"status": "parsed", "journal_bytes": len(journal), "journal_block_size": block_size, "journal_blocks_scanned": block_count, "rows": len(rows), "commits": sum(1 for row in rows if row.get("block_type") == 2), "descriptors": sum(1 for row in rows if row.get("block_type") == 1), "revokes": sum(1 for row in rows if row.get("block_type") == 5), "unknown_nonjournal_blocks": unknown_blocks, "parse_errors": parse_errors}
+    return rows, metadata
+
+
 def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000, max_unallocated: int = 128 * 1024 * 1024, max_image_bytes: int = 1536 * 1024 * 1024) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if image_path.stat().st_size > max_image_bytes:
@@ -585,6 +674,22 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
             pass
     write_jsonl(output_dir / "ext4_slack_space.jsonl", slack_rows)
     write_jsonl(output_dir / "ext4_deleted_file_recovery.jsonl", deleted_rows)
+    journal_rows: list[dict[str, Any]] = []
+    journal_metadata: dict[str, Any] = {"status": "not-attempted"}
+    try:
+        journal_inode = fs.inode_row(8)
+        if journal_inode and int(journal_inode.get("size_bytes") or 0) > 0:
+            journal_size = int(journal_inode.get("size_bytes") or 0)
+            journal_data, journal_truncated = fs.read_inode_data(8, journal_size, max_bytes=64 * 1024 * 1024)
+            journal_rows, journal_metadata = parse_ext4_journal(journal_data)
+            journal_metadata["inode_size_bytes"] = journal_size
+            journal_metadata["truncated"] = journal_truncated
+            journal_export = output_dir / "ext4_journal.bin"
+            journal_export.write_bytes(journal_data)
+            journal_metadata["journal_export"] = str(journal_export)
+    except Exception as exc:
+        journal_metadata = {"status": "parse-error", "error": str(exc)[:300]}
+    write_jsonl(output_dir / "ext4_journal_transactions.jsonl", journal_rows)
     unallocated, unallocated_size, unallocated_truncated = fs.unallocated_bytes(max_unallocated)
     unallocated_path = output_dir / "ext4_unallocated_blocks.bin"
     unallocated_path.write_bytes(unallocated)
@@ -635,6 +740,9 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "xattr_rows": len(xattr_rows),
         "slack_rows": len(slack_rows),
         "deleted_file_recoveries": len(deleted_rows),
+        "journal_rows": len(journal_rows),
+        "journal_status": journal_metadata.get("status"),
+        "journal_commits": journal_metadata.get("commits", 0),
         "unallocated_carved_objects": len(carved_rows),
         "git_objects_carved": sum(1 for row in carved_rows if row.get("object_kind", "").startswith("git_")),
         "chronoglyph_status": chronoglyph.get("status"),
@@ -651,6 +759,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         f"- extended attributes: `{len(xattr_rows)}` rows in `ext4_xattr_rows.jsonl`",
         f"- file slack: `{len(slack_rows)}` rows in `ext4_slack_space.jsonl`",
         f"- deleted inode recoveries: `{len(deleted_rows)}` rows in `ext4_deleted_file_recovery.jsonl`",
+        f"- jbd2 journal rows: `{len(journal_rows)}` rows in `ext4_journal_transactions.jsonl`",
         f"- Chronoglyph status: `{chronoglyph.get('status')}`",
         "",
         "Inode rows preserve raw crtime extra values and inode offsets. Unallocated bytes are concatenated free blocks for manual zlib/git-object carving; block ordering is filesystem order, not proof of original file continuity.",
