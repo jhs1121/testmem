@@ -5689,8 +5689,18 @@ def main() -> int:
                     counts["icmp_payloads"] += 1
                 except Exception:
                     pass
-            if DNS in packet and int(getattr(packet[DNS], "qr", 0) or 0):
-                for record in dns_resource_records(packet):
+            dns_layer = None
+            try:
+                if DNS in packet:
+                    dns_layer = packet[DNS]
+            except Exception:
+                dns_layer = None
+            if dns_layer is not None and int(getattr(dns_layer, "qr", 0) or 0):
+                try:
+                    dns_records = dns_resource_records(packet)
+                except Exception:
+                    dns_records = []
+                for record in dns_records:
                     dns_http.append({
                         "timestamp": row["timestamp"],
                         "type": "dns_answer",
@@ -5709,24 +5719,29 @@ def main() -> int:
                         dns_answer_sources.append({"kind": "dns_txt" if record["rtype"] == 16 else "dns_answer", "protocol": "DNS", "src": src, "dst": dst, "timestamp": row["timestamp"], "name": record["rrname"], "payload": record["answer_bytes"]})
                     dns_answer_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": record["rrname"], "answer_type": record["rtype"], "answer_text": record["answer_text"], "answer_bytes": record["answer_bytes"], "packet_index": index})
 
-            if DNS in packet and packet[DNS].qd:
+            dns_qd = None
+            try:
+                dns_qd = dns_layer.qd if dns_layer is not None else None
+            except Exception:
+                dns_qd = None
+            if dns_qd is not None:
                 try:
-                    query = packet[DNS].qd.qname.decode("utf-8", "replace").rstrip(".")
+                    query = dns_qd.qname.decode("utf-8", "replace").rstrip(".")
                 except Exception:
-                    query = repr(packet[DNS].qd.qname)
+                    query = repr(getattr(dns_qd, "qname", b""))
                 dns_row = {
                     "timestamp": row["timestamp"],
                     "type": "dns_query",
                     "src": src,
                     "dst": dst,
                     "query": query,
-                    "response_code": getattr(packet[DNS], "rcode", ""),
-                    "qtype": getattr(packet[DNS].qd, "qtype", ""),
-                    "is_response": int(getattr(packet[DNS], "qr", 0)),
-                    "dns_id": int(getattr(packet[DNS], "id", 0) or 0),
+                    "response_code": getattr(dns_layer, "rcode", ""),
+                    "qtype": getattr(dns_qd, "qtype", ""),
+                    "is_response": int(getattr(dns_layer, "qr", 0) or 0),
+                    "dns_id": int(getattr(dns_layer, "id", 0) or 0),
                     "packet_index": index,
                 }
-                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "dns_id": int(getattr(packet[DNS], "id", 0) or 0), "packet_index": index, "is_response": int(getattr(packet[DNS], "qr", 0) or 0)})
+                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "dns_id": int(getattr(packet[DNS], "id", 0) or 0), "packet_index": index, "is_response": int(getattr(dns_layer, "qr", 0) or 0)})
                 dns_http.append(dns_row)
                 counts["dns"] += 1
 

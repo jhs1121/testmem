@@ -398,3 +398,4 @@
 - OpenSSL `enc` salted 文件取证补齐：识别二进制 `Salted__` 与 base64 `U2FsdGVk` 形态，支持 AES-256-CBC + PBKDF2-HMAC-SHA256（默认可配置 2048 iterations）、key/IV 派生和 PKCS7 padding 校验；接入统一加密容器入口，明文自动导入分流，口令不落盘。合成 THCON KeePass 邮件附件场景精确恢复 PDF 内 KeePass 密码线索。
 - Helm/Kubernetes 云取证补齐：识别 `Chart.yaml + templates`，递归提取 AWS access key/secret 引用（掩码+SHA256，不落明文）、EBS snapshot ID、外部服务 IP 和 `.Values` 模板依赖；合成 PwnSec Cloud 10 场景恢复 `AKIA…/REDACTED/snap-…/52.6.102.237` 四类人工续作线索。
 - 内存密码管理器/加密线索补齐：内存镜像一键分流新增 KeePass/KDBX/Thunderbird/OpenSSL/PBKDF2 上下文与复杂密码形态候选扫描；候选按偏移、编码、长度、SHA256 和掩码交接，不把明文密钥复制进案件 JSONL。合成 THCON KeePass 内存场景已恢复 OpenSSL 迭代参数上下文和密码候选偏移。
+- 网络解析鲁棒性修复：非 DNS payload 命中 UDP/5353（mDNS 常用端口）时不再因 Scapy DNSQR/qname 结构缺失导致 worker 崩溃；DNS query/answer 提取均包裹异常，畸形 mDNS/UDP 流量仍可保留 payload、流和 DHCP/元数据证据。
