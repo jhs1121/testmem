@@ -1,0 +1,16 @@
+{
+  "source": "Meterpreter wire format documented in fnet utils/meterpreter_wire.py and Metasploit Rex packet layout; integration test constructs a standards-shaped modern XOR TLV request in a synthetic TCP stream.",
+  "validated": [
+    "Modern XOR framing recognized at byte-stream offsets: 4-byte key XORs GUID, flags, length, packet type and body.",
+    "TLV lengths/types decoded big-endian; COMMAND_ID 1010 mapped to core_loadlib, REQUEST_ID and STRING values extracted as evidence.",
+    "Plain TLV stream and ciphertext are exported byte-exactly under meterpreter_payloads with SHA256, stream endpoints, offset, XOR key, session GUID and a do-not-execute/manual key-recovery caveat.",
+    "TLV plaintext is also forced into decoded payload exports instead of being dropped merely because it is binary.",
+    "Encrypted AES-256/AES-128 Meterpreter bodies are structurally recognized and exported, but deliberately not claimed decrypted without a session key."
+  ],
+  "tests": "test_network_meterpreter.py: synthetic modern plaintext packet passed.",
+  "caveats": [
+    "Command IDs are extension-dependent numeric opcodes; only common core IDs are named.",
+    "AES-CBC bodies require session key recovery from memory or operator artifacts.",
+    "Generated fixture validates wire parsing, not a real malware family attribution."
+  ]
+}

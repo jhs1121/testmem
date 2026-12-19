@@ -31,6 +31,7 @@ OUTPUT_TABLES = {
     "network_attack_indicators.jsonl": "network_attack_indicators",
     "network_service_inference.jsonl": "network_service_inference",
     "network_portscan_behavior.jsonl": "network_portscan_behavior",
+    "network_meterpreter_packets.jsonl": "network_meterpreter_packets",
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",
     "network_ntlm_credentials.jsonl": "network_ntlm_credentials",

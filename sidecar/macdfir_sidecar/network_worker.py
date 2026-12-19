@@ -1,4 +1,8 @@
 from __future__ import annotations
+try:
+    from .meterpreter_forensics import analyze_meterpreter_streams
+except ImportError:
+    from meterpreter_forensics import analyze_meterpreter_streams
 
 import json
 import os
@@ -1059,7 +1063,7 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             transformations = []
         else:
             transformations = decode_transformations(data, max_depth=8 if kind_name.startswith("dns_") else 4)
-        trusted_decrypted_kind = any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell"))
+        trusted_decrypted_kind = any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell", "meterpreter"))
         if trusted_decrypted_kind and not any(not item.get("encoding_path") for item in transformations):
             transformations.insert(0, {"encoding_path": [], "decoded_bytes": len(data), "decoded_preview": clean_text(data, 1200), "decoded_sha256": hashlib.sha256(data[:2 * 1024 * 1024]).hexdigest(), "object_type": object_magic(data), "decoded_data": data})
         for decoded in transformations:
@@ -1070,7 +1074,7 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             decoded_transforms = "/".join(path)
             row["transforms"] = "/".join(part for part in (upstream_transforms, decoded_transforms) if part) or "plain"
             decoded_data = bytes(decoded.get("decoded_data") or b"")
-            priority_export = kind_name in {"http_query_xor_exfiltrated_file", "http_query_chunk_xor_exfiltration", "dns_repeating_xor_plaintext", "aes_gcm_plaintext", "xor_parity_recovery"}
+            priority_export = kind_name in {"http_query_xor_exfiltrated_file", "http_query_chunk_xor_exfiltration", "dns_repeating_xor_plaintext", "aes_gcm_plaintext", "xor_parity_recovery", "meterpreter_tlv_plaintext"}
             if decoded_data and exported < max_files and exported_bytes + len(decoded_data) <= max_bytes and (priority_export or decoded["object_type"] != "text" or len(decoded_data) > 2048):
                 object_dir.mkdir(parents=True, exist_ok=True)
                 extension = {"zip": ".zip", "gzip": ".gz", "png": ".png", "jpeg": ".jpg", "pdf": ".pdf", "pe": ".exe", "elf": ".elf", "riff": ".wav", "7z": ".7z", "rar": ".rar"}.get(decoded["object_type"], ".bin" if decoded["object_type"] == "binary" else ".txt")
@@ -9403,6 +9407,12 @@ def main() -> int:
     stream_stats["websocket_messages"] = len(websocket_rows)
     stream_stats["websocket_text_messages"] = sum(1 for row in websocket_rows if row.get("opcode") == 1)
     stream_stats["websocket_compressed_messages"] = sum(1 for row in websocket_rows if row.get("compressed"))
+    meterpreter_rows, meterpreter_decoded_sources = analyze_meterpreter_streams(tcp_streams, output_dir)
+    if meterpreter_rows:
+        write_jsonl(output_dir / "network_meterpreter_packets.jsonl", meterpreter_rows)
+        for row in meterpreter_rows:
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "meterpreter_c2_packet", "severity": "high" if not row.get("encrypted") else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "command_id": row.get("command_id"), "command_name": row.get("command_name", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('version')} Meterpreter {row.get('packet_kind')} packet, encryption {row.get('encryption_name')}, {row.get('total_bytes')} bytes"})
+    stream_stats["meterpreter_packets"] = len(meterpreter_rows)
     indicators.extend(syn_indicators)
     identity_rows = []
     for transaction in transactions:
@@ -9576,6 +9586,7 @@ def main() -> int:
     decoded_sources.extend(webshell_decoded_rows)
     decoded_sources.extend(http2_decoded_sources)
     decoded_sources.extend(websocket_decoded_sources)
+    decoded_sources.extend(meterpreter_decoded_sources)
     decoded_sources.extend(tls13_decoded_sources)
     decoded_sources.extend(dns_encoded_payloads)
     for row in syn_burst_rows:
