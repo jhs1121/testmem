@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import os
 import json
 import hashlib
 import re
@@ -31,6 +32,7 @@ except ImportError:
 SYSLOG_TS = re.compile(r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+(.*)$")
 AUTH_EVENT = re.compile(r"(Accepted|Failed)\s+(password|publickey|keyboard-interactive/pam)\s+for\s+(?:invalid user\s+)?(\S+)\s+from\s+([0-9a-fA-F:.]+)")
 SYSTEMD_EXEC = re.compile(r"^(ExecStart|ExecStartPre|ExecStartPost|ExecStop|ExecReload)\s*=\s*(.*)$")
+JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{8,2000}\b")
 
 LINUX_TABLES = {
     "linux_systemd_units.jsonl": ("linux_systemd", "Linux systemd Units"),
@@ -63,6 +65,7 @@ LINUX_TABLES = {
     "linux_leveldb_inventory.jsonl": ("linux_leveldb_inventory", "Linux LevelDB Storage Inventory"),
     "linux_leveldb_records.jsonl": ("linux_leveldb_records", "Linux LevelDB Records"),
     "linux_hidden_files.jsonl": ("linux_hidden_files", "Linux Hidden Files"),
+    "linux_tokens.jsonl": ("linux_tokens", "Linux Tokens and JWTs"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -139,6 +142,8 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env", "config.php", "database.php", "wp-config.php"}:
         return True
+    if lowered.startswith("/var/www/") and lowered.endswith((".php", ".phtml")):
+        return True
     if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
         return True
     if lowered.startswith("/var/lib/dpkg/info/") and lowered.endswith((".preinst", ".postinst", ".prerm", ".postrm")):
@@ -163,6 +168,87 @@ def parse_key_value(text: str, separator: str = "=") -> dict[str, str]:
         key, value = stripped.split(separator, 1)
         values[key.strip()] = value.strip().strip('"')
     return values
+
+
+def b64url_json(segment: str) -> dict[str, Any]:
+    try:
+        decoded = base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4))
+        value = json.loads(decoded.decode("utf-8"))
+        return value if isinstance(value, dict) else {}
+    except Exception:
+        return {}
+
+
+def jwt_rows(full_path: str, text: str, output_dir: Path, max_matches: int = 20) -> list[dict[str, Any]]:
+    rows = []
+    export_dir = output_dir / "linux_token_exports"
+    for match_index, match in enumerate(JWT_RE.finditer(text), 1):
+        if match_index > max_matches:
+            break
+        token = match.group(0)
+        parts = token.split(".")
+        header = b64url_json(parts[0]) if len(parts) > 0 else {}
+        payload = b64url_json(parts[1]) if len(parts) > 1 else {}
+        def epoch_iso(value: Any) -> str:
+            try:
+                return datetime.fromtimestamp(int(value), tz=timezone.utc).isoformat()
+            except Exception:
+                return ""
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        export_dir.mkdir(parents=True, exist_ok=True)
+        export_path = export_dir / f"jwt-{digest[:16]}.txt"
+        if not export_path.exists():
+            export_path.write_text(token + "\n", encoding="utf-8")
+            os.chmod(export_path, 0o600)
+        rows.append({
+            "record_type": "jwt",
+            "path": full_path,
+            "offset": match.start(),
+            "token_sha256": digest,
+            "token_preview": token[:28] + "…",
+            "algorithm": header.get("alg", ""),
+            "header": header,
+            "payload": payload,
+            "subject": payload.get("sub", ""),
+            "issuer": payload.get("iss", ""),
+            "username": payload.get("username", payload.get("user", "")),
+            "role": payload.get("role", ""),
+            "issued_at_epoch": payload.get("iat", ""),
+            "issued_at_utc": epoch_iso(payload.get("iat")),
+            "expires_epoch": payload.get("exp", ""),
+            "expires_utc": epoch_iso(payload.get("exp")),
+            "not_before_utc": epoch_iso(payload.get("nbf")),
+            "controlled_token_export": str(export_path),
+            "manual_next_step": "JWT signature is not validated offline; claims are decoded unverified. Expiration/identity fields are forensic leads. The complete token is preserved only in a chmod-600 controlled export because bearer tokens can remain live credentials.",
+        })
+    return rows
+
+
+def decode_piped_base64(command: str) -> str:
+    match = re.search(r"([A-Za-z0-9+/=]{16,})['\"]?\s*\|\s*base64\s+-d", command)
+    if not match:
+        return ""
+    token = match.group(1)
+    try:
+        return base64.b64decode(token + "=" * (-len(token) % 4), validate=False).decode("utf-8", "replace")[:2000]
+    except Exception:
+        return ""
+
+
+def cron_row(full_path: str, line_number: int, stripped: str) -> dict[str, Any]:
+    decoded = decode_piped_base64(stripped)
+    return {
+        "type": "cron",
+        "path": full_path,
+        "line_number": line_number,
+        "command": stripped,
+        "decoded_base64_command": decoded,
+        "decoded_ips": re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", decoded),
+        "reverse_shell": "/dev/tcp/" in decoded,
+        "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]) or "/dev/tcp/" in decoded,
+        "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"]),
+        "manual_next_step": "Cron active-line inventory. Base64 payloads piped to base64 -d are decoded as forensic hypotheses; validate quoting/multiple commands in the original crontab before executing anything.",
+    }
 
 
 def parse_systemd(path: str, text: str) -> dict[str, Any]:
@@ -197,6 +283,11 @@ def parse_systemd(path: str, text: str) -> dict[str, Any]:
         "wants": values.get("Unit.Wants", ""),
         "required_by": values.get("Install.RequiredBy", ""),
         "wanted_by": values.get("Install.WantedBy", ""),
+        "listen_stream": values.get("Socket.ListenStream", ""),
+        "listen_datagram": values.get("Socket.ListenDatagram", ""),
+        "listen_fifo": values.get("Socket.ListenFIFO", ""),
+        "socket_service": values.get("Socket.Service", values.get("Service", "")),
+        "default_activation_service": path.rsplit("/", 1)[-1].removesuffix(".socket") + ".service" if path.endswith(".socket") else "",
         "user": values.get("Service.User", ""),
         "working_directory": values.get("Service.WorkingDirectory", ""),
         "exec_start": values.get("Service.ExecStart", ""),
@@ -1145,6 +1236,10 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 "interesting": True,
                 "manual_next_step": "File uses visual obfuscation such as large blank padding, carriage returns, backspaces, ANSI escapes or zero-width characters. Terminal display can hide active configuration; inspect raw bytes and the visible_preview lines rather than trusting cat/less output.",
             })
+        try:
+            tables["linux_tokens.jsonl"].extend(jwt_rows(full_path, text, output_dir))
+        except Exception:
+            pass
         if is_desktop_linux_candidate(normalized):
             try:
                 tables["linux_desktop_apps.jsonl"].extend(parse_desktop_file(path, full_path))
@@ -1364,7 +1459,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 for line_number, line in enumerate(text.splitlines(), 1):
                     stripped = line.strip()
                     if stripped and not stripped.startswith("#"):
-                        tables["linux_persistence.jsonl"].append({"type": "cron", "path": full_path, "line_number": line_number, "command": stripped, "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"])})
+                        tables["linux_persistence.jsonl"].append(cron_row(full_path, line_number, stripped))
             else:
                 for line_number, line in enumerate(text.splitlines(), 1):
                     stripped = line.strip()
@@ -1374,7 +1469,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
             for line_number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#"):
-                    tables["linux_persistence.jsonl"].append({"type": "cron", "path": full_path, "line_number": line_number, "command": stripped, "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"])})
+                    tables["linux_persistence.jsonl"].append(cron_row(full_path, line_number, stripped))
         elif lowered.startswith("etc/config/"):
             tables["linux_openwrt.jsonl"].extend(parse_openwrt_uci(full_path, text))
         elif re.fullmatch(r"var/lib/lxc/[^/]+/config", lowered):
@@ -1436,6 +1531,22 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                     tables["linux_containers.jsonl"].append({"runtime": "docker-compose", "service": current_service, "path": full_path, "line_number": line_number})
                 if current_service and any(token in stripped for token in ["image:", "command:", "environment:", "volumes:", "ports:"]):
                     tables["linux_config_rows.jsonl"].append({"config_type": "docker-compose", "path": full_path, "service": current_service, "line_number": line_number, "raw": stripped[:500]})
+        elif lowered.startswith("var/www/") and lowered.endswith((".php", ".phtml")):
+            auth_assignments = re.findall(r"\$auth\s*=\s*['\"]([^'\"]{3,200})['\"]", text)
+            dangerous_calls = sorted({match.group(1) for match in re.finditer(r"\b(system|exec|shell_exec|passthru|eval|assert)\s*\(", text)})
+            request_params = sorted(set(re.findall(r"\$_(?:GET|POST|REQUEST|COOKIE)\s*\[\s*['\"]([^'\"]{1,80})['\"]\s*\]", text)))
+            webshell_score = len(dangerous_calls) * 2 + len(request_params) + (3 if auth_assignments else 0)
+            tables["linux_config_rows.jsonl"].append({
+                "config_type": "php_webshell_analysis",
+                "path": full_path,
+                "auth_values": auth_assignments[:10],
+                "request_parameters": request_params[:40],
+                "dangerous_calls": dangerous_calls,
+                "webshell_score": webshell_score,
+                "interesting": webshell_score >= 5,
+                "raw_preview": text[:1000],
+                "manual_next_step": "Static PHP webshell analysis. Extracted auth/request parameters come directly from source and may be answer-bearing evidence, but include files and runtime input routing are not fully modeled; inspect original PHP before attribution.",
+            })
         elif name in {".env", "config.php", "database.php", "wp-config.php"}:
             for line_number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()
@@ -1522,6 +1633,38 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 if emitted < 1000:
                     emitted += 1
                     tables["linux_config_rows.jsonl"].append({"config_type": "powershell_history" if name == "consolehost_history.txt" else "shell_history", "path": full_path, "line_number": source_line_number, "raw": stripped[:500], "command": command[:500], "timestamp_utc": timestamp_utc, "interesting": interesting, "manual_next_step": "Linux shell history row. Bash timestamps are only present when HISTTIMEFORMAT was enabled and appear as preceding #epoch lines; zsh extended history uses ': epoch:duration;command'. Untimed rows still preserve original line order."})
+    unit_names = {str(row.get("unit_name") or "") for row in tables.get("linux_systemd_units.jsonl", [])}
+    for unit_row in tables.get("linux_systemd_units.jsonl", []):
+        unit_name = str(unit_row.get("unit_name") or "")
+        if not unit_name.endswith(".socket"):
+            continue
+        activation = str(unit_row.get("socket_service") or unit_row.get("default_activation_service") or "")
+        exists = bool(activation and activation in unit_names)
+        unit_row["activation_service"] = activation
+        unit_row["activation_service_seen"] = exists
+        listen_values = " ".join(str(unit_row.get(key) or "") for key in ("listen_stream", "listen_datagram", "listen_fifo"))
+        ports = []
+        for token in re.findall(r"(?:^|[\s:])(\d{1,5})(?:\s|$)", listen_values):
+            try:
+                ports.append(int(token))
+            except ValueError:
+                pass
+        unit_row["listen_ports"] = ports
+        unit_row["nonstandard_service_port"] = any(port not in {20, 21, 22, 25, 53, 80, 110, 143, 443, 587, 993, 995} for port in ports)
+        unit_row["interesting"] = bool((activation and not exists) or unit_row["nonstandard_service_port"])
+        unit_row["manual_next_step"] = "systemd socket metadata. Default activation is normally the same basename with .socket changed to .service unless Socket.Service overrides it; a missing service file or nonstandard port is a lead, not proof, because units may be generated or outside scanned roots."
+    failed_by_ip: dict[str, int] = {}
+    accepted_by_ip: dict[str, int] = {}
+    for auth_row in tables.get("linux_auth_events.jsonl", []):
+        ip = str(auth_row.get("source_ip") or "")
+        if not ip:
+            continue
+        if auth_row.get("event_type") == "login_failed":
+            failed_by_ip[ip] = failed_by_ip.get(ip, 0) + 1
+        elif auth_row.get("event_type") == "login_success":
+            accepted_by_ip[ip] = accepted_by_ip.get(ip, 0) + 1
+    for rank, (ip, count) in enumerate(sorted(failed_by_ip.items(), key=lambda item: item[1], reverse=True)[:50], 1):
+        tables["linux_auth_events.jsonl"].append({"record_type": "failed_login_source_summary", "source_ip": ip, "failed_count": count, "accepted_count": accepted_by_ip.get(ip, 0), "rank_by_failed_count": rank, "interesting": rank == 1 or count >= 5, "manual_next_step": "Aggregate count of parsed failed SSH authentication events. Rotated logs and unparsed lines may be missing, so corroborate with raw auth.log coverage before declaring the true maximum."})
     hidden_export_dir = output_dir / "linux_hidden_file_exports"
     hidden_count = 0
     copied_hidden = 0

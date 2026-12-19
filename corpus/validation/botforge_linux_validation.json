@@ -1,0 +1,17 @@
+{
+  "name": "BotForge-style Linux server forensic validation",
+  "date": "2026-12-19",
+  "status": "validated_synthetic_from_public_writeup_requirements",
+  "public_corpus_lead": "christopher-gholmieh/BotForge-Writeup (round129 public corpus) documents a compromised Discord-bot hosting Linux image with JWT expiration, systemd socket activation, SSH brute-force aggregation, customer database correlation, PHP webshell auth, base64 cron reverse shell, and git-history secrets.",
+  "validated": [
+    "JWTs embedded in candidate Linux text artifacts are decoded unverified into header/payload claims with iat/exp/nbf UTC conversion; complete bearer tokens are preserved only in chmod-600 controlled exports.",
+    "systemd .socket units now expose ListenStream/ListenDatagram/ListenFIFO, inferred default activation service, whether the service unit was seen, nonstandard ports, and missing-activation leads.",
+    "Failed SSH source IPs are aggregated and ranked across parsed auth events.",
+    "PHP files under /var/www are statically analyzed for auth assignments, request parameters and dangerous system/eval calls.",
+    "Cron commands piping base64 into bash are decoded and reverse-shell /dev/tcp IPs extracted.",
+    "Git commit/patch/reflog/unreachable-object secret recovery was already implemented by git_forensics and is exercised as a separate workflow."
+  ],
+  "manual_handoff_properties": "JWT signatures are not validated and full tokens are controlled exports. Missing systemd activation services may be generated/outside scanned roots. Auth summaries depend on rotated-log coverage. PHP analysis is static. Cron base64 decode is a hypothesis and original crontab remains authoritative.",
+  "remaining_gap": "The MySQL customer-database correlation question is not yet fully automated because live InnoDB corruption/page layouts vary; MacDFIR has separate InnoDB recovery but not a general live MySQL database relational query engine.",
+  "tests": "1 passed focused BotForge-style synthetic test reproducing exact writeup-shaped values: exp 2030-01-01, port 8443, 203.0.113.42 top failed IP, vex_a3f8c91b webshell auth, 198.51.100.99 cron reverse-shell IP"
+}
