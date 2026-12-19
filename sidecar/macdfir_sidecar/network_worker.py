@@ -276,6 +276,95 @@ def interactive_terminal_text(data: bytes) -> str:
     return output.decode("utf-8", "replace")
 
 
+def reverse_shell_output_score(text: str) -> int:
+    lowered = text.lower()
+    score = 0
+    if "can't access tty" in lowered or "job control turned off" in lowered:
+        score += 4
+    if re.search(r"\buid=\d+\([^)\s]+\)", lowered):
+        score += 3
+    if re.search(r"(?m)[\w.-]+@[\w.-]+:[^\n]*[$#]\s", text):
+        score += 3
+    if re.search(r"(?m)^\s*[$#]\s", text):
+        score += 1
+    if "/bin/sh" in lowered or "/bin/bash" in lowered or "pty.spawn" in lowered:
+        score += 1
+    return score
+
+
+REVERSE_SHELL_COMMAND_RE = re.compile(r"(?i)^(?:\./[\w.+-]+|(?:id|whoami|python3?|perl|ruby|php|bash|sh|ls|cat|cd|pwd|su|sudo|git|ssh(?:-keygen)?|chmod|chown|cp|mv|rm|echo|export|wget|curl|nc|ncat|netcat|socat|scp|tar|zip|unzip|base64|crontab|systemctl|service|ps|netstat|ss|ifconfig|ip|uname|history|find|grep|awk|sed|touch|mkdir|useradd|adduser|passwd|powershell(?:\.exe)?|cmd(?:\.exe)?)(?:\s|$))")
+
+
+def reverse_shell_input_commands(text: str) -> tuple[list[str], list[str], int]:
+    lines: list[str] = []
+    commands: list[str] = []
+    password_like_inputs = 0
+    previous_privilege_prompt = False
+    for raw_line in text.replace("\r", "\n").split("\n"):
+        line = raw_line.strip().strip("\x00")
+        if not line or len(line) > 500:
+            continue
+        if not all(char.isprintable() or char in "\t" for char in line):
+            continue
+        lines.append(line)
+        if REVERSE_SHELL_COMMAND_RE.match(line):
+            commands.append(line)
+            previous_privilege_prompt = line.split(None, 1)[0].lower() in {"su", "sudo", "passwd", "ssh"}
+        elif previous_privilege_prompt and len(line) <= 160 and " " not in line:
+            password_like_inputs += 1
+            previous_privilege_prompt = False
+        else:
+            previous_privilege_prompt = False
+    return lines, commands, password_like_inputs
+
+
+def analyze_reverse_shell_sessions(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Correlate plaintext reverse-shell input and output directions.
+
+    This is intentionally heuristic: netcat shells have no protocol magic. A
+    row is emitted only when one direction has strong shell-output evidence
+    and the opposite direction contains multiple shell-looking commands.
+    """
+    rows: list[dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
+    for key, directions in tcp_streams.items():
+        assembled: list[dict[str, Any]] = []
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            if not data or len(data) > 2 * 1024 * 1024:
+                continue
+            text = interactive_terminal_text(data)
+            if not text.strip():
+                continue
+            printable = sum(1 for char in text[:8192] if char.isprintable() or char in "\r\n\t") / max(1, min(len(text), 8192))
+            if printable < 0.72:
+                continue
+            src, sport, dst, dport = direction
+            lines, commands, password_like = reverse_shell_input_commands(text)
+            assembled.append({"direction": direction, "src": src, "sport": sport, "dst": dst, "dport": dport, "data": data, "text": text, "truncated": truncated, "timestamp": segments[0].get("timestamp", ""), "packet_index_start": min((int(item.get("index") or 0) for item in segments), default=0), "packet_index_end": max((int(item.get("index") or 0) for item in segments), default=0), "output_score": reverse_shell_output_score(text), "lines": lines, "commands": commands, "password_like_inputs": password_like})
+        for output in assembled:
+            if output["output_score"] < 4:
+                continue
+            inputs = [item for item in assembled if item["direction"] != output["direction"] and len(item["commands"]) >= 2]
+            if not inputs:
+                continue
+            attacker_input = max(inputs, key=lambda item: (len(item["commands"]), -len(item["data"])))
+            input_text = attacker_input["text"][:128 * 1024]
+            output_text = output["text"][:128 * 1024]
+            transcript = (
+                "===== reverse-shell input direction %s:%s -> %s:%s =====\n%s\n\n"
+                "===== reverse-shell output direction %s:%s -> %s:%s =====\n%s\n"
+            ) % (attacker_input["src"], attacker_input["sport"], attacker_input["dst"], attacker_input["dport"], input_text, output["src"], output["sport"], output["dst"], output["dport"], output_text)
+            uid_match = re.search(r"uid=\d+\([^)\s]+\)", output_text, re.I)
+            user_host_match = re.search(r"([\w.-]+)@([\w.-]+):", output_text)
+            interesting = [line for line in attacker_input["commands"] if re.search(r"(?i)pty\.spawn|sudo|su\b|shadow|ssh|git clone|wget|curl|chmod|backdoor|nc\b|bash|crontab|systemctl", line)]
+            row = {"kind": "plaintext_reverse_shell_session", "timestamp": output.get("timestamp", ""), "src": attacker_input["src"], "sport": attacker_input["sport"], "dst": attacker_input["dst"], "dport": attacker_input["dport"], "attacker_endpoint": f"{attacker_input['src']}:{attacker_input['sport']}", "victim_endpoint": f"{output['src']}:{output['sport']}", "stream_truncated": bool(output.get("truncated") or attacker_input.get("truncated")), "output_score": output["output_score"], "input_line_count": len(attacker_input["lines"]), "shell_command_count": len(attacker_input["commands"]), "shell_commands": attacker_input["commands"][:120], "interesting_commands": interesting[:80], "password_like_input_count": attacker_input["password_like_inputs"], "shell_user_evidence": uid_match.group(0) if uid_match else "", "shell_prompt_user": user_host_match.group(1) if user_host_match else "", "shell_prompt_host": user_host_match.group(2) if user_host_match else "", "tty_upgrade_seen": bool(re.search(r"pty\.spawn|python3?\s+-c", input_text, re.I)), "packet_index_start": min(output.get("packet_index_start") or 0, attacker_input.get("packet_index_start") or 0), "packet_index_end": max(output.get("packet_index_end") or 0, attacker_input.get("packet_index_end") or 0), "input_bytes": len(attacker_input["data"]), "output_bytes": len(output["data"]), "manual_next_step": "Plaintext reverse-shell directions were correlated heuristically. Exact input and output remain separate because packet timing cannot perfectly interleave terminal echo; lines not matching shell commands may be passwords or answers to interactive prompts and should be reviewed in the controlled stream evidence before reuse."}
+            rows.append(row)
+            sources.append({"kind": "reverse_shell_transcript", "protocol": "TCP", "src": attacker_input["src"], "dst": attacker_input["dst"], "sport": attacker_input["sport"], "dport": attacker_input["dport"], "timestamp": row["timestamp"], "shell_commands": row["shell_commands"], "payload": transcript.encode("utf-8", "replace"), "transforms": "tcp-sequence-reassembly/direction-correlation/interactive-terminal-normalize", "manual_next_step": row["manual_next_step"]})
+            break
+    return rows, sources
+
+
 def assemble_segments(segments: list[dict[str, Any]], max_bytes: int = MAX_STREAM_BYTES) -> tuple[bytes, bool]:
     # Resolve deliberate TCP overlap/checksum evasion the way a receiving host
     # would: when the same sequence range carries conflicting bytes and some
@@ -1130,9 +1219,11 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             transformations = []
         else:
             transformations = decode_transformations(data, max_depth=8 if kind_name.startswith("dns_") else 4)
-        trusted_decrypted_kind = kind_name.startswith("dns_hex_subdomain_") or any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell", "meterpreter"))
+        trusted_decrypted_kind = kind_name.startswith("dns_hex_subdomain_") or kind_name == "reverse_shell_transcript" or any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell", "meterpreter"))
         if trusted_decrypted_kind and not any(not item.get("encoding_path") for item in transformations):
             transformations.insert(0, {"encoding_path": [], "decoded_bytes": len(data), "decoded_preview": clean_text(data, 1200), "decoded_sha256": hashlib.sha256(data[:2 * 1024 * 1024]).hexdigest(), "object_type": object_magic(data), "decoded_data": data})
+        if kind_name == "reverse_shell_transcript":
+            transformations = transformations[:1]
         for decoded in transformations:
             path = decoded.get("encoding_path") or []
             row = {key: value for key, value in source.items() if key != "payload"}
@@ -10709,6 +10800,8 @@ def main() -> int:
             src, sport, dst, dport = first_direction
             decoded_sources.append({"kind": "telnet_interactive_session", "protocol": "TELNET", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": telnet_timestamp, "stream_truncated": telnet_truncated, "client_input_lines": client_lines[:200], "payload": transcript.encode("utf-8")})
             indicators.append({"timestamp": telnet_timestamp, "type": "interactive_terminal_recovered", "severity": "medium", "src": src, "dst": dst, "summary": f"Telnet 交互会话已还原，客户端输入 {len(client_lines)} 行"})
+    reverse_shell_rows, reverse_shell_sources = analyze_reverse_shell_sessions(tcp_streams)
+    decoded_sources.extend(reverse_shell_sources)
     tls_session_map: dict[str, dict[str, Any]] = {}
     for observation in tls_observations:
         key_label = str(observation.get("connection_key") or "")
@@ -11134,6 +11227,9 @@ def main() -> int:
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "cctv_isapi_credential_guessing", "severity": "critical" if row.get("successful_username") else "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("successful_username", ""), "evidence": f"{row.get('attempt_count', 0)} ISAPI UserCheck attempts"})
         elif row.get("kind") == "rtsp_digest_auth":
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "rtsp_digest_authentication", "severity": "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("digest_username", ""), "evidence": row.get("first_line", "")[:300]})
+    write_jsonl(output_dir / "network_reverse_shell_sessions.jsonl", reverse_shell_rows)
+    for row in reverse_shell_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "plaintext_reverse_shell_session", "severity": "critical", "src": row.get("src", ""), "dst": row.get("dst", ""), "sport": row.get("sport", ""), "dport": row.get("dport", ""), "shell_command_count": row.get("shell_command_count", 0), "answer_candidate": row.get("shell_user_evidence", "") or f"reverse shell {row.get('attacker_endpoint', '')}", "evidence": f"plaintext reverse shell correlated; {row.get('shell_command_count')} shell commands, tty_upgrade={row.get('tty_upgrade_seen')}; exact direction-separated transcript exported", "manual_next_step": row.get("manual_next_step", "")})
     dcerpc_rows = analyze_dcerpc_streams(tcp_streams)
     write_jsonl(output_dir / "network_dcerpc.jsonl", dcerpc_rows)
     for row in dcerpc_rows:
@@ -11173,6 +11269,7 @@ def main() -> int:
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["ipid_covert_channel_candidates"] = len(ipid_rows)
     stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
+    stream_stats["reverse_shell_sessions"] = len(reverse_shell_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
     stream_stats["http_query_xor_exfil_rows"] = len(http_xor_rows)

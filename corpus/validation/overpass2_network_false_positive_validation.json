@@ -9,6 +9,7 @@
   "validated_behavior": [
     "PHP reverse-shell upload form and payload are recovered from HTTP multipart evidence",
     "plaintext reverse-shell stream exports preserve interactive input/output for manual continuation",
+    "plaintext reverse-shell input/output directions are correlated into a semantic session with shell commands, UID/prompt evidence, endpoint roles and a direction-separated transcript",
     "SSH metadata/raw streams, downloaded files and web objects are preserved",
     "TLS/random binary on port 443 is no longer carved as TDS merely because byte value 0x10 appears at arbitrary offsets",
     "valid LOGIN7 on a nonstandard port remains supported when the stream starts with structurally coherent TDS packets"
@@ -17,9 +18,25 @@
     "before": "random TLS bytes produced multiple critical tds_login7 indicators and controlled-password noise",
     "after": "network_tds_mssql.jsonl contains 0 rows and 0 mssql_tds indicators for this capture"
   },
-  "test_result": "3 passed in focused TDS tests including TLS-noise and nonstandard-port regression",
+  "test_result": "3 passed TDS tests; reverse-shell fixture test added and validated separately",
   "caveats": [
     "captures beginning mid-stream on nonstandard TDS ports may require manual protocol selection because structural start validation is intentionally conservative",
     "plaintext reverse-shell passwords are still evidence visible in raw streams; analysts should treat exports as sensitive controlled material"
-  ]
+  ],
+  "reverse_shell_exact_results": {
+    "attacker_endpoint": "192.168.170.145:4242",
+    "victim_endpoint": "192.168.170.159:57680",
+    "shell_user_evidence": "uid=33(www-data)",
+    "shell_prompt_user": "www-data",
+    "shell_prompt_host": "overpass-production",
+    "shell_command_count": 14,
+    "notable_commands": [
+      "python3 -c 'import pty;pty.spawn(\"/bin/bash\")'",
+      "sudo cat /etc/shadow",
+      "git clone https://github.com/NinjaJc01/ssh-backdoor",
+      "chmod +x backdoor"
+    ],
+    "password_like_input_count": 2,
+    "tty_upgrade_seen": true
+  }
 }

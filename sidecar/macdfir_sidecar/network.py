@@ -86,6 +86,7 @@ OUTPUT_TABLES = {
     "network_ssh_sessions.jsonl": "network_ssh_sessions",
     "network_syn_burst_covert.jsonl": "network_syn_burst_covert",
     "network_tds_mssql.jsonl": "network_tds_mssql",
+    "network_reverse_shell_sessions.jsonl": "network_reverse_shell_sessions",
     "network_vault_sync.jsonl": "network_vault_sync",
     "network_wireguard.jsonl": "network_wireguard",
     "network_wpa_eapol_messages.jsonl": "network_wpa_eapol_messages",
