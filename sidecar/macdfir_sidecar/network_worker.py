@@ -5415,6 +5415,179 @@ def decode_shiro_cookie_value(value: str) -> bytes:
         return b""
 
 
+def ber_read_length(data: bytes, offset: int) -> tuple[int, int]:
+    if offset >= len(data):
+        raise ValueError("truncated length")
+    first = data[offset]
+    offset += 1
+    if first < 0x80:
+        return first, offset
+    count = first & 0x7F
+    if count == 0 or count > 4 or offset + count > len(data):
+        raise ValueError("invalid long length")
+    return int.from_bytes(data[offset:offset + count], "big"), offset + count
+
+
+def ber_read_tlv(data: bytes, offset: int = 0) -> tuple[dict[str, Any], int]:
+    if offset + 2 > len(data):
+        raise ValueError("truncated tlv")
+    tag = data[offset]
+    length, content_offset = ber_read_length(data, offset + 1)
+    end = content_offset + length
+    if end > len(data):
+        raise ValueError("truncated content")
+    return {"tag": tag, "offset": offset, "length": length, "content_offset": content_offset, "end": end, "content": data[content_offset:end]}, end
+
+
+def ber_children(tlv: dict[str, Any]) -> list[dict[str, Any]]:
+    children = []
+    cursor = tlv["content_offset"]
+    # Children offsets need the original backing content, so callers pass full
+    # content only through this helper as encoded bytes.
+    raise NotImplementedError
+
+
+def parse_ber_sequence_content(content: bytes, base_offset: int = 0) -> list[dict[str, Any]]:
+    rows = []
+    cursor = 0
+    while cursor < len(content):
+        tlv, end = ber_read_tlv(content, cursor)
+        tlv["content_offset"] += base_offset
+        tlv["offset"] += base_offset
+        tlv["end"] += base_offset
+        rows.append(tlv)
+        cursor = end
+    return rows
+
+
+def ber_integer(content: bytes) -> int:
+    return int.from_bytes(content, "big", signed=bool(content and content[0] & 0x80))
+
+
+def ldap_text_strings(data: bytes, limit: int = 20) -> list[str]:
+    values = []
+    for match in re.finditer(rb"[\x20-\x7e]{3,160}", data):
+        value = match.group(0).decode("latin1", "replace")
+        if value not in values:
+            values.append(value)
+        if len(values) >= limit:
+            break
+    return values
+
+
+def parse_ldap_messages(data: bytes, max_messages: int = 1000) -> list[dict[str, Any]]:
+    rows = []
+    cursor = 0
+    while cursor + 4 < len(data) and len(rows) < max_messages:
+        if data[cursor] != 0x30:
+            break
+        try:
+            envelope, end = ber_read_tlv(data, cursor)
+        except ValueError:
+            break
+        content = data[envelope["content_offset"]:envelope["end"]]
+        try:
+            parts = parse_ber_sequence_content(content)
+        except ValueError:
+            break
+        if len(parts) < 2 or parts[0]["tag"] != 0x02:
+            cursor = end
+            continue
+        message_id = ber_integer(parts[0]["content"])
+        operation = parts[1]
+        op_tag = operation["tag"]
+        op_content = operation["content"]
+        row: dict[str, Any] = {"offset": cursor, "message_size": end - cursor, "message_id": message_id, "operation_tag": hex(op_tag)}
+        try:
+            if op_tag == 0x60:  # BindRequest
+                fields = parse_ber_sequence_content(op_content)
+                row["operation"] = "bind-request"
+                if len(fields) >= 2 and fields[1]["tag"] == 0x04:
+                    row["bind_dn"] = fields[1]["content"].decode("utf-8", "replace")
+                if len(fields) >= 3 and fields[2]["tag"] == 0x80:
+                    password = fields[2]["content"]
+                    row["simple_password_present"] = bool(password)
+                    row["simple_password_sha256"] = hashlib.sha256(password).hexdigest() if password else ""
+                    row["authentication"] = "simple"
+                elif len(fields) >= 3:
+                    row["authentication"] = "sasl-or-other"
+            elif op_tag == 0x61:
+                row["operation"] = "bind-response"
+                fields = parse_ber_sequence_content(op_content)
+                if fields:
+                    row["result_code"] = ber_integer(fields[0]["content"])
+            elif op_tag == 0x63:  # SearchRequest
+                fields = parse_ber_sequence_content(op_content)
+                row["operation"] = "search-request"
+                if fields and fields[0]["tag"] == 0x04:
+                    row["base_dn"] = fields[0]["content"].decode("utf-8", "replace")
+                if len(fields) >= 8:
+                    row["search_filter_hex"] = fields[6]["content"].hex()[:1000]
+                    row["search_filter_strings"] = ldap_text_strings(fields[6]["content"])
+                    attributes = []
+                    for child in parse_ber_sequence_content(fields[7]["content"]):
+                        if child["tag"] == 0x04:
+                            attributes.append(child["content"].decode("utf-8", "replace"))
+                    row["requested_attributes"] = attributes[:100]
+            elif op_tag == 0x64:
+                row["operation"] = "search-result-entry"
+                fields = parse_ber_sequence_content(op_content)
+                if fields and fields[0]["tag"] == 0x04:
+                    row["entry_dn"] = fields[0]["content"].decode("utf-8", "replace")
+                row["attribute_strings"] = ldap_text_strings(op_content)
+            elif op_tag == 0x65:
+                row["operation"] = "search-result-done"
+                fields = parse_ber_sequence_content(op_content)
+                if fields:
+                    row["result_code"] = ber_integer(fields[0]["content"])
+            elif op_tag == 0x66:
+                row["operation"] = "modify-request"
+                row["ldap_strings"] = ldap_text_strings(op_content)
+            elif op_tag == 0x68:
+                row["operation"] = "add-request"
+                row["ldap_strings"] = ldap_text_strings(op_content)
+            elif op_tag == 0x4A:
+                row["operation"] = "delete-request"
+                row["delete_dn"] = op_content.decode("utf-8", "replace")
+            elif op_tag == 0x6C:
+                row["operation"] = "compare-request"
+                row["ldap_strings"] = ldap_text_strings(op_content)
+            elif op_tag == 0x77:
+                row["operation"] = "extended-response"
+                row["ldap_strings"] = ldap_text_strings(op_content)
+            else:
+                row["operation"] = "other-or-response"
+                row["ldap_strings"] = ldap_text_strings(op_content)
+        except Exception as exc:
+            row["parse_error"] = str(exc)[:200]
+        rows.append(row)
+        cursor = end
+    return rows
+
+
+def analyze_ldap_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if not ({sport, dport} & {389, 636, 3268, 3269}) or not data:
+            continue
+        parsed = parse_ldap_messages(data)
+        if not parsed:
+            continue
+        for message in parsed[:1000]:
+            row = {"kind": "ldap_message", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, **message}
+            if row.get("operation") == "bind-request":
+                row["kind"] = "ldap_bind_request"
+                row["answer_candidate"] = row.get("bind_dn", "")
+                row["manual_next_step"] = "LDAP simple-bind DN and password hash/presence are protocol evidence. Password bytes are not expanded into artifacts; correlate bind-response result_code=0 before treating authentication as successful."
+            elif row.get("operation") == "search-request":
+                row["kind"] = "ldap_search_request"
+                row["answer_candidate"] = row.get("base_dn", "")
+                row["manual_next_step"] = "LDAP search filters are preserved as hex plus printable strings because ASN.1 filter semantics are context-sensitive. Reconstruct exact boolean operators manually before reporting a complete query."
+            rows.append(row)
+    return rows
+
+
 def bson_cstring(data: bytes, offset: int) -> tuple[str, int]:
     end = data.find(b"\x00", offset)
     if end < 0:
@@ -6159,6 +6332,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         indicators.extend(mysql_rows)
         mongodb_rows = analyze_mongodb_streams(assembled)
         indicators.extend(mongodb_rows)
+        ldap_rows = analyze_ldap_streams(assembled)
+        indicators.extend(ldap_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -6275,6 +6450,11 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_mysql_protocol.jsonl", mysql_rows)
         if mongodb_rows:
             write_jsonl(object_dir.parent / "network_mongodb_protocol.jsonl", mongodb_rows)
+        if ldap_rows:
+            write_jsonl(object_dir.parent / "network_ldap_protocol.jsonl", ldap_rows)
+    stats["ldap_rows"] = len(ldap_rows)
+    stats["ldap_bind_requests"] = sum(1 for row in ldap_rows if row.get("kind") == "ldap_bind_request")
+    stats["ldap_search_requests"] = sum(1 for row in ldap_rows if row.get("kind") == "ldap_search_request")
     stats["mongodb_rows"] = len(mongodb_rows)
     stats["mongodb_commands"] = sum(1 for row in mongodb_rows if row.get("kind") == "mongodb_command")
     stats["postgres_rows"] = len(postgres_rows)

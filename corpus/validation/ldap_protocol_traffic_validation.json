@@ -1,0 +1,11 @@
+{
+  "source": "Public network/Active Directory forensic feature-gap review and controlled synthetic LDAP BER streams.",
+  "validated": [
+    "LDAP BER messages on 389/636/3268/3269 are parsed conservatively with message ID, operation tag, size and stream context.",
+    "Simple bind requests expose bind DN, authentication type and password presence/SHA256 without expanding plaintext passwords into artifacts; manual notes require correlating result_code=0 before declaring successful authentication.",
+    "Search requests expose base DN, requested attributes, filter hex and printable filter strings so analysts can manually reconstruct boolean ASN.1 filters exactly.",
+    "Search result entries expose entry DN and printable attribute strings as intermediate evidence rather than over-claiming full directory semantics.",
+    "Controlled validation extracted cn=admin,dc=example,dc=com, hid Secret123 plaintext, and recovered uid=alice filter strings plus requested attributes cn/secretDescription."
+  ],
+  "tests": "LDAP focused tests: 2 passed in network-tools environment."
+}
