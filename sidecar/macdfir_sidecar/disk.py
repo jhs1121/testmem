@@ -522,6 +522,85 @@ def run_qnxprobe_enrichment(image_path: Path, output_dir: Path, timeout: int = 9
     return result
 
 
+def parse_vshadowinfo(output: str, partition_offset_bytes: int) -> list[dict[str, Any]]:
+    stores: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    for line in output.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("Store:"):
+            if current:
+                stores.append(current)
+            current = {"store_index": len(stores) + 1, "partition_offset_bytes": partition_offset_bytes}
+            continue
+        if current is None or ":" not in stripped:
+            continue
+        key, value = stripped.split(":", 1)
+        key = key.strip().lower().replace(" ", "_")
+        value = value.strip()
+        if key in {"identifier", "shadow_copy_set_id", "creation_time", "shadow_copy_id", "volume_size", "attribute_flags"}:
+            current[key] = value
+    if current:
+        stores.append(current)
+    return stores
+
+
+def scan_vss_metadata(analysis_path: Path, output_dir: Path, partition_results: list[dict[str, Any]], timeout: int = 90) -> dict[str, Any]:
+    output_dir.mkdir(exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    errors: list[str] = []
+    attempted = 0
+    for partition_index, partition in enumerate(partition_results[:8]):
+        try:
+            sector = int(partition.get("offset_sectors") or 0)
+        except Exception:
+            continue
+        offset_bytes = sector * 512
+        attempted += 1
+        try:
+            completed = docker_run(analysis_path, ["vshadowinfo", "-o", str(offset_bytes), evidence_container_path(analysis_path)], timeout=timeout)
+        except FileNotFoundError:
+            errors.append("vshadowinfo unavailable in sleuthkit toolchain")
+            break
+        except subprocess.TimeoutExpired:
+            errors.append(f"partition {sector}: vshadowinfo timeout")
+            continue
+        (output_dir / f"vshadowinfo-{partition_index}.stdout.txt").write_text(completed.stdout or "", encoding="utf-8", errors="replace")
+        (output_dir / f"vshadowinfo-{partition_index}.stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+        stores = parse_vshadowinfo(completed.stdout or "", offset_bytes) if completed.returncode == 0 else []
+        for store in stores:
+            rows.append({
+                "kind": "vss_store",
+                **store,
+                "source_image": str(analysis_path),
+                "volume_offset_sectors": sector,
+                "manual_next_step": "Volume Shadow Copy metadata proves snapshot stores exist, but vshadowinfo alone does not reconstruct their file contents. Mount the snapshot read-only with vshadowmount/libvshadow in a controlled forensic environment and run filesystem/timeline analysis on each vssN block device; never boot or write to the source image.",
+            })
+    handoff_path = output_dir / "vss_analyst_handoff.md"
+    lines = [
+        "# Volume Shadow Copy Analyst Handoff",
+        "",
+        f"- snapshot stores detected: {len(rows)}",
+        f"- partitions probed: {attempted}",
+        "",
+        "These rows are metadata leads, not reconstructed historical file contents. Manual continuation: mount the image read-only with `vshadowmount -o <partition_offset_bytes>`, inspect the exposed `vss1`, `vss2`, ... block devices, then compare deleted/changed files and timestamps against the live volume.",
+        "",
+    ]
+    for row in rows:
+        lines.extend([
+            f"## Store {row.get('store_index')}",
+            f"- creation time: `{row.get('creation_time', '')}`",
+            f"- shadow copy id: `{row.get('shadow_copy_id', '')}`",
+            f"- shadow copy set id: `{row.get('shadow_copy_set_id', '')}`",
+            f"- volume offset bytes: `{row.get('partition_offset_bytes', '')}`",
+            f"- volume size: `{row.get('volume_size', '')}`",
+            f"- suggested mount: `vshadowmount -o {row.get('partition_offset_bytes', 0)} <image.raw> /mnt/vss`",
+            "",
+        ])
+    handoff_path.write_text("\n".join(lines), encoding="utf-8")
+    rows_path = output_dir / "vss_stores.jsonl"
+    rows_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    return {"attempted": attempted, "stores": len(rows), "rows_path": str(rows_path), "handoff_path": str(handoff_path), "errors": errors}
+
 def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_rows: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -612,6 +691,12 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         for row in hidden_rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+    vss_result = {"attempted": 0, "stores": 0, "errors": []}
+    try:
+        vss_result = scan_vss_metadata(analysis_path, output_dir / "vss_forensics", partition_results, timeout=min(90, timeout))
+    except Exception as exc:
+        vss_result = {"attempted": 0, "stores": 0, "errors": [str(exc)[:500]]}
+
     qnxprobe_result = {"attempted": False, "rows": 0, "volume_count": 0, "errors": []}
     try:
         if errors or not rows or analysis_path.stat().st_size <= 512 * 1024 * 1024:
@@ -641,6 +726,11 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         ("disk_files", "Disk Filesystem Entries", files_path, len(rows), "sleuthkit"),
         ("disk_hidden_data", "Disk Hidden/Partition-Channel Data", hidden_path, len(hidden_rows), "sleuthkit"),
     ]
+    if vss_result.get("stores"):
+        artifact_rows.extend([
+            ("vss_stores", "Volume Shadow Copy Stores", Path(vss_result.get("rows_path") or output_dir / "vss_forensics" / "vss_stores.jsonl"), int(vss_result.get("stores") or 0), "libvshadow"),
+            ("analyst_handoff", "Volume Shadow Copy Analyst Handoff", Path(vss_result.get("handoff_path") or output_dir / "vss_forensics" / "vss_analyst_handoff.md"), 1, "libvshadow"),
+        ])
     if qnxprobe_result.get("attempted"):
         artifact_rows.extend([
             ("disk_qnxprobe_volumes", "qnxprobe Filesystem Volumes", Path(qnxprobe_result.get("volumes_path") or output_dir / "qnxprobe_volumes.jsonl"), int(qnxprobe_result.get("volume_count") or 0), "qnxprobe"),
@@ -678,6 +768,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         "conversion": conversion,
         "qnxprobe": qnxprobe_result,
         "ext4_forensics": ext4_summary,
+        "vss_forensics": vss_result,
     }
     update_job(conn, job_id, status=status, progress=100, message=f"完成，{len(rows)} 个文件系统条目" if status == "completed" else "磁盘扫描失败", result=result, error="; ".join(errors)[-2000:] if errors else None)
     audit(conn, "disk.scan", {"job_id": job_id, "rows": len(rows), "partitions": len(partition_results), "errors": len(errors), "qnxprobe_rows": qnxprobe_result.get("rows", 0)})

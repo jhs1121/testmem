@@ -1,0 +1,331 @@
+{
+  "created_at": "2026-12-19T03:42:43.036705Z",
+  "discovery_round": 126,
+  "queries": [
+    {
+      "query": "NTFS MFT slack forensic CTF writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "file slack anti-forensics challenge writeup in:name,description,readme",
+      "results": 19
+    },
+    {
+      "query": "alternate data stream forensic CTF writeup in:name,description,readme",
+      "results": 72
+    },
+    {
+      "query": "NTFS ADS hidden data challenge writeup in:name,description,readme",
+      "results": 36
+    },
+    {
+      "query": "macOS unified logs forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "VHDX shadow copy forensic challenge writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "volume shadow copy deleted files CTF in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "audio modem hidden data forensic challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "RTTY minimodem CTF writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "symbol cipher forensic image challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "pigpen cipher CTF image writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "layered design file steganography CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows disk anti forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "MFT隐藏 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "文件松弛区 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "NTFS 交换数据流 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "统一日志 macos 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "卷影副本 删除文件 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "音频 modem 取证 题解 in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "anti forensic disk image challenge dataset in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 138,
+  "selected_for_clone": 21,
+  "already_present_excluded": 117,
+  "cloned": 19,
+  "failed": 2,
+  "repositories": [
+    {
+      "full_name": "Adamkadaban/CTFs",
+      "clone_url": "https://github.com/Adamkadaban/CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/Adamkadaban__CTFs",
+      "size_kb": 376480,
+      "description": "CTF Cheat Sheet + Writeups / Files for some of the Security CTFs that I've done",
+      "stars": 875,
+      "updated_at": "2026-12-14T11:13:15Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "cHo0s3N/JustCTF",
+      "clone_url": "https://github.com/cHo0s3N/JustCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/cHo0s3N__JustCTF",
+      "size_kb": 189,
+      "description": "writeups! #JUSTCTF",
+      "stars": 6,
+      "updated_at": "2024-08-18T12:37:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ridpath/stuckinthematrix-base",
+      "clone_url": "https://github.com/ridpath/stuckinthematrix-base.git",
+      "dest": "/tmp/public-forensic-corpus/git/ridpath__stuckinthematrix-base",
+      "size_kb": 578417,
+      "description": "Matrix Breach is a gamified offensive security lab focused on teaching game hacking, reverse engineering, and memory exploitation concepts through a visual, narrative driven simulation environment.",
+      "stars": 5,
+      "updated_at": "2026-10-09T13:16:51Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "aalex954/WWHF2025-Badge-Writeup",
+      "clone_url": "https://github.com/aalex954/WWHF2025-Badge-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/aalex954__WWHF2025-Badge-Writeup",
+      "size_kb": 78,
+      "description": "Solution to the Badge CTF for WWHF 2025 Deadwood",
+      "stars": 5,
+      "updated_at": "2025-11-10T16:09:51Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "0xIDA/binarypilot",
+      "clone_url": "https://github.com/0xIDA/binarypilot.git",
+      "dest": "/tmp/public-forensic-corpus/git/0xIDA__binarypilot",
+      "size_kb": 3533,
+      "description": "Autonomous CTF solver — HackTheBox + FlagYard, agent-based",
+      "stars": 5,
+      "updated_at": "2026-10-31T14:04:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "0x0806/CTF-Arsenal",
+      "clone_url": "https://github.com/0x0806/CTF-Arsenal.git",
+      "dest": "/tmp/public-forensic-corpus/git/0x0806__CTF-Arsenal",
+      "size_kb": 301,
+      "description": "A comprehensive web-based toolkit for Capture The Flag (CTF) competitions featuring 50+ specialized tools across 6 categories.",
+      "stars": 4,
+      "updated_at": "2026-11-04T19:45:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "unbreached/pwnsh",
+      "clone_url": "https://github.com/unbreached/pwnsh.git",
+      "dest": "/tmp/public-forensic-corpus/git/unbreached__pwnsh",
+      "size_kb": 233,
+      "description": "Multi-session reverse-shell handler with a terminal dashboard. Search, replay, persistence, PTY upgrades, and per-session recording. For sanctioned pentests, CTFs, and red-team labs.",
+      "stars": 2,
+      "updated_at": "2026-11-07T23:09:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "adarsh-hue799/pgplay-oscp-writeups",
+      "clone_url": "https://github.com/adarsh-hue799/pgplay-oscp-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/adarsh-hue799__pgplay-oscp-writeups",
+      "size_kb": 24442,
+      "description": "A structured collection of OffSec Proving Grounds Play writeups covering enumeration, exploitation, and privilege escalation — focused on OSCP preparation using VulnHub-sourced Linux machines.",
+      "stars": 2,
+      "updated_at": "2026-08-07T09:23:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "N3agu/ctfs",
+      "clone_url": "https://github.com/N3agu/ctfs.git",
+      "dest": "/tmp/public-forensic-corpus/git/N3agu__ctfs",
+      "size_kb": 501,
+      "description": "Documenting challenges and solutions from various Capture The Flag competitions.",
+      "stars": 1,
+      "updated_at": "2026-09-02T20:35:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jaypatel-sec/HTB-TryHackMe-Writeups",
+      "clone_url": "https://github.com/jaypatel-sec/HTB-TryHackMe-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/jaypatel-sec__HTB-TryHackMe-Writeups",
+      "size_kb": 446,
+      "description": "Full attack path writeups for retired HTB machines and TryHackMe rooms — enumeration through privilege escalation with real commands and output",
+      "stars": 1,
+      "updated_at": "2026-11-07T16:30:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "aryanxgt/METHODOLOGY-OF-PICOCTF-",
+      "clone_url": "https://github.com/aryanxgt/METHODOLOGY-OF-PICOCTF-.git",
+      "dest": "/tmp/public-forensic-corpus/git/aryanxgt__METHODOLOGY-OF-PICOCTF-",
+      "size_kb": 31,
+      "description": "completed 30 challenges in picoCTF , THESE ARE MY WIRTE UPS AND THE METHODOLOGY HANDLING PROBLEMS",
+      "stars": 1,
+      "updated_at": "2026-06-25T11:36:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "negrete-8/pentest-writeups",
+      "clone_url": "https://github.com/negrete-8/pentest-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/negrete-8__pentest-writeups",
+      "size_kb": 10,
+      "description": "Ethical hacking machine writeups - full attack chains from recon to root with privilege escalation and persistence",
+      "stars": 1,
+      "updated_at": "2026-06-13T20:22:54Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "pegielm/sonata",
+      "clone_url": "https://github.com/pegielm/sonata.git",
+      "dest": "/tmp/public-forensic-corpus/git/pegielm__sonata",
+      "size_kb": 5601,
+      "description": "Local orchestrator for teams of AI penetration-testing agents: role pipeline, approval gate, scope enforcement and a live web UI.",
+      "stars": 0,
+      "updated_at": "2026-12-17T01:45:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "platocrat/group_14_project",
+      "clone_url": "https://github.com/platocrat/group_14_project.git",
+      "dest": "/tmp/public-forensic-corpus/git/platocrat__group_14_project",
+      "size_kb": 74285,
+      "description": "Semester-long project for Professor David Lariviere's IE 421: High Frequency Trading Tech course at the University of Illinois at Urbana-Champaign",
+      "stars": 0,
+      "updated_at": "2025-03-18T13:05:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "tumellop/AfriccW-Qualifiers-Writeup",
+      "clone_url": "https://github.com/tumellop/AfriccW-Qualifiers-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/tumellop__AfriccW-Qualifiers-Writeup",
+      "size_kb": 35,
+      "description": "This writeups covers the AfricW qualifier round documenting scripts, and solution notes covering crypto, web, pwn, reverse engineering, forensics, and OSINT challenges",
+      "stars": 0,
+      "updated_at": "2026-05-21T23:27:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "braydonwillms/CTF-Writeups-RTCP-2020",
+      "clone_url": "https://github.com/braydonwillms/CTF-Writeups-RTCP-2020.git",
+      "dest": "/tmp/public-forensic-corpus/git/braydonwillms__CTF-Writeups-RTCP-2020",
+      "size_kb": 76,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2020-01-25T08:07:54Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "aryanhavkar23/CTF-Platform",
+      "clone_url": "https://github.com/aryanhavkar23/CTF-Platform.git",
+      "dest": "/tmp/public-forensic-corpus/git/aryanhavkar23__CTF-Platform",
+      "size_kb": 694,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-17T12:29:26Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ctrl-alt-debrief/ctf-notebook",
+      "clone_url": "https://github.com/ctrl-alt-debrief/ctf-notebook.git",
+      "dest": "/tmp/public-forensic-corpus/git/ctrl-alt-debrief__ctf-notebook",
+      "size_kb": 63,
+      "description": "A personal CLI notebook for CTF solves — gets smarter every time you use it",
+      "stars": 0,
+      "updated_at": "2026-07-10T19:32:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "SrimathiSubbiah/forensic-ctf",
+      "clone_url": "https://github.com/SrimathiSubbiah/forensic-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/SrimathiSubbiah__forensic-ctf",
+      "size_kb": 26122,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-06-15T18:08:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "gradientgeeks/instruo-ctf",
+      "clone_url": "https://github.com/gradientgeeks/instruo-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/gradientgeeks__instruo-ctf",
+      "size_kb": 180,
+      "description": "IIEST Instruo CTF Challenge 2025",
+      "stars": 0,
+      "updated_at": "2025-11-01T07:01:32Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "NanashiTheNameless/NamelessUnSee",
+      "clone_url": "https://github.com/NanashiTheNameless/NamelessUnSee.git",
+      "dest": "/tmp/public-forensic-corpus/git/NanashiTheNameless__NamelessUnSee",
+      "size_kb": 1353,
+      "description": "transparent-source, consent-gated ephemeral image host with per-viewer forensic watermarking. A spiritual successor to the now defunct unsee.cc",
+      "stars": 0,
+      "updated_at": "2026-10-30T14:20:19Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 67231, \"question_units\": 71333, \"modalities\": {\"network\": 32323, \"ics_ot\": 16164, \"program_reverse\": 13888, \"stego_media\": 22975, \"encrypted_archive\": 14609, \"server_linux\": 20665, \"disk\": 16926, \"other\": 5344, \"vehicle\": 19854, \"memory\": 18777, \"mobile\": 6892, \"database\": 7243, \"email\": 20360, \"drone\": 461, \"windows\": 9568, \"iot\": 2913, \"macos_host\": 1401, \"cloud\": 2468}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
