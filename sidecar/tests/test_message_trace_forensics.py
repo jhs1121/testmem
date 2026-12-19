@@ -1,0 +1,61 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from macdfir_sidecar.cloud_forensics import scan_cloud_dataset
+from macdfir_sidecar.evidence import detect_evidence_type
+from macdfir_sidecar.message_trace_forensics import analyze_message_trace_file, looks_like_message_trace_file
+
+BEC = Path("/tmp/public-forensic-corpus/git/redhat-df-ctf-lab/BUSINESS_EMAIL_COMPROMISE/evidence")
+
+
+class MessageTraceForensicsTests(unittest.TestCase):
+    def test_redhat_bec_external_delivery(self):
+        fixture = BEC / "message_trace.csv"
+        if not fixture.exists():
+            self.skipTest("public RedHat BEC fixture unavailable")
+        self.assertTrue(looks_like_message_trace_file(fixture))
+        rows = analyze_message_trace_file(fixture, fixture.parent)
+        external = next(row for row in rows if row["kind"] == "exchange_external_message_trace")
+        self.assertEqual(external["recipient"], "k.mensah.finance@secure-mailbox-inbox.com")
+        self.assertEqual(external["subject"], "supplier master")
+        self.assertEqual(external["from_ip"], "203.0.113.66")
+        self.assertIn("supplier", external["finance_terms"])
+        summary = next(row for row in rows if row["kind"] == "exchange_message_trace_summary")
+        self.assertEqual(summary["external_delivery_count"], 1)
+        self.assertEqual(summary["external_recipients"], ["k.mensah.finance@secure-mailbox-inbox.com"])
+
+    def test_file_detection(self):
+        fixture = BEC / "message_trace.csv"
+        if not fixture.exists():
+            self.skipTest("public RedHat BEC fixture unavailable")
+        evidence_type, metadata = detect_evidence_type(fixture)
+        self.assertEqual(evidence_type, "cloud_object_dataset")
+        self.assertEqual(metadata["layout"], "exchange_message_trace")
+
+    def test_redhat_bec_directory_end_to_end_cloud_chain(self):
+        if not BEC.exists():
+            self.skipTest("public RedHat BEC evidence unavailable")
+        with tempfile.TemporaryDirectory() as td:
+            summary = scan_cloud_dataset(BEC, Path(td))
+            self.assertEqual(summary["cloud_bec_attack_chain_rows"], 1)
+            self.assertGreaterEqual(summary["exchange_external_delivery_rows"], 1)
+            rows = [json.loads(line) for line in (Path(td) / "cloud_forensics.jsonl").read_text(encoding="utf-8").splitlines()]
+            chain = next(row for row in rows if row["kind"] == "cloud_bec_attack_chain")
+            self.assertEqual(chain["oauth_app_display_name"], "MailSync Pro")
+            self.assertIn("k.mensah.finance@secure-mailbox-inbox.com", chain["forwarding_addresses"])
+            burst = next(row for row in rows if row["kind"] == "entra_success_after_failure_burst")
+            self.assertEqual(burst["failure_count"], 4)
+            self.assertEqual(burst["user_principal_name"], "kwabena.mensah@adinkra-logistics.com")
+            auth_change = next(row for row in rows if row["kind"] == "m365_authentication_method_change")
+            self.assertEqual(auth_change["severity"], "high")
+            sharing = [row for row in rows if row["kind"] == "m365_sharing_event"]
+            self.assertTrue(any(row.get("source_file_name") == "Supplier_Master_Bank_Details.xlsx" for row in sharing))
+
+
+if __name__ == "__main__":
+    unittest.main()

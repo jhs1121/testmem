@@ -8,7 +8,8 @@
     "powershell.json": "2 AuditData-embedded records parsed",
     "purview.csv": "2 multiline CSV AuditData records parsed",
     "phoenix_bec_unified_audit": "89 rows; exact MailSync Pro OAuth consent with Mail.Read/Mail.ReadWrite/Mail.Send/offline_access/User.Read and exact malicious inbox rule forwarding to compta.nordbridge@proton.me / RSS Subscriptions extracted",
-    "huntress2023_rogue_inbox": "223 rows; 38 single-character New-InboxRule names reassembled strictly by CreationTime into exact public answer flag{24c4230fa7d50eef392b2c850f74b0f6}, including one evasive Inbox-folder rule mixed among Conversation History rules"
+    "huntress2023_rogue_inbox": "223 rows; 38 single-character New-InboxRule names reassembled strictly by CreationTime into exact public answer flag{24c4230fa7d50eef392b2c850f74b0f6}, including one evasive Inbox-folder rule mixed among Conversation History rules",
+    "redhat_bec_unified_and_onedrive": "46 M365 rows in directory scan; exact Sync Backup forwarding rule, strong-auth method change, MailSync Pro consent, file sharing/access rows recovered"
   },
   "validated_capabilities": [
     "JSON array audit export",
@@ -45,6 +46,6 @@
     "source line/index",
     "burst first/last record indexes"
   ],
-  "tests": "12 passed + 4 subtests in combined focused Entra/M365 suite",
+  "tests": "15 passed + 4 subtests in combined focused cloud suite",
   "limits": "No geolocation/impossible-travel enrichment; bursts are explicitly leads and require analyst review; attack-chain rows are cross-log correlations and remain evidence-linked leads, not proof"
 }

@@ -197,6 +197,12 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         except Exception:
             pass
         try:
+            from .message_trace_forensics import looks_like_message_trace_file
+            if looks_like_message_trace_file(path):
+                return "cloud_object_dataset", {"layout": "exchange_message_trace", "detection": "exchange-message-trace-schema"}
+        except Exception:
+            pass
+        try:
             from .entra_forensics import looks_like_entra_audit_file
             if looks_like_entra_audit_file(path):
                 return "cloud_object_dataset", {"layout": "entra_directory_audit_logs", "detection": "entra-directory-audit-schema"}

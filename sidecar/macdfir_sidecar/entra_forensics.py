@@ -77,6 +77,26 @@ def parse_signin_records(path: Path, max_bytes: int = 256 * 1024 * 1024) -> tupl
         try:
             for index, row in enumerate(csv.DictReader(io.StringIO(text)), 1):
                 record = normalize_signin(dict(row), dict(row))
+                if not record.get("createdDateTime") and record.get("Date"):
+                    record["createdDateTime"] = record.get("Date")
+                if not record.get("userPrincipalName") and record.get("UserPrincipalName"):
+                    record["userPrincipalName"] = record.get("UserPrincipalName")
+                if not record.get("ipAddress") and record.get("IPAddress"):
+                    record["ipAddress"] = record.get("IPAddress")
+                if not record.get("appDisplayName") and record.get("Application"):
+                    record["appDisplayName"] = record.get("Application")
+                if record.get("Location") and not isinstance(record.get("location"), dict):
+                    location_text = str(record.get("Location"))
+                    country = location_text.rsplit(",", 1)[-1].strip() if "," in location_text else location_text.strip()
+                    city = location_text.rsplit(",", 1)[0].strip() if "," in location_text else ""
+                    record["location"] = {"city": city, "countryOrRegion": country}
+                if record.get("Status") and not isinstance(record.get("status"), dict):
+                    status_text = str(record.get("Status"))
+                    record["status"] = {"errorCode": 0 if status_text.lower() in {"success", "succeeded", "0"} else 1, "failureReason": "" if status_text.lower() in {"success", "succeeded", "0"} else status_text}
+                if record.get("DeviceDetail") and not record.get("deviceDetail"):
+                    parts = [part.strip() for part in str(record.get("DeviceDetail")).split("/", 1)]
+                    record["deviceDetail"] = {"operatingSystem": parts[0], "browser": parts[1] if len(parts) > 1 else ""}
+                    record["clientAppUsed"] = "Browser" if len(parts) > 1 and parts[1] else str(record.get("DeviceDetail"))
                 if record.get("createdDateTime") or record.get("userPrincipalName"):
                     rows.append((record, index))
             if rows:
@@ -117,7 +137,8 @@ def looks_like_entra_signin_file(path: Path) -> bool:
         sample = path.read_text(encoding="utf-8-sig", errors="replace")[:65536]
     except Exception:
         return False
-    return "userPrincipalName" in sample and "createdDateTime" in sample and ("ipAddress" in sample or "SignInLogs" in sample or "signIns" in sample)
+    lowered = sample.lower()
+    return ("userprincipalname" in lowered and "createddatetime" in lowered and ("ipaddress" in lowered or "signinlogs" in sample or "signIns" in sample)) or ("userprincipalname" in lowered and "ipaddress" in lowered and re.search(r"(?im)^date\s*,\s*userprincipalname\s*,\s*ipaddress", sample) is not None)
 
 
 def haversine_km(a: dict[str, Any], b: dict[str, Any]) -> float | None:
@@ -257,7 +278,7 @@ def analyze_entra_signin_file(path: Path, root: Path) -> list[dict[str, Any]]:
         hour = str(row.get("timestamp", ""))[:13]
         groups.setdefault((str(row.get("user_principal_name") or ""), str(row.get("ip_address") or ""), hour), []).append(row)
     for (user, ip, hour), failures in groups.items():
-        if len(failures) < 5:
+        if len(failures) < 4:
             continue
         success = None
         failure_end = max(parse_time(row.get("timestamp")) for row in failures if parse_time(row.get("timestamp")))

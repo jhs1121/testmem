@@ -1,0 +1,37 @@
+{
+  "name": "Exchange message trace and RedHat BEC end-to-end validation",
+  "fixture": "public redhat-df-ctf-lab BUSINESS_EMAIL_COMPROMISE fictional training evidence",
+  "status": "passed",
+  "public_fixture_results": {
+    "message_trace": "exact external delivery kwabena.mensah@adinkra-logistics.com -> k.mensah.finance@secure-mailbox-inbox.com subject supplier master from 203.0.113.66 classified high",
+    "entra_csv": "custom Date/UserPrincipalName/IPAddress CSV parsed; GH→NL impossible-travel lead and exactly 4 failures then success from 203.0.113.66 at 2026-07-14T08:43:15Z recovered",
+    "unified_audit": "Sync Backup inbox rule forwarding to k.mensah.finance@secure-mailbox-inbox.com; Update StrongAuthenticationMethod and MailSync Pro consent classified",
+    "onedrive_sharepoint": "Supplier_Master_Bank_Details.xlsx sharing/access/download rows preserved",
+    "cross_log_chain": "one critical cloud_bec_attack_chain links user, attacker IP, MailSync Pro and forwarding address"
+  },
+  "validated_capabilities": [
+    "message trace CSV parsing",
+    "internal domain inference",
+    "external delivery detection",
+    "finance-keyword scoring",
+    "message-id/from-IP provenance",
+    "custom Entra CSV schema normalization",
+    "authentication-method change detection",
+    "application consent without trailing period",
+    "file sharing event classification",
+    "SourceFileName/SiteUrl extraction"
+  ],
+  "manual_handoff_properties": [
+    "MessageId",
+    "sender/recipient",
+    "subject",
+    "status",
+    "FromIP",
+    "record index",
+    "raw row",
+    "external recipient aggregates",
+    "exact signin/audit record references in attack chain"
+  ],
+  "tests": "3 passed in test_message_trace_forensics.py; combined cloud focused suite 15 passed + 4 subtests",
+  "limits": "Message trace proves delivery metadata, not content or sender intent; internal-domain inference and cross-log attack-chain rows are leads requiring analyst validation"
+}
