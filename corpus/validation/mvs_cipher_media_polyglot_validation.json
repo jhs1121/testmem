@@ -20,6 +20,7 @@
     "layer z-order/off-canvas rectangles/embedded media references",
     "precheck reasons and source offsets for rejected magic hits"
   ],
-  "tests": "2 passed focused polyglot structural-precheck tests; 1 passed layered archive test",
-  "limits": "Automatic analysis does not claim a final plaintext/flag for these cipher artifacts; the exported intermediates are intentionally the evidence package for human visual/protocol continuation"
+  "tests": "symbol-grid focused media test asserts 10 glyphs, contact sheet/manual handoff exports, and inclusion in the case-level media analyst handoff",
+  "limits": "Automatic analysis does not claim a final plaintext/flag for these cipher artifacts; the exported intermediates are intentionally the evidence package for human visual/protocol continuation",
+  "symbol_grid_manual_decode": "VanPelt.png is now segmented as a 10-glyph horizontal symbol cipher. The media job exports indexed_contact_sheet.png, ten enlarged per-glyph crops, and symbol_grid_manual_decode.md containing ordered ASCII renderings. The handoff explicitly says positional numbering is not an alphabet mapping, so analysts can manually test pigpen/semaphore/custom variants without MacDFIR inventing plaintext."
 }

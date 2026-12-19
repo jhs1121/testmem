@@ -2995,6 +2995,114 @@ try:
         result["appended_payload_manual_next_step"] = "Inspect appended_* raw payload and appended_zip_extract exports. The offsets are relative to the logical end of the image container; identify/extract embedded members manually before trusting decoded content."
         return result
 
+
+    def analyze_symbol_grid(path, image):
+        """Segment pigpen/semaphore-like horizontal symbol ciphers for manual decoding."""
+        result = {}
+        try:
+            width, height = image.size
+            if width < 60 or height < 12 or height > 180 or width / max(1, height) < 2.3:
+                return result
+            gray = image.convert("L")
+            pixels = gray.load()
+            dark_count = sum(1 for y in range(height) for x in range(width) if pixels[x, y] < 128)
+            ratio = dark_count / float(width * height)
+            if ratio < 0.005 or ratio > 0.92:
+                return result
+            foreground_dark = ratio < 0.5
+            def ink(x, y):
+                value = pixels[x, y]
+                return value < 128 if foreground_dark else value >= 128
+            column_ink = [sum(1 for y in range(height) if ink(x, y)) for x in range(width)]
+            runs = []
+            start = None
+            for x, count in enumerate(column_ink + [0]):
+                if count and start is None:
+                    start = x
+                if not count and start is not None:
+                    runs.append((start, x - 1))
+                    start = None
+            # Tiny one-column gaps are usually antialiasing inside a glyph;
+            # larger repeated gaps are the actual symbol separators.
+            merged = []
+            for run in runs:
+                if merged and run[0] - merged[-1][1] <= 2:
+                    merged[-1] = (merged[-1][0], run[1])
+                else:
+                    merged.append(run)
+            runs = merged
+            if len(runs) < 3 or len(runs) > 90:
+                return result
+            widths = [end - start + 1 for start, end in runs]
+            gaps = [runs[index + 1][0] - runs[index][1] - 1 for index in range(len(runs) - 1)]
+            if not widths or max(widths) > 180 or min(widths) < 3:
+                return result
+            median_gap = sorted(gaps)[len(gaps) // 2] if gaps else 0
+            if median_gap < 1 or median_gap > 30:
+                return result
+            base = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(path))[:80]
+            grid_dir = os.path.join(output_dir, "symbol_grids", base)
+            os.makedirs(grid_dir, exist_ok=True)
+            glyph_rows = []
+            normalized = []
+            ascii_blocks = []
+            for index, (x0, x1) in enumerate(runs, 1):
+                crop = gray.crop((max(0, x0 - 1), 0, min(width, x1 + 2), height))
+                cpixels = crop.load()
+                ys = []
+                for yy in range(crop.height):
+                    if any((cpixels[xx, yy] < 128) == foreground_dark for xx in range(crop.width)):
+                        ys.append(yy)
+                if ys:
+                    crop = crop.crop((0, max(0, min(ys) - 1), crop.width, min(crop.height, max(ys) + 2)))
+                glyph_path = os.path.join(grid_dir, f"glyph_{index:02d}.png")
+                scale = max(2, min(10, 160 // max(1, crop.height)))
+                enlarged = crop.resize((crop.width * scale, crop.height * scale), Image.Resampling.NEAREST)
+                enlarged.save(glyph_path)
+                normalized.append((index, crop))
+                ink_pixels = sum(1 for yy in range(crop.height) for xx in range(crop.width) if (crop.getpixel((xx, yy)) < 128) == foreground_dark)
+                ascii_width = min(58, crop.width)
+                ascii_image = crop.resize((ascii_width, max(1, round(crop.height * ascii_width / max(1, crop.width) * 0.52))), Image.Resampling.NEAREST) if crop.width > ascii_width else crop
+                lines = []
+                for yy in range(ascii_image.height):
+                    line = "".join("#" if (ascii_image.getpixel((xx, yy)) < 128) == foreground_dark else " " for xx in range(ascii_image.width)).rstrip()
+                    lines.append(line)
+                ascii_art = "\n".join(lines).strip("\n")
+                ascii_blocks.append(f"### glyph {index}\n```text\n{ascii_art}\n```")
+                glyph_rows.append({"index": index, "source_x0": x0, "source_x1": x1, "width": crop.width, "height": crop.height, "ink_pixels": ink_pixels, "export_path": glyph_path, "ascii_art": ascii_art[:5000]})
+            cell_w, cell_h = 100, 128
+            sheet = Image.new("RGB", (cell_w * len(normalized), cell_h + 22), "white")
+            draw = ImageDraw.Draw(sheet)
+            for position, (index, crop) in enumerate(normalized):
+                thumb = crop.convert("RGB")
+                thumb.thumbnail((cell_w - 10, cell_h - 10), Image.Resampling.NEAREST)
+                x = position * cell_w + (cell_w - thumb.width) // 2
+                y = 20 + (cell_h - 10 - thumb.height) // 2
+                sheet.paste(thumb, (x, y))
+                draw.text((position * cell_w + 4, 3), str(index), fill="red")
+            sheet_path = os.path.join(grid_dir, "indexed_contact_sheet.png")
+            sheet.save(sheet_path)
+            symbol_handoff_path = os.path.join(grid_dir, "symbol_grid_manual_decode.md")
+            with open(symbol_handoff_path, "w", encoding="utf-8") as handle:
+                handle.write("# Symbol Grid Manual Decode Handoff\n\n")
+                handle.write(f"source: `{path}`\n\n")
+                handle.write(f"Detected {len(glyph_rows)} glyph-like horizontal segments. The glyph numbering is positional only; no alphabet mapping is asserted. Compare against pigpen/semaphore/variant cipher keys manually because rotation, mirrored grids, dots and custom alphabets change the plaintext.\n\n")
+                handle.write(f"indexed contact sheet: `{sheet_path}`\n\n")
+                handle.write("\n\n".join(ascii_blocks[:100]))
+                handle.write("\n")
+            result["symbol_grid"] = {
+                "glyph_count": len(glyph_rows),
+                "glyphs": glyph_rows,
+                "indexed_contact_sheet": sheet_path,
+                "manual_decode_handoff": symbol_handoff_path,
+                "median_separator_gap": median_gap,
+                "foreground": "dark" if foreground_dark else "light",
+            }
+            result["symbol_grid_manual_next_step"] = "Open the indexed contact sheet and per-glyph crops. The ASCII blocks in symbol_grid_manual_decode.md preserve glyph order but not an alphabet mapping; decode manually against pigpen/semaphore/custom keys and treat any plaintext as unverified until cross-checked."
+        except Exception as exc:
+            result["symbol_grid_error"] = str(exc)[:300]
+        return result
+
     def analyze_lsb(path, image):
         import numpy as np
         rgb = image.convert("RGB")
@@ -3020,6 +3128,10 @@ try:
             row.update(extract_appended_payloads(path))
         except Exception as exc:
             row["appended_payload_error"] = str(exc)[:300]
+        try:
+            row.update(analyze_symbol_grid(path, image))
+        except Exception as exc:
+            row["symbol_grid_error"] = str(exc)[:300]
         try:
             row.update(analyze_arnold_cat(path, image))
         except Exception as exc:
@@ -3569,7 +3681,7 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
             if value:
                 text_bits.append(f"{key}={json.dumps(value, ensure_ascii=False)[:900]}")
         next_steps = []
-        for step_key in ("manual_next_step", "restoration_manual_next_step", "dual_tone_nibble_manual_next_step", "audio_activity_manual_next_step", "xy_oscilloscope_manual_next_step", "sstv_manual_next_step", "iqfsk_manual_next_step", "appended_payload_manual_next_step", "radio_decode_manual_next_step", "mp4_atom_manual_next_step"):
+        for step_key in ("manual_next_step", "restoration_manual_next_step", "dual_tone_nibble_manual_next_step", "audio_activity_manual_next_step", "xy_oscilloscope_manual_next_step", "sstv_manual_next_step", "iqfsk_manual_next_step", "appended_payload_manual_next_step", "radio_decode_manual_next_step", "mp4_atom_manual_next_step", "symbol_grid_manual_next_step"):
             explicit_next_step = row.get(step_key)
             if explicit_next_step:
                 next_steps.append(str(explicit_next_step))
