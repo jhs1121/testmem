@@ -5626,6 +5626,132 @@ def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
     return rows
 
 
+MQTT_PACKET_TYPES = {1: "connect", 2: "connack", 3: "publish", 4: "puback", 5: "pubrec", 6: "pubrel", 7: "pubcomp", 8: "subscribe", 9: "suback", 10: "unsubscribe", 11: "unsuback", 12: "pingreq", 13: "pingresp", 14: "disconnect", 15: "auth"}
+
+
+def mqtt_remaining_length(data: bytes, offset: int) -> tuple[int, int] | None:
+    multiplier = 1
+    value = 0
+    cursor = offset
+    for _ in range(4):
+        if cursor >= len(data):
+            return None
+        byte = data[cursor]
+        cursor += 1
+        value += (byte & 0x7F) * multiplier
+        if not byte & 0x80:
+            return value, cursor
+        multiplier *= 128
+    return None
+
+
+def mqtt_utf8(data: bytes, offset: int) -> tuple[str, int] | None:
+    if offset + 2 > len(data):
+        return None
+    length = int.from_bytes(data[offset:offset + 2], "big")
+    if offset + 2 + length > len(data):
+        return None
+    return data[offset + 2:offset + 2 + length].decode("utf-8", "replace"), offset + 2 + length
+
+
+def parse_mqtt_messages(data: bytes, max_messages: int = 1000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    cursor = 0
+    while cursor + 2 <= len(data) and len(rows) < max_messages:
+        start = cursor
+        first = data[cursor]
+        packet_type = first >> 4
+        flags = first & 0x0F
+        cursor += 1
+        remaining = mqtt_remaining_length(data, cursor)
+        if remaining is None or packet_type not in MQTT_PACKET_TYPES:
+            cursor = start + 1
+            continue
+        length, cursor = remaining
+        end = cursor + length
+        if end > len(data):
+            break
+        body = data[cursor:end]
+        cursor = end
+        row: dict[str, Any] = {"kind": "mqtt_packet", "mqtt_packet_type": MQTT_PACKET_TYPES[packet_type], "packet_type_id": packet_type, "flags": flags, "offset": start, "remaining_length": length, "payload_sha256": hashlib.sha256(body).hexdigest()}
+        if packet_type == 1 and len(body) >= 10:
+            protocol = mqtt_utf8(body, 0)
+            if protocol and protocol[0] in {"MQTT", "MQIsdp"}:
+                proto_name, pos = protocol
+                if pos + 4 <= len(body):
+                    level = body[pos]
+                    connect_flags = body[pos + 1]
+                    keepalive = int.from_bytes(body[pos + 2:pos + 4], "big")
+                    pos += 4
+                    client = mqtt_utf8(body, pos)
+                    if client:
+                        client_id, pos = client
+                        row.update({"kind": "mqtt_connect", "protocol_name": proto_name, "protocol_level": level, "client_id": client_id, "keepalive_seconds": keepalive, "clean_session": bool(connect_flags & 0x02), "will_flag": bool(connect_flags & 0x04), "username_present": bool(connect_flags & 0x80), "password_present": bool(connect_flags & 0x40)})
+                        if connect_flags & 0x04 and pos + 2 <= len(body):
+                            will_topic = mqtt_utf8(body, pos)
+                            if will_topic:
+                                topic, pos = will_topic
+                                row["will_topic"] = topic
+                                will_message = mqtt_utf8(body, pos)
+                                if will_message:
+                                    row["will_message_sha256"] = hashlib.sha256(will_message[0].encode()).hexdigest()
+                                    pos = will_message[1]
+                        if connect_flags & 0x80:
+                            username = mqtt_utf8(body, pos)
+                            if username:
+                                row["username"] = username[0]
+                                pos = username[1]
+                        if connect_flags & 0x40:
+                            password = mqtt_utf8(body, pos)
+                            if password:
+                                row["password_sha256"] = hashlib.sha256(password[0].encode()).hexdigest()
+                                row["password_length"] = len(password[0].encode())
+                        row["manual_next_step"] = "MQTT CONNECT metadata extracted. Username is visible but password bytes are hashed rather than duplicated; correlate client_id/topics with broker logs and retained messages, remembering MQTT client IDs are client-controlled."
+        elif packet_type == 2 and len(body) >= 2:
+            row.update({"kind": "mqtt_connack", "session_present": bool(body[0] & 1), "connect_return_code": body[1]})
+        elif packet_type == 3 and len(body) >= 2:
+            topic = mqtt_utf8(body, 0)
+            if topic:
+                topic_name, pos = topic
+                qos = (flags >> 1) & 0x03
+                packet_id = ""
+                if qos and pos + 2 <= len(body):
+                    packet_id = int.from_bytes(body[pos:pos + 2], "big")
+                    pos += 2
+                payload = body[pos:]
+                row.update({"kind": "mqtt_publish", "topic": topic_name, "qos": qos, "retain": bool(flags & 1), "duplicate": bool(flags & 8), "packet_id": packet_id, "application_payload_length": len(payload), "application_payload_sha256": hashlib.sha256(payload).hexdigest(), "application_payload_preview": clean_text(payload, 500), "manual_next_step": "MQTT PUBLISH topic/payload bytes preserved as forensic message evidence. Payload semantics are application-specific; correlate topic, QoS, retain flag, broker/client direction and surrounding CONNECT/SUBSCRIBE rows before attribution."})
+        elif packet_type == 8 and len(body) >= 4:
+            packet_id = int.from_bytes(body[:2], "big")
+            pos = 2
+            topics = []
+            while pos < len(body):
+                topic = mqtt_utf8(body, pos)
+                if not topic:
+                    break
+                topic_name, pos = topic
+                if pos < len(body):
+                    pos += 1
+                topics.append(topic_name)
+                if len(topics) >= 50:
+                    break
+            row.update({"kind": "mqtt_subscribe", "packet_id": packet_id, "topics": topics})
+        row["manual_next_step"] = row.get("manual_next_step") or "MQTT fixed-header packet parsed. Use topic/client/direction correlation and broker configuration before treating traffic as authenticated user activity."
+        rows.append(row)
+    return rows
+
+
+def analyze_mqtt_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if not ({int(sport or 0), int(dport or 0)} & {1883, 8883}):
+            continue
+        parsed = parse_mqtt_messages(data)
+        for row in parsed:
+            rows.append({"timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, **row})
+    return rows
+
+
 WIREGUARD_MESSAGE_TYPES = {1: "handshake-initiation", 2: "handshake-response", 3: "cookie-reply", 4: "transport-data"}
 
 
@@ -6614,6 +6740,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     smb_rows: list[dict[str, Any]] = []
     rdp_rows: list[dict[str, Any]] = []
     krp_rows: list[dict[str, Any]] = []
+    mqtt_rows: list[dict[str, Any]] = []
     if object_dir is not None:
         object_dir.mkdir(parents=True, exist_ok=True)
     for key, directions in streams.items():
@@ -6925,6 +7052,9 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         stream_krp_rows = analyze_krp_streams(assembled, object_dir)
         indicators.extend(stream_krp_rows)
         krp_rows.extend(stream_krp_rows)
+        stream_mqtt_rows = analyze_mqtt_streams(assembled)
+        indicators.extend(stream_mqtt_rows)
+        mqtt_rows.extend(stream_mqtt_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -7049,7 +7179,11 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_rdp_protocol.jsonl", rdp_rows)
         if krp_rows:
             write_jsonl(object_dir.parent / "network_krp_protocol.jsonl", krp_rows)
+        if mqtt_rows:
+            write_jsonl(object_dir.parent / "network_mqtt_protocol.jsonl", mqtt_rows)
     stats["krp_rows"] = len(krp_rows)
+    stats["mqtt_rows"] = len(mqtt_rows)
+    stats["mqtt_publish_messages"] = sum(1 for row in mqtt_rows if row.get("kind") == "mqtt_publish")
     stats["krp_private_keys_recovered"] = sum(1 for row in krp_rows if row.get("classification") == "validated-ecdsa-private-key-recovered")
     stats["rdp_rows"] = len(rdp_rows)
     stats["rdp_client_cookies"] = sum(1 for row in rdp_rows if row.get("kind") == "rdp_client_cookie")

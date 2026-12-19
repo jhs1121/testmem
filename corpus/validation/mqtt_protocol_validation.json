@@ -1,0 +1,9 @@
+{
+  "source": "Controlled MQTT 3.1.1 packets implementing the public fixed-header/CONNECT/PUBLISH/SUBSCRIBE formats.",
+  "validated": [
+    "TCP 1883/8883 streams now emit network_mqtt_protocol.jsonl rows for CONNECT, CONNACK, PUBLISH, SUBSCRIBE and control packets.",
+    "Client ID, protocol level, clean session, keepalive, username presence/value, password hash/length, topics, QoS, retain/duplicate flags, payload preview/hash and stream provenance are preserved.",
+    "Password bytes are not duplicated into artifacts; rows direct analysts to correlate client IDs and topics because they are client-controlled and application payloads are application-specific."
+  ],
+  "tests": "MQTT focused tests: 2 passed in network-tools environment."
+}
