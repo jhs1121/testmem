@@ -1,0 +1,14 @@
+{
+  "source": "picoCTF 2021 Reverse Engineering “speeds and feeds” public instructions.g fixture mirrored in public writeup repositories.",
+  "validated": [
+    "Whitespace-free concatenated G-code commands such as G0X0.8276Y3.8621 are parsed; strict word-boundary parsing would miss the entire public fixture.",
+    "CNC-style files without extrusion E axes are classified using G0 as travel and G1/G2/G3 as active cutting moves.",
+    "The public fixture projects to 706 active cutting moves and 138 travel moves over X bounds 0..199.0345 mm.",
+    "SVG path projection visibly reads the public flag text picoCTF{num3r1cal_c0ntr0l_775375c7}; this is intentionally a visual/manual-continuation artifact rather than a claimed OCR result.",
+    "Move CSV exports line number, move type, endpoints, Z, extrusion delta and feed for manual validation."
+  ],
+  "tests": "test_text_transform_forensics.py: 9 passed including synthetic printer G-code and the byte-preserving public picoCTF fixture when corpus is present.",
+  "caveats": [
+    "The SVG is a 2D projection with G0/G1 semantic classification, not a machine simulator. Z-depth, spindle state, tool radius, arcs and dialect-specific commands still require analyst review. Automatic OCR is not claimed."
+  ]
+}

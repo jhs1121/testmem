@@ -13,8 +13,9 @@ from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .lznt1_codec import lznt1_decompress, rc4_crypt
 from .snow_forensics import analyze_snow_text
+from .gcode_forensics import analyze_gcode
 
-TEXT_EXTENSIONS = {".txt", ".log", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".md", ".ini", ".conf", ".yaml", ".yml", ".ps1", ".sh", ".bat", ".cmd", ".js", ".jse", ".vbs", ".vbe", ".py", ".php", ".sql", ".eml"}
+TEXT_EXTENSIONS = {".txt", ".log", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".md", ".ini", ".conf", ".yaml", ".yml", ".ps1", ".sh", ".bat", ".cmd", ".js", ".jse", ".vbs", ".vbe", ".py", ".php", ".sql", ".eml", ".gcode", ".gco", ".nc"}
 FLAG_RE = re.compile(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}")
 URL_RE = re.compile(r"https?://[^\s\"'<>]+")
 
@@ -194,6 +195,14 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
             return rows[:max_rows]
     except Exception as exc:
         rows.append({"kind": "snow_whitespace_error", "file": str(path), "error": str(exc)[:300]})
+
+    if path.suffix.lower() in {".gcode", ".gco", ".nc"}:
+        try:
+            rows.extend(analyze_gcode(path, output_dir / "gcode_projection"))
+            if len(rows) >= max_rows:
+                return rows[:max_rows]
+        except Exception as exc:
+            rows.append({"kind": "gcode_projection_error", "file": str(path), "error": str(exc)[:300]})
 
     compact_ascii_bits = re.sub(r"\s+", "", text)
     whole_file_binary = len(compact_ascii_bits) >= 64 and len(compact_ascii_bits) <= 8 * 1024 * 1024 and bool(re.fullmatch(r"[01]+", compact_ascii_bits))
