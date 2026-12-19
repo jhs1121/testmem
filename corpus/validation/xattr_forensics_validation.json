@@ -1,0 +1,10 @@
+{
+  "name": "Linux extended-attribute hidden-data validation",
+  "date": "2026-12-19",
+  "status": "validated_live_filesystem_xattrs",
+  "public_corpus_lead": "Blue-Robin-Taken/lukshBoeingImagePracticeWriteup (cloned in round128) documents a CyberPatriot-style Linux forensic question where message.txt appears wrong but the answer is stored in extended metadata and revealed with getfattr. The referenced Google Drive image was not downloaded or bypassed.",
+  "validated": "MacDFIR now scans file and directory evidence with os.listxattr/os.getxattr, exports every extended attribute byte-for-byte, records owner path/name/size/truncation/SHA256, decodes text/base64/hex hypotheses, and registers an extended-attribute analyst handoff. A synthetic reproduction using user.comment=\"unauthorized user deleted\" and a base64 xattr validates exact export and decoding.",
+  "manual_handoff_properties": "Rows and handoff explicitly warn that xattrs are fragile evidence often stripped by ZIP/tar copying, cloud sync and extraction workflows. Analysts must establish acquisition provenance before treating them as source-system evidence.",
+  "remaining_gap": "Current Sleuth Kit icat filesystem-tree extraction copies file content but does not preserve ext4/NTFS xattrs, so this scanner is reliable on original mounted/acquired directory evidence but not sufficient for xattrs inside raw disk images. Direct ext4 i_file_acl/inode-inline xattr parsing remains a high-value follow-up.",
+  "tests": "2 passed focused xattr tests"
+}
