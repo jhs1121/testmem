@@ -174,6 +174,84 @@ def analyze_s3_policy_objects(policy: dict[str, Any], index: dict[str, Any], pol
     return rows
 
 
+
+
+def analyze_s3_object_versions(path: Path, root: Path, output_dir: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return rows
+    versions = data.get("Versions") or []
+    delete_markers = data.get("DeleteMarkers") or []
+    if not isinstance(versions, list):
+        return rows
+    relative = str(path.relative_to(root)) if str(path).startswith(str(root)) else path.name
+    by_key: dict[str, list[dict[str, Any]]] = {}
+    for item in versions:
+        if isinstance(item, dict) and item.get("Key"):
+            by_key.setdefault(str(item.get("Key")), []).append(item)
+    for key, items in by_key.items():
+        items.sort(key=lambda item: str(item.get("LastModified") or ""))
+        for position, item in enumerate(items):
+            is_latest = bool(item.get("IsLatest"))
+            sensitive_tokens = [token for token in SENSITIVE_KEY_TOKENS if token in key.lower()]
+            local_candidates = [
+                root / "versions" / key / str(item.get("VersionId") or ""),
+                root / "object-versions" / key / str(item.get("VersionId") or ""),
+                root / str(item.get("VersionId") or ""),
+            ]
+            local_path = ""
+            local_sha256 = ""
+            exported_path = ""
+            for candidate in local_candidates:
+                try:
+                    if candidate.is_file():
+                        blob = candidate.read_bytes()
+                        local_path = str(candidate)
+                        local_sha256 = hashlib.sha256(blob).hexdigest()
+                        if not is_latest:
+                            safe_key = re.sub(r"[^A-Za-z0-9._/-]", "_", key).strip("/") or "object"
+                            destination = output_dir / "exported_object_versions" / safe_key / str(item.get("VersionId") or "version")
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(candidate, destination)
+                            exported_path = str(destination)
+                        break
+                except OSError:
+                    continue
+            rows.append({
+                "kind": "cloud_s3_object_version",
+                "severity": "high" if not is_latest and (sensitive_tokens or "notes" in key.lower() or "helper" in key.lower()) else "medium" if not is_latest else "info",
+                "source_file": relative,
+                "key": key,
+                "version_id": item.get("VersionId") or "",
+                "is_latest": is_latest,
+                "version_position": position,
+                "version_count_for_key": len(items),
+                "last_modified": item.get("LastModified") or "",
+                "size": item.get("Size"),
+                "etag": str(item.get("ETag") or "").strip('\"'),
+                "sensitive_tokens": sensitive_tokens,
+                "local_version_path": local_path,
+                "local_version_sha256": local_sha256,
+                "exported_version_path": exported_path,
+                "manual_next_step": "Non-latest object versions are high-value anti-forensics/cloud history leads. Compare content with the latest object locally or fetch by exact VersionId only in an authorized cloud workflow; do not assume deletion means unrecoverable.",
+            })
+    for marker in delete_markers:
+        if isinstance(marker, dict) and marker.get("Key"):
+            rows.append({
+                "kind": "cloud_s3_delete_marker",
+                "severity": "medium",
+                "source_file": relative,
+                "key": marker.get("Key"),
+                "version_id": marker.get("VersionId") or "",
+                "is_latest": bool(marker.get("IsLatest")),
+                "last_modified": marker.get("LastModified") or "",
+                "manual_next_step": "Delete markers hide current objects while prior versions may remain. Enumerate Versions for the same key before concluding data is gone.",
+            })
+    return rows
+
+
 def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
@@ -202,11 +280,20 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 continue
             relative_index = str(index_path.relative_to(root)) if str(index_path).startswith(str(root)) else index_path.name
             rows.extend(analyze_s3_policy_objects(policy, index, relative_policy, relative_index, root, output_dir))
+    version_files = sorted(root.rglob("*versions*.json")) + sorted(root.rglob("*object*version*.json"))
+    seen_version_files = []
+    for version_path in version_files[:30]:
+        if version_path in seen_version_files:
+            continue
+        seen_version_files.append(version_path)
+        rows.extend(analyze_s3_object_versions(version_path, root, output_dir))
     rows_path = output_dir / "cloud_forensics.jsonl"
     write_jsonl(rows_path, rows)
     exposed = [row for row in rows if row.get("kind") == "cloud_s3_object_exposure" and row.get("anonymous_read")]
     collisions = [row for row in exposed if row.get("prefix_collision")]
     exported = [row for row in exposed if row.get("exported_object_path")]
+    historical_versions = [row for row in rows if row.get("kind") == "cloud_s3_object_version" and not row.get("is_latest")]
+    delete_markers = [row for row in rows if row.get("kind") == "cloud_s3_delete_marker"]
     handoff = {
         "evidence_root": str(root),
         "rows_file": str(rows_path),
@@ -214,16 +301,19 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         "anonymous_readable_objects": len(exposed),
         "prefix_collision_objects": len(collisions),
         "exported_objects": len(exported),
+        "historical_object_versions": len(historical_versions),
+        "delete_markers": len(delete_markers),
         "manual_next_steps": [
+            "Inspect non-latest cloud_s3_object_version rows for redacted secrets or removed notes before relying only on current objects.",
             "Start with cloud_s3_object_exposure rows where prefix_collision or sensitive_tokens is true.",
             "AWS wildcard `public*` is not the same as directory `public/`; compare resource pattern and object key exactly.",
             "Do not treat objects containing flag-shaped text as publicly readable unless policy exposure proves it.",
         ],
     }
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
-    md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", "", "Prioritize rows with `prefix_collision` or sensitive path tokens; validate authorization before fetching live cloud objects."]
+    md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`", "", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects."]
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported)}
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers)}
 
 
 def looks_like_cloud_dataset(path: Path) -> bool:
@@ -233,7 +323,7 @@ def looks_like_cloud_dataset(path: Path) -> bool:
         names = {child.name.lower() for child in path.iterdir() if child.is_file()}
     except OSError:
         return False
-    return any("bucket" in name and "policy" in name and name.endswith(".json") for name in names) and any("object" in name and "index" in name and name.endswith(".json") for name in names)
+    return (any("bucket" in name and "policy" in name and name.endswith(".json") for name in names) and any("object" in name and "index" in name and name.endswith(".json") for name in names)) or any("versions" in name and name.endswith(".json") for name in names)
 
 
 def run_cloud_scan(case_path: str, evidence_id: int) -> dict[str, Any]:

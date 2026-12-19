@@ -50,3 +50,26 @@ class CloudS3PolicyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_object_versions_and_delete_markers_are_exported(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "dataset"
+            root.mkdir()
+            (root / "list-object-versions.json").write_text(json.dumps({
+                "Versions": [
+                    {"Key": "templates/NOTES.txt", "VersionId": "new", "IsLatest": True, "LastModified": "2024", "Size": 10},
+                    {"Key": "templates/NOTES.txt", "VersionId": "old", "IsLatest": False, "LastModified": "2023", "Size": 100},
+                ],
+                "DeleteMarkers": [{"Key": "removed.txt", "VersionId": "dm", "IsLatest": False}],
+            }), encoding="utf-8")
+            version_dir = root / "versions" / "templates" / "NOTES.txt"
+            version_dir.mkdir(parents=True)
+            (version_dir / "old").write_text("snapshotHandle: snap-019f040d123456789\n", encoding="utf-8")
+            out = Path(td) / "out"
+            result = scan_cloud_dataset(root, out)
+            self.assertEqual(result["historical_object_versions"], 1)
+            self.assertEqual(result["delete_markers"], 1)
+            rows = [json.loads(line) for line in (out / "cloud_forensics.jsonl").open(encoding="utf-8")]
+            historical = next(row for row in rows if row["kind"] == "cloud_s3_object_version" and row["version_id"] == "old")
+            self.assertTrue(historical["exported_version_path"].endswith("templates/NOTES.txt/old"))
+            self.assertEqual(Path(historical["exported_version_path"]).read_text(encoding="utf-8"), "snapshotHandle: snap-019f040d123456789\n")
