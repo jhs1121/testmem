@@ -1,0 +1,12 @@
+{
+  "source": "w-index-m/syslog-analyzer public fixture attack_syn_portscan.pcap (122 packets).",
+  "validated": [
+    "SYN probes grouped per (scanner,target) pair: 60 probes over ports 1-60 in 0.59s (~102 probes/sec).",
+    "SYN-ACK responses correlated back to scanned ports yields open ports 22 (ssh) and 53 (dns) as analyst answer candidate \"22,53\".",
+    "Port ranges compressed for handoff; behavioral classification labeled half-open-or-filtered with explicit manual caveat rather than scanner-tool proof.",
+    "Rows feed attack_indicators in summary.json and the network_portscan_behavior artifact table."
+  ],
+  "caveats": [
+    "Half-open vs full-connect scan discrimination requires ACK/RST tracking and is left as a documented manual validation step."
+  ]
+}

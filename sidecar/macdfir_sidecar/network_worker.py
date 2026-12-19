@@ -2879,6 +2879,100 @@ def analyze_dns_transaction_id_channels(dns_query_events: list[dict[str, Any]]) 
     return rows
 
 
+COMMON_PORT_SERVICES = {
+    20: "ftp-data", 21: "ftp", 22: "ssh", 23: "telnet", 25: "smtp", 53: "dns", 80: "http",
+    110: "pop3", 135: "msrpc", 139: "netbios-ssn", 143: "imap", 389: "ldap", 443: "https",
+    445: "smb", 465: "smtps", 587: "smtp-submission", 636: "ldaps", 993: "imaps", 995: "pop3s",
+    1433: "mssql", 1521: "oracle", 3306: "mysql", 3389: "rdp", 5432: "postgresql", 5900: "vnc",
+    6379: "redis", 8000: "http-alt", 8080: "http-proxy", 8443: "https-alt", 9200: "elasticsearch",
+    27017: "mongodb",
+}
+
+
+def compress_port_ranges(ports: list[int], max_items: int = 80) -> list[str]:
+    values = sorted({int(port) for port in ports if 0 < int(port) <= 65535})
+    ranges: list[str] = []
+    start = previous = None
+    for port in values:
+        if start is None:
+            start = previous = port
+            continue
+        if port == previous + 1:
+            previous = port
+            continue
+        ranges.append(str(start) if start == previous else f"{start}-{previous}")
+        start = previous = port
+    if start is not None:
+        ranges.append(str(start) if start == previous else f"{start}-{previous}")
+    if len(ranges) > max_items:
+        return ranges[:max_items] + [f"…+{len(ranges) - max_items}-ranges"]
+    return ranges
+
+
+def analyze_portscan_behavior(tcp_syn_events: list[dict[str, Any]], tcp_synack_events: list[dict[str, Any]], tcp_streams: dict[Any, Any]) -> list[dict[str, Any]]:
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in tcp_syn_events:
+        src = str(event.get("src") or "")
+        dst = str(event.get("dst") or "")
+        if src and dst:
+            groups[(src, dst)].append(event)
+    rows: list[dict[str, Any]] = []
+    for (src, dst), events in sorted(groups.items()):
+        ports = sorted({int(event.get("dport") or 0) for event in events if int(event.get("dport") or 0)})
+        if len(ports) < 8:
+            continue
+        epochs = [float(event.get("epoch") or 0) for event in events]
+        duration = max(epochs) - min(epochs) if epochs else 0.0
+        synack_ports = sorted({int(event.get("port") or 0) for event in tcp_synack_events if str(event.get("server") or "") == dst and str(event.get("client") or "") == src and int(event.get("port") or 0)})
+        open_ports = sorted(set(ports).intersection(synack_ports))
+        rejected_or_no_reply = len(ports) - len(open_ports)
+        stream_data_ports = set()
+        for key in tcp_streams:
+            try:
+                key_src, key_sport, key_dst, key_dport, key_proto = key
+            except Exception:
+                continue
+            if str(key_src) == src and str(key_dst) == dst and int(key_dport or 0) in ports:
+                stream_data_ports.add(int(key_dport or 0))
+        rate = len(events) / duration if duration > 0 else float(len(events))
+        if open_ports and len(open_ports) >= max(2, len(ports) // 4):
+            scan_kind = "syn_scan_with_open_service_replies"
+            confidence = "medium"
+        else:
+            scan_kind = "half_open_syn_scan_or_filtered_probe"
+            confidence = "medium" if len(ports) < 40 else "high"
+        if len(stream_data_ports) >= max(2, len(ports) // 3):
+            scan_kind = "connect_or_service_interaction_scan"
+            confidence = "medium"
+        severity = "high" if len(ports) >= 50 or rate >= 50 else "medium"
+        services = sorted({COMMON_PORT_SERVICES.get(port, "") for port in open_ports if COMMON_PORT_SERVICES.get(port)})
+        rows.append({
+            "kind": "tcp_portscan_behavior",
+            "timestamp": events[0].get("timestamp", ""),
+            "src": src,
+            "dst": dst,
+            "scan_kind": scan_kind,
+            "confidence": confidence,
+            "severity": severity,
+            "syn_packets": len(events),
+            "unique_destination_ports": len(ports),
+            "port_ranges": compress_port_ranges(ports),
+            "open_reply_ports": open_ports[:500],
+            "open_reply_count": len(open_ports),
+            "rejected_or_no_reply_count": rejected_or_no_reply,
+            "data_stream_port_count": len(stream_data_ports),
+            "duration_seconds": round(duration, 6),
+            "probes_per_second": round(rate, 3),
+            "service_names": services,
+            "packet_index_start": min(int(event.get("packet_index") or 0) for event in events),
+            "packet_index_end": max(int(event.get("packet_index") or 0) for event in events),
+            "answer_candidate": ",".join(str(port) for port in open_ports[:100]) if open_ports else "",
+            "manual_next_step": "Port-scan classification is behavioral, not scanner-proof. SYN-ACK responses identify open/listening ports during the capture, but filtered/firewalled ports, retransmissions, scanning tools with decoys, and missing ACK packets can make half-open and connect scans look similar. Validate packet timestamps, TCP flags, service banners and subsequent exploitation streams manually.",
+        })
+    rows.sort(key=lambda row: (row.get("unique_destination_ports", 0), row.get("syn_packets", 0)), reverse=True)
+    return rows
+
+
 def analyze_syn_burst_covert(tcp_syn_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     grouped: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
     for event in tcp_syn_events:
@@ -9275,6 +9369,9 @@ def main() -> int:
 
     syn_burst_rows = analyze_syn_burst_covert(tcp_syn_events)
     write_jsonl(output_dir / "network_syn_burst_covert.jsonl", syn_burst_rows)
+    portscan_rows = analyze_portscan_behavior(tcp_syn_events, tcp_synack_events, tcp_streams)
+    if portscan_rows:
+        write_jsonl(output_dir / "network_portscan_behavior.jsonl", portscan_rows)
     syn_indicators: list[dict[str, Any]] = []
     for row in syn_burst_rows:
         if row.get("kind") != "syn_burst_covert_channel_summary":
@@ -9284,6 +9381,8 @@ def main() -> int:
         if len(decoded) >= 8:
             syn_indicators.append({"timestamp": row.get("timestamp", ""), "type": "syn_burst_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "decoded_text": decoded, "burst_count": row.get("burst_count"), "destination_count": row.get("destination_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "evidence": "Pure TCP SYN retransmission burst lengths decode as ASCII in chronological order"})
     transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    for row in portscan_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "tcp_portscan_behavior", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "dst": row.get("dst", ""), "scan_kind": row.get("scan_kind", ""), "open_ports": row.get("open_reply_ports", [])[:100], "unique_destination_ports": row.get("unique_destination_ports"), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('syn_packets')} SYN probes across {row.get('unique_destination_ports')} destination ports"})
     raw_tcp_file_rows = analyze_raw_tcp_file_transfers(tcp_streams, output_dir / "raw_tcp_file_objects")
     if raw_tcp_file_rows:
         write_jsonl(output_dir / "network_raw_tcp_files.jsonl", raw_tcp_file_rows)
@@ -10247,6 +10346,7 @@ def main() -> int:
     stream_stats["http_json_identity_records"] = len(identity_rows)
     stream_stats["ntlm_credential_rows"] = len(ntlm_rows)
     stream_stats["service_inference"] = len(service_rows) if "service_rows" in locals() else 0
+    stream_stats["tcp_portscan_behavior_rows"] = len(portscan_rows)
     packet_path = output_dir / "network_packets.jsonl"
     conversation_path = output_dir / "network_conversations.jsonl"
     dns_http_path = output_dir / "network_dns_http.jsonl"
