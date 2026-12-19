@@ -1,0 +1,268 @@
+{
+  "created_at": "2026-12-19T05:07:46.352144Z",
+  "discovery_round": 136,
+  "queries": [
+    {
+      "query": "GTP mobile core forensic CTF writeup in:name,description,readme",
+      "results": 10
+    },
+    {
+      "query": "5G core network forensic challenge writeup in:name,description,readme",
+      "results": 61
+    },
+    {
+      "query": "FTP forensic CTF writeup packet capture in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "PostgreSQL forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "MongoDB forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "LDAP forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "SMB forensic CTF challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "QUIC forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "RDP forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "gRPC protobuf forensic challenge writeup in:name,description,readme",
+      "results": 27
+    },
+    {
+      "query": "Docker registry forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Oracle database forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "SAP forensic challenge writeup in:name,description,readme",
+      "results": 57
+    },
+    {
+      "query": "移动核心网 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "数据库 取证 题解 CTF in:name,description,readme",
+      "results": 80
+    },
+    {
+      "query": "域控 LDAP 取证 题解 in:name,description,readme",
+      "results": 25
+    },
+    {
+      "query": "QUIC 流量 取证 题解 in:name,description,readme",
+      "results": 23
+    },
+    {
+      "query": "远程桌面 RDP 取证 题解 in:name,description,readme",
+      "results": 32
+    }
+  ],
+  "unique_repositories": 160,
+  "selected_for_clone": 16,
+  "already_present_excluded": 144,
+  "cloned": 13,
+  "failed": 3,
+  "repositories": [
+    {
+      "full_name": "ZeroDay-AGH/cyber-kampus-ctf-25-writeups",
+      "clone_url": "https://github.com/ZeroDay-AGH/cyber-kampus-ctf-25-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ZeroDay-AGH__cyber-kampus-ctf-25-writeups",
+      "size_kb": 3744,
+      "description": "Writeups for cyber kampus 2025",
+      "stars": 4,
+      "updated_at": "2026-11-19T19:49:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ispclub/Writeup-MiniCTF2022",
+      "clone_url": "https://github.com/ispclub/Writeup-MiniCTF2022.git",
+      "dest": "/tmp/public-forensic-corpus/git/ispclub__Writeup-MiniCTF2022",
+      "size_kb": 26660,
+      "description": null,
+      "stars": 3,
+      "updated_at": "2023-08-01T17:54:07Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hatixntsoa/tryhackme",
+      "clone_url": "https://github.com/hatixntsoa/tryhackme.git",
+      "dest": "/tmp/public-forensic-corpus/git/hatixntsoa__tryhackme",
+      "size_kb": 572216,
+      "description": "Chronological portfolio of TryHackMe rooms across offensive security, blue team, DFIR, malware analysis and security operations: enumeration output, exploit scripts, decoded artefacts and writeups. All credentials and keys are ephemeral lab data.",
+      "stars": 1,
+      "updated_at": "2026-11-22T16:08:08Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "andreswooshik/cybersecurity-internship-portfolio",
+      "clone_url": "https://github.com/andreswooshik/cybersecurity-internship-portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/andreswooshik__cybersecurity-internship-portfolio",
+      "size_kb": 2623,
+      "description": "Cybersecurity internship portfolio featuring a network sniffing analysis and incident response lab project.",
+      "stars": 0,
+      "updated_at": "2026-10-16T15:03:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Rully2212/Cap-HackTheBox",
+      "clone_url": "https://github.com/Rully2212/Cap-HackTheBox.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rully2212__Cap-HackTheBox",
+      "size_kb": 9,
+      "description": "Archived CTF write-up; continued in Rully2212/My-CTF-Write-ups (hackthebox/cap).",
+      "stars": 0,
+      "updated_at": "2026-10-09T18:12:49Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "YASH859-hub/asterion-range3-ir-writeups",
+      "clone_url": "https://github.com/YASH859-hub/asterion-range3-ir-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/YASH859-hub__asterion-range3-ir-writeups",
+      "size_kb": 7391,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-25T14:18:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AbdulMajidjamil/CTF-Writeup",
+      "clone_url": "https://github.com/AbdulMajidjamil/CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/AbdulMajidjamil__CTF-Writeup",
+      "size_kb": 717109,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-17T04:06:33Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "SOJU001/CatSec-TryHackMe-WriteUps",
+      "clone_url": "https://github.com/SOJU001/CatSec-TryHackMe-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/SOJU001__CatSec-TryHackMe-WriteUps",
+      "size_kb": 717349,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-16T10:43:07Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "1392081456/1392081456",
+      "clone_url": "https://github.com/1392081456/1392081456.git",
+      "dest": "/tmp/public-forensic-corpus/git/1392081456__1392081456",
+      "size_kb": 9,
+      "description": "Cybersecurity research, CTF competitions, adversarial attacks，and so on",
+      "stars": 0,
+      "updated_at": "2026-05-26T16:43:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zyad-blip/cybersecurity-writeups",
+      "clone_url": "https://github.com/zyad-blip/cybersecurity-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/zyad-blip__cybersecurity-writeups",
+      "size_kb": 119,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-10T22:05:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "devlazybrain/vuln_ctf_machines",
+      "clone_url": "https://github.com/devlazybrain/vuln_ctf_machines.git",
+      "dest": "/tmp/public-forensic-corpus/git/devlazybrain__vuln_ctf_machines",
+      "size_kb": 256,
+      "description": "A collection of intentionally vulnerable CTF machines for testing and learning offensive and defensive skills.",
+      "stars": 0,
+      "updated_at": "2026-10-19T20:24:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "RahulSangam/windows7-ctf-lab",
+      "clone_url": "https://github.com/RahulSangam/windows7-ctf-lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/RahulSangam__windows7-ctf-lab",
+      "size_kb": 369,
+      "description": "10-stage chained CTF lab on Windows 7 — network enumeration, steganography, hash cracking, privilege escalation, and EternalBlue exploitation, with full CWE-mapped vulnerability analysis.",
+      "stars": 0,
+      "updated_at": "2026-08-11T11:17:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Vernit185/the-silent-conch",
+      "clone_url": "https://github.com/Vernit185/the-silent-conch.git",
+      "dest": "/tmp/public-forensic-corpus/git/Vernit185__the-silent-conch",
+      "size_kb": 704,
+      "description": "The Silent Conch: The Eleventh Seal — Ultra Hard Multi-Domain CTF Challenge (Web, Forensics, Crypto, LLM Security)",
+      "stars": 0,
+      "updated_at": "2026-10-11T09:01:09Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "nguyenngoc1211/WU-CTF",
+      "clone_url": "https://github.com/nguyenngoc1211/WU-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/nguyenngoc1211__WU-CTF",
+      "size_kb": 5260,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-08-30T17:05:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "conan0s4/react_blog_sapo",
+      "clone_url": "https://github.com/conan0s4/react_blog_sapo.git",
+      "dest": "/tmp/public-forensic-corpus/git/conan0s4__react_blog_sapo",
+      "size_kb": 2050,
+      "description": "A look into how I approach digital forensics investigations, from examining evidence and identifying relevant artifacts to connecting findings and building a clear timeline of what happened.",
+      "stars": 0,
+      "updated_at": "2026-08-14T03:40:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "letiendat198/miniCTF2022WriteUP",
+      "clone_url": "https://github.com/letiendat198/miniCTF2022WriteUP.git",
+      "dest": "/tmp/public-forensic-corpus/git/letiendat198__miniCTF2022WriteUP",
+      "size_kb": 14915,
+      "description": "Write-up for miniCTF 2022 held by ISP-PTIT",
+      "stars": 0,
+      "updated_at": "2023-06-26T13:49:23Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68156, \"question_units\": 72258, \"modalities\": {\"network\": 32808, \"ics_ot\": 16388, \"program_reverse\": 14090, \"stego_media\": 23245, \"encrypted_archive\": 14885, \"server_linux\": 21127, \"disk\": 17092, \"other\": 5388, \"vehicle\": 20207, \"memory\": 19112, \"mobile\": 6957, \"database\": 7441, \"email\": 20738, \"drone\": 463, \"windows\": 9705, \"iot\": 2936, \"macos_host\": 1417, \"cloud\": 2509}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
