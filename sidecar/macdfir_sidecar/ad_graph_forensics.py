@@ -90,7 +90,28 @@ def analyze_bloodhound_file(path: Path, source_file: str) -> list[dict[str, Any]
             "admincount": property_value(props, "admincount"),
             "serviceprincipalnames": property_value(props, "serviceprincipalnames"),
             "highvalue": property_value(props, "highvalue") or high_value_target,
+            "certificate_template_name": property_value(props, "certificatetemplatename", "displayname", "cn") or target_name,
+            "enrollee_supplies_subject": property_value(props, "enrolleesuppliessubject", "enrolleeSuppliesSubject"),
+            "requires_manager_approval": property_value(props, "requiresmanagerapproval", "requiresManagerApproval"),
+            "authorized_signatures": property_value(props, "authorizedsignatures", "authorizedSignatures"),
+            "extended_key_usage": property_value(props, "extendedkeyusage", "eku", "pkiextendedkeyusage"),
+            "schema_version": property_value(props, "schemaversion", "mspkicertificatetemplateversion"),
         })
+        enrollee_supplies = str(property_value(props, "enrolleesuppliessubject", "enrolleeSuppliesSubject")).lower() in {"true", "1", "yes"}
+        manager_approval = str(property_value(props, "requiresmanagerapproval", "requiresManagerApproval")).lower() in {"true", "1", "yes"}
+        eku_text = property_value(props, "extendedkeyusage", "eku", "pkiextendedkeyusage").lower()
+        object_type_lower = target_type.lower()
+        templateish = "cert" in object_type_lower or "template" in target_name.lower() or bool(enrollee_supplies or eku_text)
+        if templateish and enrollee_supplies and not manager_approval and any(token in eku_text for token in ("client authentication", "clientauthentication", "1.3.6.1.5.5.7.3.2", "any purpose", "2.5.29.37.0")):
+            rows.append({
+                "kind": "adcs_esc1_template_lead",
+                "severity": "critical",
+                "source_file": source_file,
+                "object_id": target_id,
+                "template_name": target_name,
+                "extended_key_usage": property_value(props, "extendedkeyusage", "eku", "pkiextendedkeyusage"),
+                "manual_next_step": "Potential ESC1 pattern: enrollee supplies subject, client-authentication-capable EKU and no manager approval. This static graph lead still requires enrollment rights, CA publication and template security descriptors before exploitation; validate those rows before claiming domain escalation.",
+            })
         aces = item.get("Aces") or item.get("aces") or []
         for ace in aces if isinstance(aces, list) else []:
             if not isinstance(ace, dict):
@@ -144,16 +165,17 @@ def scan_ad_graph_root(root: Path, output_dir: Path) -> dict[str, Any]:
     relations = [row for row in rows if row.get("kind") == "ad_graph_control_relation"]
     high_value = [row for row in relations if row.get("high_value_target")]
     dangerous = [row for row in relations if row.get("dangerous_right")]
+    adcs_leads = [row for row in rows if row.get("kind") == "adcs_esc1_template_lead"]
     handoff = output_dir / "ad_graph_analyst_handoff.md"
     handoff.write_text(
         "# Active Directory graph analyst handoff\n\n"
         f"- rows: `{rows_path}`\n"
         f"- objects: `{sum(1 for row in rows if row.get('kind') == 'ad_graph_object')}`\n"
-        f"- control relations: `{len(relations)}`; dangerous: `{len(dangerous)}`; high-value-target relations: `{len(high_value)}`\n"
+        f"- control relations: `{len(relations)}`; dangerous: `{len(dangerous)}`; high-value-target relations: `{len(high_value)}`; ADCS ESC1 leads: `{len(adcs_leads)}`\n"
         "- These are graph leads, not proof of exploitability. Correlate exact SIDs/names in object rows, check whether principals are enabled, then pivot into event logs, credential artifacts and replication traffic.\n",
         encoding="utf-8",
     )
-    return {"status": "completed", "rows": len(rows), "objects": sum(1 for row in rows if row.get("kind") == "ad_graph_object"), "control_relations": len(relations), "dangerous_relations": len(dangerous), "high_value_relations": len(high_value), "rows_path": str(rows_path), "handoff_path": str(handoff)}
+    return {"status": "completed", "rows": len(rows), "objects": sum(1 for row in rows if row.get("kind") == "ad_graph_object"), "control_relations": len(relations), "dangerous_relations": len(dangerous), "high_value_relations": len(high_value), "adcs_esc1_leads": len(adcs_leads), "rows_path": str(rows_path), "handoff_path": str(handoff)}
 
 
 def looks_like_ad_graph_dataset(path: Path) -> bool:
