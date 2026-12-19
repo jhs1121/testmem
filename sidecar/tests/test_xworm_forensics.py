@@ -388,3 +388,40 @@ def test_html_benign_iframe_negative(tmp_path):
     from macdfir_sidecar.reverse_worker import analyze_html_injection
     html = '<html><body><iframe src="https://www.youtube.com/embed/x" width="560" height="315"></iframe></body></html>'
     assert analyze_html_injection(tmp_path / "p.html", html.encode(), "p.html") == []
+
+
+def test_meshagent_config_parse(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_meshagent_config
+    content = "\nMeshName=Endpoints\nMeshType=2\nMeshID=0x1AF68F36\nServerID=7AE7CB33\nMeshServer=wss://evil.example.com:443/agent.ashx\n"
+    rows = analyze_meshagent_config(tmp_path / "a.msh", content.encode(), "a.msh")
+    assert rows
+    assert rows[0]["mesh_server"] == "wss://evil.example.com:443/agent.ashx"
+    assert rows[0]["severity"] == "high"
+    assert rows[0]["mesh_id"] == "0x1AF68F36"
+
+
+def test_meshagent_negative_other_suffix(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_meshagent_config
+    assert analyze_meshagent_config(tmp_path / "a.txt", b"MeshServer=wss://x", "a.txt") == []
+
+
+def test_dll_sideloading_directory_detection(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_dll_sideloading_directories
+    targets = [
+        {"relative": "Users-Admin-Documents-249368652201187620/WinWrapIDE.exe"},
+        {"relative": "Users-Admin-Documents-249368652201187620/SSubTmr6.dll"},
+        {"relative": "Windows/System32/kernel32.dll"},
+    ]
+    rows = analyze_dll_sideloading_directories(targets)
+    assert len(rows) == 1
+    assert "SSubTmr6.dll" in rows[0]["dlls"][0] or any("SSubTmr6" in d for d in rows[0]["dlls"])
+    assert rows[0]["manual_next_step"]
+
+
+def test_dll_sideloading_system_dirs_ignored(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_dll_sideloading_directories
+    targets = [
+        {"relative": "Windows/System32/app.exe"},
+        {"relative": "Windows/System32/app.dll"},
+    ]
+    assert analyze_dll_sideloading_directories(targets) == []

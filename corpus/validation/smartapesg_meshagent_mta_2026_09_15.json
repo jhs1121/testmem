@@ -1,0 +1,22 @@
+{
+  "case": "MTA 2026-09-15 SmartApeSG ClickFix to unidentified RAT to MeshAgent",
+  "validated_at": "2026-12-19",
+  "results": {
+    "meshagent_msh_config": {
+      "file": "AppData-Local-Temp/s13677.msh",
+      "recovered_mesh_server": "wss://maroonexpedition.tech:443/agent.ashx",
+      "documented_c2": "wss://maroonexpedition.tech:443/agent.ashx",
+      "exact_match": true,
+      "mesh_id_recovered": true,
+      "severity": "high"
+    },
+    "dll_sideloading_directory": {
+      "directory": "Users-Admin-Documents-249368652201187620",
+      "dll_count": 15,
+      "legitimate_exe": "WinWrapIDE.exe",
+      "documented_technique": "legit EXE with DLL side-loading",
+      "note": "SSubTmr6.dll is the documented sideloaded payload; manual import-name verification guided by handoff"
+    },
+    "unidentified_rat_xor_note": "section-varying XOR keys with length prefixes defeated single-byte scanning as documented; ciphertext exports remain the honest artifact"
+  }
+}

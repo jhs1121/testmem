@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import defaultdict
+
 import base64
 import io
 import json
@@ -880,6 +882,79 @@ def analyze_html_injection(path: Path, data: bytes, relative: str) -> list[dict[
         "severity": "high" if suspicious else "medium",
         "manual_next_step": "Hidden iframes pointing off-origin are exploit-kit or malvertising injection evidence. Follow the iframe src chain, retrieve referenced config scripts and treat exfil-domain markers as direct C2 pivots. Pages are never rendered; verify dynamically only in a sandbox.",
     })
+    return rows
+
+
+def analyze_meshagent_config(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+    """Parse MeshCentral MeshAgent .msh configuration files.
+
+    MeshAgent persists its server configuration in a plaintext key=value .msh
+    file next to the agent binary. MeshServer is the exact C2 websocket URL;
+    MeshID/ServerID identify the tenant group and server instance and are
+    high-value pivots. MeshAgent is legitimate RMM software, so rows are
+    infrastructure evidence rather than maliciousness verdicts.
+    """
+    if path.suffix.lower() != ".msh" or len(data) > 1024 * 1024:
+        return []
+    text = data.decode("utf-8", "replace")
+    if "MeshServer=" not in text and "MeshID=" not in text:
+        return []
+    config: dict[str, str] = {}
+    for line in text.splitlines()[:200]:
+        if "=" not in line or line.startswith("translation="):
+            continue
+        key, _, value = line.strip().partition("=")
+        if key and re.fullmatch(r"[A-Za-z0-9_]+", key):
+            config[key] = value.strip()
+    mesh_server = config.get("MeshServer", "")
+    return [{
+        "path": relative,
+        "kind": "meshagent_config",
+        "mesh_server": mesh_server,
+        "mesh_id": config.get("MeshID", ""),
+        "server_id": config.get("ServerID", ""),
+        "mesh_name": config.get("MeshName", ""),
+        "config_keys": sorted(config),
+        "severity": "high" if mesh_server else "medium",
+        "answer_candidate": mesh_server,
+        "manual_next_step": "MeshServer is the exact agent C2 websocket endpoint. MeshID/ServerID pivot into MeshCentral server-side device group records if server access is ever obtained. Verify against authorized RMM inventory; unsolicited MeshAgent presence is a common intrusion channel.",
+    }]
+
+
+def analyze_dll_sideloading_directories(targets: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """Flag user-writable directories mixing executables with DLLs.
+
+    DLL side-loading chains drop a legitimate signed EXE plus a malicious DLL
+    using the import name the EXE searches for, typically in Documents/Temp/
+    AppData/Downloads/Public. Directory-level co-occurrence is a lead for
+    manual import-name verification, not proof of side-loading.
+    """
+    user_writable = ("documents", "downloads", "desktop", "appdata", "temp", "tmp", "public", "users-")
+    dirs: dict[str, dict[str, list[str]]] = defaultdict(lambda: {"exe": [], "dll": [], "other": []})
+    for item in targets:
+        relative = item["relative"]
+        parent = str(Path(relative).parent)
+        lowered = relative.lower()
+        if lowered.endswith((".exe", ".exe.bin")):
+            dirs[parent]["exe"].append(relative)
+        elif lowered.endswith((".dll", ".dll.bin")) or ".dll" in Path(relative).name.lower():
+            dirs[parent]["dll"].append(relative)
+    rows: list[dict[str, Any]] = []
+    for parent, slot in sorted(dirs.items()):
+        if not slot["exe"] or not slot["dll"]:
+            continue
+        if not any(token in parent.lower() for token in user_writable):
+            continue
+        dlls = sorted(slot["dll"])
+        rows.append({
+            "kind": "dll_sideloading_directory_candidate",
+            "directory": parent,
+            "executables": sorted(slot["exe"]),
+            "dlls": dlls[:30],
+            "dll_count": len(dlls),
+            "severity": "medium",
+            "manual_next_step": "Side-loading verification is manual: dump the EXE import table (reverse_imports.jsonl) and check whether any same-directory DLL name matches an imported DLL. System DLL names (msvcp/ucrtbase/vcruntime/concrt/mfc) co-located with the EXE are normal for portable apps; non-system or oddly named DLLs matching imports are the side-loading candidates.",
+        })
     return rows
 
 
@@ -2720,7 +2795,7 @@ def target_files(input_path: Path) -> list[Path]:
                     scriptish_text = any(token in lowered_sample for token in (b"do shell script", b"osascript", b"property ", b"on run", b"curl ", b"powershell", b"invoke-expression"))
                     plistish_text = b"<plist" in lowered_sample or sample.lstrip().startswith(b"bplist00")
                     htmlish_text = b"<html" in lowered_sample or b"<iframe" in lowered_sample or b"<!doctype html" in lowered_sample
-                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or htmlish_text or (suffix in {".txt", ".applescript", ".scpt"} and scriptish_text)
+                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or htmlish_text or (suffix in {".txt", ".applescript", ".scpt", ".msh", ".hta"} and (scriptish_text or suffix in {".msh", ".hta"}))
             except OSError:
                 include = False
         if include:
@@ -2800,6 +2875,8 @@ def main() -> int:
     launchd_rows=[]
     cmd_splice_rows=[]
     html_injection_rows=[]
+    meshagent_rows=[]
+    sideloading_rows=[]
     dotnet_rows=[]
     macho_rows=[]
     script_rows=[]
@@ -2882,6 +2959,7 @@ def main() -> int:
         launchd_rows.extend(analyze_launchd_plist_persistence(path, data, relative))
         cmd_splice_rows.extend(analyze_cmd_variable_splicing(path, data, relative))
         html_injection_rows.extend(analyze_html_injection(path, data, relative))
+        meshagent_rows.extend(analyze_meshagent_config(path, data, relative))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -2899,6 +2977,7 @@ def main() -> int:
         row["string_count"] = len(strings)
         row["interesting_string_count"] = len(interesting)
         file_rows.append(row)
+    sideloading_rows.extend(analyze_dll_sideloading_directories([{"relative": (p2.name if input_path.is_file() else p2.relative_to(input_path).as_posix())} for p2 in target_files(input_path)]))
     tables = {
         "reverse_files.jsonl": file_rows,
         "reverse_imports.jsonl": import_rows,
@@ -2916,6 +2995,8 @@ def main() -> int:
         "reverse_launchd_persistence.jsonl": launchd_rows,
         "reverse_cmd_splicing.jsonl": cmd_splice_rows,
         "reverse_html_injection.jsonl": html_injection_rows,
+        "reverse_meshagent_config.jsonl": meshagent_rows,
+        "reverse_dll_sideloading.jsonl": sideloading_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,
         "reverse_shell_decoded.jsonl": shell_decoded_rows,
