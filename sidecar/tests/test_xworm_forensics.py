@@ -499,3 +499,24 @@ def test_macho_benign_no_stealer_tags():
     info = {"dylib_names": ["/usr/lib/libSystem.B.dylib"], "universal_binary": False, "architecture_names": ["arm64"], "max_section_entropy": 5.0, "undefined_import_count": 200}
     tags = macho_behavior_tags([], info)
     assert "pam_linked_system_password_prompt_capability" not in tags
+
+
+def test_clickfix_exfil_stats_harvesting(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_clickfix_panel_chains
+    txns = []
+    for i in range(4):
+        txns.append({
+            "timestamp": f"2026-01-01T00:00:0{i}Z", "src": "10.0.0.5", "dst": "1.2.3.4", "dport": "8133",
+            "method": "POST", "host": "1.2.3.4:8133", "path": "/api/credentials",
+            "request_headers": "{'authorization': 'Bearer aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff6666'}",
+            "request_body_preview": '{"e":1,"n":"x","d":"ciphertext"}',
+            "response_body_preview": '{"success":true,"data":{"session_id":"abc","batch":"gopayload","type":"MainPassword","stats":{"passwords":3,"cookies":0}}}',
+            "status": "200",
+        })
+    rows = analyze_clickfix_panel_chains(txns, tmp_path)
+    assert rows
+    row = rows[0]
+    assert row["panel_bearer_token_count"] == 1
+    assert row["exfil_batch_types"] == ["MainPassword"]
+    assert row["exfil_total_items_confirmed"] == 12
+    assert "aaaa" not in str(row.get("panel_bearer_token_sha256"))

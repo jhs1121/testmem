@@ -7435,6 +7435,9 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
         cred_exfil: list[dict[str, Any]] = []
         telemetry_posts: list[dict[str, Any]] = []
         websocket_upgrades: list[dict[str, Any]] = []
+        bearer_tokens: set[str] = set()
+        exfil_stats_rows: list[dict[str, Any]] = []
+        exfil_batch_types: set[str] = set()
         panel_confirmations: list[dict[str, Any]] = []
         fingerprint: dict[str, str] = {}
         task_id = ""
@@ -7444,6 +7447,29 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
             path = raw_path.lower()
             body = str(txn.get("request_body_preview") or "")
             row_base = {"timestamp": txn.get("timestamp", ""), "src": victim, "host": host, "dst": txn.get("dst", ""), "dport": txn.get("dport", ""), "packet_index_start": txn.get("packet_index_start", ""), "packet_index_end": txn.get("packet_index_end", "")}
+            headers_text = str(txn.get("request_headers") or "")
+            bearer_match = re.search(r"authorization['\"\s:]+bearer\s+([A-Fa-f0-9]{32,128})", headers_text, re.IGNORECASE)
+            if bearer_match:
+                bearer_tokens.add(bearer_match.group(1))
+            response_preview = str(txn.get("response_body_preview") or "")
+            if '"success":true' in response_preview.replace(" ", "") or '"success": true' in response_preview:
+                stats_match = re.search(r'"stats":\s*\{([^}]*)\}', response_preview)
+                if stats_match:
+                    counts = dict(re.findall(r'"(\w+)":\s*(\d+)', stats_match.group(1)))
+                    nonzero = {k: int(v) for k, v in counts.items() if int(v) > 0}
+                    session_match = re.search(r'"session_id":\s*"([^"]+)"', response_preview)
+                    batch_match = re.search(r'"batch":\s*"([^"]+)"', response_preview)
+                    type_match = re.search(r'"type":\s*"([^"]+)"', response_preview)
+                    exfil_stats_rows.append({
+                        **row_base,
+                        "session_id": session_match.group(1) if session_match else "",
+                        "batch": batch_match.group(1) if batch_match else "",
+                        "exfil_type": type_match.group(1) if type_match else "",
+                        "stat_counts": nonzero,
+                        "total_items": sum(nonzero.values()),
+                    })
+                    if type_match:
+                        exfil_batch_types.add(type_match.group(1))
             parsed_body: dict[str, Any] = {}
             if body.startswith("{"):
                 try:
@@ -7556,6 +7582,11 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
             "panel_confirmation_count": len(panel_confirmations),
             "payload_source_url": loader_src,
             "credential_exfil_packet_hints": [e.get("packet_index_start", "") for e in cred_exfil[:20]],
+            "panel_bearer_token_count": len(bearer_tokens),
+            "panel_bearer_token_sha256": sorted(hashlib.sha256(t.encode()).hexdigest()[:16] for t in bearer_tokens),
+            "exfil_batch_stats": exfil_stats_rows[:40],
+            "exfil_batch_types": sorted(exfil_batch_types),
+            "exfil_total_items_confirmed": sum(int(r.get("total_items") or 0) for r in exfil_stats_rows),
             "feed_transfer_count": len(feed_regs) + len(feed_items),
             "behavioral_score": score,
             "transaction_count": len(txns_sorted),
