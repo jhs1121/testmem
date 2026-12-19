@@ -113,7 +113,18 @@ def add_xor_decodes(rows: list[dict[str, Any]], output_dir: Path, source: Path, 
             return
 
 
-def decode_binary_bits(bits: str) -> list[tuple[int, bytes]]:
+BINARY_FILE_MAGICS = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"PK\x03\x04", b"PK\x05\x06", b"%PDF-", b"\x1f\x8b\x08", b"\x7fELF", b"MZ", b"SQLite format 3\x00", b"7z\xbc\xaf", b"Rar!\x1a\x07")
+
+
+def binary_file_magic(data: bytes) -> str:
+    names = ("jpeg", "png", "zip", "zip-eocd", "pdf", "gzip", "elf", "pe", "sqlite", "7z", "rar")
+    for magic, name in zip(BINARY_FILE_MAGICS, names):
+        if data.startswith(magic):
+            return name
+    return ""
+
+
+def decode_binary_bits(bits: str) -> list[tuple[int, bytes, str]]:
     output = []
     for shift in range(8):
         usable = len(bits) - shift
@@ -121,14 +132,23 @@ def decode_binary_bits(bits: str) -> list[tuple[int, bytes]]:
         if usable < 8:
             continue
         try:
-            output.append((shift, bytes(int(bits[shift + index:shift + index + 8], 2) for index in range(0, usable, 8))))
+            normal = bytes(int(bits[shift + index:shift + index + 8], 2) for index in range(0, usable, 8))
+            output.append((shift, normal, "msb-first"))
+            reversed_bytes = bytearray()
+            for index in range(0, usable, 8):
+                chunk = bits[shift + index:shift + index + 8]
+                reversed_bytes.append(int(chunk[::-1], 2))
+            reversed_output = bytes(reversed_bytes)
+            if reversed_output != normal:
+                output.append((shift, reversed_output, "lsb-first-per-byte"))
         except ValueError:
             pass
     return output
 
 
 def add_decode(rows: list[dict[str, Any]], output_dir: Path, source: Path, offset: int, transform: str, encoded: str, decoded: bytes, note: str = "") -> None:
-    if not meaningful_decoded(decoded):
+    detected_magic = binary_file_magic(decoded)
+    if not meaningful_decoded(decoded) and not detected_magic:
         return
     digest = hashlib.sha256(decoded).hexdigest()
     export_dir = output_dir / "decoded_transforms"
@@ -146,7 +166,8 @@ def add_decode(rows: list[dict[str, Any]], output_dir: Path, source: Path, offse
         "encoded_length": len(encoded),
         "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
         "decoded_size": len(decoded),
-        "decoded_text": text[:2000],
+        "decoded_file_magic": detected_magic,
+        "decoded_text": text[:2000] if meaningful_decoded(decoded) else "",
         "printable_ratio": round(printable_score(decoded), 4),
         "urls": URL_RE.findall(text),
         "flag_candidates": FLAG_RE.findall(text),
@@ -165,10 +186,20 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
         return rows
     text = data.decode("utf-8", "replace")
 
-    for match in re.finditer(r"(?<![01])([01]{16,10000})(?![01])", text):
+    compact_ascii_bits = re.sub(r"\s+", "", text)
+    whole_file_binary = len(compact_ascii_bits) >= 64 and len(compact_ascii_bits) <= 8 * 1024 * 1024 and bool(re.fullmatch(r"[01]+", compact_ascii_bits))
+    if whole_file_binary:
+        bit_offset = next((index for index, char in enumerate(text) if char in "01"), 0)
+        for shift, decoded, bit_order in decode_binary_bits(compact_ascii_bits):
+            add_decode(rows, output_dir, path, bit_offset, "binary-ascii-whole-file-" + bit_order + (f"-shift{shift}" if shift else ""), compact_ascii_bits, decoded, "The entire file is an ASCII 0/1 bitstream. Both MSB-first and per-byte bit-reversed decodes are exported when plausible; validate magic bytes, trailing padding and bit order manually before treating the export as the original file.")
+            if len(rows) >= max_rows:
+                return rows
+    for match in re.finditer(r"(?<![01])([01]{16,10000000})(?![01])", text):
         bits = match.group(1)
-        for shift, decoded in decode_binary_bits(bits):
-            add_decode(rows, output_dir, path, match.start(1), "binary-ascii" + (f"-shift{shift}" if shift else ""), bits, decoded, "Long 0/1 runs are decoded bit-by-bit; partial or overwritten bits may need manual reconstruction.")
+        if whole_file_binary and bits == compact_ascii_bits:
+            continue
+        for shift, decoded, bit_order in decode_binary_bits(bits):
+            add_decode(rows, output_dir, path, match.start(1), "binary-ascii-" + bit_order + (f"-shift{shift}" if shift else ""), bits, decoded, "Long 0/1 runs are decoded bit-by-bit; partial or overwritten bits may need manual reconstruction. Both MSB-first and per-byte bit-reversed interpretations are exported when plausible.")
             if len(rows) >= max_rows:
                 return rows
 

@@ -1,0 +1,10 @@
+{
+  "source": "picoCTF 2026 BinaryDigits public writeup pattern plus controlled JPEG/JFIF bitstream fixture.",
+  "validated": [
+    "Whole-file ASCII 0/1 bitstreams up to 8 MiBit are now decoded even when the decoded payload is binary rather than readable text.",
+    "MSB-first and per-byte bit-reversed interpretations are attempted at eight bit shifts; byte-exact outputs are exported when they have meaningful text or known JPEG/PNG/ZIP/PDF/gzip/ELF/PE/SQLite/7z/RAR magic.",
+    "Rows preserve source bit offset, transform/bit order, decoded magic, hash, size, export path and manual validation instructions for padding/bit-order verification.",
+    "Controlled validation recovered a JFIF payload byte-exactly from its ASCII bitstream."
+  ],
+  "tests": "ASCII binary bitstream focused tests: 2 passed."
+}
