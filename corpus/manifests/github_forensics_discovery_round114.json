@@ -1,0 +1,199 @@
+{
+  "created_at": "2026-12-19T01:16:03.289906Z",
+  "discovery_round": 114,
+  "queries": [
+    {
+      "query": "kubernetes etcd snapshot forensic challenge writeup in:name,description,readme",
+      "results": 19
+    },
+    {
+      "query": "bbolt database forensic etcd writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "helm chart forensic cloud challenge writeup in:name,description,readme",
+      "results": 38
+    },
+    {
+      "query": "S3 object version forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "EBS snapshot forensic cloud challenge writeup in:name,description,readme",
+      "results": 16
+    },
+    {
+      "query": "keepass memory dump forensic challenge writeup in:name,description,readme",
+      "results": 50
+    },
+    {
+      "query": "CVE-2023-32784 forensic writeup in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "openssl enc salted forensic CTF writeup in:name,description,readme",
+      "results": 14
+    },
+    {
+      "query": "Thunderbird memory forensic challenge writeup in:name,description,readme",
+      "results": 32
+    },
+    {
+      "query": "MIME attachment forensic challenge writeup in:name,description,readme",
+      "results": 28
+    },
+    {
+      "query": "DHCP forensic network challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Kerberos roasting forensic pcap writeup in:name,description,readme",
+      "results": 30
+    },
+    {
+      "query": "DCSync network forensic pcap writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "LSARPC forensic challenge writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "etcd 取证 题解 云原生 in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "云原生 取证 比赛 题解 in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "KeePass 取证 内存 题解 in:name,description,readme",
+      "results": 16
+    },
+    {
+      "query": "OpenSSL 加密 取证 题解 in:name,description,readme",
+      "results": 24
+    },
+    {
+      "query": "Kerberos 取证 流量 题解 in:name,description,readme",
+      "results": 36
+    },
+    {
+      "query": "云存储 版本 取证 题解 in:name,description,readme",
+      "results": 36
+    }
+  ],
+  "unique_repositories": 89,
+  "selected_for_clone": 9,
+  "already_present_excluded": 80,
+  "cloned": 9,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "omarahmedalx/Bug-Bounty-CTF-Roadmap-V0",
+      "clone_url": "https://github.com/omarahmedalx/Bug-Bounty-CTF-Roadmap-V0.git",
+      "dest": "/tmp/public-forensic-corpus/git/omarahmedalx__Bug-Bounty-CTF-Roadmap-V0",
+      "size_kb": 29,
+      "description": null,
+      "stars": 5,
+      "updated_at": "2026-12-01T00:26:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "nicsanchezr/awesome-cyber-skills-es",
+      "clone_url": "https://github.com/nicsanchezr/awesome-cyber-skills-es.git",
+      "dest": "/tmp/public-forensic-corpus/git/nicsanchezr__awesome-cyber-skills-es",
+      "size_kb": 11,
+      "description": "Lista curada de entornos para practicar ciberseguridad de forma legal y gratuita - fork en español con recursos latinoamericanos actualizados.",
+      "stars": 5,
+      "updated_at": "2026-10-22T22:02:54Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "lequoctran181/UCup_Challenge_Summer_2026",
+      "clone_url": "https://github.com/lequoctran181/UCup_Challenge_Summer_2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/lequoctran181__UCup_Challenge_Summer_2026",
+      "size_kb": 138138,
+      "description": "Top-2 award-evaluation release for The 2026 UCup Summer Online Challenge: report, code, evidence, and deterministic reproduction.",
+      "stars": 1,
+      "updated_at": "2026-10-06T15:13:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mahmoudsalman158/NTI-Network-Security-Labs",
+      "clone_url": "https://github.com/mahmoudsalman158/NTI-Network-Security-Labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/mahmoudsalman158__NTI-Network-Security-Labs",
+      "size_kb": 81784,
+      "description": "Enterprise Network Engineering, SIEM Security Monitoring, and Linux CTF Labs — NTI Security Track",
+      "stars": 1,
+      "updated_at": "2026-08-30T14:12:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "trungdullc/01noobHacker",
+      "clone_url": "https://github.com/trungdullc/01noobHacker.git",
+      "dest": "/tmp/public-forensic-corpus/git/trungdullc__01noobHacker",
+      "size_kb": 182931,
+      "description": "My Journey on CTF",
+      "stars": 0,
+      "updated_at": "2026-03-26T22:33:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "arielle07-tech/cyberaudit",
+      "clone_url": "https://github.com/arielle07-tech/cyberaudit.git",
+      "dest": "/tmp/public-forensic-corpus/git/arielle07-tech__cyberaudit",
+      "size_kb": 32,
+      "description": "Unified security audit CLI — WinPEAS + Seatbelt + BloodHound + CTF mode",
+      "stars": 0,
+      "updated_at": "2026-08-11T14:43:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kp18-cpu/Cybersecurity_Labs_and_writeups",
+      "clone_url": "https://github.com/kp18-cpu/Cybersecurity_Labs_and_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/kp18-cpu__Cybersecurity_Labs_and_writeups",
+      "size_kb": 61904,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2025-06-21T14:18:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rareguy/UMDCTF2020",
+      "clone_url": "https://github.com/rareguy/UMDCTF2020.git",
+      "dest": "/tmp/public-forensic-corpus/git/rareguy__UMDCTF2020",
+      "size_kb": 614,
+      "description": "A short writeup of challenges that I find quite interesting.",
+      "stars": 0,
+      "updated_at": "2020-04-20T07:53:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Khelvinjit/ctf-agent",
+      "clone_url": "https://github.com/Khelvinjit/ctf-agent.git",
+      "dest": "/tmp/public-forensic-corpus/git/Khelvinjit__ctf-agent",
+      "size_kb": 123,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-19T17:39:22Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 64845, \"question_units\": 68947, \"modalities\": {\"network\": 31276, \"ics_ot\": 15730, \"program_reverse\": 13431, \"stego_media\": 22086, \"encrypted_archive\": 14127, \"server_linux\": 19784, \"disk\": 16458, \"other\": 5200, \"vehicle\": 19086, \"memory\": 18097, \"mobile\": 6717, \"database\": 6988, \"email\": 19556, \"drone\": 452, \"windows\": 9311, \"iot\": 2782, \"macos_host\": 1365, \"cloud\": 2383}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 114 targets etcd/bbolt/cloud-native Helm, object versions/EBS snapshots, KeePass/OpenSSL/Thunderbird/MIME, DHCP/Kerberos/DCSync/LSARPC and domestic cloud-native/password-manager/writeup evidence. Round 113 targeted Grafana CVE attacks, AD Timeroasting/DCSync/RID enumeration, age/git hidden-object channels, CloudTrail/etcd/WAL and domestic cloud/domain/git forensic writeups. Round 112 targeted SQLite WAL, ext4 crtime/unallocated carving, Git object channels, cloud/S3 policy, process injection, PowerShell anti-forensics, cookie exfiltration, PNG/ZIP structural forgery and domestic cloud/blockchain/disk/traffic writeups. Round 111 broadens browser/email/memory/anti-forensics/AI-media/mobile-malware/database/container coverage and domestic competition retrospectives. Earlier notes: Round 80 targets investigation-labeled memory/mobile/iOS/browser/network/disk/Windows/email forensic writeups and Chinese image-analysis terms; round79 targeted international event/regional writeups plus additional Chinese provincial and training-platform forensic repositories; round78 targeted tool/workflow-specific mobile/iOS/EVTX/Volatility/Autopsy/Magnet/Sherlock/USB/browser repositories and additional Chinese artifact writeups; round77 targeted artifact-domain-specific Android/iOS/browser/email/database/drone/stego/Windows/memory/disk/ransomware repositories and Chinese artifact-type writeups; round76 targeted platform-specific blue-team/HackTheBox/CyberDefenders repositories, hyphenated artifact writeup terms and additional Chinese competition platforms; round75 targeted year-tagged Chinese repositories, artifact-format-specific writeups, DFIR practice image collections and additional domestic platforms; round74 targeted older international writeups, commercial forensic-tool workflows, IR/threat-hunting/email/crypto/database scenarios and additional Chinese competitions; prior rounds covered domestic Chinese competitions plus mobile, browser, Windows registry and USB HID forensic writeups: 数证杯/陇剑杯/蓝帽杯/强网杯/长城杯/祥云杯/巅峰极客/网鼎杯/护网杯/GeekPwn/CTFshow/NSSCTF/XYCTF/LitCTF/MoeCTF and related international challenge repositories. Evidence remains outside git; only provenance and indexes are committed."
+}

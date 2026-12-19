@@ -1,33 +1,33 @@
 # 公开取证题库索引摘要
 
-- 索引条目：64225
-- 题目/挑战单元：68327
-- 比赛/组织数：3724
-- 附件文件数：8729224
-- 附件体量：2799.72 GiB
-- 仅外链附件的挑战：5621
+- 索引条目：64845
+- 题目/挑战单元：68947
+- 比赛/组织数：3728
+- 附件文件数：8730287
+- 附件体量：2799.94 GiB
+- 仅外链附件的挑战：5945
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 30741 |
-| stego_media | 21918 |
-| server_linux | 19777 |
-| email | 19450 |
-| vehicle | 19012 |
-| memory | 17993 |
-| disk | 16290 |
-| ics_ot | 15700 |
-| encrypted_archive | 14114 |
-| program_reverse | 13321 |
-| windows | 9309 |
-| database | 6973 |
-| mobile | 6699 |
-| other | 5189 |
-| iot | 2778 |
-| cloud | 2378 |
-| macos_host | 1363 |
+| network | 31276 |
+| stego_media | 22086 |
+| server_linux | 19784 |
+| email | 19556 |
+| vehicle | 19086 |
+| memory | 18097 |
+| disk | 16458 |
+| ics_ot | 15730 |
+| encrypted_archive | 14127 |
+| program_reverse | 13431 |
+| windows | 9311 |
+| database | 6988 |
+| mobile | 6717 |
+| other | 5200 |
+| iot | 2782 |
+| cloud | 2383 |
+| macos_host | 1365 |
 | drone | 452 |
 
 ## 年份分布
@@ -65,33 +65,33 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 58832 |
+|  | 59452 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 932523 |
-| py | 46554 |
-| png | 45790 |
-| json | 43639 |
-| no_extension | 21192 |
+| md | 932567 |
+| py | 46687 |
+| png | 45931 |
+| json | 43899 |
+| no_extension | 21197 |
 | txt | 15430 |
 | ts | 13401 |
 | js | 9992 |
 | yml | 9135 |
-| sh | 6599 |
+| sh | 6603 |
 | html | 5497 |
 | zip | 5384 |
 | rs | 4955 |
+| jpg | 4011 |
 | webp | 3857 |
 | php | 3770 |
-| jpg | 3716 |
 | yaml | 3700 |
 | tsx | 3512 |
-| pdf | 2804 |
-| csv | 2764 |
-| toml | 2750 |
+| pdf | 2819 |
+| csv | 2772 |
+| toml | 2754 |
 | pbf | 2304 |
 | c | 2207 |
 | h | 2088 |
@@ -108,6 +108,7 @@
 |---|---:|
 | HACKER2025998__CTF-review-2026 | 500 |
 | Prajwal0003__inctf-finals-toolkit | 500 |
+| trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | snchakri__zerosecurectf_challenges | 468 |
 | hackerdogs-ai__hd-mcpservers-docker | 402 |
@@ -135,4 +136,3 @@
 | setyanoegraha__hackmyvm-writeups | 257 |
 | I-am-p0wer__CTF-Writeups | 234 |
 | OwlRC__tryhackme-learning-notes | 221 |
-| 0xAldoLim__skills | 220 |
