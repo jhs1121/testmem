@@ -48,10 +48,39 @@ class WindowsAttackCorrelationTest(unittest.TestCase):
         self.assertEqual(row["sam_account_name_lowercase"], "aldi.usim")
         self.assertIn("legitimate IP", row["manual_next_step"])
 
+
+    def test_password_spray_and_compromised_user_leads(self):
+        matches = [row for row in self.rows if row.get("kind") == "windows_password_spray_correlation"]
+        self.assertEqual(len(matches), 1)
+        row = matches[0]
+        self.assertEqual(row["severity"], "critical")
+        self.assertEqual(row["source_ip"], "192.168.100.157")
+        self.assertEqual(row["failure_count"], 63)
+        self.assertEqual(row["targeted_user_count"], 21)
+        self.assertIn("daya.aili", row["targeted_users"])
+        self.assertEqual(row["successful_users_after_spray"], ["Administrator", "aldi.usim", "andi.lukas", "daya.aili", "zulfikar.adey"])
+        self.assertEqual(row["successful_logon_count_after_spray"], 48)
+
+    def test_remote_admin_pipes_and_staged_files_are_aggregated(self):
+        rows = [row for row in self.rows if row.get("kind") == "windows_smb_share_access_correlation" and row.get("source_ip") == "192.168.100.157"]
+        administrator = [row for row in rows if row.get("subject_user") == "Administrator"]
+        self.assertEqual(len(administrator), 1)
+        row = administrator[0]
+        self.assertEqual(row["severity"], "critical")
+        self.assertEqual(row["share_access_event_count"], 20909)
+        self.assertTrue(row["high_volume_file_access"])
+        self.assertIn("wOFsbsvy.exe", dict(row["top_relative_targets"]))
+        self.assertIn("kkXkytCl.exe", dict(row["top_relative_targets"]))
+        self.assertIn("svcctl", row["remote_control_pipe_counts"])
+        andi = [row for row in rows if row.get("subject_user") == "andi.lukas"]
+        self.assertEqual(andi[0]["remote_control_pipe_counts"], {"svcctl": 7, "samr": 5})
+
     def test_machine_replication_noise_is_not_critical_and_handoff_exists(self):
         machine_rows = [row for row in self.rows if row.get("kind") == "windows_dcsync_attack_correlation" and str(row.get("subject_user", "")).endswith("$") and row.get("replication_event_count", 0) < 10]
         self.assertTrue(machine_rows)
         self.assertTrue(all(row.get("severity") == "medium" for row in machine_rows))
+        share_machine = [row for row in self.rows if row.get("kind") == "windows_smb_share_access_correlation" and str(row.get("subject_user", "")).endswith("$")]
+        self.assertTrue(any(row.get("routine_group_policy_noise") and row.get("severity") == "medium" for row in share_machine))
         self.assertTrue((self.output / "windows_attack_correlation_analyst_handoff.md").exists())
         self.assertTrue((self.output / "windows_attack_correlation_analyst_handoff.json").exists())
 

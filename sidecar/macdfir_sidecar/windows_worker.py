@@ -4079,6 +4079,137 @@ def analyze_windows_security_attack_correlation(evtx_path: Path) -> list[dict[st
         replication_count = len(events)
         severity = "critical" if (not machine_account or replication_count >= 10) else "medium"
         output.append({"kind": "windows_dcsync_attack_correlation", "severity": severity, "timestamp": first.get("timestamp", ""), "event_id": 4662, "event_record_id_start": first.get("event_record_id"), "event_record_id_end": events[-1].get("event_record_id"), "computer": first.get("computer", ""), "subject_user": subject, "subject_domain": domain, "subject_principal": f"{domain}\\{subject}".strip("\\"), "subject_logon_id": logon_id, "replication_event_count": replication_count, "replication_rights": sorted(group["rights"]), "first_replication_time": first.get("timestamp", ""), "last_replication_time": events[-1].get("timestamp", ""), "matched_logon_event_record_id": attack_logon.get("event_record_id", ""), "attack_start_time": attack_logon.get("timestamp", first.get("timestamp", "")), "attack_start_competition_format": attack_start_text, "attacker_ip": attacker_ip, "attacker_ip_port": evtx_data(attack_logon, "IpPort") if attack_logon else "", "attacker_workstation": evtx_data(attack_logon, "WorkstationName") if attack_logon else "", "logon_type": str(attack_logon.get("data_LogonType") or "") if attack_logon else "", "last_legitimate_ip_before_attack": evtx_data(last_legit, "IpAddress", "SourceAddress") if last_legit else "", "last_legitimate_logon_time": last_legit.get("timestamp", "") if last_legit else "", "last_legitimate_workstation": evtx_data(last_legit, "WorkstationName") if last_legit else "", "sam_account_name_lowercase": subject.lower(), "answer_candidate": f"dcsync:{domain.lower()}\\{subject.lower()}@{attacker_ip}" if attacker_ip else f"dcsync:{domain.lower()}\\{subject.lower()}", "source_file": first.get("source_file", ""), "manual_next_step": "DCSync burst grouped from event 4662 replication GUIDs and correlated to 4624 by TargetLogonId when possible. Timezone and the meaning of legitimate IP are question-specific: loopback, host-only gateway and missing prior network logons are not guessed. Use the emitted components rather than blindly concatenating a flag."})
+    # Password-spray correlation across NTLM (4625) and Kerberos pre-auth
+    # failures (4771). The key indicator is many distinct target users from
+    # one source, not merely many failures for one user.
+    failures_by_ip: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        try:
+            event_id = int(row.get("event_id") or 0)
+        except (TypeError, ValueError):
+            continue
+        if event_id not in {4625, 4771}:
+            continue
+        ip = evtx_data(row, "IpAddress", "SourceAddress")
+        user = evtx_data(row, "TargetUserName")
+        if not ip or not user or user.upper() in {"ANONYMOUS LOGON", "SYSTEM"}:
+            continue
+        item = dict(row)
+        item["_auth_failure_protocol"] = "kerberos-preauth" if event_id == 4771 else "ntlm-logon"
+        failures_by_ip.setdefault(ip, []).append(item)
+    for ip, failures in sorted(failures_by_ip.items()):
+        failures.sort(key=lambda item: str(item.get("timestamp") or ""))
+        users = sorted({str(row.get("data_TargetUserName") or "") for row in failures if row.get("data_TargetUserName") not in (None, "", "-")})
+        if len(users) < 5 or len(failures) < 5:
+            continue
+        first_failure = parse_evtx_timestamp(failures[0].get("timestamp"))
+        success_rows = []
+        for row in logon_rows:
+            if evtx_data(row, "IpAddress", "SourceAddress") != ip:
+                continue
+            user = evtx_data(row, "TargetUserName")
+            if not user or user.upper() in {"ANONYMOUS LOGON", "SYSTEM"} or user.endswith("$"):
+                continue
+            stamp = parse_evtx_timestamp(row.get("timestamp"))
+            if first_failure and stamp and stamp < first_failure:
+                continue
+            success_rows.append(row)
+        success_rows.sort(key=lambda item: str(item.get("timestamp") or ""))
+        successful_users = sorted({evtx_data(row, "TargetUserName") for row in success_rows if evtx_data(row, "TargetUserName")})
+        status_counts: dict[str, int] = {}
+        protocol_counts: dict[str, int] = {}
+        for row in failures:
+            status = evtx_data(row, "Status", "FailureCode") or "unknown"
+            status_counts[status] = status_counts.get(status, 0) + 1
+            protocol = str(row.get("_auth_failure_protocol") or "unknown")
+            protocol_counts[protocol] = protocol_counts.get(protocol, 0) + 1
+        output.append({
+            "kind": "windows_password_spray_correlation",
+            "severity": "critical" if successful_users else "high",
+            "timestamp": failures[0].get("timestamp", ""),
+            "event_id": "4625/4771",
+            "computer": failures[0].get("computer", ""),
+            "source_ip": ip,
+            "failure_count": len(failures),
+            "targeted_user_count": len(users),
+            "targeted_users": users[:120],
+            "protocol_counts": protocol_counts,
+            "status_counts": status_counts,
+            "first_failure_time": failures[0].get("timestamp", ""),
+            "last_failure_time": failures[-1].get("timestamp", ""),
+            "successful_logon_count_after_spray": len(success_rows),
+            "successful_users_after_spray": successful_users,
+            "first_success_time": success_rows[0].get("timestamp", "") if success_rows else "",
+            "answer_candidate": ip,
+            "source_file": failures[0].get("source_file", ""),
+            "manual_next_step": "Password-spray evidence groups many distinct target users from one source across NTLM 4625 and Kerberos 4771. Review whether the host is a jump box/terminal server before attribution, and use successful_users_after_spray as account-compromise leads rather than proof by themselves.",
+        })
+
+    # SMB share/named-pipe behavior grouped by account and source. This keeps
+    # high-volume object access as one analyst row instead of thousands of raw
+    # 5140/5145 events.
+    share_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in rows:
+        try:
+            if int(row.get("event_id") or 0) not in {5140, 5145}:
+                continue
+        except (TypeError, ValueError):
+            continue
+        user = evtx_data(row, "SubjectUserName")
+        ip = evtx_data(row, "IpAddress", "SourceAddress")
+        if not user or not ip:
+            continue
+        share_groups.setdefault((user.lower(), ip), []).append(row)
+    suspicious_pipe_names = {"svcctl", "samr", "lsarpc", "winreg", "atsvc", "spoolss", "wkssvc", "srvsvc", "netdfs", "lsass"}
+    for (user_key, ip), group_rows in sorted(share_groups.items()):
+        if len(group_rows) < 3:
+            continue
+        group_rows.sort(key=lambda item: str(item.get("timestamp") or ""))
+        first = group_rows[0]
+        user = evtx_data(first, "SubjectUserName")
+        pipe_counts: dict[str, int] = {}
+        share_counts: dict[str, int] = {}
+        object_counts: dict[str, int] = {}
+        suspicious_hits: dict[str, int] = {}
+        for row in group_rows:
+            relative = evtx_data(row, "RelativeTargetName")
+            share = evtx_data(row, "ShareName")
+            if relative:
+                object_counts[relative] = object_counts.get(relative, 0) + 1
+                pipe_counts[relative] = pipe_counts.get(relative, 0) + 1
+                if relative.lower() in suspicious_pipe_names:
+                    suspicious_hits[relative.lower()] = suspicious_hits.get(relative.lower(), 0) + 1
+            if share:
+                share_counts[share] = share_counts.get(share, 0) + 1
+        top_objects = sorted(object_counts.items(), key=lambda item: item[1], reverse=True)[:30]
+        high_volume = len(group_rows) >= 100
+        remote_control_pipe = bool(suspicious_hits)
+        machine_account = user.endswith("$")
+        policy_accesses = sum(count for name, count in object_counts.items() if "\\policies\\" in name.lower() or name.lower().endswith("gpt.ini") or name.lower().endswith("registry.pol"))
+        routine_group_policy_noise = machine_account and object_counts and policy_accesses / max(1, sum(object_counts.values())) >= 0.75 and not remote_control_pipe
+        severity = "medium" if routine_group_policy_noise else "critical" if high_volume or sum(suspicious_hits.values()) >= 3 else "high" if remote_control_pipe else "medium"
+        output.append({
+            "kind": "windows_smb_share_access_correlation",
+            "severity": severity,
+            "timestamp": first.get("timestamp", ""),
+            "event_id": "5140/5145",
+            "computer": first.get("computer", ""),
+            "subject_user": user,
+            "subject_domain": evtx_data(first, "SubjectDomainName"),
+            "source_ip": ip,
+            "share_access_event_count": len(group_rows),
+            "share_names": sorted(share_counts.items(), key=lambda item: item[1], reverse=True)[:30],
+            "top_relative_targets": top_objects,
+            "remote_control_pipe_counts": suspicious_hits,
+            "first_access_time": first.get("timestamp", ""),
+            "last_access_time": group_rows[-1].get("timestamp", ""),
+            "high_volume_file_access": high_volume,
+            "routine_group_policy_noise": routine_group_policy_noise,
+            "answer_candidate": f"{user}@{ip}",
+            "source_file": first.get("source_file", ""),
+            "manual_next_step": "SMB share rows aggregate 5140/5145 by account+source. Named pipes such as svcctl/samr/lsarpc are remote administration leads, while high-volume file objects may indicate staging or exfiltration. Confirm whether the source is an administrative jump host before attribution.",
+        })
+
     output.sort(key=lambda row: str(row.get("timestamp") or ""))
     return output
 
@@ -4091,7 +4222,7 @@ def write_windows_attack_correlation_handoff(output_dir: Path, rows: list[dict[s
     lines = ["# Windows Security Attack Correlation Handoff", "", "Raw Security.evtx rows remain authoritative. These correlations are intermediate evidence, not blind flag submissions.", ""]
     for row in rows:
         lines.append(f"## {row.get('kind', 'row')} — {row.get('timestamp', '')}")
-        for key in ("severity", "event_id", "event_record_id", "actor_principal", "target_principal", "target_group", "member_name", "subject_principal", "replication_event_count", "replication_rights", "attacker_ip", "attack_start_competition_format", "last_legitimate_ip_before_attack", "answer_candidate", "event_record_id_start", "event_record_id_end", "source_file"):
+        for key in ("severity", "event_id", "event_record_id", "actor_principal", "target_principal", "target_group", "member_name", "subject_principal", "replication_event_count", "replication_rights", "attacker_ip", "attack_start_competition_format", "last_legitimate_ip_before_attack", "answer_candidate", "source_ip", "targeted_user_count", "successful_users_after_spray", "share_access_event_count", "remote_control_pipe_counts", "high_volume_file_access", "event_record_id_start", "event_record_id_end", "source_file"):
             value = row.get(key)
             if value not in (None, "", []):
                 lines.append(f"- `{key}`: `{value}`")

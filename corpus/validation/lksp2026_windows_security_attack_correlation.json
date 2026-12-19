@@ -14,7 +14,10 @@
     "event 4662 replication GUIDs are grouped into DCSync bursts by subject/domain/logon id",
     "DCSync bursts correlate to event 4624 by TargetLogonId, then widen to first use of the same account+IP before replication for attack-start evidence",
     "small machine-account replication bursts are preserved as medium-confidence context rather than critical findings",
-    "windows_attack_correlation_analyst_handoff.md/json explicitly gives event ids, source file, uncertainty and manual next steps"
+    "windows_attack_correlation_analyst_handoff.md/json explicitly gives event ids, source file, uncertainty and manual next steps",
+    "NTLM 4625 and Kerberos 4771 failures are grouped into password-spray evidence by source IP with distinct-user counts and post-spray successful logon leads",
+    "SMB 5140/5145 share access is aggregated by account+source, exposing svcctl/samr/lsarpc remote-admin pipes and high-volume staged/exfiltrated file objects",
+    "routine machine-account Group Policy SYSVOL reads are retained as medium-confidence context rather than critical lateral movement"
   ],
   "exact_results": {
     "account_creation_public_answer_component": "setiabudi\\administrator_4720",
@@ -26,9 +29,30 @@
     "attacker_ip": "192.168.100.157",
     "attack_start_competition_format": "05/07/2025-09:20:43",
     "correlation_rows": 249,
-    "dcsync_rows_including_machine_context": 7
+    "dcsync_rows_including_machine_context": 7,
+    "password_spray_source_ip": "192.168.100.157",
+    "password_spray_failure_count": 63,
+    "password_spray_targeted_user_count": 21,
+    "successful_users_after_spray": [
+      "Administrator",
+      "aldi.usim",
+      "andi.lukas",
+      "daya.aili",
+      "zulfikar.adey"
+    ],
+    "successful_logons_after_spray": 48,
+    "administrator_share_access_event_count": 20909,
+    "staged_executable_names": [
+      "wOFsbsvy.exe",
+      "kkXkytCl.exe"
+    ],
+    "andi_lukas_remote_admin_pipes": {
+      "svcctl": 7,
+      "samr": 5
+    },
+    "correlation_rows_after_expansion": 256
   },
-  "test_result": "3 passed in focused Windows attack-correlation tests",
+  "test_result": "5 passed in focused Windows attack-correlation tests",
   "caveats": [
     "the product emits answer components and exact provenance, but does not guess challenge-specific wrapping such as LKS{...}",
     "legitimate-IP semantics are question-specific; loopback, link-local IPv6 and host-only gateway addresses are not silently reclassified",
