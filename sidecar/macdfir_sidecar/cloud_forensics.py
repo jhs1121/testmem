@@ -653,6 +653,12 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             from .entra_forensics import looks_like_entra_signin_file, analyze_entra_signin_file
             if looks_like_entra_signin_file(root):
                 rows.extend(analyze_entra_signin_file(root, root.parent))
+            try:
+                from .entra_forensics import looks_like_entra_audit_file, analyze_entra_audit_file
+                if looks_like_entra_audit_file(root):
+                    rows.extend(analyze_entra_audit_file(root, root.parent))
+            except Exception:
+                pass
         except Exception:
             pass
         rows_path = output_dir / "cloud_forensics.jsonl"
@@ -729,6 +735,16 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                     entra_paths.append(candidate)
         for signin_path in entra_paths:
             rows.extend(analyze_entra_signin_file(signin_path, root))
+        from .entra_forensics import looks_like_entra_audit_file, analyze_entra_audit_file
+        audit_paths = []
+        for pattern in ("*.json", "*.jsonl", "*.ndjson", "*.csv"):
+            for candidate in sorted(root.rglob(pattern)):
+                if len(audit_paths) >= 100:
+                    break
+                if candidate not in audit_paths and candidate not in entra_paths and looks_like_entra_audit_file(candidate):
+                    audit_paths.append(candidate)
+        for audit_path in audit_paths:
+            rows.extend(analyze_entra_audit_file(audit_path, root))
     except Exception:
         entra_paths = []
     oauth_consents = [row for row in rows if row.get("kind") == "m365_oauth_consent"]
@@ -808,6 +824,9 @@ def looks_like_cloud_dataset(path: Path) -> bool:
             try:
                 from .entra_forensics import looks_like_entra_signin_file
                 if child.is_file() and looks_like_entra_signin_file(child):
+                    return True
+                from .entra_forensics import looks_like_entra_audit_file
+                if child.is_file() and looks_like_entra_audit_file(child):
                     return True
             except Exception:
                 pass

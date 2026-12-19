@@ -153,7 +153,12 @@ def signin_row(record: dict[str, Any], path: Path, root: Path, index: int, line:
     if error_number != 0:
         severity = "medium"
         reasons.append("failed sign-in")
-    if client.strip().lower() in LEGACY_CLIENTS:
+    auth_protocol = str(record.get("authenticationProtocol") or record.get("authenticationFlowType") or "")
+    if auth_protocol.strip().lower() in {"devicecode", "device code", "device_code"}:
+        kind = "entra_device_code_signin"
+        severity = "critical" if error_number == 0 else "high"
+        reasons.append("device-code authentication flow")
+    elif client.strip().lower() in LEGACY_CLIENTS:
         severity = "high"
         kind = "entra_legacy_auth_signin"
         reasons.append("legacy authentication client")
@@ -186,6 +191,7 @@ def signin_row(record: dict[str, Any], path: Path, root: Path, index: int, line:
         "user_agent": record.get("userAgent", ""),
         "device_detail": record.get("deviceDetail", {}),
         "authentication_requirement": auth_requirement,
+        "authentication_protocol": auth_protocol,
         "authentication_details": record.get("authenticationDetails", []),
         "conditional_access_status": record.get("conditionalAccessStatus", ""),
         "is_interactive": record.get("isInteractive", ""),
@@ -392,7 +398,7 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
         "# Entra sign-in analyst handoff",
         "",
         f"- JSONL rows: `{rows_path}`",
-        f"- sign-in files: `{len(files)}`; events `{sum(1 for row in rows if row.get('kind') in {'entra_signin_event','entra_legacy_auth_signin'})}`; impossible-travel leads `{len(impossible)}`; failure/success bursts `{len(bursts)}`",
+        f"- sign-in files: `{len(files)}`; events `{sum(1 for row in rows if row.get('kind') in {'entra_signin_event','entra_legacy_auth_signin','entra_device_code_signin'})}`; impossible-travel leads `{len(impossible)}`; failure/success bursts `{len(bursts)}`",
         "",
         "Rows preserve source file, record index/line, correlationId, raw record, authentication details and exact error codes. Impossible travel and bursts are heuristic leads; validate VPN/egress, error semantics and downstream Unified Audit activity before attribution.",
         "",
@@ -405,3 +411,192 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
         lines.append(f"- `{row.get('timestamp')}` `{row.get('user_principal_name')}` `{row.get('ip_address')}` failures `{row.get('failure_count')}` kind `{row.get('kind')}`")
     handoff.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
+
+DIRECTORY_CRITICAL_OPERATIONS = {
+    "add service principal credentials", "add owner to service principal", "add owner to application",
+    "add app role assignment", "set federation settings on domain", "add federation domain",
+}
+DIRECTORY_HIGH_OPERATIONS = {
+    "add application", "add service principal", "reset user password", "change user password", "invite external user",
+    "add authentication method", "user registered security info", "update dynamic group", "delete conditional access policy",
+}
+
+
+def unwrap_audit_record(obj: dict[str, Any]) -> dict[str, Any]:
+    if isinstance(obj.get("properties"), dict):
+        merged = dict(obj["properties"])
+        for key in ["time", "tenantId", "operationName", "resultType", "category"]:
+            if key in obj:
+                merged["diagnostic_" + key] = obj[key]
+        if "activityDateTime" not in merged and obj.get("time"):
+            merged["activityDateTime"] = obj["time"]
+        if "activityDisplayName" not in merged and obj.get("operationName"):
+            merged["activityDisplayName"] = obj["operationName"]
+        return merged
+    return dict(obj)
+
+
+def parse_directory_audit_records(path: Path, max_bytes: int = 256 * 1024 * 1024) -> tuple[list[tuple[dict[str, Any], int]], str]:
+    try:
+        if path.stat().st_size > max_bytes:
+            return [], "file too large"
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except Exception as exc:
+        return [], str(exc)[:300]
+    rows: list[tuple[dict[str, Any], int]] = []
+    try:
+        obj = json.loads(text)
+        candidates = obj if isinstance(obj, list) else obj.get("value") if isinstance(obj, dict) and isinstance(obj.get("value"), list) else [obj] if isinstance(obj, dict) else []
+        for index, item in enumerate(candidates, 1):
+            if isinstance(item, dict):
+                record = unwrap_audit_record(item)
+                if record.get("activityDisplayName") or record.get("activityDateTime"):
+                    rows.append((record, index))
+        if rows:
+            return rows, "json-array" if isinstance(obj, list) else "graph-json"
+    except Exception:
+        pass
+    for line_number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            item = json.loads(line)
+        except Exception:
+            continue
+        if isinstance(item, dict):
+            record = unwrap_audit_record(item)
+            if record.get("activityDisplayName") or record.get("activityDateTime"):
+                rows.append((record, line_number))
+    return rows, "ndjson" if rows else "unrecognized"
+
+
+def looks_like_entra_audit_file(path: Path) -> bool:
+    if not path.is_file() or path.suffix.lower() not in {".json", ".jsonl", ".ndjson", ".csv"}:
+        return False
+    try:
+        sample = path.read_text(encoding="utf-8-sig", errors="replace")[:65536]
+    except Exception:
+        return False
+    return "activityDisplayName" in sample and "activityDateTime" in sample and "initiatedBy" in sample and "targetResources" in sample
+
+
+def modified_property_map(targets: list[dict[str, Any]]) -> dict[str, Any]:
+    props: dict[str, Any] = {}
+    for target in targets:
+        if not isinstance(target, dict):
+            continue
+        for item in target.get("modifiedProperties") or []:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("displayName") or item.get("name") or "")
+            if not name:
+                continue
+            new = item.get("newValue", item.get("newvalue", ""))
+            old = item.get("oldValue", item.get("oldvalue", ""))
+            if name in props:
+                existing = props[name]
+                if not isinstance(existing, list):
+                    props[name] = [existing]
+                props[name].append({"old": old, "new": new})
+            else:
+                props[name] = {"old": old, "new": new}
+    return props
+
+
+def target_summary(targets: list[dict[str, Any]]) -> dict[str, Any]:
+    users = [str(item.get("userPrincipalName") or item.get("displayName") or "") for item in targets if isinstance(item, dict) and str(item.get("type") or "").lower() == "user"]
+    names = [str(item.get("displayName") or item.get("userPrincipalName") or item.get("id") or "") for item in targets if isinstance(item, dict)]
+    types = sorted({str(item.get("type") or "") for item in targets if isinstance(item, dict)})
+    return {"target_users": [item for item in users if item], "target_names": [item for item in names if item], "target_types": types}
+
+
+def analyze_entra_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
+    records, detected_format = parse_directory_audit_records(path)
+    rows: list[dict[str, Any]] = []
+    relative = str(path.relative_to(root)) if root.is_dir() and str(path).startswith(str(root)) else path.name
+    for index, (record, line) in enumerate(records, 1):
+        activity = str(record.get("activityDisplayName") or record.get("operationName") or "")
+        normalized = activity.strip().lower()
+        initiated = record.get("initiatedBy") if isinstance(record.get("initiatedBy"), dict) else {}
+        actor_obj = initiated.get("user") if isinstance(initiated.get("user"), dict) else initiated.get("app") if isinstance(initiated.get("app"), dict) else {}
+        targets = record.get("targetResources") if isinstance(record.get("targetResources"), list) else []
+        props = modified_property_map(targets)
+        summary = target_summary(targets)
+        kind = "entra_directory_audit_event"
+        severity = "info"
+        reasons = []
+        role_value = json.dumps(props.get("Role.DisplayName", ""), ensure_ascii=False).lower()
+        if normalized in DIRECTORY_CRITICAL_OPERATIONS:
+            severity = "critical"
+            reasons.append("credential/federation persistence operation")
+            if normalized == "add service principal credentials":
+                kind = "entra_service_principal_credential_addition"
+            elif normalized == "set federation settings on domain":
+                kind = "entra_federation_change"
+        elif normalized in DIRECTORY_HIGH_OPERATIONS:
+            severity = "high"
+            reasons.append("identity persistence or authentication material operation")
+        if normalized == "add member to role" and any(token in role_value for token in ["global administrator", "company administrator", "privileged role administrator"]):
+            severity = "critical"
+            kind = "entra_privileged_role_assignment"
+            reasons.append("privileged role assignment")
+        elif normalized == "add member to role":
+            severity = max(severity, "high") if severity != "critical" else severity
+            kind = "entra_role_assignment"
+        if "conditional access" in normalized:
+            serialized_new = json.dumps(props, ensure_ascii=False).lower()
+            if "disabled" in serialized_new or "deleted" in normalized:
+                severity = "critical"
+                kind = "entra_conditional_access_weakening"
+                reasons.append("conditional access disabled/deleted")
+        if normalized == "invite external user":
+            kind = "entra_external_guest_invite"
+        if "dynamic" in normalized or any("membershiprule" in str(key).lower() for key in props):
+            kind = "entra_dynamic_group_manipulation"
+            severity = max(severity, "high") if severity != "critical" else severity
+            reasons.append("dynamic group rule/membership manipulation")
+        row = {
+            "kind": kind,
+            "severity": severity,
+            "severity_reasons": reasons,
+            "source_file": str(path),
+            "relative_path": relative,
+            "source_format": detected_format,
+            "record_index": index,
+            "source_line": line,
+            "timestamp": iso(record.get("activityDateTime") or record.get("time")),
+            "activity": activity,
+            "category": record.get("category", ""),
+            "result": record.get("result", record.get("resultType", "")),
+            "correlation_id": record.get("correlationId", ""),
+            "operation_type": record.get("operationType", ""),
+            "logged_by_service": record.get("loggedByService", ""),
+            "actor_user_principal_name": actor_obj.get("userPrincipalName", ""),
+            "actor_display_name": actor_obj.get("displayName", actor_obj.get("servicePrincipalName", "")),
+            "actor_ip_address": actor_obj.get("ipAddress", ""),
+            "actor_id": actor_obj.get("id", ""),
+            "modified_properties": props,
+            **summary,
+            "raw_record": record,
+            "answer_candidate": (summary["target_users"] or summary["target_names"] or [activity])[0] if (summary["target_users"] or summary["target_names"]) else activity,
+            "manual_next_step": "Directory audit entries show administrative mutation, not intent. Validate actor IP/session/correlationId, exact old/new values and surrounding sign-ins before deciding whether a benign admin action or attacker persistence occurred.",
+        }
+        rows.append(row)
+    if records:
+        high_rows = [row for row in rows if row.get("severity") in {"high", "critical"}]
+        rows.append({
+            "kind": "entra_directory_audit_summary",
+            "severity": "critical" if any(row.get("severity") == "critical" for row in high_rows) else "high" if high_rows else "info",
+            "timestamp": min(str(row.get("timestamp") or "") for row in rows),
+            "event_count": len(records),
+            "high_risk_event_count": len(high_rows),
+            "activities": dict(__import__("collections").Counter(str(row.get("activity") or "") for row in rows).most_common(30)),
+            "actors": sorted({str(row.get("actor_user_principal_name") or row.get("actor_display_name") or "") for row in rows if row.get("actor_user_principal_name") or row.get("actor_display_name")}),
+            "target_users": sorted({user for row in rows for user in row.get("target_users", [])}),
+            "source_file": str(path),
+            "answer_candidate": f"{len(records)} directory audit events, {len(high_rows)} high-risk",
+            "manual_next_step": "Use this summary only as a pivot index. Investigate individual rows by correlationId and actor; high severity means investigation priority, not proof of compromise.",
+        })
+    rows.sort(key=lambda row: row.get("timestamp", ""))
+    return rows

@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from macdfir_sidecar.entra_forensics import analyze_entra_signin_file, looks_like_entra_signin_file, parse_signin_records
+from macdfir_sidecar.entra_forensics import analyze_entra_audit_file, analyze_entra_signin_file, looks_like_entra_audit_file, looks_like_entra_signin_file, parse_signin_records
 from macdfir_sidecar.cloud_forensics import scan_cloud_dataset
 from macdfir_sidecar.evidence import detect_evidence_type
 
@@ -59,6 +59,43 @@ class EntraForensicsTests(unittest.TestCase):
             self.assertIn("MailSync Pro", text)
             self.assertIn("compta.nordbridge@proton.me", text)
             self.assertIn("cross-log correlation", text)
+
+    def test_directory_audit_high_value_detection(self):
+        fixture = Path("/tmp/public-forensic-corpus/git/atlantsecurity__atlantiraptor/vql/server/cloud/fixtures/m365/v1.0__auditLogs__directoryAudits.json")
+        if not fixture.exists():
+            self.skipTest("public directory audit fixture unavailable")
+        self.assertTrue(looks_like_entra_audit_file(fixture))
+        rows = analyze_entra_audit_file(fixture, fixture.parent)
+        role = next(row for row in rows if row["kind"] == "entra_privileged_role_assignment")
+        self.assertIn("Global Administrator", json.dumps(role["modified_properties"]))
+        credential = next(row for row in rows if row["kind"] == "entra_service_principal_credential_addition")
+        self.assertEqual(credential["severity"], "critical")
+        ca = next(row for row in rows if row["kind"] == "entra_conditional_access_weakening")
+        self.assertIn("disabled", json.dumps(ca["modified_properties"]))
+        federation = next(row for row in rows if row["kind"] == "entra_federation_change")
+        self.assertEqual(federation["severity"], "critical")
+
+    def test_directory_audit_detection_and_diagnostic_unwrap(self):
+        fixture = Path("/tmp/public-forensic-corpus/git/ns2switch__irmind/fuzz/seeds/parser_entra/audit-resource.ndjson")
+        if not fixture.exists():
+            self.skipTest("public irmind directory audit fixture unavailable")
+        evidence_type, metadata = detect_evidence_type(fixture)
+        self.assertEqual(evidence_type, "cloud_object_dataset")
+        self.assertEqual(metadata["layout"], "entra_directory_audit_logs")
+        rows = analyze_entra_audit_file(fixture, fixture.parent)
+        credential = next(row for row in rows if row["kind"] == "entra_service_principal_credential_addition")
+        self.assertEqual(credential["actor_user_principal_name"], "analyst@example.invalid")
+        self.assertEqual(credential["actor_ip_address"], "203.0.113.77")
+        self.assertEqual(credential["modified_properties"]["KeyDescription"]["new"], "synthetic-key")
+
+    def test_device_code_signin_is_explicitly_classified(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "device.json"
+            path.write_text(json.dumps([{"createdDateTime": "2025-07-11T16:50:00Z", "userPrincipalName": "victim@example.test", "ipAddress": "18.194.240.33", "status": {"errorCode": 0}, "clientAppUsed": "Mobile Apps and Desktop clients", "authenticationProtocol": "deviceCode", "appDisplayName": "Microsoft Office"}]), encoding="utf-8")
+            rows = analyze_entra_signin_file(path, Path(td))
+            row = next(row for row in rows if row["kind"] == "entra_device_code_signin")
+            self.assertEqual(row["severity"], "critical")
+            self.assertEqual(row["authentication_protocol"], "deviceCode")
 
     def test_file_detection_and_cloud_scan_integration(self):
         if not PHOENIX.exists():

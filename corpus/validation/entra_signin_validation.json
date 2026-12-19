@@ -8,7 +8,9 @@
     "irmind_signin_resource": "diagnostic NDJSON properties unwrapped; analyst@example.invalid errorCode 50076 preserved",
     "phoenix_cross_log_integration": "directory scan combines 89 Unified Audit and 80 Entra/analytic rows into one critical cloud_bec_attack_chain linking a.martin, 102.89.47.13, MailSync Pro and compta.nordbridge@proton.me",
     "phoenix_password_spray": "exact 102.89.47.13 spray against 8 users recovered with error codes 50126/500121 and target-user list",
-    "phoenix_attack_summary": "summary answers core pivot questions: dominant error 50126, top IP 102.89.47.13, 8 targets, spray start 2026-10-12T08:10:00Z, sole suspected compromise a.martin@nordbridge.fr at 08:33 from attacker IP"
+    "phoenix_attack_summary": "summary answers core pivot questions: dominant error 50126, top IP 102.89.47.13, 8 targets, spray start 2026-10-12T08:10:00Z, sole suspected compromise a.martin@nordbridge.fr at 08:33 from attacker IP",
+    "atlantiraptor_directory_audits": "12 directory audit records parsed; Global Administrator assignment, service-principal credential addition, conditional-access weakening and federation change classified critical",
+    "irmind_directory_audit_diagnostic": "diagnostic NDJSON properties unwrapped; Add service principal credentials actor analyst@example.invalid / 203.0.113.77 and KeyDescription synthetic-key preserved"
   },
   "validated_capabilities": [
     "Graph signIn JSON arrays and value-wrapped exports",
@@ -22,7 +24,15 @@
     "success after failure burst critical lead",
     "country/coordinate impossible-travel lead",
     "correlationId/auth details/user agent/device preservation",
-    "standalone evidence detection and one-click cloud scan integration"
+    "standalone evidence detection and one-click cloud scan integration",
+    "Graph directory audit JSON arrays/value exports",
+    "diagnostic AuditLogs NDJSON unwrapping",
+    "privileged role assignment detection",
+    "service principal credential addition detection",
+    "conditional access weakening detection",
+    "federation change detection",
+    "external guest/dynamic group/password-security-info audit leads",
+    "device-code authentication flow sign-in classification"
   ],
   "manual_handoff_properties": [
     "record index/line",
@@ -38,6 +48,6 @@
     "paired impossible-travel record references",
     "burst failure/success record indexes"
   ],
-  "tests": "8 passed + 4 subtests in combined focused Entra/M365 suite",
-  "limits": "Impossible travel is explicitly heuristic because VPN/egress/incomplete geolocation can cause false positives; parser does not prove downstream mailbox access without Unified Audit correlation; suspected compromise excludes benign same-user corporate-IP successes and requires attacker-IP success or failure-burst-linked success"
+  "tests": "11 passed + 4 subtests in combined focused Entra/M365 suite",
+  "limits": "Impossible travel is explicitly heuristic because VPN/egress/incomplete geolocation can cause false positives; parser does not prove downstream mailbox access without Unified Audit correlation; suspected compromise excludes benign same-user corporate-IP successes and requires attacker-IP success or failure-burst-linked success; directory audit high severity is investigation priority, not proof of malicious intent"
 }
