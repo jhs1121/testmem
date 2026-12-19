@@ -573,7 +573,7 @@ def scan_vss_metadata(analysis_path: Path, output_dir: Path, partition_results: 
                 **store,
                 "source_image": str(analysis_path),
                 "volume_offset_sectors": sector,
-                "manual_next_step": "Volume Shadow Copy metadata proves snapshot stores exist, but vshadowinfo alone does not reconstruct their file contents. Mount the snapshot read-only with vshadowmount/libvshadow in a controlled forensic environment and run filesystem/timeline analysis on each vssN block device; never boot or write to the source image.",
+                "manual_next_step": "Volume Shadow Copy metadata proves snapshot stores exist. MacDFIR attempts a selective read-only vshadowmount reconstruction, but analysts can manually mount the snapshot with vshadowmount/libvshadow in a controlled forensic environment and run full filesystem/timeline analysis on each vssN block device; never boot or write to the source image.",
             })
     handoff_path = output_dir / "vss_analyst_handoff.md"
     lines = [
@@ -599,7 +599,253 @@ def scan_vss_metadata(analysis_path: Path, output_dir: Path, partition_results: 
     handoff_path.write_text("\n".join(lines), encoding="utf-8")
     rows_path = output_dir / "vss_stores.jsonl"
     rows_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
-    return {"attempted": attempted, "stores": len(rows), "rows_path": str(rows_path), "handoff_path": str(handoff_path), "errors": errors}
+    return {"attempted": attempted, "stores": len(rows), "rows": rows, "rows_path": str(rows_path), "metadata_handoff_path": str(handoff_path), "errors": errors}
+
+def vss_user_file_candidate(row: dict[str, Any]) -> bool:
+    path = str(row.get("path") or "")
+    lowered = path.lower()
+    if row.get("entry_type") != "file" or not path or path.startswith("/$") or "/$orphanfiles" in lowered:
+        return False
+    if lowered.startswith("/system volume information/") or lowered.startswith("/$extend/"):
+        return False
+    if ":" in str(row.get("name") or ""):
+        return False
+    return bool(re.fullmatch(r"\d+(?:-\d+)*", str(row.get("inode_detail") or "")))
+
+
+def vss_candidate_priority(row: dict[str, Any]) -> tuple[int, str]:
+    path = str(row.get("path") or "").lower()
+    extension = Path(path).suffix.lower()
+    priority = 5
+    if any(token in path for token in ("/users/", "/documents", "/desktop", "/downloads", "password", "secret", "flag", "note")):
+        priority = 0
+    elif extension in {".txt", ".csv", ".json", ".xml", ".log", ".ini", ".conf", ".doc", ".docx", ".xls", ".xlsx", ".pdf", ".png", ".jpg", ".jpeg", ".zip", ".7z", ".rar", ".sqlite", ".db"}:
+        priority = 1
+    elif extension in {".exe", ".dll", ".sys", ".bat", ".ps1", ".lnk", ".dat", ".evt", ".evtx"}:
+        priority = 2
+    elif row.get("deleted"):
+        priority = 3
+    return (priority, path)
+
+
+def analyze_vss_snapshots(analysis_path: Path, output_dir: Path, vss_rows: list[dict[str, Any]], live_rows: list[dict[str, Any]], timeout: int = 900, max_paths: int = 100, max_file_bytes: int = 1024 * 1024) -> dict[str, Any]:
+    """Mount VSS stores read-only and produce selective snapshot file evidence.
+
+    Extraction is deliberately selective: forensic triage should not clone every
+    historical volume. The exports and hashes are manual-continuation evidence,
+    while the handoff preserves exact vshadowmount/icat provenance for full
+    follow-up acquisition.
+    """
+    if not vss_rows:
+        return {"attempted": False, "snapshots": 0, "errors": []}
+    output_dir.mkdir(exist_ok=True)
+    by_partition: dict[int, list[dict[str, Any]]] = {}
+    for row in vss_rows:
+        try:
+            by_partition.setdefault(int(row.get("partition_offset_bytes") or 0), []).append(row)
+        except Exception:
+            pass
+    if not by_partition:
+        return {"attempted": False, "snapshots": 0, "errors": ["no partition offset in VSS metadata"]}
+    offset_bytes, store_rows = sorted(by_partition.items(), key=lambda item: len(item[1]), reverse=True)[0]
+    snapshot_count = len(store_rows)
+    sector_offset = offset_bytes // 512
+    container_path = evidence_container_path(analysis_path)
+
+    list_script = output_dir / "vss_list.sh"
+    list_lines = ["set +e", "mkdir -p /mnt/vss", f"vshadowmount -o {offset_bytes} {shlex.quote(container_path)} /mnt/vss", "rc=$?", "if [ $rc -ne 0 ]; then echo mount_failed:$rc >&2; exit $rc; fi"]
+    for index in range(1, snapshot_count + 1):
+        list_lines.append(f"fls -pr /mnt/vss/vss{index} > /out/vss{index}.fls 2>/out/vss{index}.fls.err")
+    list_lines.append("umount /mnt/vss 2>/dev/null")
+    list_script.write_text("\n".join(list_lines) + "\n", encoding="utf-8")
+
+    docker_command = [
+        "docker", "run", "--rm",
+        "--cap-add", "SYS_ADMIN",
+        "--security-opt", "apparmor=unconfined",
+        "--security-opt", "seccomp=unconfined",
+        "--device", "/dev/fuse",
+        "-v", f"{analysis_path.parent}:/evidence:ro",
+        "-v", f"{output_dir}:/out",
+        sleuthkit_image(),
+        "sh", "/out/vss_list.sh",
+    ]
+    errors: list[str] = []
+    try:
+        completed = subprocess.run(docker_command, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"attempted": True, "snapshots": 0, "errors": [f"vshadowmount listing exceeded {timeout}s"]}
+    (output_dir / "vss_list.stdout.txt").write_text(completed.stdout or "", encoding="utf-8", errors="replace")
+    (output_dir / "vss_list.stderr.txt").write_text(completed.stderr or "", encoding="utf-8", errors="replace")
+    if completed.returncode != 0:
+        return {"attempted": True, "snapshots": 0, "errors": [(completed.stderr or completed.stdout or "vshadowmount failed")[-800:]]}
+
+    versions: dict[str, list[dict[str, Any]]] = {"live": [dict(row) for row in live_rows if int(row.get("partition_offset", -1)) == sector_offset]}
+    snapshot_file_rows: list[dict[str, Any]] = []
+    for index in range(1, snapshot_count + 1):
+        fls_path = output_dir / f"vss{index}.fls"
+        parsed = parse_fls(fls_path.read_text(encoding="utf-8", errors="replace") if fls_path.exists() else "", sector_offset, 100000)
+        versions[f"vss{index}"] = parsed
+        creation_time = str(store_rows[index - 1].get("creation_time") or "") if index <= len(store_rows) else ""
+        for row in parsed:
+            snapshot_file_rows.append({**row, "kind": "vss_file_entry", "snapshot": f"vss{index}", "snapshot_creation_time": creation_time, "manual_next_step": "This path existed in the reconstructed point-in-time view. Validate content by comparing the exported hash/content across live and sibling snapshots before drawing deletion/modification conclusions."})
+
+    path_versions: dict[str, dict[str, dict[str, Any]]] = {}
+    for version, rows in versions.items():
+        for row in rows:
+            if row.get("entry_type") != "file":
+                continue
+            path_versions.setdefault(str(row.get("path") or ""), {})[version] = row
+
+    all_candidates: dict[str, dict[str, Any]] = {}
+    for path, versions_for_path in path_versions.items():
+        best = min((row for row in versions_for_path.values() if vss_user_file_candidate(row)), key=vss_candidate_priority, default=None)
+        if best:
+            all_candidates[path] = best
+    selected_paths = [path for path, row in sorted(all_candidates.items(), key=lambda item: vss_candidate_priority(item[1]))[:max_paths]]
+
+    extract_script = output_dir / "vss_extract.sh"
+    extract_lines = ["set +e", "mkdir -p /mnt/vss", f"vshadowmount -o {offset_bytes} {shlex.quote(container_path)} /mnt/vss", "rc=$?", "if [ $rc -ne 0 ]; then echo mount_failed:$rc >&2; exit $rc; fi"]
+    export_manifest: list[dict[str, Any]] = []
+    for path in selected_paths:
+        for version, row in sorted(path_versions.get(path, {}).items()):
+            if version == "live":
+                source = container_path
+                prefix_args = f"-o {sector_offset}"
+            elif version.startswith("vss"):
+                source = f"/mnt/vss/{version}"
+                prefix_args = ""
+            else:
+                continue
+            safe_rel = "/".join(part.replace("\\", "_").replace(";", "_") for part in path.split("/") if part not in {"", ".", ".."})
+            if not safe_rel:
+                continue
+            target = f"/out/vss_exports/{version}/{safe_rel}"
+            inode = str(row.get("inode_detail") or "")
+            if not re.fullmatch(r"\d+(?:-\d+)*", inode):
+                continue
+            extract_lines.append("mkdir -p " + shlex.quote(str(Path(target).parent)))
+            extract_lines.append(f"icat {prefix_args} {shlex.quote(source)} {inode} 2>/dev/null | head -c {max_file_bytes + 1} > {shlex.quote(target)}")
+            export_manifest.append({"snapshot": version, "path": path, "inode_detail": inode, "container_target": target, "host_relative": target.replace("/out/", "", 1), "truncated_at_bytes": max_file_bytes})
+    extract_lines.append("umount /mnt/vss 2>/dev/null")
+    extract_script.write_text("\n".join(extract_lines) + "\n", encoding="utf-8")
+    docker_command[-1] = "/out/vss_extract.sh"
+    try:
+        extracted = subprocess.run(docker_command, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        errors.append(f"vshadowmount extraction exceeded {timeout}s")
+        extracted = None
+    if extracted is not None:
+        (output_dir / "vss_extract.stdout.txt").write_text(extracted.stdout or "", encoding="utf-8", errors="replace")
+        (output_dir / "vss_extract.stderr.txt").write_text(extracted.stderr or "", encoding="utf-8", errors="replace")
+        if extracted.returncode != 0:
+            errors.append((extracted.stderr or extracted.stdout or "vss extraction command failed")[-800:])
+
+    exported_rows: list[dict[str, Any]] = []
+    export_hashes: dict[tuple[str, str], dict[str, Any]] = {}
+    for item in export_manifest:
+        host_path = output_dir / str(item["host_relative"])
+        if not host_path.is_file():
+            continue
+        data = host_path.read_bytes()
+        if len(data) > max_file_bytes:
+            data = data[:max_file_bytes]
+            host_path.write_bytes(data)
+        if not data and not path_versions.get(item["path"], {}).get(item["snapshot"], {}).get("deleted"):
+            continue
+        digest = hashlib.sha256(data).hexdigest()
+        preview = data[:500].decode("utf-8", "replace")
+        row = {
+            "kind": "vss_exported_file",
+            **item,
+            "host_path": str(host_path),
+            "size": len(data),
+            "sha256": digest,
+            "preview": preview,
+            "manual_next_step": "Byte-for-byte selective export from the reconstructed snapshot via vshadowmount/icat. Compare this hash/content across versions; use the recorded inode and mount recipe for full extraction if this file is relevant.",
+        }
+        exported_rows.append(row)
+        export_hashes[(item["snapshot"], item["path"])] = row
+
+    difference_rows: list[dict[str, Any]] = []
+    for path, versions_for_path in sorted(path_versions.items()):
+        if not path or path.startswith("/$") or path.lower().startswith("/system volume information/"):
+            continue
+        version_names = ["live"] + [f"vss{index}" for index in range(1, snapshot_count + 1)]
+        inode_states = {version: (str((versions_for_path.get(version) or {}).get("inode_detail") or ""), bool((versions_for_path.get(version) or {}).get("deleted"))) for version in version_names if version in versions_for_path}
+        presence = {version: version in versions_for_path for version in version_names}
+        hashes = {version: (export_hashes.get((version, path)) or {}).get("sha256") for version in version_names if (version, path) in export_hashes}
+        meaningful_hashes = {value for value in hashes.values() if value}
+        changed = len(set(inode_states.values())) > 1 or len(set(presence.values())) > 1 or len(meaningful_hashes) > 1
+        if not changed:
+            continue
+        transitions = []
+        previous = None
+        for version in version_names:
+            state = {"present": presence.get(version, False), "inode": inode_states.get(version, ("", False))[0], "deleted": inode_states.get(version, ("", False))[1], "sha256": hashes.get(version) or ""}
+            if previous is not None and state != previous[1]:
+                transitions.append({"from": previous[0], "to": version, "from_state": previous[1], "to_state": state})
+            previous = (version, state)
+        difference_rows.append({
+            "kind": "vss_file_difference",
+            "path": path,
+            "inode_states": inode_states,
+            "presence": presence,
+            "content_hashes": hashes,
+            "transitions": transitions,
+            "export_paths": {version: (export_hashes.get((version, path)) or {}).get("host_path") for version in version_names if (version, path) in export_hashes},
+            "manual_next_step": "Presence/inode/content-hash differences are reconstruction evidence, not automatic proof of malicious deletion. Inspect exported bytes and filesystem timestamps, then correlate with snapshot creation times and surrounding artifacts.",
+        })
+
+    for filename, rows in {
+        "vss_file_entries.jsonl": snapshot_file_rows,
+        "vss_file_differences.jsonl": difference_rows,
+        "vss_exported_files.jsonl": exported_rows,
+    }.items():
+        (output_dir / filename).write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+
+    handoff_path = output_dir / "vss_snapshot_analyst_handoff.md"
+    lines = [
+        "# VSS Snapshot Content Analyst Handoff",
+        "",
+        f"- partition offset bytes: `{offset_bytes}`",
+        f"- reconstructed snapshots: `{snapshot_count}`",
+        f"- file entries across snapshots: `{len(snapshot_file_rows)}`",
+        f"- changed/interesting paths: `{len(difference_rows)}`",
+        f"- selective exported versions: `{len(exported_rows)}`",
+        "",
+        "Exports are selective triage copies, not a full historical-image acquisition. Reproduce manually with:",
+        "",
+        "```sh",
+        f"vshadowmount -o {offset_bytes} <image.raw> /mnt/vss",
+        "ls -l /mnt/vss/vss*",
+        "fls -pr /mnt/vss/vss1",
+        "icat /mnt/vss/vss1 <inode> > exported-file",
+        "```",
+        "",
+        "| path | versions present | hashes | exported evidence |",
+        "|---|---|---|---|",
+    ]
+    for row in difference_rows[:200]:
+        present = ",".join(version for version, exists in row.get("presence", {}).items() if exists)
+        hash_summary = ",".join(sorted({str(value)[:12] for value in row.get("content_hashes", {}).values() if value}))
+        exports = "; ".join(f"{version}:{path}" for version, path in row.get("export_paths", {}).items() if path)[:240]
+        lines.append(f"| `{row.get('path')}` | {present} | {hash_summary} | {exports} |")
+    handoff_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    return {
+        "attempted": True,
+        "snapshots": snapshot_count,
+        "file_entries": len(snapshot_file_rows),
+        "differences": len(difference_rows),
+        "exported_files": len(exported_rows),
+        "selected_paths": len(selected_paths),
+        "entries_path": str(output_dir / "vss_file_entries.jsonl"),
+        "differences_path": str(output_dir / "vss_file_differences.jsonl"),
+        "exports_path": str(output_dir / "vss_exported_files.jsonl"),
+        "content_handoff_path": str(handoff_path),
+        "errors": errors,
+    }
 
 def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_rows: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
@@ -694,6 +940,9 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     vss_result = {"attempted": 0, "stores": 0, "errors": []}
     try:
         vss_result = scan_vss_metadata(analysis_path, output_dir / "vss_forensics", partition_results, timeout=min(90, timeout))
+        if vss_result.get("stores"):
+            content_result = analyze_vss_snapshots(analysis_path, output_dir / "vss_forensics", list(vss_result.get("rows") or []), rows, timeout=min(900, timeout))
+            vss_result.update(content_result)
     except Exception as exc:
         vss_result = {"attempted": 0, "stores": 0, "errors": [str(exc)[:500]]}
 
@@ -729,7 +978,11 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     if vss_result.get("stores"):
         artifact_rows.extend([
             ("vss_stores", "Volume Shadow Copy Stores", Path(vss_result.get("rows_path") or output_dir / "vss_forensics" / "vss_stores.jsonl"), int(vss_result.get("stores") or 0), "libvshadow"),
-            ("analyst_handoff", "Volume Shadow Copy Analyst Handoff", Path(vss_result.get("handoff_path") or output_dir / "vss_forensics" / "vss_analyst_handoff.md"), 1, "libvshadow"),
+            ("vss_file_entries", "VSS Snapshot File Entries", Path(vss_result.get("entries_path") or output_dir / "vss_forensics" / "vss_file_entries.jsonl"), int(vss_result.get("file_entries") or 0), "libvshadow"),
+            ("vss_file_differences", "VSS Snapshot File Differences", Path(vss_result.get("differences_path") or output_dir / "vss_forensics" / "vss_file_differences.jsonl"), int(vss_result.get("differences") or 0), "libvshadow"),
+            ("vss_exported_files", "VSS Exported Snapshot Files", Path(vss_result.get("exports_path") or output_dir / "vss_forensics" / "vss_exported_files.jsonl"), int(vss_result.get("exported_files") or 0), "libvshadow"),
+            ("analyst_handoff", "Volume Shadow Copy Analyst Handoff", Path(vss_result.get("metadata_handoff_path") or output_dir / "vss_forensics" / "vss_analyst_handoff.md"), 1, "libvshadow"),
+            ("analyst_handoff", "VSS Snapshot Content Analyst Handoff", Path(vss_result.get("content_handoff_path") or output_dir / "vss_forensics" / "vss_snapshot_analyst_handoff.md"), 1, "libvshadow"),
         ])
     if qnxprobe_result.get("attempted"):
         artifact_rows.extend([

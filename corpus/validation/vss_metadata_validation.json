@@ -1,9 +1,16 @@
 {
   "name": "VSS metadata detection validation",
   "date": "2026-12-19",
-  "status": "partially_validated_metadata_only",
-  "validated": "libvshadow-utils was added to the bundled Sleuth Kit image; vshadowinfo 20240504 runs successfully from the rebuilt macdfir/sleuthkit:4.12 image. On the public MVS Challenge3 NTFS volume it exits cleanly with \"No Volume Shadow Snapshots found\", demonstrating graceful negative behavior. Parser unit test validates GUID, creation time, shadow-copy ID and volume-size extraction using documented libvshadow output.",
-  "manual_handoff": "When stores are present, MacDFIR registers vss_stores rows and a vss_analyst_handoff.md containing per-store creation time, IDs, offsets and exact vshadowmount continuation guidance. This is intentionally metadata-first because reconstructing snapshot contents requires full copy-on-write chain semantics.",
-  "remaining_gap": "Full snapshot byte reconstruction/diffing remains a high-value gap. The public corpus now contains an Apache-2.0 Rust vsc-core reference implementation that has documented pyvshadow-oracle validation; integrate or port it rather than inventing incomplete overlay logic.",
-  "tests": "342 passed, 13 skipped full suite before this integration; 1 passed focused VSS parser test"
+  "status": "validated_selective_snapshot_reconstruction",
+  "validated": "End-to-end scan of the public dfVFS vss.raw sample detected 2 stores, mounted both snapshots read-only through vshadowmount/FUSE inside a capability-scoped container, parsed 86 snapshot file entries, selectively exported 12 live/historical file versions, and registered vss_stores, vss_file_entries, vss_file_differences, vss_exported_files plus two analyst handoffs. /passwords.txt exported byte-identically in live/vss1/vss2 with SHA256 677ff39b3f70e7173580976e587b9ec30c73703d9947a36808b22fe29ed49ab8; /vss1 and /vss2 presence transitions were correctly reconstructed.",
+  "manual_handoff": "Exports are selective triage copies rather than full historical acquisitions. Rows preserve snapshot name, source path, inode detail, SHA256, truncation limit, preview and exact vshadowmount/icat continuation guidance, allowing an analyst to manually extract any additional file version.",
+  "remaining_gap": "Extraction is selective (small/high-priority paths) rather than a full snapshot clone; timestamp-rich fls -l comparison and NTFS USN/MFT comparison per snapshot remain future enhancements. The Apache-2.0 Rust vsc-core implementation in the public corpus remains a useful oracle/reference for copy-on-write chain semantics.",
+  "tests": "2 passed focused VSS metadata/content tests; end-to-end fixture test completes in about 5 seconds with the warm image",
+  "public_sample": {
+    "url": "https://raw.githubusercontent.com/log2timeline/dfvfs/main/test_data/vss.raw",
+    "sha256": "e633f0be5fb9ee9a07d44ba5223b786012ce89e9f0024f93d743568e6d052f16",
+    "size": 82771968,
+    "description": "dfVFS public NTFS volume containing two real Volume Shadow Copy stores"
+  },
+  "security": "The container is not run --privileged for normal operation: it uses only CAP_SYS_ADMIN, /dev/fuse, and unconfined apparmor/seccomp because FUSE mounting requires them. Evidence is mounted read-only and vshadowmount output is used as a reconstruction view, never as a writable source."
 }
