@@ -4209,6 +4209,106 @@ def extract_com_analysis_rows(registry_jsonl: Path, max_rows: int = 50000) -> li
         })
     return rows
 
+def write_dpapi_chromium_handoff(output_dir: Path) -> dict[str, Any]:
+    dpapi_path = output_dir / "windows_dpapi.jsonl"
+    credentials_path = output_dir / "browser_credentials.jsonl"
+    cookies_path = output_dir / "browser_cookies.jsonl"
+    if not dpapi_path.exists() and not credentials_path.exists():
+        return {"generated": False}
+    def read_rows(path: Path) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        if not path.exists():
+            return rows
+        try:
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
+        except OSError:
+            pass
+        return rows
+    masterkeys = [row for row in read_rows(dpapi_path) if row.get("record_type") == "dpapi_masterkey_file"]
+    credential_rows = read_rows(credentials_path)
+    os_crypt_rows = [row for row in credential_rows if row.get("credential_type") == "os_crypt_encrypted_master_key"]
+    login_rows = [row for row in credential_rows if row.get("browser") == "chromium" and row.get("encrypted_base64") and row.get("credential_type") != "os_crypt_encrypted_master_key"]
+    cookie_rows = [row for row in read_rows(cookies_path) if row.get("encrypted_base64")]
+    if not (masterkeys or os_crypt_rows or login_rows or cookie_rows):
+        return {"generated": False}
+    guid_map: dict[str, dict[str, Any]] = {}
+    for row in masterkeys:
+        guid = str(row.get("masterkey_guid") or "").strip("{}").lower()
+        if guid:
+            guid_map.setdefault(guid, {"masterkey_files": [], "os_crypt_sources": []})["masterkey_files"].append(row.get("source_file", ""))
+    for row in os_crypt_rows:
+        guid = str(row.get("dpapi_masterkey_guid") or "").strip("{}").lower()
+        if guid:
+            guid_map.setdefault(guid, {"masterkey_files": [], "os_crypt_sources": []})["os_crypt_sources"].append(row.get("source_file", ""))
+    login_sources = sorted({str(row.get("source_file") or "") for row in login_rows if row.get("source_file")})
+    cookie_sources = sorted({str(row.get("source_file") or "") for row in cookie_rows if row.get("source_file")})
+    local_states = sorted({str(row.get("source_file") or "") for row in os_crypt_rows if row.get("source_file")})
+    controlled_dir = output_dir / "controlled_plaintext"
+    examples = []
+    if masterkeys and local_states and (login_sources or cookie_sources):
+        masterkey = str(masterkeys[0].get("source_file") or "")
+        local_state = local_states[0]
+        database = (login_sources or cookie_sources)[0]
+        examples.append(
+            "printf '%s' '<windows-account-password-or-empty>' | <windows-artifacts-python> scripts/dpapi_decrypt.py "
+            f"--masterkey {json.dumps(masterkey)} --password-stdin --local-state {json.dumps(local_state)} "
+            f"--chromium-db {json.dumps(database)} --output-jsonl {json.dumps(str(controlled_dir / 'chromium_decrypted_controlled.jsonl'))}"
+        )
+    handoff = {
+        "record_type": "dpapi_chromium_decryption_handoff",
+        "generated": True,
+        "masterkey_file_count": len(masterkeys),
+        "os_crypt_key_count": len(os_crypt_rows),
+        "encrypted_login_row_count": len(login_rows),
+        "encrypted_cookie_row_count": len(cookie_rows),
+        "masterkey_guid_correlation": guid_map,
+        "local_state_files": local_states,
+        "login_database_sources": login_sources,
+        "cookie_database_sources": cookie_sources,
+        "controlled_output_directory": str(controlled_dir),
+        "example_commands": examples,
+        "secret_handling": "Passwords/NT hashes must be supplied interactively or via stdin. Do not paste secrets into shell command lines, artifacts, reports or git. Plaintext Chromium output is controlled evidence, chmod 600, and must not be committed.",
+        "manual_next_steps": [
+            "Choose the Protect/<SID>/<GUID> masterkey whose GUID matches dpapi_masterkey_guid in the Local State row.",
+            "Derive/decrypt the masterkey using the account password, NTLM hash, CredHist or domain backup key; absence of a password is a hard cryptographic boundary.",
+            "Decrypt Local State os_crypt.encrypted_key, then batch-decrypt Login Data/Cookies only into controlled_plaintext.",
+            "Validate AES-GCM authentication success; plaintext-looking strings without tag verification are not decrypted evidence.",
+        ],
+    }
+    controlled_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        controlled_dir.chmod(0o700)
+    except OSError:
+        pass
+    handoff_json = output_dir / "windows_dpapi_chromium_handoff.json"
+    handoff_md = output_dir / "windows_dpapi_chromium_handoff.md"
+    handoff_json.write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# DPAPI → Chromium decryption handoff",
+        "",
+        f"- DPAPI masterkey files: {len(masterkeys)}",
+        f"- Chromium os_crypt keys: {len(os_crypt_rows)}",
+        f"- encrypted Chromium login rows: {len(login_rows)}",
+        f"- encrypted Chromium cookie rows: {len(cookie_rows)}",
+        "",
+        "## GUID correlation",
+    ]
+    for guid, item in guid_map.items():
+        lines.append(f"- `{guid}`: masterkey files={len(item.get('masterkey_files') or [])}, os_crypt sources={len(item.get('os_crypt_sources') or [])}")
+    lines.extend(["", "## Sources", "### Local State"] + [f"- `{value}`" for value in local_states] + ["", "### Login Data"] + [f"- `{value}`" for value in login_sources] + ["", "### Cookies"] + [f"- `{value}`" for value in cookie_sources])
+    lines.extend(["", "## Controlled continuation", ""])
+    if examples:
+        lines.extend("```bash\n" + "\n".join(examples) + "\n```" for _ in [0])
+    else:
+        lines.append("No complete masterkey+Local State+database triple was found in this scan; use the source rows above to assemble the chain manually.")
+    lines.extend(["", "The example reads the Windows password from stdin, decrypts the DPAPI masterkey and Chromium os_crypt key, authenticates AES-GCM values, and writes plaintext only under controlled_plaintext. Never commit that directory."])
+    handoff_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return handoff
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -4511,6 +4611,11 @@ def main() -> int:
     com_rows = extract_com_analysis_rows(output_paths["registry"])
     row_counts["com"] += append_jsonl(output_paths["com"], iter(com_rows))
 
+    dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
+    if dpapi_chromium_handoff.get("generated"):
+        handoff_rows = [dpapi_chromium_handoff]
+        append_jsonl(output_dir / "windows_dpapi_chromium_handoff.jsonl", iter(handoff_rows))
+
     for output_path in output_paths.values():
         if not output_path.exists():
             output_path.write_text("", encoding="utf-8")
@@ -4590,6 +4695,9 @@ def main() -> int:
         "iis_high_risk_rows": sum(1 for row in iis_rows if row.get("severity") in {"high", "critical"}),
         "com_analysis_rows": row_counts["com"],
         "com_high_risk_rows": sum(1 for row in com_rows if row.get("severity") in {"high", "critical"}),
+        "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
+        "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
+        "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],

@@ -1,0 +1,12 @@
+{
+  "validated_locally": true,
+  "fixture": "synthetic Chromium Local State plus Login Data database with encrypted blob metadata",
+  "results": {
+    "os_crypt_key_count": 1,
+    "encrypted_login_row_count": 1,
+    "handoff_markdown_generated": true,
+    "handoff_jsonl_generated": true
+  },
+  "manual_continuation": "handoff correlates DPAPI masterkey GUIDs, source file paths, controlled output directory and exact stdin-based dpapi_decrypt.py command pattern",
+  "limitations": "does not decrypt without account password/NT hash/CredHist/domain backup key; AES-GCM authentication success remains mandatory before plaintext is accepted"
+}
