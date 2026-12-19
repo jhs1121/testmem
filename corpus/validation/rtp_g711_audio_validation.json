@@ -1,0 +1,10 @@
+{
+  "source": "tinhatinh/CTFWU SunshineCTF 2026 welcome-call public fixture welcomecall.pcap",
+  "validated": [
+    "RTP packets are detected structurally, grouped by endpoint/SSRC/payload type, deduplicated and concatenated in capture order without assuming SDP tooling.",
+    "The public PCMU/G.711 stream was recovered exactly: 778 packets, 124,480 payload bytes, no sequence gaps/duplicates, 15.54 seconds, SHA256 5c116f56fe1ac11915ab891767bd2afb2eca24bbcc0fa908c929c40f85310e6c.",
+    "Raw RTP payload, decoded 8 kHz mono WAV and reversed WAV were byte-identical to the public writeup analysis artifacts payload.raw, call_decoded.wav and call_reversed.wav.",
+    "Rows preserve RTP timestamps, sequence boundaries, packet indexes, endpoints, SSRC, payload type, gaps/duplicates and export paths; manual listening/spectrogram transcription remains explicit."
+  ],
+  "tests": "Public welcome-call end-to-end test: 1 passed in network-tools environment."
+}

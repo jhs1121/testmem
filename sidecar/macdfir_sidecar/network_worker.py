@@ -19,6 +19,8 @@ import email
 from email import policy as email_policy
 import string
 import struct
+import wave
+import audioop
 import shlex
 import subprocess
 import time
@@ -5705,6 +5707,167 @@ def raw_tcp_format_extent(data: bytes, offset: int, kind: str) -> int:
     return remaining
 
 
+RTP_PAYLOAD_TYPE_NAMES = {
+    0: "pcmu-g711-mulaw",
+    3: "gsm",
+    4: "g723",
+    8: "pcma-g711-alaw",
+    9: "g722",
+    10: "l16-stereo",
+    11: "l16-mono",
+    18: "g729",
+    26: "jpeg",
+    31: "h261",
+    32: "mpv",
+    33: "mp2t",
+    34: "h263",
+}
+
+
+def parse_rtp_packet(payload: bytes) -> dict[str, Any] | None:
+    if len(payload) < 12 or payload[0] >> 6 != 2:
+        return None
+    csrc_count = payload[0] & 0x0F
+    has_extension = bool(payload[0] & 0x10)
+    has_padding = bool(payload[0] & 0x20)
+    payload_type = payload[1] & 0x7F
+    marker_bit = bool(payload[1] & 0x80)
+    sequence = int.from_bytes(payload[2:4], "big")
+    timestamp = int.from_bytes(payload[4:8], "big")
+    ssrc = int.from_bytes(payload[8:12], "big")
+    offset = 12 + csrc_count * 4
+    extension_id = ""
+    extension_length = 0
+    if has_extension:
+        if len(payload) < offset + 4:
+            return None
+        extension_id = int.from_bytes(payload[offset:offset + 2], "big")
+        extension_length = int.from_bytes(payload[offset + 2:offset + 4], "big") * 4
+        offset += 4 + extension_length
+    if offset > len(payload):
+        return None
+    media = payload[offset:]
+    padding_length = 0
+    if has_padding and media:
+        padding_length = media[-1]
+        if padding_length and padding_length <= len(media):
+            media = media[:-padding_length]
+    return {"payload_type": payload_type, "payload_type_name": RTP_PAYLOAD_TYPE_NAMES.get(payload_type, "dynamic-or-reserved" if 96 <= payload_type <= 127 else "other"), "marker": marker_bit, "sequence": sequence, "rtp_timestamp": timestamp, "ssrc": ssrc, "media": media, "header_bytes": offset, "extension_id": extension_id, "extension_bytes": extension_length, "padding_bytes": padding_length}
+
+
+def wav_write(path: Path, pcm: bytes, sample_width: int, rate: int, channels: int = 1) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as output:
+        output.setnchannels(channels)
+        output.setsampwidth(sample_width)
+        output.setframerate(rate)
+        output.writeframes(pcm)
+
+
+def analyze_rtp_streams(udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None, max_exports: int = 40, min_packets: int = 8) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    export_dir = object_dir / "rtp_media" if object_dir is not None else None
+    for _key, directions in udp_streams.items():
+        for direction, segments in directions.items():
+            if len(segments) < min_packets or len(rows) >= max_exports:
+                continue
+            parsed = []
+            for segment in segments:
+                frame = parse_rtp_packet(bytes(segment.get("payload") or b""))
+                if frame is not None and frame["media"]:
+                    frame.update({"index": segment.get("index"), "timestamp_iso": segment.get("timestamp")})
+                    parsed.append(frame)
+            if len(parsed) < min_packets:
+                continue
+            first_ssrc = parsed[0]["ssrc"]
+            first_pt = parsed[0]["payload_type"]
+            parsed = [frame for frame in parsed if frame["ssrc"] == first_ssrc and frame["payload_type"] == first_pt]
+            if len(parsed) < min_packets:
+                continue
+            sequences = [frame["sequence"] for frame in parsed]
+            unique_sequences = set(sequences)
+            if len(unique_sequences) < len(sequences) * 0.75:
+                continue
+            deltas = [((sequences[pos + 1] - sequences[pos]) & 0xFFFF) for pos in range(len(sequences) - 1)]
+            plausible_steps = sum(1 for delta in deltas if 1 <= delta <= 4)
+            if plausible_steps < len(deltas) * 0.55:
+                continue
+            media = b"".join(frame["media"] for frame in parsed)
+            if len(media) < 32:
+                continue
+            gaps = 0
+            duplicates = 0
+            seen = set()
+            for sequence in sequences:
+                if sequence in seen:
+                    duplicates += 1
+                seen.add(sequence)
+            for delta in deltas:
+                if delta > 1:
+                    gaps += delta - 1
+            first_ts = parsed[0]["rtp_timestamp"]
+            last_ts = parsed[-1]["rtp_timestamp"]
+            clock_rate = 8000 if first_pt in {0, 3, 4, 8, 11, 18} else 90000
+            duration = ((last_ts - first_ts) & 0xFFFFFFFF) / clock_rate if last_ts >= first_ts else 0.0
+            digest = hashlib.sha256(media).hexdigest()
+            src, sport, dst, dport = direction
+            payload_type_name = RTP_PAYLOAD_TYPE_NAMES.get(first_pt, "dynamic-or-reserved" if 96 <= first_pt <= 127 else "other")
+            raw_export = ""
+            wav_export = ""
+            reversed_wav_export = ""
+            if export_dir is not None:
+                export_dir.mkdir(parents=True, exist_ok=True)
+                safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{src}-{sport}-to-{dst}-{dport}-ssrc-{first_ssrc:08x}-pt-{first_pt}-{digest[:12]}")[:180]
+                raw_path = export_dir / f"{safe}.rtp-payload.bin"
+                if not raw_path.exists():
+                    raw_path.write_bytes(media)
+                raw_export = str(raw_path)
+                if first_pt in {0, 8}:
+                    try:
+                        pcm = audioop.ulaw2lin(media, 2) if first_pt == 0 else audioop.alaw2lin(media, 2)
+                        wav_path = export_dir / f"{safe}.decoded.wav"
+                        if not wav_path.exists():
+                            wav_write(wav_path, pcm, 2, 8000)
+                        wav_export = str(wav_path)
+                        reversed_path = export_dir / f"{safe}.reversed.wav"
+                        if not reversed_path.exists():
+                            samples = memoryview(pcm).cast("h")
+                            reversed_pcm = struct.pack("<" + "h" * len(samples), *samples[::-1])
+                            wav_write(reversed_path, reversed_pcm, 2, 8000)
+                        reversed_wav_export = str(reversed_path)
+                    except Exception:
+                        pass
+            indexes = [int(frame.get("index") or 0) for frame in parsed if frame.get("index")]
+            rows.append({
+                "kind": "rtp_media_stream",
+                "timestamp": parsed[0].get("timestamp_iso", ""),
+                "src": src,
+                "sport": sport,
+                "dst": dst,
+                "dport": dport,
+                "ssrc": f"{first_ssrc:08x}",
+                "payload_type": first_pt,
+                "payload_type_name": payload_type_name,
+                "packet_count": len(parsed),
+                "payload_bytes": len(media),
+                "sha256": digest,
+                "sequence_start": sequences[0],
+                "sequence_end": sequences[-1],
+                "sequence_gaps": gaps,
+                "duplicate_sequences": duplicates,
+                "rtp_timestamp_start": first_ts,
+                "rtp_timestamp_end": last_ts,
+                "estimated_duration_seconds": round(duration, 3),
+                "packet_index_start": min(indexes) if indexes else "",
+                "packet_index_end": max(indexes) if indexes else "",
+                "raw_payload_export": raw_export,
+                "decoded_audio_export": wav_export,
+                "reversed_audio_export": reversed_wav_export,
+                "manual_next_step": "RTP packets were grouped by SSRC/payload type and concatenated in capture order. Listen to normal and reversed WAV exports and inspect spectrograms manually; validate timestamp/sequence gaps, dynamic payload-type mapping from SDP, padding/extensions and out-of-order capture before treating transcription as evidence.",
+            })
+    return rows
+
+
 def analyze_raw_tcp_file_transfers(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None, max_exports: int = 80, max_bytes: int = 200 * 1024 * 1024) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     total_bytes = 0
@@ -8601,6 +8764,10 @@ def main() -> int:
     if raw_tcp_file_rows:
         write_jsonl(output_dir / "network_raw_tcp_files.jsonl", raw_tcp_file_rows)
     stream_stats["raw_tcp_file_transfers"] = len(raw_tcp_file_rows)
+    rtp_rows = analyze_rtp_streams(udp_streams, output_dir / "rtp_media_objects")
+    if rtp_rows:
+        write_jsonl(output_dir / "network_rtp_media.jsonl", rtp_rows)
+    stream_stats["rtp_media_streams"] = len(rtp_rows)
     indicators.extend(syn_indicators)
     identity_rows = []
     for transaction in transactions:
