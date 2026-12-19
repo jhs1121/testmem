@@ -189,6 +189,14 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return sniffed, metadata
     suffix = path.suffix.lower()
     lowered_name = path.name.lower()
+    cloudtrail_json_name = lowered_name.endswith((".json", ".jsonl", ".ndjson", ".json.gz"))
+    if cloudtrail_json_name:
+        try:
+            from .cloudtrail_forensics import looks_like_cloudtrail_file
+            if looks_like_cloudtrail_file(path):
+                return "cloud_object_dataset", {"layout": "aws_cloudtrail", "detection": "cloudtrail-schema"}
+        except Exception:
+            pass
     if suffix in {".json", ".jsonl", ".ndjson", ".csv"}:
         try:
             from .entra_forensics import looks_like_entra_signin_file

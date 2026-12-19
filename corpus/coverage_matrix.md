@@ -1,6 +1,6 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**44,257 个条目 / 48,359 个题目或挑战单元**，覆盖 **2,200+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**68,752 个条目 / 72,854 个题目或挑战单元**，覆盖 **3,900+ 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
@@ -405,6 +405,7 @@
 - Windows 防御规避/环境探测检测已补：Set-MpPreference、AmsiScanBuffer/amsi.dll patch、bcdedit safeboot、Set-PSReadlineOption SaveNothing、WMI/VMware/VirtualBox/Hyper-V 探测，以及 `Control\LSA` RunAsPPL=0 凭据保护关闭；HTB Business CTF 2025 Ghost Thread/Smoke & Mirrors/Phantom Check 题型已有规则覆盖。
 - PE 静态分析补齐真实 import table 与 TLS directory：解析 DLL/函数导入、TLS callback VA，并关联 CreateToolhelp32Snapshot/OpenProcess/VirtualAllocEx/WriteProcessMemory/CreateRemoteThread/ExitProcess 与目标进程字符串推断 TLS/远程线程注入链；仍要求人工反汇编验证，不把静态特征当成执行证明。公开 `deadweight.exe` 已解出 16 个 DLL、133 个导入函数和 2 个 TLS callback。
 - 云对象存储取证补齐 bucket policy + object index 关联：精确匹配 AWS wildcard 前缀，识别 `public*` 非目录边界导致的匿名可读前缀碰撞、敏感 backup/internal/private 对象、无条件 Deny 覆盖；NCTF 2026 leaky-prefix 精确区分 `assets/public-backup/db-snapshot-note.txt` 可匿名读取而 `internal/old-ctf-note.txt` 不可读，避免误选内部蜜罐 flag。
+- AWS CloudTrail 云控制面/数据面取证补齐：自动识别 AWSLogs 目录和 `.json.gz`，规范化 264 条公开事件并保留源文件哈希/eventID/raw-record hash/脱敏请求响应；公开 credential-compromise 案例精确关联 ci-build 创建并赋权 lab-ops-sync、被拒绝的 StopLogging、lab-ops-sync 对 `exports/customers` 的 64 次敏感读取，输出 critical provisioned-identity chain 和 CloudTrail analyst handoff。结果见 `corpus/validation/aws_cloudtrail_forensics_validation.json`。
 - NCTF 2026 小批量端到端验证：auth.log 噪声中按同源失败次数 + password 成功 + 同 PID USER_CMD 关联恢复命令；ZIP 中央目录外 orphan local header CRC 验证导出；全零 PNG magic 依据首个 IHDR 结构修复并解压 zTXt；多层 tar/gzip/zip 递归分流；strings-lie 明文假 flag 标记为 decoy 并导出 .rodata hex/objdump 供人工重建真 flag。
 - SQLite WAL 取证升级为证据安全 + 历史快照：直接解析 WAL header/frame salt 与累计 checksum，按 commit overlay 重建历史数据库，导出每个快照的 capped 表行 JSONL；通用 SQLite 提取先复制 db/wal/shm 再打开，避免 sqlite3 checkpoint 破坏原始 WAL。合成三提交验证可恢复已删除行：commit2 含 first、commit4 删除后不含 first，原始 WAL 字节不变。该能力直接覆盖 CryoVault “每个 WAL commit 重建快照/不打开原库”的核心取证要求。
 - ext4 底层取证补齐：无 Sleuth Kit 依赖解析 superblock/group descriptor/inode table，导出 inode 偏移、类型、crtime 及 `i_crtime_extra` 原始纳秒位，并拼接 unallocated blocks 供删除 git/zlib 对象雕刻；实现 Chronoglyph v1 HMAC 排列/tag 校验/10-bit payload/HMAC 认证解码，合成 160-inode 图像端到端通过，密钥不明文写入 handoff，导出认证 payload 与 inner encrypted region 供人工授权解密。

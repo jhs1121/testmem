@@ -904,6 +904,15 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
     if root.is_file():
+        cloudtrail_rows: list[dict[str, Any]] = []
+        try:
+            from .cloudtrail_forensics import looks_like_cloudtrail_file, analyze_cloudtrail_file, analyze_cloudtrail_behavior, write_cloudtrail_handoff
+            if looks_like_cloudtrail_file(root):
+                cloudtrail_rows = analyze_cloudtrail_file(root, root.parent)
+                cloudtrail_rows.extend(analyze_cloudtrail_behavior(cloudtrail_rows))
+                rows.extend(cloudtrail_rows)
+        except Exception:
+            pass
         if looks_like_m365_audit_file(root):
             rows.extend(analyze_m365_audit_file(root, root.parent))
         try:
@@ -938,14 +947,22 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             pass
         rows_path = output_dir / "cloud_forensics.jsonl"
         write_jsonl(rows_path, rows)
-        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}), "m365_defender_rows": sum(1 for row in rows if row.get("kind") in {"m365_defender_event", "graph_activity_event", "graph_mail_forward_or_send", "graph_inbox_rule_access", "power_automate_activity", "teams_activity", "cloud_file_download"}),
+        cloudtrail_event_count = sum(1 for row in rows if row.get("kind") == "cloudtrail_event")
+        cloudtrail_finding_count = sum(1 for row in rows if str(row.get("kind", "")).startswith("cloudtrail_") and row.get("kind") != "cloudtrail_event")
+        if cloudtrail_event_count or cloudtrail_finding_count:
+            write_jsonl(output_dir / "cloudtrail_events.jsonl", [row for row in rows if str(row.get("kind", "")).startswith("cloudtrail_")])
+            try:
+                write_cloudtrail_handoff(rows, output_dir, str(root))
+            except Exception:
+                pass
+        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "cloudtrail_events": cloudtrail_event_count, "cloudtrail_finding_rows": cloudtrail_finding_count, "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}), "m365_defender_rows": sum(1 for row in rows if row.get("kind") in {"m365_defender_event", "graph_activity_event", "graph_mail_forward_or_send", "graph_inbox_rule_access", "power_automate_activity", "teams_activity", "cloud_file_download"}),
         "workflow_exfiltration_rows": sum(1 for row in rows if row.get("kind") == "cloud_workflow_mail_exfiltration_chain"),
         "selective_file_exfiltration_rows": sum(1 for row in rows if row.get("kind") == "cloud_selective_file_exfiltration_lead"),
         "azure_activity_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_")), "azure_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_") and row.get("severity") in {"high", "critical"}), "azure_privilege_chain_rows": sum(1 for row in rows if row.get("kind") == "azure_privilege_persistence_chain"), "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain"), "email_header_rows": sum(1 for row in rows if str(row.get("kind", "")).startswith("email_")), "email_strong_spoofing_rows": sum(1 for row in rows if row.get("kind") == "email_strong_spoofing_indicator")}
         write_bec_chain_handoff(rows, output_dir)
         (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
         (output_dir / "cloud_analyst_handoff.md").write_text("# M365 audit analyst handoff\n\nRows preserve operation, user, ClientIP, ObjectId, parameters, source line/index and raw record. Pivot by user/IP/object/time; bursts are leads requiring review.\n", encoding="utf-8")
-        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "m365_defender_rows": handoff.get("m365_defender_rows", 0), "workflow_exfiltration_rows": handoff.get("workflow_exfiltration_rows", 0), "selective_file_exfiltration_rows": handoff.get("selective_file_exfiltration_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
+        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "m365_defender_rows": handoff.get("m365_defender_rows", 0), "workflow_exfiltration_rows": handoff.get("workflow_exfiltration_rows", 0), "selective_file_exfiltration_rows": handoff.get("selective_file_exfiltration_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0), "cloudtrail_events": handoff.get("cloudtrail_events", 0), "cloudtrail_finding_rows": handoff.get("cloudtrail_finding_rows", 0)}
     policies = sorted(root.rglob("*bucket*policy*.json")) + sorted(root.rglob("*policy*.json"))
     indexes = sorted(root.rglob("*object*index*.json")) + sorted(root.rglob("*bucket*index*.json"))
     used_pairs = set()
@@ -994,6 +1011,26 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             tar_paths.append(tar_path)
     for tar_path in tar_paths[:20]:
         rows.extend(analyze_oci_image_tar(tar_path, root, output_dir))
+    cloudtrail_rows: list[dict[str, Any]] = []
+    try:
+        from .cloudtrail_forensics import looks_like_cloudtrail_file, analyze_cloudtrail_file, analyze_cloudtrail_behavior
+        cloudtrail_paths = []
+        for pattern in ("*.json", "*.jsonl", "*.ndjson", "*.json.gz"):
+            for candidate in sorted(root.rglob(pattern)):
+                if len(cloudtrail_paths) >= 500:
+                    break
+                if candidate in cloudtrail_paths:
+                    continue
+                if "cloudtrail" in candidate.name.lower() or "cloudtrail" in str(candidate.parent).lower():
+                    if looks_like_cloudtrail_file(candidate):
+                        cloudtrail_paths.append(candidate)
+        for cloudtrail_path in cloudtrail_paths:
+            cloudtrail_rows.extend(analyze_cloudtrail_file(cloudtrail_path, root))
+        cloudtrail_rows.extend(analyze_cloudtrail_behavior(cloudtrail_rows))
+        rows.extend(cloudtrail_rows)
+    except Exception:
+        cloudtrail_rows = []
+
     m365_paths = []
     for pattern in ("*.json", "*.jsonl", "*.ndjson", "*.csv"):
         for candidate in sorted(root.rglob(pattern)):
@@ -1214,6 +1251,15 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             })
     rows_path = output_dir / "cloud_forensics.jsonl"
     write_jsonl(rows_path, rows)
+    cloudtrail_event_count = sum(1 for row in rows if row.get("kind") == "cloudtrail_event")
+    cloudtrail_finding_count = sum(1 for row in rows if str(row.get("kind", "")).startswith("cloudtrail_") and row.get("kind") != "cloudtrail_event")
+    if cloudtrail_event_count or cloudtrail_finding_count:
+        write_jsonl(output_dir / "cloudtrail_events.jsonl", [row for row in rows if str(row.get("kind", "")).startswith("cloudtrail_")])
+        try:
+            from .cloudtrail_forensics import write_cloudtrail_handoff
+            write_cloudtrail_handoff(rows, output_dir, str(root))
+        except Exception:
+            pass
     exposed = [row for row in rows if row.get("kind") == "cloud_s3_object_exposure" and row.get("anonymous_read")]
     collisions = [row for row in exposed if row.get("prefix_collision")]
     exported = [row for row in exposed if row.get("exported_object_path")]
@@ -1246,6 +1292,8 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         "azure_privilege_chain_rows": sum(1 for row in rows if row.get("kind") == "azure_privilege_persistence_chain"),
         "exchange_message_trace_rows": sum(1 for row in rows if str(row.get("kind", "")).startswith("exchange_")),
         "exchange_external_delivery_rows": sum(1 for row in rows if row.get("kind") == "exchange_external_message_trace"),
+        "cloudtrail_events": cloudtrail_event_count,
+        "cloudtrail_finding_rows": cloudtrail_finding_count,
         "manual_next_steps": [
             "Inspect non-latest cloud_s3_object_version rows for redacted secrets or removed notes before relying only on current objects.",
             "Start with cloud_s3_object_exposure rows where prefix_collision or sensitive_tokens is true.",
@@ -1256,12 +1304,13 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     write_bec_chain_handoff(rows, output_dir)
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
     md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`"]
+    if cloudtrail_event_count or cloudtrail_finding_count:
+        md.append(f"- CloudTrail events/findings: `{cloudtrail_event_count}`/`{cloudtrail_finding_count}`; handoff `{output_dir / 'cloudtrail_analyst_handoff.md'}`")
     if any(row.get("kind") == "cloud_bec_attack_chain" for row in rows):
         md.append(f"- BEC attack-chain handoff: `{output_dir / 'bec_attack_chain_handoff.md'}`")
     md.extend(["", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects. When `bec_attack_chain_handoff.md` exists, use it as the primary human continuation document for M365/BEC cases."])
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "m365_defender_rows": handoff.get("m365_defender_rows", 0), "workflow_exfiltration_rows": handoff.get("workflow_exfiltration_rows", 0), "selective_file_exfiltration_rows": handoff.get("selective_file_exfiltration_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
-
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "m365_defender_rows": handoff.get("m365_defender_rows", 0), "workflow_exfiltration_rows": handoff.get("workflow_exfiltration_rows", 0), "selective_file_exfiltration_rows": handoff.get("selective_file_exfiltration_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0), "cloudtrail_events": handoff.get("cloudtrail_events", 0), "cloudtrail_finding_rows": handoff.get("cloudtrail_finding_rows", 0)}
 
 def looks_like_cloud_dataset(path: Path) -> bool:
     if not path.is_dir():
@@ -1272,6 +1321,17 @@ def looks_like_cloud_dataset(path: Path) -> bool:
         return False
     if (any("bucket" in name and "policy" in name and name.endswith(".json") for name in names) and any("object" in name and "index" in name and name.endswith(".json") for name in names)) or any("versions" in name and name.endswith(".json") for name in names) or any("activity" in name and "log" in name and name.endswith(".csv") for name in names) or any("iam" in name and "export" in name and name.endswith(".json") for name in names):
         return True
+    try:
+        checked = 0
+        for child in path.rglob("*"):
+            checked += 1
+            if checked > 1000:
+                break
+            lowered = str(child).lower()
+            if child.is_file() and "cloudtrail" in lowered and child.name.lower().endswith((".json", ".jsonl", ".ndjson", ".json.gz")):
+                return True
+    except OSError:
+        pass
     try:
         for child in list(path.iterdir())[:100]:
             if child.is_file() and looks_like_m365_audit_file(child):
@@ -1331,6 +1391,9 @@ def run_cloud_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
         if bec_handoff_path.exists():
             bec_cur = conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, evidence_id, job_id, "analyst_handoff", "cloud-bec-correlation", "BEC Attack Chain Analyst Handoff", 1, str(bec_handoff_path), utc_now(), json.dumps({"primary_manual_handoff": True}, ensure_ascii=False)))
             bec_artifact_id = int(bec_cur.lastrowid)
+        cloudtrail_handoff_path = output_dir / "cloudtrail_analyst_handoff.md"
+        if cloudtrail_handoff_path.exists():
+            conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, evidence_id, job_id, "analyst_handoff", "cloudtrail-forensics", "CloudTrail Analyst Handoff", 1, str(cloudtrail_handoff_path), utc_now(), json.dumps({"primary_manual_handoff": True}, ensure_ascii=False)))
         conn.commit()
         final = {"output_dir": str(output_dir), "artifact_id": int(cur.lastrowid), "bec_handoff_artifact_id": bec_artifact_id, "bec_handoff_path": str(bec_handoff_path) if bec_handoff_path.exists() else "", **summary}
         update_job(conn, job_id, status="completed", progress=100, message=f"完成，{summary['rows']} 行云分析", result=final)

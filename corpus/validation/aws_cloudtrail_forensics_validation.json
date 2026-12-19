@@ -1,0 +1,20 @@
+{
+  "source": "ns2switch/irmind public fictional case-study-aws-credential-compromise CloudTrail corpus (13 gzip log files plus digest metadata).",
+  "validated": [
+    "Pretty-printed and line-delimited CloudTrail JSON/JSON.GZ records are normalized without requiring tshark or cloud access.",
+    "Normalized rows preserve source file, source SHA256, event index/line, eventID, canonical raw-record SHA256, identity/session fields, source IP, user agent, error code, resource ARNs and sanitized request/response objects; obvious secret-like parameter fields are hashed/redacted in derived output.",
+    "CloudTrail digest files produce integrity-evidence rows with digest object, fingerprint, algorithm and previous digest chain fields.",
+    "The public case yields exactly 264 normalized events and 5 non-event rows: 1 digest row plus 4 high-value behavior/correlation findings.",
+    "ci-build is linked to IAM persistence activity including self/created-user access keys, creation of lab-ops-sync, administrator policy attachment and a denied StopLogging attempt; the row explicitly distinguishes denied attempts from successful log interruption.",
+    "lab-ops-sync is linked to 64 sensitive customer-export object reads under exports/customers; benign operational health/probe and jobs/index bulk reads are not promoted as sensitive exfiltration leads.",
+    "Cross-event correlation emits a critical provisioned-identity activity chain: ci-build created/empowered lab-ops-sync, which was later used for bulk sensitive S3 reads.",
+    "AWSLogs directory layout and individual .json.gz CloudTrail files are auto-identified as cloud_object_dataset evidence; analyst handoff JSON/MD and cloudtrail_events.jsonl are generated for manual continuation."
+  ],
+  "tests": "test_cloudtrail_forensics.py: 3 passed, including exact public corpus counts and exact chain attribution.",
+  "caveats": [
+    "CloudTrail records API calls, not packet-level byte egress; bulk object reads are data-access evidence rather than standalone proof of exfiltration.",
+    "IAM creation/key/policy events can be legitimate provisioning. Correlation is an investigative lead requiring baseline, change-window and organizational validation.",
+    "Digest rows are integrity metadata, not proof of authenticity until digest signatures/hash chains are externally validated.",
+    "CloudTrail coverage is inherently incomplete if data events or regions/trails were not enabled, and derived normalized rows intentionally redact obvious secrets; original gzip files remain authoritative evidence."
+  ]
+}
