@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import struct
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -326,7 +328,7 @@ def scan_binary(path: Path, max_strings: int = 100000) -> dict[str, Any]:
     interesting = []
     for text in strings:
         lowered = text.lower()
-        if re.search(r"https?://|\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", text) or any(token in lowered for token in ["password", "passwd", "token", "apikey", "api_key", "secret", "private key", "flag{", "ransom", "bitcoin", "cmd.exe", "powershell", "/bin/sh", "chmod", "curl ", "wget "]):
+        if re.search(r"https?://|\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", text) or re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{4,200}\}", text) or any(token in lowered for token in ["password", "passwd", "token", "apikey", "api_key", "secret", "private key", "flag{", "ransom", "bitcoin", "cmd.exe", "powershell", "/bin/sh", "chmod", "curl ", "wget "]):
             interesting.append(text[:1500])
             if len(interesting) >= 1000:
                 break
@@ -346,6 +348,110 @@ def scan_binary(path: Path, max_strings: int = 100000) -> dict[str, Any]:
         "embedded_structure_hits": firmware_summary.get("embedded_magic_hits", 0),
     }
     return {"rows": rows, "summary": summary}
+
+
+def hex_dump_lines(data: bytes, base: int = 0, width: int = 16, max_bytes: int = 65536) -> list[str]:
+    lines = []
+    for offset in range(0, min(len(data), max_bytes), width):
+        chunk = data[offset:offset + width]
+        hex_part = " ".join(f"{byte:02x}" for byte in chunk)
+        ascii_part = "".join(chr(byte) if 32 <= byte < 127 else "." for byte in chunk)
+        lines.append(f"{base + offset:08x}  {hex_part:<{width * 3}}  {ascii_part}")
+    if len(data) > max_bytes:
+        lines.append(f"... truncated at {max_bytes} of {len(data)} bytes")
+    return lines
+
+
+def export_binary_intermediates(path: Path, rows: list[dict[str, Any]], output_dir: Path) -> dict[str, Any]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    data = path.read_bytes()
+    exports: dict[str, str] = {}
+    section_exports = []
+    for row in rows:
+        if row.get("kind") != "elf_section" or row.get("name") not in {".text", ".rodata", ".data", ".data.rel.ro"}:
+            continue
+        try:
+            offset = int(row.get("offset") or 0)
+            size = int(row.get("size") or 0)
+            address = int(str(row.get("address") or "0"), 16)
+        except (TypeError, ValueError):
+            continue
+        if offset < 0 or size <= 0 or size > 1024 * 1024 or offset >= len(data):
+            continue
+        blob = data[offset:offset + size]
+        safe_name = str(row.get("name") or "section").strip(".").replace("/", "_") or "section"
+        target = output_dir / f"elf_section_{safe_name}.hex.txt"
+        target.write_text("\n".join(hex_dump_lines(blob, base=address)) + "\n", encoding="utf-8")
+        section_exports.append({"section": row.get("name"), "path": str(target), "size": size, "address": hex(address), "file_offset": offset})
+    objdump = shutil.which("objdump")
+    if objdump and len(data) <= 20 * 1024 * 1024:
+        try:
+            completed = subprocess.run([objdump, "-d", "-M", "intel", str(path)], text=True, capture_output=True, timeout=12)
+            if completed.returncode == 0 and completed.stdout:
+                target = output_dir / "objdump_disassembly.txt"
+                target.write_text(completed.stdout[:4 * 1024 * 1024], encoding="utf-8", errors="replace")
+                exports["disassembly"] = str(target)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        try:
+            completed = subprocess.run([objdump, "-s", "-j", ".rodata", str(path)], text=True, capture_output=True, timeout=8)
+            if completed.returncode == 0 and "Contents of section" in completed.stdout:
+                target = output_dir / "objdump_rodata.hex.txt"
+                target.write_text(completed.stdout[:1024 * 1024], encoding="utf-8", errors="replace")
+                exports["rodata_dump"] = str(target)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    flag_strings = []
+    imports = []
+    tls_callbacks = []
+    for row in rows:
+        if row.get("kind") == "interesting_string" and re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{4,200}\}", str(row.get("text") or "")):
+            flag_strings.append(str(row.get("text"))[:1000])
+        elif row.get("kind") == "pe_import":
+            imports.extend(function.get("name") or f"ordinal:{function.get('ordinal')}" for function in row.get("functions", []))
+        elif row.get("kind") == "pe_tls_callbacks":
+            tls_callbacks.extend(row.get("callbacks") or [])
+    return {
+        "section_exports": section_exports,
+        "tool_exports": exports,
+        "flag_shaped_strings": flag_strings[:50],
+        "import_count": len(imports),
+        "tls_callbacks": tls_callbacks[:50],
+    }
+
+
+def write_binary_handoff(output_dir: Path, path: Path, result: dict[str, Any], intermediates: dict[str, Any]) -> None:
+    payload = {"file": str(path), "summary": result["summary"], **intermediates}
+    (output_dir / "binary_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [
+        "# Binary Analyst Handoff",
+        "",
+        f"- file: `{path}`",
+        f"- format: `{result['summary'].get('format')}` size `{result['summary'].get('size_bytes')}` entropy `{result['summary'].get('entropy')}`",
+        f"- PE/ELF imports or exported symbols are static leads only; they do not prove runtime execution.",
+        "",
+    ]
+    if intermediates.get("flag_shaped_strings"):
+        lines.extend(["## Flag-shaped strings (possible decoys)", ""])
+        for text in intermediates["flag_shaped_strings"][:20]:
+            lines.append(f"- `{text[:500]}`")
+        lines.append("")
+        lines.append("Do not submit a bare strings/grep hit without proving control flow uses it as the real output; stripped CTF binaries often plant decoys and derive the real flag in stack arithmetic.")
+        lines.append("")
+    if intermediates.get("section_exports"):
+        lines.extend(["## Section hex exports", ""])
+        for item in intermediates["section_exports"]:
+            lines.append(f"- `{item['section']}` address `{item['address']}` file offset `{item['file_offset']}`: `{item['path']}`")
+        lines.append("")
+    if intermediates.get("tool_exports"):
+        lines.extend(["## Disassembly/manual reversing exports", ""])
+        for name, value in intermediates["tool_exports"].items():
+            lines.append(f"- {name}: `{value}`")
+        lines.append("")
+    if intermediates.get("tls_callbacks"):
+        lines.extend(["## TLS callbacks", "", *[f"- `{value}`" for value in intermediates["tls_callbacks"]], "", "TLS callbacks execute before the normal entrypoint; disassemble them before attributing injection behavior.", ""])
+    lines.extend(["## Suggested manual continuation", "", "- Start with `objdump_disassembly.txt` around string xrefs and `.rodata` tables.", "- Treat recovered constants as hypotheses: reconstruct arithmetic/XOR loops offline, then verify against program behavior only in a disposable analysis environment.", "- For PE files, correlate import chains and TLS callbacks with process-name strings before concluding process injection."])
+    (output_dir / "binary_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -368,6 +474,8 @@ def run_binary_scan(case_path: str, evidence_id: int, max_strings: int = 100000)
         result = scan_binary(path, max_strings)
         rows_path = output_dir / "binary_rows.jsonl"
         write_jsonl(rows_path, result["rows"])
+        intermediates = export_binary_intermediates(path, result["rows"], output_dir)
+        write_binary_handoff(output_dir, path, result, intermediates)
         cur = conn.execute(
             """
             INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json)
@@ -375,8 +483,12 @@ def run_binary_scan(case_path: str, evidence_id: int, max_strings: int = 100000)
             """,
             (case_id, evidence_id, job_id, "program_binary", "binary-static", "Program Binary Static Analysis", len(result["rows"]), str(rows_path), utc_now(), json.dumps(result["summary"], ensure_ascii=False)),
         )
+        conn.execute(
+            "INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (case_id, evidence_id, job_id, "analyst_handoff", "binary-static", "Binary Analyst Handoff", 1, str(output_dir / "binary_analyst_handoff.md"), utc_now(), json.dumps({"sections": len(intermediates.get("section_exports", []))}, ensure_ascii=False)),
+        )
         conn.commit()
-        final = {"artifact_id": int(cur.lastrowid), "row_count": len(result["rows"]), "output_dir": str(output_dir), **result["summary"]}
+        final = {"artifact_id": int(cur.lastrowid), "row_count": len(result["rows"]), "output_dir": str(output_dir), "manual_exports": {name: value for name, value in intermediates.get("tool_exports", {}).items()}, **result["summary"]}
         update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(result['rows'])} 行二进制分析结果", result=final)
         return {"job_id": job_id, "status": "completed", **final}
     except Exception as exc:

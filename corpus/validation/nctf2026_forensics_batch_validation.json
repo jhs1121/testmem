@@ -1,0 +1,36 @@
+{
+  "source": "KAT4NA-007/NCTF-2026 public challenge repository",
+  "validated_locally": true,
+  "results": {
+    "auth-timeline": {
+      "status": "solved_end_to_end",
+      "correlation": "28 failed password attempts from one source followed by accepted password root login, same sshd PID 25605 USER_CMD decoded",
+      "answer_candidate": "NCTF{brut3f0rc3_th3n_succ3ss_0n_r00t}"
+    },
+    "zip-carve": {
+      "status": "solved_end_to_end",
+      "mechanism": "valid central directory plus one central-invisible orphaned local header at offset 100, deflate method 8, CRC verified",
+      "answer_candidate": "NCTF{orphan3d_l0cal_h34d3r_c4rv3d}"
+    },
+    "png-magic-fix": {
+      "status": "solved_end_to_end",
+      "mechanism": "all eight PNG signature bytes zeroed; first IHDR chunk used as structural evidence to repair magic, zTXt Comment decompressed",
+      "answer_candidate": "NCTF{png_m4gic_byt3s_r3st0r3d}"
+    },
+    "gzip-tar-nest": {
+      "status": "solved_end_to_end",
+      "mechanism": "recursive format-aware nested tar/gzip/zip/tar extraction through directory triage",
+      "answer_candidate": "NCTF{p33l1ng_th3_0ni0n_l4y3r_by_l4y3r}"
+    },
+    "strings-lie": {
+      "status": "manual_handoff_validated",
+      "mechanism": "fake flag-shaped string isolated as possible decoy; .text/.rodata section hex and objdump disassembly exported, exposing keytable at 0x20a0 and passphrase table at 0x20c0 for manual reconstruction",
+      "note": "Product deliberately does not claim automated control-flow proof or submit the bare strings hit."
+    },
+    "leaky-prefix": {
+      "status": "logic_solved_end_to_end_without_payloads",
+      "mechanism": "AWS public* wildcard prefix collision evaluated statically; public-backup object anonymous-readable, internal honeypot not exposed"
+    }
+  },
+  "manual_continuation": "Each workflow emits row-level offsets/PIDs/chunk metadata plus exported payloads, repaired files, hex dumps, disassembly or object copies so the analyst can independently continue rather than trusting automation."
+}

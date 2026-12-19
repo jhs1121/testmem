@@ -1502,6 +1502,101 @@ def extract_truncated_zip_local_members(archive_path: Path, payload_dir: Path, m
     return extracted, skipped, extracted_bytes
 
 
+def extract_orphan_zip_local_members(archive_path: Path, payload_dir: Path, max_files: int, max_bytes: int) -> tuple[int, list[dict[str, Any]]]:
+    """Extract local ZIP members absent from the central directory.
+
+    Normal ZIP readers trust the central directory. Challenge and anti-forensic
+    archives can append complete local members that are valid on disk but never
+    referenced centrally; export those separately instead of overwriting normal
+    members.
+    """
+    try:
+        data = archive_path.read_bytes()
+    except OSError:
+        return 0, []
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            central_names = {member.filename for member in archive.infolist()}
+    except Exception:
+        central_names = set()
+    rows: list[dict[str, Any]] = []
+    position = 0
+    extracted_bytes = 0
+    while len(rows) < max_files and extracted_bytes < max_bytes:
+        position = data.find(b"PK\x03\x04", position)
+        if position < 0 or position + 30 > len(data):
+            break
+        try:
+            _sig, _version, flags, method, mtime, mdate, crc32, compressed_size, uncompressed_size, name_len, extra_len = struct.unpack_from("<IHHHHHIIIHH", data, position)
+        except struct.error:
+            break
+        header_end = position + 30 + name_len + extra_len
+        plausible = 0 < name_len <= 4096 and extra_len <= 65535 and header_end <= len(data)
+        if not plausible:
+            position += 4
+            continue
+        name_bytes = data[position + 30:position + 30 + name_len]
+        try:
+            name = zip_member_display_name(name_bytes, flags)
+        except Exception:
+            name = name_bytes.decode("utf-8", "replace")
+        body_start = header_end
+        compressed_end = body_start + compressed_size if compressed_size else -1
+        row: dict[str, Any] = {
+            "kind": "zip_orphan_local_header",
+            "name": name,
+            "offset": position,
+            "method": method,
+            "flags": flags,
+            "compressed_size": compressed_size,
+            "uncompressed_size": uncompressed_size,
+            "crc32": f"{crc32:08x}",
+            "in_central_directory": name in central_names,
+            "encrypted": bool(flags & 1),
+        }
+        position = max(position + 4, compressed_end if compressed_end > position else position + 4)
+        if row["in_central_directory"]:
+            continue
+        if row["encrypted"] or method not in {0, 8} or not compressed_size or compressed_end > len(data) or compressed_size > max_bytes:
+            row["extraction_status"] = "skipped-unsupported-or-encrypted"
+            rows.append(row)
+            continue
+        compressed = data[body_start:compressed_end]
+        try:
+            if method == 0:
+                output = compressed
+            else:
+                output = zlib.decompress(compressed, -15)
+        except zlib.error as exc:
+            row["extraction_status"] = f"inflate-failed:{str(exc)[:120]}"
+            rows.append(row)
+            continue
+        if uncompressed_size and len(output) != uncompressed_size:
+            row["extraction_status"] = f"size-mismatch:{len(output)}!={uncompressed_size}"
+        elif (zlib.crc32(output) & 0xFFFFFFFF) != crc32:
+            row["extraction_status"] = "crc-mismatch"
+        else:
+            row["extraction_status"] = "extracted-crc-verified"
+        safe_parts = [part for part in name.replace("\\", "/").split("/") if part not in {"", ".", ".."}]
+        if not safe_parts:
+            rows.append(row)
+            continue
+        relative = "/".join(safe_parts)
+        target = payload_dir / "zip_orphaned_local" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(output[:max_bytes - extracted_bytes])
+        written = min(len(output), max_bytes - extracted_bytes)
+        extracted_bytes += written
+        row.update({
+            "exported_path": str(target),
+            "exported_bytes": written,
+            "sha256": hashlib.sha256(output[:written]).hexdigest(),
+            "manual_next_step": "This member is absent from the ZIP central directory, so ordinary unzip -l/zipinfo output hides it. Validate offset, method, compressed/uncompressed sizes and CRC before relying on content; the file is exported under zip_orphaned_local/ to avoid colliding with central-directory members.",
+        })
+        rows.append(row)
+    return len([row for row in rows if row.get("exported_path")]), rows
+
+
 def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata: dict[str, Any], archive_path: Path) -> dict[str, int]:
     """Index extracted archive files for manual continuation."""
     rows = []
@@ -1611,6 +1706,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
     extracted_bytes = 0
     password_used = False
     mode = ""
+    orphan_rows: list[dict[str, Any]] = []
     try:
         if looks_like_zip_archive(archive_path) or (archive_path.suffix.lower() == ".zip" and zip_local_header_present(archive_path)):
             mode = "zip"
@@ -1645,6 +1741,9 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             else:
                 try:
                     extracted, skipped, extracted_bytes, password_used = safe_extract_zip(archive_path, payload_dir, max_files, max_bytes, password)
+                    orphan_count, orphan_rows = extract_orphan_zip_local_members(archive_path, payload_dir, max_files, max_bytes)
+                    if orphan_count:
+                        mode = "zip-plus-orphan-local-members"
                 except (ValueError, zipfile.BadZipFile, NotImplementedError) as zip_error:
                     repaired_result = strip_zip_encryption_flags(archive_path, payload_dir, max_files, max_bytes)
                     if repaired_result:
@@ -1759,6 +1858,11 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
         raise
 
     content_root = extraction_content_root(payload_dir)
+    if orphan_rows:
+        orphan_path = output_dir / "zip_orphaned_local_members.jsonl"
+        with orphan_path.open("w", encoding="utf-8") as handle:
+            for row in orphan_rows:
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     metadata = {
         "mode": mode,
         "extracted_files": extracted,
@@ -1769,12 +1873,18 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
         "max_bytes": max_bytes,
         "limits_reached": skipped > 0,
         "content_root": str(content_root),
+        "zip_orphaned_local_members": len([row for row in orphan_rows if row.get("exported_path")]),
+        "zip_orphaned_local_rows_file": str(output_dir / "zip_orphaned_local_members.jsonl") if orphan_rows else "",
     }
     handoff_stats = write_archive_analyst_handoff(output_dir, payload_dir, metadata, archive_path)
     metadata["analyst_handoff"] = handoff_stats
     (output_dir / "extract-summary.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     rows_path = output_dir / "rows.jsonl"
     rows_path.write_text(json.dumps({**metadata, "archive": str(archive_path)}, ensure_ascii=False) + "\n", encoding="utf-8")
+    if orphan_rows:
+        with rows_path.open("a", encoding="utf-8") as handle:
+            for row in orphan_rows:
+                handle.write(json.dumps({**row, "archive": str(archive_path)}, ensure_ascii=False) + "\n")
     child = import_evidence(
         case_path,
         str(content_root),
@@ -1792,7 +1902,7 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
             "archive_extraction",
             "builtin",
             "Archive Extraction",
-            1,
+            1 + len(orphan_rows),
             str(rows_path),
             utc_now(),
             json.dumps({**metadata, "child_evidence_id": child["id"], "child_evidence_type": child["evidence_type"]}, ensure_ascii=False),
@@ -1821,6 +1931,9 @@ def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_f
         "child_evidence_id": child["id"],
         "child_evidence_type": child["evidence_type"],
         "child_label": child["label"],
+        "output_dir": str(output_dir),
+        "mode": mode,
+        "zip_orphaned_local_members": len([row for row in orphan_rows if row.get("exported_path")]),
     }
     update_job(conn, job_id, status="completed", progress=100, message=f"解包 {extracted} 个文件", result=result)
     audit(conn, "archive.extract", {"job_id": job_id, "extracted": extracted, "skipped": skipped, "child_evidence_id": child["id"]})

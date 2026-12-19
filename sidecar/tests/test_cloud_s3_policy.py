@@ -12,8 +12,8 @@ from macdfir_sidecar.evidence import detect_evidence_type
 FIXTURE = Path("/tmp/public-forensic-corpus/git/KAT4NA-007__NCTF-2026/challenges/leaky-prefix")
 
 
+@unittest.skipUnless(FIXTURE.exists(), "NCTF leaky-prefix fixture unavailable")
 class CloudS3PolicyTest(unittest.TestCase):
-    @unittest.skipUnless(FIXTURE.exists(), "NCTF leaky-prefix fixture unavailable")
     def test_public_star_prefix_collision_is_identified(self):
         self.assertTrue(looks_like_cloud_dataset(FIXTURE))
         evidence_type, _metadata = detect_evidence_type(FIXTURE)
@@ -30,6 +30,22 @@ class CloudS3PolicyTest(unittest.TestCase):
             self.assertFalse(exposure["internal/old-ctf-note.txt"]["answer_candidate"])
             handoff = (Path(td) / "cloud_analyst_handoff.md").read_text(encoding="utf-8")
             self.assertIn("prefix_collision", handoff)
+
+    def test_local_object_snapshot_is_exported_for_manual_handoff(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "snapshot"
+            (root / "objects" / "assets" / "public-backup").mkdir(parents=True)
+            (root / "objects" / "assets" / "public-backup" / "db-snapshot-note.txt").write_text("offline secret evidence", encoding="utf-8")
+            (root / "object-index.json").write_text((FIXTURE / "object-index.json").read_text(encoding="utf-8"), encoding="utf-8")
+            (root / "bucket-policy.json").write_text((FIXTURE / "bucket-policy.json").read_text(encoding="utf-8"), encoding="utf-8")
+            output = Path(td) / "out"
+            scan_cloud_dataset(root, output)
+            rows = [json.loads(line) for line in (output / "cloud_forensics.jsonl").open(encoding="utf-8")]
+            row = next(item for item in rows if item.get("key") == "assets/public-backup/db-snapshot-note.txt")
+            self.assertEqual(len(row["local_object_sha256"]), 64)
+            exported = Path(row["exported_object_path"])
+            self.assertTrue(exported.is_file())
+            self.assertEqual(exported.read_text(encoding="utf-8"), "offline secret evidence")
 
 
 if __name__ == "__main__":

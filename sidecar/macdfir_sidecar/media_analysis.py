@@ -76,6 +76,19 @@ try:
         gps = exif.get_ifd(0x8825) if hasattr(exif, "get_ifd") else {}
         if gps:
             row["gps_raw"] = {str(k): repr(v) for k, v in gps.items()}
+        if str(image.format or "").upper() == "PNG":
+            try:
+                chunks = png_text_chunks(open(path, "rb").read())
+                if chunks:
+                    row["png_text_chunks"] = chunks[:30]
+                    text_values = [str(item.get("keyword") or "") + "=" + str(item.get("text") or "") for item in chunks if item.get("text")]
+                    row["png_text_joined"] = "\n".join(text_values)[:12000]
+                    flag_matches = re.findall(r"[A-Za-z0-9_]+\{[^}\r\n]{4,200}\}", row["png_text_joined"])
+                    if flag_matches:
+                        row["answer_candidate"] = flag_matches[0]
+                    row["metadata_manual_next_step"] = "PNG ancillary text chunks were decoded from the repaired analysis copy. tEXt/zTXt/iTXt are metadata hypotheses: inspect chunk keyword/type/length and preserve the original file because repair may normalize CRCs, dimensions or scanline filters."
+            except Exception:
+                pass
         try:
             preview_dir = os.path.join(output_dir, "image_previews")
             os.makedirs(preview_dir, exist_ok=True)
@@ -2349,7 +2362,8 @@ try:
             data = open(path, "rb").read()
             magic_fixed = False
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-                if len(data) >= 8 and data[0] == 0x89 and data[1] == 0x50 and data[4:8] == b"\r\n\x1a\n":
+                first_chunk_looks_valid = len(data) >= 30 and data[12:16] == b"IHDR" and 1 <= struct.unpack(">I", data[8:12])[0] <= 1024
+                if (len(data) >= 8 and data[0] == 0x89 and data[1] == 0x50 and data[4:8] == b"\r\n\x1a\n") or first_chunk_looks_valid:
                     data = b"\x89PNG\r\n\x1a\n" + data[8:]
                     magic_fixed = True
                 else:

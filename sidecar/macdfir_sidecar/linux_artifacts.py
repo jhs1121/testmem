@@ -223,6 +223,42 @@ def parse_auth_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
                 "path": path,
                 "line_number": line_number,
             })
+        elif "USER_CMD" in message:
+            pid_match = re.search(r"audit\[(\d+)\]", message)
+            cmd_match = re.search(r'cmd="((?:[^"\\]|\\.)*)"', message)
+            uid_match = re.search(r"uid=(\d+)", message)
+            encoded_command = cmd_match.group(1).replace('\\"', '"') if cmd_match else ""
+            decoded_text = ""
+            decode_error = ""
+            b64_match = re.search(r"echo\s+([A-Za-z0-9+/=]{8,})\s*\|\s*base64\s+-d", encoded_command)
+            if b64_match:
+                token = b64_match.group(1)
+                try:
+                    decoded = base64.b64decode(token + "=" * (-len(token) % 4), validate=False)
+                    decoded_text = decoded.decode("utf-8", "replace")[:4000]
+                except Exception as exc:
+                    decode_error = str(exc)[:200]
+            redirect_match = re.search(r">\s*([^\s;|&]+)", encoded_command)
+            rows.append({
+                "timestamp": timestamp,
+                "host": host,
+                "event_type": "audit_user_cmd",
+                "auth_method": "",
+                "user": "",
+                "audit_pid": int(pid_match.group(1)) if pid_match else 0,
+                "uid": int(uid_match.group(1)) if uid_match else 0,
+                "sudo_target_user": "",
+                "sudo_command": "",
+                "audit_command": encoded_command[:4000],
+                "base64_decoded_text": decoded_text,
+                "base64_decode_error": decode_error,
+                "redirect_target": redirect_match.group(1) if redirect_match else "",
+                "source_ip": "",
+                "message": message[:500],
+                "path": path,
+                "line_number": line_number,
+                "manual_next_step": "Linux audit USER_CMD row correlated by audit PID. Decode embedded base64 as a hypothesis and preserve original cmd text; validate surrounding session/authentication rows before attributing execution.",
+            })
         elif "sudo:" in message or "session opened" in message or "session closed" in message:
             sudo_user = ""
             sudo_target = ""
@@ -255,6 +291,52 @@ def parse_auth_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
                 "path": path,
                 "line_number": line_number,
                 "manual_next_step": "Linux auth sudo/session row. Sudo command strings are truncated for pivoting and do not prove successful completion without surrounding audit/journal evidence; session rows require matching open/close events.",
+            })
+    failures: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in rows:
+        if row.get("event_type") == "login_failed" and row.get("source_ip"):
+            failures.setdefault((str(row.get("source_ip")), str(row.get("user") or "")), []).append(row)
+    for row in rows:
+        if row.get("event_type") == "login_success":
+            pid_match = re.search(r"sshd\[(\d+)\]", str(row.get("message") or ""))
+            row["sshd_pid"] = int(pid_match.group(1)) if pid_match else 0
+    audit_rows = [row for row in rows if row.get("event_type") == "audit_user_cmd" and row.get("audit_pid")]
+    for success in [row for row in rows if row.get("event_type") == "login_success"]:
+        source_ip = str(success.get("source_ip") or "")
+        user = str(success.get("user") or "")
+        same_user_failures = failures.get((source_ip, user), [])
+        related_failures = [item for items in [value for (ip, _user), value in failures.items() if ip == source_ip] for item in items]
+        pid = int(success.get("sshd_pid") or 0)
+        commands = [row for row in audit_rows if int(row.get("audit_pid") or 0) == pid]
+        if str(success.get("auth_method")) == "password" and len(related_failures) >= 5:
+            decoded_payloads = [row.get("base64_decoded_text") or "" for row in commands if row.get("base64_decoded_text")]
+            answer_candidate = ""
+            for payload in decoded_payloads:
+                flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{4,200}\}", payload)
+                if flag_match:
+                    answer_candidate = flag_match.group(0)
+                    break
+            rows.append({
+                "timestamp": success.get("timestamp"),
+                "host": success.get("host"),
+                "event_type": "suspected_ssh_bruteforce_compromise",
+                "severity": "critical" if commands else "high",
+                "auth_method": success.get("auth_method"),
+                "user": user,
+                "source_ip": source_ip,
+                "sshd_pid": pid,
+                "failed_attempts_same_source": len(related_failures),
+                "failed_attempts_same_user": len(same_user_failures),
+                "failed_attempt_lines": [row.get("line_number") for row in related_failures[:80]],
+                "accepted_line": success.get("line_number"),
+                "audit_command_lines": [row.get("line_number") for row in commands],
+                "audit_commands": [row.get("audit_command") for row in commands[:10]],
+                "base64_decoded_text": "\n".join(decoded_payloads[:10]),
+                "redirect_targets": [row.get("redirect_target") for row in commands if row.get("redirect_target")],
+                "answer_candidate": answer_candidate,
+                "path": success.get("path"),
+                "line_number": success.get("line_number"),
+                "manual_next_step": "High-confidence correlation lead: repeated password failures from the same source, followed by accepted password login. Validate ordering in raw syslog (some challenge logs are intentionally shuffled), then inspect same-PID USER_CMD rows and decoded payloads manually before treating them as attacker-executed commands.",
             })
     return rows
 

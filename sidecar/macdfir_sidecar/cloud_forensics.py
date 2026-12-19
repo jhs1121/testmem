@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -84,7 +86,7 @@ def statement_rows(policy: dict[str, Any], source_file: str) -> list[dict[str, A
     return rows
 
 
-def analyze_s3_policy_objects(policy: dict[str, Any], index: dict[str, Any], policy_file: str, index_file: str) -> list[dict[str, Any]]:
+def analyze_s3_policy_objects(policy: dict[str, Any], index: dict[str, Any], policy_file: str, index_file: str, root: Path | None = None, output_dir: Path | None = None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     bucket = str(index.get("Name") or "")
     contents = index.get("Contents") or []
@@ -126,6 +128,26 @@ def analyze_s3_policy_objects(policy: dict[str, Any], index: dict[str, Any], pol
         intended_public = len(segments) >= 2 and segments[-2] == "public" or key.startswith("public/")
         prefix_collision = exposed and not intended_public and any("/public*" in item["resource"] or "public*" in item["resource"].rsplit("/", 1)[-1] for item in matching_allow)
         sensitive_tokens = [token for token in SENSITIVE_KEY_TOKENS if token in key.lower()]
+        local_path = ""
+        local_sha256 = ""
+        exported_path = ""
+        if root is not None:
+            candidates = [root / "objects" / key, root / key]
+            for candidate in candidates:
+                try:
+                    if candidate.is_file() and candidate.resolve().is_relative_to(root.resolve()):
+                        local_path = str(candidate)
+                        data = candidate.read_bytes()
+                        local_sha256 = hashlib.sha256(data).hexdigest()
+                        if output_dir is not None and exposed:
+                            safe_key = re.sub(r"[^A-Za-z0-9._/-]", "_", key).strip("/") or "object"
+                            destination = output_dir / "exported_objects" / safe_key
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(candidate, destination)
+                            exported_path = str(destination)
+                        break
+                except (OSError, ValueError):
+                    continue
         rows.append({
             "kind": "cloud_s3_object_exposure",
             "severity": "critical" if exposed and sensitive_tokens else "high" if exposed and not intended_public else "info",
@@ -141,6 +163,9 @@ def analyze_s3_policy_objects(policy: dict[str, Any], index: dict[str, Any], pol
             "sensitive_tokens": sensitive_tokens,
             "matching_allow": matching_allow,
             "matching_unconditional_deny": matching_deny,
+            "local_object_path": local_path,
+            "local_object_sha256": local_sha256,
+            "exported_object_path": exported_path,
             "source_policy": policy_file,
             "source_index": index_file,
             "answer_candidate": key if exposed and (prefix_collision or sensitive_tokens) else "",
@@ -176,17 +201,19 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             if not isinstance(index.get("Contents"), list):
                 continue
             relative_index = str(index_path.relative_to(root)) if str(index_path).startswith(str(root)) else index_path.name
-            rows.extend(analyze_s3_policy_objects(policy, index, relative_policy, relative_index))
+            rows.extend(analyze_s3_policy_objects(policy, index, relative_policy, relative_index, root, output_dir))
     rows_path = output_dir / "cloud_forensics.jsonl"
     write_jsonl(rows_path, rows)
     exposed = [row for row in rows if row.get("kind") == "cloud_s3_object_exposure" and row.get("anonymous_read")]
     collisions = [row for row in exposed if row.get("prefix_collision")]
+    exported = [row for row in exposed if row.get("exported_object_path")]
     handoff = {
         "evidence_root": str(root),
         "rows_file": str(rows_path),
         "objects_evaluated": sum(1 for row in rows if row.get("kind") == "cloud_s3_object_exposure"),
         "anonymous_readable_objects": len(exposed),
         "prefix_collision_objects": len(collisions),
+        "exported_objects": len(exported),
         "manual_next_steps": [
             "Start with cloud_s3_object_exposure rows where prefix_collision or sensitive_tokens is true.",
             "AWS wildcard `public*` is not the same as directory `public/`; compare resource pattern and object key exactly.",
@@ -194,9 +221,9 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         ],
     }
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
-    md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", "", "Prioritize rows with `prefix_collision` or sensitive path tokens; validate authorization before fetching live cloud objects."]
+    md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", "", "Prioritize rows with `prefix_collision` or sensitive path tokens; validate authorization before fetching live cloud objects."]
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions)}
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported)}
 
 
 def looks_like_cloud_dataset(path: Path) -> bool:
