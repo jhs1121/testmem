@@ -14,6 +14,7 @@ from .evidence import get_evidence
 from .jobs import create_job, update_job
 from .mobile_apps import carve_sqlite_btree_records
 from .sqlite_media_extract import extract_sqlite_embedded_media
+from .sqlite_wal_forensics import analyze_sqlite_wal_if_present, stage_sqlite_with_wal
 
 
 def json_value(value: Any) -> Any:
@@ -149,12 +150,14 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
     output_dir = root / "artifacts" / f"job_{job_id}"
     output_dir.mkdir(parents=True, exist_ok=True)
     update_job(conn, job_id, status="running", progress=10, message="枚举 SQLite 表结构")
+    staged_db, staged_copies = stage_sqlite_with_wal(db_path, output_dir)
+    wal_summary = analyze_sqlite_wal_if_present(db_path, output_dir)
 
     artifacts = []
     total_rows = 0
     errors = []
     try:
-        source = sqlite3.connect(str(db_path))
+        source = sqlite3.connect(str(staged_db))
         source.row_factory = sqlite3.Row
         table_rows = source.execute(
             "SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
@@ -250,6 +253,26 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
         (case_id, evidence_id, job_id, "sqlite_embedded_media", "sqlite-embedded-media", "SQLite Embedded Media/Payloads", len(embedded_rows), str(embedded_path), utc_now(), json.dumps({"error": embedded_error, "manual_next_step": "Exported payloads live under sqlite_media_exports with table/rowid/column provenance."}, ensure_ascii=False)),
     )
     artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_embedded_media", "row_count": len(embedded_rows), "columns": []})
+    if wal_summary and wal_summary.get("status") == "completed":
+        wal_dir = output_dir / "sqlite_wal_forensics"
+        wal_frames_path = wal_dir / "sqlite_wal_frames.jsonl"
+        wal_commits_path = wal_dir / "sqlite_wal_commits.jsonl"
+        wal_frame_count = sum(1 for line in wal_frames_path.open(encoding="utf-8")) if wal_frames_path.exists() else 0
+        wal_commit_rows = sum(1 for line in wal_commits_path.open(encoding="utf-8")) if wal_commits_path.exists() else 0
+        cur = conn.execute(
+            "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (case_id, evidence_id, job_id, "sqlite_wal_frames", "sqlite-wal-forensics", "SQLite WAL Frame Forensics", wal_frame_count, str(wal_frames_path), utc_now(), json.dumps({"commits": wal_summary.get("commits", 0), "salt_mismatch_frames": wal_summary.get("wal_header", {}).get("salt_mismatch_frames", 0), "checksum_mismatch_frames": wal_summary.get("wal_header", {}).get("checksum_mismatch_frames", 0)}, ensure_ascii=False)),
+        )
+        artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_wal_frames", "row_count": wal_frame_count, "columns": []})
+        cur = conn.execute(
+            "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (case_id, evidence_id, job_id, "sqlite_wal_snapshots", "sqlite-wal-forensics", "SQLite WAL Commit Snapshots", wal_commit_rows, str(wal_commits_path), utc_now(), json.dumps({"snapshots_exported": wal_summary.get("snapshots_exported", 0), "manual_next_step": "Open only copied snapshots under wal_snapshots; never open original DB/WAL directly because sqlite may checkpoint evidence."}, ensure_ascii=False)),
+        )
+        artifacts.append({"artifact_id": int(cur.lastrowid), "name": "sqlite_wal_commit_snapshots", "row_count": wal_commit_rows, "columns": []})
+        conn.execute(
+            "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (case_id, evidence_id, job_id, "analyst_handoff", "sqlite-wal-forensics", "SQLite WAL Analyst Handoff", 1, str(wal_dir / "sqlite_wal_analyst_handoff.md"), utc_now(), "{}"),
+        )
     conn.commit()
     result = {
         "table_count": len(table_rows) if "table_rows" in locals() else 0,
@@ -258,6 +281,9 @@ def extract_sqlite_database(case_path: str, evidence_id: int, max_rows_per_table
         "artifacts": artifacts,
         "errors": errors + ([{"table": "embedded-media", "error": embedded_error}] if embedded_error else []),
         "output_dir": str(output_dir),
+        "staged_sqlite_copy": str(staged_db),
+        "staged_wal_copy": staged_copies.get("wal", ""),
+        "wal_forensics": {key: wal_summary.get(key) for key in ("status", "frames", "commits", "snapshots_exported", "image_size_cap_hit")} if wal_summary else None,
     }
     status = "completed" if artifacts or not errors else "failed"
     update_job(

@@ -1,0 +1,11 @@
+{
+  "validated_locally": true,
+  "scenario": "synthetic live SQLite WAL with wal_autocheckpoint=0 and insert/insert/delete across four commits",
+  "frames": 5,
+  "commits": 4,
+  "checksum_validation": "WAL header checksum and cumulative frame checksums matched exactly in the synthetic validation",
+  "historical_recovery": "commit 1 empty, commit 2 contains first, commit 3 contains first+second, commit 4 contains only second after deletion",
+  "evidence_safety": "generic SQLite extraction copies db/wal/shm before sqlite3 opens anything; original WAL bytes were identical after analysis",
+  "manual_continuation": "wal_snapshots/ contains reconstructed database copies; wal_snapshot_rows/ contains capped per-commit JSONL rows; frame rows preserve exact offsets, salts, checksums and page hashes for omitted-commit manual reconstruction",
+  "ctf_relevance": "Addresses the core primitive required by CryoVault Finals writeups involving historical SQLite snapshots and evicted rows, without claiming application-specific Yjs/display-list semantics."
+}
