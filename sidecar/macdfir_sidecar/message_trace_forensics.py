@@ -27,20 +27,54 @@ def looks_like_message_trace_file(path: Path) -> bool:
     except Exception:
         return False
     lowered = sample.lower()
-    return ("senderaddress" in lowered and "recipientaddress" in lowered and "messageid" in lowered) or ("sender" in lowered and "recipient" in lowered and "subject" in lowered and "message_id" in lowered)
+    return ("senderaddress" in lowered and ("recipientaddress" in lowered or "recipients" in lowered) and ("messageid" in lowered or "messagetraceid" in lowered or "internetmessageid" in lowered)) or ("sender" in lowered and "recipient" in lowered and "subject" in lowered and ("message_id" in lowered or "internetmessageid" in lowered))
+
+
+def first_value(value: Any) -> str:
+    if isinstance(value, list):
+        if not value:
+            return ""
+        first = value[0]
+        if isinstance(first, dict):
+            return str(first.get("address") or first.get("email") or first.get("recipient") or first)
+        return str(first)
+    if isinstance(value, dict):
+        return str(value.get("address") or value.get("email") or value.get("recipient") or "")
+    return str(value or "")
 
 
 def normalize_trace_record(row: dict[str, Any]) -> dict[str, Any]:
+    recipients = row.get("RecipientAddress") or row.get("recipientAddress") or row.get("Recipients") or row.get("recipients") or row.get("recipient") or row.get("to") or ""
+    recipient_list = recipients if isinstance(recipients, list) else [recipients]
+    normalized_recipients = []
+    for item in recipient_list:
+        text = first_value(item)
+        if text:
+            normalized_recipients.append(text)
+    recipient = normalized_recipients[0] if normalized_recipients else first_value(recipients)
     return {
-        "timestamp": row.get("Received") or row.get("received") or row.get("timestamp") or row.get("Date") or row.get("date") or "",
-        "sender": row.get("SenderAddress") or row.get("senderAddress") or row.get("sender") or row.get("from") or "",
-        "recipient": row.get("RecipientAddress") or row.get("recipientAddress") or row.get("recipient") or row.get("to") or "",
+        "timestamp": row.get("Received") or row.get("received") or row.get("timestamp") or row.get("Date") or row.get("date") or row.get("createdDateTime") or "",
+        "sender": first_value(row.get("SenderAddress") or row.get("senderAddress") or row.get("sender") or row.get("from") or ""),
+        "recipient": recipient,
+        "recipients": normalized_recipients,
         "subject": row.get("Subject") or row.get("subject") or "",
-        "status": row.get("Status") or row.get("status") or "",
-        "message_id": row.get("MessageId") or row.get("messageId") or row.get("message_id") or "",
-        "from_ip": row.get("FromIP") or row.get("fromIP") or row.get("from_ip") or row.get("clientIp") or "",
+        "status": row.get("Status") or row.get("status") or row.get("deliveryStatus") or "",
+        "message_id": row.get("MessageId") or row.get("messageId") or row.get("message_id") or row.get("MessageTraceId") or row.get("messageTraceId") or row.get("internetMessageId") or "",
+        "from_ip": row.get("FromIP") or row.get("fromIP") or row.get("from_ip") or row.get("clientIp") or row.get("ClientIP") or "",
         "raw": row,
     }
+
+
+def expand_trace_records(row: dict[str, Any]) -> list[dict[str, Any]]:
+    recipients = row.get("recipients") or []
+    if len(recipients) <= 1:
+        return [row]
+    expanded = []
+    for recipient in recipients:
+        clone = dict(row)
+        clone["recipient"] = recipient
+        expanded.append(clone)
+    return expanded
 
 
 def parse_message_trace(path: Path, max_bytes: int = 128 * 1024 * 1024) -> tuple[list[dict[str, Any]], str]:
@@ -55,7 +89,7 @@ def parse_message_trace(path: Path, max_bytes: int = 128 * 1024 * 1024) -> tuple
         try:
             for row in csv.DictReader(io.StringIO(text)):
                 if row:
-                    records.append(normalize_trace_record(dict(row)))
+                    records.extend(expand_trace_records(normalize_trace_record(dict(row))))
             return [row for row in records if row.get("sender") or row.get("recipient")], "csv"
         except Exception:
             pass
@@ -64,7 +98,7 @@ def parse_message_trace(path: Path, max_bytes: int = 128 * 1024 * 1024) -> tuple
         candidates = obj if isinstance(obj, list) else obj.get("value") if isinstance(obj, dict) and isinstance(obj.get("value"), list) else []
         for item in candidates:
             if isinstance(item, dict):
-                records.append(normalize_trace_record(item))
+                records.extend(expand_trace_records(normalize_trace_record(item)))
         if records:
             return records, "json"
     except Exception:
@@ -75,7 +109,7 @@ def parse_message_trace(path: Path, max_bytes: int = 128 * 1024 * 1024) -> tuple
         except Exception:
             continue
         if isinstance(item, dict):
-            records.append(normalize_trace_record(item))
+            records.extend(expand_trace_records(normalize_trace_record(item)))
     return records, "ndjson" if records else "unrecognized"
 
 

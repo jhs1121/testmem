@@ -91,5 +91,17 @@ class MessageTraceForensicsTests(unittest.TestCase):
             self.assertTrue(any(row.get("source_file_name") == "Supplier_Master_Bank_Details.xlsx" for row in sharing))
 
 
+    def test_json_trace_recipient_array_and_internet_message_id(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "trace.json"
+            path.write_text(json.dumps({"value": [{"createdDateTime": "2026-07-14T09:12:00Z", "senderAddress": "kwabena.mensah@adinkra-logistics.com", "recipients": [{"address": "k.mensah.finance@secure-mailbox-inbox.com"}, {"address": "archive@adinkra-logistics.com"}], "subject": "supplier master", "internetMessageId": "<trace-1>", "clientIp": "203.0.113.66"}]}), encoding="utf-8")
+            rows = analyze_message_trace_file(path, Path(td))
+            external = next(row for row in rows if row["kind"] == "exchange_external_message_trace")
+            self.assertEqual(external["recipient"], "k.mensah.finance@secure-mailbox-inbox.com")
+            self.assertEqual(external["message_id"], "<trace-1>")
+            self.assertEqual(external["from_ip"], "203.0.113.66")
+            self.assertTrue(any(row.get("recipient") == "archive@adinkra-logistics.com" for row in rows))
+
+
 if __name__ == "__main__":
     unittest.main()

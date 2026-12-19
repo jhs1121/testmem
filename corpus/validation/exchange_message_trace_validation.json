@@ -29,7 +29,10 @@
     "timestamp-ordered BEC attack-chain reconstruction",
     "IP egress attribution caveats and documentation-range classification",
     "payment-release decision support",
-    "evidence-specific containment recommendations"
+    "evidence-specific containment recommendations",
+    "JSON/NDJSON recipient-array expansion",
+    "internetMessageId/MessageTraceId normalization",
+    "recipient object address normalization"
   ],
   "manual_handoff_properties": [
     "MessageId",
@@ -42,6 +45,6 @@
     "external recipient aggregates",
     "exact signin/audit record references in attack chain"
   ],
-  "tests": "3 passed in focused RedHat end-to-end suite",
+  "tests": "4 passed in focused message trace suite",
   "limits": "Message trace proves delivery metadata, not content or sender intent; internal-domain inference and cross-log attack-chain rows are leads requiring analyst validation"
 }
