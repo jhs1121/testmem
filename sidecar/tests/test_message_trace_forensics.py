@@ -45,6 +45,12 @@ class MessageTraceForensicsTests(unittest.TestCase):
             self.assertEqual(summary["cloud_bec_attack_chain_rows"], 1)
             self.assertGreaterEqual(summary["exchange_external_delivery_rows"], 1)
             rows = [json.loads(line) for line in (Path(td) / "cloud_forensics.jsonl").read_text(encoding="utf-8").splitlines()]
+            handoff_path = Path(td) / "bec_attack_chain_handoff.md"
+            self.assertTrue(handoff_path.exists())
+            handoff_text = handoff_path.read_text(encoding="utf-8")
+            self.assertIn("payment safety lead", handoff_text)
+            self.assertIn("Correlated sequence", handoff_text)
+            self.assertIn("strong-authentication-method modification", handoff_text)
             chain = next(row for row in rows if row["kind"] == "cloud_bec_attack_chain")
             self.assertEqual(chain["oauth_app_display_name"], "MailSync Pro")
             self.assertIn("k.mensah.finance@secure-mailbox-inbox.com", chain["forwarding_addresses"])

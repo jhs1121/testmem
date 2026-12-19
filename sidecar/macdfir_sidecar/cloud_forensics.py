@@ -665,6 +665,47 @@ def sequence_time_key(value: Any) -> str:
         return text
 
 
+def write_bec_chain_handoff(rows: list[dict[str, Any]], output_dir: Path) -> None:
+    chains = [row for row in rows if row.get("kind") == "cloud_bec_attack_chain"]
+    if not chains:
+        return
+    lines = ["# BEC attack-chain analyst handoff", "", "This is evidence-linked correlation, not standalone proof. Validate every referenced source row before testimony or automated containment.", ""]
+    for chain_index, chain in enumerate(chains, 1):
+        lines.extend([
+            f"## Chain {chain_index}: `{chain.get('user', '')}`",
+            "",
+            f"- suspected ingress IP: `{chain.get('ip_address', '')}` (`{chain.get('attacker_ip_context', {}).get('classification', 'unknown')}`)",
+            f"- initial-access failures: `{chain.get('initial_access_failures', 0)}` starting `{chain.get('initial_access_first_time', '')}`; baseline IPs `{', '.join(chain.get('baseline_signin_ips', []))}`",
+            f"- persistence: `{'; '.join(chain.get('persistence_mechanisms', []))}`",
+            f"- OAuth app/scopes: `{chain.get('oauth_app_display_name', '')}` / `{', '.join(chain.get('oauth_scopes', []))}`",
+            f"- forwarding targets: `{', '.join(chain.get('forwarding_addresses', []))}`",
+            f"- file evidence: `{', '.join(chain.get('file_names', []))}`",
+            f"- sharing operations: `{', '.join(chain.get('sharing_operations', []))}`",
+            f"- external recipients/subjects: `{', '.join(chain.get('external_message_recipients', []))}` / `{'; '.join(chain.get('external_message_subjects', []))}`",
+            f"- spoofed email subjects: `{'; '.join(chain.get('spoofed_email_subjects', []))}`",
+            f"- reply-to values: `{'; '.join(chain.get('email_reply_to_values', []))}`",
+            f"- attachments: `{', '.join(chain.get('email_attachment_names', []))}`",
+            f"- cleanup operations: `{', '.join(chain.get('cleanup_operations', []))}`",
+            f"- mailbox item accesses: `{chain.get('mail_access_count', 0)}`",
+            f"- payment safety lead: `{chain.get('payment_safety_lead', '')}`",
+            "",
+            "### Header anomalies",
+        ])
+        for anomaly in chain.get("email_header_anomalies", [])[:100]:
+            lines.append(f"- {anomaly}")
+        lines.extend(["", "### Evidence-specific containment recommendations"])
+        for step in chain.get("recommended_containment", [])[:100]:
+            lines.append(f"- {step}")
+        lines.extend(["", "### Correlated sequence", "", "| time | phase | operation | record | summary |", "|---|---|---|---|---|"])
+        for item in chain.get("correlated_sequence", [])[:200]:
+            summary = str(item.get("summary") or "").replace("|", "\|")[:180]
+            lines.append(f"| `{item.get('timestamp', '')}` | {item.get('phase', '')} | `{item.get('operation', '')}` | `{item.get('record_index', '')}` | {summary} |")
+        lines.extend(["", "### Attribution caveat", "", str(chain.get("attribution_assessment", "")), ""])
+    (output_dir / "bec_attack_chain_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    serializable = [{"chain_index": index, **chain} for index, chain in enumerate(chains, 1)]
+    (output_dir / "bec_attack_chain_handoff.json").write_text(json.dumps(serializable, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+
+
 def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
@@ -698,6 +739,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         rows_path = output_dir / "cloud_forensics.jsonl"
         write_jsonl(rows_path, rows)
         handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}), "azure_activity_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_")), "azure_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_") and row.get("severity") in {"high", "critical"}), "azure_privilege_chain_rows": sum(1 for row in rows if row.get("kind") == "azure_privilege_persistence_chain"), "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain"), "email_header_rows": sum(1 for row in rows if str(row.get("kind", "")).startswith("email_")), "email_strong_spoofing_rows": sum(1 for row in rows if row.get("kind") == "email_strong_spoofing_indicator")}
+        write_bec_chain_handoff(rows, output_dir)
         (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
         (output_dir / "cloud_analyst_handoff.md").write_text("# M365 audit analyst handoff\n\nRows preserve operation, user, ClientIP, ObjectId, parameters, source line/index and raw record. Pivot by user/IP/object/time; bursts are leads requiring review.\n", encoding="utf-8")
         return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
@@ -962,8 +1004,12 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             "Do not treat objects containing flag-shaped text as publicly readable unless policy exposure proves it.",
         ],
     }
+    write_bec_chain_handoff(rows, output_dir)
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
-    md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`", "", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects."]
+    md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`"]
+    if any(row.get("kind") == "cloud_bec_attack_chain" for row in rows):
+        md.append(f"- BEC attack-chain handoff: `{output_dir / 'bec_attack_chain_handoff.md'}`")
+    md.extend(["", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects. When `bec_attack_chain_handoff.md` exists, use it as the primary human continuation document for M365/BEC cases."])
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
 
