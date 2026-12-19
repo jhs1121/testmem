@@ -1,0 +1,34 @@
+{
+  "case": "Malware-Traffic-Analysis.net 2026-09-10 AMOS (Atomic macOS) Stealer infection",
+  "validated_at": "2026-12-19",
+  "evidence": {
+    "pcap": "2026-09-10-AMOS-Stealer-infection-traffic.pcap (4470 packets)",
+    "files": "hkitfxme Mach-O dropper, AccountsHelper/mdworker_shared persistent binaries, LaunchDaemon plists, .service bash loops"
+  },
+  "results": {
+    "clickfix_stealer_panel_chain": {
+      "kind": "clickfix_stealer_panel_chain",
+      "panel": "165.22.199.85",
+      "victim": "10.9.10.26",
+      "stages": ["9 telemetry events (stage, started)", "join/register", "19 task polls for task-id", "task acknowledgment", "device-info upload"],
+      "victim_fingerprint": {"os": "macOS", "os_version": "26.6.2", "arch": "arm64", "locale": "en_US"},
+      "behavioral_only_no_family_attribution": true,
+      "analyst_handoff_written": true
+    },
+    "launchd_persistence": {
+      "com_apple_accountsd_helper": {"severity": "critical", "apple_masquerade_label": true, "hidden_dotfile_execution": true, "interpreter": "/bin/bash", "runatload_keepalive": true},
+      "com_apple_metadata_mds_worker": {"severity": "critical", "apple_masquerade_label": true, "hidden_dotfile_execution": true},
+      "plist_content_detection_for_renamed_txt_files": true
+    },
+    "macho_static": {
+      "universal_binary_slices": "x86_64+arm64 per binary",
+      "dylibs_imports_entropy_exported": true
+    },
+    "shell_dropper_decode": {
+      "transform_chain": "shell-var-resolution/shell-arithmetic/md5-key/xxd-reverse/aes-128-ctr/gunzip",
+      "decoded_bytes": 1273,
+      "no_execution": true
+    }
+  },
+  "tests": "sidecar/tests/test_xworm_forensics.py 10 passed"
+}

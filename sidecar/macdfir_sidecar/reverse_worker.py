@@ -742,6 +742,97 @@ def aes_ctr_decrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
     except ImportError as exc:
         raise RuntimeError("cryptography unavailable") from exc
 
+def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+    """Structural analysis of launchd plist persistence.
+
+    Detects Apple-masquerade labels pointing at non-system executables,
+    interpreter-launched hidden scripts, root daemons executing user-writable
+    paths, /tmp execution and RunAtLoad+KeepAlive respawn loops. Evidence is
+    behavioral; a label matching com.apple.* is proof of masquerade only when
+    the target path is outside Apple's system locations.
+    """
+    suffix = path.suffix.lower()
+    looks_plist = suffix in {".plist"} or data.lstrip()[:200].lstrip().startswith((b"<?xml", b"bplist00"))
+    if not looks_plist:
+        return []
+    try:
+        import plistlib
+        plist = plistlib.loads(data)
+    except Exception:
+        # Many public samples ship plists renamed to .txt; retry after stripping
+        try:
+            import plistlib
+            plist = plistlib.loads(data.strip())
+        except Exception:
+            return []
+    if not isinstance(plist, dict) or not (plist.get("Label") or plist.get("ProgramArguments") or plist.get("Program")):
+        return []
+    label = str(plist.get("Label") or "")
+    program = str(plist.get("Program") or "")
+    args = [str(a) for a in (plist.get("ProgramArguments") or [])]
+    run_at_load = bool(plist.get("RunAtLoad"))
+    keepalive = bool(plist.get("KeepAlive"))
+    targets = [p for p in ([program] if program else []) + args[1:] if p.startswith("/")]
+    if program:
+        targets = [program] + [p for p in args[1:] if p.startswith("/")]
+    interpreter = ""
+    if args and re.search(r"/(ba|z)?sh$|/(python|python3|ruby|perl|osascript|php|node)$", args[0]):
+        interpreter = args[0]
+    system_prefixes = ("/System/", "/usr/libexec/", "/usr/sbin/", "/usr/bin/", "/bin/", "/sbin/")
+    apple_masquerade = bool(label.startswith("com.apple.") and targets and not any(t.startswith(system_prefixes) for t in targets))
+    hidden_targets = [t for t in targets if any(part.startswith(".") for part in t.split("/") if part)]
+    tmp_targets = [t for t in targets if t.startswith(("/tmp", "/private/tmp", "/var/tmp", "/private/var/tmp"))]
+    user_targets = [t for t in targets if t.startswith(("/Users/", "/home/"))]
+    plist_path_hint = relative.lower()
+    is_daemon_context = "launchdaemons" in plist_path_hint or "launchd" in plist_path_hint
+    findings: list[str] = []
+    score = 0
+    if apple_masquerade:
+        findings.append(f"apple_masquerade_label:{label}")
+        score += 4
+    if hidden_targets:
+        findings.append("hidden_dotfile_execution:" + ",".join(hidden_targets[:3]))
+        score += 3
+    if interpreter and len(args) > 1:
+        findings.append(f"interpreter_execution:{interpreter}")
+        score += 2
+    if user_targets and (is_daemon_context or True):
+        findings.append("user_writable_path_execution:" + ",".join(user_targets[:3]))
+        score += 3 if is_daemon_context else 1
+    if tmp_targets:
+        findings.append("tmp_path_execution:" + ",".join(tmp_targets[:3]))
+        score += 2
+    if run_at_load and keepalive:
+        findings.append("runatload_keepalive_respawn_persistence")
+        score += 1
+    if not findings:
+        score = 1
+        findings.append("launchd_item_no_suspicious_traits")
+    severity = "critical" if apple_masquerade and (hidden_targets or interpreter) else ("high" if score >= 5 else ("medium" if score >= 3 else "low"))
+    row = {
+        "path": relative,
+        "kind": "launchd_plist_persistence",
+        "label": label,
+        "program": program,
+        "program_arguments": args[:12],
+        "run_at_load": run_at_load,
+        "keepalive": keepalive,
+        "interpreter": interpreter,
+        "execution_targets": targets[:8],
+        "apple_masquerade_label": apple_masquerade,
+        "hidden_path_execution": bool(hidden_targets),
+        "tmp_path_execution": bool(tmp_targets),
+        "user_path_execution": bool(user_targets),
+        "daemon_context_hint": is_daemon_context,
+        "findings": findings,
+        "behavioral_score": score,
+        "severity": severity,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "manual_next_step": "Verify whether the execution targets exist in the evidence set and analyze them (scripts: static decode; Mach-O: slice/import/entropy analysis). An Apple-prefixed label with non-system target paths is strong masquerade evidence; preserve the plist bytes and plist hash for timeline correlation.",
+    }
+    return [row]
+
+
 def analyze_shell_script_behavior(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
     suffix = path.suffix.lower()
     if suffix not in {".sh", ".zsh", ".txt", ".command", ".plist"} and not data[:2] == b"#!":
@@ -2461,7 +2552,8 @@ def target_files(input_path: Path) -> list[Path]:
                     lowered_sample = sample.lower()
                     macho_magics = {b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca", b"\xbf\xba\xfe\xca"}
                     scriptish_text = any(token in lowered_sample for token in (b"do shell script", b"osascript", b"property ", b"on run", b"curl ", b"powershell", b"invoke-expression"))
-                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or (suffix in {".txt", ".applescript", ".scpt"} and scriptish_text)
+                    plistish_text = b"<plist" in lowered_sample or sample.lstrip().startswith(b"bplist00")
+                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or (suffix in {".txt", ".applescript", ".scpt"} and scriptish_text)
             except OSError:
                 include = False
         if include:
@@ -2538,6 +2630,7 @@ def main() -> int:
     powershell_transform_rows=[]
     javascript_transform_rows=[]
     dotnet_config_rows=[]
+    launchd_rows=[]
     dotnet_rows=[]
     macho_rows=[]
     script_rows=[]
@@ -2617,6 +2710,7 @@ def main() -> int:
         python_transform_rows.extend(analyze_python_source_transforms(path, data, relative, output_dir))
         powershell_transform_rows.extend(analyze_powershell_layered_loaders(path, data, relative, output_dir))
         javascript_transform_rows.extend(analyze_xworm_javascript_loader(path, data, relative, output_dir))
+        launchd_rows.extend(analyze_launchd_plist_persistence(path, data, relative))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -2648,6 +2742,7 @@ def main() -> int:
         "reverse_powershell_transforms.jsonl": powershell_transform_rows,
         "reverse_javascript_transforms.jsonl": javascript_transform_rows,
         "reverse_dotnet_config.jsonl": dotnet_config_rows,
+        "reverse_launchd_persistence.jsonl": launchd_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,
         "reverse_shell_decoded.jsonl": shell_decoded_rows,
@@ -2655,7 +2750,7 @@ def main() -> int:
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
     write_reverse_handoff(output_dir, file_rows, macho_rows, script_rows, shell_decoded_rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "powershell_transform_rows": len(powershell_transform_rows), "javascript_transform_rows": len(javascript_transform_rows), "dotnet_config_rows": len(dotnet_config_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "powershell_transform_rows": len(powershell_transform_rows), "javascript_transform_rows": len(javascript_transform_rows), "dotnet_config_rows": len(dotnet_config_rows), "launchd_rows": len(launchd_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0

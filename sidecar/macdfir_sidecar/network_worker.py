@@ -7167,6 +7167,146 @@ def analyze_xworm_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any,
     return rows
 
 
+def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Correlate ClickFix/fake-update telemetry, stealer bot-panel tasking and
+    exfil endpoints across HTTP transactions.
+
+    Plaintext panels (AMOS/Atomic, fake updaters, paste-to-run lures) expose a
+    recognizable lifecycle: metrics events (boot/stage/pasted), join/register,
+    repeated task polling, device-info upload, and encrypted blob feed
+    retrieval. Detection is behavioral; no malware-family claim is made without
+    corroborating evidence, and the ordered stage timeline is the handoff.
+    """
+    rows: list[dict[str, Any]] = []
+    by_pair: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for txn in transactions:
+        src = str(txn.get("src", ""))
+        host = str(txn.get("host") or txn.get("dst") or "")
+        if not src or not host:
+            continue
+        by_pair[(src, host)].append(txn)
+
+    clickfix_event_names = {"pasted", "copied", "paste", "copy", "executed", "run", "boot", "started", "stage", "init_session", "launch", "install"}
+    for (victim, host), txns in sorted(by_pair.items()):
+        txns_sorted = sorted(txns, key=lambda r: str(r.get("timestamp", "")))
+        events: list[dict[str, Any]] = []
+        joins: list[dict[str, Any]] = []
+        task_polls: list[dict[str, Any]] = []
+        task_acks: list[dict[str, Any]] = []
+        device_uploads: list[dict[str, Any]] = []
+        feed_regs: list[dict[str, Any]] = []
+        feed_items: list[dict[str, Any]] = []
+        fingerprint: dict[str, str] = {}
+        task_id = ""
+        for txn in txns_sorted:
+            method = str(txn.get("method", "")).upper()
+            raw_path = str(txn.get("path") or txn.get("url") or "")
+            path = raw_path.lower()
+            body = str(txn.get("request_body_preview") or "")
+            row_base = {"timestamp": txn.get("timestamp", ""), "src": victim, "host": host, "dst": txn.get("dst", ""), "dport": txn.get("dport", ""), "packet_index_start": txn.get("packet_index_start", ""), "packet_index_end": txn.get("packet_index_end", "")}
+            parsed_body: dict[str, Any] = {}
+            if body.startswith("{"):
+                try:
+                    parsed_body = json.loads(body if len(body) < 4000 else body[:4000])
+                except (json.JSONDecodeError, ValueError):
+                    parsed_body = {}
+            if method == "POST" and any(token in path for token in ("metric", "telemetry", "event", "track", "analytics")):
+                event_name = str(parsed_body.get("event") or "")
+                query = parse_qs(urlsplit(raw_path).query)
+                if query.get("event"):
+                    query_event = str(query["event"][0])
+                    if query_event in clickfix_event_names or not event_name:
+                        event_name = query_event
+                if event_name in clickfix_event_names or "os_version" in body or parsed_body:
+                    events.append({**row_base, "event": event_name, "stage": str(parsed_body.get("stage") or "")})
+                    for key in ("os", "os_version", "arch", "locale"):
+                        if parsed_body.get(key) and not fingerprint.get(key):
+                            fingerprint[key] = str(parsed_body[key])
+            elif method == "POST" and re.search(r"/(join|register|hello|checkin|check-in|knock)(/|$|\?)", path) and "feed" not in path:
+                joins.append(row_base)
+            elif method == "GET" and re.search(r"/tasks?/[A-Za-z0-9_-]{6,}", path):
+                task_polls.append(row_base)
+                match = re.search(r"/tasks?/([A-Za-z0-9_-]{6,})", raw_path)
+                if match and not task_id:
+                    task_id = match.group(1)
+            elif method == "POST" and "/tasks" in path and "ack" in path:
+                task_acks.append(row_base)
+            elif method == "POST" and any(token in path for token in ("device-info", "device_info", "bots/", "sysinfo", "info/")):
+                device_uploads.append(row_base)
+            elif method == "POST" and re.search(r"/feed/(register|init|start)", path):
+                feed_regs.append(row_base)
+            elif method == "GET" and re.search(r"/feed/items?/[0-9a-fA-F]{8,}", path):
+                feed_items.append(row_base)
+        score = 0
+        stages: list[str] = []
+        if events:
+            score += 3
+            stages.append(f"{len(events)} telemetry events ({', '.join(sorted({e['event'] or e['stage'] for e in events if e['event'] or e['stage']}))[:120]})")
+        if joins:
+            score += 2
+            stages.append("join/register")
+        if len(task_polls) >= 3:
+            score += 3
+            stages.append(f"{len(task_polls)} task polls for id {task_id}")
+        if task_acks:
+            score += 2
+            stages.append("task acknowledgment")
+        if device_uploads:
+            score += 3
+            stages.append("device-info upload")
+        if feed_regs or feed_items:
+            score += 2
+            stages.append("encrypted feed retrieval")
+        paste_events = [e for e in events if e.get("event") in {"pasted", "copied", "paste", "copy"}]
+        if paste_events:
+            score += 2
+            stages.append("paste/copy telemetry (ClickFix-style user execution)")
+        if score < 4:
+            continue
+        first_ts = txns_sorted[0].get("timestamp", "") if txns_sorted else ""
+        last_ts = txns_sorted[-1].get("timestamp", "") if txns_sorted else ""
+        full_chain = bool(events and joins and len(task_polls) >= 3 and (device_uploads or task_acks))
+        row = {
+            "kind": "clickfix_stealer_panel_chain" if (paste_events or full_chain) else "http_bot_panel_tasking_pattern",
+            "severity": "critical" if full_chain or paste_events else "high",
+            "first_seen": first_ts,
+            "last_seen": last_ts,
+            "timestamp": first_ts,
+            "src": victim,
+            "host": host,
+            "dst": txns_sorted[0].get("dst", "") if txns_sorted else "",
+            "victim_fingerprint": fingerprint,
+            "task_id": task_id,
+            "stage_timeline": stages,
+            "telemetry_event_count": len(events),
+            "task_poll_count": len(task_polls),
+            "device_upload_count": len(device_uploads),
+            "join_count": len(joins),
+            "feed_transfer_count": len(feed_regs) + len(feed_items),
+            "behavioral_score": score,
+            "transaction_count": len(txns_sorted),
+            "answer_candidate": f"{'ClickFix-style paste-execution + stealer panel' if paste_events else 'HTTP bot panel'} {host}" + (f" task-id {task_id}" if task_id else ""),
+            "manual_next_step": "Behavioral correlation of plaintext HTTP lifecycle stages; exported request/response bodies carry exact JSON. Verify infection on host artifacts (LaunchAgents/LaunchDaemons, /tmp payloads), treat pasted-command telemetry as strong evidence of user-assisted execution, and do not attribute a malware family without host-side binaries.",
+        }
+        rows.append(row)
+    if rows:
+        handoff_dir = output_dir / "clickfix_panel_handoff"
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        lines = ["# ClickFix / stealer panel analyst handoff", ""]
+        for index, row in enumerate(rows, 1):
+            evidence_path = handoff_dir / f"chain_{index:02d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', str(row.get('host')))[:40]}.json"
+            evidence_path.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
+            row["evidence_export"] = str(evidence_path)
+            lines.append(f"- `{row.get('first_seen')}` victim `{row.get('src')}` host `{row.get('host')}` score `{row.get('behavioral_score')}`: {'; '.join(row.get('stage_timeline') or [])}")
+        lines.append("")
+        lines.append("Correlate with host persistence artifacts and process execution. Paste/copy telemetry events indicate the user pasted attacker-supplied commands (ClickFix/fake-update social engineering), which is evidence of execution method, not malware family attribution.")
+        handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+        handoff_path.write_text("\n".join(lines), encoding="utf-8")
+        for row in rows:
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def export_encrypted_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 120, max_bytes: int = 80 * 1024 * 1024) -> list[dict[str, Any]]:
     """Export raw encrypted TCP directions so analysts can continue offline.
 
@@ -14705,6 +14845,11 @@ def main() -> int:
         elif row.get("kind") == "xworm_framed_ciphertext_stream":
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "xwolf_compatible_framed_ciphertext", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "dport": row.get("dport", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('frame_count')} ascii-decimal-length/NUL frames on {row.get('dport')}; ciphertext+frame boundaries exported for key handoff", "manual_next_step": row.get("manual_next_step", "")})
     stream_stats["xworm_framed_streams"] = len(xworm_rows)
+    clickfix_rows = analyze_clickfix_panel_chains(transactions, output_dir)
+    write_jsonl(output_dir / "network_clickfix_panel_chains.jsonl", clickfix_rows)
+    stream_stats["clickfix_panel_chains"] = len(clickfix_rows)
+    for row in clickfix_rows[:30]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": row.get("kind", "clickfix_stealer_panel_chain"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "host": row.get("host", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"behavioral score {row.get('behavioral_score')}: {'; '.join(row.get('stage_timeline') or [])[:300]}", "manual_next_step": row.get("manual_next_step", "")})
     encrypted_beacon_rows = correlate_encrypted_beacon_infrastructure(beacon_periodicity_rows, dns_http, tls_rows, encrypted_stream_rows, output_dir)
     write_jsonl(output_dir / "network_encrypted_beacon_infrastructure.jsonl", encrypted_beacon_rows)
     tls_sequence_rows = analyze_tls_infrastructure_sequences(tls_rows, encrypted_stream_rows, output_dir)

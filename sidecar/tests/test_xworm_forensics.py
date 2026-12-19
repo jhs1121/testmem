@@ -178,3 +178,65 @@ def test_xworm_expand_payload_actual_inverts_transform():
         transformed.append(value)
     recovered = xworm_expand_payload_actual(bytes(transformed), key, iv)
     assert recovered == original
+
+
+def make_plist_bytes(label: str, args: list[str]) -> bytes:
+    import plistlib
+    return plistlib.dumps({"Label": label, "ProgramArguments": args, "RunAtLoad": True, "KeepAlive": True})
+
+
+def test_launchd_plist_apple_masquerade_critical(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_launchd_plist_persistence
+    data = make_plist_bytes("com.apple.accountsd.helper", ["/bin/bash", "/Users/x/Library/Application Support/.com.apple.accountsd/.service"])
+    rows = analyze_launchd_plist_persistence(Path("com.apple.accountsd.helper.plist"), data, "Library/LaunchDaemons/com.apple.accountsd.helper.plist")
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["severity"] == "critical"
+    assert row["apple_masquerade_label"] is True
+    assert row["hidden_path_execution"] is True
+    assert row["interpreter"] == "/bin/bash"
+    assert row["manual_next_step"]
+
+
+def test_launchd_plist_benign_system_low(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_launchd_plist_persistence
+    data = make_plist_bytes("com.apple.notifyd", ["/usr/sbin/notifyd"])
+    rows = analyze_launchd_plist_persistence(Path("com.apple.notifyd.plist"), data, "com.apple.notifyd.plist")
+    assert len(rows) == 1
+    assert rows[0]["apple_masquerade_label"] is False
+    assert rows[0]["severity"] in {"low", "medium"}
+
+
+def test_clickfix_panel_chain_detection(tmp_path):
+    import json as jsonlib
+    from macdfir_sidecar.network_worker import analyze_clickfix_panel_chains
+    victim, host = "10.0.0.5", "evil.example.com"
+    body = jsonlib.dumps({"os": "macOS", "os_version": "15.1", "arch": "arm64", "locale": "en_US", "event": "started", "stage": "boot"})
+    txns = []
+    for index in range(4):
+        txns.append({"timestamp": f"2026-01-01T00:00:0{index}Z", "src": victim, "dst": "1.2.3.4", "dport": 80, "method": "POST", "host": host, "path": "/api/metrics/run", "request_body_preview": body, "status": "204"})
+    txns.append({"timestamp": "2026-01-01T00:00:10Z", "src": victim, "dst": "1.2.3.4", "method": "POST", "host": host, "path": "/api/metrics/run?event=pasted", "request_body_preview": body, "status": "204"})
+    txns.append({"timestamp": "2026-01-01T00:00:11Z", "src": victim, "dst": "1.2.3.4", "method": "POST", "host": host, "path": "/api/join/", "request_body_preview": "{}", "status": "200"})
+    for index in range(5):
+        txns.append({"timestamp": f"2026-01-01T00:00:2{index}Z", "src": victim, "dst": "1.2.3.4", "method": "GET", "host": host, "path": "/api/tasks/AbC123xyZ09", "status": "200"})
+    txns.append({"timestamp": "2026-01-01T00:00:30Z", "src": victim, "dst": "1.2.3.4", "method": "POST", "host": host, "path": "/api/tasks/ack", "request_body_preview": "{}", "status": "200"})
+    txns.append({"timestamp": "2026-01-01T00:00:31Z", "src": victim, "dst": "1.2.3.4", "method": "POST", "host": host, "path": "/api/bots/device-info", "request_body_preview": "{}", "status": "200"})
+    rows = analyze_clickfix_panel_chains(txns, tmp_path)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["kind"] == "clickfix_stealer_panel_chain"
+    assert row["severity"] == "critical"
+    assert row["task_id"] == "AbC123xyZ09"
+    assert row["victim_fingerprint"]["os"] == "macOS"
+    assert any("paste" in stage for stage in row["stage_timeline"])
+    assert row["analyst_handoff"]
+    assert Path(row["evidence_export"]).exists()
+
+
+def test_clickfix_benign_browsing_no_detection(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_clickfix_panel_chains
+    txns = [
+        {"timestamp": "2026-01-01T00:00:00Z", "src": "10.0.0.5", "dst": "1.2.3.4", "method": "GET", "host": "example.com", "path": "/", "status": "200"},
+        {"timestamp": "2026-01-01T00:00:01Z", "src": "10.0.0.5", "dst": "1.2.3.4", "method": "GET", "host": "example.com", "path": "/about", "status": "200"},
+    ]
+    assert analyze_clickfix_panel_chains(txns, tmp_path) == []
