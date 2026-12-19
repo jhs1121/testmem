@@ -59,6 +59,7 @@ from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
 from .reverse_analysis import run_reverse_analysis
 from .sensitive_data import run_sensitive_data_scan
+from .text_transform_forensics import run_text_transform_scan
 from .sqlite_extract import extract_sqlite_database
 from .sqldump import run_sqldump_parse
 from .tabular import run_tabular_scan
@@ -513,6 +514,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("git_scan", run_git_forensics, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("sensitive_scan", run_sensitive_data_scan, case_path, evidence_id)
+        attempt("text_transform_scan", run_text_transform_scan, case_path, evidence_id)
         attempt("media_steg", run_media_analysis, case_path, evidence_id, "steg", 1200, 80)
         attempt("media_ocr", run_media_analysis, case_path, evidence_id, "ocr", 900, 200)
         attempt("media_ai_forensics", run_media_analysis, case_path, evidence_id, "aiforensics", 900, 500)
@@ -717,6 +719,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 result["errors"].append({"action": "recursive_triage", "error": str(exc)[-1000:]})
     elif category == "generic":
         attempt("sensitive_scan", run_sensitive_data_scan, case_path, evidence_id)
+        attempt("text_transform_scan", run_text_transform_scan, case_path, evidence_id)
         attempt("xor_scan", scan_xor_pairs, case_path, evidence_id)
         attempt("reverse_scan", run_reverse_analysis, case_path, evidence_id)
         attempt("yara_builtin", run_yara_scan, case_path, evidence_id)

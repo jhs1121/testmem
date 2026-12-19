@@ -30,7 +30,8 @@
     "reconstructed URLs clearly marked as candidates",
     "warning that slack can be stale metadata rather than deliberate hidden content"
   ],
-  "tests": "4 passed focused sensitive/MFT/polyglot tests; live Windows artifact scan produced 37 MFT rows, 8 slack rows and registered a dedicated analyst handoff artifact",
+  "tests": "6 passed focused text-transform/sensitive/MFT/polyglot tests; live Windows artifact scan produced 37 MFT rows, 8 slack rows and registered a dedicated analyst handoff artifact",
   "limits": "The reconstructed URL is a lead, not proof of plaintext: overwritten/fragmented bits must be reconciled manually against raw slack. MacDFIR does not open the external URL automatically.",
-  "post_fix_end_to_end": "After suppressing duplicate qnxprobe ZIP recursion, the full VHDX triage completed with zero errors in 33 jobs/61 artifacts instead of 64 duplicate-heavy jobs; the scan still produced 37 MFT rows, 8 slack rows and the MFT slack handoff. A separate sensitive-data duplicate-row bug caused by appending one summary per data type was fixed."
+  "post_fix_end_to_end": "After suppressing duplicate qnxprobe ZIP recursion, the full VHDX triage completed with zero errors in 33 jobs/61 artifacts instead of 64 duplicate-heavy jobs; the scan still produced 37 MFT rows, 8 slack rows and the MFT slack handoff. A separate sensitive-data duplicate-row bug caused by appending one summary per data type was fixed.",
+  "text_transform_decoding": "The logical readme.txt binary strings now decode automatically to the manual-continuation clue \"Missing a piece\". The scanner exports each decoded blob byte-for-byte, preserves source offsets, warns that concatenation is only an analyst convenience, and also handles hex/base64/decimal/ROT13 candidates."
 }
