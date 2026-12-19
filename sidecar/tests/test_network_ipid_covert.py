@@ -1,4 +1,7 @@
 import json
+import pytest
+
+pytest.importorskip("scapy")
 import subprocess
 import sys
 from pathlib import Path

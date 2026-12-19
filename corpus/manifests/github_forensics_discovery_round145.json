@@ -1,0 +1,95 @@
+{
+  "created_at": "2026-12-19T06:33:19.748076Z",
+  "discovery_round": 145,
+  "queries": [
+    {
+      "query": "tls keylog forensic challenge writeup in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "quic forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "smb3 encrypted forensic challenge writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "wireguard vpn forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "ipsec esp forensic challenge writeup in:name,description,readme",
+      "results": 12
+    },
+    {
+      "query": "veracrypt forensic challenge writeup in:name,description,readme",
+      "results": 63
+    },
+    {
+      "query": "bitlocker forensic challenge writeup in:name,description,readme",
+      "results": 64
+    },
+    {
+      "query": "filevault forensic challenge writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "corestorage fusion drive forensic writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "microsoft teams forensic artifact challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "office365 cloud forensic challenge writeup in:name,description,readme",
+      "results": 28
+    },
+    {
+      "query": "aws cloudtrail forensic challenge writeup in:name,description,readme",
+      "results": 66
+    },
+    {
+      "query": "azure signin log forensic challenge writeup in:name,description,readme",
+      "results": 8
+    },
+    {
+      "query": "google workspace forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "garmin fit decode forensic writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "流量加密 取证 题解 in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "磁盘加密 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "云日志 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "苹果电脑 取证 题解 in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "虚拟专用网络 取证 题解 in:name,description,readme",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 86,
+  "selected_for_clone": 0,
+  "already_present_excluded": 86,
+  "cloned": 0,
+  "failed": 0,
+  "repositories": [],
+  "corpus_index": {},
+  "errors": [],
+  "notes": "Round 142 targets ransomware memory, browser cache, cloud audit, Kerberos/AD, email, database, drone/UAV, vehicle CAN, PLC, radio/audio steganography, BitLocker, macOS Spotlight, iOS backup, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
