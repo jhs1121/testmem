@@ -108,4 +108,8 @@ def test_ext4_journal_commit_metadata(tmp_path):
     assert commit["commit_time_utc"]
     descriptor = next(row for row in journal_rows if row["kind"] == "jbd2_descriptor")
     assert descriptor["tag_count"] >= 1
+    assert descriptor["tagged_block_export_count"] == descriptor["tag_count"]
+    first_export = descriptor["tagged_block_exports"][0]
+    assert first_export["journal_offset"] > 0
+    assert Path(first_export["export_path"]).stat().st_size == 4096
     assert Path(output / "ext4_journal.bin").stat().st_size > 0

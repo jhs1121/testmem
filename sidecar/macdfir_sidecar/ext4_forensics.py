@@ -557,6 +557,55 @@ def parse_ext4_journal(journal: bytes) -> tuple[list[dict[str, Any]], dict[str, 
     return rows, metadata
 
 
+def export_journal_tagged_blocks(journal: bytes, journal_rows: list[dict[str, Any]], block_size: int, output_dir: Path) -> int:
+    export_dir = output_dir / "ext4_journal_tagged_blocks"
+    exported = 0
+    for row in journal_rows:
+        if row.get("kind") != "jbd2_descriptor":
+            continue
+        tags = row.get("tags") or []
+        exports = []
+        for tag_index, tag in enumerate(tags[:100], 1):
+            data_journal_block = int(row.get("journal_block") or 0) + tag_index
+            start = data_journal_block * block_size
+            end = start + block_size
+            if start >= len(journal):
+                break
+            payload = journal[start:min(end, len(journal))]
+            if not payload:
+                break
+            export_dir.mkdir(parents=True, exist_ok=True)
+            digest = hashlib.sha256(payload).hexdigest()
+            filesystem_block = int(tag.get("filesystem_block") or 0)
+            export_path = export_dir / f"seq-{row.get('sequence')}-journal-{data_journal_block}-fsblock-{filesystem_block}-{digest[:12]}.bin"
+            export_path.write_bytes(payload)
+            preview = ""
+            try:
+                decoded = payload[:4096].decode("utf-8")
+                printable = sum(character.isprintable() or character in "\t\r\n" for character in decoded) / max(1, len(decoded))
+                if printable > 0.7:
+                    preview = decoded[:1000]
+            except UnicodeDecodeError:
+                pass
+            exports.append({
+                "filesystem_block": filesystem_block,
+                "journal_block": data_journal_block,
+                "journal_offset": start,
+                "size": len(payload),
+                "sha256": digest,
+                "export_path": str(export_path),
+                "nonzero": any(payload),
+                "text_preview": preview,
+                "escaped_tag": bool(tag.get("escaped")),
+            })
+            exported += 1
+        row["tagged_block_exports"] = exports
+        row["tagged_block_export_count"] = len(exports)
+        if exports:
+            row["manual_next_step"] = str(row.get("manual_next_step") or "") + " Tagged following journal blocks are exported byte-for-byte under ext4_journal_tagged_blocks with journal offset/filesystem-block mapping and SHA256. These are historical/copied block hypotheses for manual comparison, not journal-replayed filesystem state."
+    return exported
+
+
 def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000, max_unallocated: int = 128 * 1024 * 1024, max_image_bytes: int = 1536 * 1024 * 1024) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if image_path.stat().st_size > max_image_bytes:
@@ -686,6 +735,8 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
             journal_size = int(journal_inode.get("size_bytes") or 0)
             journal_data, journal_truncated = fs.read_inode_data(8, journal_size, max_bytes=64 * 1024 * 1024)
             journal_rows, journal_metadata = parse_ext4_journal(journal_data)
+            tagged_exports = export_journal_tagged_blocks(journal_data, journal_rows, int(journal_metadata.get("journal_block_size") or 4096), output_dir) if journal_rows else 0
+            journal_metadata["tagged_block_exports"] = tagged_exports
             journal_metadata["inode_size_bytes"] = journal_size
             journal_metadata["truncated"] = journal_truncated
             journal_export = output_dir / "ext4_journal.bin"
