@@ -1,0 +1,142 @@
+{
+  "validated_at": "2026-12-19T10:22:28+00:00",
+  "implementation": [
+    "Generic HTTP stream parsing now accepts LF-only headers/body terminators as well as CRLF, which is required because NetSupport Manager gateway traffic is cleartext newline-form HTTP even on TCP/443",
+    "Recognizes NetSupport Manager/RAT OPEN, OPEN_REPLY, POLL and ENCD key=value bodies; extracts registration metadata, gateway/client versions, host/IP/port, polling cadence and exact direction-specific endpoint evidence without treating TCP/443 as TLS",
+    "Parses DATA as the final binary field rather than newline-safe text, preserving arbitrary encrypted bytes containing LF and stripping only one protocol terminator; exports exact ENCD blobs to netsupport_encrypted_envelopes with SHA256, byte count, entropy, endpoint, approximate packet timestamp and manual next step",
+    "Does not claim offline ENCD plaintext: public research and local validation show a bespoke deterministic/static-looking encrypted scheme, so rows and handoffs explicitly require a live-client oracle or future key analysis before content assertions",
+    "Registration GSK material is redacted from ordinary rows and written only to chmod-600 netsupport_controlled_registration.json when present",
+    "Computes cadence from all client-side NetSupport activity rather than only plaintext POLL rows, separating client/server encrypted-envelope counts and first/last activity",
+    "Clusters exact repeated ciphertext and labels small high-frequency repetitions only as fixed-message/keepalive candidates; the repetition is behavioral/ciphertext-pattern evidence, not decrypted content",
+    "Correlates NetSupport client identity using DHCP hostname/MAC/IP, link-layer IP-to-MAC observations, NBNS registrations, Microsoft Browser host announcements, CLDAP/Netlogon Host/DnsHostName, Kerberos AS-REQ user principals and SMB/SAMR UTF-16 full-name strings; each answer is backed by row-level attribution evidence",
+    "Builds infection-chain leads from pre-C2 TLS SNI, DNS queries and exported HTTP objects, prioritizing concrete TLS/HTTP delivery evidence while retaining timestamps, JA3 hash, answers, packet indexes, object paths, sizes, content types and SHA256",
+    "Adds machine-readable artifacts network_netsupport_rat.jsonl, network_nbns.jsonl, network_browser_protocol.jsonl and network_cldap_netlogon.jsonl plus netsupport_analyst_handoff.md/json for manual continuation"
+  ],
+  "public_samples": [
+    {
+      "name": "Malware-Traffic-Analysis 2024-11-26 NetSupport RAT exercise",
+      "path": "/tmp/netsupport-mta/2024-11-26-traffic-analysis-exercise.pcap",
+      "size_bytes": 21281925,
+      "sha256": "a38267943a7bf3b0e445d7e51cb0a68b3dee797d67081bc9a033f73d079c0f50",
+      "results": {
+        "netsupport_rows": 63,
+        "gateway_session_summaries": 2,
+        "encrypted_envelopes": 60,
+        "first_seen": "2024-11-26T04:50:45.849438+00:00",
+        "last_seen_first_session": "2024-11-26T05:38:53.536694+00:00",
+        "client": "10.11.26.183",
+        "gateway": "194.180.191.64:443",
+        "gateway_server": "NetSupport Gateway/1.8 (Windows NT)",
+        "median_client_activity_interval_seconds": 60.154,
+        "repeated_16_byte_ciphertext_count": 51,
+        "nbns_rows": 20,
+        "browser_rows": 17,
+        "cldap_rows": 30
+      },
+      "validated_answers": {
+        "victim_ip": "10.11.26.183",
+        "victim_mac": "d0:57:7b:ce:fc:8b",
+        "victim_hostname": "DESKTOP-B8TQK49",
+        "user_account": "oboomwald",
+        "user_full_name": "Oliver Q. Boomwald"
+      },
+      "infection_chain_leads": [
+        "classicgrand.com",
+        "modandcrackedapk.com"
+      ],
+      "notes": "The product also surfaces surrounding TLS SNI such as default.exp-tas.com/confirmsubscription.com as context, not proof of maliciousness. classicgrand.com and modandcrackedapk.com match the public incident-report answer."
+    },
+    {
+      "name": "Malware-Traffic-Analysis 2026-02-28 NetSupport RAT exercise",
+      "path": "/tmp/netsupport-mta/2026-02-28-traffic-analysis-exercise.pcap",
+      "size_bytes": 6581991,
+      "sha256": "3dc470f5490ec15b4024c513e87c67e0b17caeae2a2ce3d83541be24ef407e61",
+      "results": {
+        "netsupport_rows": 268,
+        "gateway_session_summaries": 1,
+        "encrypted_envelopes": 265,
+        "first_seen": "2026-02-28T19:55:51.530968+00:00",
+        "last_seen": "2026-03-01T00:07:27.623077+00:00",
+        "client": "10.2.28.88",
+        "gateway": "45.131.214.85:443",
+        "gateway_server": "NetSupport Gateway/1.92 (Windows NT)",
+        "median_client_activity_interval_seconds": 60.08,
+        "client_encrypted_envelopes": 263,
+        "server_encrypted_envelopes": 2,
+        "unique_encrypted_hashes": 6,
+        "repeated_16_byte_ciphertext_count": 260,
+        "nbns_rows": 118,
+        "browser_rows": 430,
+        "user_agent": "NetSupport Manager/1.3",
+        "cldap_rows": 96,
+        "fixed_ciphertext_clusters": 1,
+        "fresh_revalidated_after_final_patch": true,
+        "repeated_16_byte_ciphertext_first_seen": "2026-02-28T19:56:52.414979+00:00",
+        "repeated_16_byte_ciphertext_last_seen": "2026-03-01T00:07:27.623077+00:00"
+      },
+      "validated_answers": {
+        "victim_ip": "10.2.28.88",
+        "victim_mac": "00:19:d1:b2:4d:ad",
+        "victim_hostname": "DESKTOP-TEYQ2NR",
+        "user_account": "brolf",
+        "user_full_name": "Becka Rolf"
+      },
+      "high_signal_pre_c2_leads": [
+        "vadusa.xyz",
+        "www.fmcsa.dot.gov"
+      ],
+      "notes": "The fresh post-patch run produced the exact victim identity, User-Agent/gateway metadata, one fixed-ciphertext cluster and ranked TLS/DNS leads. vadusa.xyz and www.fmcsa.dot.gov are high-signal contextual leads, not asserted delivery proof; ordinary Microsoft/system noise is deferred but preserved."
+    },
+    {
+      "name": "Malware-Traffic-Analysis 2026-11-10 NetSupport RAT exercise",
+      "path": "/tmp/netsupport-mta/2026-11-10-traffic-analysis-exercise.pcap",
+      "size_bytes": 31077208,
+      "sha256": "b52bd2a4ec9d747266206e10df01283197cc3e8ace8af20f1c1e5fb8f0b61533",
+      "results": {
+        "netsupport_rows": 128,
+        "gateway_session_summaries": 1,
+        "encrypted_envelopes": 126,
+        "first_seen": "2026-11-10T18:22:07.728744+00:00",
+        "last_seen": "2026-11-10T20:24:25.096613+00:00",
+        "client": "10.11.10.147",
+        "gateway": "93.152.209.36:443",
+        "gateway_server": "NetSupport Gateway/1.92 (Windows NT)",
+        "median_client_activity_interval_seconds": 60.135,
+        "client_encrypted_envelopes": 124,
+        "server_encrypted_envelopes": 2,
+        "unique_encrypted_hashes": 5,
+        "repeated_16_byte_ciphertext_count": 122
+      },
+      "validated_answers": {
+        "start_time_utc": "2026-11-10T18:22:07Z",
+        "victim_ip": "10.11.10.147",
+        "victim_mac": "00:12:f0:e5:17:43",
+        "victim_hostname": "DESKTOP-5OMVI3L",
+        "user_account": "edward.winslow"
+      },
+      "additional_validated_evidence": "HTTP object export preserved vericheckusgo.com script/HTML and 5,242,625-byte /5555.mp4 object from 96.62.224.200 with timestamps and hashes for manual review."
+    }
+  ],
+  "ciphertext_pattern_observation": {
+    "repeated_hash": "10b03a2ae4e3b9724850f36ad6d0dc59deb98e4462296daa36b8607a7367dd4b",
+    "size_bytes": 16,
+    "observed_counts": [
+      51,
+      260,
+      122
+    ],
+    "interpretation": "A small exactly repeating ciphertext at roughly one-minute intervals is a strong fixed-message/keepalive candidate. Because the same ciphertext shape recurs across independent captures/gateways, it also supports a deterministic/static-looking encryption model. This is not plaintext recovery and MacDFIR does not label it as a decoded heartbeat command."
+  },
+  "tests": {
+    "focused": "21 passed (NetSupport + Havoc + Sliver focused regression)",
+    "netsupport": "5 passed",
+    "coverage": "LF-only HTTP parsing, padded Content-Length, binary DATA preservation, registration redaction/chmod-600 controlled export, encrypted export, repeated ciphertext clustering, NBNS/Browser parsing, CLDAP identity correlation, Kerberos/SMB victim/full-name correlation, TLS/DNS infection-chain prioritization, handoff generation"
+  },
+  "remaining_gaps": [
+    "No offline ENCD plaintext decryption is claimed or implemented; use the exported exact blobs, deterministic ciphertext clusters and live-client oracle/static binary analysis as the manual continuation path",
+    "HTTP timestamp assignment is approximate when multiple NetSupport messages share one TCP segment; one-message-per-packet public captures validate exactly",
+    "Pre-C2 DNS/TLS context can include ordinary browsing or system noise; the handoff intentionally preserves evidence rather than asserting the first host is the delivery mechanism",
+    "CLDAP/Netlogon parsing currently extracts high-value Host/DnsHostName/search strings, not every NETLOGON_SAM_LOGON_RESPONSE bit field",
+    "SASL-sealed LDAP search content remains encrypted; full-name correlation currently uses SAMR/SMB plaintext where available"
+  ]
+}

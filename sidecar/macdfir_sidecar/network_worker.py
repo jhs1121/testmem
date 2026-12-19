@@ -87,10 +87,12 @@ except ImportError:
     from binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
 
 try:
+    from .netsupport_worker import analyze_netsupport_http_streams as analyze_netsupport_http_streams_impl, write_netsupport_handoff
     from .havoc_c2_worker import analyze_havoc_http_streams as analyze_havoc_http_streams_impl
     from .havoc_c2_forensics import write_havoc_handoff
     from .sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, decrypt_sliver_nacl_key_exchange, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
 except ImportError:
+    from netsupport_worker import analyze_netsupport_http_streams as analyze_netsupport_http_streams_impl, write_netsupport_handoff
     from havoc_c2_worker import analyze_havoc_http_streams as analyze_havoc_http_streams_impl
     from havoc_c2_forensics import write_havoc_handoff
     from sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, decrypt_sliver_nacl_key_exchange, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
@@ -514,7 +516,7 @@ def parse_dhcp_payload(payload: bytes, src: str, dst: str, timestamp: str, packe
 
 def parse_headers(block: bytes) -> tuple[str, dict[str, str]]:
     text = block.decode("iso-8859-1", "replace")
-    lines = text.split("\r\n")
+    lines = text.replace("\r\n", "\n").split("\n")
     first_line = lines[0] if lines else ""
     headers: dict[str, str] = {}
     for line in lines[1:]:
@@ -529,11 +531,15 @@ def http_messages(data: bytes) -> list[dict[str, Any]]:
     messages = []
     for match in HTTP_START.finditer(data):
         start = match.start()
-        header_end = data.find(b"\r\n\r\n", start)
-        if header_end < 0:
+        header_end_crlf = data.find(b"\r\n\r\n", start)
+        header_end_lf = data.find(b"\n\n", start)
+        candidates = [(header_end_crlf, 4), (header_end_lf, 2)]
+        candidates = [(position, marker_len) for position, marker_len in candidates if position >= 0]
+        if not candidates:
             continue
+        header_end, marker_len = min(candidates)
         first_line, headers = parse_headers(data[start:header_end])
-        body_start = header_end + 4
+        body_start = header_end + marker_len
         content_length = 0
         try:
             content_length = int(headers.get("content-length", "0"))
@@ -6433,6 +6439,396 @@ def sliver_key_candidates_from_environment() -> list[bytes]:
     return keys[:200]
 
 
+
+
+NBNS_OPCODE_NAMES = {0: "query", 5: "registration", 6: "release", 7: "wack", 8: "refresh"}
+
+
+def decode_nbns_name(data: bytes, offset: int, depth: int = 0) -> tuple[str, int, int]:
+    if depth > 4 or offset >= len(data):
+        return "", 0, offset + 1
+    length = data[offset]
+    if length & 0xC0 == 0xC0 and offset + 1 < len(data):
+        pointer = ((length & 0x3F) << 8) | data[offset + 1]
+        name, suffix, _ = decode_nbns_name(data, pointer, depth + 1)
+        return name, suffix, offset + 2
+    if length == 32 and offset + 33 < len(data):
+        encoded = data[offset + 1:offset + 33]
+        try:
+            raw = bytes((((char_a - 65) << 4) | (char_b - 65)) for char_a, char_b in zip(encoded[::2], encoded[1::2]))
+            name = raw[:15].decode("cp437", errors="replace").rstrip()
+            suffix = raw[15]
+        except Exception:
+            name, suffix = "", 0
+        cursor = offset + 33
+        while cursor < len(data) and data[cursor] != 0:
+            cursor += 1 + data[cursor]
+        return name, suffix, min(len(data), cursor + 1)
+    labels = []
+    cursor = offset
+    while cursor < len(data) and data[cursor] and data[cursor] < 64:
+        size = data[cursor]
+        labels.append(data[cursor + 1:cursor + 1 + size].decode("utf-8", errors="replace"))
+        cursor += 1 + size
+    return ".".join(labels), 0, min(len(data), cursor + 1)
+
+
+def parse_nbns_datagram(data: bytes) -> dict[str, Any] | None:
+    if len(data) < 17:
+        return None
+    transaction_id, flags, qdcount, ancount, nscount, arcount = struct.unpack_from(">HHHHHH", data, 0)
+    total = qdcount + ancount + nscount + arcount
+    if not (1 <= total <= 20) or qdcount > 8:
+        return None
+    qr = bool(flags & 0x8000)
+    opcode = (flags >> 11) & 0xF
+    opcode_name = NBNS_OPCODE_NAMES.get(opcode, f"opcode-{opcode}")
+    cursor = 12
+    questions = []
+    answers = []
+    try:
+        for _ in range(qdcount):
+            name, suffix, cursor = decode_nbns_name(data, cursor)
+            if not name or cursor + 4 > len(data):
+                return None
+            record_type, record_class = struct.unpack_from(">HH", data, cursor)
+            cursor += 4
+            questions.append({"name": name, "suffix": suffix, "type": record_type, "class": record_class})
+        for _ in range(ancount + nscount + arcount):
+            name, suffix, cursor = decode_nbns_name(data, cursor)
+            if cursor + 10 > len(data):
+                return None
+            record_type, record_class, ttl, rdlength = struct.unpack_from(">HHIH", data, cursor)
+            cursor += 10
+            rdata = data[cursor:cursor + rdlength]
+            if len(rdata) != rdlength:
+                return None
+            cursor += rdlength
+            answer = {"name": name, "suffix": suffix, "type": record_type, "class": record_class, "ttl": ttl, "data_hex": rdata.hex()}
+            if record_type == 0x20 and rdlength == 6:
+                answer["name_flags_hex"] = hex(int.from_bytes(rdata[:2], "big"))
+                answer["owner_ip"] = ".".join(str(part) for part in rdata[2:6])
+            answers.append(answer)
+    except Exception:
+        return None
+    if not questions and not answers:
+        return None
+    first_name = (questions[0].get("name") if questions else answers[0].get("name") if answers else "") or ""
+    first_suffix = int((questions[0].get("suffix") if questions else answers[0].get("suffix") if answers else 0) or 0)
+    owner_ips = list(dict.fromkeys(answer.get("owner_ip", "") for answer in answers if answer.get("owner_ip")))
+    return {"kind": f"nbns_{opcode_name}" if qr else f"nbns_{opcode_name}", "transaction_id": transaction_id, "flags_hex": hex(flags), "is_response": qr, "opcode": opcode, "opcode_name": opcode_name, "name": first_name, "suffix_hex": f"0x{first_suffix:02x}", "questions": questions, "answers": answers, "owner_ips": owner_ips, "question_count": qdcount, "answer_count": ancount, "authority_count": nscount, "additional_count": arcount}
+
+
+def printable_ascii_strings(data: bytes, min_length: int = 4) -> list[str]:
+    return [match.group().decode("ascii", errors="replace") for match in re.finditer(rb"[ -~]{%d,}" % min_length, data)]
+
+
+def parse_browser_datagram(data: bytes) -> dict[str, Any] | None:
+    if len(data) < 80 or not data.startswith(b"\x11") or b"\\MAILSLOT\\BROWSE\x00" not in data:
+        return None
+    marker = data.index(b"\\MAILSLOT\\BROWSE\x00") + len(b"\\MAILSLOT\\BROWSE\x00")
+    if marker >= len(data):
+        return None
+    opcode = data[marker]
+    browser_opcodes = {1: "host_announcement", 2: "announcement_request", 8: "election_request", 9: "get_backup_list_request", 10: "get_backup_list_response", 11: "become_backup_browser", 12: "domain_announcement", 13: "master_announcement", 14: "reset_browser_state", 15: "local_master_announcement"}
+    strings = printable_ascii_strings(data[marker:], 4)
+    hostname = ""
+    if opcode in {1, 15} and marker + 6 < len(data):
+        raw_name = data[marker + 6:marker + 22].split(b"\x00", 1)[0]
+        candidate = raw_name.decode("cp437", errors="ignore").strip()
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{2,31}", candidate):
+            hostname = candidate
+    if not hostname:
+        hostname = next((value for value in strings if re.fullmatch(r"[A-Z0-9][A-Z0-9_.-]{2,31}", value) and "MAILSLOT" not in value), "")
+    return {"kind": "browser_" + browser_opcodes.get(opcode, f"opcode_{opcode}"), "browser_opcode": opcode, "browser_opcode_name": browser_opcodes.get(opcode, f"opcode_{opcode}"), "hostname_candidate": hostname, "mailslot": "\\MAILSLOT\\BROWSE", "visible_strings": strings[:20]}
+
+
+def read_jsonl_rows(path: Path) -> list[dict[str, Any]]:
+    try:
+        return [json.loads(line) for line in path.open(encoding="utf-8", errors="replace") if line.strip()]
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def enrich_netsupport_victim_attribution(netsupport_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    if not netsupport_rows:
+        return netsupport_rows
+    dhcp_rows = read_jsonl_rows(output_dir / "network_dhcp.jsonl")
+    kerberos_rows = read_jsonl_rows(output_dir / "network_kerberos.jsonl")
+    smb_rows = read_jsonl_rows(output_dir / "network_smb2_protocol.jsonl")
+    nbns_rows = read_jsonl_rows(output_dir / "network_nbns.jsonl")
+    browser_rows = read_jsonl_rows(output_dir / "network_browser_protocol.jsonl")
+    cldap_rows = read_jsonl_rows(output_dir / "network_cldap_netlogon.jsonl")
+    metadata_rows = read_jsonl_rows(output_dir / "network_capture_metadata.jsonl")
+    http_object_rows = read_jsonl_rows(output_dir / "network_http_objects.jsonl")
+    tls_session_rows = read_jsonl_rows(output_dir / "network_tls_sessions.jsonl")
+    dns_rows = read_jsonl_rows(output_dir / "network_dns_http.jsonl")
+    ip_mac_mappings = {}
+    for metadata in metadata_rows:
+        for mapping in metadata.get("ip_mac_mappings") or []:
+            if mapping.get("ip") and mapping.get("mac") and mapping.get("ip") not in ip_mac_mappings:
+                ip_mac_mappings[str(mapping["ip"])] = str(mapping["mac"])
+    changed = False
+    for summary in [row for row in netsupport_rows if row.get("kind") == "netsupport_gateway_session_summary"]:
+        client = str(summary.get("client") or "")
+        if not client:
+            continue
+        hostname_rows = []
+        for row in dhcp_rows:
+            ips = {str(row.get(key) or "") for key in ("client_ip", "your_ip", "requested_ip")}
+            if client in ips and (row.get("hostname") or row.get("client_mac")):
+                hostname_rows.append(row)
+        identity_evidence_rows = []
+        for row in nbns_rows:
+            if client in [str(value) for value in row.get("owner_ips") or []] or str(row.get("src") or "") == client:
+                if row.get("opcode") == 5 and row.get("name"):
+                    identity_evidence_rows.append({"source": "nbns-registration", "timestamp": row.get("timestamp", ""), "packet_index": row.get("packet_index", ""), "hostname": row.get("name", ""), "suffix": row.get("suffix_hex", ""), "src_mac": row.get("src_mac", ""), "owner_ips": row.get("owner_ips", [])})
+        for row in browser_rows:
+            if str(row.get("src") or "") == client and row.get("hostname_candidate"):
+                identity_evidence_rows.append({"source": "browser-host-announcement", "timestamp": row.get("timestamp", ""), "packet_index": row.get("packet_index", ""), "hostname": row.get("hostname_candidate", ""), "src_mac": row.get("src_mac", ""), "opcode": row.get("browser_opcode_name", "")})
+        for row in cldap_rows:
+            if str(row.get("src") or "") != client:
+                continue
+            strings = [str(value).strip() for value in row.get("search_filter_strings") or []]
+            for key in ("Host", "DnsHostName"):
+                if key in strings:
+                    value = strings[strings.index(key) + 1] if strings.index(key) + 1 < len(strings) else ""
+                    value = value.split(".", 1)[0] if key == "DnsHostName" else value
+                    if value:
+                        identity_evidence_rows.append({"source": "cldap-netlogon-" + key.lower(), "timestamp": row.get("timestamp", ""), "packet_index": row.get("packet_index", ""), "hostname": value, "src_mac": row.get("src_mac", ""), "operation": row.get("operation", "")})
+        hostnames = list(dict.fromkeys(str(row.get("hostname") or "") for row in hostname_rows if row.get("hostname")))[:5]
+        macs = list(dict.fromkeys(str(row.get("client_mac") or "") for row in hostname_rows if row.get("client_mac")))[:5]
+        identity_ranked_rows = sorted(identity_evidence_rows, key=lambda row: 0 if row.get("source") == "browser-host-announcement" else 1 if str(row.get("source") or "").startswith("cldap-netlogon-host") else 2 if str(row.get("suffix") or "").lower() == "0x20" else 3)
+        identity_hostnames = list(dict.fromkeys(str(row.get("hostname") or "") for row in identity_ranked_rows if row.get("hostname")))
+        identity_macs = list(dict.fromkeys(str(row.get("src_mac") or "") for row in identity_evidence_rows if row.get("src_mac")))
+        dhcp_hostnames = list(hostnames)
+        hostnames = []
+        for hostname in identity_hostnames + dhcp_hostnames:
+            if hostname not in hostnames:
+                hostnames.append(hostname)
+        for mac in identity_macs:
+            if mac not in macs:
+                macs.insert(0, mac)
+        hostnames[:] = hostnames[:5]
+        macs[:] = macs[:5]
+        observed_mac = ip_mac_mappings.get(client, "")
+        if observed_mac and observed_mac not in macs:
+            macs.insert(0, observed_mac)
+        users = []
+        user_evidence = []
+        kerberos_identity_rows = sorted(kerberos_rows, key=lambda row: 0 if row.get("message_type") == 10 else 1 if row.get("message_type") == 12 else 2)
+        for row in kerberos_identity_rows:
+            if str(row.get("src") or "") != client:
+                continue
+            candidates = []
+            if row.get("user"):
+                candidates.append(str(row.get("user")))
+            candidates.extend(str(value) for value in row.get("visible_strings") or [])
+            realms = [str(value).lower() for value in row.get("visible_strings") or [] if str(value).isupper() and "." in str(value)]
+            for candidate in candidates:
+                lower = candidate.lower()
+                if any(lower == realm or lower.endswith("." + realm) for realm in realms):
+                    continue
+                if "." in candidate and "-" in candidate:
+                    continue
+                if not candidate or candidate.endswith("$") or candidate.upper() in {"KRBTGT"} or "." in candidate and candidate.lower().endswith((".tech", ".com", ".local")) or candidate.isupper() and len(candidate) > 5:
+                    continue
+                if re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]{2,31}", candidate) and lower not in {"host", "cifs", "ldap", "http", "netlogon", "krbtgt", "kadmin", "dns"} and not any(service in lower for service in ("krbtgt", "host/")):
+                    if candidate not in users:
+                        users.append(candidate)
+                        user_evidence.append({"source": "kerberos", "timestamp": row.get("timestamp", ""), "src": row.get("src", ""), "dst": row.get("dst", ""), "message_type": row.get("message_type", ""), "principal": candidate})
+        machine_hostnames = []
+        for row in kerberos_rows:
+            if str(row.get("src") or "") != client and str(row.get("dst") or "") != client:
+                continue
+            for value in row.get("visible_strings") or []:
+                candidate = str(value)
+                if candidate.endswith("$") and 4 <= len(candidate) <= 32:
+                    hostname = candidate[:-1].upper()
+                    if hostname not in machine_hostnames:
+                        machine_hostnames.append(hostname)
+        if machine_hostnames and not hostnames:
+            hostnames.extend(machine_hostnames[:5])
+        elif machine_hostnames:
+            hostnames.extend(hostname for hostname in machine_hostnames if hostname not in hostnames)
+            hostnames[:] = hostnames[:5]
+        full_names = []
+        full_name_evidence = []
+        for row in smb_rows:
+            if str(row.get("dst") or "") != client and str(row.get("src") or "") != client:
+                continue
+            strings = [str(value) for value in row.get("body_strings_utf16le") or row.get("file_or_share_leads") or []]
+            for user in users[:3]:
+                for index, value in enumerate(strings):
+                    if value.lower() != user.lower():
+                        continue
+                    nearby = strings[index + 1:index + 4]
+                    for candidate in nearby:
+                        if re.fullmatch(r"[A-Z][A-Za-z.'-]+(?: [A-Z][A-Za-z.'-]+){1,3}", candidate) and candidate.lower() != user.lower():
+                            if candidate not in full_names:
+                                full_names.append(candidate)
+                                full_name_evidence.append({"source": "smb2-utf16-strings", "timestamp": row.get("timestamp", ""), "offset": row.get("offset", ""), "user": user, "full_name": candidate, "stream_export": row.get("stream_export", "")})
+        evidence = []
+        for row in hostname_rows[:5]:
+            evidence.append({"source": "dhcp", "timestamp": row.get("timestamp", ""), "hostname": row.get("hostname", ""), "client_mac": row.get("client_mac", ""), "requested_ip": row.get("requested_ip", ""), "your_ip": row.get("your_ip", "")})
+        evidence.extend(identity_evidence_rows[:8])
+        if observed_mac:
+            evidence.append({"source": "capture-link-layer", "ip": client, "mac": observed_mac, "note": "most frequent non-broadcast MAC observed for this IP in the capture"})
+        evidence.extend(user_evidence[:5])
+        evidence.extend(full_name_evidence[:5])
+        infection_objects = []
+        try:
+            from datetime import datetime
+            c2_epoch = datetime.fromisoformat(str(summary.get("first_seen") or summary.get("timestamp") or "").replace("Z", "+00:00")).timestamp()
+        except Exception:
+            c2_epoch = 0
+        interesting_extensions = (".js", ".jse", ".vbs", ".ps1", ".bat", ".cmd", ".hta", ".exe", ".dll", ".msi", ".zip", ".rar", ".7z", ".jar")
+        for obj in http_object_rows:
+            if str(obj.get("src") or "") != client or str(obj.get("dst") or "") == str(summary.get("gateway") or ""):
+                continue
+            try:
+                from datetime import datetime
+                obj_epoch = datetime.fromisoformat(str(obj.get("timestamp") or "").replace("Z", "+00:00")).timestamp()
+            except Exception:
+                continue
+            if c2_epoch and not (c2_epoch - 7200 <= obj_epoch <= c2_epoch + 600):
+                continue
+            file_name = str(obj.get("file_name") or "")
+            url = str(obj.get("url") or "")
+            content_type = str(obj.get("content_type") or "")
+            lower_name = (file_name + " " + url).lower()
+            interesting = lower_name.endswith(interesting_extensions) or any(token in content_type.lower() for token in ("javascript", "x-msdownload", "octet-stream", "zip"))
+            entry = {"timestamp": obj.get("timestamp", ""), "src": obj.get("src", ""), "dst": obj.get("dst", ""), "host": obj.get("host", ""), "url": url, "status": obj.get("status", ""), "content_type": content_type, "size_bytes": obj.get("size_bytes", 0), "file_name": file_name, "path": obj.get("path", ""), "decoding": obj.get("decoding", []), "interesting_delivery_artifact": interesting}
+            obj_path = Path(str(obj.get("path") or ""))
+            try:
+                if obj_path.is_file() and obj_path.stat().st_size <= 100 * 1024 * 1024:
+                    entry["sha256"] = hashlib.sha256(obj_path.read_bytes()).hexdigest()
+            except OSError:
+                pass
+            infection_objects.append(entry)
+        infection_objects.sort(key=lambda row: (not row.get("interesting_delivery_artifact"), str(row.get("timestamp") or "")))
+        noise_tokens = ("microsoft", "windows", "msftconnect", "msftncsi", "lencr.org", "akamai", "cloudflare", "google", "mozilla", "office", "bing", "digicert", "verisign", "trafficmanager.net", "edgesuite.net", "msedge.net", "live.com", "msn.com", "azureedge.net", "cloudapp.azure.com", "licensing.commerce.microsoft.com", "skype.com", "sfx.ms", "adobedtm.com", "adobe.com", "nvidia.com", "msftconnecttest.com", "gstatic.com")
+        local_domains = []
+        for row in cldap_rows:
+            if str(row.get("src") or "") != client:
+                continue
+            strings = [str(value or "").strip() for value in row.get("search_filter_strings") or []]
+            if "DnsDomain" in strings and strings.index("DnsDomain") + 1 < len(strings):
+                domain = strings[strings.index("DnsDomain") + 1].lower().rstrip(".")
+                if "." in domain and domain not in local_domains:
+                    local_domains.append(domain)
+        for row in kerberos_rows:
+            if str(row.get("src") or "") != client:
+                continue
+            for value in row.get("visible_strings") or []:
+                text = str(value or "").strip()
+                if text.isupper() and "." in text:
+                    domain = text.lower().rstrip(".")
+                    if domain not in local_domains:
+                        local_domains.append(domain)
+        def host_is_noise(host: str) -> bool:
+            lower = str(host or "").strip().strip("'").strip().lower().rstrip(".")
+            if not lower or len(lower) < 4 or any(character in lower for character in "'\""):
+                return True
+            if any(token in lower for token in noise_tokens):
+                return True
+            if lower.startswith(("_ldap.", "_kerberos.", "_tcp.", "wpad.")) or lower.endswith((".local", ".mshome.net")) or lower == "mshome.net":
+                return True
+            return any(lower == domain or lower.endswith("." + domain) for domain in local_domains)
+        pre_c2_dns = []
+        pre_c2_tls = []
+        for row in dns_rows:
+            if str(row.get("src") or "") != client and str(row.get("dst") or "") != client:
+                continue
+            try:
+                from datetime import datetime
+                row_epoch = datetime.fromisoformat(str(row.get("timestamp") or "").replace("Z", "+00:00")).timestamp()
+            except Exception:
+                continue
+            if c2_epoch and not (c2_epoch - 7200 <= row_epoch <= c2_epoch + 600):
+                continue
+            query = str(row.get("query") or "")
+            if not query:
+                continue
+            entry = {"timestamp": row.get("timestamp", ""), "query": query, "type": row.get("type", ""), "answer_text": row.get("answer_text", ""), "ttl": row.get("ttl", ""), "packet_index": row.get("packet_index", "")}
+            if entry not in pre_c2_dns:
+                pre_c2_dns.append(entry)
+        for row in tls_session_rows:
+            if str(row.get("client_src") or row.get("src") or "") != client:
+                continue
+            try:
+                from datetime import datetime
+                row_epoch = datetime.fromisoformat(str(row.get("timestamp") or "").replace("Z", "+00:00")).timestamp()
+            except Exception:
+                continue
+            if c2_epoch and not (c2_epoch - 7200 <= row_epoch <= c2_epoch + 600):
+                continue
+            sni = str(row.get("server_name") or "")
+            if not sni:
+                continue
+            pre_c2_tls.append({"timestamp": row.get("timestamp", ""), "server_name": sni, "dst": row.get("dst", ""), "ja3_md5": row.get("ja3_md5", ""), "alpn": row.get("alpn", [])})
+        infection_hosts = []
+        deferred_noise_hosts = []
+        def append_infection_host(host: str) -> None:
+            host = str(host or "").strip().strip("'").strip()
+            if not host:
+                return
+            if host_is_noise(host):
+                if host not in deferred_noise_hosts:
+                    deferred_noise_hosts.append(host)
+                return
+            if host not in infection_hosts:
+                infection_hosts.append(host)
+        for row in sorted(pre_c2_tls, key=lambda item: str(item.get("timestamp") or "")):
+            append_infection_host(row.get("server_name"))
+        for obj in infection_objects:
+            append_infection_host(obj.get("host") or obj.get("dst"))
+        for row in sorted((row for row in pre_c2_dns if row.get("type") == "dns_query"), key=lambda item: str(item.get("timestamp") or "")):
+            append_infection_host(row.get("query"))
+        for host in deferred_noise_hosts:
+            if host not in infection_hosts:
+                infection_hosts.append(host)
+        if infection_objects or pre_c2_dns or pre_c2_tls:
+            lead_row = {"kind": "netsupport_infection_chain_leads", "severity": "high", "timestamp": summary.get("timestamp", ""), "client": client, "gateway": summary.get("gateway", ""), "pre_c2_http_object_count": len(infection_objects), "pre_c2_dns_query_count": len(pre_c2_dns), "pre_c2_tls_session_count": len(pre_c2_tls), "pre_c2_hosts": infection_hosts[:20], "pre_c2_dns_queries": pre_c2_dns[:40], "pre_c2_tls_sessions": pre_c2_tls[:40], "answer_candidate": ",".join(infection_hosts[:10]), "http_objects": infection_objects[:20], "manual_next_step": "These are HTTP objects observed shortly before the first NetSupport C2 message, not proof of the delivery mechanism. Open the exported object files, inspect scripts/executables/archives in a sandbox or statically, and use timestamps/hashes to build the infection chain before attributing delivery."}
+            if not any(row.get("kind") == "netsupport_infection_chain_leads" and row.get("client") == client for row in netsupport_rows):
+                insert_at = netsupport_rows.index(summary) + 1
+                netsupport_rows.insert(insert_at, lead_row)
+            summary["pre_c2_http_object_count"] = len(infection_objects)
+            summary["pre_c2_dns_query_count"] = len(pre_c2_dns)
+            summary["pre_c2_tls_session_count"] = len(pre_c2_tls)
+            summary["pre_c2_hosts"] = infection_hosts[:20]
+        if hostnames or macs or users or full_names:
+            summary.update({
+                "victim_ip": client,
+                "victim_hostname": hostnames[0] if hostnames else "",
+                "victim_hostname_candidates": hostnames,
+                "victim_mac": macs[0] if macs else "",
+                "victim_mac_candidates": macs,
+                "user_account": users[0] if users else "",
+                "user_account_candidates": users[:5],
+                "user_full_name": full_names[0] if full_names else "",
+                "user_full_name_candidates": full_names[:5],
+                "attribution_evidence": evidence,
+                "attribution_confidence": "high" if hostnames and macs and users else "medium" if users or hostnames else "low",
+            })
+            summary["manual_next_step"] = "Victim attribution is a correlation, not a NetSupport plaintext field: DHCP supplies hostname/MAC-to-IP, Kerberos supplies account principal, and SMB/SAMR UTF-16 strings supply full-name leads. Validate each cited row before reporting; encrypted ENCD blobs remain separately exported."
+            attribution_row = {"kind": "netsupport_victim_attribution", "severity": "critical", "timestamp": summary.get("timestamp", ""), "client": client, "gateway": summary.get("gateway", ""), "victim_ip": client, "victim_hostname": summary.get("victim_hostname", ""), "victim_mac": summary.get("victim_mac", ""), "user_account": summary.get("user_account", ""), "user_full_name": summary.get("user_full_name", ""), "attribution_confidence": summary.get("attribution_confidence", ""), "answer_candidate": ";".join(value for value in [client, summary.get("victim_mac", ""), summary.get("victim_hostname", ""), summary.get("user_account", ""), summary.get("user_full_name", "")] if value), "attribution_evidence": evidence, "manual_next_step": summary["manual_next_step"]}
+            if not any(row.get("kind") == "netsupport_victim_attribution" and row.get("client") == client for row in netsupport_rows):
+                insert_at = netsupport_rows.index(summary) + 1
+                netsupport_rows.insert(insert_at, attribution_row)
+            changed = True
+        elif infection_objects or pre_c2_dns or pre_c2_tls:
+            changed = True
+    if changed:
+        write_jsonl(output_dir / "network_netsupport_rat.jsonl", netsupport_rows)
+        write_netsupport_handoff(netsupport_rows, output_dir)
+    return netsupport_rows
+
+
+def analyze_netsupport_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> list[dict[str, Any]]:
+    return analyze_netsupport_http_streams_impl(tcp_streams, output_dir, assemble_segments, http_messages, request_parts, HTTP_METHODS, HTTP_START)
+
+
 def analyze_havoc_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     return analyze_havoc_http_streams_impl(tcp_streams, output_dir, assemble_segments, http_messages, request_parts, HTTP_METHODS, HTTP_START)
 
@@ -8607,6 +9003,27 @@ def parse_ldap_messages(data: bytes, max_messages: int = 1000) -> list[dict[str,
                 fields = parse_ber_sequence_content(op_content)
                 if fields and fields[0]["tag"] == 0x04:
                     row["entry_dn"] = fields[0]["content"].decode("utf-8", "replace")
+                attributes = []
+                if len(fields) >= 2:
+                    try:
+                        for attribute in parse_ber_sequence_content(fields[1]["content"]):
+                            attr_fields = parse_ber_sequence_content(attribute["content"])
+                            if len(attr_fields) < 2:
+                                continue
+                            attr_name = attr_fields[0]["content"].decode("utf-8", "replace")
+                            values = []
+                            for value_tlv in parse_ber_sequence_content(attr_fields[1]["content"]):
+                                raw_value = value_tlv["content"]
+                                try:
+                                    decoded_value = raw_value.decode("utf-8")
+                                except UnicodeDecodeError:
+                                    decoded_value = raw_value.hex()
+                                values.append(decoded_value[:1000])
+                            attributes.append({"type": attr_name, "values": values[:20]})
+                    except Exception:
+                        pass
+                if attributes:
+                    row["attributes"] = attributes[:100]
                 row["attribute_strings"] = ldap_text_strings(op_content)
             elif op_tag == 0x65:
                 row["operation"] = "search-result-done"
@@ -10335,6 +10752,9 @@ def main() -> int:
     smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
     mssntp_events: list[dict[str, Any]] = []
     dhcp_rows: list[dict[str, Any]] = []
+    nbns_rows: list[dict[str, Any]] = []
+    browser_rows: list[dict[str, Any]] = []
+    cldap_rows: list[dict[str, Any]] = []
     gtp_rows: list[dict[str, Any]] = []
     arp_rows: list[dict[str, Any]] = []
     quic_rows: list[dict[str, Any]] = []
@@ -10348,6 +10768,7 @@ def main() -> int:
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
+    ip_mac_observations: dict[str, Counter[str]] = defaultdict(Counter)
     first_packet_timestamp = None
     last_packet_timestamp = None
     wifi_tracker = WifiCaptureTracker()
@@ -10425,6 +10846,16 @@ def main() -> int:
             dst = str(ip.dst)
             ip_endpoint_counts[src] += 1
             ip_endpoint_counts[dst] += 1
+            try:
+                if Ether in packet:
+                    ether_src = str(packet[Ether].src)
+                    ether_dst = str(packet[Ether].dst)
+                    if not ether_src.lower().startswith(("ff:ff:ff", "01:00:5e", "33:33:")):
+                        ip_mac_observations[src][ether_src] += 1
+                    if not ether_dst.lower().startswith(("ff:ff:ff", "01:00:5e", "33:33:")):
+                        ip_mac_observations[dst][ether_dst] += 1
+            except Exception:
+                pass
             if isinstance(ip, IP):
                 transport = packet.getlayer(TCP) or packet.getlayer(UDP)
                 ipv4_id_events.append({"packet_index": index, "timestamp": utc_iso(packet_time), "src": src, "dst": dst, "ip_id": int(getattr(ip, "id", 0) or 0), "proto": int(getattr(ip, "proto", 0) or 0), "ttl": int(getattr(ip, "ttl", 0) or 0), "transport_sport": int(getattr(transport, "sport", 0) or 0) if transport else 0, "transport_dport": int(getattr(transport, "dport", 0) or 0) if transport else 0, "payload_bytes": len(bytes(packet.getlayer(Raw).load)) if packet.getlayer(Raw) else 0})
@@ -10462,6 +10893,23 @@ def main() -> int:
                 payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP" and payload and (sport == 137 or dport == 137):
+                nbns_row = parse_nbns_datagram(payload)
+                if nbns_row:
+                    nbns_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport, "src_mac": str(packet[Ether].src) if Ether in packet else "", "dst_mac": str(packet[Ether].dst) if Ether in packet else "", "broadcast_destination": dst.endswith(".255") or dst in {"255.255.255.255"}, "manual_next_step": "NetBIOS Name Service registration/query evidence. Prefer first-party registration packets over responses when attributing hostname/IP/MAC; decode suffix and verify whether the name is a workstation, domain, or service."})
+                    nbns_rows.append(nbns_row)
+                    counts["nbns"] += 1
+            if proto == "UDP" and payload and (sport == 389 or dport == 389):
+                for message in parse_ldap_messages(payload, max_messages=4):
+                    row = {"kind": "cldap_" + str(message.get("operation") or "message").replace("-", "_"), "timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport, "src_mac": str(packet[Ether].src) if Ether in packet else "", "dst_mac": str(packet[Ether].dst) if Ether in packet else "", "transport": "udp", **message, "manual_next_step": "Connectionless LDAP/Netlogon evidence. Host/DnsHostName values in search filters are client-asserted discovery parameters; correlate with NBNS/DHCP/link-layer evidence before victim attribution."}
+                    cldap_rows.append(row)
+                    counts["cldap"] += 1
+            if proto == "UDP" and payload and (sport == 138 or dport == 138):
+                browser_row = parse_browser_datagram(payload)
+                if browser_row:
+                    browser_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport, "src_mac": str(packet[Ether].src) if Ether in packet else "", "dst_mac": str(packet[Ether].dst) if Ether in packet else "", "manual_next_step": "Microsoft Browser/mailslot host announcement lead. Treat the hostname as environmental evidence and correlate it with NBNS/DHCP/link-layer MAC evidence before victim attribution."})
+                    browser_rows.append(browser_row)
+                    counts["browser"] += 1
             if proto == "UDP":
                 udp_probe_events.append({"timestamp": utc_iso(float(packet.time)), "epoch": float(packet.time), "src": src, "dst": dst, "sport": sport, "dport": dport, "payload_bytes": len(payload), "packet_index": index})
             if ICMP in packet and int(getattr(packet[ICMP], "type", -1) or -1) == 3 and int(getattr(packet[ICMP], "code", -1) or -1) == 3:
@@ -10758,6 +11206,15 @@ def main() -> int:
     stream_stats["havoc_c2_rows"] = len(havoc_rows)
     stream_stats["havoc_agent_registrations"] = sum(1 for row in havoc_rows if row.get("kind") == "havoc_agent_registration")
     stream_stats["havoc_decrypted_messages"] = sum(1 for row in havoc_rows if row.get("kind") in {"havoc_agent_message", "havoc_agent_poll", "havoc_server_jobs"} and row.get("framing_validated"))
+    netsupport_rows = analyze_netsupport_http_streams(tcp_streams, output_dir)
+    if netsupport_rows:
+        write_jsonl(output_dir / "network_netsupport_rat.jsonl", netsupport_rows)
+        write_netsupport_handoff(netsupport_rows, output_dir)
+    for row in netsupport_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "netsupport_rat"), "severity": row.get("severity", "high"), "src": row.get("src", row.get("client", "")), "dst": row.get("dst", row.get("gateway", "")), "sport": row.get("sport", row.get("client_port", "")), "dport": row.get("dport", row.get("gateway_port", "")), "answer_candidate": str(row.get("client", row.get("src", ""))), "evidence": f"NetSupport {row.get('cmd', row.get('kind'))} gateway={row.get('gateway', row.get('host', ''))} polls={row.get('poll_count', '')} encd={row.get('encrypted_envelope_count', '')}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["netsupport_rows"] = len(netsupport_rows)
+    stream_stats["netsupport_gateway_sessions"] = sum(1 for row in netsupport_rows if row.get("kind") == "netsupport_gateway_session_summary")
+    stream_stats["netsupport_encrypted_envelopes"] = sum(1 for row in netsupport_rows if row.get("kind") == "netsupport_encrypted_envelope")
     websocket_rows, websocket_decoded_sources = analyze_websocket_streams(tcp_streams, output_dir)
     if websocket_rows:
         write_jsonl(output_dir / "network_websocket_messages.jsonl", websocket_rows)
@@ -11781,6 +12238,8 @@ def main() -> int:
     stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
     stream_stats["sliver_dns_rows"] = len(sliver_dns_rows)
     stream_stats["havoc_c2_rows_total"] = len(havoc_rows)
+    stream_stats["netsupport_rows_total"] = len(netsupport_rows)
+    stream_stats["netsupport_encrypted_envelopes_total"] = sum(1 for row in netsupport_rows if row.get("kind") == "netsupport_encrypted_envelope")
     stream_stats["havoc_decrypted_messages_total"] = sum(1 for row in havoc_rows if row.get("kind") in {"havoc_agent_message", "havoc_agent_poll", "havoc_server_jobs"} and row.get("framing_validated"))
     stream_stats["sliver_c2_rows_total"] = len(sliver_rows)
     stream_stats["sliver_decrypted_sessions_total"] = sum(1 for row in sliver_rows if row.get("kind") == "sliver_decrypted_session")
@@ -11897,12 +12356,33 @@ def main() -> int:
         "duration_seconds": round(max(0.0, (last_packet_timestamp or 0) - (first_packet_timestamp or 0)), 6) if first_packet_timestamp is not None else 0,
         "top_mac_endpoints": [{"address": address, "packets": count} for address, count in mac_endpoint_counts.most_common(20)],
         "top_ip_endpoints": [{"address": address, "packets": count} for address, count in ip_endpoint_counts.most_common(20)],
-        "manual_next_step": "Endpoint counts are packet-frequency statistics, not proof of victim/attacker roles. Use OUI lookup externally for link-layer manufacturer attribution and correlate hostnames from DHCP/NetBIOS/DNS rows before answering victim identification questions.",
+        "ip_mac_mappings": [{"ip": ip, "mac": mac, "packets": count} for ip, counter in sorted(ip_mac_observations.items()) for mac, count in counter.most_common(3)],
+        "manual_next_step": "Endpoint counts are packet-frequency statistics, not proof of victim/attacker roles. Use OUI lookup externally for link-layer manufacturer attribution and correlate hostnames from DHCP/NetBIOS/DNS rows before answering victim identification questions. ip_mac_mappings are direct link-layer observations in this capture and may include gateway/relay MACs on routed traffic.",
     }]
     if pcapng_metadata_rows:
         metadata_rows.extend(pcapng_metadata_rows)
     write_jsonl(output_dir / "network_capture_metadata.jsonl", metadata_rows)
     write_jsonl(output_dir / "network_dhcp.jsonl", dhcp_rows)
+    write_jsonl(output_dir / "network_nbns.jsonl", nbns_rows)
+    write_jsonl(output_dir / "network_browser_protocol.jsonl", browser_rows)
+    write_jsonl(output_dir / "network_cldap_netlogon.jsonl", cldap_rows)
+    stream_stats["cldap_rows"] = len(cldap_rows)
+    stream_stats["nbns_rows"] = len(nbns_rows)
+    stream_stats["nbns_registrations"] = sum(1 for row in nbns_rows if row.get("opcode") == 5)
+    stream_stats["browser_rows"] = len(browser_rows)
+    netsupport_rows = enrich_netsupport_victim_attribution(netsupport_rows, output_dir)
+    netsupport_attribution_rows = [row for row in netsupport_rows if row.get("kind") == "netsupport_victim_attribution"]
+    if netsupport_attribution_rows:
+        existing_attribution = {(row.get("type"), row.get("victim_ip")) for row in indicators if row.get("type") == "netsupport_victim_attribution"}
+        added_attribution = False
+        for row in netsupport_attribution_rows:
+            if ("netsupport_victim_attribution", row.get("victim_ip")) in existing_attribution:
+                continue
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "netsupport_victim_attribution", "severity": "critical", "src": row.get("victim_ip", ""), "dst": row.get("gateway", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"NetSupport victim correlation hostname={row.get('victim_hostname', '')} mac={row.get('victim_mac', '')} user={row.get('user_account', '')} full_name={row.get('user_full_name', '')} confidence={row.get('attribution_confidence', '')}", "manual_next_step": row.get("manual_next_step", "")})
+            added_attribution = True
+        if added_attribution:
+            write_jsonl(indicators_path, indicators)
+            stream_stats["netsupport_victim_attributions"] = len(netsupport_attribution_rows)
     write_jsonl(output_dir / "network_gtp.jsonl", gtp_rows)
     write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)

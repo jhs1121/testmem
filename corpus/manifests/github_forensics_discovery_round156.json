@@ -1,0 +1,994 @@
+{
+  "created_at": "2026-12-19T10:08:28.278227Z",
+  "discovery_round": 156,
+  "queries": [
+    {
+      "query": "netsupport rat pcap forensic in:name,description,readme",
+      "results": 87
+    },
+    {
+      "query": "netsupport manager forensic writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "mythic c2 forensic pcap writeup in:name,description,readme",
+      "results": 23
+    },
+    {
+      "query": "brute ratel c2 forensic pcap writeup in:name,description,readme",
+      "results": 47
+    },
+    {
+      "query": "cobalt strike beacon memory forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "cobalt strike encrypted traffic decryption forensic in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "metasploit meterpreter traffic decryption forensic in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "havoc c2 aes ctr forensic in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "tryhackme mayhem pcap havoc in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "malware traffic analysis exercise pcap forensic in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "network forensics ctf ransomware pcap in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "network forensics ctf c2 traffic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "wireshark ctf encrypted c2 traffic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "gh0st rat pcap forensic writeup in:name,description,readme",
+      "results": 10
+    },
+    {
+      "query": "remcos rat pcap forensic writeup in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "asyncrat pcap forensic writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "njrat pcap forensic writeup in:name,description,readme",
+      "results": 20
+    },
+    {
+      "query": "warzone rat pcap forensic writeup in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "redline stealer pcap forensic writeup in:name,description,readme",
+      "results": 25
+    },
+    {
+      "query": "agent tesla pcap forensic writeup in:name,description,readme",
+      "results": 20
+    },
+    {
+      "query": "powershell remoting forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "winrm forensic pcap writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "smb encrypted forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "active directory attack timeline forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "mssql forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "mysql binlog forensic ctf writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "linux rootkit memory forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "android sqlite forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "ios backup forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "fleet management vehicle forensic ctf writeup in:name,description,readme",
+      "results": 24
+    },
+    {
+      "query": "can bus forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "scada forensic memory writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "smart contract forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "ethereum forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "docker forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "kubernetes forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "email forensic pst ost ctf writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "browser forensics challenge writeup 2026 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "usb forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "printer forensic ctf writeup in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 367,
+  "selected_for_clone": 74,
+  "already_present_excluded": 293,
+  "cloned": 66,
+  "failed": 8,
+  "repositories": [
+    {
+      "full_name": "Shiva108/CTF-notes",
+      "clone_url": "https://github.com/Shiva108/CTF-notes.git",
+      "dest": "/tmp/public-forensic-corpus/git/Shiva108__CTF-notes",
+      "size_kb": 273166,
+      "description": "Everything needed for doing CTFs",
+      "stars": 804,
+      "updated_at": "2026-12-14T13:00:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "satoki/ctf_writeups",
+      "clone_url": "https://github.com/satoki/ctf_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/satoki__ctf_writeups",
+      "size_kb": 2584724,
+      "description": "CTFの解法をまとめる。",
+      "stars": 177,
+      "updated_at": "2026-11-30T19:44:29Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "MohitDabas/malshark",
+      "clone_url": "https://github.com/MohitDabas/malshark.git",
+      "dest": "/tmp/public-forensic-corpus/git/MohitDabas__malshark",
+      "size_kb": 249,
+      "description": "AI-powered malware traffic analysis and network forensics via the Model Context Protocol",
+      "stars": 20,
+      "updated_at": "2026-11-15T20:03:57Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ChickenLoner/Write_It_UP",
+      "clone_url": "https://github.com/ChickenLoner/Write_It_UP.git",
+      "dest": "/tmp/public-forensic-corpus/git/ChickenLoner__Write_It_UP",
+      "size_kb": 932668,
+      "description": "My write-up for every labs and challenges",
+      "stars": 17,
+      "updated_at": "2026-11-26T12:40:33Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "vladimiracunadev-create/modern-cybersecurity-program",
+      "clone_url": "https://github.com/vladimiracunadev-create/modern-cybersecurity-program.git",
+      "dest": "/tmp/public-forensic-corpus/git/vladimiracunadev-create__modern-cybersecurity-program",
+      "size_kb": 543474,
+      "description": "🛡️ Programa de Ciberseguridad Moderna · 385 clases, 23 partes · de fundamentos a Red Team, Blue Team/DFIR, cloud/DevSecOps, seguridad de IA con MITRE ATLAS, Game Security, CWE/CVE/CVSS e ingeniería social · casos reales mensuales de CVE y CISA KEV con laboratorios y detecciones · Python + Pages + app offline · 🐧🍎🪟",
+      "stars": 12,
+      "updated_at": "2026-12-13T23:56:09Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "gonzaorban/CTF-Writeups",
+      "clone_url": "https://github.com/gonzaorban/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/gonzaorban__CTF-Writeups",
+      "size_kb": 152537,
+      "description": null,
+      "stars": 12,
+      "updated_at": "2026-12-03T18:30:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Hope0351/CTF-collection",
+      "clone_url": "https://github.com/Hope0351/CTF-collection.git",
+      "dest": "/tmp/public-forensic-corpus/git/Hope0351__CTF-collection",
+      "size_kb": 1305123,
+      "description": "A comprehensive, professionally-curated archive of CTF writeups, challenge sources, learning resources, video walkthroughs, and tooling — indexed by category, event, archetype, year, and platform.",
+      "stars": 5,
+      "updated_at": "2026-11-19T10:13:27Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "RaKa8904/ThreatLens",
+      "clone_url": "https://github.com/RaKa8904/ThreatLens.git",
+      "dest": "/tmp/public-forensic-corpus/git/RaKa8904__ThreatLens",
+      "size_kb": 2428,
+      "description": "Enterprise-grade passive network threat detection & live forensic intelligence platform. Features zero-transmit Zeek ingest, multi-tier sliding windows, 6 ML detection engines, ClickHouse OLAP, and a real-time React SOC dashboard.",
+      "stars": 4,
+      "updated_at": "2026-11-30T10:18:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "EmuExploit/emuctf-public",
+      "clone_url": "https://github.com/EmuExploit/emuctf-public.git",
+      "dest": "/tmp/public-forensic-corpus/git/EmuExploit__emuctf-public",
+      "size_kb": 278058,
+      "description": "Challenge source and writeups from EMUCTF.",
+      "stars": 4,
+      "updated_at": "2026-11-16T07:59:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "varospaxo/cybersec-ctf-resources",
+      "clone_url": "https://github.com/varospaxo/cybersec-ctf-resources.git",
+      "dest": "/tmp/public-forensic-corpus/git/varospaxo__cybersec-ctf-resources",
+      "size_kb": 26,
+      "description": "This repository offers a curated selection of resources for cybersecurity enthusiasts and CTF competitors. It includes tools, blogs, cheat sheets, and platforms to help you enhance your skills and knowledge in cybersecurity.",
+      "stars": 3,
+      "updated_at": "2026-11-02T19:38:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "KishinInfoSec/informationsecurity",
+      "clone_url": "https://github.com/KishinInfoSec/informationsecurity.git",
+      "dest": "/tmp/public-forensic-corpus/git/KishinInfoSec__informationsecurity",
+      "size_kb": 541710,
+      "description": "A structured knowledge base of cybersecurity study notes covering offensive security, defensive operations, governance, and forensics. Built as an Obsidian vault and organized by topic so each area of study has its own easily browsable collection.",
+      "stars": 3,
+      "updated_at": "2026-11-09T00:06:11Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "HexMystic/ctf-agent",
+      "clone_url": "https://github.com/HexMystic/ctf-agent.git",
+      "dest": "/tmp/public-forensic-corpus/git/HexMystic__ctf-agent",
+      "size_kb": 87,
+      "description": null,
+      "stars": 2,
+      "updated_at": "2026-06-03T11:43:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Rodrigocr04/Network-Threat-Hunting-Pcaps",
+      "clone_url": "https://github.com/Rodrigocr04/Network-Threat-Hunting-Pcaps.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rodrigocr04__Network-Threat-Hunting-Pcaps",
+      "size_kb": 2658,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-10-05T04:21:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Fredrickighile/malware-traffic-analysis",
+      "clone_url": "https://github.com/Fredrickighile/malware-traffic-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/Fredrickighile__malware-traffic-analysis",
+      "size_kb": 39202,
+      "description": "Network forensics analysis of NetSupport Manager RAT infection using Wireshark",
+      "stars": 1,
+      "updated_at": "2026-05-18T19:45:05Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sai-shashank-2005/soc-traffic-analysis",
+      "clone_url": "https://github.com/Sai-shashank-2005/soc-traffic-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sai-shashank-2005__soc-traffic-analysis",
+      "size_kb": 13027,
+      "description": "SOC-focused network traffic analysis lab demonstrating malware detection, attack chain reconstruction, and incident response using real-world PCAP data.",
+      "stars": 1,
+      "updated_at": "2026-11-24T18:25:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Djibrilgathoni/netsupport-rat-network-analysis",
+      "clone_url": "https://github.com/Djibrilgathoni/netsupport-rat-network-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/Djibrilgathoni__netsupport-rat-network-analysis",
+      "size_kb": 1129,
+      "description": "Network forensics project analyzing PCAP data with Wireshark to detect and investigate NetSupport RAT command-and-control (C2) traffic, identify the compromised host, and extract key indicators of compromise",
+      "stars": 1,
+      "updated_at": "2026-06-30T15:54:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Tanisthere/pcap-malware-analysis-netsupport-rat",
+      "clone_url": "https://github.com/Tanisthere/pcap-malware-analysis-netsupport-rat.git",
+      "dest": "/tmp/public-forensic-corpus/git/Tanisthere__pcap-malware-analysis-netsupport-rat",
+      "size_kb": 2100,
+      "description": "Malware Analysis of PCAP file from scratch to high level",
+      "stars": 1,
+      "updated_at": "2026-03-10T11:40:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "spratikd/soc-incident-pcap-analysis",
+      "clone_url": "https://github.com/spratikd/soc-incident-pcap-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/spratikd__soc-incident-pcap-analysis",
+      "size_kb": 7872,
+      "description": "Detailed SOC incident investigation of a NetSupport Manager RAT infection. Includes PCAP analysis using Wireshark to identify host compromise, extract IOCs, and map adversary behavior to the MITRE ATT&CK framework.",
+      "stars": 1,
+      "updated_at": "2026-04-10T20:59:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "93he/DNS-Redirection-Malware-Simulation-Digital-Evidence-Collection",
+      "clone_url": "https://github.com/93he/DNS-Redirection-Malware-Simulation-Digital-Evidence-Collection.git",
+      "dest": "/tmp/public-forensic-corpus/git/93he__DNS-Redirection-Malware-Simulation-Digital-Evidence-Collection",
+      "size_kb": 265,
+      "description": "End-to-end cybersecurity lab simulating a rogue router firmware update via DNS redirection, benign PowerShell staging, Splunk SIEM monitoring, and DFIR digital evidence collection.",
+      "stars": 1,
+      "updated_at": "2026-12-14T15:19:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "magda-uk/mitre-attack-mapping",
+      "clone_url": "https://github.com/magda-uk/mitre-attack-mapping.git",
+      "dest": "/tmp/public-forensic-corpus/git/magda-uk__mitre-attack-mapping",
+      "size_kb": 4196,
+      "description": "Defensive Security & SOC portfolio mapping 15 MITRE ATT&CK tactics. Features SIEM triage, KQL threat hunting, and incident response labs.",
+      "stars": 1,
+      "updated_at": "2026-11-12T00:11:05Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hatixntsoa/tryhackme",
+      "clone_url": "https://github.com/hatixntsoa/tryhackme.git",
+      "dest": "/tmp/public-forensic-corpus/git/hatixntsoa__tryhackme",
+      "size_kb": 572216,
+      "description": "Chronological portfolio of TryHackMe rooms across offensive security, blue team, DFIR, malware analysis and security operations: enumeration output, exploit scripts, decoded artefacts and writeups. All credentials and keys are ephemeral lab data.",
+      "stars": 1,
+      "updated_at": "2026-11-22T16:08:08Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "ibekwejude-alt/Security-Report",
+      "clone_url": "https://github.com/ibekwejude-alt/Security-Report.git",
+      "dest": "/tmp/public-forensic-corpus/git/ibekwejude-alt__Security-Report",
+      "size_kb": 2999,
+      "description": "End-to-end SOC incident response case studies, threat investigation reports, and MITRE ATT&CK intrusion mappings.",
+      "stars": 0,
+      "updated_at": "2026-11-08T21:18:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rangarajusaivivek/Unknown-Not-Absent",
+      "clone_url": "https://github.com/rangarajusaivivek/Unknown-Not-Absent.git",
+      "dest": "/tmp/public-forensic-corpus/git/rangarajusaivivek__Unknown-Not-Absent",
+      "size_kb": 3873,
+      "description": "SOC incident report on a NetSupport RAT infection (public training exercise) — triage, severity, containment, and the audit that found my own beacon hunt couldn't see it.",
+      "stars": 0,
+      "updated_at": "2026-12-04T19:07:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "samuelcalderon-sec/soc-analyst-portfolio",
+      "clone_url": "https://github.com/samuelcalderon-sec/soc-analyst-portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/samuelcalderon-sec__soc-analyst-portfolio",
+      "size_kb": 3888,
+      "description": "SOC Analyst Portfolio - Incident Response, Network Analysis & Threat Detection Labs",
+      "stars": 0,
+      "updated_at": "2026-08-26T23:38:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Jwamba2/suricata-network-intrusion-detection",
+      "clone_url": "https://github.com/Jwamba2/suricata-network-intrusion-detection.git",
+      "dest": "/tmp/public-forensic-corpus/git/Jwamba2__suricata-network-intrusion-detection",
+      "size_kb": 4051,
+      "description": "Suricata IDS lab: 8 custom detection rules, attack simulation, rule tuning, jq threat hunting and a NetSupport RAT PCAP investigation",
+      "stars": 0,
+      "updated_at": "2026-11-20T03:32:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Feras52/Network-Threat-Detection_Incident-Response",
+      "clone_url": "https://github.com/Feras52/Network-Threat-Detection_Incident-Response.git",
+      "dest": "/tmp/public-forensic-corpus/git/Feras52__Network-Threat-Detection_Incident-Response",
+      "size_kb": 9273,
+      "description": "A Tier-1 SOC Analyst investigation of a real-world malware capture (.pcap). Features victim host profiling, HTTP C2 beacon analysis, OSINT threat intelligence, custom Suricata IDS/IPS rule engineering, automated PowerShell host firewall containment, and a formal IR post-mortem report.",
+      "stars": 0,
+      "updated_at": "2026-11-21T13:07:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cmitch30/NetSupport-RAT-Network-Investigation",
+      "clone_url": "https://github.com/cmitch30/NetSupport-RAT-Network-Investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/cmitch30__NetSupport-RAT-Network-Investigation",
+      "size_kb": 2247,
+      "description": "SOC investigation of suspected NetSupport RAT command-and-control activity using Wireshark, network forensics, and Kerberos authentication analysis.",
+      "stars": 0,
+      "updated_at": "2026-11-18T23:06:10Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "miniangel42/SOC-Analyst-Portfolio",
+      "clone_url": "https://github.com/miniangel42/SOC-Analyst-Portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/miniangel42__SOC-Analyst-Portfolio",
+      "size_kb": 6933,
+      "description": "Hands-on SOC investigations covering SIEM monitoring, network traffic analysis, digital forensics, and threat intelligence.",
+      "stars": 0,
+      "updated_at": "2026-11-11T13:48:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Abel-MV/digital-forensics-projects",
+      "clone_url": "https://github.com/Abel-MV/digital-forensics-projects.git",
+      "dest": "/tmp/public-forensic-corpus/git/Abel-MV__digital-forensics-projects",
+      "size_kb": 594,
+      "description": "Digital forensics investigations covering network traffic analysis, incident reconstruction and evidence examination, with documented findings and supporting evidence.",
+      "stars": 0,
+      "updated_at": "2026-11-13T17:48:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "katelyncraig13/netsupport-rat-forensics",
+      "clone_url": "https://github.com/katelyncraig13/netsupport-rat-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/katelyncraig13__netsupport-rat-forensics",
+      "size_kb": 2244,
+      "description": "Network forensics investigation of a NetSupport RAT infection using Wireshark",
+      "stars": 0,
+      "updated_at": "2026-11-08T21:13:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AustinWaldron/Case-02-Lumma-In-The-Room-Ah",
+      "clone_url": "https://github.com/AustinWaldron/Case-02-Lumma-In-The-Room-Ah.git",
+      "dest": "/tmp/public-forensic-corpus/git/AustinWaldron__Case-02-Lumma-In-The-Room-Ah",
+      "size_kb": 12,
+      "description": "Triage and forensic analysis of a high-severity network alert indicating a Lumma Stealer infection. This investigation covers identifying the compromised internal asset, mapping its Active Directory user identity properties via network protocols, and extracting malicious Command and Control (C2) indicators.",
+      "stars": 0,
+      "updated_at": "2026-11-04T03:52:54Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "nicholaspaulgoh/wireshark-network-forensics",
+      "clone_url": "https://github.com/nicholaspaulgoh/wireshark-network-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/nicholaspaulgoh__wireshark-network-forensics",
+      "size_kb": 934,
+      "description": "Network forensics investigation using Wireshark on Kali Linux to analyse a PCAP file, investigate NetSupport Manager RAT activity, identify indicators of compromise (IOCs) and reconstruct compromised host and user details.",
+      "stars": 0,
+      "updated_at": "2026-10-23T15:17:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "its-easi/its-easi",
+      "clone_url": "https://github.com/its-easi/its-easi.git",
+      "dest": "/tmp/public-forensic-corpus/git/its-easi__its-easi",
+      "size_kb": 3,
+      "description": "Cybersecurity student portfolio featuring digital forensics, incident response and network traffic analysis projects",
+      "stars": 0,
+      "updated_at": "2026-09-05T19:39:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hamaniabdellah021-collab/SOC-Analyst-PCAP-Nemotodes",
+      "clone_url": "https://github.com/hamaniabdellah021-collab/SOC-Analyst-PCAP-Nemotodes.git",
+      "dest": "/tmp/public-forensic-corpus/git/hamaniabdellah021-collab__SOC-Analyst-PCAP-Nemotodes",
+      "size_kb": 1408,
+      "description": "SOC Analyst L1 Network Forensics: Investigation of a drive-by FakeUpdates campaign delivering NetSupport RAT, featuring PCAP analysis in Wireshark, Suricata alert triage, and complete IOC attribution",
+      "stars": 0,
+      "updated_at": "2026-08-27T18:08:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cyr6x/wireshark-traffic-analysis",
+      "clone_url": "https://github.com/cyr6x/wireshark-traffic-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/cyr6x__wireshark-traffic-analysis",
+      "size_kb": 2034,
+      "description": "Wireshark malicious traffic analysis lab — PCAP analysis, IOC extraction & threat brief | Cybersecurity Portfolio",
+      "stars": 0,
+      "updated_at": "2026-08-24T16:59:47Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Desiresse/IR-portfolio",
+      "clone_url": "https://github.com/Desiresse/IR-portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/Desiresse__IR-portfolio",
+      "size_kb": 9,
+      "description": "Incident Response Analyst — Investigations PCAP, rapports IR, cybersécurité défensive",
+      "stars": 0,
+      "updated_at": "2026-08-13T18:30:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "gowtham526/Wireshark-NetSupport-RAT-Analysis",
+      "clone_url": "https://github.com/gowtham526/Wireshark-NetSupport-RAT-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/gowtham526__Wireshark-NetSupport-RAT-Analysis",
+      "size_kb": 753,
+      "description": "Network forensic investigation of NetSupport RAT command-and-control (C2) traffic using Wireshark and VirusTotal.",
+      "stars": 0,
+      "updated_at": "2026-07-24T17:02:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sonilakshita/NETWORK-FORENSICS",
+      "clone_url": "https://github.com/sonilakshita/NETWORK-FORENSICS.git",
+      "dest": "/tmp/public-forensic-corpus/git/sonilakshita__NETWORK-FORENSICS",
+      "size_kb": 113652,
+      "description": "A curated repository of deep-dive case studies analyzing real-world network intrusions, protocol anomalies, and data exfiltration incidents.",
+      "stars": 0,
+      "updated_at": "2026-07-17T19:34:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "JoshuaPaulThompson/pcap-ioc-extractor",
+      "clone_url": "https://github.com/JoshuaPaulThompson/pcap-ioc-extractor.git",
+      "dest": "/tmp/public-forensic-corpus/git/JoshuaPaulThompson__pcap-ioc-extractor",
+      "size_kb": 5142,
+      "description": "Python tool that extracts IOCs from pcap files and detected a real RAT C2 beacon",
+      "stars": 0,
+      "updated_at": "2026-06-16T20:55:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DeepakNarayananS/Wireshark_MCP",
+      "clone_url": "https://github.com/DeepakNarayananS/Wireshark_MCP.git",
+      "dest": "/tmp/public-forensic-corpus/git/DeepakNarayananS__Wireshark_MCP",
+      "size_kb": 107,
+      "description": "FastMCP-based MCP server showing Wireshark/tshark capture, PCAP analysis, threat detection, and reporting tools - enables automated packet capture and AI-driven forensic analysis for security, troubleshooting, and reporting across Windows/Linux/macOS.",
+      "stars": 0,
+      "updated_at": "2026-06-01T14:40:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mafjuuu/wireshark-incidents-analysis",
+      "clone_url": "https://github.com/mafjuuu/wireshark-incidents-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/mafjuuu__wireshark-incidents-analysis",
+      "size_kb": 33,
+      "description": "A network forensics project on a VM using Wireshark and malware-traffic-analysis.net PCAPs. Analysis of HTTP cleartext vulnerability, AgentTesla credentials exfiltration via FTP, and NetSupport RAT Command & Control beaconing.",
+      "stars": 0,
+      "updated_at": "2026-05-29T22:50:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "thatboringbro/dfir-netsupport-rat-pcap",
+      "clone_url": "https://github.com/thatboringbro/dfir-netsupport-rat-pcap.git",
+      "dest": "/tmp/public-forensic-corpus/git/thatboringbro__dfir-netsupport-rat-pcap",
+      "size_kb": 1908,
+      "description": "ncident Response & Network Forensics case file for a compromised Windows endpoint running NetSupport Manager RAT.",
+      "stars": 0,
+      "updated_at": "2026-05-22T17:16:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "NitayDariel/pcap-engine",
+      "clone_url": "https://github.com/NitayDariel/pcap-engine.git",
+      "dest": "/tmp/public-forensic-corpus/git/NitayDariel__pcap-engine",
+      "size_kb": 267,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-05-16T21:12:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dRam51/soc-triage-assistant",
+      "clone_url": "https://github.com/dRam51/soc-triage-assistant.git",
+      "dest": "/tmp/public-forensic-corpus/git/dRam51__soc-triage-assistant",
+      "size_kb": 168,
+      "description": "SOC Triage Assistant: pcap triage tool for junior SOC analysts",
+      "stars": 0,
+      "updated_at": "2026-05-13T01:45:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "erfannayeb/pcap-analysis",
+      "clone_url": "https://github.com/erfannayeb/pcap-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/erfannayeb__pcap-analysis",
+      "size_kb": 2606,
+      "description": "A collection of network forensics exercises from [malware-traffic-analysis.net](https://malware-traffic-analysis.net),  analyzed using Wireshark. Each exercise simulates a real SOC analyst workflow: identifying an infected host,  extracting user/device information from network traffic, and writing a formal incident report.",
+      "stars": 0,
+      "updated_at": "2026-05-05T18:48:13Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "enigmamind/netsupport-rat-forensics",
+      "clone_url": "https://github.com/enigmamind/netsupport-rat-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/enigmamind__netsupport-rat-forensics",
+      "size_kb": 1433,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-07-05T04:11:21Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Prithamredy1/pcap-forensics",
+      "clone_url": "https://github.com/Prithamredy1/pcap-forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/Prithamredy1__pcap-forensics",
+      "size_kb": 6,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-03-20T16:50:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "san8301/NetSupport-RAT-Infection-Investigation-Wireshark-PCAP-Analysis-",
+      "clone_url": "https://github.com/san8301/NetSupport-RAT-Infection-Investigation-Wireshark-PCAP-Analysis-.git",
+      "dest": "/tmp/public-forensic-corpus/git/san8301__NetSupport-RAT-Infection-Investigation-Wireshark-PCAP-Analysis-",
+      "size_kb": 602,
+      "description": "Investigated a packet capture from Malware Traffic Analysis to identify a NetSupport Manager RAT infection by analyzing C2 traffic, correlating the infected host with its MAC address and hostname, and identifying the associated Active Directory user and full name using Kerberos and SAMR traffic in Wireshark.",
+      "stars": 0,
+      "updated_at": "2026-03-14T07:05:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ouaffaqoussama/ioc-lab-cobalt-strike-investigation",
+      "clone_url": "https://github.com/ouaffaqoussama/ioc-lab-cobalt-strike-investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/ouaffaqoussama__ioc-lab-cobalt-strike-investigation",
+      "size_kb": 2539,
+      "description": "Forensic reconstruction of a simulated Cobalt Strike intrusion across three Windows hosts using Elastic, Zeek, and Sysmon telemetry — full attack chain, IOC set, and MITRE ATT&CK mapping.",
+      "stars": 0,
+      "updated_at": "2026-07-28T18:37:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "JibrizZi/ioc-lab-cobalt-strike-investigation",
+      "clone_url": "https://github.com/JibrizZi/ioc-lab-cobalt-strike-investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/JibrizZi__ioc-lab-cobalt-strike-investigation",
+      "size_kb": 2537,
+      "description": "Forensic reconstruction of a simulated Cobalt Strike intrusion across three Windows hosts using Elastic, Zeek, and Sysmon telemetry full attack chain, IOC set, and MITRE ATT&CK mapping",
+      "stars": 0,
+      "updated_at": "2026-07-28T18:29:51Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alfaggodoy/pyvolatility-triage",
+      "clone_url": "https://github.com/alfaggodoy/pyvolatility-triage.git",
+      "dest": "/tmp/public-forensic-corpus/git/alfaggodoy__pyvolatility-triage",
+      "size_kb": 455,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-07-26T18:15:31Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "nidhishv31-cpu/Sentinel-V2",
+      "clone_url": "https://github.com/nidhishv31-cpu/Sentinel-V2.git",
+      "dest": "/tmp/public-forensic-corpus/git/nidhishv31-cpu__Sentinel-V2",
+      "size_kb": 738,
+      "description": "Sentinel Enterprise v2.0 — Forensics & Vulnerability Scanner with RustScan Pipelining, In-Memory Stream DPI, React Flow Topology, and Virtualized Tables",
+      "stars": 0,
+      "updated_at": "2026-09-20T01:31:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "oliversweeney-cs/PCAPLens",
+      "clone_url": "https://github.com/oliversweeney-cs/PCAPLens.git",
+      "dest": "/tmp/public-forensic-corpus/git/oliversweeney-cs__PCAPLens",
+      "size_kb": 1747,
+      "description": "A self-hosted PCAP analysis tool built with Python and Flask. Designed for SOC analysts to upload and analyse PCAP/PCAPNG files locally, automating network forensics triage with MITRE ATT&CK mapping and IOC extraction.",
+      "stars": 0,
+      "updated_at": "2026-04-13T03:53:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Gakbo/CIT218-Computer-Forensics-and-Investigations",
+      "clone_url": "https://github.com/Gakbo/CIT218-Computer-Forensics-and-Investigations.git",
+      "dest": "/tmp/public-forensic-corpus/git/Gakbo__CIT218-Computer-Forensics-and-Investigations",
+      "size_kb": 24081,
+      "description": "CIT-218 Computer Forensics & Investigations: a team network-forensics investigation of a simulated corporate breach, plus steganography/hex-editing and bit-shifting homeworks. All personal data redacted.",
+      "stars": 0,
+      "updated_at": "2026-12-08T15:57:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mohamedlouaimerdji-cloud/CA2_Forensics",
+      "clone_url": "https://github.com/mohamedlouaimerdji-cloud/CA2_Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/mohamedlouaimerdji-cloud__CA2_Forensics",
+      "size_kb": 6555,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-02T00:34:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alexandre-kegresse/Analyse-Forensic",
+      "clone_url": "https://github.com/alexandre-kegresse/Analyse-Forensic.git",
+      "dest": "/tmp/public-forensic-corpus/git/alexandre-kegresse__Analyse-Forensic",
+      "size_kb": 732,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-30T15:14:35Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "samuel-rigaux/forensic",
+      "clone_url": "https://github.com/samuel-rigaux/forensic.git",
+      "dest": "/tmp/public-forensic-corpus/git/samuel-rigaux__forensic",
+      "size_kb": 6,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-02T09:46:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kmon28/Kali-Linux-Security-Assessment-Lab",
+      "clone_url": "https://github.com/kmon28/Kali-Linux-Security-Assessment-Lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/kmon28__Kali-Linux-Security-Assessment-Lab",
+      "size_kb": 59862,
+      "description": "Linux threat hunting, ethical hacking, persistence detection, Python security automation, and incident response in an isolated lab.",
+      "stars": 0,
+      "updated_at": "2026-11-08T02:05:44Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ajemasarah/Lumma-Stealer-Network-IOC-Hunting",
+      "clone_url": "https://github.com/ajemasarah/Lumma-Stealer-Network-IOC-Hunting.git",
+      "dest": "/tmp/public-forensic-corpus/git/ajemasarah__Lumma-Stealer-Network-IOC-Hunting",
+      "size_kb": 22558,
+      "description": "Cybersecurity Analyst & SOC Practitioner | Specializing in Network Forensics, Threat Hunting, and Security Automation",
+      "stars": 0,
+      "updated_at": "2026-11-10T21:50:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dfourmarvel/cybersecurity-labs",
+      "clone_url": "https://github.com/dfourmarvel/cybersecurity-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/dfourmarvel__cybersecurity-labs",
+      "size_kb": 7887,
+      "description": "Documented lab work from the Google Cybersecurity Certificate — static analysis, network defense, cryptography, SQL forensics, and more.",
+      "stars": 0,
+      "updated_at": "2026-11-04T02:03:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Tpopov-Cyber/wireshark-netsupport-traffic-investigation",
+      "clone_url": "https://github.com/Tpopov-Cyber/wireshark-netsupport-traffic-investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/Tpopov-Cyber__wireshark-netsupport-traffic-investigation",
+      "size_kb": 2230,
+      "description": "Network forensic investigation of NetSupport remote access traffic, HTTP polling, encoded payloads, and Windows host artifacts",
+      "stars": 0,
+      "updated_at": "2026-11-17T03:40:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "tracolerd/wiretally",
+      "clone_url": "https://github.com/tracolerd/wiretally.git",
+      "dest": "/tmp/public-forensic-corpus/git/tracolerd__wiretally",
+      "size_kb": 207,
+      "description": "A defensive network traffic investigation workbench for PCAP analysis, flow reconstruction, and evidence-backed reports.",
+      "stars": 0,
+      "updated_at": "2026-11-09T13:41:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "suryatejaparisa/HackTheBox",
+      "clone_url": "https://github.com/suryatejaparisa/HackTheBox.git",
+      "dest": "/tmp/public-forensic-corpus/git/suryatejaparisa__HackTheBox",
+      "size_kb": 135,
+      "description": "CTF's from the Hack The Box",
+      "stars": 0,
+      "updated_at": "2026-12-10T14:25:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ishandutta2007/Awesome-AI-Cybersecurity-Automated-Threat-Defense",
+      "clone_url": "https://github.com/ishandutta2007/Awesome-AI-Cybersecurity-Automated-Threat-Defense.git",
+      "dest": "/tmp/public-forensic-corpus/git/ishandutta2007__Awesome-AI-Cybersecurity-Automated-Threat-Defense",
+      "size_kb": 1551,
+      "description": "Top AI Cybersecurity Automated Threat Defense (Opensource)  Star if you like it! ",
+      "stars": 0,
+      "updated_at": "2026-11-19T06:02:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Ashtr1cks/exposeye",
+      "clone_url": "https://github.com/Ashtr1cks/exposeye.git",
+      "dest": "/tmp/public-forensic-corpus/git/Ashtr1cks__exposeye",
+      "size_kb": 3354,
+      "description": "Local all-in-one cybersecurity toolkit: OSINT recon, open ports & CVEs, breach checks, monitoring and a CTF lab (decoder, file/stego analyser) as a desktop app and CLI",
+      "stars": 0,
+      "updated_at": "2026-11-12T11:41:22Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hack-thepath/cybersecurity-it-resources",
+      "clone_url": "https://github.com/hack-thepath/cybersecurity-it-resources.git",
+      "dest": "/tmp/public-forensic-corpus/git/hack-thepath__cybersecurity-it-resources",
+      "size_kb": 27,
+      "description": "🛡️ A collection of 204 tools and resources covering cybersecurity, Microsoft Security, threat intelligence, incident response, digital forensics, infrastructure, and IT administration.",
+      "stars": 0,
+      "updated_at": "2026-11-15T10:34:01Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "danghtran/soc_lab_writeup",
+      "clone_url": "https://github.com/danghtran/soc_lab_writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/danghtran__soc_lab_writeup",
+      "size_kb": 8121,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-06-17T03:23:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sl0n666/avifil32-poc",
+      "clone_url": "https://github.com/sl0n666/avifil32-poc.git",
+      "dest": "/tmp/public-forensic-corpus/git/sl0n666__avifil32-poc",
+      "size_kb": 20,
+      "description": "Crafted AVI file triggers a deterministic AV + controlled heap overflow in avifil32.dll 10.0.26100.7309 (Win11 x64). Single-file PoC harness, byte-exact fixture generator, and full writeup. RIP control proven unreachable via this surface — all four dispatch vectors closed with evidence. DoS + leak primitives only, no weaponization.",
+      "stars": 0,
+      "updated_at": "2026-12-11T14:41:31Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "niyo438/tryhackme-writeup-directory",
+      "clone_url": "https://github.com/niyo438/tryhackme-writeup-directory.git",
+      "dest": "/tmp/public-forensic-corpus/git/niyo438__tryhackme-writeup-directory",
+      "size_kb": 3,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2025-10-30T22:26:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "MayankDhule04/ctf-writeups",
+      "clone_url": "https://github.com/MayankDhule04/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/MayankDhule04__ctf-writeups",
+      "size_kb": 194743,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-27T14:38:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "k-tejzz/niteCTF-2026-Writeups",
+      "clone_url": "https://github.com/k-tejzz/niteCTF-2026-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/k-tejzz__niteCTF-2026-Writeups",
+      "size_kb": 61,
+      "description": "Writeups, tools, scripts and solutions for niteCTF 2026",
+      "stars": 0,
+      "updated_at": "2026-12-19T04:53:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Valay-2004/CTF-Writeups",
+      "clone_url": "https://github.com/Valay-2004/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Valay-2004__CTF-Writeups",
+      "size_kb": 37057,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-01T10:44:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AbdulMajidjamil/CTF-Writeup",
+      "clone_url": "https://github.com/AbdulMajidjamil/CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/AbdulMajidjamil__CTF-Writeup",
+      "size_kb": 717109,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-17T04:06:33Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "SOJU001/CatSec-TryHackMe-WriteUps",
+      "clone_url": "https://github.com/SOJU001/CatSec-TryHackMe-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/SOJU001__CatSec-TryHackMe-WriteUps",
+      "size_kb": 717349,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-16T10:43:07Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 67682, \"question_units\": 71784, \"modalities\": {\"network\": 32312, \"ics_ot\": 16612, \"program_reverse\": 14556, \"stego_media\": 23078, \"encrypted_archive\": 15153, \"server_linux\": 21186, \"disk\": 16819, \"other\": 5348, \"vehicle\": 20307, \"memory\": 19113, \"mobile\": 7063, \"database\": 7532, \"email\": 20673, \"drone\": 459, \"windows\": 9732, \"iot\": 2974, \"macos_host\": 1401, \"cloud\": 2532}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 156 targets concrete RAT/C2 traffic decryption samples and attack research (NetSupport, Mythic, Brute Ratel, Cobalt Strike, Meterpreter, Remcos/AsyncRAT/njRAT/stealers), plus server/database/mobile/vehicle/cloud/email/browser/USB public challenges, emphasizing sample-bearing repositories."
+}
