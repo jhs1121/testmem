@@ -34,6 +34,7 @@ from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
 from .memory_carve import run_memory_carve
+from .memory_secret_leads import run_memory_secret_leads
 from .midi_forensics import run_midi_scan
 from .pdf_forensics import run_pdf_scan
 from .polyglot import run_polyglot_scan
@@ -252,6 +253,7 @@ METHODS: dict[str, Handler] = {
     "memprocfs.forensic": run_memprocfs_forensic,
     "memnixfs.export": run_memnixfs_export,
     "memory.carve": run_memory_carve,
+    "memory.secret_leads": run_memory_secret_leads,
     "midi.scan": run_midi_scan,
     "pdf.scan": run_pdf_scan,
     "polyglot.scan": run_polyglot_scan,

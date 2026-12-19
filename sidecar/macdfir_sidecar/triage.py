@@ -33,6 +33,7 @@ from .macapt import run_macapt
 from .media_analysis import run_media_analysis
 from .memnixfs import run_memnixfs_export
 from .memory_carve import run_memory_carve
+from .memory_secret_leads import run_memory_secret_leads
 from .midi_forensics import run_midi_scan
 from .pdf_forensics import run_pdf_scan
 from .mobile_apps import run_mobile_app_scan
@@ -79,6 +80,7 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     if evidence_type == "memory_image":
         category = "memory"
         add("memory_carve", "内存反取证雕刻", "扫描 EPROCESS-like 记录、DKOM unlink/self-link、ROOT 标记 XOR payload，补充 Volatility 对破坏或训练型内存镜像的覆盖。", "high")
+        add("memory_secret_leads", "内存密码管理器/加密线索", "扫描 KeePass/Thunderbird/OpenSSL/PBKDF2 上下文和复杂密码形态候选，按偏移交接人工继续验证。", "high")
         add("memory_quick", "内存快速画像", "优先运行 Volatility 3 快速插件组，提取进程、命令行、网络和可疑注入。", "high")
         add("memprocfs", "MemProcFS 深度取证", "Windows 内存建议运行 forensic 模式，覆盖进程、注册表、文件、网络和时间线。", "high")
         add("memnixfs", "MemNixFS Linux 深度取证", "Linux 内存建议导出 /sys、/forensic、/search，覆盖进程、文件、内核对象、时间线和 IOC。", "high")
@@ -351,6 +353,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         selected_profile = memory_profile or "auto"
         result["memory_profile"] = selected_profile
         attempt("memory_carve", run_memory_carve, case_path, evidence_id)
+        attempt("memory_secret_leads", run_memory_secret_leads, case_path, evidence_id)
         attempt("volatility3_quick", run_profile, case_path, evidence_id, selected_profile, 120)
         quick = next((item for item in result["results"] if item["action"] == "volatility3_quick"), None)
         output = (quick or {}).get("output") or {}

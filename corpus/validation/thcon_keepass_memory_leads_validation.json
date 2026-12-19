@@ -1,0 +1,9 @@
+{
+  "validated_locally": true,
+  "source_writeup": "didyfridg/Writeup-THCON-2024---Keepas-si-safe",
+  "fixture": "synthetic memory-like binary containing Database.kdbx, Thunderbird MIME context, OpenSSL AES-256-CBC PBKDF2 2048 hint and public password-shape string",
+  "recovered_rows": ["openssl_enc_hint", "password_manager_context", "memory_password_shape_candidate"],
+  "secret_handling": "password-shaped strings are masked in rows and plaintext is not copied into case JSONL; exact offsets and hashes support controlled manual inspection of original memory",
+  "integration": "memory_secret_leads runs as a high-priority memory triage job and registers analyst handoff artifacts",
+  "limitations": "CVE-2023-32784-specific process memory layout reconstruction and full KDBX decryption are not claimed; rows are investigative leads, not proof of the correct password"
+}

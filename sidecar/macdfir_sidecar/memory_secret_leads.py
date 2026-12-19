@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any, Iterator
+
+from .db import audit, connect, get_case_id, utc_now
+from .evidence import get_evidence
+from .jobs import create_job, update_job
+
+ASCII_RUN_RE = re.compile(rb"[ -~]{6,256}")
+UTF16_RUN_RE = re.compile(rb"(?:[ -~]\x00){6,256}")
+OPENSSL_TERMS = ("openssl", "aes-256-cbc", "pbkdf2", "iterations", "salted__", "u2fsdgvk")
+PASSWORD_MANAGER_TERMS = ("keepass", ".kdbx", "password manager", "master password", "savecipher", "thunderbird", "mime-version", "multipart/mixed")
+PASSWORD_TOKEN_RE = re.compile(r"(?=.{10,80}$)(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9])[A-Za-z0-9!@#$%^&*()_+\-=\[\]{};:,.<>?/\\|`~]+")
+
+
+def iter_binary_strings(path: Path, chunk_size: int = 4 * 1024 * 1024, overlap: int = 512) -> Iterator[tuple[int, str, str]]:
+    with path.open("rb") as handle:
+        position = 0
+        tail = b""
+        while True:
+            chunk = handle.read(chunk_size)
+            if not chunk:
+                break
+            base = position - len(tail)
+            data = tail + chunk
+            for match in ASCII_RUN_RE.finditer(data):
+                text = match.group(0).decode("cp1252", "replace")
+                yield base + match.start(), text, "ascii"
+            for match in UTF16_RUN_RE.finditer(data):
+                try:
+                    text = match.group(0).decode("utf-16-le", "replace").rstrip("\x00")
+                except UnicodeDecodeError:
+                    continue
+                yield base + match.start(), text, "utf16le"
+            tail = data[-overlap:]
+            position += len(chunk)
+
+
+def mask_secret(value: str) -> str:
+    if len(value) <= 4:
+        return "…"
+    return value[:2] + "…" + value[-2:]
+
+
+def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20000, max_file_bytes: int = 32 * 1024 * 1024 * 1024) -> dict[str, Any]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[int, str]] = set()
+    size = path.stat().st_size
+    if size > max_file_bytes:
+        return {"status": "skipped-size-cap", "size_bytes": size, "max_file_bytes": max_file_bytes, "rows": 0}
+    for offset, text, encoding in iter_binary_strings(path):
+        key = (offset, text)
+        if key in seen:
+            continue
+        seen.add(key)
+        lowered = text.lower()
+        base = {
+            "offset": offset,
+            "offset_hex": hex(offset),
+            "encoding": encoding,
+            "string_sha256": hashlib.sha256(text.encode("utf-8", "replace")).hexdigest(),
+            "length": len(text),
+        }
+        emitted = False
+        if any(term in lowered for term in OPENSSL_TERMS):
+            rows.append({**base, "kind": "openssl_enc_hint", "text_excerpt": text[:500], "manual_next_step": "OpenSSL-related memory string. Correlate nearby mail/file names and derive exact cipher/KDF/iteration parameters before attempting decryption; wrong parameters produce padding failure."})
+            emitted = True
+        if any(term in lowered for term in PASSWORD_MANAGER_TERMS):
+            rows.append({**base, "kind": "password_manager_context", "text_excerpt": text[:500], "manual_next_step": "Password-manager/email context found in memory. Inspect a bounded binary window around this offset manually; volatile process memory may contain attachment bodies, mailbox fragments or password fragments not represented in committed files."})
+            emitted = True
+        for token in PASSWORD_TOKEN_RE.findall(text)[:10]:
+            score = 1
+            if any(term in lowered for term in ("pass", "pwd", "secret", "key", "keepass", "super")):
+                score += 3
+            if len(token) >= 16:
+                score += 1
+            if score >= 4:
+                rows.append({**base, "kind": "memory_password_shape_candidate", "masked_value": mask_secret(token), "candidate_sha256": hashlib.sha256(token.encode()).hexdigest(), "candidate_length": len(token), "score": score, "manual_next_step": "Complex password-shaped memory string. Plaintext is intentionally not copied into case artifacts. Use the exact memory offset and original evidence image in a controlled analysis session to inspect context and test candidates against the encrypted artifact."})
+                emitted = True
+        if emitted and len(rows) >= max_rows:
+            break
+    rows_path = output_dir / "memory_secret_leads.jsonl"
+    with rows_path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    handoff = output_dir / "memory_secret_leads_analyst_handoff.md"
+    handoff.write_text(
+        "# Memory secret/context analyst handoff\n\n"
+        f"- source image: `{path}`\n"
+        f"- rows: `{rows_path}`\n"
+        "- Password-shaped strings are masked by design. Rows provide exact offsets/hashes so the analyst can inspect bounded windows in the original evidence without publishing secrets in case JSONL.\n"
+        "- OpenSSL hints must be correlated with attachment/export evidence; padding validation in `openssl-enc` decryption is the integrity gate.\n",
+        encoding="utf-8",
+    )
+    return {
+        "status": "completed",
+        "rows": len(rows),
+        "openssl_hints": sum(1 for row in rows if row["kind"] == "openssl_enc_hint"),
+        "password_manager_contexts": sum(1 for row in rows if row["kind"] == "password_manager_context"),
+        "password_shape_candidates": sum(1 for row in rows if row["kind"] == "memory_password_shape_candidate"),
+        "rows_path": str(rows_path),
+        "handoff_path": str(handoff),
+    }
+
+
+def run_memory_secret_leads(case_path: str, evidence_id: int) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    path = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "memory:secret-leads", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        result = analyze_memory_secret_leads(path, output_dir)
+    except Exception as exc:
+        update_job(conn, job_id, status="failed", progress=100, message="内存秘密线索扫描失败", error=str(exc)[-2000:])
+        return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
+    artifact_ids = []
+    if result.get("status") == "completed":
+        for artifact_type, name, artifact_path, count in [
+            ("memory_secret_leads", "Memory Secret/Password-Manager Leads", Path(result["rows_path"]), int(result.get("rows") or 0)),
+            ("analyst_handoff", "Memory Secret Leads Analyst Handoff", Path(result["handoff_path"]), 1),
+        ]:
+            cur = conn.execute(
+                "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (case_id, evidence_id, job_id, artifact_type, "memory-secret-leads", name, count, str(artifact_path), utc_now(), json.dumps({"openssl_hints": result.get("openssl_hints", 0)}, ensure_ascii=False)),
+            )
+            artifact_ids.append(int(cur.lastrowid))
+        conn.commit()
+    result.update({"job_id": job_id, "artifact_ids": artifact_ids})
+    update_job(conn, job_id, status="completed", progress=100, message="内存秘密线索扫描完成", result=result)
+    audit(conn, "memory.secret-leads", {"job_id": job_id, "rows": result.get("rows", 0)})
+    return result
