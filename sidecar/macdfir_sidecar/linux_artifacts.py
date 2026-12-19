@@ -66,6 +66,7 @@ LINUX_TABLES = {
     "linux_leveldb_records.jsonl": ("linux_leveldb_records", "Linux LevelDB Records"),
     "linux_hidden_files.jsonl": ("linux_hidden_files", "Linux Hidden Files"),
     "linux_tokens.jsonl": ("linux_tokens", "Linux Tokens and JWTs"),
+    "linux_security_assessment.jsonl": ("linux_security_assessment", "Linux Security Assessment"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -150,6 +151,8 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if lowered in {"/etc/bash.bashrc", "/etc/profile"} or lowered.startswith("/etc/profile.d/") and lowered.endswith(".sh"):
         return True
+    if lowered in {"/etc/sysctl.conf", "/etc/vsftpd.conf"} or lowered.startswith(("/etc/sysctl.d/", "/etc/ufw/", "/etc/xinetd.d/")):
+        return lowered.endswith((".conf", ".rules", ".rules6")) or lowered in {"/etc/sysctl.conf", "/etc/vsftpd.conf"} or lowered.startswith("/etc/xinetd.d/")
     if "psreadline" in lowered and name == "consolehost_history.txt":
         return True
     if lowered.startswith("/etc/pam.d/"):
@@ -1574,6 +1577,21 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#") and any(token in stripped for token in ["export ", "alias ", "curl", "wget", "ssh", "nohup"]):
                     tables["linux_persistence.jsonl"].append({"type": "shell_startup", "path": full_path, "line_number": line_number, "command": stripped[:500], "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": False})
+        elif lowered in {"etc/sysctl.conf", "etc/vsftpd.conf"} or lowered.startswith(("etc/sysctl.d/", "etc/ufw/", "etc/xinetd.d/")):
+            config_kind = "sysctl" if "sysctl" in lowered else "ufw_rule" if lowered.startswith("etc/ufw/") else "xinetd_service" if lowered.startswith("etc/xinetd.d/") else "vsftpd"
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                key = ""
+                value = ""
+                if "=" in stripped:
+                    key, value = (part.strip() for part in stripped.split("=", 1))
+                elif stripped.startswith(("-A", "-I")):
+                    parts = stripped.split()
+                    key = parts[1] if len(parts) > 1 else ""
+                    value = stripped
+                tables["linux_config_rows.jsonl"].append({"config_type": config_kind, "path": full_path, "line_number": line_number, "key": key, "value": value[:500], "raw": stripped[:800], "interesting": any(token in stripped.lower() for token in ["ip_forward", "suid_dumpable", "allow", "disable", "anonymous_enable", "listen", "port"]), "manual_next_step": "Security-relevant service/network configuration row. This inventories active text lines but does not evaluate include ordering or runtime state."})
         elif lowered.startswith("etc/pam.d/"):
             for line_number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()
@@ -1633,6 +1651,61 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 if emitted < 1000:
                     emitted += 1
                     tables["linux_config_rows.jsonl"].append({"config_type": "powershell_history" if name == "consolehost_history.txt" else "shell_history", "path": full_path, "line_number": source_line_number, "raw": stripped[:500], "command": command[:500], "timestamp_utc": timestamp_utc, "interesting": interesting, "manual_next_step": "Linux shell history row. Bash timestamps are only present when HISTTIMEFORMAT was enabled and appear as preceding #epoch lines; zsh extended history uses ': epoch:duration;command'. Untimed rows still preserve original line order."})
+    def add_assessment(check: str, severity: str, path: str, line_number: Any, evidence: str, value: str, why: str) -> None:
+        tables["linux_security_assessment.jsonl"].append({"record_type": "linux_security_assessment", "check": check, "severity": severity, "path": path, "line_number": line_number, "evidence": evidence[:800], "value": value[:500], "assessment": why, "manual_next_step": "Host-hardening assessment derived from static configuration. It is a risk/persistence lead, not proof of compromise; verify runtime state, include ordering, authorized-user documentation and change timeline before remediation or attribution."})
+
+    service_accounts = {"mysql", "postgres", "redis", "www-data", "nginx", "apache", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy", "backup", "list", "irc", "gnats", "nobody", "systemd-network", "systemd-resolve", "messagebus", "sshd"}
+    for account in tables.get("linux_accounts.jsonl", []):
+        if account.get("type") != "user":
+            continue
+        username = str(account.get("name") or "")
+        shell = str(account.get("shell") or "")
+        if username != "root" and str(account.get("uid")) == "0":
+            add_assessment("uid0-nonroot-account", "critical", account.get("path", ""), "", f"user={username} uid=0", username, "Non-root account with UID 0 has full root-equivalent privileges and is a classic backdoor-account indicator.")
+        if username in {".", "..", "...", " "}:
+            add_assessment("hidden-backdoor-username", "high", account.get("path", ""), "", f"user={username}", username, "Username visually resembles directory traversal or whitespace and can hide in casual ls/output review.")
+        if username in service_accounts and shell.endswith(("/bash", "/sh", "/zsh")):
+            add_assessment("service-account-login-shell", "medium", account.get("path", ""), "", f"user={username} shell={shell}", shell, "Service account has an interactive shell, increasing lateral-movement and persistence risk.")
+
+    for config in list(tables.get("linux_config_rows.jsonl", [])):
+        path_value = str(config.get("path") or "")
+        raw = str(config.get("raw") or config.get("value") or "")
+        lowered_raw = raw.lower()
+        line_no = config.get("line_number", "")
+        if path_value == "/etc/ssh/sshd_config":
+            parts = raw.split(None, 1)
+            if len(parts) == 2:
+                key, value = parts[0].lower(), parts[1].strip()
+                if key == "permitrootlogin" and value.lower() in {"yes", "without-password", "prohibit-password"}:
+                    add_assessment("ssh-root-login-enabled", "high", path_value, line_no, raw, value, "SSH configuration permits some form of direct root authentication.")
+                if key == "permitemptypasswords" and value.lower() == "yes":
+                    add_assessment("ssh-empty-passwords-enabled", "critical", path_value, line_no, raw, value, "SSH permits empty passwords, enabling unauthenticated login where account state also permits it.")
+                if key == "port":
+                    try:
+                        port = int(value.split()[0])
+                        if port != 22:
+                            add_assessment("ssh-nonstandard-port", "medium", path_value, line_no, raw, value, "Additional/nonstandard SSH port may represent legitimate administration or a hidden listener; correlate systemd sockets, firewall rules and documentation.")
+                    except ValueError:
+                        pass
+        if config.get("config_type") == "sysctl":
+            key = str(config.get("key") or "").lower()
+            value = str(config.get("value") or "")
+            if key == "net.ipv4.ip_forward" and value == "1":
+                add_assessment("ip-forwarding-enabled", "high", path_value, line_no, raw, value, "IPv4 forwarding can bridge network boundaries and support attacker pivoting.")
+            if key == "fs.suid_dumpable" and value not in {"0", ""}:
+                add_assessment("suid-core-dumps-enabled", "medium", path_value, line_no, raw, value, "SUID core dumps can expose sensitive process memory/credentials.")
+        if config.get("config_type") == "ufw_rule" and raw.lower().startswith(("-a", "-i")) and (" allow" in raw.lower() or "-j accept" in raw.lower()):
+            add_assessment("ufw-allow-rule", "medium", path_value, line_no, raw, raw, "Firewall allow rule requires correlation with documented services; attacker-added broad source allow rules are common persistence evidence.")
+        if config.get("config_type") == "xinetd_service" and str(config.get("key") or "").lower() == "disable" and str(config.get("value") or "").lower() == "no":
+            add_assessment("xinetd-insecure-service-enabled", "high", path_value, line_no, raw, str(config.get("value") or ""), "xinetd service is explicitly enabled; legacy services such as telnet are high-risk remote access surfaces.")
+        if config.get("config_type") == "vsftpd":
+            key = str(config.get("key") or "").lower()
+            value = str(config.get("value") or "").lower()
+            if key in {"anonymous_enable", "write_enable"} and value == "yes":
+                add_assessment("vsftpd-risky-option", "high", path_value, line_no, raw, value, f"vsftpd option {key}=YES expands unauthenticated or writable file-transfer exposure.")
+        if config.get("config_type") == "nginx" and str(config.get("directive") or "") == "user" and "root" in raw:
+            add_assessment("nginx-worker-root-user", "medium", path_value, line_no, raw, "root", "Nginx configured with root user rather than an isolated service account.")
+
     unit_names = {str(row.get("unit_name") or "") for row in tables.get("linux_systemd_units.jsonl", [])}
     for unit_row in tables.get("linux_systemd_units.jsonl", []):
         unit_name = str(unit_row.get("unit_name") or "")
@@ -1828,7 +1901,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_counts={filename.removesuffix(".jsonl"):len(rows) for filename,rows in tables.items() if rows}
     review_rows=[]
-    for filename in ("linux_hidden_files.jsonl","linux_config_rows.jsonl","linux_audit.jsonl","linux_ssh.jsonl","linux_journal.jsonl","linux_persistence.jsonl","linux_authlog.jsonl","linux_browser_sqlite.jsonl","linux_browser_cache.jsonl","linux_browser_bookmarks.jsonl"):
+    for filename in ("linux_security_assessment.jsonl","linux_hidden_files.jsonl","linux_config_rows.jsonl","linux_audit.jsonl","linux_ssh.jsonl","linux_journal.jsonl","linux_persistence.jsonl","linux_authlog.jsonl","linux_browser_sqlite.jsonl","linux_browser_cache.jsonl","linux_browser_bookmarks.jsonl"):
         for row in tables.get(filename,[]):
             text_value=row.get("command") or row.get("message") or row.get("raw") or row.get("url") or row.get("title") or row.get("value") or ""
             interesting=row.get("interesting") or row.get("suspicious") or row.get("answer_candidate") or any(token in str(text_value).lower() for token in ["curl ","wget ","ssh ","base64","nc ","chmod +x","kubectl","docker ","veracrypt","cryptsetup"])
@@ -1843,7 +1916,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
     lines.extend(["","## High-value review rows"])
     for row in review_rows[:120]:
         lines.append(f"- `{row['table']}` `{row['timestamp_utc']}` `{row['path']}` — `{row['summary']}`")
-    lines.extend(["","## Manual continuation notes","","- Shell/PowerShell history timestamps depend on shell configuration; untimed rows preserve original line order.", "- Hidden-file copies under `linux_hidden_file_exports/` are convenience exports for small files; original reconstructed paths remain authoritative.", "- PAM rows inventory active lines but do not expand include/control semantics.","- auditd `serial` values group syscall/process/EXECVE records into one event.","- systemd journals are parsed read-only and capped per file; original `.journal` remains authoritative.","- Browser rows use browser-specific epoch conventions documented in each row; validate before attribution."])
+    lines.extend(["","## Manual continuation notes","","- Shell/PowerShell history timestamps depend on shell configuration; untimed rows preserve original line order.", "- Hidden-file copies under `linux_hidden_file_exports/` are convenience exports for small files; original reconstructed paths remain authoritative.", "- PAM rows inventory active lines but do not expand include/control semantics.", "- Security assessment rows are hardening/persistence leads, not compromise proof; verify authorized configuration and runtime state.","- auditd `serial` values group syscall/process/EXECVE records into one event.","- systemd journals are parsed read-only and capped per file; original `.journal` remains authoritative.","- Browser rows use browser-specific epoch conventions documented in each row; validate before attribution."])
     (output_dir/"linux_analyst_handoff.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     tables["linux_artifact_sources.jsonl"].append({"path":str(output_dir/"linux_analyst_handoff.md"),"kind":"analyst_handoff","size_bytes":(output_dir/"linux_analyst_handoff.md").stat().st_size})
     tables["linux_artifact_sources.jsonl"].append({"path":str(output_dir/"linux_analyst_handoff.json"),"kind":"analyst_handoff","size_bytes":(output_dir/"linux_analyst_handoff.json").stat().st_size})

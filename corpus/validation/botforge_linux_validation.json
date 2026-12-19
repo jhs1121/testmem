@@ -9,9 +9,10 @@
     "Failed SSH source IPs are aggregated and ranked across parsed auth events.",
     "PHP files under /var/www are statically analyzed for auth assignments, request parameters and dangerous system/eval calls.",
     "Cron commands piping base64 into bash are decoded and reverse-shell /dev/tcp IPs extracted.",
-    "Git commit/patch/reflog/unreachable-object secret recovery was already implemented by git_forensics and is exercised as a separate workflow."
+    "Git commit/patch/reflog/unreachable-object secret recovery was already implemented by git_forensics and is exercised as a separate workflow.",
+    "BotForge hardening/persistence leads: passwd analysis now flags non-root UID0 accounts, hidden dot-like usernames and service accounts with interactive shells; sshd_config flags direct root login, empty passwords and nonstandard ports; sysctl flags IP forwarding and SUID core dumps; UFW ACCEPT rules, xinetd enabled services, risky vsftpd options and nginx root-user configuration produce explicit security-assessment rows."
   ],
-  "manual_handoff_properties": "JWT signatures are not validated and full tokens are controlled exports. Missing systemd activation services may be generated/outside scanned roots. Auth summaries depend on rotated-log coverage. PHP analysis is static. Cron base64 decode is a hypothesis and original crontab remains authoritative.",
+  "manual_handoff_properties": "JWT signatures are not validated and full tokens are controlled exports. Missing systemd activation services may be generated/outside scanned roots. Auth summaries depend on rotated-log coverage. PHP analysis is static. Cron base64 decode is a hypothesis and original crontab remains authoritative. Security assessment rows are explicitly marked as hardening/persistence leads rather than proof of compromise and require runtime/authorized-configuration verification.",
   "remaining_gap": "The MySQL customer-database correlation question is not yet fully automated because live InnoDB corruption/page layouts vary; MacDFIR has separate InnoDB recovery but not a general live MySQL database relational query engine.",
-  "tests": "1 passed focused BotForge-style synthetic test reproducing exact writeup-shaped values: exp 2030-01-01, port 8443, 203.0.113.42 top failed IP, vex_a3f8c91b webshell auth, 198.51.100.99 cron reverse-shell IP"
+  "tests": "1 passed focused BotForge-style synthetic test reproducing exact writeup-shaped values: exp 2030-01-01, port 8443, 203.0.113.42 top failed IP, vex_a3f8c91b webshell auth, 198.51.100.99 cron reverse-shell IP; 1 passed focused Linux security-assessment test covering UID0 specter, hidden .. user, mysql shell, SSH 2222/root/empty-password, IP forwarding, suid dumps, UFW attacker subnet, xinetd telnet"
 }
