@@ -1,6 +1,6 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**68,929 个条目 / 73,031 个题目或挑战单元**，覆盖 **3,975 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**69,070 个条目 / 73,172 个题目或挑战单元**，覆盖 **3,978 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
@@ -71,6 +71,9 @@
 - Linux AltView 自定义内核样本：`deb12-5.15.225-default.elf` 邻近 `symbols-5.15` 自动加入 Volatility `--symbol-dirs`，`linux.pslist` 成功恢复 127 行进程；MemNixFS 显式 ISF `/symbols/5.15.225-lab.json.xz` 可加载并枚举 `/fs` 330 目录/1,790 文件。
 - 新华联 `CharlieBrown-PC.elf`：Volatility 2 `imageinfo` 正确识别 `Win7SP1x64` 与 VirtualBox ELF core format，直接 `pslist` 恢复 38 行进程；产品已加入 Volatility 3 进程为空/大量失败时自动运行 Volatility 2 fallback（pslist/pstree/cmdline/netscan）。
 
+
+- WinRM/PSRemoting 加密 SOAP 取证（2026-12-19）：公开 HTB Uni CTF 样本中 39+38 个 NTLM 加密消息全部解密且 77/77 签名验证通过；导出逐条 SOAP XML、PowerShell-remoting 原始/解码 XML 片段、命令参数、stdout 字符串、hashcat 5600 行和 chmod-600 受控密钥包，精确恢复公开答案 `HTB{n0th1ng_1s_tru3_3v3ryth1ng_1s_d3crypt3d}`；详见 `corpus/validation/winrm_encrypted_soap_forensics_validation.json`。
+- SMB3 加密流量取证（2026-12-19）：HackyHoliday SMB3.1.1 333/333 authenticated transform 解密并精确重建 `research.png`；Stone World SMB3.0 两会话 50 条消息解密。无密钥时导出 NTLMv2 hashcat/preauth 交接包，有密钥时生成受控密钥、原始 SMB 消息与按偏移重建文件；详见 `corpus/validation/smb3_encrypted_traffic_forensics_validation.json`。
 - 合成 Covenant C2 全链路验证：PCAP 中提取 Type0/任务消息，内存中恢复对齐 raw SetupAESKey，按模数/素数布局重建 RSA 私钥，OAEP 恢复 SessionKey，解密任务输出并恢复 flag；输出 `covenant_messages.jsonl`、`covenant_decrypted/` 和 `covenant_analyst_handoff.md`。
 - TCP 部分重叠规避修复：checksum-invalid 短零前缀不再覆盖 checksum-valid TLS/RDP 记录头，Covid 样本客户端方向 TLS record prefix 从 0 恢复为 80 条；加密流导出更适合人工续作。
 - 移动应用与 Windows artifact 新增 `mobile_analyst_handoff` / `windows_analyst_handoff`：保留数据库/EVTX/注册表/浏览器源文件路径、SHA256、表/行数、加密库提示和人工续作查询重点。

@@ -1,33 +1,33 @@
 # 公开取证题库索引摘要
 
-- 索引条目：68929
-- 题目/挑战单元：73031
-- 比赛/组织数：3975
-- 附件文件数：8771073
-- 附件体量：2803.59 GiB
+- 索引条目：69070
+- 题目/挑战单元：73172
+- 比赛/组织数：3978
+- 附件文件数：8776206
+- 附件体量：2803.66 GiB
 - 仅外链附件的挑战：6060
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 33256 |
-| stego_media | 23714 |
-| server_linux | 21447 |
-| email | 20952 |
-| vehicle | 20357 |
-| memory | 19272 |
-| disk | 17309 |
-| ics_ot | 16531 |
-| encrypted_archive | 15153 |
-| program_reverse | 14340 |
-| windows | 9784 |
-| database | 7489 |
-| mobile | 7027 |
-| other | 5412 |
-| iot | 2934 |
-| cloud | 2550 |
-| macos_host | 1414 |
+| network | 33318 |
+| stego_media | 23747 |
+| server_linux | 21517 |
+| email | 20989 |
+| vehicle | 20385 |
+| memory | 19333 |
+| disk | 17343 |
+| ics_ot | 16576 |
+| encrypted_archive | 15170 |
+| program_reverse | 14397 |
+| windows | 9811 |
+| database | 7517 |
+| mobile | 7038 |
+| other | 5420 |
+| iot | 2937 |
+| cloud | 2553 |
+| macos_host | 1421 |
 | drone | 466 |
 
 ## 年份分布
@@ -65,33 +65,33 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 63536 |
+|  | 63677 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 974784 |
+| md | 978717 |
 | png | 56139 |
-| py | 49959 |
-| json | 43724 |
-| no_extension | 21647 |
-| txt | 16817 |
+| py | 50107 |
+| json | 44684 |
+| no_extension | 21655 |
+| txt | 18778 |
 | ts | 13313 |
 | js | 10104 |
 | yml | 9274 |
 | jpg | 8124 |
-| html | 7038 |
-| sh | 6756 |
+| html | 7040 |
+| sh | 6758 |
 | zip | 5512 |
 | rs | 4926 |
 | webp | 3857 |
 | php | 3826 |
 | tsx | 3497 |
 | pdf | 3245 |
-| yaml | 3101 |
+| yaml | 3107 |
 | toml | 2894 |
-| csv | 2882 |
+| csv | 2884 |
 | pbf | 2304 |
 | c | 2288 |
 | h | 2110 |

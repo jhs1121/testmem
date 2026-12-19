@@ -89,9 +89,11 @@ except ImportError:
 try:
     from .quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
     from .smb3_forensics import analyze_smb3_streams as analyze_smb3_encrypted_streams, write_smb3_handoff
+    from .winrm_forensics import analyze_winrm_streams, write_winrm_handoff
 except ImportError:
     from quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
     from smb3_forensics import analyze_smb3_streams as analyze_smb3_encrypted_streams, write_smb3_handoff
+    from winrm_forensics import analyze_winrm_streams, write_winrm_handoff
 
 conf.verb = 0
 
@@ -10145,6 +10147,23 @@ def main() -> int:
         write_jsonl(output_dir / "network_smb3_reconstructed_files.jsonl", smb3_reconstructed_files)
         write_smb3_handoff(smb3_summaries, smb3_decrypted_messages, output_dir)
 
+    winrm_summaries, winrm_decrypted_messages, winrm_powershell_rows = analyze_winrm_streams(tcp_streams, output_dir)
+    for row in winrm_summaries:
+        if row.get("decryption_key_recovered"):
+            indicators.append({"timestamp": "", "type": "winrm_encrypted_soap_decrypted", "severity": "critical", "src": "", "dst": "", "answer_candidate": f"{row.get('domain','')}\\{row.get('username','')}", "evidence": f"WinRM/PSRemoting encrypted SOAP decrypted; {row.get('decrypted_messages',0)} messages, {row.get('verified_signatures',0)} verified signatures; endpoints {row.get('endpoints') or []}", "manual_next_step": row.get("manual_next_step", "")})
+        elif row.get("encrypted_client_messages") or row.get("encrypted_server_messages"):
+            indicators.append({"timestamp": "", "type": "winrm_encrypted_soap_key_required", "severity": "high", "src": "", "dst": "", "answer_candidate": row.get("hashcat_format", ""), "evidence": f"WinRM encrypted SOAP observed for {row.get('domain','')}\\{row.get('username','')}; NTLMv2 hashcat material exported but no supplied secret validated", "manual_next_step": row.get("manual_next_step", "")})
+    for row in winrm_powershell_rows:
+        if row.get("answer_candidates"):
+            indicators.append({"timestamp": "", "type": "winrm_powershell_answer_candidate", "severity": "critical", "src": "", "dst": "", "answer_candidate": ";".join(row.get("answer_candidates") or []), "evidence": f"{row.get('decoded_xml_export_path')} sha256={row.get('decoded_sha256')} direction={row.get('direction')} sequence={row.get('sequence')}", "manual_next_step": row.get("manual_next_step", "")})
+        elif row.get("command_values"):
+            indicators.append({"timestamp": "", "type": "winrm_powershell_command_recovered", "severity": "high", "src": "", "dst": "", "answer_candidate": " | ".join((row.get("command_values") or [])[:3]), "evidence": f"{row.get('decoded_xml_export_path')} command_id={row.get('command_id')} direction={row.get('direction')} sequence={row.get('sequence')}", "manual_next_step": row.get("manual_next_step", "")})
+    if winrm_summaries:
+        write_jsonl(output_dir / "network_winrm_encrypted_sessions.jsonl", winrm_summaries)
+        write_jsonl(output_dir / "network_winrm_decrypted_messages.jsonl", winrm_decrypted_messages)
+        write_jsonl(output_dir / "network_winrm_powershell_fragments.jsonl", winrm_powershell_rows)
+        write_winrm_handoff(winrm_summaries, winrm_decrypted_messages, output_dir, winrm_powershell_rows)
+
     quic_initial_rows = analyze_quic_initial_events(quic_initial_events, output_dir, parse_tls_client_hello)
     for row in quic_initial_rows:
         if row.get("server_name"):
@@ -11178,6 +11197,10 @@ def main() -> int:
         "smb3_decrypted_sessions": sum(1 for row in smb3_summaries if row.get("decryption_key_recovered")),
         "smb3_decrypted_messages": len(smb3_decrypted_messages),
         "smb3_reconstructed_files": len(smb3_reconstructed_files),
+        "winrm_encrypted_sessions": len(winrm_summaries),
+        "winrm_decrypted_sessions": sum(1 for row in winrm_summaries if row.get("decryption_key_recovered")),
+        "winrm_decrypted_messages": len(winrm_decrypted_messages),
+        "winrm_powershell_fragments": len(winrm_powershell_rows),
         "quic_initial_decrypted_connections": sum(1 for row in quic_initial_rows if row.get("client_hello_parsed")),
         "quic_initial_clienthellos": sum(1 for row in quic_initial_rows if row.get("server_name")),
         "wireguard_messages": len(wireguard_rows),

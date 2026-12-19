@@ -1,0 +1,67 @@
+{
+  "name": "WinRM NTLM encrypted SOAP and PowerShell remoting decryption",
+  "validated_at": "2026-12-19",
+  "public_fixture": {
+    "path": "/tmp/winrm-sample/capture.pcap",
+    "source": "h4sh5/decrypt-winrm examples/capture.pcap.zip, HackTheBox University CTF 2021 public sample",
+    "size_bytes": 70626000,
+    "client": "192.168.1.9:60632",
+    "server": "192.168.1.10:5985",
+    "public_example_nt_hash": "8bb1f8635e5708eb95aedf142054fc95"
+  },
+  "validated_behavior": [
+    "repair of the capture's corrupted HTTP/1.1 response markers without altering payload bytes",
+    "multipart/encrypted boundary parsing with the quoted boundary string `Encrypted Boundary`",
+    "binary-safe ciphertext extraction that preserves trailing CR/LF bytes and therefore does not desynchronize stateful RC4 sealing",
+    "NTLMSSP negotiate/challenge/authenticate extraction from HTTP Authorization and WWW-Authenticate headers",
+    "NTLMv2 challenge/proof verification before accepting a password or NT-hash candidate",
+    "pass-the-hash operation using the correct 16-byte NT hash",
+    "exported-session-key recovery through RC4 key exchange",
+    "client-to-server and server-to-client NTLM seal/sign key derivation",
+    "stateful RC4 unwrap with per-direction sequence numbers and HMAC-MD5 signature verification",
+    "decrypted SOAP payload export with direction, sequence, HTTP stream offset, size, SHA256 and signature status",
+    "nested PowerShell-remoting base64/binary/XML decoding",
+    "raw decoded fragment and decoded XML pair export for manual continuation",
+    "PowerShell command argument and stdout string extraction"
+  ],
+  "observed_exact_results": {
+    "identity": "administrator",
+    "encrypted_client_messages": 39,
+    "encrypted_server_messages": 38,
+    "decrypted_messages": 77,
+    "verified_signatures": 77,
+    "length_mismatches": 0,
+    "xml_shaped_plaintexts": 77,
+    "powershell_fragments": 41,
+    "client_command_arguments_recovered": 12,
+    "exact_answer_candidate": "HTB{n0th1ng_1s_tru3_3v3ryth1ng_1s_d3crypt3d}",
+    "representative_commands": [
+      "(get-location).path if (!$?) { if($LASTEXITCODE) { exit $LASTEXITCODE } else { exit 1 } }",
+      "PowerShell defensive-setting changes are visible in decoded serialized output"
+    ],
+    "network_worker_summary": {
+      "winrm_encrypted_sessions": 1,
+      "winrm_decrypted_sessions": 1,
+      "winrm_decrypted_messages": 77,
+      "winrm_powershell_fragments": 41
+    }
+  },
+  "manual_handoff_properties": [
+    "winrm_analyst_handoff.md/json summarizes identity, endpoints, encrypted/decrypted counts, hashcat mode-5600 material, controlled key export and exact intermediate artifact directories",
+    "winrm_decrypted contains one SOAP XML/bin file per decrypted message with row-level SHA256 and sequence metadata in network_winrm_decrypted_messages.jsonl",
+    "winrm_psremoting contains raw decoded binary fragments plus decoded XML where present; row details are in network_winrm_powershell_fragments.jsonl",
+    "command_values distinguish client-side command arguments from server output strings, and command_id fields let the analyst correlate requests and responses",
+    "winrm_session_key.controlled.json is chmod 600, clearly labeled, and omitted from normal rows"
+  ],
+  "caveats": [
+    "Decryption requires an NTLMv2-valid plaintext password, correct NT hash, or exported session key; the capture alone is not sufficient when the secret is strong and uncrackable.",
+    "Validated end-to-end on NTLMv2 key-exchange WinRM over HTTP/5985. Kerberos, CredSSP, HTTPS/5986 and fragmented multi-connection shell reconstruction need additional public captures.",
+    "PowerShell output extraction is forensic projection of serialized XML fragments, not a full terminal emulator; analysts should use sequence and command_id ordering when reconstructing interactive sessions.",
+    "The public fixture hash/password are challenge evidence documented by the upstream repository, not user secrets."
+  ],
+  "tests": [
+    "sidecar/tests/test_network_winrm.py::test_winrm_ntlm_encrypted_soap_decryption_and_powershell_handoff",
+    "sidecar/tests/test_network_winrm.py::test_winrm_wrong_secret_is_not_reported_decrypted"
+  ],
+  "test_result": "2 passed; combined SMB3/WinRM focused regression 6 passed"
+}
