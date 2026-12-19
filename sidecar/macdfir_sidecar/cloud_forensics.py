@@ -769,6 +769,9 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         ip = str(consent.get("client_ip") or "")
         related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and ((row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst"})) or (ip and row.get("kind") == "entra_password_spray" and row.get("ip_address") == ip and user in row.get("target_users", [])))]
         related_rules = [row for row in rows if row.get("kind") == "m365_inbox_forwarding_rule" and row.get("user") == user]
+        related_file_events = [row for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("user") == user and (row.get("source_file_name") or row.get("kind") in {"m365_file_access_event", "m365_sharing_event"})]
+        forwarding_targets = {str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if isinstance(rule.get("parameters"), dict)}
+        related_external_mail = [row for row in rows if row.get("kind") == "exchange_external_message_trace" and (row.get("sender") == user or row.get("recipient") in forwarding_targets)]
         if related_signins or related_rules:
             rows.append({
                 "kind": "cloud_bec_attack_chain",
@@ -781,8 +784,13 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 "forwarding_addresses": sorted({str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if rule.get("parameters")}),
                 "related_entra_record_indexes": [row.get("record_index") for row in related_signins[:50]],
                 "related_inbox_rule_record_indexes": [row.get("record_index") for row in related_rules[:20]],
+                "related_file_event_record_indexes": [row.get("record_index") for row in related_file_events[:50]],
+                "file_names": sorted({str(row.get("source_file_name") or "") for row in related_file_events if row.get("source_file_name")}),
+                "sharing_operations": sorted({str(row.get("operation") or "") for row in related_file_events if row.get("kind") == "m365_sharing_event"}),
+                "external_message_recipients": sorted({str(row.get("recipient") or "") for row in related_external_mail}),
+                "external_message_subjects": [str(row.get("subject") or "") for row in related_external_mail[:20]],
                 "consent_record_index": consent.get("record_index"),
-                "answer_candidate": " | ".join(part for part in [user, ip, str(consent.get("oauth_app_display_name") or ""), ",".join(sorted({str(rule.get("parameters", {}).get("ForwardTo") or "") for rule in related_rules if rule.get("parameters")}))] if part),
+                "answer_candidate": " | ".join(part for part in [user, ip, str(consent.get("oauth_app_display_name") or ""), ",".join(sorted({str(rule.get("parameters", {}).get("ForwardTo") or "") for rule in related_rules if rule.get("parameters")})), ",".join(sorted({str(row.get("source_file_name") or "") for row in related_file_events if row.get("source_file_name")}))] if part),
                 "manual_next_step": "This is a cross-log correlation, not proof by itself. Verify exact timestamps/IPs in each referenced Entra and Unified Audit row, inspect consent scopes, then pivot to MailItemsAccessed/session ids and message metadata before declaring business-email compromise.",
             })
     rows_path = output_dir / "cloud_forensics.jsonl"

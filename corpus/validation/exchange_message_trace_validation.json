@@ -7,7 +7,8 @@
     "entra_csv": "custom Date/UserPrincipalName/IPAddress CSV parsed; GH→NL impossible-travel lead and exactly 4 failures then success from 203.0.113.66 at 2026-07-14T08:43:15Z recovered",
     "unified_audit": "Sync Backup inbox rule forwarding to k.mensah.finance@secure-mailbox-inbox.com; Update StrongAuthenticationMethod and MailSync Pro consent classified",
     "onedrive_sharepoint": "Supplier_Master_Bank_Details.xlsx sharing/access/download rows preserved",
-    "cross_log_chain": "one critical cloud_bec_attack_chain links user, attacker IP, MailSync Pro and forwarding address"
+    "cross_log_chain": "one critical cloud_bec_attack_chain links user, attacker IP, MailSync Pro and forwarding address",
+    "correlated_exfiltration_sequence": "attack chain now includes Supplier_Master_Bank_Details.xlsx/Vendor_Payments_Q3.xlsx/Updated_Beneficiary.xlsx filenames, AnonymousLinkCreated/SharingInvitationCreated operations and external supplier-master delivery to secure-mailbox-inbox.com"
   },
   "validated_capabilities": [
     "message trace CSV parsing",
@@ -19,7 +20,8 @@
     "authentication-method change detection",
     "application consent without trailing period",
     "file sharing event classification",
-    "SourceFileName/SiteUrl extraction"
+    "SourceFileName/SiteUrl extraction",
+    "attack-chain enrichment with file access, sharing and external message delivery evidence"
   ],
   "manual_handoff_properties": [
     "MessageId",
@@ -32,6 +34,6 @@
     "external recipient aggregates",
     "exact signin/audit record references in attack chain"
   ],
-  "tests": "3 passed in test_message_trace_forensics.py; combined cloud focused suite 15 passed + 4 subtests",
+  "tests": "15 passed + 4 subtests in combined focused cloud suite",
   "limits": "Message trace proves delivery metadata, not content or sender intent; internal-domain inference and cross-log attack-chain rows are leads requiring analyst validation"
 }
