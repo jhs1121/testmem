@@ -141,6 +141,10 @@ def is_linux_candidate(relative: str) -> bool:
         return True
     if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
         return True
+    if lowered.startswith("/var/lib/dpkg/info/") and lowered.endswith((".preinst", ".postinst", ".prerm", ".postrm")):
+        return True
+    if lowered in {"/etc/bash.bashrc", "/etc/profile"} or lowered.startswith("/etc/profile.d/") and lowered.endswith(".sh"):
+        return True
     if "psreadline" in lowered and name == "consolehost_history.txt":
         return True
     if lowered.startswith("/etc/pam.d/"):
@@ -1117,6 +1121,30 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         except OSError:
             continue
         full_path = "/" + normalized
+        lines_for_obfuscation = text.splitlines()
+        leading_blank = 0
+        for obfuscation_line in lines_for_obfuscation:
+            if obfuscation_line.strip():
+                break
+            leading_blank += 1
+        control_counts = {
+            "carriage_return": text.count("\r"),
+            "backspace": text.count("\x08"),
+            "ansi_escape": text.count("\x1b"),
+            "zero_width": sum(text.count(char) for char in ["\u200b", "\u200c", "\u200d", "\ufeff"]),
+        }
+        if len(text) > 0 and (leading_blank >= 20 or any(control_counts.values())):
+            nonblank = [line.strip() for line in lines_for_obfuscation if line.strip()]
+            tables["linux_config_rows.jsonl"].append({
+                "config_type": "text_obfuscation",
+                "path": full_path,
+                "leading_blank_lines": leading_blank,
+                **control_counts,
+                "nonblank_line_count": len(nonblank),
+                "visible_preview": "\n".join(nonblank[:8])[:1000],
+                "interesting": True,
+                "manual_next_step": "File uses visual obfuscation such as large blank padding, carriage returns, backspaces, ANSI escapes or zero-width characters. Terminal display can hide active configuration; inspect raw bytes and the visible_preview lines rather than trusting cat/less output.",
+            })
         if is_desktop_linux_candidate(normalized):
             try:
                 tables["linux_desktop_apps.jsonl"].extend(parse_desktop_file(path, full_path))
@@ -1421,7 +1449,16 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#"):
                     tables["linux_config_rows.jsonl"].append({"config_type": "mysql", "path": full_path, "line_number": line_number, "raw": stripped[:500]})
-        elif lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")):
+        elif lowered.startswith("var/lib/dpkg/info/") and lowered.endswith((".preinst", ".postinst", ".prerm", ".postrm")):
+            script_kind = lowered.rsplit(".", 1)[-1]
+            package_name = name.rsplit(".", 1)[0]
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                suspicious = any(token in stripped.lower() for token in ["apt", "dpkg", "systemctl", "service ", "curl", "wget", "bash -c", "/tmp/", "reinstall", "install --reinstall"])
+                tables["linux_persistence.jsonl"].append({"type": "dpkg_maintainer_script", "path": full_path, "package": package_name, "script_kind": script_kind, "line_number": line_number, "command": stripped[:800], "suspicious": suspicious, "shutdown_related": any(token in stripped.lower() for token in ["poweroff", "shutdown", "reboot"]), "manual_next_step": "Debian package maintainer script line. preinst/postinst/prerm/postrm execute with package-manager privileges and can re-install or resist removal; inspect the complete script and package ownership rather than judging one shell line alone."})
+        elif lowered.endswith(("/.bashrc", "/.profile", "/.zshrc")) or lowered in {"etc/bash.bashrc", "etc/profile"} or lowered.startswith("etc/profile.d/"):
             for line_number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#") and any(token in stripped for token in ["export ", "alias ", "curl", "wget", "ssh", "nohup"]):

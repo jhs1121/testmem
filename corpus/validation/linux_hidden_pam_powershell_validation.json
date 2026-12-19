@@ -1,9 +1,10 @@
 {
   "name": "Linux hidden files PAM and PowerShell history validation",
   "date": "2026-12-19",
-  "status": "validated_synthetic_linux_host_rows",
+  "status": "validated_linux_host_rows_and_obfuscation",
   "public_corpus_lead": "Blue-Robin-Taken/lukshBoeingImagePracticeWriteup documents recurring Linux image challenges involving /etc/pam.d/common-password, hidden dotfiles such as .flightnums.txt, and PowerShell-on-Linux PSReadLine history. The referenced Google Drive image was not downloaded or access-bypassed.",
   "validated": "MacDFIR Linux host scanning now inventories hidden dotfiles/directories, exports small hidden files byte-for-byte with SHA256/preview, parses active /etc/pam.d policy lines including pam_pwquality options, and treats PSReadLine ConsoleHost_history.txt as command-history evidence. Rows preserve original reconstructed paths and manual continuation caveats.",
   "manual_handoff_properties": "Small hidden-file copies are convenience exports only; original reconstructed paths remain authoritative. PAM rows do not expand include/control semantics. Untimed PowerShell history rows preserve original line order.",
-  "tests": "1 passed focused Linux hidden/PAM/PSReadLine test"
+  "tests": "2 passed focused Linux hidden/PAM/PSReadLine and dpkg-hook/obfuscation tests",
+  "additional_validation": "CyberDiscord Open Linux writeup documents credential-harvester logic in global bash startup files and an IRC package that resists removal through dpkg maintainer scripts, plus a sudoers.d file visually blanked with padding/control characters. MacDFIR now scans /etc/bash.bashrc, /etc/profile, profile.d scripts and /var/lib/dpkg/info/*.preinst/postinst/prerm/postrm, flags package-manager/reinstall/persistence commands, and emits text_obfuscation rows counting leading blank padding, carriage returns, backspaces, ANSI escapes and zero-width characters with a visible nonblank preview."
 }
