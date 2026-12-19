@@ -6,6 +6,7 @@ import io
 import json
 import tarfile
 import re
+from email.utils import parsedate_to_datetime
 import shutil
 from pathlib import Path
 from typing import Any
@@ -643,6 +644,14 @@ def analyze_oci_image_tar(path: Path, root: Path, output_dir: Path) -> list[dict
     return rows
 
 
+def sequence_time_key(value: Any) -> str:
+    text = str(value or "")
+    try:
+        return parsedate_to_datetime(text).isoformat()
+    except Exception:
+        return text
+
+
 def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
@@ -827,6 +836,32 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         forwarding_targets = {str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if isinstance(rule.get("parameters"), dict)}
         related_external_mail = [row for row in rows if row.get("kind") == "exchange_external_message_trace" and (row.get("sender") == user or row.get("recipient") in forwarding_targets)]
         related_email_headers = [row for row in rows if str(row.get("kind", "")).startswith("email_") and (row.get("from_address") == user or any(target and target in str(row.get("reply_to") or "") for target in forwarding_targets))]
+        auth_method_rows = [row for row in rows if row.get("kind") == "m365_authentication_method_change" and row.get("user") == user]
+        mail_access_rows = [row for row in rows if row.get("kind") == "m365_mail_access_event" and row.get("user") == user]
+        cleanup_rows = [row for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("user") == user and str(row.get("operation") or "").strip().lower() in {"filedeleted", "movetodeleteditems", "softdelete", "harddelete", "remove-inboxrule", "disable-inboxrule", "revoke signin sessions", "remove oauth consent"}]
+        persistence_mechanisms = []
+        if auth_method_rows:
+            persistence_mechanisms.append("strong-authentication-method modification")
+        if consent:
+            persistence_mechanisms.append(f"OAuth application consent ({consent.get('oauth_app_display_name') or 'unknown app'})")
+        if related_rules:
+            persistence_mechanisms.append("inbox forwarding rule")
+        sequence_rows = []
+        for label, source_rows in [
+            ("credential attack and first success", initial_access_rows),
+            ("authentication method modification", auth_method_rows),
+            ("inbox forwarding rule", related_rules),
+            ("OAuth consent", [consent]),
+            ("mailbox item access", mail_access_rows),
+            ("file access/download/share", related_file_events),
+            ("external message delivery", related_external_mail),
+            ("spoofed payment email", [row for row in related_email_headers if row.get("kind") == "email_strong_spoofing_indicator"]),
+            ("cleanup or anti-forensics", cleanup_rows),
+        ]:
+            for row in source_rows:
+                if row:
+                    sequence_rows.append({"phase": label, "timestamp": row.get("timestamp", ""), "operation": row.get("operation") or row.get("kind") or "", "record_index": row.get("record_index", ""), "summary": row.get("answer_candidate") or row.get("subject") or row.get("source_file_name") or ""})
+        correlated_sequence = sorted(sequence_rows, key=lambda row: sequence_time_key(row.get("timestamp")))[:200]
         if related_signins or related_rules:
             rows.append({
                 "kind": "cloud_bec_attack_chain",
@@ -843,6 +878,11 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 "initial_access_first_time": min((str(row.get("first_failure_time") or "") for row in initial_access_rows), default=""),
                 "baseline_signin_ips": sorted({str(row.get("baseline_ip") or "") for row in initial_access_rows if row.get("baseline_ip")}),
                 "device_changed_from_baseline": any(bool(row.get("device_changed_from_baseline")) for row in initial_access_rows),
+                "persistence_mechanisms": persistence_mechanisms,
+                "cleanup_operations": sorted({str(row.get("operation") or "") for row in cleanup_rows if row.get("operation")}),
+                "cleanup_record_indexes": [row.get("record_index") for row in cleanup_rows[:50]],
+                "mail_access_count": len(mail_access_rows),
+                "correlated_sequence": correlated_sequence,
                 "related_inbox_rule_record_indexes": [row.get("record_index") for row in related_rules[:20]],
                 "related_file_event_record_indexes": [row.get("record_index") for row in related_file_events[:50]],
                 "file_names": sorted({str(row.get("source_file_name") or "") for row in related_file_events if row.get("source_file_name")}),

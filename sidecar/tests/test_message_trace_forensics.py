@@ -56,6 +56,13 @@ class MessageTraceForensicsTests(unittest.TestCase):
             self.assertTrue(any("secure-mailbox-inbox.com" in value for value in chain["email_reply_to_values"]))
             self.assertIn("Payment_Instruction_INV-ADK-2026-0442.pdf", chain["email_attachment_names"])
             self.assertIn("SPF fail", chain["email_header_anomalies"])
+            self.assertIn("OAuth application consent (MailSync Pro)", chain["persistence_mechanisms"])
+            self.assertIn("inbox forwarding rule", chain["persistence_mechanisms"])
+            self.assertIn("strong-authentication-method modification", chain["persistence_mechanisms"])
+            self.assertIn("SoftDelete", chain["cleanup_operations"])
+            self.assertEqual(chain["mail_access_count"], 24)
+            phases = [item["phase"] for item in chain["correlated_sequence"]]
+            self.assertLess(phases.index("spoofed payment email"), phases.index("OAuth consent"))
             burst = next(row for row in rows if row["kind"] == "entra_success_after_failure_burst")
             self.assertEqual(burst["failure_count"], 4)
             initial = next((row for row in rows if row["kind"] == "entra_initial_access_compromise_lead"), None)
