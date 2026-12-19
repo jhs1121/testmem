@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
+import shutil
 import struct
+import subprocess
+import zlib
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -142,7 +146,90 @@ def parse_intel_hex(path: Path, output_dir: Path) -> tuple[bytes, list[dict[str,
     return bytes(image), rows, {"base_address": hex(min_addr), "end_address": hex(max_addr), "records": len(rows), "span_bytes": len(image), "parse_errors": errors, "extracted_path": str(output_path)}, str(output_path)
 
 
-def scan_firmware_bytes(data: bytes, source_name: str, max_strings: int = 2000) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+def embedded_object_extent(data: bytes, offset: int, kind: str, max_size: int = 64 * 1024 * 1024) -> int:
+    remaining = min(len(data) - offset, max_size)
+    if remaining <= 0:
+        return 0
+    if kind == "png":
+        end = data.find(b"IEND", offset + 8)
+        if end >= 0:
+            return min(remaining, end + 8 - offset)
+    elif kind == "jpeg":
+        end = data.find(b"\xff\xd9", offset + 2)
+        if end >= 0:
+            return min(remaining, end + 2 - offset)
+    elif kind == "gzip":
+        try:
+            decoder = zlib.decompressobj(31)
+            chunk = data[offset:offset + remaining]
+            decoder.decompress(chunk)
+            consumed = len(chunk) - len(decoder.unused_data)
+            if consumed > 10:
+                return consumed
+        except Exception:
+            pass
+    elif kind == "zip":
+        end = data.find(b"PK\x05\x06", offset + 4)
+        if end >= 0 and end + 22 <= len(data):
+            comment_length = int.from_bytes(data[end + 20:end + 22], "little")
+            return min(remaining, end + 22 + comment_length - offset)
+    elif kind == "tar":
+        # tar is 512-byte blocked; two zero blocks normally terminate it.
+        cursor = offset
+        while cursor + 1024 <= min(len(data), offset + remaining):
+            if data[cursor:cursor + 1024] == b"\x00" * 1024:
+                return cursor + 1024 - offset
+            cursor += 512
+    # Binary formats whose exact length needs format-specific parsing still get a
+    # bounded byte-exact window for manual carving rather than no intermediate.
+    return min(remaining, 16 * 1024 * 1024)
+
+
+def carve_embedded_objects(data: bytes, artifact_rows: list[dict[str, Any]], output_dir: Path | None, max_objects: int = 80) -> list[dict[str, Any]]:
+    if output_dir is None:
+        return []
+    carved_dir = output_dir / "firmware_embedded_objects"
+    rows = []
+    for hit in artifact_rows:
+        if hit.get("kind") != "embedded_magic" or len(rows) >= max_objects:
+            continue
+        kind = str(hit.get("file_type") or "object")
+        offset = int(hit.get("offset") or 0)
+        size = embedded_object_extent(data, offset, kind)
+        if size < 8:
+            continue
+        payload = data[offset:offset + size]
+        carved_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(payload).hexdigest()
+        export = carved_dir / f"{len(rows)+1:03d}-{kind}-{offset:x}-{digest[:12]}.bin"
+        if not export.exists():
+            export.write_bytes(payload)
+        row = {**hit, "kind": "firmware_embedded_object_export", "size_bytes": len(payload), "sha256": digest, "export_path": str(export), "boundary_method": "format-aware-end" if kind in {"png", "jpeg", "gzip", "zip", "tar"} else "bounded-window", "manual_next_step": "Embedded object carved byte-for-byte from firmware. Validate the end boundary before recursive parsing, especially for bounded-window exports; import this object separately when the format is supported."}
+        if kind.startswith("squashfs") and shutil.which("unsquashfs") and sum(1 for item in rows if item.get("squashfs_extract_dir")) < 5:
+            extract_dir = carved_dir / (export.stem + ".squashfs-root")
+            try:
+                completed = subprocess.run(["unsquashfs", "-f", "-d", str(extract_dir), str(export)], text=True, capture_output=True, timeout=120)
+                if completed.returncode == 0 and extract_dir.exists():
+                    extracted_files = []
+                    for extracted in sorted(extract_dir.rglob("*")):
+                        if extracted.is_file() and len(extracted_files) < 500:
+                            try:
+                                extracted_files.append({"path": str(extracted.relative_to(extract_dir)), "size_bytes": extracted.stat().st_size, "sha256": hashlib.sha256(extracted.read_bytes()).hexdigest() if extracted.stat().st_size <= 32 * 1024 * 1024 else ""})
+                            except OSError:
+                                pass
+                    row["squashfs_extract_dir"] = str(extract_dir)
+                    row["squashfs_extracted_files"] = extracted_files
+                    row["squashfs_extracted_count"] = len(extracted_files)
+                    row["manual_next_step"] = "Squashfs object carved and extracted read-only with unsquashfs. Validate whether the carved window included trailing padding before attributing filesystem boundaries; inspect extracted files and hashes manually."
+                else:
+                    row["squashfs_extract_error"] = (completed.stderr or completed.stdout)[-500:]
+            except Exception as exc:
+                row["squashfs_extract_error"] = str(exc)[:300]
+        rows.append(row)
+    return rows
+
+
+def scan_firmware_bytes(data: bytes, source_name: str, max_strings: int = 2000, output_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     artifact_rows = []
     for magic, kind in MAGICS:
         start = 0
@@ -186,7 +273,10 @@ def scan_firmware_bytes(data: bytes, source_name: str, max_strings: int = 2000) 
         if len(chunk) >= 1024 and (value >= 7.85 or value <= 2.0):
             chunk_rows.append({"source": source_name, "kind": "entropy_region", "offset": offset, "offset_hex": hex(offset), "size": len(chunk), "entropy": value, "interpretation": "compressed/encrypted or dense random" if value >= 7.85 else "padding/unused or repeated data"})
     summary = {"bytes": len(data), "entropy": entropy(data[:1024 * 1024]), "strings": len(strings), "interesting_strings": len(interesting), "network_or_secret_string_hits": url_count + token_count, "embedded_magic_hits": len(artifact_rows), "entropy_regions": len(chunk_rows)}
-    return artifact_rows + chunk_rows, string_rows, summary
+    carved_rows = carve_embedded_objects(data, artifact_rows, output_dir)
+    if carved_rows:
+        summary["embedded_object_exports"] = len(carved_rows)
+    return artifact_rows + carved_rows + chunk_rows, string_rows, summary
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -223,7 +313,7 @@ def run_firmware_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
             metadata = {"container": "raw-binary", "bytes": len(data)}
         if not data:
             raise ValueError(metadata.get("error") or "未能提取固件数据")
-        structure_rows, string_rows, scan_summary = scan_firmware_bytes(data, source_name)
+        structure_rows, string_rows, scan_summary = scan_firmware_bytes(data, source_name, output_dir=output_dir)
         metadata.update(scan_summary)
         outputs = [
             ("firmware_structure.jsonl", structure_rows, "Firmware Embedded Structure"),
@@ -245,7 +335,9 @@ def run_firmware_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
             artifacts.append({"artifact_id": int(cur.lastrowid), "name": name, "row_count": len(rows)})
             total_rows += len(rows)
         conn.commit()
-        final = {"output_dir": str(output_dir), "artifacts": artifacts, "total_rows": total_rows, "extracted_path": extracted_path, **metadata}
+        handoff_lines = ["# Firmware analyst handoff", "", f"- source: `{path}`", f"- extracted container: `{extracted_path}`", "- embedded object exports are under `firmware_embedded_objects/` with offsets, hashes and boundary-method caveats.", "- Import exported ZIP/gzip/PNG/JPEG/TAR objects separately for recursive analysis; inspect bounded ELF/squashfs windows manually when exact length parsing is unavailable."]
+        (output_dir / "firmware_analyst_handoff.md").write_text("\n".join(handoff_lines) + "\n", encoding="utf-8")
+        final = {"output_dir": str(output_dir), "artifacts": artifacts, "total_rows": total_rows, "extracted_path": extracted_path, "analyst_handoff": str(output_dir / "firmware_analyst_handoff.md"), **metadata}
         update_job(conn, job_id, status="completed", progress=100, message=f"完成，{metadata.get('bytes', 0)} 字节，{total_rows} 行", result=final)
         return {"job_id": job_id, "status": "completed", **final}
     except Exception as exc:
