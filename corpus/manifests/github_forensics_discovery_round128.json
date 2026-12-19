@@ -1,0 +1,188 @@
+{
+  "created_at": "2026-12-19T03:58:55.033301Z",
+  "discovery_round": 128,
+  "queries": [
+    {
+      "query": "LUKS forensic disk image challenge writeup in:name,description,readme",
+      "results": 26
+    },
+    {
+      "query": "BitLocker forensic disk image CTF writeup in:name,description,readme",
+      "results": 40
+    },
+    {
+      "query": "VeraCrypt hidden volume forensic CTF writeup in:name,description,readme",
+      "results": 12
+    },
+    {
+      "query": "encrypted container forensic challenge dataset in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows memory bitlocker key forensic writeup in:name,description,readme",
+      "results": 71
+    },
+    {
+      "query": "macOS artifact corpus forensic challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "iOS backup forensic dataset challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Android backup forensic dataset challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "SQLCipher forensic challenge writeup in:name,description,readme",
+      "results": 10
+    },
+    {
+      "query": "WeChat forensic database challenge writeup in:name,description,readme",
+      "results": 44
+    },
+    {
+      "query": "browser extension forensic artifact challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "USN journal forensic challenge writeup in:name,description,readme",
+      "results": 14
+    },
+    {
+      "query": "recycle bin forensic challenge writeup in:name,description,readme",
+      "results": 45
+    },
+    {
+      "query": "Windows prefetch forensic challenge writeup in:name,description,readme",
+      "results": 72
+    },
+    {
+      "query": "LUKS 加密磁盘 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "BitLocker 取证 题解 in:name,description,readme",
+      "results": 25
+    },
+    {
+      "query": "VeraCrypt 隐藏卷 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "微信数据库 取证 题解 in:name,description,readme",
+      "results": 22
+    },
+    {
+      "query": "手机备份 取证 比赛 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "DFIR encrypted container challenge dataset in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 95,
+  "selected_for_clone": 8,
+  "already_present_excluded": 87,
+  "cloned": 6,
+  "failed": 2,
+  "repositories": [
+    {
+      "full_name": "mthcht/awesome-lists",
+      "clone_url": "https://github.com/mthcht/awesome-lists.git",
+      "dest": "/tmp/public-forensic-corpus/git/mthcht__awesome-lists",
+      "size_kb": 55347833,
+      "description": "Awesome Security lists for SOC/CERT/CTI",
+      "stars": 2013,
+      "updated_at": "2026-12-19T01:53:44Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Dicklesworthstone/cass_memory_system",
+      "clone_url": "https://github.com/Dicklesworthstone/cass_memory_system.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dicklesworthstone__cass_memory_system",
+      "size_kb": 13974,
+      "description": "Procedural memory for AI coding agents: transforms scattered session history into persistent, cross-agent memory so every agent learns from every other",
+      "stars": 496,
+      "updated_at": "2026-12-18T22:22:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Dicklesworthstone/eidetic_engine_cli",
+      "clone_url": "https://github.com/Dicklesworthstone/eidetic_engine_cli.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dicklesworthstone__eidetic_engine_cli",
+      "size_kb": 668705,
+      "description": "Durable, local-first, explainable memory for coding agents. A Rust CLI memory substrate built on the franken-stack (Asupersync, FrankenSQLite, Frankensearch, FrankenNetworkX).",
+      "stars": 124,
+      "updated_at": "2026-12-18T16:42:48Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Blue-Robin-Taken/lukshBoeingImagePracticeWriteup",
+      "clone_url": "https://github.com/Blue-Robin-Taken/lukshBoeingImagePracticeWriteup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Blue-Robin-Taken__lukshBoeingImagePracticeWriteup",
+      "size_kb": 1178,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2025-01-20T22:49:47Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sirleonarddaragan/ring-minus-two",
+      "clone_url": "https://github.com/Sirleonarddaragan/ring-minus-two.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sirleonarddaragan__ring-minus-two",
+      "size_kb": 143,
+      "description": "The Ring -2 Systems Repository | Forensic Hypervisor, Wafq Parity Auditor, and Case 01: Default Judgment Judicial Docket",
+      "stars": 0,
+      "updated_at": "2026-11-12T22:24:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "iamkorun/hydra",
+      "clone_url": "https://github.com/iamkorun/hydra.git",
+      "dest": "/tmp/public-forensic-corpus/git/iamkorun__hydra",
+      "size_kb": 595,
+      "description": "Autonomous CTF batch solver with 3-layer LLM supervision — Claude Code in Docker per challenge, deterministic watchdog + flag gate, operator babysit playbook",
+      "stars": 0,
+      "updated_at": "2026-05-19T16:02:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jennnia/CAU-CTF-2026-Writeup",
+      "clone_url": "https://github.com/jennnia/CAU-CTF-2026-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/jennnia__CAU-CTF-2026-Writeup",
+      "size_kb": 3970,
+      "description": "Central Asian University Capture The Flag 2026 Challenges Walkthrough",
+      "stars": 0,
+      "updated_at": "2026-04-11T21:17:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zst-ctf/brainhack_cddc-2020-writeups",
+      "clone_url": "https://github.com/zst-ctf/brainhack_cddc-2020-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/zst-ctf__brainhack_cddc-2020-writeups",
+      "size_kb": 14308,
+      "description": "Brainhack CDDC 2020 challenge writeups",
+      "stars": 0,
+      "updated_at": "2020-07-06T06:57:37Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 67303, \"question_units\": 71405, \"modalities\": {\"network\": 32369, \"ics_ot\": 16182, \"program_reverse\": 13900, \"stego_media\": 22989, \"encrypted_archive\": 14620, \"server_linux\": 20686, \"disk\": 16938, \"other\": 5350, \"vehicle\": 19873, \"memory\": 18812, \"mobile\": 6896, \"database\": 7251, \"email\": 20384, \"drone\": 463, \"windows\": 9576, \"iot\": 2914, \"macos_host\": 1401, \"cloud\": 2468}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
