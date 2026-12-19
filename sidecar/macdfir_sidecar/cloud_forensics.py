@@ -649,12 +649,18 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     if root.is_file():
         if looks_like_m365_audit_file(root):
             rows.extend(analyze_m365_audit_file(root, root.parent))
+        try:
+            from .entra_forensics import looks_like_entra_signin_file, analyze_entra_signin_file
+            if looks_like_entra_signin_file(root):
+                rows.extend(analyze_entra_signin_file(root, root.parent))
+        except Exception:
+            pass
         rows_path = output_dir / "cloud_forensics.jsonl"
         write_jsonl(rows_path, rows)
-        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"})}
+        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"})}
         (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
         (output_dir / "cloud_analyst_handoff.md").write_text("# M365 audit analyst handoff\n\nRows preserve operation, user, ClientIP, ObjectId, parameters, source line/index and raw record. Pivot by user/IP/object/time; bursts are leads requiring review.\n", encoding="utf-8")
-        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"]}
+        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"]}
     policies = sorted(root.rglob("*bucket*policy*.json")) + sorted(root.rglob("*policy*.json"))
     indexes = sorted(root.rglob("*object*index*.json")) + sorted(root.rglob("*bucket*index*.json"))
     used_pairs = set()
@@ -712,6 +718,19 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 m365_paths.append(candidate)
     for audit_path in m365_paths:
         rows.extend(analyze_m365_audit_file(audit_path, root))
+    entra_paths = []
+    try:
+        from .entra_forensics import looks_like_entra_signin_file, analyze_entra_signin_file
+        for pattern in ("*.json", "*.jsonl", "*.ndjson", "*.csv"):
+            for candidate in sorted(root.rglob(pattern)):
+                if len(entra_paths) >= 100:
+                    break
+                if candidate not in entra_paths and looks_like_entra_signin_file(candidate):
+                    entra_paths.append(candidate)
+        for signin_path in entra_paths:
+            rows.extend(analyze_entra_signin_file(signin_path, root))
+    except Exception:
+        entra_paths = []
     rows_path = output_dir / "cloud_forensics.jsonl"
     write_jsonl(rows_path, rows)
     exposed = [row for row in rows if row.get("kind") == "cloud_s3_object_exposure" and row.get("anonymous_read")]
@@ -735,6 +754,8 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         "oci_suspicious_layers": sum(1 for row in rows if row.get("kind") == "oci_image_suspicious_layer_command"),
         "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")),
         "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}),
+        "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")),
+        "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}),
         "manual_next_steps": [
             "Inspect non-latest cloud_s3_object_version rows for redacted secrets or removed notes before relying only on current objects.",
             "Start with cloud_s3_object_exposure rows where prefix_collision or sensitive_tokens is true.",
@@ -745,7 +766,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
     md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`", "", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects."]
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"]}
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"]}
 
 
 def looks_like_cloud_dataset(path: Path) -> bool:
@@ -761,6 +782,12 @@ def looks_like_cloud_dataset(path: Path) -> bool:
         for child in list(path.iterdir())[:100]:
             if child.is_file() and looks_like_m365_audit_file(child):
                 return True
+            try:
+                from .entra_forensics import looks_like_entra_signin_file
+                if child.is_file() and looks_like_entra_signin_file(child):
+                    return True
+            except Exception:
+                pass
     except OSError:
         pass
     return False

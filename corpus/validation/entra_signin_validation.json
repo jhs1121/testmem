@@ -1,0 +1,38 @@
+{
+  "name": "Microsoft Entra sign-in forensic validation",
+  "fixture": "public Phoenix cloud_m365_bec_oauth entra_signins.json and ns2switch/irmind parser_entra fixture",
+  "status": "passed",
+  "public_fixture_results": {
+    "phoenix_entra_signins": "65 sign-in events plus analytic rows; exact a.martin@nordbridge.fr 7 failures then success from 102.89.47.13 recovered as critical lead",
+    "phoenix_impossible_travel": "FR↔NG impossible-travel leads generated for affected users including a.martin",
+    "irmind_signin_resource": "diagnostic NDJSON properties unwrapped; analyst@example.invalid errorCode 50076 preserved"
+  },
+  "validated_capabilities": [
+    "Graph signIn JSON arrays and value-wrapped exports",
+    "Azure diagnostic NDJSON properties unwrapping",
+    "legacy auth client detection",
+    "single-factor success marking",
+    "risk sign-in marking",
+    "failure burst aggregation",
+    "success after failure burst critical lead",
+    "country/coordinate impossible-travel lead",
+    "correlationId/auth details/user agent/device preservation",
+    "standalone evidence detection and one-click cloud scan integration"
+  ],
+  "manual_handoff_properties": [
+    "record index/line",
+    "timestamp",
+    "UPN",
+    "IP",
+    "app/client",
+    "correlationId",
+    "authenticationDetails",
+    "exact error code/failureReason",
+    "location",
+    "raw record",
+    "paired impossible-travel record references",
+    "burst failure/success record indexes"
+  ],
+  "tests": "3 passed in test_entra_forensics.py; combined Entra/M365 focused suite 6 passed + 4 subtests",
+  "limits": "Impossible travel is explicitly heuristic because VPN/egress/incomplete geolocation can cause false positives; parser does not prove downstream mailbox access without Unified Audit correlation"
+}

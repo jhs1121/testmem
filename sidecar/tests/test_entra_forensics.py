@@ -1,0 +1,54 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from macdfir_sidecar.entra_forensics import analyze_entra_signin_file, looks_like_entra_signin_file, parse_signin_records
+from macdfir_sidecar.cloud_forensics import scan_cloud_dataset
+from macdfir_sidecar.evidence import detect_evidence_type
+
+PHOENIX = Path("/tmp/public-forensic-corpus/git/servais1983__phoenix-dfir/eval/suite/cloud_m365_bec_oauth/entra_signins.json")
+IRMIND = Path("/tmp/public-forensic-corpus/git/ns2switch__irmind/fuzz/seeds/parser_entra/signin-resource.ndjson")
+
+
+class EntraForensicsTests(unittest.TestCase):
+    def test_phoenix_failure_burst_and_impossible_travel(self):
+        if not PHOENIX.exists():
+            self.skipTest("public Phoenix fixture unavailable")
+        self.assertTrue(looks_like_entra_signin_file(PHOENIX))
+        rows = analyze_entra_signin_file(PHOENIX, PHOENIX.parent)
+        burst = next(row for row in rows if row["kind"] == "entra_success_after_failure_burst")
+        self.assertEqual(burst["user_principal_name"], "a.martin@nordbridge.fr")
+        self.assertEqual(burst["ip_address"], "102.89.47.13")
+        self.assertEqual(burst["failure_count"], 7)
+        impossible = [row for row in rows if row["kind"] == "entra_impossible_travel_lead" and row.get("user_principal_name") == "a.martin@nordbridge.fr"]
+        self.assertTrue(any(row["first_signin"]["country"] == "FR" and row["second_signin"]["country"] == "NG" for row in impossible))
+        self.assertTrue(any("heuristic" in row["manual_next_step"] for row in impossible))
+
+    def test_diagnostic_ndjson_properties_are_unwrapped(self):
+        if not IRMIND.exists():
+            self.skipTest("public irmind fixture unavailable")
+        records, detected_format = parse_signin_records(IRMIND)
+        self.assertEqual(len(records), 1)
+        record, _ = records[0]
+        self.assertEqual(record["userPrincipalName"], "analyst@example.invalid")
+        self.assertEqual(record["status"]["errorCode"], 50076)
+
+    def test_file_detection_and_cloud_scan_integration(self):
+        if not PHOENIX.exists():
+            self.skipTest("public Phoenix fixture unavailable")
+        evidence_type, metadata = detect_evidence_type(PHOENIX)
+        self.assertEqual(evidence_type, "cloud_object_dataset")
+        self.assertEqual(metadata["layout"], "entra_signin_logs")
+        with tempfile.TemporaryDirectory() as td:
+            summary = scan_cloud_dataset(PHOENIX, Path(td))
+            self.assertGreaterEqual(summary["entra_high_risk_events"], 1)
+            text = (Path(td) / "cloud_forensics.jsonl").read_text(encoding="utf-8")
+            self.assertIn("entra_success_after_failure_burst", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

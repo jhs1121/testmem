@@ -191,6 +191,12 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
     lowered_name = path.name.lower()
     if suffix in {".json", ".jsonl", ".ndjson", ".csv"}:
         try:
+            from .entra_forensics import looks_like_entra_signin_file
+            if looks_like_entra_signin_file(path):
+                return "cloud_object_dataset", {"layout": "entra_signin_logs", "detection": "entra-signin-schema"}
+        except Exception:
+            pass
+        try:
             from .cloud_forensics import looks_like_m365_audit_file
             if looks_like_m365_audit_file(path):
                 return "cloud_object_dataset", {"layout": "m365_unified_audit_log", "detection": "m365-audit-schema"}
