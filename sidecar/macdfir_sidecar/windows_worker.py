@@ -2969,13 +2969,74 @@ def parse_ntds_dit_file(ntds_path: Path, root: Path, output_dir: Path, max_accou
         parser.dump()
     except Exception as exc:
         return rows, f"ntds extraction failed: {exc}"[:300]
+    cracked: dict[str, str] = {}
     if controlled:
         controlled_path = output_dir / "ntds_hashes_controlled.txt"
-        controlled_path.write_text("\n".join(str(item.get("line") or "") for item in controlled) + "\n", encoding="utf-8")
+        controlled_lines = [str(item.get("line") or "") for item in controlled]
+        controlled_path.write_text("\n".join(controlled_lines) + "\n", encoding="utf-8")
         controlled_path.chmod(0o600)
+        cracked = crack_ntlm_hashes_with_wordlist(controlled_lines, output_dir)
     for row in rows:
         row["truncated"] = truncated
+        account = (row.get("domain") + "\\" if row.get("domain") else "") + str(row.get("username") or "")
+        password = cracked.get(account) or cracked.get(str(row.get("username") or "")) or ""
+        if password:
+            row["dictionary_password_recovered"] = True
+            row["password_masked"] = password[:2] + "…" + password[-2:] if len(password) > 4 else "…"
+            row["controlled_password_path"] = str(output_dir / "ntds_cracked_passwords_controlled.json")
+            row["manual_next_step"] += " A weak plaintext password was additionally recovered with the bundled first-pass RockYou dictionary; exact plaintext is in the separate chmod-600 controlled JSON."
     return rows, ""
+
+def crack_ntlm_hashes_with_wordlist(lines: list[str], output_dir: Path, max_candidates: int = 100000) -> dict[str, str]:
+    """Cheap first-pass NT-hash dictionary recovery; exact plaintext stays controlled."""
+    targets: dict[str, str] = {}
+    account_re = re.compile(r"^(.*?):(\d+):([0-9a-fA-F]{32}):([0-9a-fA-F]{32}):::$")
+    for line in lines:
+        match = account_re.match(line.strip())
+        if match and match.group(4).lower() != "31d6cfe0d16ae931b73c59d7e0c089c0":
+            targets[match.group(4).lower()] = match.group(1)
+    if not targets:
+        return {}
+    wordlists = [
+        Path.home() / ".macdfir/toolchain/binaries/rockyou-wordlist/rockyou.txt",
+        Path("/tmp/rockyou.txt"),
+    ]
+    wordlist = next((path for path in wordlists if path.is_file()), None)
+    if not wordlist:
+        return {}
+    try:
+        from .ad_forensics import nt_hash  # type: ignore
+    except Exception:
+        try:
+            from ad_forensics import nt_hash  # type: ignore
+        except Exception:
+            return {}
+    recovered: dict[str, str] = {}
+    remaining = set(targets)
+    try:
+        with wordlist.open("rb") as handle:
+            for index, raw in enumerate(handle, 1):
+                if index > max_candidates or not remaining:
+                    break
+                candidate = raw.rstrip(b"\r\n")
+                if not candidate or len(candidate) > 128:
+                    continue
+                try:
+                    text = candidate.decode("latin1")
+                    digest = nt_hash(text).hex()
+                except Exception:
+                    continue
+                if digest in remaining:
+                    remaining.remove(digest)
+                    account = targets[digest]
+                    recovered[account] = text
+    except OSError:
+        return {}
+    if recovered:
+        controlled_path = output_dir / "ntds_cracked_passwords_controlled.json"
+        controlled_path.write_text(json.dumps([{"account": account, "password": password, "recovery_method": f"rockyou first {max_candidates} candidates"} for account, password in sorted(recovered.items())], ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled_path.chmod(0o600)
+    return recovered
 
 
 def parse_sam_hive_accounts(path: Path) -> tuple[list[dict[str, Any]], str]:

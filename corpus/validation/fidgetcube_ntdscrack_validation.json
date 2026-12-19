@@ -1,0 +1,12 @@
+{
+  "validated_locally": true,
+  "source": "FidgetCube/CTF_writeups misc/ntdsCrack public resource ntds.dit1.zip",
+  "validated_results": {
+    "redacted_account_rows": 15,
+    "weak_passwords_recovered": 9,
+    "sandy_hash_prefix_suffix": "d3fb…0ad6",
+    "sandy_password_status": "recovered into chmod-600 controlled JSON and absent from redacted rows"
+  },
+  "manual_continuation": "the controlled export maps domain account to plaintext for authorized use; redacted rows still preserve RID/domain/hash metadata for manual audit",
+  "limitations": "first-pass dictionary uses only RockYou first 100000 candidates and no hashcat rules; administrator-style rule-mutated passwords may still require manual hashcat/John continuation"
+}

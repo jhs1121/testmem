@@ -412,3 +412,4 @@
 - MSSQL/TDS 网络取证补齐：离线识别 TDS sql_batch/rpc/prelogin/login7/tabular response，提取 SQL 明文批量查询；LOGIN7 用户名/主机/数据库和 nibble-swap+XOR 口令被确定性还原，但明文仅写 chmod-600 controlled export，普通行只保留 hash/长度/掩码。合成 1433 PCAP 精确恢复 `sa`/`SECRET_GOLD` 和 `xp_cmdshell` SQL 链。
 - AD graph 攻击原语补强：BloodHound ACE 关系现在显式分类 RBCD（AllowedToAct/WriteAccountRestrictions）、Shadow Credentials（AddKeyCredentialLink）、账号接管（ForceChangePassword/AddMember）和 SPN 滥用；交接说明要求验证 msDS-AllowedToAct/msDS-KeyCredentialLink/PKINIT，不把静态边当成成功利用证明。
 - NTDS.dit 离线域控凭据提取补齐：发现 ESE 格式 `ntds.dit` 后自动定位邻近/递归 SYSTEM hive，使用 impacket VSS-method 离线提取账号/RID/NT hash 元数据；普通行只保留掩码和 hash-of-hash，完整 secretsdump 行写 chmod-600 controlled export。Huntress 2023 MFAtigue 公开 NTDS.zip 实测提取 50 个账号 hash 元数据、194 行 controlled secrets。
+- NTDS 弱口令第一 pass 自动恢复：离线提取后仅用 RockYou 前 100k 候选做一次性 NT-MD4 对照（计算量与账号数无关）；命中的明文只写 chmod-600 controlled JSON，redacted 行只标记 recovered+掩码。FidgetCube ntdsCrack 公开样本实测 15 账号中 9 个弱口令恢复，`sandy` hash 精确还原为公开题解对应口令。
