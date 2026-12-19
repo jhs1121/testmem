@@ -1,0 +1,10 @@
+{
+  "source": "Controlled Windows spool/PRINTERS SHD/SPL fixture.",
+  "validated": [
+    "SHD shadow files now produce windows_print_spool rows with filename job-ID hints, UTF-16/ASCII string candidates, hashes, sizes and version-layout caveats.",
+    "SPL data files are exported byte-exactly with heuristic PDF/PostScript/EMF/PCL format hints so analysts can manually render or parse full printed content.",
+    "End-to-end windows_worker output includes windows_print_spool.jsonl and summary print_spool_rows.",
+    "windows_worker can now import without python-evtx/regipy and reports unavailable-parser errors instead of crashing; optional parser paths still use the full tool venv when available."
+  ],
+  "tests": "Print spool focused tests: 2 passed."
+}

@@ -34,8 +34,14 @@ except Exception:
     RleCodec = None
     Rdp6BitmapCodec = None
 
-from evtx import PyEvtxParser
-from regipy.registry import RegistryHive
+try:
+    from evtx import PyEvtxParser
+except ImportError:
+    PyEvtxParser = None
+try:
+    from regipy.registry import RegistryHive
+except ImportError:
+    RegistryHive = None
 
 try:
     import olefile
@@ -212,6 +218,8 @@ def candidate_kind(path: Path) -> str:
         return "thumbcache"
     if name in {"thumbs.db", "ehthumbs.db", "ehthumbs_vista.db"} and header.startswith(bytes.fromhex("d0cf11e0a1b11ae1")):
         return "thumbs_db"
+    if "/spool/printers/" in lowered_path and name.endswith((".shd", ".spl")):
+        return "print_spool"
     if name.endswith(".rdp"):
         return "rdp_config"
     if header.startswith(RDP_CACHE_MAGIC) or (name.startswith("bcache") and name.endswith(".bmc")):
@@ -248,6 +256,56 @@ def candidate_kind(path: Path) -> str:
     if name == "$j" or "usnjrnl" in name:
         return "usn"
     return ""
+
+
+def parse_print_spool_file(path: Path, output_dir: Path, max_export_bytes: int = 100 * 1024 * 1024) -> tuple[list[dict[str, Any]], str]:
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return [], str(exc)
+    lowered = path.name.lower()
+    is_shd = lowered.endswith(".shd")
+    is_spl = lowered.endswith(".spl")
+    if not (is_shd or is_spl):
+        return [], "not a print spool shadow/data file"
+    strings = []
+    for text in printable_utf16_strings(data, 3)[:100]:
+        if text not in strings and len(text.strip()) >= 2:
+            strings.append(text.strip())
+    ascii_strings = [match.group(0).decode("ascii", "replace") for match in re.finditer(rb"[ -~]{4,200}", data[:1024 * 1024])]
+    job_match = re.search(r"(\d{1,6})", path.stem)
+    row: dict[str, Any] = {
+        "record_type": "windows_print_spool_shadow" if is_shd else "windows_print_spool_data",
+        "source_file": str(path),
+        "file_name": path.name,
+        "size_bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "job_id_filename_hint": int(job_match.group(1)) if job_match else "",
+        "utf16_string_candidates": strings[:100],
+        "ascii_string_candidates": ascii_strings[:100],
+        "manual_next_step": "Windows print spool artifact preserved. SHD layouts vary by Windows version, so strings are labeled candidates rather than definitive owner/document/printer fields; pair SHD/SPL filenames and PrintService/PrintOperational events before attribution.",
+    }
+    rows = [row]
+    if is_spl:
+        export_dir = output_dir / "print_spool_exports"
+        export_dir.mkdir(parents=True, exist_ok=True)
+        format_hint = "unknown-raw"
+        extension = ".bin"
+        if data.startswith(b"%PDF-"):
+            format_hint, extension = "pdf", ".pdf"
+        elif data.startswith(b"%!PS"):
+            format_hint, extension = "postscript", ".ps"
+        elif len(data) > 44 and data[40:44] == b" EMF":
+            format_hint, extension = "emf-spool", ".emf"
+        elif data.startswith(b"\x1b"):
+            format_hint, extension = "pcl-or-esc", ".pcl"
+        export_path = ""
+        if len(data) <= max_export_bytes:
+            export_path = str(export_dir / f"{path.stem}-{hashlib.sha256(data).hexdigest()[:12]}{extension}")
+            if not Path(export_path).exists():
+                Path(export_path).write_bytes(data)
+        row.update({"spool_format_hint": format_hint, "exported_file": export_path, "manual_next_step": "SPL print payload exported byte-exactly when size permits. Format detection is heuristic; render/parse the exported EMF/PDF/PostScript/PCL externally and pair with the same-numbered SHD plus PrintService events. SPL bytes can contain the full printed document."})
+    return rows, ""
 
 
 def iter_candidates(input_path: Path) -> Iterator[Path]:
@@ -333,6 +391,8 @@ def parse_evtx_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], st
     rows: list[dict[str, Any]] = []
     error = ""
     try:
+        if PyEvtxParser is None:
+            return [], "python-evtx is unavailable in this runtime"
         parser = PyEvtxParser(str(path), skip_errors=True)
         for record in parser.records_json():
             rows.append(flatten_event(record, path))
@@ -678,6 +738,8 @@ def parse_appcompatcache_entries(data: bytes) -> list[dict[str, Any]]:
 def parse_shellbags_hive(path: Path, max_entries: int = 5000) -> list[dict[str, Any]]:
     """Parse ShellBag folder-viewing artifacts directly from NTUSER/UsrClass hives."""
     try:
+        if RegistryHive is None:
+            return [], "regipy is unavailable in this runtime"
         hive = RegistryHive(str(path))
     except Exception:
         return []
@@ -755,6 +817,8 @@ def extract_shimcache_direct(path: Path, max_entries: int = 4096) -> list[dict[s
     """
     rows: list[dict[str, Any]] = []
     try:
+        if RegistryHive is None:
+            return [], "regipy is unavailable in this runtime"
         hive = RegistryHive(str(path))
     except Exception:
         return rows
@@ -1079,6 +1143,8 @@ def parse_registry_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]]
     rows: list[dict[str, Any]] = []
     error = ""
     try:
+        if RegistryHive is None:
+            return [], "regipy is unavailable in this runtime"
         hive = RegistryHive(str(path))
         hive_type = getattr(hive, "hive_type", "")
         for subkey in hive.recurse_subkeys(as_json=True):
@@ -4719,11 +4785,12 @@ def main() -> int:
         "dpapi": output_dir / "windows_dpapi.jsonl",
         "leveldb": output_dir / "windows_leveldb_records.jsonl",
         "wechat_dat": output_dir / "windows_wechat_media.jsonl",
+        "print_spool": output_dir / "windows_print_spool.jsonl",
     }
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "mft_slack": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "mft_slack": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0, "print_spool": 0}
     sources: list[dict[str, Any]] = []
     all_mft_slack_rows: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
@@ -4819,6 +4886,10 @@ def main() -> int:
             if error and not rows:
                 errors.append({"file": str(path), "error": error})
             row_counts["browser_sessions"] += append_jsonl(output_paths["browser_sessions"], iter(rows))
+        elif kind == "print_spool":
+            rows, error = parse_print_spool_file(path, output_dir)
+            row_counts["print_spool"] += append_jsonl(output_paths["print_spool"], iter(rows))
+            source_info["rows"] = len(rows)
         elif kind == "browser":
             history, downloads, extras, error = parse_browser_file(path, max_rows)
             row_counts["browser"] += append_jsonl(output_paths["browser"], iter(history))
@@ -5247,6 +5318,7 @@ def main() -> int:
         "leveldb_record_rows": row_counts["leveldb"],
         "leveldb_sources": leveldb_sources,
         "wechat_media_rows": row_counts["wechat_dat"],
+        "print_spool_rows": row_counts["print_spool"],
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),
         "usn_mft_enriched": usn_enriched,
