@@ -1,0 +1,36 @@
+{
+  "name": "Azure Activity/control-plane log validation",
+  "fixture": "public ai-for-the-win azure_activity.json and DFIR-Companion Azure Activity format fixtures (training/fictional data)",
+  "status": "passed",
+  "public_fixture_results": {
+    "cloud_hopper": "detected sign-in, role assignments, backdoor user creation, decoded display metadata FLAG{CLOUD_HOPPER}, List Keys by svc-backup@company.onmicrosoft.com and critical persistence-chain correlation",
+    "mes_activity": "normalized operationName objects and flagged VM runCommand plus roleAssignments/write exactly",
+    "log_analytics": "normalized OperationNameValue and flagged VM runCommand with caller IP 203.0.113.30"
+  },
+  "validated_capabilities": [
+    "Azure Activity Log JSON format",
+    "Log Analytics AzureActivity format",
+    "diagnostic/event array normalization",
+    "VM Run Command detection",
+    "role assignment detection",
+    "storage listKeys and Key Vault secret access detection",
+    "backdoor user/privilege persistence correlation",
+    "base64 metadata decoding leads",
+    "correlation/operation/resource/caller/IP preservation",
+    "analyst caveats separating telemetry from intent"
+  ],
+  "manual_handoff_properties": [
+    "caller",
+    "caller IP",
+    "timestamp",
+    "operation",
+    "authorization action/scope",
+    "resource id/group/provider",
+    "tenant/subscription",
+    "correlation and operation ids",
+    "raw records",
+    "base64 decoded candidates"
+  ],
+  "tests": "2 passed in focused Azure Activity suite",
+  "limits": "Control-plane telemetry does not prove downstream data-plane access or intent; exact assignments/scopes and subsequent telemetry must be reviewed manually"
+}
