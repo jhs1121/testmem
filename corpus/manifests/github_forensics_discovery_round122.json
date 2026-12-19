@@ -1,0 +1,265 @@
+{
+  "created_at": "2026-12-19T03:01:38.805658Z",
+  "discovery_round": 122,
+  "queries": [
+    {
+      "query": "business email compromise forensic dataset writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "password spray forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Microsoft Sentinel forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Azure audit log forensic dataset in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "cloud identity forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "OAuth consent phishing forensic writeup in:name,description,readme",
+      "results": 58
+    },
+    {
+      "query": "inbox rule forensic challenge writeup in:name,description,readme",
+      "results": 77
+    },
+    {
+      "query": "Microsoft Graph forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "browser token theft forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "cloud shell forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows package manager forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "MSIX forensic artifact writeup in:name,description,readme",
+      "results": 6
+    },
+    {
+      "query": "必应 取证 题解 in:name,description,readme",
+      "results": 30
+    },
+    {
+      "query": "云身份 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "密码喷洒 取证 题解 in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "邮件入侵 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "2026 取证 比赛 题解 in:name,description,readme",
+      "results": 31
+    },
+    {
+      "query": "2025 电子数据取证 比赛 in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "数证杯 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "蓝帽杯 取证 题解 in:name,description,readme",
+      "results": 1
+    }
+  ],
+  "unique_repositories": 116,
+  "selected_for_clone": 15,
+  "already_present_excluded": 101,
+  "cloned": 14,
+  "failed": 1,
+  "repositories": [
+    {
+      "full_name": "0x4D31/awesome-threat-detection",
+      "clone_url": "https://github.com/0x4D31/awesome-threat-detection.git",
+      "dest": "/tmp/public-forensic-corpus/git/0x4D31__awesome-threat-detection",
+      "size_kb": 49982,
+      "description": "✨ A curated list of awesome threat detection and hunting resources 🕵️‍♂️",
+      "stars": 4837,
+      "updated_at": "2026-12-19T01:53:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "clone_url": "https://github.com/Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE.git",
+      "dest": "/tmp/public-forensic-corpus/git/Pnwcomputers__ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "size_kb": 550039,
+      "description": "This repository provides a centralized resource for operational cyber defense and offense, compiling Theory, Tools, Operating Procedures, and Step-by-Step Guides across various critical security domains. Content is sourced from industry-leading books and technical presentations, focusing on practical application rather than JUST theory.",
+      "stars": 229,
+      "updated_at": "2026-12-18T18:58:14Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "IfyTechy/portswigger-web-security-academy-writeups",
+      "clone_url": "https://github.com/IfyTechy/portswigger-web-security-academy-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/IfyTechy__portswigger-web-security-academy-writeups",
+      "size_kb": 74,
+      "description": "Walkthroughs and documentation for PortSwigger Web Security Academy labs (XSS, CSRF), written in engagement-report style",
+      "stars": 1,
+      "updated_at": "2026-10-14T10:51:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "PyHackSecGP/ctf-lab",
+      "clone_url": "https://github.com/PyHackSecGP/ctf-lab.git",
+      "dest": "/tmp/public-forensic-corpus/git/PyHackSecGP__ctf-lab",
+      "size_kb": 46,
+      "description": "CTF writeups and exploit scripts — HackTheBox, TryHackMe, personal lab challenges",
+      "stars": 0,
+      "updated_at": "2026-10-29T11:09:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "etkanzawad/CyberDefenders-CTF",
+      "clone_url": "https://github.com/etkanzawad/CyberDefenders-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/etkanzawad__CyberDefenders-CTF",
+      "size_kb": 97,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-04-01T06:18:42Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "silly-lily/CTF-Writeups",
+      "clone_url": "https://github.com/silly-lily/CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/silly-lily__CTF-Writeups",
+      "size_kb": 251506,
+      "description": "Writeups for CTFs",
+      "stars": 0,
+      "updated_at": "2026-08-29T22:11:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "pavani08-dotcom/CloudSentinel-AI",
+      "clone_url": "https://github.com/pavani08-dotcom/CloudSentinel-AI.git",
+      "dest": "/tmp/public-forensic-corpus/git/pavani08-dotcom__CloudSentinel-AI",
+      "size_kb": 20,
+      "description": "AI-powered cloud incident response agent using Hindsight persistent memory and Groq LLM.",
+      "stars": 0,
+      "updated_at": "2026-12-18T17:13:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jayzamindar/enterprise-ai-agent-blueprint",
+      "clone_url": "https://github.com/jayzamindar/enterprise-ai-agent-blueprint.git",
+      "dest": "/tmp/public-forensic-corpus/git/jayzamindar__enterprise-ai-agent-blueprint",
+      "size_kb": 2669,
+      "description": "Production-grade AI agent blueprint & 12-phase engineering governance framework (GEMINI.md + Enterprise_Blueprint.md) with MCP, A2A, portable Agent Skills, tenant-isolated memory, deterministic guardrails, HMAC-SHA256 sealing, 3-tier LLM fallback, trajectory evals, and multi-cloud CIS-hardened deployment.",
+      "stars": 0,
+      "updated_at": "2026-12-09T03:42:09Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "richvincent/h8-threat-hunt-quiet-identity-compromise",
+      "clone_url": "https://github.com/richvincent/h8-threat-hunt-quiet-identity-compromise.git",
+      "dest": "/tmp/public-forensic-corpus/git/richvincent__h8-threat-hunt-quiet-identity-compromise",
+      "size_kb": 7,
+      "description": "LOG(N) Pacific Hunt 08 — identity compromise, fraud workflow, and silent exfiltration through M365 session reuse, inbox rules, Graph, and Power Automate. 38/38 solved.",
+      "stars": 0,
+      "updated_at": "2026-06-27T20:09:47Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "RichMix/C1_Writeups",
+      "clone_url": "https://github.com/RichMix/C1_Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/RichMix__C1_Writeups",
+      "size_kb": 31,
+      "description": "From the Cyber Sentinel Skills Challenge hosted Correlation One and the US Department of Defense",
+      "stars": 0,
+      "updated_at": "2025-06-17T19:14:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Alok-mad98/lastseenimd",
+      "clone_url": "https://github.com/Alok-mad98/lastseenimd.git",
+      "dest": "/tmp/public-forensic-corpus/git/Alok-mad98__lastseenimd",
+      "size_kb": 21493,
+      "description": "See what happened to your wallet: free wallet forensics across 28 EVM chains + Solana (sweepers, EIP-7702 takeovers, drains, address poisoning), fund tracing, GLM 5.3 + SubQ, and on-chain verdicts signed by the IdentityMD agent swarm. Fears to Fathom-style horror UI. IMD Hackathon 2026.",
+      "stars": 0,
+      "updated_at": "2026-10-24T05:54:05Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jeyjelson/Writeups",
+      "clone_url": "https://github.com/jeyjelson/Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/jeyjelson__Writeups",
+      "size_kb": 226220,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-22T19:56:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Zannu-Opeyemi/Cyber-Range-Platform",
+      "clone_url": "https://github.com/Zannu-Opeyemi/Cyber-Range-Platform.git",
+      "dest": "/tmp/public-forensic-corpus/git/Zannu-Opeyemi__Cyber-Range-Platform",
+      "size_kb": 39,
+      "description": "Safe beginner cybersecurity training platform built with FastAPI, SQLite and synthetic challenges.",
+      "stars": 0,
+      "updated_at": "2026-06-21T10:57:32Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "stacknil/sec-writeups-public",
+      "clone_url": "https://github.com/stacknil/sec-writeups-public.git",
+      "dest": "/tmp/public-forensic-corpus/git/stacknil__sec-writeups-public",
+      "size_kb": 1559,
+      "description": "Public, sanitized security write-ups from authorized labs, focused on methodology, reusable patterns, and safe publishing.",
+      "stars": 0,
+      "updated_at": "2026-10-31T07:59:51Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Jixsaw79/CTF-Manager",
+      "clone_url": "https://github.com/Jixsaw79/CTF-Manager.git",
+      "dest": "/tmp/public-forensic-corpus/git/Jixsaw79__CTF-Manager",
+      "size_kb": 1590,
+      "description": "A CTF management Application",
+      "stars": 0,
+      "updated_at": "2026-12-13T06:51:50Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 66619, \"question_units\": 70721, \"modalities\": {\"network\": 32090, \"ics_ot\": 16073, \"program_reverse\": 13778, \"stego_media\": 22751, \"encrypted_archive\": 14497, \"server_linux\": 20434, \"disk\": 16836, \"other\": 5276, \"vehicle\": 19717, \"memory\": 18675, \"mobile\": 6848, \"database\": 7181, \"email\": 20169, \"drone\": 461, \"windows\": 9513, \"iot\": 2906, \"macos_host\": 1393, \"cloud\": 2450}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 121 targets WebView2 Teams/M365/Azure/Entra/OAuth/passkey artifacts, AI assistant/Copilot evidence, cloud-storage placeholders, and domestic Chinese equivalents. Round 120 targeted OneDrive/Teams/npm supply-chain/Windows Recall/Hello evidence. Evidence remains outside git; only provenance and indexes are committed."
+}
