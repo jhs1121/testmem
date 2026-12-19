@@ -85,6 +85,9 @@ def analyze_browser_behavior(history_rows: list[dict[str, Any]], download_rows: 
     visits_by_host: dict[str, list[tuple[float, dict[str, Any]]]] = {}
     paste_sites = {"pastebin.com", "hastebin.com", "rentry.co", "paste.ee", "controlc.com"}
     share_sites = {"filebin.net", "file.io", "gofile.io", "mega.nz", "anonfiles.com", "transfer.sh"}
+    microsoft_identity_cookie_names = {"estsauth", "estsauthpersistent", "estsauthlight", "signinstatecookie", "mosauth", "ccstate"}
+    google_identity_cookie_names = {"sid", "ssid", "hsid", "apisid", "sapisid", "__secure-1psid", "__secure-3psid"}
+    github_identity_cookie_names = {"_gh_sess", "user_session"}
 
     for row in history_rows:
         url = str(row.get("url") or "")
@@ -117,6 +120,29 @@ def analyze_browser_behavior(history_rows: list[dict[str, Any]], download_rows: 
             risk += 20
             reasons.append("no surviving history visit for cookie domain")
         classification = cookie_class(row)
+        cookie_name = str(row.get("name") or "")
+        cookie_name_lower = cookie_name.lower()
+        identity_provider = ""
+        if cookie_name_lower in microsoft_identity_cookie_names or any(host.endswith(domain) for domain in ("login.microsoftonline.com", "login.live.com", "microsoftonline.com")):
+            identity_provider = "microsoft_entra"
+        elif cookie_name_lower in google_identity_cookie_names or host.endswith("google.com"):
+            identity_provider = "google"
+        elif cookie_name_lower in github_identity_cookie_names or host.endswith("github.com"):
+            identity_provider = "github"
+        if identity_provider and classification == "auth_or_session":
+            output.append({
+                "kind": "browser_anomaly",
+                "anomaly": "identity_session_cookie_present",
+                "severity": "critical" if row.get("encrypted_base64") else "high",
+                "identity_provider": identity_provider,
+                "domain": domain,
+                "host_key": row.get("host_key", ""),
+                "cookie_name": cookie_name,
+                "encrypted": bool(row.get("encrypted_base64")),
+                "plaintext_value_present": bool(row.get("value_preview") or row.get("value_present")),
+                "source_file": row.get("source_file", ""),
+                "manual_next_step": "Identity session cookies are high-value theft/forgery evidence. Do not treat presence as compromise by itself: preserve encrypted bytes/hash, decrypt only in controlled output when DPAPI keys are available, compare expiry/last access with cloud sign-in/session telemetry and revoke server-side sessions if theft is corroborated.",
+            })
         if len(output) < max_rows:
             output.append({
                 "kind": "browser_cookie_classification",

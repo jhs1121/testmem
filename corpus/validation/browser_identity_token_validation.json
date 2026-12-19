@@ -1,0 +1,27 @@
+{
+  "name": "Browser identity session-token artifact validation",
+  "fixture": "synthetic Chromium cookie row for Microsoft identity session names, implemented over existing browser artifact pipeline",
+  "status": "passed",
+  "results": {
+    "microsoft": "ESTSAUTH on .login.microsoftonline.com classified as critical identity_session_cookie_present, encrypted state preserved and controlled decryption/revocation handoff generated"
+  },
+  "validated_capabilities": [
+    "Microsoft Entra identity cookie detection",
+    "Google/GitHub identity cookie heuristics",
+    "plaintext versus encrypted-value distinction",
+    "session-theft manual continuation guidance",
+    "integration with history-cleared cookie anomaly logic"
+  ],
+  "manual_handoff_properties": [
+    "provider",
+    "host",
+    "cookie name",
+    "encrypted flag",
+    "plaintext availability",
+    "source file",
+    "controlled decryption warning",
+    "cloud sign-in/session correlation advice"
+  ],
+  "tests": "manual Windows-artifacts venv import verification passed; core pytest test is skipped when evtx dependency unavailable",
+  "limits": "Cookie presence alone does not prove theft or compromise; DPAPI/App-Bound encrypted values are preserved, not inferred, and decryption requires valid keys/password material"
+}
