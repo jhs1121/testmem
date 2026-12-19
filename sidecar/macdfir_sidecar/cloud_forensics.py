@@ -1099,8 +1099,13 @@ def run_cloud_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
         rows_path = output_dir / "cloud_forensics.jsonl"
         cur = conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, evidence_id, job_id, "cloud_analysis", "cloud-s3-policy", "Cloud Object Exposure Analysis", int(summary["rows"]), str(rows_path), utc_now(), json.dumps(summary, ensure_ascii=False)))
         conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, evidence_id, job_id, "analyst_handoff", "cloud-s3-policy", "Cloud Analyst Handoff", 1, str(output_dir / "cloud_analyst_handoff.md"), utc_now(), "{}"))
+        bec_handoff_path = output_dir / "bec_attack_chain_handoff.md"
+        bec_artifact_id = ""
+        if bec_handoff_path.exists():
+            bec_cur = conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, evidence_id, job_id, "analyst_handoff", "cloud-bec-correlation", "BEC Attack Chain Analyst Handoff", 1, str(bec_handoff_path), utc_now(), json.dumps({"primary_manual_handoff": True}, ensure_ascii=False)))
+            bec_artifact_id = int(bec_cur.lastrowid)
         conn.commit()
-        final = {"output_dir": str(output_dir), "artifact_id": int(cur.lastrowid), **summary}
+        final = {"output_dir": str(output_dir), "artifact_id": int(cur.lastrowid), "bec_handoff_artifact_id": bec_artifact_id, "bec_handoff_path": str(bec_handoff_path) if bec_handoff_path.exists() else "", **summary}
         update_job(conn, job_id, status="completed", progress=100, message=f"完成，{summary['rows']} 行云分析", result=final)
         return {"job_id": job_id, "status": "completed", **final}
     except Exception as exc:
