@@ -1022,6 +1022,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         ext4_dir = output_dir / "ext4_forensics"
         artifact_rows.extend([
             ("ext4_inode_crtime", "ext4 Inode/crtime Forensics", ext4_dir / "ext4_inode_crtime_rows.jsonl", int(ext4_summary.get("inodes_indexed") or 0), "ext4-forensics"),
+            ("ext4_paths", "ext4 Reconstructed Paths", ext4_dir / "ext4_paths.jsonl", int(ext4_summary.get("paths_indexed") or 0), "ext4-forensics"),
             ("ext4_extended_attributes", "ext4 Extended Attributes", ext4_dir / "ext4_xattr_rows.jsonl", int(ext4_summary.get("xattr_rows") or 0), "ext4-forensics"),
             ("ext4_file_slack", "ext4 File Slack", ext4_dir / "ext4_slack_space.jsonl", int(ext4_summary.get("slack_rows") or 0), "ext4-forensics"),
             ("ext4_deleted_file_recovery", "ext4 Deleted File Recovery", ext4_dir / "ext4_deleted_file_recovery.jsonl", int(ext4_summary.get("deleted_file_recoveries") or 0), "ext4-forensics"),

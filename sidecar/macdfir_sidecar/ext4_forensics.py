@@ -199,6 +199,56 @@ class Ext4Image:
                 break
         return bytes(output[:wanted]), size_bytes > max_bytes
 
+    def directory_entries(self, inode: int, max_entries: int = 5000) -> list[dict[str, Any]]:
+        row = self.inode_row(inode)
+        if not row or row.get("file_type") != "directory":
+            return []
+        size = min(int(row.get("size_bytes") or 0), 16 * 1024 * 1024)
+        if size <= 0:
+            return []
+        data, _truncated = self.read_inode_data(inode, size, max_bytes=16 * 1024 * 1024)
+        entries = []
+        block_count = (len(data) + self.block_size - 1) // self.block_size
+        for block_index in range(block_count):
+            block_start = block_index * self.block_size
+            block_end = min(block_start + self.block_size, len(data))
+            cursor = block_start
+            while cursor + 8 <= block_end and len(entries) < max_entries:
+                child_inode, rec_len, name_len, file_type = struct.unpack_from("<IHBB", data, cursor)
+                if rec_len < 8 or rec_len % 4 or cursor + rec_len > block_end:
+                    break
+                name = data[cursor + 8:cursor + 8 + min(name_len, max(0, rec_len - 8))].split(b"\x00", 1)[0].decode("utf-8", "replace")
+                if child_inode and name:
+                    entries.append({"inode": child_inode, "name": name, "file_type": file_type, "record_offset": cursor, "rec_len": rec_len, "name_len": name_len})
+                cursor += rec_len
+                if rec_len == 0:
+                    break
+        return entries
+
+    def path_index(self, max_nodes: int = 20000, max_depth: int = 12) -> tuple[dict[int, str], list[dict[str, Any]]]:
+        paths: dict[int, str] = {2: "/"}
+        rows: list[dict[str, Any]] = [{"inode": 2, "path": "/", "depth": 0, "file_type": "directory"}]
+        queue: list[tuple[int, str, int]] = [(2, "/", 0)]
+        visited_directories = {2}
+        while queue and len(rows) < max_nodes:
+            inode, parent_path, depth = queue.pop(0)
+            if depth >= max_depth:
+                continue
+            for entry in self.directory_entries(inode):
+                name = entry.get("name") or ""
+                child_inode = int(entry.get("inode") or 0)
+                if name in {".", ".."} or not child_inode:
+                    continue
+                child_path = (parent_path.rstrip("/") + "/" + name) if parent_path != "/" else "/" + name
+                child_row = self.inode_row(child_inode)
+                child_type = child_row.get("file_type") if child_row else "unknown"
+                rows.append({"inode": child_inode, "path": child_path, "depth": depth + 1, "file_type": child_type, "directory_entry_offset": entry.get("record_offset"), "parent_inode": inode})
+                paths.setdefault(child_inode, child_path)
+                if child_type == "directory" and child_inode not in visited_directories:
+                    visited_directories.add(child_inode)
+                    queue.append((child_inode, child_path, depth + 1))
+        return paths, rows[:max_nodes]
+
     def file_slack(self, inode: int, size_bytes: int, max_slack_bytes: int = 1024 * 1024) -> tuple[bytes, int, int] | None:
         if size_bytes <= 0 or not self.extent_mappings(inode):
             return None
@@ -621,6 +671,11 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         rows.append(row)
         rows_by_inode[inode] = row
     write_jsonl(output_dir / "ext4_inode_crtime_rows.jsonl", rows)
+    try:
+        inode_paths, path_rows = fs.path_index()
+    except Exception:
+        inode_paths, path_rows = {}, []
+    write_jsonl(output_dir / "ext4_paths.jsonl", path_rows)
     xattr_rows: list[dict[str, Any]] = []
     xattr_export_dir = output_dir / "ext4_xattr_exports"
     for inode in sorted(rows_by_inode):
@@ -643,6 +698,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
                     pass
                 xattr_rows.append({
                     "kind": "ext4_extended_attribute",
+                    "path": inode_paths.get(inode, ""),
                     **item,
                     "sha256": digest,
                     "exported_path": str(export_path),
@@ -680,6 +736,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
                         pass
                     slack_rows.append({
                         "kind": "ext4_file_slack",
+                        "path": inode_paths.get(inode, ""),
                         "inode": inode,
                         "inode_offset": inode_row.get("inode_offset"),
                         "file_size": size_bytes,
@@ -711,6 +768,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
                         pass
                     deleted_rows.append({
                         "kind": "ext4_deleted_file_recovery",
+                        "path": inode_paths.get(inode, ""),
                         "inode": inode,
                         "inode_offset": inode_row.get("inode_offset"),
                         "file_size": size_bytes,
@@ -788,6 +846,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "inode_size": fs.inode_size,
         "inodes_count": fs.inodes_count,
         "inodes_indexed": len(rows),
+        "paths_indexed": len(path_rows),
         "regular_files": sum(1 for row in rows if row.get("file_type") == "regular"),
         "unallocated_export": str(unallocated_path),
         "unallocated_bytes": unallocated_size,
@@ -809,6 +868,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "",
         f"- image: `{image_path}` UUID `{fs.uuid.hex()}`",
         f"- inode rows: `ext4_inode_crtime_rows.jsonl` ({len(rows)} rows)",
+        f"- reconstructed paths: `ext4_paths.jsonl` ({len(path_rows)} rows)",
         f"- unallocated blocks: `{unallocated_path}` ({unallocated_size} bytes)",
         f"- carved zlib/git objects: `{len(carved_rows)}` rows in `ext4_unallocated_carved_objects.jsonl`",
         f"- extended attributes: `{len(xattr_rows)}` rows in `ext4_xattr_rows.jsonl`",

@@ -42,6 +42,7 @@ def test_ext4_slack_and_deleted_inode_recovery(tmp_path):
 
     slack = rows(output / "ext4_slack_space.jsonl")[0]
     assert slack["inode"] == 12
+    assert slack["path"] == "/big.txt"
     assert slack["slack_size"] == 3992
     slack_bytes = Path(slack["export_path"]).read_bytes()
     assert slack_bytes.startswith(b"OPQRSTUVWXYZ")
@@ -49,6 +50,7 @@ def test_ext4_slack_and_deleted_inode_recovery(tmp_path):
 
     deleted = rows(output / "ext4_deleted_file_recovery.jsonl")[0]
     assert deleted["file_size"] == len(b"deleted secret\n")
+    assert deleted["path"] == ""
     assert Path(deleted["export_path"]).read_bytes() == b"deleted secret\n"
     assert deleted["dtime"] > 0
     assert "best-effort reconstruction" in deleted["manual_next_step"]
