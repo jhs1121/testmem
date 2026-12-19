@@ -1397,6 +1397,63 @@ def parse_iec104_stream(data: bytes) -> list[dict[str, Any]]:
     return rows
 
 
+GTP_MESSAGE_TYPES = {
+    1: "echo-request", 2: "echo-response", 32: "create-session-request", 33: "create-session-response",
+    34: "modify-bearer-request", 35: "modify-bearer-response", 36: "delete-session-request", 37: "delete-session-response",
+    64: "create-pdp-context-request", 65: "create-pdp-context-response", 70: "delete-pdp-context-request", 71: "delete-pdp-context-response",
+    255: "t-pdu",
+}
+
+
+def parse_gtp_udp_payload(data: bytes) -> dict[str, Any] | None:
+    """Parse the fixed GTP-C/U header and bounded inner IP metadata.
+
+    This is intentionally conservative: it does not claim full GTP tunnel
+    reconstruction, but it preserves TEID/message/packet context and exposes the
+    encapsulated endpoint tuple that CTF mobile-core captures usually require.
+    """
+    if len(data) < 8:
+        return None
+    flags = data[0]
+    version = (flags >> 5) & 0x7
+    if version not in {1, 2}:
+        return None
+    message_type = data[1]
+    declared_length = int.from_bytes(data[2:4], "big")
+    if declared_length > len(data) - 8:
+        return None
+    header_length = 8
+    sequence = ""
+    if version == 1 and flags & 0x07 and len(data) >= 12:
+        sequence = int.from_bytes(data[8:10], "big")
+        header_length = 12
+    row: dict[str, Any] = {
+        "gtp_version": version,
+        "message_type_id": message_type,
+        "message_type": GTP_MESSAGE_TYPES.get(message_type, f"type-{message_type}"),
+        "teid": int.from_bytes(data[4:8], "big"),
+        "declared_length": declared_length,
+        "payload_size": max(0, min(len(data), 8 + declared_length) - header_length),
+        "sequence": sequence,
+        "header_length": header_length,
+    }
+    payload_end = min(len(data), 8 + declared_length)
+    inner = data[header_length:payload_end]
+    if message_type == 255 and len(inner) >= 20:
+        inner_version = inner[0] >> 4
+        row["inner_ip_version"] = inner_version
+        if inner_version == 4:
+            row["inner_protocol"] = inner[9]
+            row["inner_src"] = ".".join(str(x) for x in inner[12:16])
+            row["inner_dst"] = ".".join(str(x) for x in inner[16:20])
+        elif inner_version == 6 and len(inner) >= 40:
+            row["inner_protocol"] = inner[6]
+            row["inner_src"] = ":".join(inner[pos:pos + 2].hex() for pos in range(8, 24, 2))
+            row["inner_dst"] = ":".join(inner[pos:pos + 2].hex() for pos in range(24, 40, 2))
+    row["manual_next_step"] = "GTP fixed header parsed and TEID/inner endpoints preserved. Correlate all rows with the same TEID for tunnel reconstruction; this row does not by itself prove subscriber identity or control-plane cause codes."
+    return row
+
+
 USB_HID_KEYMAP = {
     **{code: chr(ord("a") + code - 0x04) for code in range(0x04, 0x1E)},
     0x1E: "1", 0x1F: "2", 0x20: "3", 0x21: "4", 0x22: "5", 0x23: "6", 0x24: "7", 0x25: "8", 0x26: "9", 0x27: "0",
@@ -6445,6 +6502,7 @@ def main() -> int:
     smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
     mssntp_events: list[dict[str, Any]] = []
     dhcp_rows: list[dict[str, Any]] = []
+    gtp_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -6533,6 +6591,12 @@ def main() -> int:
                 payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP" and payload and (sport in {2123, 2152} or dport in {2123, 2152}):
+                gtp_row = parse_gtp_udp_payload(payload)
+                if gtp_row:
+                    gtp_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "outer_src": src, "outer_dst": dst, "outer_sport": sport, "outer_dport": dport, "plane": "user" if 2152 in {sport, dport} else "control"})
+                    gtp_rows.append(gtp_row)
+                    counts["gtp"] += 1
             if proto == "UDP" and payload and (sport == 123 or dport == 123):
                 ntp_event = parse_mssntp_event(payload, src, dst, int(sport or 0), int(dport or 0), utc_iso(float(packet.time)), index)
                 if ntp_event:
@@ -7594,6 +7658,7 @@ def main() -> int:
         metadata_rows.extend(pcapng_metadata_rows)
     write_jsonl(output_dir / "network_capture_metadata.jsonl", metadata_rows)
     write_jsonl(output_dir / "network_dhcp.jsonl", dhcp_rows)
+    write_jsonl(output_dir / "network_gtp.jsonl", gtp_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -7621,6 +7686,7 @@ def main() -> int:
         "tcp_streams": len(tcp_streams),
         "mssntp_events": len(mssntp_events),
         "dhcp_messages": len(dhcp_rows),
+        "gtp_messages": len(gtp_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",

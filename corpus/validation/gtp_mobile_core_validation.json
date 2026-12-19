@@ -1,0 +1,9 @@
+{
+  "source": "Kaspersky/CTF public-network feature-gap review plus controlled synthetic mobile-core capture.",
+  "validated": [
+    "GTP-C/U UDP 2123/2152 packets now produce network_gtp.jsonl rows with timestamp, packet index, outer endpoints/ports, plane, GTP version, message type, TEID, sequence, payload size and inner IPv4/IPv6 endpoint metadata for T-PDU messages.",
+    "Rows explicitly preserve same-TEID tunnel reconstruction as the manual continuation step rather than over-claiming subscriber/session identity.",
+    "Controlled T-PDU parsed TEID 0x11223344 and inner endpoints 10.0.0.1 -> 10.0.0.2 exactly; synthetic network-worker end-to-end run wrote one GTP row and summary gtp_messages=1 without errors."
+  ],
+  "tests": "network GTP focused tests: 2 passed in network-tools environment."
+}
