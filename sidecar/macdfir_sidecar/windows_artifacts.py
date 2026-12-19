@@ -47,6 +47,7 @@ OUTPUT_TABLES = {
     "windows_dpapi_chromium_handoff.jsonl": ("windows_dpapi_chromium_handoff", "DPAPI Chromium Decryption Handoff"),
     "windows_service_analysis.jsonl": ("windows_service_analysis", "Windows Service Persistence Analysis"),
     "windows_scheduled_tasks.jsonl": ("windows_scheduled_tasks", "Windows Scheduled Task Analysis"),
+    "windows_autostart_persistence.jsonl": ("windows_autostart_persistence", "Windows Autostart Persistence Analysis"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

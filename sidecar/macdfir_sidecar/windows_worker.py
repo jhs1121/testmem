@@ -4513,6 +4513,89 @@ def scan_scheduled_task_files(root: Path, max_files: int = 1000) -> list[dict[st
         })
     return rows
 
+def extract_autostart_persistence_rows(registry_jsonl: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not registry_jsonl.exists():
+        return rows
+    try:
+        handle = registry_jsonl.open(encoding="utf-8", errors="replace")
+    except OSError:
+        return rows
+    with handle:
+        for line in handle:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            key_path = str(event.get("key_path") or "")
+            normalized = key_path.replace("/", "\\").lower()
+            mechanism = ""
+            if "\\software\\microsoft\\windows\\currentversion\\runonceex" in normalized or "\\wow6432node\\microsoft\\windows\\currentversion\\runonceex" in normalized:
+                mechanism = "runonceex"
+            elif "\\software\\microsoft\\windows\\currentversion\\runonce" in normalized or "\\wow6432node\\microsoft\\windows\\currentversion\\runonce" in normalized:
+                mechanism = "runonce"
+            elif "\\software\\microsoft\\windows\\currentversion\\run" in normalized or "\\wow6432node\\microsoft\\windows\\currentversion\\run" in normalized or "\\software\\microsoft\\windows\\currentversion\\policies\\explorer\\run" in normalized:
+                mechanism = "run_key"
+            elif "\\microsoft\\windows nt\\currentversion\\winlogon" in normalized:
+                mechanism = "winlogon"
+            elif "\\image file execution options\\" in normalized:
+                mechanism = "ifeo"
+            elif "\\windows\\currentversion\\appinit_dlls" in normalized:
+                mechanism = "appinit_dlls"
+            if not mechanism:
+                continue
+            values = event.get("values") if isinstance(event.get("values"), list) else []
+            for item in values:
+                if not isinstance(item, dict):
+                    continue
+                name = str(item.get("name") or "(default)")
+                value = str(item.get("value") or "")
+                if not value or value in {"0", ""}:
+                    continue
+                if mechanism == "winlogon" and name.lower() not in {"shell", "userinit", "taskman", "ginaDLL".lower()}:
+                    continue
+                if mechanism == "ifeo" and name.lower() not in {"debugger", "verifierdlls", "globalflag"}:
+                    continue
+                if mechanism == "appinit_dlls" and name.lower() not in {"appinit_dlls", "loadappinit_dlls"}:
+                    continue
+                lowered = value.lower()
+                reasons: list[str] = []
+                severity = "info"
+                if any(token in lowered for token in ("\\temp\\", "\\users\\public\\", "\\downloads\\", "\\recycler\\", "$recycle.bin")):
+                    reasons.append("autostart_payload_in_high_risk_user_writable_location")
+                    severity = "critical"
+                elif any(token in lowered for token in ("\\appdata\\", "\\programdata\\")):
+                    reasons.append("autostart_payload_in_user_or_machine_writable_application_location")
+                    severity = "medium"
+                if any(token in lowered for token in ("powershell", "mshta", "rundll32", "regsvr32", "wscript", "cscript", "certutil", "bitsadmin", "cmd.exe")) and not any(token in lowered for token in ("%windir%\\system32\\", "%systemroot%\\system32\\", "c:\\windows\\system32\\")):
+                    reasons.append("script_or_lolbin_autostart_command")
+                    if severity == "info":
+                        severity = "medium"
+                if any(token in lowered for token in ("http://", "https://", "-enc", "frombase64string", "downloadstring", "invoke-expression")):
+                    reasons.append("network_or_encoded_autostart_content")
+                    severity = "critical"
+                if mechanism in {"ifeo", "appinit_dlls", "winlogon"}:
+                    reasons.append(mechanism + "_persistence_surface")
+                    if severity == "info" and mechanism == "ifeo":
+                        severity = "medium"
+                rows.append({
+                    "record_type": "windows_autostart_persistence",
+                    "severity": severity,
+                    "mechanism": mechanism,
+                    "timestamp": event.get("timestamp", ""),
+                    "key_path": key_path,
+                    "value_name": name,
+                    "command": value[:2000],
+                    "source_file": event.get("source_file", ""),
+                    "hive_type": event.get("hive_type", ""),
+                    "analysis_reasons": reasons,
+                    "answer_candidate": value[:1000],
+                    "manual_next_step": "Autostart registry value normalized. Validate binary/script existence, hash/signature, expansion of environment variables, user context and execution telemetry; presence is persistence configuration, not proof the payload executed.",
+                })
+                if len(rows) >= max_rows:
+                    return rows
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -4556,6 +4639,7 @@ def main() -> int:
         "com": output_dir / "windows_com_analysis.jsonl",
         "services": output_dir / "windows_service_analysis.jsonl",
         "tasks": output_dir / "windows_scheduled_tasks.jsonl",
+        "autostart": output_dir / "windows_autostart_persistence.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4578,7 +4662,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4823,6 +4907,9 @@ def main() -> int:
     task_rows = scan_scheduled_task_files(input_path)
     row_counts["tasks"] += append_jsonl(output_paths["tasks"], iter(task_rows))
 
+    autostart_rows = extract_autostart_persistence_rows(output_paths["registry"])
+    row_counts["autostart"] += append_jsonl(output_paths["autostart"], iter(autostart_rows))
+
     dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
     if dpapi_chromium_handoff.get("generated"):
         handoff_rows = [dpapi_chromium_handoff]
@@ -4911,6 +4998,8 @@ def main() -> int:
         "service_high_risk_rows": sum(1 for row in service_rows if row.get("severity") in {"high", "critical"}),
         "scheduled_task_rows": row_counts["tasks"],
         "scheduled_task_high_risk_rows": sum(1 for row in task_rows if row.get("severity") in {"high", "critical"}),
+        "autostart_persistence_rows": row_counts["autostart"],
+        "autostart_high_risk_rows": sum(1 for row in autostart_rows if row.get("severity") in {"high", "critical"}),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),

@@ -1,0 +1,14 @@
+{
+  "validated_locally": true,
+  "real_source": "dexisworking/Project_Helix_Write-up C/Users/drowens NTUSER.DAT/UsrClass.dat",
+  "real_results": {
+    "autostart_rows": 4,
+    "mechanisms": ["run_key", "runonce"],
+    "noise_control": "ordinary OneDrive entries are medium/info, not critical"
+  },
+  "synthetic_results": {
+    "temp_run_key": "critical",
+    "temp_ifeo_debugger": "critical"
+  },
+  "limitations": "registry persistence configuration does not prove execution; binary/hash/signature/environment expansion and telemetry correlation remain manual continuation"
+}
