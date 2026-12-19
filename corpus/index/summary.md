@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：69363
-- 题目/挑战单元：73465
-- 比赛/组织数：4076
-- 附件文件数：8783894
-- 附件体量：2800.73 GiB
-- 仅外链附件的挑战：6069
+- 索引条目：71729
+- 题目/挑战单元：75831
+- 比赛/组织数：4169
+- 附件文件数：8824112
+- 附件体量：2802.06 GiB
+- 仅外链附件的挑战：6294
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 33402 |
-| stego_media | 23704 |
-| server_linux | 21548 |
-| email | 21157 |
-| vehicle | 20749 |
-| memory | 19524 |
-| disk | 17262 |
-| ics_ot | 16869 |
-| encrypted_archive | 15379 |
-| program_reverse | 14875 |
-| windows | 9886 |
-| database | 7659 |
-| mobile | 7173 |
-| other | 5423 |
-| iot | 3049 |
-| cloud | 2562 |
-| macos_host | 1413 |
-| drone | 473 |
+| network | 34747 |
+| stego_media | 24579 |
+| server_linux | 22467 |
+| email | 21887 |
+| vehicle | 21463 |
+| memory | 20212 |
+| disk | 17563 |
+| ics_ot | 17173 |
+| encrypted_archive | 15885 |
+| program_reverse | 15174 |
+| windows | 10128 |
+| database | 8310 |
+| mobile | 7934 |
+| other | 5524 |
+| iot | 3092 |
+| cloud | 2609 |
+| macos_host | 1437 |
+| drone | 495 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 63970 |
+|  | 66336 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 1011643 |
-| png | 52341 |
-| py | 49248 |
-| json | 38288 |
-| no_extension | 22435 |
-| txt | 18497 |
-| ts | 15994 |
-| js | 9347 |
-| yml | 8945 |
-| sh | 6989 |
-| html | 6817 |
-| zip | 5299 |
-| rs | 5178 |
-| jpg | 4038 |
-| webp | 3839 |
-| php | 3733 |
-| tsx | 3381 |
-| pdf | 3199 |
-| yaml | 3078 |
-| toml | 2917 |
-| c | 2545 |
-| h | 2445 |
-| csv | 2399 |
+| md | 1062522 |
+| png | 53190 |
+| py | 50513 |
+| json | 39607 |
+| no_extension | 24397 |
+| txt | 18907 |
+| ts | 16266 |
+| js | 10005 |
+| yml | 9093 |
+| html | 8085 |
+| sh | 7235 |
+| zip | 5337 |
+| rs | 5186 |
+| jpg | 4209 |
+| yaml | 3898 |
+| webp | 3884 |
+| php | 3817 |
+| tsx | 3409 |
+| pdf | 3312 |
+| toml | 2941 |
+| c | 2683 |
+| csv | 2463 |
+| h | 2446 |
 | pbf | 2304 |
+| mjs | 2241 |
 | smali | 1993 |
-| mjs | 1704 |
-| css | 1666 |
-| cpp | 1626 |
-| jsonl | 1597 |
-| svg | 1493 |
+| css | 1835 |
+| jsonl | 1659 |
+| cpp | 1628 |
+| svg | 1552 |
 
 ## 挑战数最多的来源
 
@@ -117,6 +117,7 @@
 | Emasoft__AgentlensPro | 400 |
 | HamrazAhmed__tryhackme-CTF-Writeups | 400 |
 | Void-Walkers-Community__Writeups | 400 |
+| cenvin__ctf-master | 400 |
 | cylab-academy-writeups | 400 |
 | lionelsabdani36-ai__cylab-ctf-writeups | 400 |
 | zhameersheraz__picoCTF-Writeups | 400 |
@@ -133,6 +134,5 @@
 | CyberDefenders BlueYard Labs | 271 |
 | hackthebox | 271 |
 | jon-brandy__hackthebox | 271 |
+| gagnaglimufelag-islands__Public-Challenges | 269 |
 | ffffffff0x__1earn | 268 |
-| setyanoegraha__hackmyvm-writeups | 257 |
-| I-am-p0wer__CTF-Writeups | 234 |
