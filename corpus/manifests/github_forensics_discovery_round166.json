@@ -1,0 +1,135 @@
+{
+  "created_at": "2026-12-19T13:16:40.660812Z",
+  "discovery_round": 166,
+  "queries": [
+    {
+      "query": "clickfix forensic",
+      "results": 8
+    },
+    {
+      "query": "etherhiding",
+      "results": 57
+    },
+    {
+      "query": "exploit kit pcap",
+      "results": 2
+    },
+    {
+      "query": "infostealer traffic analysis",
+      "results": 1
+    },
+    {
+      "query": "lumma stealer",
+      "results": 78
+    },
+    {
+      "query": "amadey forensic",
+      "results": 2
+    },
+    {
+      "query": "macos stealer malware",
+      "results": 7
+    },
+    {
+      "query": "atomic stealer amos",
+      "results": 1
+    },
+    {
+      "query": "itunes backup forensic",
+      "results": 5
+    },
+    {
+      "query": "ios sysdiagnose forensic",
+      "results": 4
+    },
+    {
+      "query": "android logical acquisition",
+      "results": 10
+    },
+    {
+      "query": "bitlocker forensic",
+      "results": 24
+    },
+    {
+      "query": "memory forensics challenge 2026",
+      "results": 0
+    },
+    {
+      "query": "dfir ctf writeup 2026",
+      "results": 5
+    },
+    {
+      "query": "sherlock writeup htb 2026",
+      "results": 0
+    },
+    {
+      "query": "network forensics puzzle",
+      "results": 3
+    },
+    {
+      "query": "pcap ctf challenge 2025",
+      "results": 0
+    },
+    {
+      "query": "malware traffic pcap archive",
+      "results": 0
+    },
+    {
+      "query": "ransomware forensic challenge",
+      "results": 3
+    },
+    {
+      "query": "hongkong ctf forensics",
+      "results": 0
+    },
+    {
+      "query": "sectorscramble forensics",
+      "results": 0
+    },
+    {
+      "query": "n1ctf forensic",
+      "results": 0
+    },
+    {
+      "query": "0ctf forensics writeup",
+      "results": 0
+    },
+    {
+      "query": "xctf forensic",
+      "results": 0
+    },
+    {
+      "query": "cnss recruit forensic",
+      "results": 0
+    },
+    {
+      "query": "mini-l ctf forensic",
+      "results": 0
+    },
+    {
+      "query": "wctf forensic",
+      "results": 0
+    },
+    {
+      "query": "kctf forensic",
+      "results": 0
+    },
+    {
+      "query": "insomnihack forensic",
+      "results": 0
+    },
+    {
+      "query": "emptyfile forensics",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 101,
+  "selected_for_clone": 0,
+  "already_present_excluded": 101,
+  "cloned": 0,
+  "failed": 0,
+  "repositories": [],
+  "corpus_index": {},
+  "errors": [],
+  "notes": "Round 164 targets Chinese and non-English public competition writeups, mobile/Windows/Linux/cloud artifacts, email/USB evidence, and blue-team memory/disk/network forensic repositories, public blue-team challenge writeups, mobile messaging artifacts, browser/email/cloud/container evidence, deepfake/media attribution, vehicle/drone/smartwatch/smart-home and firmware extraction repositories."
+}
