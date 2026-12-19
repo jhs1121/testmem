@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
@@ -238,6 +242,31 @@ def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
                     rows.extend(xor_bruteforce_candidates(decoded, f"{source_file}:{module}:{target}"))
                 except Exception:
                     pass
+    import base64
+    seen_literal_decodes = set()
+    for quoted_match in re.finditer(r'"([^"]{20,1200})"', code):
+        quoted_literal = quoted_match.group(1)
+        for literal_match in re.finditer(r"[A-Za-z0-9+/=_-]{20,1000}", quoted_literal):
+            literal = literal_match.group(0)
+            compact = re.sub(r"\s+", "", literal)
+            padded = compact + "=" * ((4 - len(compact) % 4) % 4)
+            if len(compact) < 20 or not re.fullmatch(r"[A-Za-z0-9+/=_-]+", padded):
+                continue
+            try:
+                decoded = base64.b64decode(padded.replace("-", "+").replace("_", "/"), validate=False)
+            except Exception:
+                continue
+            score = printable_score(decoded)
+            preview = decoded.decode("utf-8", "replace")
+            flags = re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,30}\{[\x20-\x7e]{3,200}\}", preview)
+            if score < 0.72 and not flags:
+                continue
+            key = (compact, decoded[:80])
+            if key in seen_literal_decodes:
+                continue
+            seen_literal_decodes.add(key)
+            rows.append({"kind": "vba_literal_base64_decode", "file": source_file, "module": module, "literal_preview": literal[:160], "decoded_hex": decoded.hex()[:1000], "decoded_preview": preview[:1000], "printable_ratio": round(score, 4), "flags": flags, "manual_next_step": "Treat decoded macro literals as hypotheses: VBA stomping/decoy source can intentionally disagree with hidden P-code, so corroborate with pcodedmp output and document behavior before using them as answers."})
+
     arrays: dict[str, list[int]] = {}
     # Numeric arrays are a common macro payload encoding. Preserve both raw values and
     # simple +/- transforms used by the surrounding macro loop.
@@ -292,7 +321,44 @@ def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
     return rows
 
 
-def analyze_vba(path: Path) -> list[dict]:
+def analyze_vba_pcode(path: Path, output_dir: Path | None = None) -> list[dict]:
+    executable = shutil.which("pcodedmp") or str(Path(sys.executable).with_name("pcodedmp"))
+    if not executable or not Path(executable).exists():
+        return []
+    try:
+        completed = subprocess.run([executable, str(path)], capture_output=True, timeout=60)
+    except Exception as exc:
+        return [{"kind": "vba_pcode_error", "file": str(path), "error": str(exc)[:300]}]
+    if completed.returncode != 0 or not completed.stdout:
+        return []
+    text = completed.stdout.decode("utf-8", "replace")
+    rows = []
+    export_path = ""
+    if output_dir:
+        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:100]
+        export_path = str(output_dir / f"vba_pcode_{safe}.txt")
+        try:
+            Path(export_path).write_text(text, encoding="utf-8", errors="replace")
+        except Exception:
+            export_path = ""
+    literal_strings = []
+    for match in re.finditer(r'LitStr\s+0x[0-9A-Fa-f]+\s+"([^"]*)"', text):
+        value = match.group(1)
+        if value not in literal_strings:
+            literal_strings.append(value)
+    identifier_section = re.search(r"Identifiers:\n\n(.*?)(?:\n\n|\n_VBA_PROJECT)", text, re.S)
+    identifiers = []
+    if identifier_section:
+        for line in identifier_section.group(1).splitlines():
+            match = re.match(r"\s*[0-9A-Fa-f]{4}:\s*(\S+)", line)
+            if match:
+                identifiers.append(match.group(1))
+    row = {"kind": "vba_pcode_disassembly", "file": str(path), "bytes": len(completed.stdout), "sha256": hashlib.sha256(completed.stdout).hexdigest(), "export_path": export_path, "literal_strings": literal_strings[:80], "identifiers": identifiers[:120], "line_count": len(text.splitlines()), "manual_next_step": "Inspect the exported pcodedmp disassembly when oletools reports VBA stomping. Hidden P-code can be the real behavior even when visible VBA source is a decoy; trace LitStr assignments, XOR loops and calls line by line before trusting either version."}
+    rows.append(row)
+    return rows
+
+
+def analyze_vba(path: Path, output_dir: Path | None = None) -> list[dict]:
     try:
         from oletools.olevba import VBA_Parser
     except Exception as exc:
@@ -316,6 +382,7 @@ def analyze_vba(path: Path) -> list[dict]:
             code = code or ""
             rows.append({"kind": "vba_module", "file": str(path), "container": container, "module": module, "filename": filename, "code_length": len(code), "code_preview": code[:4000]})
             rows.extend(analyze_vba_code(code, module or filename or "", str(path)))
+        rows.extend(analyze_vba_pcode(path, output_dir))
     finally:
         try:
             parser.close()
@@ -464,17 +531,17 @@ def main() -> int:
         try:
             if zipfile.is_zipfile(path):
                 rows.extend(analyze_ooxml(path))
-                rows.extend(analyze_vba(path))
+                rows.extend(analyze_vba(path, output_dir))
             elif path.read_bytes()[:8] == bytes.fromhex("d0cf11e0a1b11ae1"):
                 decrypt_rows, decrypted_path = decrypt_encrypted_office(path, output_dir, passwords)
                 rows.extend(decrypt_rows)
                 analysis_path = decrypted_path or path
                 if decrypted_path and zipfile.is_zipfile(decrypted_path):
                     rows.extend(analyze_ooxml(decrypted_path))
-                    rows.extend(analyze_vba(decrypted_path))
+                    rows.extend(analyze_vba(decrypted_path, output_dir))
                 else:
                     rows.extend(analyze_ole(analysis_path, output_dir))
-                    rows.extend(analyze_vba(analysis_path))
+                    rows.extend(analyze_vba(analysis_path, output_dir))
             else:
                 rows.append({"kind": "office_error", "file": str(path), "error": "not OOXML ZIP or OLE CFB"})
         except Exception as exc:

@@ -1,0 +1,20 @@
+{
+  "id": "rockyou-wordlist",
+  "name": "RockYou Password Wordlist",
+  "purpose": "加密 ZIP/RAR/7z、数据库与备份的公开弱口令字典验证；口令只用于本地解密尝试，不写入案件或报告",
+  "risk": "中",
+  "install": {
+    "type": "download",
+    "version": "rockyou-14.3m",
+    "downloads": {
+      "linux": {
+        "url": "https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt",
+        "sha256": "6dfa76aa0e02303994fd1062d0ac983f0b69ece5474d85a5bba36362e19c1076"
+      },
+      "darwin": {
+        "url": "https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt",
+        "sha256": "6dfa76aa0e02303994fd1062d0ac983f0b69ece5474d85a5bba36362e19c1076"
+      }
+    }
+  }
+}

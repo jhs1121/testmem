@@ -3,6 +3,7 @@ from __future__ import annotations
 import bz2
 import gzip
 import hashlib
+import hmac
 import os
 import json
 import lzma
@@ -16,6 +17,11 @@ import time
 import zipfile
 from pathlib import Path
 from typing import Any
+
+try:
+    from Crypto.Protocol.KDF import PBKDF2 as _crypto_pbkdf2
+except Exception:  # optional accelerator; stdlib fallback below
+    _crypto_pbkdf2 = None
 
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence, import_evidence
@@ -57,6 +63,8 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
     for _ in range(4):
         clue_files.extend(sorted(current.glob("README*"))[:4])
         clue_files.extend(sorted(current.glob("*.txt"))[:4])
+        clue_files.extend(sorted(current.glob("*.eml"))[:4])
+        clue_files.extend(sorted(current.glob("*.msg"))[:4])
         if current.parent == current:
             break
         current = current.parent
@@ -94,6 +102,17 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
             add(token)
     except Exception:
         pass
+    for sibling in clue_files[:12]:
+        try:
+            clue_text = sibling.read_text(encoding="utf-8", errors="replace")[:400000]
+        except OSError:
+            continue
+        for token in mutated_context_password_candidates(clue_text, limit=max(20, min(180, limit))):
+            add(token)
+            if len(candidates) >= limit:
+                break
+        if len(candidates) >= limit:
+            break
     for extra in [
         "infected", "password", "123456", "flag", "admin", "root", "test", "ctf", "forensics",
         "12345678", "123456789", "1234567890", "qwerty", "letmein", "iloveyou", "dragon", "monkey",
@@ -102,6 +121,285 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
     ]:
         add(extra)
     return candidates[:limit]
+
+
+def mutated_context_password_candidates(text: str, limit: int = 180) -> list[str]:
+    """Generate bounded archive-password mutations from nearby challenge context.
+
+    Emails and challenge descriptions rarely state passwords explicitly; competitions
+    often derive them from mission names, usernames, dates, identifiers, or small
+    leet/case variations. These candidates stay in memory and are never persisted.
+    """
+    output: list[str] = []
+    seen: set[str] = set()
+
+    def add(value: str) -> None:
+        value = value.strip().strip("'\"`")
+        if 3 <= len(value) <= 64 and value not in seen and not any(character.isspace() for character in value):
+            seen.add(value)
+            output.append(value)
+
+    noise = {
+        "content", "type", "charset", "boundary", "mime", "version", "hello", "best", "regards",
+        "html", "body", "font", "family", "strong", "code", "href", "mailto", "http", "https",
+        "www", "com", "google", "drive", "file", "view", "usp", "sharing", "project", "structure",
+        "subject", "delivery", "included", "below", "folder", "complete", "source",
+    }
+    raw_tokens = re.findall(r"[A-Za-z][A-Za-z0-9_@#%^+=.-]{2,48}", text[:400000])
+    base: list[str] = []
+    for token in raw_tokens:
+        token = token.strip("._-")
+        if token.lower() in noise or len(token) < 3 or "/" in token:
+            continue
+        variants = [token]
+        for part in re.split(r"[^A-Za-z0-9]+|_+|(?<=[a-z])(?=[A-Z])", token):
+            if len(part) >= 3:
+                variants.append(part)
+        for variant in variants:
+            if variant.lower() not in noise and variant not in base:
+                base.append(variant)
+    digits = re.findall(r"(?<![0-9])([0-9]{1,8})(?![0-9])", text[:200000])
+    preferred_digits = []
+    for value in digits:
+        if value not in preferred_digits:
+            preferred_digits.append(value)
+    suffixes = ["", "0", "1", "123", "1234", "2024", "2025", "2026", "!", "@", "#"]
+    for value in preferred_digits[:12]:
+        suffixes.extend([value, "_" + value, "-" + value, "@" + value, value + "!"])
+    leet_table = str.maketrans({"a": "4", "A": "4", "e": "3", "E": "3", "i": "1", "I": "1", "o": "0", "O": "0", "s": "5", "S": "5", "t": "7", "T": "7"})
+    token_variants: list[str] = []
+    for token in base[:100]:
+        variants = []
+        for variant in (token, token.lower(), token.upper(), token.capitalize(), token.translate(leet_table), token.lower().translate(leet_table)):
+            if variant not in variants:
+                variants.append(variant)
+        token_variants.extend(variants)
+        for variant in variants:
+            add(variant)
+    # Try every plain contextual token before enumerating digit/symbol suffixes;
+    # otherwise noisy mail headers can consume the entire bounded candidate list.
+    for variant in token_variants:
+        for suffix in suffixes[1:24]:
+            add(variant + suffix)
+            if len(output) >= limit:
+                return output
+    # Concatenate high-value mission/application/person tokens in both orders.
+    key_terms = [token for token in base if any(term in token.lower() for term in ("mission", "webapp", "freelance", "client", "corp", "hook", "mission", "backup"))]
+    for first in key_terms[:12]:
+        for second in key_terms[:12]:
+            if first != second:
+                add(first + second)
+                if len(output) >= limit:
+                    return output
+    return output
+
+
+def aes_zip_member_verifier_parameters(archive_path: Path, limit: int = 4) -> list[tuple[bytes, bytes, int]]:
+    """Return independent salt/verifier rows for several WinZip AES members.
+
+    The two-byte verifier of one member is only a 16-bit filter and can produce
+    false positives on large wordlists. Requiring independent salts from at
+    least two members reduces that to a negligible pre-validation false-positive
+    rate before the extraction engine performs full authentication.
+    """
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            members = [member for member in archive.infolist() if member.compress_type == 99 and (member.flag_bits & 0x1) and not member.is_dir()]
+            raw = archive_path.read_bytes()
+    except (OSError, zipfile.BadZipFile):
+        return []
+    rows: list[tuple[bytes, bytes, int]] = []
+    for member in sorted(members, key=lambda item: int(item.compress_size)):
+        strength = 0
+        position = 0
+        extra = member.extra
+        while position + 4 <= len(extra):
+            header_id, length = struct.unpack("<HH", extra[position:position + 4])
+            body = extra[position + 4:position + 4 + length]
+            position += 4 + length
+            if header_id == 0x9901 and len(body) >= 7:
+                try:
+                    _version, _vendor, strength, _actual_method = struct.unpack("<H2sBH", body[:7])
+                except struct.error:
+                    strength = 0
+                break
+        if strength not in {1, 2, 3}:
+            continue
+        try:
+            header_offset = int(member.header_offset)
+            fields = struct.unpack("<IHHHHHIIIHH", raw[header_offset:header_offset + 30])
+            if fields[0] != 0x04034B50:
+                continue
+            data_start = header_offset + 30 + int(fields[-2]) + int(fields[-1])
+            blob = raw[data_start:data_start + int(member.compress_size)]
+        except (struct.error, IndexError, ValueError):
+            continue
+        salt_length = {1: 8, 2: 12, 3: 16}[strength]
+        key_length = {1: 16, 2: 24, 3: 32}[strength]
+        if len(blob) < salt_length + 12:
+            continue
+        rows.append((blob[:salt_length], blob[salt_length:salt_length + 2], key_length))
+        if len(rows) >= limit:
+            break
+    return rows
+
+
+def aes_zip_verifier_parameters(archive_path: Path) -> tuple[bytes, bytes, int] | None:
+    """Return salt, password-verifier and key length for the smallest WinZip AES member."""
+    rows = aes_zip_member_verifier_parameters(archive_path, limit=1)
+    return rows[0] if rows else None
+
+
+def aes_zip_first_member_crypto_material(archive_path: Path) -> dict[str, Any] | None:
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            member = next((item for item in sorted(archive.infolist(), key=lambda row: int(row.compress_size)) if item.compress_type == 99 and (item.flag_bits & 0x1) and not item.is_dir()), None)
+            if member is None:
+                return None
+            raw = archive_path.read_bytes()
+    except (OSError, zipfile.BadZipFile):
+        return None
+    strength = 0
+    position = 0
+    while position + 4 <= len(member.extra):
+        header_id, length = struct.unpack("<HH", member.extra[position:position + 4])
+        body = member.extra[position + 4:position + 4 + length]
+        position += 4 + length
+        if header_id == 0x9901 and len(body) >= 7:
+            try:
+                _version, _vendor, strength, _actual_method = struct.unpack("<H2sBH", body[:7])
+            except struct.error:
+                return None
+            break
+    if strength not in {1, 2, 3}:
+        return None
+    try:
+        fields = struct.unpack("<IHHHHHIIIHH", raw[int(member.header_offset):int(member.header_offset) + 30])
+        data_start = int(member.header_offset) + 30 + int(fields[-2]) + int(fields[-1])
+        blob = raw[data_start:data_start + int(member.compress_size)]
+    except (struct.error, IndexError, ValueError):
+        return None
+    salt_length = {1: 8, 2: 12, 3: 16}[strength]
+    key_length = {1: 16, 2: 24, 3: 32}[strength]
+    if len(blob) < salt_length + 12:
+        return None
+    return {
+        "salt": blob[:salt_length],
+        "verifier": blob[salt_length:salt_length + 2],
+        "ciphertext": blob[salt_length + 2:-10],
+        "authentication": blob[-10:],
+        "key_length": key_length,
+    }
+
+
+def validate_aes_zip_password(material: dict[str, Any], candidate: str | bytes) -> bool:
+    candidate_bytes = candidate if isinstance(candidate, bytes) else candidate.encode("utf-8", "surrogateescape")
+    derived = _aes_zip_pbkdf2(candidate_bytes, material["salt"], int(material["key_length"]))
+    key_length = int(material["key_length"])
+    if derived[-2:] != material["verifier"]:
+        return False
+    authentication_key = derived[key_length:key_length * 2]
+    calculated = hmac.new(authentication_key, material["ciphertext"], hashlib.sha1).digest()[:10]
+    return hmac.compare_digest(calculated, material["authentication"])
+
+
+def archive_wordlist_paths() -> list[Path]:
+    roots = [
+        toolchain_root() / "binaries" / "rockyou-wordlist",
+        toolchain_root() / "wordlists",
+    ]
+    output: list[Path] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for pattern in ("rockyou.txt", "*.lst", "*.dic", "*.dict", "*.wordlist"):
+            for path in sorted(root.glob(pattern)):
+                if path.is_file() and path.stat().st_size < 512 * 1024 * 1024 and path not in output:
+                    output.append(path)
+    return output
+
+
+def _aes_zip_pbkdf2(candidate: bytes, salt: bytes, key_length: int) -> bytes:
+    if _crypto_pbkdf2 is not None:
+        return _crypto_pbkdf2(candidate, salt, dkLen=key_length * 2 + 2, count=1000)
+    return hashlib.pbkdf2_hmac("sha1", candidate, salt, 1000, key_length * 2 + 2)
+
+
+def aes_zip_password_bytes_matches(parameters: tuple[bytes, bytes, int], candidate: bytes) -> bool:
+    salt, verifier, key_length = parameters
+    try:
+        derived = _aes_zip_pbkdf2(candidate, salt, key_length)
+    except (UnicodeError, ValueError):
+        return False
+    return derived[-2:] == verifier
+
+
+def aes_zip_candidate_matches(parameters: tuple[bytes, bytes, int] | list[tuple[bytes, bytes, int]], candidate: bytes) -> bool:
+    rows = parameters if isinstance(parameters, list) else [parameters]
+    required = min(2, len(rows))
+    if not required:
+        return False
+    return all(aes_zip_password_bytes_matches(row, candidate) for row in rows[:required])
+
+
+def aes_zip_password_matches(parameters: tuple[bytes, bytes, int], candidate: str) -> bool:
+    try:
+        candidate_bytes = candidate.encode("utf-8", "surrogateescape")
+    except UnicodeError:
+        return False
+    return aes_zip_password_bytes_matches(parameters, candidate_bytes)
+
+
+def _aes_zip_password_worker(arguments: tuple[list[tuple[bytes, bytes, int]], dict[str, Any] | None, bytes]) -> bytes | None:
+    parameters, validation_material, candidate = arguments
+    if not aes_zip_candidate_matches(parameters, candidate):
+        return None
+    if validation_material is not None and not validate_aes_zip_password(validation_material, candidate):
+        return None
+    return candidate
+
+
+def crack_aes_zip_password(parameters: tuple[bytes, bytes, int] | list[tuple[bytes, bytes, int]], candidate_streams: list[Any], deadline: float, validation_material: dict[str, Any] | None = None) -> str:
+    """Bounded in-memory WinZip AES verifier over contextual and wordlist streams."""
+    import multiprocessing
+
+    parameter_rows = parameters if isinstance(parameters, list) else [parameters]
+    workers = min(4, multiprocessing.cpu_count() or 1)
+    if workers <= 1:
+        for stream in candidate_streams:
+            for candidate in stream:
+                if time.time() > deadline:
+                    return ""
+                if isinstance(candidate, str):
+                    candidate = candidate.encode("utf-8", "surrogateescape")
+                if aes_zip_candidate_matches(parameter_rows, bytes(candidate[:128])):
+                    return bytes(candidate[:128]).decode("utf-8", "surrogateescape")
+        return ""
+    try:
+        with multiprocessing.Pool(processes=workers) as pool:
+            for stream in candidate_streams:
+                iterable = ((parameter_rows, validation_material, item if isinstance(item, bytes) else str(item).encode("utf-8", "surrogateescape")) for item in stream)
+                for result in pool.imap_unordered(_aes_zip_password_worker, iterable, chunksize=128):
+                    if time.time() > deadline:
+                        pool.terminate()
+                        return ""
+                    if result:
+                        pool.terminate()
+                        return result.decode("utf-8", "surrogateescape")
+    except (OSError, ValueError, RuntimeError):
+        pass
+    return ""
+
+
+def archive_wordlist_stream(path: Path):
+    try:
+        with path.open("rb") as handle:
+            for line in handle:
+                word = line.rstrip(b"\r\n")
+                if word and len(word) <= 128:
+                    yield word
+    except OSError:
+        return
 
 
 def probe_zip_password(archive: zipfile.ZipFile, candidates: list[str]) -> str | None:
@@ -235,6 +533,11 @@ def sevenzip_list(archive_path: Path, binary: Path, password: str | None, timeou
 
 
 def sevenzip_probe_password(archive_path: Path, candidates: list[str], binary: Path, timeout: int = 90) -> str | None:
+    aes_parameters = aes_zip_member_verifier_parameters(archive_path)
+    if aes_parameters:
+        for candidate in candidates:
+            if aes_zip_candidate_matches(aes_parameters, candidate.encode("utf-8", "surrogateescape")):
+                return candidate
     attempts = [None] + candidates
     for candidate in attempts:
         command = [str(binary), "t", str(archive_path), "-y"]
@@ -726,7 +1029,7 @@ def archive_clue_files(archive_path: Path, max_files: int = 24) -> list[Path]:
     seen: set[Path] = set()
     for _ in range(4):
         direct = []
-        for pattern in ("README*", "*.txt", "*.md", "challenge.yaml", "challenge.yml"):
+        for pattern in ("README*", "*.txt", "*.md", "*.eml", "*.msg", "challenge.yaml", "challenge.yml"):
             direct.extend(sorted(current.glob(pattern))[:6])
         clue_dirs = [name for name in ("solve", "solution", "writeup", "writeups", "walkthrough") if (current / name).is_dir()]
         for dirname in clue_dirs:
@@ -933,8 +1236,27 @@ def crack_password_for_archive(case_path: str, evidence_id: int, archive_path: P
     # `supplied_password` may contain automatically inferred candidates rather
     # than a user-confirmed password. If those fail, still allow the John
     # workflow to try its bounded wordlist instead of treating inference as
-    # proof that cracking is impossible.
+    # proof that cracking is impossible. WinZip AES members additionally support
+    # a fast local verifier: PBKDF2-HMAC-SHA1 produces a two-byte password
+    # verification value, so contextual/email-derived candidates can be tested
+    # without exposing them on a command line or depending on zip2john.
     try:
+        aes_parameters = aes_zip_member_verifier_parameters(archive_path)
+        if aes_parameters:
+            candidates = zip_password_candidates(archive_path, supplied_password, limit=1200)
+            try:
+                for value in artifact_password_candidates(case_path, limit=240):
+                    if value not in candidates:
+                        candidates.append(value)
+            except Exception:
+                pass
+            deadline = time.time() + max(3, min(timeout, 30))
+            streams: list[Any] = [iter(candidates[:4000])]
+            streams.extend(archive_wordlist_stream(path) for path in archive_wordlist_paths())
+            validation_material = aes_zip_first_member_crypto_material(archive_path)
+            cracked = crack_aes_zip_password(aes_parameters, streams, deadline, validation_material=validation_material)
+            if cracked:
+                return cracked
         from .password_crack import crack_password, converter_for
         if not converter_for(archive_path):
             return ""

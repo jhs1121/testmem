@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：65051
-- 题目/挑战单元：69153
-- 比赛/组织数：3685
-- 附件文件数：8767172
-- 附件体量：2805.65 GiB
-- 仅外链附件的挑战：5957
+- 索引条目：62986
+- 题目/挑战单元：67088
+- 比赛/组织数：3674
+- 附件文件数：8715272
+- 附件体量：2798.34 GiB
+- 仅外链附件的挑战：5600
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 31389 |
-| stego_media | 22228 |
-| server_linux | 19787 |
-| email | 19302 |
-| vehicle | 18836 |
-| memory | 18005 |
-| disk | 16315 |
-| ics_ot | 15935 |
-| encrypted_archive | 14160 |
-| program_reverse | 13389 |
-| windows | 9317 |
-| database | 7020 |
-| mobile | 6689 |
-| other | 5219 |
-| iot | 2785 |
-| cloud | 2397 |
-| macos_host | 1402 |
-| drone | 450 |
+| network | 30172 |
+| stego_media | 21456 |
+| server_linux | 19281 |
+| email | 19009 |
+| vehicle | 18547 |
+| memory | 17645 |
+| disk | 15982 |
+| ics_ot | 15504 |
+| encrypted_archive | 13750 |
+| program_reverse | 13047 |
+| windows | 9201 |
+| database | 6883 |
+| mobile | 6620 |
+| other | 5126 |
+| iot | 2742 |
+| cloud | 2338 |
+| macos_host | 1355 |
+| drone | 444 |
 
 ## 年份分布
 
@@ -41,7 +41,7 @@
 | 2025 | 2221 |
 | 2024 | 603 |
 | 2023 | 333 |
-| 2022 | 231 |
+| 2022 | 226 |
 | 2021 | 364 |
 | 2020 | 96 |
 | 2019 | 37 |
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 59653 |
+|  | 57593 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 919488 |
-| png | 59225 |
-| py | 48760 |
-| json | 43747 |
-| no_extension | 24619 |
-| txt | 17572 |
-| ts | 14298 |
-| js | 11229 |
-| yml | 9548 |
-| html | 8381 |
-| jpg | 7543 |
-| sh | 6904 |
-| zip | 5729 |
-| rs | 4614 |
-| php | 3863 |
-| yaml | 3777 |
-| webp | 3763 |
-| tsx | 3467 |
-| pdf | 3255 |
-| java | 2908 |
-| toml | 2788 |
-| csv | 2785 |
-| c | 2641 |
-| h | 2445 |
+| md | 921512 |
+| py | 44618 |
+| png | 44348 |
+| json | 43358 |
+| no_extension | 20848 |
+| txt | 14925 |
+| ts | 13395 |
+| js | 9838 |
+| yml | 9044 |
+| sh | 6466 |
+| html | 5353 |
+| zip | 5292 |
+| rs | 4472 |
+| webp | 3737 |
+| yaml | 3686 |
+| php | 3663 |
+| tsx | 3512 |
+| jpg | 3496 |
+| pdf | 2775 |
+| csv | 2710 |
+| toml | 2704 |
 | pbf | 2304 |
-| mjs | 2175 |
-| css | 2023 |
+| c | 2094 |
+| h | 2084 |
+| mjs | 2050 |
 | smali | 1993 |
-| svg | 1960 |
-| log | 1894 |
+| css | 1690 |
+| go | 1572 |
+| svg | 1468 |
+| jsonl | 1404 |
 
 ## 挑战数最多的来源
 
@@ -108,7 +108,6 @@
 |---|---:|
 | HACKER2025998__CTF-review-2026 | 500 |
 | Prajwal0003__inctf-finals-toolkit | 500 |
-| trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | snchakri__zerosecurectf_challenges | 468 |
 | hackerdogs-ai__hd-mcpservers-docker | 402 |
@@ -132,7 +131,8 @@
 | CyberDefenders BlueYard Labs | 271 |
 | hackthebox | 271 |
 | jon-brandy__hackthebox | 271 |
-| gagnaglimufelag-islands__Public-Challenges | 269 |
 | ffffffff0x__1earn | 268 |
-| ICS/OT Public PCAP Repository | 251 |
 | I-am-p0wer__CTF-Writeups | 234 |
+| OwlRC__tryhackme-learning-notes | 221 |
+| 0xAldoLim__skills | 220 |
+| 1720198650__dsh-cognition-engine | 217 |

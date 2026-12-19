@@ -973,7 +973,18 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
                     augmented_sources.append({"kind": "encrypted_zip_member", "protocol": source.get("protocol", ""), "file_name": f"{zip_name}!{info.filename}", "member_name": info.filename, "password_source": label, "payload": member_plaintext})
                 break
 
-    for source in augmented_sources:
+    source_priority = {
+        "http_query_xor_exfiltrated_file": 0,
+        "http_query_chunk_xor_exfiltration": 1,
+        "dns_repeating_xor_plaintext": 2,
+        "aes_gcm_plaintext": 3,
+        "xor_parity_recovery": 3,
+        "encrypted_zip_member": 4,
+        "gpp_cpassword_plaintext": 4,
+        "http_headers": 80,
+    }
+    ordered_sources = [item for _, item in sorted(enumerate(augmented_sources), key=lambda pair: (source_priority.get(str(pair[1].get("kind") or ""), 20), pair[0]))]
+    for source in ordered_sources:
         data = bytes(source.get("payload") or b"")
         if not data:
             continue
@@ -993,7 +1004,8 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             decoded_transforms = "/".join(path)
             row["transforms"] = "/".join(part for part in (upstream_transforms, decoded_transforms) if part) or "plain"
             decoded_data = bytes(decoded.get("decoded_data") or b"")
-            if decoded_data and exported < max_files and exported_bytes + len(decoded_data) <= max_bytes and (decoded["object_type"] != "text" or len(decoded_data) > 2048):
+            priority_export = kind_name in {"http_query_xor_exfiltrated_file", "http_query_chunk_xor_exfiltration", "dns_repeating_xor_plaintext", "aes_gcm_plaintext", "xor_parity_recovery"}
+            if decoded_data and exported < max_files and exported_bytes + len(decoded_data) <= max_bytes and (priority_export or decoded["object_type"] != "text" or len(decoded_data) > 2048):
                 object_dir.mkdir(parents=True, exist_ok=True)
                 extension = {"zip": ".zip", "gzip": ".gz", "png": ".png", "jpeg": ".jpg", "pdf": ".pdf", "pe": ".exe", "elf": ".elf", "riff": ".wav", "7z": ".7z", "rar": ".rar"}.get(decoded["object_type"], ".bin" if decoded["object_type"] == "binary" else ".txt")
                 name = f"decoded_{len(rows)+1:04d}_{hashlib.sha256(decoded_data[:4096]).hexdigest()[:10]}{extension}"
@@ -2692,6 +2704,151 @@ def analyze_syn_burst_covert(tcp_syn_events: list[dict[str, Any]]) -> list[dict[
             "packet_index_end": source_bursts[-1].get("packet_index_end", ""),
         })
     return rows
+
+
+def repeating_xor_structured_exfil_attack(ciphertext: bytes, key_lengths: tuple[int, ...] = (8, 12, 16, 20, 24, 28, 32)) -> dict[str, Any] | None:
+    """Recover structured ``name::base64||`` plaintext from repeating-XOR bytes.
+
+    The scorer is frequency based rather than a hard-coded key or plaintext. A
+    result is accepted only when multiple records validate as base64 payloads,
+    which prevents ordinary binary/query noise from being presented as text.
+    """
+    if len(ciphertext) < 96 or len(ciphertext) > 2 * 1024 * 1024:
+        return None
+    weights = [0] * 256
+    for byte in b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=":
+        weights[byte] = 4
+    for byte in b"_-.\\/:":
+        weights[byte] = max(weights[byte], 4)
+    weights[ord("|")] = 7
+    for byte in b"\r\n\t":
+        weights[byte] = max(weights[byte], 2)
+    for byte in range(32, 127):
+        weights[byte] = max(weights[byte], 1)
+
+    def validate_records(plaintext: bytes) -> dict[str, Any]:
+        records = []
+        valid = 0
+        total = 0
+        for record in plaintext.split(b"||")[:160]:
+            if b"::" not in record:
+                continue
+            name, encoded = record.split(b"::", 1)
+            name = name.strip()
+            compact = re.sub(rb"\s+", b"", encoded.strip())
+            if not name or len(name) > 300 or len(compact) < 8 or len(compact) > 512 * 1024:
+                continue
+            total += 1
+            decoded = b""
+            is_valid = False
+            if re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact):
+                try:
+                    padded = compact + b"=" * ((4 - len(compact) % 4) % 4)
+                    decoded = base64.b64decode(padded, validate=True)
+                    is_valid = len(decoded) > 0 and (printable_score(decoded[:4096]) > 0.45 or decoded.startswith((b"{", b"[", b"MZ", b"PK\x03\x04", b"\x7fELF")) or len(decoded) >= 8)
+                except Exception:
+                    is_valid = False
+            if is_valid:
+                valid += 1
+            records.append({"name": name.decode("utf-8", "replace"), "encoded_size": len(compact), "decoded_payload": decoded, "valid_base64": is_valid})
+        return {"records": records, "record_count": total, "valid_record_count": valid, "valid_ratio": valid / max(1, total)}
+
+    best: dict[str, Any] | None = None
+    trials = []
+    for key_length in key_lengths:
+        if len(ciphertext) < key_length * 24:
+            continue
+        key = bytearray()
+        column_scores = []
+        for position in range(key_length):
+            column = ciphertext[position::key_length]
+            frequencies = Counter(column)
+            scored = []
+            for key_byte in range(256):
+                score = sum(count * weights[byte ^ key_byte] for byte, count in frequencies.items())
+                scored.append((score, key_byte))
+            score, key_byte = max(scored)
+            key.append(key_byte)
+            column_scores.append(score / max(1, len(column)))
+        plaintext = bytes(byte ^ key[index % key_length] for index, byte in enumerate(ciphertext))
+        structure = validate_records(plaintext)
+        printable = printable_score(plaintext[: min(len(plaintext), 65536)])
+        average_column = sum(column_scores) / len(column_scores)
+        structural_score = structure["valid_record_count"] * 4 + structure["valid_ratio"] * 10
+        score = structural_score + printable * 4 + average_column / 8
+        trial = {"key_length": key_length, "score": round(score, 4), "valid_records": structure["valid_record_count"], "record_count": structure["record_count"], "valid_ratio": round(structure["valid_ratio"], 4)}
+        trials.append(trial)
+        if best is None or score > best["score"]:
+            best = {"score": score, "key_length": key_length, "key": bytes(key), "plaintext": plaintext, "printable_ratio": printable, **structure, "trials": trials}
+    if not best:
+        return None
+    strong = best["valid_record_count"] >= 2 and best["valid_ratio"] >= 0.65 and best["printable_ratio"] > 0.86
+    if not strong:
+        return None
+    best["method"] = "Frequency-optimized repeating-key XOR validated by multiple filename::base64 payload records. Inspect the per-record exports and the key-length trial table before trusting any individual decoded file."
+    return best
+
+
+def analyze_http_chunked_xor_exfil(transactions: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Reassemble seq/total/q HTTP GET chunks and cryptanalyze XORed exfil."""
+    groups: dict[tuple[str, str, str, str, str], dict[int, dict[str, Any]]] = defaultdict(dict)
+    for transaction in transactions:
+        if str(transaction.get("method", "")).upper() != "GET":
+            continue
+        path = str(transaction.get("path") or transaction.get("url") or "")
+        try:
+            split = urlsplit(path)
+        except Exception:
+            continue
+        params = parse_qs(split.query, keep_blank_values=True)
+        q_values = params.get("q") or params.get("data") or []
+        seq_values = params.get("seq") or params.get("sequence") or params.get("index") or []
+        if not q_values or not seq_values:
+            continue
+        q_value = q_values[-1].strip()
+        if len(q_value) < 32 or len(q_value) % 2 or not re.fullmatch(r"[0-9A-Fa-f]+", q_value):
+            continue
+        try:
+            sequence = int(seq_values[-1])
+        except Exception:
+            continue
+        session_id = (params.get("id") or params.get("sid") or [""])[-1]
+        total_text = (params.get("total") or params.get("count") or [""])[-1]
+        group_key = (str(transaction.get("src", "")), str(transaction.get("dst", "")), str(transaction.get("host", "")), split.path, session_id)
+        groups[group_key][sequence] = {"q": q_value, "transaction": transaction, "total": total_text}
+    rows: list[dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
+    for (src, dst, host, base_path, session_id), chunks in sorted(groups.items()):
+        if len(chunks) < 10:
+            continue
+        totals = [int(item["total"]) for item in chunks.values() if str(item.get("total", "")).isdigit()]
+        expected_total = max(set(totals), key=totals.count) if totals else max(chunks) + 1
+        coverage = len(chunks) / max(1, expected_total)
+        if coverage < 0.75 or len(chunks) / max(1, max(chunks) + 1) < 0.65:
+            continue
+        hex_text = "".join(chunks[index]["q"] for index in sorted(chunks))
+        try:
+            ciphertext = binascii.unhexlify(hex_text)
+        except Exception:
+            continue
+        first = chunks[min(chunks)]["transaction"]
+        base_row = {"kind": "http_query_chunk_xor_exfiltration", "protocol": "HTTP", "src": src, "dst": dst, "host": host, "path": base_path, "session_id": session_id, "timestamp": first.get("timestamp", ""), "packet_index_start": first.get("packet_index_start", ""), "packet_index_end": chunks[max(chunks)]["transaction"].get("packet_index_end", ""), "chunk_count": len(chunks), "expected_total": expected_total, "coverage": round(coverage, 4), "ciphertext_size": len(ciphertext), "ciphertext_sha256": hashlib.sha256(ciphertext).hexdigest(), "first_sequences": sorted(chunks)[:40], "transforms": "http-query/q-chunks/sequence-order/hex-decode"}
+        attack = repeating_xor_structured_exfil_attack(ciphertext)
+        if not attack:
+            rows.append({**base_row, "status": "reassembled_xor_not_validated", "ciphertext_preview_hex": ciphertext[:512].hex(), "manual_next_step": "Chunks reassembled and hex-decoded, but no structurally validated repeating-XOR plaintext was recovered. Preserve ciphertext bytes for manual cipher identification rather than guessing a key."})
+            sources.append({**base_row, "payload": ciphertext, "manual_next_step": "Raw hex-decoded ciphertext exported. Try protocol documentation, malware-source keys, or manual cryptanalysis; MacDFIR did not validate a repeating-XOR plaintext."})
+            continue
+        plaintext = attack["plaintext"]
+        key_sha256 = hashlib.sha256(attack["key"]).hexdigest()
+        row = {**base_row, "status": "repeating_xor_structured_plaintext_validated", "plaintext_size": len(plaintext), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "xor_key_length": attack["key_length"], "xor_key_sha256": key_sha256, "xor_key_hex": attack["key"].hex(), "xor_key_recovery": "frequency-optimized per key byte, validated by structured records", "xor_key_trials": attack["trials"], "record_count": attack["record_count"], "valid_record_count": attack["valid_record_count"], "valid_record_ratio": round(attack["valid_ratio"], 4), "record_names": [item["name"] for item in attack["records"][:80]], "plaintext_preview": clean_text(plaintext, 1000), "transforms": base_row["transforms"] + "/repeating-xor-frequency-attack", "manual_next_step": attack["method"]}
+        rows.append(row)
+        sources.append({**row, "payload": plaintext})
+        for index, record in enumerate(attack["records"][:100]):
+            if not record.get("valid_base64") or not record.get("decoded_payload"):
+                continue
+            decoded = record["decoded_payload"]
+            sources.append({"kind": "http_query_xor_exfiltrated_file", "protocol": "HTTP", "src": src, "dst": dst, "host": host, "path": base_path, "timestamp": first.get("timestamp", ""), "file_name": record["name"] or f"record-{index}", "name": record["name"] or f"record-{index}", "record_index": index, "encoded_size": record["encoded_size"], "payload": decoded, "transforms": row["transforms"] + "/record-split/base64-decode", "manual_next_step": "This file was recovered from a validated XOR-decrypted exfiltration bundle. Preserve the original record name and independently review content before reuse, especially credentials or keys."})
+    return rows, sources
 
 
 def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
@@ -6154,6 +6311,12 @@ def main() -> int:
         payload_text = row["payload"].decode("utf-8", "replace")
         flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
         indicators.append({"timestamp": row.get("timestamp", ""), "type": "dns_transaction_id_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "record_count": row.get("record_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "decoded_text": payload_text[:1000], "evidence": "DNS transaction IDs decode as delimiter-separated ASCII; packet indexes and transform chain are preserved in network_decoded_payloads"})
+    http_xor_rows, http_xor_sources = analyze_http_chunked_xor_exfil(transactions)
+    write_jsonl(output_dir / "network_http_query_xor_exfil.jsonl", http_xor_rows)
+    decoded_sources.extend(http_xor_sources)
+    for row in http_xor_rows:
+        if row.get("status") == "repeating_xor_structured_plaintext_validated":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "http_query_chunk_xor_exfiltration", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("path", ""), "chunk_count": row.get("chunk_count"), "record_count": row.get("record_count"), "valid_record_count": row.get("valid_record_count"), "xor_key_length": row.get("xor_key_length"), "answer_candidate": f"{row.get('valid_record_count')} exfiltrated files recovered", "evidence": "HTTP seq/total/q chunks reassembled, hex-decoded and repeating-XOR plaintext validated by multiple filename::base64 records; per-record files are exported in decoded objects"})
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
     encrypted_stream_rows = export_encrypted_tcp_streams(tcp_streams, output_dir)
     encrypted_udp_rows = export_encrypted_udp_streams(udp_streams, output_dir)
@@ -6195,6 +6358,8 @@ def main() -> int:
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
+    stream_stats["http_query_xor_exfil_rows"] = len(http_xor_rows)
+    stream_stats["http_query_xor_exfil_decrypted"] = sum(1 for row in http_xor_rows if row.get("status") == "repeating_xor_structured_plaintext_validated")
     stream_stats["syn_burst_covert_rows"] = len(syn_burst_rows)
     stream_stats["syn_burst_covert_summaries"] = sum(1 for row in syn_burst_rows if row.get("kind") == "syn_burst_covert_channel_summary")
     stream_stats["tls_sessions"] = len(tls_rows)

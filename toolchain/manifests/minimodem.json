@@ -1,0 +1,23 @@
+{
+  "id": "minimodem",
+  "name": "minimodem AFSK/RTTY Decoder",
+  "purpose": "AFSK/Bell202/RTTY/TDD 音频调制数据解码中间产物",
+  "risk": "低",
+  "install": {
+    "type": "deb-bundle",
+    "version": "0.24-1",
+    "executable": "minimodem",
+    "real_executable": "usr/bin/minimodem",
+    "packages": [
+      {
+        "url": "http://archive.ubuntu.com/ubuntu/pool/universe/m/minimodem/minimodem_0.24-1_amd64.deb",
+        "sha256": "1777c11ca8b8c4d13ce82c54342b8e33ae1f03855c4de15a6f4c2d837dd41912"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/minimodem/minimodem", "--version"],
+    "expect_exit": 0,
+    "timeout": 30
+  }
+}

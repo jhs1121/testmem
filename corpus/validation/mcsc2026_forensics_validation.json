@@ -1,0 +1,93 @@
+{
+  "dataset": "aymanbenayad/MCSC2026-CTF forensics",
+  "repository": "https://github.com/aymanbenayad/MCSC2026-CTF",
+  "validated_at": "2026-12-18",
+  "answer_disclosure": "Exact public challenge answers and credential-like exfiltrated content are intentionally withheld here. Structural artifacts and hashes only.",
+  "results": [
+    {
+      "challenge": "Robal",
+      "status": "manual_intermediates_and_exfiltration_records_validated",
+      "fixtures": {
+        "capture_sha256": "b822bde24542a2d1e321d67853103c39df8f7cb8828eba73c780b1d6913f66da",
+        "capture_size": 1164236,
+        "zip_sha256": "327a67f82017a531c97e40818a95e9e48acad30e383f95586ed5657279814dbb",
+        "zip_size": 175474
+      },
+      "network_structural_checks": {
+        "http_chunk_count": 564,
+        "xor_ciphertext_size": 30447,
+        "repeating_xor_key_length": 24,
+        "structured_record_count": 60,
+        "valid_record_count": 60,
+        "per_record_exports": 62,
+        "exfiltrated_key_filename_recovered": true,
+        "analyst_handoff_contains_transform_chain": true
+      },
+      "git_structural_checks": {
+        "repository_count": 1,
+        "worktree_status_rows": 2,
+        "modified_controller_diff_exported": true,
+        "untracked_key_file_hash_exported": true,
+        "diff_contains_exfiltration_classes": true
+      },
+      "note": "MacDFIR recovers the malicious working-tree diff and decodes the chunked XOR HTTP exfiltration into per-file evidence exports. The semantic final answer still requires analyst judgement rather than being guessed."
+    },
+    {
+      "challenge": "threestories",
+      "status": "manual_signal_intermediates_validated",
+      "fixtures": {
+        "png_sha256": "de52b40d632dae8a37cd0dbe3f8112f9454702bf746e5df22ada12d0ed7eda39",
+        "png_size": 19897127,
+        "story1_sha256": "e3cae257a2786f5569211e79e55195a100da156fbddfa1aa4d623adf3ed8074b",
+        "story1_size": 2689194,
+        "story2_sha256": "0d857489ebc6029fd705d7439ae067b5a867d1287b7125e0ceb1e1302fecfb83",
+        "story2_size": 7936000,
+        "story3_sha256": "fd6f749fbeee1837fa470e8593ffbe358313f8c81ea3bc0c5b8e044ac34ce7fc",
+        "story3_size": 13921294
+      },
+      "structural_checks": {
+        "png_logical_end_offset": 459709,
+        "appended_zip_size": 19437418,
+        "appended_zip_members": [
+          "story1.wav",
+          "story2.complex",
+          "story3.wav"
+        ],
+        "blue_channel_msb_lsb_text_recovered": true,
+        "xy_oscilloscope_tiles": 14,
+        "complex64_fsk_samples_per_symbol": 500,
+        "complex64_marker_payload_length": 63,
+        "complex64_frequency_hypothesis_character_count": 6,
+        "sstv_image_dimensions": [
+          640,
+          496
+        ],
+        "sstv_ocr_contains_mixed_case_story_text": true,
+        "analyst_handoff_contains_visual_and_rf_exports": true
+      },
+      "note": "MacDFIR exports the appended ZIP members, XY oscilloscope tile sheet, FSK bit/byte alignment candidates plus character-frequency hypothesis, and SSTV image. These are enough for a human to transcribe and assemble the answer without pretending visual OCR or frequency ordering is proof."
+    },
+    {
+      "challenge": "AUTOPOSSIBLE",
+      "status": "vba_stomping_and_python_payload_intermediates_validated",
+      "fixtures": {
+        "docm_sha256": "4671d9782b27168b09cbfe25799d8672c6b250b24093ba77505fb0f6d7a5d0d8",
+        "docm_size": 15628,
+        "python_sha256": "9230f53c0245bd543956a72551dfdfe82c6de7cdec54683bd347a663d2835115",
+        "python_size": 10455,
+        "encrypted_flag_sha256": "b4a81cd45afbd470861c5378e2d3e3104181381d723d4c16a51f4b9ecd20fadf",
+        "encrypted_flag_size": 48
+      },
+      "structural_checks": {
+        "oletools_vba_stomping_detected": true,
+        "pcodedmp_export_bytes": 8186,
+        "pcode_identifiers_include_paintitblack": true,
+        "visible_vba_base64_literal_decoded_as_hypothesis": true,
+        "python_zlib_payload_compressed_size": 4943,
+        "python_zlib_payload_decompressed_size": 81417,
+        "python_zlib_payload_sha256": "8157bb403a5e2c597903631d1b654f348173e233fe5352d34c3a8d093e0dfbc4"
+      },
+      "note": "MacDFIR deliberately labels the visible VBA base64 content as a decoy/hypothesis and exports hidden P-code plus the decompressed Python payload for manual sandboxed continuation. The final AES decryption is not claimed unless key provenance is established."
+    }
+  ]
+}

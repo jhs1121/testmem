@@ -23,6 +23,14 @@ encoded_payload = p1 & p2 & p3 & p4
         self.assertTrue(joined)
         self.assertTrue(any("CTF{ggez_macro_is_fun}" in row.get("decoded_preview", "") for row in xor_rows))
 
+    def test_embedded_base64_literal_is_decoded_as_hypothesis(self):
+        code = 'Sub AutoOpen()\n MsgBox "flag : ME0zRzRfU1FVNER7VzRfUzFyX1RMM2FiX2NoOTRfM2w0X3I0c3Nla30K", vbInformation\nEnd Sub\n'
+        rows = analyze_vba_code(code, "ThisDocument", "privacy.docm")
+        decoded = [row for row in rows if row["kind"] == "vba_literal_base64_decode"]
+        self.assertTrue(decoded)
+        self.assertIn("SQU4D{", decoded[0]["decoded_preview"])
+        self.assertIn("VBA stomping", decoded[0]["manual_next_step"])
+
 
 if __name__ == "__main__":
     unittest.main()

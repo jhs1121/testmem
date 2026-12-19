@@ -366,3 +366,13 @@
 
 - Office/WPS 加密文档口令破解链路已接入 John Jumbo `office2john.py`（doc/docx/xls/xlsx/ppt/pptx/odt/ods/odp），可利用手工口令或候选字典，不再只解析未加密 OOXML。
 - 加密 Office/WPS 文档解密已实装：检测 `EncryptionInfo/EncryptedPackage`，用案件内 Hawk2/浏览器/文本线索自动生成候选，经 msoffcrypto 验证后导出解密 OOXML/OLE 并递归做隐藏内容分析；明文口令不写入结果行。
+- HTTP 分片 XOR 外传已补：`seq/total/q` GET 分片按序重组、hex 解码、频率法 repeating-XOR 恢复并以多个 `filename::base64` 记录强校验；MCSC 2026 Robal 真实样本恢复 60/60 个外泄文件记录并逐个导出，适合人工继续判断恶意模块与敏感内容。
+- Git 工作树取证已补：除历史/悬空对象外，还提取已修改文件 diff 和 untracked 文件哈希/受控预览；MCSC Robal 样本直接暴露恶意控制器改动和外泄 key 文件。
+- 无线电/音频调制 toolchain 已补 multimon-ng 与 minimodem：POCSAG/FLEX/EAS/AFSK/ZVEI/CCIR/RTTY/TDD 原始解码输出和逐 baud `.bin` 导出均进入人工接手包，合成 AFSK 样本已恢复嵌入文本。
+- MP4/MOV 原子取证已补：顶层 atom inventory、非零 free/skip/uuid payload、尾部附加字节和长 hex 编码 ELF/PE/archive 解码导出，保留偏移/SHA256/执行风险警示。
+- 信号/无线电人工接手链路已补：立体声 WAV 自动导出逐秒 XY 示波器 tile/contact sheet，可人工识读矢量字符；`.complex/.cf32` complex64 FSK 捕获自动估计 samples-per-symbol、相位对齐和 8 种字节对齐候选，导出 bitstream/payload/marker 内容和字符频率假设；MCSC threestories 真实样本验证通过。
+- PNG/JPEG/GIF 尾部附加数据已补：按容器逻辑结束偏移导出 appended raw payload，识别并解出附加 ZIP 成员；同时按 RGB 单通道、MSB/LSB bit order 提取可读 LSB 文本候选，MCSC threestories 能直接拿到三段信号证据文件和“图片无故事”提示。
+- Office/VBA stomping 中间证据已补：除 oletools 源码/关键字外，自动调用 pcodedmp 导出隐藏 P-code、标识符和 LitStr，并把 visible VBA 中的 base64 字符串仅标记为假设/诱饵；MCSC AUTOPOSSIBLE 真实样本验证 PaintItBlack 隐藏行为可人工追线。
+- Python 混淆恶意脚本第一层解包已补：识别长 hex 编码 zlib payload，导出 hex-decode/zlib-decompress 原始字节、字符串和 exec/marshal/pickle 标记；MCSC AUTOPOSSIBLE 恶意脚本 4,943→81,417 字节解包验证通过，人工可继续做沙箱 AST/pickle hook。
+- WinZip AES 口令验证已补：无需调用 zip2john，解析 AE 扩展字段后直接用 PBKDF2-HMAC-SHA1 校验 password verifier，并可结合案件/email/README/challenge 上下文生成任务名、用户名、日期、编号、leet/case 变体候选；候选只在内存中使用，不落盘，适合交付类加密 ZIP 的人工接手链路。
+- Git hooks 供应链/投毒中间证据已补：扫描 `.git/hooks` 中非 sample 钩子，导出原文、SHA256、可执行位、与同名 `.sample` 的差异和内容预览；解决恶意 hook 不进入正常 worktree diff 的取证盲区（MCSC FREELANCED 题型）。

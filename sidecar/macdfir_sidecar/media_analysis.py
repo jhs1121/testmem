@@ -22,6 +22,9 @@ import subprocess
 import traceback
 import struct
 import zlib
+import shutil
+import hashlib
+from collections import Counter
 
 target_path = __TARGET_PATH__
 rows_output = __ROWS_OUTPUT__
@@ -726,6 +729,168 @@ try:
             })
         return rows
 
+    def export_xy_oscilloscope(path):
+        """Render stereo L/R as XY oscilloscope tiles for visual manual reading."""
+        info = ffprobe_info(path)
+        streams = info.get("streams") or []
+        audio_stream = next((item for item in streams if item.get("codec_type") == "audio"), {})
+        if int(audio_stream.get("channels") or 0) < 2:
+            return {}
+        if shutil.which("ffmpeg") is None:
+            return {}
+        import numpy as np
+        rate = 48000
+        command = ["ffmpeg", "-v", "error", "-t", "90", "-i", path, "-vn", "-ac", "2", "-ar", str(rate), "-f", "s16le", "-"]
+        completed = subprocess.run(command, capture_output=True, timeout=30)
+        if completed.returncode != 0 or len(completed.stdout) < rate * 4:
+            return {}
+        data = np.frombuffer(completed.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+        if len(data) % 2:
+            data = data[:-1]
+        stereo = data.reshape((-1, 2))
+        duration = len(stereo) / rate
+        if duration < 0.5:
+            return {}
+        safe = os.path.basename(path).replace("/", "_")
+        tile_dir = os.path.join(output_dir, f"xyscope_{safe}")
+        os.makedirs(tile_dir, exist_ok=True)
+        window = rate
+        tile_count = min(40, int(np.ceil(len(stereo) / window)))
+        tile_rows = []
+        tile_size = 260
+        for tile_index in range(tile_count):
+            segment = stereo[tile_index * window:min(len(stereo), (tile_index + 1) * window)]
+            if len(segment) < rate // 10:
+                continue
+            peak = float(np.max(np.abs(segment))) or 1.0
+            if peak < 0.01:
+                continue
+            stride = max(1, len(segment) // 2200)
+            points = segment[::stride]
+            image = Image.new("RGB", (tile_size, tile_size), (2, 8, 4))
+            draw = ImageDraw.Draw(image)
+            margin = 12
+            scale = (tile_size - margin * 2) / 2.2
+            center = tile_size / 2
+            xy = []
+            for left, right in points:
+                x = center + float(left) * scale
+                y = center - float(right) * scale
+                xy.append((x, y))
+            if len(xy) > 1:
+                draw.line(xy, fill=(70, 255, 130), width=1)
+                if len(xy) < 1500:
+                    draw.point(xy, fill=(150, 255, 180))
+            draw.rectangle((0, 0, tile_size - 1, tile_size - 1), outline=(40, 120, 70))
+            draw.text((6, 5), f"{tile_index}s", fill=(180, 255, 190))
+            tile_path = os.path.join(tile_dir, f"xy_{tile_index:02d}.png")
+            image.save(tile_path)
+            tile_rows.append({"index": tile_index, "start_seconds": float(tile_index), "end_seconds": round(min(len(stereo), (tile_index + 1) * window) / rate, 3), "path": tile_path, "peak": round(peak, 4)})
+        if not tile_rows:
+            return {}
+        columns = 5
+        rows_count = int(np.ceil(len(tile_rows) / columns))
+        sheet = Image.new("RGB", (columns * tile_size, rows_count * tile_size), (0, 0, 0))
+        for index, item in enumerate(tile_rows):
+            with Image.open(item["path"]) as tile:
+                sheet.paste(tile, ((index % columns) * tile_size, (index // columns) * tile_size))
+        sheet_path = os.path.join(output_dir, f"xyscope_contact_{safe}.png")
+        sheet.save(sheet_path)
+        return {
+            "xy_oscilloscope_tiles": tile_rows[:80],
+            "xy_oscilloscope_contact_sheet": sheet_path,
+            "xy_oscilloscope_manual_next_step": "Open the XY oscilloscope contact sheet and individual one-second tiles visually. Stereo vector-scope writing is preserved as shapes rather than guessed by OCR; read characters tile by tile, using brightness/persistence as needed.",
+        }
+
+    def decode_radio_modes(path, samples, rate):
+        """Run bundled multimon-ng/minimodem decoders and preserve raw outputs."""
+        if len(samples) / max(1, rate) > 300:
+            return {}
+        root = os.environ.get("MACDFIR_TOOLCHAIN_ROOT", os.path.expanduser("~/.macdfir/toolchain"))
+        multimon = os.path.join(root, "binaries", "radio-multimon", "multimon-ng")
+        minimodem = os.path.join(root, "binaries", "minimodem", "minimodem")
+        if not os.path.exists(multimon):
+            multimon = shutil.which("multimon-ng") or ""
+        if not os.path.exists(minimodem):
+            minimodem = shutil.which("minimodem") or ""
+        if not multimon and not minimodem:
+            return {}
+        import wave
+        import numpy as np
+        safe = os.path.basename(path).replace("/", "_")
+        pcm_bytes = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2").tobytes()
+        wav_path = os.path.join(output_dir, f"radio_input_{safe}.wav")
+        try:
+            with wave.open(wav_path, "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(rate)
+                handle.writeframes(pcm_bytes)
+        except Exception:
+            return {}
+        rows = []
+        exported = []
+        if multimon:
+            modes = ["POCSAG512", "POCSAG1200", "POCSAG2400", "FLEX", "EAS", "UFSK1200", "CLIPFSK", "FMSFSK", "AFSK1200", "AFSK2400", "AFSK2400_2", "AFSK2400_3", "HAPN4800", "FSK9600", "ZVEI1", "ZVEI2", "ZVEI3", "DZVEI", "PZVEI", "EEA", "EIA", "CCIR"]
+            command = [multimon]
+            for mode_name in modes:
+                command.extend(["-a", mode_name])
+            command.append("-")
+            try:
+                completed = subprocess.run(command, input=pcm_bytes, capture_output=True, timeout=45)
+                output_text = completed.stdout.decode("utf-8", "replace")
+                output_path = os.path.join(output_dir, f"multimon_{safe}.txt")
+                with open(output_path, "w", encoding="utf-8", errors="replace") as handle:
+                    handle.write(output_text)
+                    if completed.stderr:
+                        handle.write("\nSTDERR\n" + completed.stderr.decode("utf-8", "replace")[:2000])
+                exported.append(output_path)
+                meaningful = []
+                for line in output_text.splitlines():
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith("Enabled demodulators") or stripped.startswith("multimon-ng "):
+                        continue
+                    if ":" in stripped and len(stripped) > 8:
+                        meaningful.append(stripped)
+                rows.append({"decoder": "multimon-ng", "modes": modes, "meaningful_lines": meaningful[:80], "meaningful_line_count": len(meaningful), "output_path": output_path, "exit_code": completed.returncode})
+            except Exception as exc:
+                rows.append({"decoder": "multimon-ng", "error": str(exc)[:200]})
+        if minimodem:
+            for baud in ("300", "600", "1200", "2400", "4800", "9600", "rtty", "tdd"):
+                try:
+                    completed = subprocess.run([minimodem, "--rx", "-q", "-f", wav_path, str(baud)], capture_output=True, timeout=25)
+                    payload = completed.stdout or b""
+                    if not payload:
+                        continue
+                    printable_count = sum(1 for byte in payload[:4096] if byte in printable)
+                    printable_ratio = printable_count / max(1, min(len(payload), 4096))
+                    strings_found = [match.group(0).decode("utf-8", "replace") for match in re.finditer(rb"[ -~]{6,}", payload[:1024 * 1024])]
+                    output_path = os.path.join(output_dir, f"minimodem_{baud}_{safe}.bin")
+                    with open(output_path, "wb") as handle:
+                        handle.write(payload)
+                    exported.append(output_path)
+                    rows.append({
+                        "decoder": "minimodem",
+                        "baud_mode": baud,
+                        "byte_count": len(payload),
+                        "sha256": __import__("hashlib").sha256(payload).hexdigest(),
+                        "printable_ratio": round(printable_ratio, 4),
+                        "ascii_strings": strings_found[:20],
+                        "output_path": output_path,
+                        "exit_code": completed.returncode,
+                        "plausible": bool((printable_ratio > 0.75 and len(payload) >= 8) or any("{" in item and "}" in item for item in strings_found)),
+                    })
+                except Exception as exc:
+                    rows.append({"decoder": "minimodem", "baud_mode": baud, "error": str(exc)[:200]})
+        if not rows:
+            return {}
+        return {
+            "radio_decode_input_wav": wav_path,
+            "radio_decode_results": rows[:80],
+            "radio_decode_exports": exported[:80],
+            "radio_decode_manual_next_step": "Inspect multimon text output and minimodem raw .bin exports. Raw demodulator output is preserved even when noisy; compare printable ratio, strings, checksums and baud-rate variants before treating decoded bytes as meaningful.",
+        }
+
     def audio_features(path):
         import numpy as np
         pcm = decode_pcm(path)
@@ -744,6 +909,14 @@ try:
                 row["audio_activity_manual_next_step"] = "Listen to exported audio_activity segment WAV files in order; they isolate voice/modem-like activity from silence so manual transcription does not require scrubbing the full evidence audio."
         except Exception as exc:
             row["audio_activity_error"] = str(exc)[:300]
+        try:
+            row.update(export_xy_oscilloscope(path))
+        except Exception as exc:
+            row["xy_oscilloscope_error"] = str(exc)[:300]
+        try:
+            row.update(decode_radio_modes(path, samples, 22050))
+        except Exception as exc:
+            row["radio_decode_error"] = str(exc)[:300]
         frame = 1024
         hop = 512
         usable = (len(samples) - frame) // hop * hop + frame
@@ -789,6 +962,7 @@ try:
             sstv_rows = decode_sstv_images(path)
             if sstv_rows:
                 row["sstv_images"] = sstv_rows
+                row["sstv_manual_next_step"] = "Open each exported sstv_ PNG visually before trusting OCR. SSTV decoding often recovers the image correctly while OCR drops underscores, punctuation, or mixed-case distinctions."
         except Exception as exc:
             row["sstv_error"] = str(exc)[:300]
         try:
@@ -897,8 +1071,150 @@ try:
                         return candidates
         return candidates
 
+    def analyze_mp4_atoms(path):
+        """Inventory ISO-BMFF atoms and export hidden free/skip/uuid payloads."""
+        if not path.lower().endswith((".mp4", ".mov", ".m4v", ".3gp", ".3gpp")):
+            return {}
+        try:
+            data = open(path, "rb").read()
+        except Exception:
+            return {}
+        if len(data) < 16 or data[4:8] != b"ftyp":
+            return {}
+        atoms = []
+        offset = 0
+        while offset + 8 <= len(data) and len(atoms) < 300:
+            try:
+                size32 = struct.unpack(">I", data[offset:offset + 4])[0]
+                atom_type = data[offset + 4:offset + 8].decode("latin1", "replace")
+                header = 8
+                if size32 == 1:
+                    if offset + 16 > len(data):
+                        break
+                    size = struct.unpack(">Q", data[offset + 8:offset + 16])[0]
+                    header = 16
+                elif size32 == 0:
+                    size = len(data) - offset
+                else:
+                    size = size32
+            except Exception:
+                break
+            if size < header or offset + size > len(data):
+                atoms.append({"offset": offset, "type": atom_type, "size": size32, "invalid": True})
+                break
+            atoms.append({"offset": offset, "type": atom_type, "size": size, "header_size": header, "payload_size": size - header})
+            offset += size
+            if size32 == 0:
+                break
+        trailing_size = max(0, len(data) - offset)
+        safe = os.path.basename(path).replace("/", "_")
+        inventory_path = os.path.join(output_dir, f"mp4_atoms_{safe}.json")
+        try:
+            with open(inventory_path, "w", encoding="utf-8") as handle:
+                json.dump({"atoms": atoms, "trailing_size": trailing_size, "file_size": len(data)}, handle, ensure_ascii=False, indent=2)
+        except Exception:
+            inventory_path = ""
+        suspicious = []
+        magic_signatures = [
+            (b"\x7fELF", "elf"), (b"MZ", "pe"), (b"PK\x03\x04", "zip"), (b"\x1f\x8b\x08", "gzip"),
+            (b"7z\xbc\xaf", "7z"), (b"Rar!\x1a\x07", "rar"), (b"%PDF-", "pdf"), (b"SQLite format 3\0", "sqlite"),
+        ]
+        for atom in atoms:
+            atom_type = atom.get("type", "")
+            if atom_type not in {"free", "skip", "uuid", "wide"} or atom.get("invalid"):
+                continue
+            start = int(atom["offset"]) + int(atom.get("header_size", 8))
+            size = int(atom.get("payload_size", 0))
+            if size <= 0 or size > 64 * 1024 * 1024:
+                continue
+            payload = data[start:start + size]
+            nonzero = sum(1 for byte in payload[: min(len(payload), 1024 * 1024)] if byte)
+            nonzero_ratio = nonzero / max(1, min(len(payload), 1024 * 1024))
+            text_strings = [match.group(0).decode("utf-8", "replace") for match in re.finditer(rb"[ -~]{6,}", payload[: min(len(payload), 2 * 1024 * 1024)])]
+            hits = []
+            for signature, kind in magic_signatures:
+                position = payload.find(signature)
+                if position >= 0:
+                    hits.append({"kind": kind, "offset_in_payload": position})
+            item = {
+                "atom_type": atom_type,
+                "atom_offset": atom["offset"],
+                "payload_size": size,
+                "sha256": __import__("hashlib").sha256(payload).hexdigest(),
+                "nonzero_ratio": round(nonzero_ratio, 5),
+                "ascii_strings": text_strings[:20],
+                "embedded_magic": hits[:10],
+            }
+            exported_any = False
+            if nonzero_ratio > 0.005 or text_strings or hits:
+                payload_path = os.path.join(output_dir, f"mp4_{atom_type}_{atom['offset']:x}_{safe}.bin")
+                with open(payload_path, "wb") as handle:
+                    handle.write(payload)
+                item["payload_path"] = payload_path
+                exported_any = True
+            hex_rows = []
+            for match in re.finditer(rb"(?<![0-9a-fA-F])([0-9a-fA-F]{32,4096})(?![0-9a-fA-F])", payload[:2 * 1024 * 1024]):
+                hex_text = match.group(1)
+                if len(hex_text) % 2:
+                    hex_text = hex_text[:-1]
+                if len(hex_text) < 32:
+                    continue
+                try:
+                    decoded = __import__("binascii").unhexlify(hex_text)
+                except Exception:
+                    continue
+                decoded_hits = []
+                for signature, kind in magic_signatures:
+                    position = decoded.find(signature)
+                    if position >= 0:
+                        decoded_hits.append({"kind": kind, "offset_in_decoded": position})
+                printable_count = sum(1 for byte in decoded[:4096] if byte in printable)
+                row = {
+                    "offset_in_payload": match.start(1),
+                    "hex_length": len(hex_text),
+                    "decoded_size": len(decoded),
+                    "decoded_sha256": __import__("hashlib").sha256(decoded).hexdigest(),
+                    "decoded_magic": decoded_hits,
+                    "decoded_printable_ratio": round(printable_count / max(1, min(len(decoded), 4096)), 4),
+                }
+                if decoded_hits or len(decoded) <= 4096 or row["decoded_printable_ratio"] > 0.7:
+                    decoded_path = os.path.join(output_dir, f"mp4hex_{atom['offset']:x}_{match.start(1):x}_{safe}.bin")
+                    with open(decoded_path, "wb") as handle:
+                        handle.write(decoded)
+                    row["decoded_path"] = decoded_path
+                    exported_any = True
+                hex_rows.append(row)
+                if len(hex_rows) >= 12:
+                    break
+            if hex_rows:
+                item["hex_payloads"] = hex_rows
+            if exported_any or nonzero_ratio > 0.005:
+                suspicious.append(item)
+        result_row = {
+            "mp4_atom_count": len(atoms),
+            "mp4_atoms": atoms[:120],
+            "mp4_atom_inventory": inventory_path,
+            "mp4_trailing_bytes_after_atoms": trailing_size,
+        }
+        if trailing_size:
+            trailing_path = os.path.join(output_dir, f"mp4_trailing_{safe}.bin")
+            try:
+                with open(trailing_path, "wb") as handle:
+                    handle.write(data[offset:])
+                result_row["mp4_trailing_path"] = trailing_path
+            except Exception:
+                pass
+        if suspicious:
+            result_row["mp4_hidden_atom_payloads"] = suspicious[:40]
+            result_row["mp4_atom_manual_next_step"] = "Inspect mp4 atom inventory and exported free/skip/uuid payloads. Nonzero filler atoms and trailing bytes are preserved as manual intermediates; validate embedded text, hex-decoded ELF/PE/archive headers, and payload offsets before executing anything."
+        return result_row
+
     def video_features(path):
         row = {"file": path, "media_kind": "video", **ffprobe_info(path)}
+        try:
+            row.update(analyze_mp4_atoms(path))
+        except Exception as exc:
+            row["mp4_atom_error"] = str(exc)[:300]
         base = os.path.basename(path).replace("/", "_")
         frame_pattern = os.path.join(output_dir, f"scene_{base}_%02d.jpg")
         try:
@@ -926,9 +1242,157 @@ try:
                 row[key] = audio_row[key]
         return row
 
+    def complex_iq_features(path):
+        """Demodulate simple complex64 FSK IQ captures and preserve RF intermediates."""
+        import numpy as np
+        row = {"file": path, "media_kind": "complex_iq"}
+        try:
+            stat = os.stat(path)
+            row["size_bytes"] = stat.st_size
+            with open(path, "rb") as handle:
+                row["sha256"] = hashlib.sha256(handle.read()).hexdigest()
+            if stat.st_size < 8192 or stat.st_size % 8:
+                row["error"] = "complex64 IQ size must be a multiple of 8 bytes"
+                return row
+            max_samples = min(stat.st_size // 8, 12_000_000)
+            iq = np.fromfile(path, dtype=np.complex64, count=max_samples)
+            if len(iq) < 2048:
+                row["error"] = "too few complex IQ samples"
+                return row
+            magnitude = np.abs(iq)
+            row["complex64_samples"] = int(len(iq))
+            row["mean_magnitude"] = round(float(np.mean(magnitude)), 6)
+            row["peak_magnitude"] = round(float(np.max(magnitude)), 6)
+            phase_delta = np.angle(iq[1:] * np.conj(iq[:-1]))
+            signs = np.sign(phase_delta)
+            transitions = np.flatnonzero(signs[1:] != signs[:-1])
+            if len(transitions) < 8:
+                row["error"] = "too few frequency transitions for FSK demodulation"
+                return row
+            diffs = np.diff(transitions)
+            usable_diffs = diffs[(diffs >= 16) & (diffs <= 8000)]
+            if len(usable_diffs) < 4:
+                row["error"] = "no stable symbol transition spacing"
+                return row
+            histogram = np.bincount(usable_diffs, minlength=8001)
+            ordered = sorted([(int(count), period) for period, count in enumerate(histogram) if count], reverse=True)[:16]
+            best_count, samples_per_symbol = ordered[0]
+            for count, period in ordered[:6]:
+                for divisor in (2, 3, 4, 5):
+                    smaller = period // divisor
+                    if period % divisor == 0 and smaller >= 16 and histogram[smaller] >= max(3, int(count * 0.35)):
+                        if smaller < samples_per_symbol:
+                            samples_per_symbol = smaller
+                            best_count = int(histogram[smaller])
+            if samples_per_symbol < 16:
+                row["error"] = "invalid symbol period"
+                return row
+            usable_symbols = min(600, (len(phase_delta) - samples_per_symbol) // samples_per_symbol)
+            if usable_symbols < 8:
+                row["error"] = "capture too short for symbol alignment"
+                return row
+            offset_scores = []
+            offset_step = max(1, samples_per_symbol // 250)
+            for offset in range(0, samples_per_symbol, offset_step):
+                count = min(usable_symbols, (len(phase_delta) - offset) // samples_per_symbol)
+                if count < 8:
+                    continue
+                framed = phase_delta[offset:offset + count * samples_per_symbol].reshape(count, samples_per_symbol)
+                center = framed[:, samples_per_symbol // 4:(samples_per_symbol * 3) // 4].mean(axis=1)
+                offset_scores.append((float(np.mean(np.abs(center))), offset))
+            if not offset_scores:
+                row["error"] = "could not align FSK symbols"
+                return row
+            alignment_score, symbol_offset = max(offset_scores)
+            symbol_count = (len(phase_delta) - symbol_offset) // samples_per_symbol
+            symbol_count = min(symbol_count, 200_000)
+            framed = phase_delta[symbol_offset:symbol_offset + symbol_count * samples_per_symbol].reshape(symbol_count, samples_per_symbol)
+            center_phase = framed[:, samples_per_symbol // 4:(samples_per_symbol * 3) // 4].mean(axis=1)
+            bits = (center_phase > 0).astype(np.uint8)
+            safe = os.path.basename(path).replace("/", "_")
+            candidate_rows = []
+            best_candidate = None
+            for bit_drop in range(8):
+                shifted = bits[bit_drop:]
+                padding = (-len(shifted)) % 8
+                packed_bits = np.concatenate([shifted, np.zeros(padding, dtype=np.uint8)]) if padding else shifted
+                candidate_payload = np.packbits(packed_bits).tobytes()
+                marker_hits = sum(candidate_payload.find(marker) >= 0 for marker in (b"---DATA_START---", b"DATA_START", b"<START>"))
+                preamble_hits = sum(1 for byte in candidate_payload[:64] if byte == 0x55)
+                preview = candidate_payload[:512]
+                printable_ratio = sum(32 <= byte <= 126 or byte in (9, 10, 13) for byte in preview) / max(1, len(preview))
+                score = printable_ratio + marker_hits * 2.0 + (preamble_hits / 64.0) * 0.3
+                candidate_path = os.path.join(output_dir, f"iqfsk_payload_shift{bit_drop}_{safe}.bin")
+                with open(candidate_path, "wb") as handle:
+                    handle.write(candidate_payload)
+                candidate_row = {
+                    "bit_drop": bit_drop,
+                    "path": candidate_path,
+                    "sha256": hashlib.sha256(candidate_payload).hexdigest(),
+                    "printable_ratio_first512": round(printable_ratio, 4),
+                    "marker_hits": marker_hits,
+                    "preamble_0x55_first64": preamble_hits,
+                    "score": round(score, 4),
+                }
+                candidate_rows.append(candidate_row)
+                if best_candidate is None or score > best_candidate[0]:
+                    best_candidate = (score, bit_drop, candidate_payload, candidate_path)
+            payload = best_candidate[2]
+            payload_path = os.path.join(output_dir, f"iqfsk_payload_{safe}.bin")
+            bits_path = os.path.join(output_dir, f"iqfsk_bits_{safe}.txt")
+            with open(payload_path, "wb") as handle:
+                handle.write(payload)
+            with open(bits_path, "w", encoding="ascii") as handle:
+                handle.write("".join(str(int(bit)) for bit in bits[:200000]))
+            extracted_rows = []
+            marker_pairs = [(b"---DATA_START---", b"---DATA_END---"), (b"DATA_START", b"DATA_END"), (b"<START>", b"<END>")]
+            for start_marker, end_marker in marker_pairs:
+                start = payload.find(start_marker)
+                end = payload.find(end_marker, start + len(start_marker)) if start >= 0 else -1
+                if start >= 0 and end > start:
+                    extracted = payload[start + len(start_marker):end]
+                    extracted_path = os.path.join(output_dir, f"iqfsk_extracted_{safe}.txt")
+                    with open(extracted_path, "wb") as handle:
+                        handle.write(extracted + b"\n")
+                    frequencies = Counter(chr(byte) for byte in extracted if 32 <= byte <= 126)
+                    extracted_rows.append({
+                        "start_marker": start_marker.decode("ascii", "replace"),
+                        "end_marker": end_marker.decode("ascii", "replace"),
+                        "byte_offset": int(start),
+                        "length": len(extracted),
+                        "sha256": hashlib.sha256(extracted).hexdigest(),
+                        "path": extracted_path,
+                        "printable_preview": extracted[:500].decode("utf-8", "replace"),
+                        "character_frequency_sorted": "".join(char for char, _ in frequencies.most_common()),
+                        "character_frequency": dict(frequencies.most_common(80)),
+                    })
+                    break
+            printable_count = sum(32 <= byte <= 126 or byte in (9, 10, 13) for byte in payload[:4096])
+            row.update({
+                "iq_format_assumed": "complex64 interleaved float32 little-endian",
+                "fsk_samples_per_symbol": int(samples_per_symbol),
+                "fsk_transition_peak_count": int(best_count),
+                "fsk_symbol_offset": int(symbol_offset),
+                "fsk_alignment_score": round(alignment_score, 6),
+                "fsk_symbol_count": int(symbol_count),
+                "fsk_bit_alignment_shift": int(best_candidate[1]),
+                "fsk_bit_alignment_candidates": candidate_rows,
+                "fsk_printable_ratio_first4k": round(printable_count / max(1, min(4096, len(payload))), 4),
+                "iqfsk_payload_path": payload_path,
+                "iqfsk_payload_sha256": hashlib.sha256(payload).hexdigest(),
+                "iqfsk_bits_path": bits_path,
+                "iqfsk_ascii_strings": [match.group(0).decode("ascii", "replace") for match in re.finditer(rb"[ -~]{6,}", payload)][:40],
+                "iqfsk_marker_payloads": extracted_rows,
+                "iqfsk_manual_next_step": "Inspect iqfsk_payload .bin, bit stream .txt and any marker-delimited extracted text. The complex64 sample rate is not encoded in the file, so samples-per-symbol and phase-sign decisions are reported rather than absolute baud/Hz; use character frequencies and marker content as manual hypotheses, not automatic plaintext truth.",
+            })
+            return row
+        except Exception as exc:
+            row["error"] = str(exc)[:500]
+            return row
+
     def media_paths():
         if os.path.isfile(target_path):
-            if target_path.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".caf", ".aac", ".amr", ".wma", ".3gp", ".3gpp", ".wem", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+            if target_path.lower().endswith((".complex", ".cf32", ".cfile", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".caf", ".aac", ".amr", ".wma", ".3gp", ".3gpp", ".wem", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
                 yield target_path
                 return
             try:
@@ -943,7 +1407,7 @@ try:
         if os.path.isdir(target_path):
             for root, _, files in os.walk(target_path):
                 for name in files:
-                    if name.lower().endswith((".wav", ".mp3", ".flac", ".ogg", ".m4a", ".caf", ".aac", ".amr", ".wma", ".3gp", ".3gpp", ".wem", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
+                    if name.lower().endswith((".complex", ".cf32", ".cfile", ".wav", ".mp3", ".flac", ".ogg", ".m4a", ".caf", ".aac", ".amr", ".wma", ".3gp", ".3gpp", ".wem", ".mp4", ".mov", ".avi", ".mkv", ".webm")):
                         yield os.path.join(root, name)
 
     def detect_magic_bytes(data):
@@ -1500,7 +1964,7 @@ try:
                 break
             try:
                 is_video = path.lower().endswith((".mp4", ".mov", ".avi", ".mkv", ".webm"))
-                rows.append(video_features(path) if is_video else audio_features(path))
+                rows.append(complex_iq_features(path) if path.lower().endswith((".complex", ".cf32", ".cfile")) else (video_features(path) if is_video else audio_features(path)))
                 seen_av += 1
             except Exception as exc:
                 rows.append({"file": path, "error": str(exc)})
@@ -2425,6 +2889,98 @@ try:
             result["gif_qr_text_joined"] = "\n".join(texts)[:8000]
         return result
 
+    def extract_appended_payloads(path):
+        """Export bytes appended after the logical end of PNG/JPEG/GIF containers."""
+        result = {}
+        try:
+            data = open(path, "rb").read()
+        except Exception:
+            return result
+        end_offset = 0
+        container = ""
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            container = "png"
+            offset = 8
+            while offset + 12 <= len(data):
+                length = struct.unpack(">I", data[offset:offset + 4])[0]
+                chunk_type = data[offset + 4:offset + 8]
+                end = offset + 12 + length
+                if end > len(data):
+                    break
+                if chunk_type == b"IEND":
+                    end_offset = end
+                    break
+                offset = end
+        elif data.startswith(b"\xff\xd8"):
+            container = "jpeg"
+            position = data.find(b"\xff\xd9", 2)
+            if position >= 0:
+                end_offset = position + 2
+        elif data.startswith((b"GIF87a", b"GIF89a")):
+            container = "gif"
+            position = data.rfind(b"\x3b")
+            if position >= 0:
+                end_offset = position + 1
+        if not end_offset or end_offset >= len(data):
+            return result
+        trailing = data[end_offset:]
+        if len(trailing) < 4:
+            return result
+        safe = os.path.basename(path).replace("/", "_")
+        raw_path = os.path.join(output_dir, f"appended_{safe}.bin")
+        with open(raw_path, "wb") as handle:
+            handle.write(trailing)
+        row = {
+            "container": container,
+            "logical_end_offset": end_offset,
+            "appended_offset": end_offset,
+            "appended_size": len(trailing),
+            "appended_sha256": hashlib.sha256(trailing).hexdigest(),
+            "raw_path": raw_path,
+        }
+        signatures = []
+        for signature, label in [(b"PK\x03\x04", "zip"), (b"PK\x05\x06", "empty-zip-end"), (b"\x1f\x8b", "gzip"), (b"7z\xbc\xaf\x27\x1c", "7z"), (b"Rar!\x1a\x07", "rar"), (b"%PDF-", "pdf"), (b"MZ", "pe"), (b"\x7fELF", "elf")]:
+            position = trailing.find(signature)
+            if position >= 0:
+                signatures.append({"type": label, "relative_offset": position, "absolute_offset": end_offset + position})
+        row["embedded_signatures"] = signatures
+        zip_position = trailing.find(b"PK\x03\x04")
+        if zip_position >= 0:
+            import io
+            import zipfile
+            zip_bytes = trailing[zip_position:]
+            zip_path = os.path.join(output_dir, f"appended_zip_{safe}.zip")
+            with open(zip_path, "wb") as handle:
+                handle.write(zip_bytes)
+            row["zip_export_path"] = zip_path
+            try:
+                with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
+                    members = []
+                    extract_dir = os.path.join(output_dir, f"appended_zip_extract_{safe}")
+                    os.makedirs(extract_dir, exist_ok=True)
+                    total_written = 0
+                    for info in archive.infolist()[:40]:
+                        member_row = {"name": info.filename, "compressed_size": info.compress_size, "size": info.file_size, "crc": hex(info.CRC)}
+                        if not info.is_dir() and info.file_size <= 32 * 1024 * 1024 and total_written + info.file_size <= 96 * 1024 * 1024:
+                            payload = archive.read(info)
+                            safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", info.filename).strip("_") or "member.bin"
+                            member_path = os.path.join(extract_dir, safe_name)
+                            with open(member_path, "wb") as handle:
+                                handle.write(payload)
+                            total_written += len(payload)
+                            member_row["exported_path"] = member_path
+                            member_row["sha256"] = hashlib.sha256(payload).hexdigest()
+                        members.append(member_row)
+                    row["zip_valid"] = True
+                    row["zip_members"] = members
+                    row["zip_extract_dir"] = extract_dir
+            except Exception as exc:
+                row["zip_valid"] = False
+                row["zip_error"] = str(exc)[:300]
+        result["appended_payloads"] = [row]
+        result["appended_payload_manual_next_step"] = "Inspect appended_* raw payload and appended_zip_extract exports. The offsets are relative to the logical end of the image container; identify/extract embedded members manually before trusting decoded content."
+        return result
+
     def analyze_lsb(path, image):
         import numpy as np
         rgb = image.convert("RGB")
@@ -2446,6 +3002,10 @@ try:
                         qr_texts.append(value)
             row["qr_text_joined"] = "\n".join(qr_texts)[:4000]
         row.update(analyze_animated_gif(path, image))
+        try:
+            row.update(extract_appended_payloads(path))
+        except Exception as exc:
+            row["appended_payload_error"] = str(exc)[:300]
         try:
             row.update(analyze_arnold_cat(path, image))
         except Exception as exc:
@@ -2558,6 +3118,32 @@ try:
             if bitplane_ocr_rows:
                 row["bitplane_ocr"] = bitplane_ocr_rows[:12]
                 row["bitplane_ocr_text_joined"] = "\n".join(item["text_joined"] for item in bitplane_ocr_rows if item.get("text_joined"))[:4000]
+        channel_lsb_candidates = []
+        for channel_name, values in zip(["red", "green", "blue"], channels):
+            channel_bits = (values[:32768] & 1).astype(np.uint8)
+            bit_variants = {"msb_first": channel_bits}
+            grouped = channel_bits[:len(channel_bits) // 8 * 8].reshape(-1, 8)
+            bit_variants["lsb_first"] = grouped[:, ::-1].reshape(-1)
+            for bit_order, variant_bits in bit_variants.items():
+                packed_variant = np.packbits(variant_bits[:len(variant_bits) // 8 * 8]).tobytes()
+                ascii_hits = [match.group(0).decode("ascii", "replace") for match in re.finditer(rb"[A-Za-z0-9][A-Za-z0-9 _.,:;!?{}()<>|@#$%^&*+=/'\\\"-]{7,}", packed_variant[:2048])]
+                ascii_hits = [hit.strip() for hit in ascii_hits if len(hit.strip()) >= 8]
+                if not ascii_hits:
+                    continue
+                candidate = {"channel": channel_name, "bit_order": bit_order, "strings": ascii_hits[:12]}
+                meaningful = [hit for hit in ascii_hits if re.search(r"[A-Za-z]{4,}", hit)]
+                if meaningful:
+                    safe_name = os.path.basename(path).replace("/", "_")
+                    candidate_path = os.path.join(output_dir, f"lsb_{channel_name}_{bit_order}_{safe_name}.bin")
+                    with open(candidate_path, "wb") as handle:
+                        handle.write(packed_variant)
+                    candidate["payload_path"] = candidate_path
+                    candidate["sha256"] = hashlib.sha256(packed_variant).hexdigest()
+                    candidate_lsb_score = sum(32 <= byte <= 126 or byte in (9, 10, 13) for byte in packed_variant[:512]) / max(1, min(512, len(packed_variant)))
+                    candidate["printable_ratio_first512"] = round(candidate_lsb_score, 4)
+                    channel_lsb_candidates.append(candidate)
+        if channel_lsb_candidates:
+            row["channel_lsb_text_candidates"] = channel_lsb_candidates[:12]
         if total_pixels <= 4_000_000:
             interleaved = (arr.reshape(-1, 3) & 1).astype(np.uint8).reshape(-1)
             packed = np.packbits(interleaved[:len(interleaved) // 8 * 8]).tobytes()
@@ -2969,9 +3555,10 @@ def write_media_analyst_handoff(output_dir: Path, rows_path: Path, mode: str, ta
             if value:
                 text_bits.append(f"{key}={json.dumps(value, ensure_ascii=False)[:900]}")
         next_steps = []
-        explicit_next_step = row.get("manual_next_step") or row.get("restoration_manual_next_step") or row.get("dual_tone_nibble_manual_next_step") or row.get("audio_activity_manual_next_step")
-        if explicit_next_step:
-            next_steps.append(str(explicit_next_step))
+        for step_key in ("manual_next_step", "restoration_manual_next_step", "dual_tone_nibble_manual_next_step", "audio_activity_manual_next_step", "xy_oscilloscope_manual_next_step", "sstv_manual_next_step", "iqfsk_manual_next_step", "appended_payload_manual_next_step", "radio_decode_manual_next_step", "mp4_atom_manual_next_step"):
+            explicit_next_step = row.get(step_key)
+            if explicit_next_step:
+                next_steps.append(str(explicit_next_step))
         if any("bitplane" in item for item in exported):
             next_steps.append("Open the exported bit-plane images visually; hidden QR/text often becomes obvious before OCR does.")
         if any("rgb_lsb_payload" in item for item in exported):

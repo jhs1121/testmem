@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -86,6 +87,86 @@ def scan_git_repo(git_dir: Path, output: dict[str, list[dict[str, Any]]], max_un
         if len(parts) >= 4:
             output["git_reflog.jsonl"].append({"repo": repo_name, "commit": parts[0], "reflog": parts[1], "timestamp": parts[2], "action": parts[3]})
 
+    worktree = git_dir.parent if git_dir.name == ".git" else git_dir
+    status_result = git_command(git_dir, ["--work-tree", str(worktree), "status", "--porcelain=v1", "--untracked-files=all"], timeout=30)
+    status_rows = []
+    untracked_rows = []
+    modified_files = []
+    for line in status_result.stdout.splitlines():
+        if not line:
+            continue
+        row = {"repo": repo_name, "status_line": line, "path": line[3:] if len(line) > 3 else ""}
+        status_rows.append(row)
+        if line.startswith("??"):
+            untracked_rows.append(row)
+        elif len(line) > 3:
+            modified_files.append(row["path"])
+    output["git_worktree_status.jsonl"].extend(status_rows)
+    for relative in modified_files[:80]:
+        try:
+            diff_result = git_command(git_dir, ["--work-tree", str(worktree), "diff", "--patch", "--stat", "--", relative], timeout=30)
+            output["git_worktree_diffs.jsonl"].append({"repo": repo_name, "path": relative, "diff_preview": diff_result.stdout[:MAX_OBJECT_CHARS], "truncated": len(diff_result.stdout) > MAX_OBJECT_CHARS})
+        except Exception as exc:
+            output["git_worktree_diffs.jsonl"].append({"repo": repo_name, "path": relative, "error": str(exc)[:300]})
+    for row in untracked_rows[:80]:
+        relative = row["path"]
+        candidate = worktree / relative
+        try:
+            if candidate.is_file() and candidate.stat().st_size <= 2 * 1024 * 1024:
+                data = candidate.read_bytes()
+                row["size_bytes"] = len(data)
+                row["sha256"] = __import__("hashlib").sha256(data).hexdigest()
+                row["content_preview"] = data[:MAX_OBJECT_CHARS].decode("utf-8", "replace")
+                row["content_truncated"] = len(data) > MAX_OBJECT_CHARS
+        except Exception as exc:
+            row["error"] = str(exc)[:300]
+
+    hooks_dir = git_dir / "hooks"
+    if hooks_dir.is_dir():
+        for hook_path in sorted(hooks_dir.iterdir()):
+            if not hook_path.is_file() or hook_path.suffix == ".sample":
+                continue
+            try:
+                data = hook_path.read_bytes()
+            except OSError as exc:
+                output["git_hooks.jsonl"].append({"repo": repo_name, "hook": hook_path.name, "error": str(exc)[:300]})
+                continue
+            sample_path = hooks_dir / f"{hook_path.name}.sample"
+            sample_sha256 = ""
+            differs_from_sample = None
+            if sample_path.exists():
+                try:
+                    sample_data = sample_path.read_bytes()
+                    sample_sha256 = hashlib.sha256(sample_data).hexdigest()
+                    differs_from_sample = sample_data != data
+                except OSError:
+                    pass
+            safe_hook = "".join(character if character.isalnum() or character in "._-" else "_" for character in hook_path.name)
+            export_name = f"git_hook_{repo_name}_{safe_hook}"
+            export_path = output.get("_export_dir") / export_name if output.get("_export_dir") else None
+            exported = ""
+            if export_path is not None and len(data) <= 20 * 1024 * 1024:
+                try:
+                    export_path.write_bytes(data)
+                    exported = str(export_path)
+                except OSError:
+                    exported = ""
+            text_preview = data[:MAX_OBJECT_CHARS].decode("utf-8", "replace")
+            output["git_hooks.jsonl"].append({
+                "repo": repo_name,
+                "hook": hook_path.name,
+                "path": str(hook_path),
+                "size_bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "executable": bool(hook_path.stat().st_mode & 0o111),
+                "differs_from_sample": differs_from_sample,
+                "sample_sha256": sample_sha256,
+                "content_preview": text_preview,
+                "content_truncated": len(data) > MAX_OBJECT_CHARS,
+                "export_path": exported,
+                "manual_next_step": "Inspect the exported hook before running it. Hooks live inside .git and do not appear in normal worktree diffs; compare with the adjacent .sample hook, decode embedded shell/base64/hex payloads in a sandbox, and trace what repository operation would trigger it.",
+            })
+
     fsck_result = git_command(git_dir, ["fsck", "--full", "--unreachable", "--no-reflogs"], timeout=120)
     object_rows = []
     unreachable_count = 0
@@ -119,7 +200,12 @@ def scan_git_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         "git_refs.jsonl": [],
         "git_reflog.jsonl": [],
         "git_objects.jsonl": [],
+        "git_worktree_status.jsonl": [],
+        "git_worktree_diffs.jsonl": [],
+        "git_hooks.jsonl": [],
     }
+    output["_export_dir"] = output_dir / "exports"
+    output["_export_dir"].mkdir(parents=True, exist_ok=True)
     repo_summaries = []
     errors = []
     for git_dir in find_git_dirs(root_path):
@@ -129,9 +215,15 @@ def scan_git_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
             errors.append({"git_dir": str(git_dir), "error": str(exc)[:500]})
     output_dir.mkdir(parents=True, exist_ok=True)
     counts = {}
+    export_dir = output.pop("_export_dir", None)
     for filename, rows in output.items():
         write_jsonl(output_dir / filename, rows)
         counts[filename.removesuffix(".jsonl")] = len(rows)
+    if export_dir is not None and not any(export_dir.iterdir()):
+        try:
+            export_dir.rmdir()
+        except OSError:
+            pass
     summary = {"status": "completed", "repos": len(repo_summaries), **counts, "repo_summaries": repo_summaries, "errors": errors}
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
@@ -153,7 +245,7 @@ def run_git_forensics(case_path: str, evidence_id: int, timeout: int = 900) -> d
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
     artifacts = []
     total_rows = 0
-    for filename, name in [("git_commits.jsonl", "Git Commits"), ("git_patches.jsonl", "Git Patches"), ("git_refs.jsonl", "Git Refs"), ("git_reflog.jsonl", "Git Reflog"), ("git_objects.jsonl", "Git Objects")]:
+    for filename, name in [("git_commits.jsonl", "Git Commits"), ("git_patches.jsonl", "Git Patches"), ("git_refs.jsonl", "Git Refs"), ("git_reflog.jsonl", "Git Reflog"), ("git_objects.jsonl", "Git Objects"), ("git_worktree_status.jsonl", "Git Worktree Status"), ("git_worktree_diffs.jsonl", "Git Worktree Diffs"), ("git_hooks.jsonl", "Git Hooks")]:
         table_path = output_dir / filename
         with table_path.open("r", encoding="utf-8", errors="replace") as handle:
             row_count = sum(1 for line in handle if line.strip())

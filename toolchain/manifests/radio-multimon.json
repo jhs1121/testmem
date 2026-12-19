@@ -1,0 +1,23 @@
+{
+  "id": "radio-multimon",
+  "name": "multimon-ng Radio/Pager Decoder",
+  "purpose": "POCSAG/FLEX/EAS/AFSK/ZVEI/CCIR 等寻呼和无线电数字模式解码中间产物",
+  "risk": "低",
+  "install": {
+    "type": "deb-bundle",
+    "version": "1.1.9+dfsg-2",
+    "executable": "multimon-ng",
+    "real_executable": "usr/bin/multimon-ng",
+    "packages": [
+      {
+        "url": "http://archive.ubuntu.com/ubuntu/pool/universe/m/multimon-ng/multimon-ng_1.1.9+dfsg-2_amd64.deb",
+        "sha256": "4edf8174ce880b729e053deb0005a0bb93add52b0d8145e974e9d27e193258e7"
+      }
+    ]
+  },
+  "smoke": {
+    "command": ["{toolchain_root}/binaries/radio-multimon/multimon-ng", "-h"],
+    "expect_exit": 2,
+    "timeout": 30
+  }
+}

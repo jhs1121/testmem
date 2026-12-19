@@ -355,6 +355,9 @@ def install_download(tool: dict[str, Any]) -> dict[str, Any]:
         safe_extract_zip(archive, target)
     elif lower_name.endswith((".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tar")):
         safe_extract_tar(archive, target)
+    elif lower_name.endswith((".txt", ".lst", ".dic", ".dict", ".wordlist")):
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(archive, target / archive.name)
     else:
         raise RuntimeError(f"暂不支持的下载包格式：{archive.name}")
     executable_name = str(install.get("executable", ""))

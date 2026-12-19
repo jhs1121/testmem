@@ -11,6 +11,7 @@ import math
 import re
 import sys
 import zipfile
+import zlib
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
@@ -479,6 +480,54 @@ def target_files(input_path: Path) -> list[Path]:
     return files
 
 
+def analyze_python_source_transforms(path: Path, data: bytes, relative: str, output_dir: Path) -> list[dict[str, Any]]:
+    if path.suffix.lower() not in {".py", ".ps1", ".js", ".vbs", ".sh", ".bat", ".cmd"} and b"fromhex" not in data[:2 * 1024 * 1024]:
+        return []
+    rows: list[dict[str, Any]] = []
+    text = data.decode("utf-8", "replace")
+    hex_candidates = []
+    for match in re.finditer(r"(?is)(?:fromhex\(['\"]|[^0-9a-fA-F])([0-9a-fA-F]{160,2000000})", text):
+        candidate = match.group(1)
+        if len(candidate) % 2:
+            candidate = candidate[:-1]
+        if candidate.lower().startswith(("789c", "78da", "7801")):
+            hex_candidates.append((match.start(1), candidate))
+        elif len(candidate) >= 400 and candidate.lower().startswith("789c"):
+            hex_candidates.append((match.start(1), candidate))
+    seen_payloads = set()
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:100]
+    for index, (offset, hex_text) in enumerate(hex_candidates[:8]):
+        try:
+            compressed = bytes.fromhex(hex_text)
+            decompressed = zlib.decompress(compressed)
+        except Exception:
+            continue
+        digest = hashlib.sha256(decompressed).hexdigest()
+        if digest in seen_payloads:
+            continue
+        seen_payloads.add(digest)
+        export_path = output_dir / f"python_zlib_hex_{safe_name}_{index}.bin"
+        export_path.write_bytes(decompressed)
+        strings = extract_strings(decompressed, limit=200)
+        interesting = [value for value in strings if interesting_string(value)][:40]
+        row = {
+            "path": relative,
+            "kind": "python_zlib_hex_payload",
+            "transform": "hex-decode/zlib-decompress",
+            "hex_offset": offset,
+            "compressed_size": len(compressed),
+            "decompressed_size": len(decompressed),
+            "sha256": digest,
+            "export_path": str(export_path),
+            "string_count": len(strings),
+            "interesting_strings": interesting,
+            "python_markers": sorted(set(token for token in ("exec", "eval", "compile", "marshal", "pickle", "zlib", "base64", "AES", "Crypto", "__builtins__") if token.encode() in decompressed)),
+            "manual_next_step": "Inspect the exported decompressed Python payload as text before executing it. Obfuscated malware often requires a sandboxed AST/pickle/marshal hook; the export preserves exact bytes and strings for that manual continuation.",
+        }
+        rows.append(row)
+    return rows
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print("usage: reverse_worker.py input output_dir", file=sys.stderr)
@@ -494,6 +543,7 @@ def main() -> int:
     metadata_rows = []
     rsa_rows = scan_rsa_material(input_path, output_dir) if scan_rsa_material is not None else []
     pyc_rows=[]
+    python_transform_rows=[]
     errors = []
     xor_file_budget = 20
     for path in target_files(input_path):
@@ -548,6 +598,7 @@ def main() -> int:
             for item in xor_candidates(data):
                 item["path"] = relative
                 xor_rows.append(item)
+        python_transform_rows.extend(analyze_python_source_transforms(path, data, relative, output_dir))
         row["string_count"] = len(strings)
         row["interesting_string_count"] = len(interesting)
         file_rows.append(row)
@@ -560,10 +611,11 @@ def main() -> int:
         "document_metadata.jsonl": metadata_rows,
         "reverse_rsa.jsonl": rsa_rows,
         "python_bytecode.jsonl": pyc_rows,
+        "reverse_python_transforms.jsonl": python_transform_rows,
     }
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0
