@@ -1,0 +1,11 @@
+{
+  "source": "Public network/database forensic feature-gap review and controlled synthetic PostgreSQL/MySQL streams.",
+  "validated": [
+    "PostgreSQL startup, simple-query, password/SASL and server/client message rows are parsed conservatively from TCP 5432 streams; query text and exact stream context are preserved.",
+    "PostgreSQL password/SASL bytes are represented by size/presence/SHA256 rather than reproduced in plaintext, with mechanism validation left as a manual step.",
+    "MySQL packet framing is parsed from TCP 3306 streams; COM_QUERY, COM_STMT_PREPARE, database-selection and related statement text are extracted with sequence/offset/context.",
+    "network_postgres_protocol.jsonl and network_mysql_protocol.jsonl are written when evidence exists; result-set semantics remain explicit manual continuation rather than over-claimed automation.",
+    "Controlled fixtures recovered exact SELECT statements and prepared statements in both protocols."
+  ],
+  "tests": "database protocol focused tests: 2 passed in network-tools environment."
+}

@@ -5415,6 +5415,120 @@ def decode_shiro_cookie_value(value: str) -> bytes:
         return b""
 
 
+POSTGRES_MESSAGE_NAMES = {"Q": "simple-query", "P": "parse", "B": "bind", "E": "execute-or-error", "D": "describe-or-data-row", "C": "close-or-command-complete", "S": "sync-or-parameter-status", "X": "terminate", "p": "password-message", "R": "authentication", "T": "row-description", "Z": "ready-for-query"}
+
+
+def parse_postgres_messages(data: bytes, max_messages: int = 5000) -> list[dict[str, Any]]:
+    rows = []
+    pos = 0
+    # Startup/SSL/GSS messages have no type byte and a length covering themselves.
+    while pos + 8 <= len(data) and len(rows) < max_messages:
+        first_length = int.from_bytes(data[pos:pos + 4], "big")
+        protocol = int.from_bytes(data[pos + 4:pos + 8], "big")
+        if 8 <= first_length <= len(data) - pos and protocol in {0x00030000, 80877103, 80877104, 80877102}:
+            rows.append({"message_type": "startup", "protocol": hex(protocol), "payload_size": first_length - 8, "payload_text": clean_text(data[pos + 8:pos + first_length], 1000)})
+            pos += first_length
+            break
+        break
+    while pos + 5 <= len(data) and len(rows) < max_messages:
+        try:
+            message_type = chr(data[pos])
+        except Exception:
+            break
+        if message_type not in set("QPBbDESCFHfdcsXpRTEZ123INW"):
+            # PostgreSQL message type bytes are constrained; stop rather than
+            # scanning random encrypted/binary traffic byte-by-byte.
+            break
+        length = int.from_bytes(data[pos + 1:pos + 5], "big")
+        if length < 4 or pos + 1 + length > len(data):
+            break
+        payload = data[pos + 5:pos + 1 + length]
+        row: dict[str, Any] = {"message_type_id": message_type, "message_type": POSTGRES_MESSAGE_NAMES.get(message_type, f"type-{message_type}"), "payload_size": len(payload), "offset": pos}
+        if message_type == "Q":
+            row["query"] = payload.rstrip(b"\x00").decode("utf-8", "replace")
+        elif message_type in {"P", "B", "C", "D"}:
+            row["payload_text"] = clean_text(payload, 1000)
+        elif message_type == "p":
+            row["password_or_sasl_size"] = len(payload)
+            row["password_sha256"] = hashlib.sha256(payload).hexdigest() if payload else ""
+            row["password_present"] = bool(payload)
+        elif message_type == "R" and len(payload) >= 4:
+            row["authentication_code"] = int.from_bytes(payload[:4], "big")
+        elif message_type == "E" and payload:
+            row["error_text"] = clean_text(payload, 1000)
+        rows.append(row)
+        pos += 1 + length
+    return rows
+
+
+def analyze_postgres_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if 5432 not in {sport, dport} or not data:
+            continue
+        parsed = parse_postgres_messages(data)
+        if not parsed:
+            continue
+        for message in parsed[:1000]:
+            row = {"kind": "postgres_message", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, **message}
+            if message.get("query"):
+                row["kind"] = "postgres_query"
+                row["answer_candidate"] = message["query"][:500]
+                row["manual_next_step"] = "PostgreSQL query text is direct protocol evidence, but result rows are binary-framed and not semantically decoded here. Pair this query with server-side data-row messages and transaction timing before treating returned values as answers."
+            elif message.get("password_present"):
+                row["kind"] = "postgres_password_message"
+                row["manual_next_step"] = "PostgreSQL password/SASL message hash is preserved without reproducing secret bytes. Determine authentication mechanism from server authentication messages before attempting offline cracking."
+            rows.append(row)
+    return rows
+
+
+MYSQL_COMMAND_NAMES = {0x00: "sleep", 0x01: "quit", 0x02: "init-db", 0x03: "query", 0x04: "field-list", 0x05: "create-db", 0x06: "drop-db", 0x09: "statistics", 0x0A: "process-info", 0x0E: "ping", 0x11: "change-user", 0x16: "stmt-prepare", 0x17: "stmt-execute", 0x19: "stmt-close", 0x1A: "stmt-reset"}
+
+
+def parse_mysql_packets(data: bytes, max_packets: int = 5000) -> list[dict[str, Any]]:
+    rows = []
+    pos = 0
+    while pos + 4 <= len(data) and len(rows) < max_packets:
+        length = int.from_bytes(data[pos:pos + 3], "little")
+        sequence = data[pos + 3]
+        if length < 0 or pos + 4 + length > len(data):
+            break
+        payload = data[pos + 4:pos + 4 + length]
+        row: dict[str, Any] = {"sequence": sequence, "payload_size": length, "offset": pos}
+        if payload:
+            command = payload[0]
+            row["command_id"] = command
+            row["command"] = MYSQL_COMMAND_NAMES.get(command, "")
+            if command in {0x02, 0x03, 0x04, 0x05, 0x06, 0x16} and len(payload) > 1:
+                row["statement"] = payload[1:].decode("utf-8", "replace")
+        rows.append(row)
+        pos += 4 + length
+    return rows
+
+
+def analyze_mysql_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if 3306 not in {sport, dport} or not data:
+            continue
+        parsed = parse_mysql_packets(data)
+        interesting = [row for row in parsed if row.get("statement") or row.get("command") in {"init-db", "stmt-prepare"}]
+        if not interesting:
+            # Server handshake/result packets are useful context only when a
+            # matched client command exists; otherwise random binary noise can
+            # coincidentally look packet-like.
+            continue
+        for message in interesting[:1000]:
+            row = {"kind": "mysql_command", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, **message}
+            if message.get("statement"):
+                row["answer_candidate"] = message["statement"][:500]
+                row["manual_next_step"] = "MySQL command statements are direct protocol evidence. Result-set rows use binary length-encoded framing and are not semantically decoded here; pair command sequence numbers with server responses before treating output values as answers."
+            rows.append(row)
+    return rows
+
+
 FTP_COMMANDS_WITH_ARGUMENTS = {"USER", "PASS", "RETR", "STOR", "CWD", "TYPE", "PWD", "PORT", "PASV", "LIST", "NLST", "DELE", "RNFR", "RNTO", "MKD", "RMD"}
 
 
@@ -5877,6 +5991,10 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         indicators.extend(redis_rows)
         ftp_rows = analyze_ftp_streams(assembled, object_dir)
         indicators.extend(ftp_rows)
+        postgres_rows = analyze_postgres_streams(assembled)
+        indicators.extend(postgres_rows)
+        mysql_rows = analyze_mysql_streams(assembled)
+        indicators.extend(mysql_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -5987,6 +6105,14 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         write_jsonl(object_dir.parent / "network_cobaltstrike_traffic.jsonl", cobaltstrike_traffic_rows)
         if ftp_rows:
             write_jsonl(object_dir.parent / "network_ftp_sessions.jsonl", ftp_rows)
+        if postgres_rows:
+            write_jsonl(object_dir.parent / "network_postgres_protocol.jsonl", postgres_rows)
+        if mysql_rows:
+            write_jsonl(object_dir.parent / "network_mysql_protocol.jsonl", mysql_rows)
+    stats["postgres_rows"] = len(postgres_rows)
+    stats["postgres_queries"] = sum(1 for row in postgres_rows if row.get("kind") == "postgres_query")
+    stats["mysql_rows"] = len(mysql_rows)
+    stats["mysql_statements"] = sum(1 for row in mysql_rows if row.get("statement"))
     stats["ftp_rows"] = len(ftp_rows)
     stats["ftp_plaintext_credentials"] = sum(1 for row in ftp_rows if row.get("kind") == "ftp_plaintext_credential")
     stats["ftp_file_transfer_leads"] = sum(1 for row in ftp_rows if row.get("kind") == "ftp_file_transfer_lead")
