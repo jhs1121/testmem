@@ -885,6 +885,139 @@ def analyze_html_injection(path: Path, data: bytes, relative: str) -> list[dict[
     return rows
 
 
+def decode_applescript_charid_arrays(text: str) -> list[dict[str, Any]]:
+    """Decode AppleScript character-id arithmetic integer arrays.
+
+    Mac stealers encode embedded shell commands as comma-separated integer
+    lists and decode them at runtime with `character id ((c as integer) + N)`.
+    The transformation is addition modulo-free over ASCII, so static decoding
+    is deterministic: apply the same +N the script declares, or brute force
+    small shifts when the script text is unavailable. Never executed.
+    """
+    rows: list[dict[str, Any]] = []
+    declared_shift = 0
+    shift_match = re.search(r"character\s+id\s*\(\s*\(?\s*c\s+as\s+integer\s*\)?\s*([+-])\s*(\d+)", text, re.IGNORECASE)
+    if shift_match:
+        sign = 1 if shift_match.group(1) == "+" else -1
+        declared_shift = sign * int(shift_match.group(2))
+    arrays_seen: set[str] = set()
+    for array_match in re.finditer(r"\{(\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){10,})\}", text):
+        body = array_match.group(1)
+        key = body[:80]
+        if key in arrays_seen:
+            continue
+        arrays_seen.add(key)
+        try:
+            numbers = [int(part.strip()) for part in body.split(",") if part.strip()]
+        except ValueError:
+            continue
+        if len(numbers) < 11 or any(n > 200 for n in numbers):
+            continue
+        candidates: list[tuple[int, bytes, float]] = []
+        shifts = [declared_shift] if declared_shift else []
+        shifts.extend(shift for shift in range(-16, 17) if shift not in shifts)
+        for shift in shifts:
+            decoded = bytes(((n + shift) % 256) for n in numbers)
+            printable = sum(1 for byte in decoded if 32 <= byte < 127 or byte in (9, 10, 13)) / len(decoded)
+            candidates.append((shift, decoded, printable))
+        candidates.sort(key=lambda item: -item[2])
+        best_shift, best, best_ratio = candidates[0]
+        if best_ratio < 0.85:
+            continue
+        rows.append({
+            "array_offset": array_match.start(),
+            "array_length": len(numbers),
+            "declared_shift": declared_shift,
+            "applied_shift": best_shift,
+            "shift_matches_script": best_shift == declared_shift if declared_shift else None,
+            "printable_ratio": round(best_ratio, 3),
+            "decoded_preview": best[:300].decode("utf-8", "replace"),
+            "decoded_text": best.decode("utf-8", "replace"),
+        })
+    return rows
+
+
+def analyze_applescript_charid_layers(path: Path, data: bytes, relative: str, output_dir: Path) -> list[dict[str, Any]]:
+    """Recursively peel base64/osascript layers and decode character-id arrays.
+
+    The Essential macOS stealer chain nests layers: the initial base64 decodes
+    to AppleScript whose arrays build a plist containing another base64
+    osascript payload, which itself carries further arrays with the curl and
+    blockchain-RPC bootstrap logic. Decoding is deterministic substitution, so
+    recursion is safe and never executes anything. Every layer is exported.
+    """
+    if len(data) > 3 * 1024 * 1024:
+        return []
+    text = data.decode("utf-8", "replace")
+    handoff_dir = output_dir / "applescript_decode_handoff"
+    queue: list[tuple[str, str]] = [("raw", text)]
+    seen_texts: set[int] = set()
+    all_arrays: list[dict[str, Any]] = []
+    layer_summaries: list[dict[str, Any]] = []
+    all_urls: list[str] = []
+    depth = 0
+    exported_files: list[str] = []
+    while queue and depth < 5:
+        depth += 1
+        next_queue: list[tuple[str, str]] = []
+        for layer_name, layer_text in queue:
+            text_hash = hash(layer_text[:5000])
+            if text_hash in seen_texts:
+                continue
+            seen_texts.add(text_hash)
+            array_rows = decode_applescript_charid_arrays(layer_text)
+            decoded_fragments: list[str] = []
+            for item in array_rows:
+                item["layer"] = layer_name
+                all_arrays.append(item)
+                decoded_fragments.append(item["decoded_text"])
+                all_urls.extend(re.findall(r"https?://[^\s\"\'<>)\']+", item["decoded_text"]))
+            if array_rows:
+                layer_summaries.append({"layer": layer_name, "array_count": len(array_rows), "total_decoded_chars": sum(len(f) for f in decoded_fragments)})
+                handoff_dir.mkdir(parents=True, exist_ok=True)
+                safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(relative).name + "." + layer_name.replace("@", "_"))
+                export = handoff_dir / (safe[:150] + ".decoded.txt")
+                export.write_text("\n".join(decoded_fragments), encoding="utf-8")
+                exported_files.append(str(export))
+            # scan this layer's decoded fragments AND the layer text itself for nested base64 payloads
+            for nested_source in decoded_fragments + [layer_text]:
+                for blob_match in re.finditer(r"[A-Za-z0-9+/\n\r]{200,}={0,2}", nested_source):
+                    blob = re.sub(r"\s+", "", blob_match.group(0))
+                    if len(blob) < 200 or len(blob) % 4:
+                        continue
+                    try:
+                        decoded = base64.b64decode(blob, validate=True)
+                    except Exception:
+                        continue
+                    decoded_text = decoded.decode("utf-8", "replace")
+                    lowered = decoded_text.lower()
+                    if any(marker in lowered for marker in ("character id", "do shell script", "on b(", "repeat with", "osascript")):
+                        next_queue.append((layer_name + "/b64nested", decoded_text))
+                    elif re.search(r"\{\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){10,}\}", decoded_text):
+                        next_queue.append((layer_name + "/b64arrays", decoded_text))
+        queue = next_queue
+    if not all_arrays:
+        return []
+    key_strings: list[str] = []
+    interesting = re.compile(r"(https?://[^\s\"\'<>)\']+|0x[0-9a-fA-F]{40}|eth_call|chainlist|LaunchAgents/[^\s\"\']+|com\.[A-Za-z0-9_.-]{6,}|/tmp/[A-Za-z0-9_./-]{4,}|curl [^\n\"\']{0,120})")
+    for item in all_arrays:
+        key_strings.extend(interesting.findall(item["decoded_text"])[:30])
+    return [{
+        "path": relative,
+        "kind": "applescript_charid_decode",
+        "layer_count": len(layer_summaries),
+        "layers": layer_summaries,
+        "array_count": len(all_arrays),
+        "arrays": all_arrays[:30],
+        "combined_urls": sorted(set(all_urls))[:30],
+        "key_strings": sorted(set(key_strings))[:80],
+        "decoded_exports": exported_files,
+        "recursion_depth_reached": depth,
+        "severity": "high",
+        "manual_next_step": "Every decoded layer is exported in applescript_decode_handoff/. Read layers in order: early layers establish persistence (LaunchAgents plist), nested base64 layers carry the payload logic (curl exfil, blockchain-RPC bootstrap, osascript re-entry). key_strings extracts URLs, contract addresses, plist labels and staging paths directly.",
+    }]
+
+
 def analyze_meshagent_config(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
     """Parse MeshCentral MeshAgent .msh configuration files.
 
@@ -2876,6 +3009,7 @@ def main() -> int:
     cmd_splice_rows=[]
     html_injection_rows=[]
     meshagent_rows=[]
+    applescript_rows=[]
     sideloading_rows=[]
     dotnet_rows=[]
     macho_rows=[]
@@ -2960,6 +3094,7 @@ def main() -> int:
         cmd_splice_rows.extend(analyze_cmd_variable_splicing(path, data, relative))
         html_injection_rows.extend(analyze_html_injection(path, data, relative))
         meshagent_rows.extend(analyze_meshagent_config(path, data, relative))
+        applescript_rows.extend(analyze_applescript_charid_layers(path, data, relative, output_dir))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -2996,6 +3131,7 @@ def main() -> int:
         "reverse_cmd_splicing.jsonl": cmd_splice_rows,
         "reverse_html_injection.jsonl": html_injection_rows,
         "reverse_meshagent_config.jsonl": meshagent_rows,
+        "reverse_applescript_decode.jsonl": applescript_rows,
         "reverse_dll_sideloading.jsonl": sideloading_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,

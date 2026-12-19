@@ -29,6 +29,7 @@ OUTPUT_TABLES = {
     "reverse_cmd_splicing.jsonl": ("reverse_cmd_splicing", "CMD Variable Splicing Decodes"),
     "reverse_html_injection.jsonl": ("reverse_html_injection", "HTML Injection Analysis"),
     "reverse_meshagent_config.jsonl": ("reverse_meshagent_config", "MeshAgent Configuration"),
+    "reverse_applescript_decode.jsonl": ("reverse_applescript_decode", "AppleScript Cipher Decodes"),
     "reverse_dll_sideloading.jsonl": ("reverse_dll_sideloading", "DLL Side-loading Candidates"),
     "reverse_macho.jsonl": ("reverse_macho", "Mach-O Static Analysis"),
     "reverse_script_behavior.jsonl": ("reverse_script_behavior", "Script/Dropper Behavior"),

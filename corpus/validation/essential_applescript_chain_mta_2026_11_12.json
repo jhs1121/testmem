@@ -1,0 +1,18 @@
+{
+  "case": "MTA 2026-11-12 Essential macOS Stealer AppleScript cipher chain",
+  "validated_at": "2026-12-19",
+  "results": {
+    "input": "step-01 raw initial download (base64 osascript)",
+    "layers_peeled": 2,
+    "arrays_decoded": 12,
+    "recovered_exact": {
+      "persistence_plist": "com.Apple.qbowdhgjgedxxrhw.plist",
+      "etherhiding_contract": "0x3445fB8Df432320251f611e691fe6B0C6664C960",
+      "rpc_bootstrap": "curl -s https://chainlist.org/rpcs.json | jq",
+      "eth_method": "eth_call"
+    },
+    "documented_matches": "contract address, plist label and chainlist bootstrap all match the documented MTA analysis exactly",
+    "static_only": true,
+    "note": "recursive layer peeling: plist payload carried nested base64 osascript with further arrays; all layers exported to applescript_decode_handoff/"
+  }
+}
