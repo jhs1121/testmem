@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-19T00:00:00Z",
+  "component": "network DNS hex-subdomain tunnel reconstruction",
+  "public_fixture": {
+    "path": "/tmp/public-forensic-corpus/git/ark-sys__ctf/rootme/forensic/ch21forensic/ch21.pcap",
+    "source": "ark-sys/ctf Root-me forensic ch21 public challenge capture",
+    "size_bytes": 48347
+  },
+  "validated_behavior": [
+    "leading hexadecimal DNS labels are concatenated across label boundaries before decoding",
+    "response copies of query names are deduplicated exactly without mixing unrelated datagrams",
+    "9-byte implementation-specific datagram headers are stripped for payload reconstruction but preserved as hex in row metadata",
+    "query-name and CNAME-target streams are grouped separately by endpoint, suffix, channel and direction code",
+    "embedded PNG magic crossing datagram boundaries is located after stream reconstruction and carved through the IEND trailer",
+    "both the raw reconstructed stream and the carved object remain available as manual-continuation intermediate evidence"
+  ],
+  "exact_results": {
+    "query_datagram_count": 78,
+    "payload_datagram_count": 71,
+    "reconstructed_stream_bytes": 6937,
+    "carved_file": "decoded_objects/decoded_0005_b7ca6582a1.png",
+    "recovered_filename": "flag.png",
+    "png_size_bytes": 6929,
+    "png_dimensions": "640x480 RGBA",
+    "png_sha256": "0f8a3c50e0ebcde4cbdb8b88c94c654f20e9a51794e7d5e86b4fe3f3c81e3f60",
+    "visual_public_answer": "FLAG{ExF1ltr4tion_15-s0_Bl4ck}"
+  },
+  "manual_handoff_properties": [
+    "the exported PNG can be opened directly by an analyst even when no OCR is available",
+    "network_decoded_payloads.jsonl retains packet index range, datagram sizes, per-datagram header hex, endpoint direction, domain suffix and transform chain",
+    "the raw stream export preserves protocol framing bytes so packet loss or ordering assumptions can be reviewed manually"
+  ],
+  "test_result": "2 passed in focused test; DNS regression tests run together with indexed/base32 and cramming tests",
+  "caveats": [
+    "the proprietary datagram sequence fields are not interpreted; packet order is used after exact retransmission deduplication",
+    "the visible answer requires visual/OCR review of the exported PNG; the network layer intentionally does not hallucinate image text",
+    "the header signature currently targets the validated 0x01/0x24 datagram family and does not claim coverage of every DNS tunnel variant"
+  ]
+}

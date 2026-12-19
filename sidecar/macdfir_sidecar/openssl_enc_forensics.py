@@ -129,7 +129,22 @@ def analyze_openssl_encrypted_file(path: Path, output_dir: Path, passphrase: str
     rows = []
     result: dict[str, Any] = {"status": "encrypted-password-required", "path": str(path)}
     try:
-        plaintext, metadata = decrypt_openssl_enc_blob(path.read_bytes(), passphrase, iterations=iterations, max_plaintext=max_plaintext)
+        encrypted_data = path.read_bytes()
+        try:
+            plaintext, metadata = decrypt_openssl_enc_blob(encrypted_data, passphrase, iterations=iterations, max_plaintext=max_plaintext)
+        except Exception as pbkdf_error:
+            legacy_errors = []
+            plaintext = b""
+            metadata = {}
+            for legacy_digest in ("md5", "sha256", "sha1"):
+                try:
+                    plaintext, metadata = decrypt_openssl_enc_legacy_blob(encrypted_data, passphrase, digest=legacy_digest, max_plaintext=max_plaintext)
+                    metadata["pbkdf2_attempt_error"] = str(pbkdf_error)[:240]
+                    break
+                except Exception as exc:
+                    legacy_errors.append(str(exc)[:120])
+            if not metadata:
+                raise ValueError("PBKDF2 and legacy EVP_BytesToKey decryption both failed: " + "; ".join(legacy_errors))
         target = output_dir / (path.stem + ".openssl-decrypted.bin")
         target.write_bytes(plaintext)
         row = {

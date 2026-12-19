@@ -1130,7 +1130,7 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             transformations = []
         else:
             transformations = decode_transformations(data, max_depth=8 if kind_name.startswith("dns_") else 4)
-        trusted_decrypted_kind = any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell", "meterpreter"))
+        trusted_decrypted_kind = kind_name.startswith("dns_hex_subdomain_") or any(token in kind_name for token in ("godzilla", "behinder", "antsword", "marker_xor", "cookie_webshell", "meterpreter"))
         if trusted_decrypted_kind and not any(not item.get("encoding_path") for item in transformations):
             transformations.insert(0, {"encoding_path": [], "decoded_bytes": len(data), "decoded_preview": clean_text(data, 1200), "decoded_sha256": hashlib.sha256(data[:2 * 1024 * 1024]).hexdigest(), "object_type": object_magic(data), "decoded_data": data})
         for decoded in transformations:
@@ -2903,6 +2903,121 @@ def analyze_dns_canonical_cramming(dns_query_events: list[dict[str, Any]], dns_a
         except Exception:
             continue
         rows.append({"kind": "dns_query_label_base64_exfiltration", "protocol": "DNS", "src": src, "dst": dst, "domain_suffix": domain_suffix, "timestamp": events[0].get("timestamp", ""), "packet_index_start": events[0].get("packet_index", 0), "packet_index_end": events[-1].get("packet_index", 0), "fragment_count": len(events), "payload": payload, "transforms": "dns-query-label/structured-base64-concat/base64-decode/chronological", "manual_next_step": "Query-label output bytes are often encrypted or encoded a second time. Preserve this exact byte string for XOR/key recovery rather than treating undecoded output as noise."})
+    return rows
+
+
+def analyze_dns_hex_subdomain_file_transfers(dns_query_events: list[dict[str, Any]], dns_answer_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reconstruct hex-in-subdomain DNS tunnel datagrams and embedded files.
+
+    Root-me-style DNS tunnels split hexadecimal bytes across multiple leading
+    labels, wrap each datagram in a small fixed-size transport header, and may
+    cross a label boundary in the middle of a file magic or trailer. This
+    parser deliberately keeps packet order and exact datagram metadata rather
+    than assuming the proprietary sequence fields are understood.
+    """
+
+    def hex_prefix(name: str) -> tuple[str, str]:
+        parts = str(name or "").rstrip(".").split(".")
+        hex_parts: list[str] = []
+        index = 0
+        while index < len(parts):
+            part = parts[index]
+            if not (2 <= len(part) <= 63 and re.fullmatch(r"[0-9A-Fa-f]+", part or "")):
+                break
+            hex_parts.append(part)
+            index += 1
+        if not hex_parts or index >= len(parts):
+            return "", ""
+        return "".join(hex_parts), ".".join(parts[index:])
+
+    def valid_tunnel_datagram(raw: bytes) -> bool:
+        # In the public ch21 fixture byte 2 is a constant message marker,
+        # byte 3 is 0x24, and byte 4 is direction/channel specific. The first
+        # two and last four bytes carry implementation-specific state and are
+        # preserved in datagram_headers instead of interpreted.
+        return len(raw) >= 9 and raw[2] == 0x01 and raw[3] == 0x24 and raw[4] in {0x10, 0xE3}
+
+    grouped: dict[tuple[str, str, str, str, int], list[dict[str, Any]]] = defaultdict(list)
+
+    def add_name(event: dict[str, Any], name: str, channel: str) -> None:
+        hex_text, domain_suffix = hex_prefix(name)
+        if not hex_text or len(hex_text) < 18 or len(hex_text) % 2:
+            return
+        try:
+            raw = bytes.fromhex(hex_text)
+        except ValueError:
+            return
+        if not valid_tunnel_datagram(raw):
+            return
+        copied = dict(event)
+        copied.update({"hex_text": hex_text, "datagram": raw, "domain_suffix": domain_suffix, "channel": channel})
+        grouped[(str(event.get("src", "")), str(event.get("dst", "")), domain_suffix, channel, int(raw[4]))].append(copied)
+
+    query_events = [event for event in dns_query_events if not int(event.get("is_response", 0) or 0)] or dns_query_events
+    for event in query_events:
+        add_name(event, str(event.get("query", "")), "query-name")
+    for event in dns_answer_events:
+        if int(event.get("answer_type", 0) or 0) == 5:
+            add_name(event, str(event.get("answer_text", "")), "cname-target")
+
+    rows: list[dict[str, Any]] = []
+    filename_re = re.compile(rb"([A-Za-z0-9_. -]{1,80}\.(?:png|jpe?g|gif|zip|pdf|gz|sqlite|db|txt|exe|dll|elf|pcap))\x00", re.I)
+    for (src, dst, domain_suffix, channel, direction_code), events in sorted(grouped.items()):
+        events = sorted(events, key=lambda item: int(item.get("packet_index", 0) or 0))
+        if len(events) < 3:
+            continue
+        unique: list[dict[str, Any]] = []
+        seen_datagrams: set[bytes] = set()
+        for event in events:
+            datagram = bytes(event.get("datagram") or b"")
+            if datagram in seen_datagrams:
+                continue
+            seen_datagrams.add(datagram)
+            unique.append(event)
+        payload_parts = [bytes(event.get("datagram") or b"")[9:] for event in unique if len(bytes(event.get("datagram") or b"")) > 9]
+        stream = b"".join(payload_parts)
+        if len(payload_parts) < 1 or len(stream) < 8:
+            continue
+        packet_indexes = [int(item.get("packet_index", 0) or 0) for item in unique]
+        datagram_sizes = [len(bytes(item.get("datagram") or b"")) for item in unique]
+        filename_match = filename_re.search(stream[:512])
+        recovered_name = filename_match.group(1).decode("utf-8", "replace") if filename_match else ""
+        base = {
+            "protocol": "DNS",
+            "src": src,
+            "dst": dst,
+            "domain_suffix": domain_suffix,
+            "channel": channel,
+            "direction_code": direction_code,
+            "timestamp": unique[0].get("timestamp", ""),
+            "packet_index_start": packet_indexes[0],
+            "packet_index_end": packet_indexes[-1],
+            "datagram_count": len(unique),
+            "payload_datagram_count": len(payload_parts),
+            "datagram_sizes": datagram_sizes[:200],
+            "datagram_headers": [bytes(item.get("datagram") or b"")[:9].hex() for item in unique[:100]],
+            "recovered_filename": recovered_name,
+        }
+        rows.append({**base, "kind": "dns_hex_subdomain_tunnel_stream", "payload": stream, "payload_bytes": len(stream), "transforms": "dns-leading-hex-labels/exact-datagram-dedupe/strip-9byte-datagram-header/chronological", "manual_next_step": "The first two and last four bytes of each 9-byte datagram header are implementation-specific and preserved exactly. Validate retransmissions and packet loss before treating the stream as complete; embedded objects are carved separately when a known file magic is present."})
+
+        best_magic: tuple[int, str, str] | None = None
+        scan = stream[:1024]
+        for magic, kind, extension in RAW_TCP_FILE_MAGICS:
+            offset = scan.find(magic)
+            if offset >= 0 and (best_magic is None or offset < best_magic[0]):
+                best_magic = (offset, kind, extension)
+        if best_magic is not None:
+            offset, file_kind, extension = best_magic
+            extent = raw_tcp_format_extent(stream, offset, file_kind)
+            carved = stream[offset:offset + extent]
+            if len(carved) >= 16:
+                rows.append({**base, "kind": "dns_hex_subdomain_embedded_file", "name": recovered_name or f"dns-tunnel-carved{extension}", "payload": carved, "payload_bytes": len(carved), "embedded_offset": offset, "embedded_file_kind": file_kind, "embedded_extent": extent, "transforms": "dns-leading-hex-labels/exact-datagram-dedupe/strip-9byte-datagram-header/chronological/magic-carve-" + file_kind, "manual_next_step": "Embedded object carved from a byte stream whose DNS datagram sequence metadata is not fully understood. Open the exported object directly; independently verify format structure, truncation, hashes and neighboring packets before treating it as complete evidence."})
+    domain_filenames = {str(row.get("domain_suffix", "")): str(row.get("recovered_filename", "")) for row in rows if row.get("recovered_filename")}
+    for row in rows:
+        if not row.get("recovered_filename") and domain_filenames.get(str(row.get("domain_suffix", ""))):
+            row["recovered_filename"] = domain_filenames[str(row.get("domain_suffix", ""))]
+            if row.get("kind") == "dns_hex_subdomain_embedded_file" and str(row.get("name", "")).startswith("dns-tunnel-carved"):
+                row["name"] = row["recovered_filename"]
     return rows
 
 
@@ -10904,6 +11019,8 @@ def main() -> int:
     decoded_sources.extend(dns_transaction_rows)
     dns_cramming_rows = analyze_dns_canonical_cramming(dns_query_events, dns_answer_events)
     decoded_sources.extend(dns_cramming_rows)
+    dns_hex_file_rows = analyze_dns_hex_subdomain_file_transfers(dns_query_events, dns_answer_events)
+    decoded_sources.extend(dns_hex_file_rows)
     alma_dns_rows = analyze_alma_dns_exfiltration(dns_query_events)
     decoded_sources.extend(alma_dns_rows)
     xor_command_present = any(b"Xor" in bytes(row.get("payload") or b"") and b"Arguments(0)" in bytes(row.get("payload") or b"") for row in dns_cramming_rows if row.get("kind") == "dns_cname_hex_cramming")
@@ -10933,6 +11050,10 @@ def main() -> int:
         payload_text = bytes(row.get("payload") or b"").decode("utf-8", "replace")
         flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
         indicators.append({"timestamp": row.get("timestamp", ""), "type": str(row.get("kind", "dns_cramming")), "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": flag_match.group(0) if flag_match else "", "decoded_preview": payload_text[:1000], "fragment_count": row.get("fragment_count", row.get("answer_count", "")), "evidence": "DNS A/CNAME/query-label byte-cramming channel recovered; exact transform and packet indexes are preserved in network_decoded_payloads"})
+    for row in dns_hex_file_rows:
+        if row.get("kind") != "dns_hex_subdomain_embedded_file":
+            continue
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "dns_hex_subdomain_embedded_file", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("recovered_filename", "") or row.get("embedded_file_kind", ""), "evidence": f"{row.get('embedded_file_kind')} object carved from {row.get('datagram_count')} hex-subdomain DNS datagrams; exact headers, packet indexes and transform chain are preserved in network_decoded_payloads", "manual_next_step": row.get("manual_next_step", "")})
     for row in dns_transaction_rows:
         payload_text = row["payload"].decode("utf-8", "replace")
         flag_match = re.search(r"[A-Za-z0-9_]+\{[^}\r\n]{3,200}\}", payload_text)
