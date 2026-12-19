@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import codecs
+from collections import defaultdict
 import hashlib
 import io
 import binascii
@@ -3954,6 +3955,179 @@ def extract_sysmon_analysis_rows(evtx_jsonl: Path, max_rows: int = 50000) -> lis
                 break
     return rows
 
+IIS_STANDARD_MODULES = {
+    "uricachemodule", "filecachemodule", "tokencachemodule", "httpcachemodule", "staticcompressionmodule", "defaultdocumentmodule", "directorylistingmodule", "protocolsupportmodule", "staticfilemodule", "anonymousauthenticationmodule", "requestfilteringmodule", "customerrormodule", "httploggingmodule", "isapimodule", "isapifiltermodule", "managedenginev4.0_32bit", "managedenginev4.0_64bit", "configurationvalidationmodule", "cgimodule", "fastcgimodule", "urlroutingmodule-4.0", "scriptmodule-4.0", "outputcache", "session", "windowsauthentication", "formsauthentication", "defaultauthentication", "rolemanager", "urlauthorization", "fileauthorization", "anonymousidentification", "profile", "urlmappingsmodule",
+}
+
+
+def scan_iis_forensics(root: Path, output_dir: Path, max_log_rows: int = 50000) -> list[dict[str, Any]]:
+    import xml.etree.ElementTree as ET
+    rows: list[dict[str, Any]] = []
+    candidates = [root] if root.is_file() else sorted(root.rglob("applicationHost.config")) + sorted(root.rglob("web.config")) if root.is_dir() else []
+    for config_path in candidates[:100]:
+        try:
+            if config_path.stat().st_size > 20 * 1024 * 1024:
+                continue
+            tree = ET.parse(config_path)
+        except Exception:
+            continue
+        root_element = tree.getroot()
+        config_name = config_path.name.lower()
+        for element in root_element.iter():
+            tag = element.tag.rsplit("}", 1)[-1].lower()
+            if tag == "add" and element.attrib.get("name") and (element.attrib.get("image") or element.attrib.get("type") or config_name == "applicationhost.config"):
+                name = str(element.attrib.get("name") or "")
+                image = str(element.attrib.get("image") or "")
+                type_name = str(element.attrib.get("type") or "")
+                normalized_name = name.lower()
+                trusted_name = normalized_name in IIS_STANDARD_MODULES or normalized_name.startswith(("managedengine", "urlroutingmodule", "scriptmodule"))
+                trusted_path = not image or any(token in image.lower() for token in ("%windir%\\system32\\inetsrv\\", "%windir%\\microsoft.net\\", "c:\\windows\\system32\\inetsrv\\", "c:\\windows\\microsoft.net\\"))
+                suspicious = bool(image and (not trusted_name or not trusted_path)) or bool(type_name and any(token in type_name.lower() for token in ("evil", "backdoor", "shell")))
+                if suspicious or config_name == "applicationhost.config":
+                    rows.append({
+                        "record_type": "iis_module",
+                        "severity": "critical" if suspicious and not trusted_name else "high" if suspicious else "info",
+                        "source_file": str(config_path),
+                        "module_name": name,
+                        "image_path": image,
+                        "managed_type": type_name,
+                        "precondition": element.attrib.get("preCondition", ""),
+                        "lock_item": element.attrib.get("lockItem", ""),
+                        "trusted_standard_name": trusted_name,
+                        "trusted_standard_path": trusted_path,
+                        "answer_candidate": image or name,
+                        "manual_next_step": "IIS module registration extracted from configuration. Nonstandard module names or modules outside inetsrv/Microsoft.NET are high-value persistence leads; hash and reverse the referenced DLL manually before declaring it malicious.",
+                    })
+            elif tag == "site":
+                rows.append({
+                    "record_type": "iis_site",
+                    "severity": "info",
+                    "source_file": str(config_path),
+                    "site_name": element.attrib.get("name", ""),
+                    "site_id": element.attrib.get("id", ""),
+                    "server_auto_start": element.attrib.get("serverAutoStart", ""),
+                    "manual_next_step": "IIS site entry. Correlate child application/virtualDirectory physicalPath and binding protocol/port with access logs and wwwroot content.",
+                })
+            elif tag in {"virtualdirectory", "application"} and element.attrib.get("physicalPath"):
+                rows.append({
+                    "record_type": "iis_content_root",
+                    "severity": "info",
+                    "source_file": str(config_path),
+                    "config_tag": tag,
+                    "path": element.attrib.get("path", ""),
+                    "physical_path": element.attrib.get("physicalPath", ""),
+                    "manual_next_step": "IIS physical content root. Scan this tree for web shells, recent writes and unexpected script extensions.",
+                })
+    shell_tokens = ("wscript.shell", "processstartinfo", "cmd.exe", "powershell", "eval(", "execute(", "createobject", "response.binarywrite", "password", "shell")
+    script_exts = {".asp", ".aspx", ".ashx", ".asmx", ".cshtml", ".php", ".jsp", ".jspx", ".dll.config"}
+    scan_roots = [root] if root.is_dir() else []
+    for scan_root in scan_roots:
+        count = 0
+        for path in scan_root.rglob("*"):
+            if count >= 500 or not path.is_file() or path.suffix.lower() not in script_exts or path.stat().st_size > 2 * 1024 * 1024:
+                continue
+            lowered_path = str(path).lower().replace("\\", "/")
+            if not any(token in lowered_path for token in ("inetpub", "wwwroot", "web", "site")):
+                continue
+            count += 1
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            hits = [token for token in shell_tokens if token in text.lower()]
+            if hits:
+                rows.append({
+                    "record_type": "iis_webshell_content_lead",
+                    "severity": "high" if len(hits) >= 2 else "medium",
+                    "source_file": str(path),
+                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                    "size_bytes": path.stat().st_size,
+                    "token_hits": hits,
+                    "content_preview": re.sub(r"\s+", " ", text[:1000]),
+                    "answer_candidate": path.name,
+                    "manual_next_step": "Script content contains shell/code-execution primitives. Review the full source file manually; static token hits are leads, not proof of a webshell.",
+                })
+    # W3C IIS access logs: parse #Fields and retain attack/suspicious rows plus per-IP summaries.
+    log_files = []
+    if root.is_dir():
+        log_files = sorted(root.rglob("u_ex*.log")) + [path for path in sorted(root.rglob("*.log")) if "inetpub" in str(path).lower().replace("\\", "/")][:200]
+    elif root.is_file() and root.suffix.lower() == ".log":
+        log_files = [root]
+    deduped_logs = []
+    seen_logs = set()
+    for log_path in log_files:
+        key = str(log_path)
+        if key not in seen_logs:
+            seen_logs.add(key)
+            deduped_logs.append(log_path)
+    for log_path in deduped_logs[:100]:
+        fields: list[str] = []
+        parsed_rows: list[dict[str, str]] = []
+        try:
+            lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            if line.startswith("#Fields:"):
+                fields = line.split(":", 1)[1].strip().split()
+            elif line.strip() and not line.startswith("#") and fields:
+                values = line.split()
+                if len(values) >= len(fields):
+                    parsed_rows.append(dict(zip(fields, values)))
+                if len(parsed_rows) >= max_log_rows:
+                    break
+        by_ip: dict[str, dict[str, Any]] = defaultdict(lambda: {"count": 0, "statuses": defaultdict(int), "uris": set(), "methods": set()})
+        for item in parsed_rows:
+            ip = item.get("c-ip", "")
+            status = item.get("sc-status", "")
+            uri = item.get("cs-uri-stem", "") + (("?" + item.get("cs-uri-query", "")) if item.get("cs-uri-query") not in {"", "-"} else "")
+            method = item.get("cs-method", "")
+            if ip:
+                by_ip[ip]["count"] += 1
+                by_ip[ip]["statuses"][status] += 1
+                by_ip[ip]["uris"].add(uri[:300])
+                by_ip[ip]["methods"].add(method)
+            lowered = uri.lower()
+            reasons = []
+            if any(token in lowered for token in ("union select", "xp_cmdshell", "information_schema", "cmd.exe", "powershell", "../", "..\\", "eval(", "cmd=", "shell", "w3wp", "whoami")):
+                reasons.append("attack_or_webshell_uri_token")
+            if method in {"POST", "PUT"} and any(token in lowered for token in (".asp", ".aspx", ".ashx", ".asmx", "upload", "shell")):
+                reasons.append("write_or_script_post")
+            if status.startswith("5"):
+                reasons.append("server_error_response")
+            if reasons:
+                rows.append({
+                    "record_type": "iis_access_log_suspicious_request",
+                    "severity": "high" if "attack_or_webshell_uri_token" in reasons else "medium",
+                    "source_file": str(log_path),
+                    "date": item.get("date", ""),
+                    "time": item.get("time", ""),
+                    "client_ip": ip,
+                    "method": method,
+                    "uri": uri[:2000],
+                    "status": status,
+                    "user_agent": item.get("cs(User-Agent)", ""),
+                    "analysis_reasons": reasons,
+                    "answer_candidate": uri[:500],
+                    "manual_next_step": "Suspicious IIS W3C request. Pivot by client IP, adjacent timestamps, cs-bytes/sc-bytes and application content; access logs do not contain POST bodies, so pair them with disk/pcap evidence.",
+                })
+        for ip, stats in by_ip.items():
+            if stats["count"] >= 20 or len(stats["uris"]) >= 10:
+                rows.append({
+                    "record_type": "iis_access_log_client_summary",
+                    "severity": "medium" if len(stats["uris"]) >= 20 else "info",
+                    "source_file": str(log_path),
+                    "client_ip": ip,
+                    "request_count": stats["count"],
+                    "distinct_uri_count": len(stats["uris"]),
+                    "status_counts": dict(stats["statuses"]),
+                    "methods": sorted(stats["methods"]),
+                    "sample_uris": sorted(stats["uris"])[:20],
+                    "answer_candidate": ip,
+                    "manual_next_step": "High-volume or broad-enumeration IIS client summary. Compare scan breadth, status transitions and timestamps before attributing attack versus legitimate monitoring.",
+                })
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -3993,6 +4167,7 @@ def main() -> int:
         "gpp_cpasswords": output_dir / "windows_gpp_cpasswords.jsonl",
         "ntds_accounts": output_dir / "windows_ntds_accounts.jsonl",
         "sysmon": output_dir / "windows_sysmon_analysis.jsonl",
+        "iis": output_dir / "windows_iis_analysis.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4015,7 +4190,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4248,6 +4423,9 @@ def main() -> int:
     sysmon_rows = extract_sysmon_analysis_rows(output_paths["evtx"])
     row_counts["sysmon"] += append_jsonl(output_paths["sysmon"], iter(sysmon_rows))
 
+    iis_rows = scan_iis_forensics(input_path, output_dir)
+    row_counts["iis"] += append_jsonl(output_paths["iis"], iter(iis_rows))
+
     for output_path in output_paths.values():
         if not output_path.exists():
             output_path.write_text("", encoding="utf-8")
@@ -4323,6 +4501,8 @@ def main() -> int:
         "ntds_account_rows": row_counts["ntds_accounts"],
         "sysmon_analysis_rows": row_counts["sysmon"],
         "sysmon_high_risk_rows": sum(1 for row in sysmon_rows if row.get("severity") in {"high", "critical"}),
+        "iis_analysis_rows": row_counts["iis"],
+        "iis_high_risk_rows": sum(1 for row in iis_rows if row.get("severity") in {"high", "critical"}),
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],

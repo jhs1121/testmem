@@ -1,0 +1,17 @@
+{
+  "validated_locally": true,
+  "synthetic_source_writeup": "ctfplayground/GCSB-2026 forensics/Open Wound IIS module persistence semantics",
+  "synthetic_results": {
+    "rewritermodule_classified": "critical nonstandard module",
+    "webshell_content_lead": "shell.aspx cmd.exe/process start primitive",
+    "access_log_hit": "/shell.aspx?cmd=whoami"
+  },
+  "real_public_validation": {
+    "source": "FLOW-N6/FLOW catalog Microsoft.Windows.IIS seed u_ex261019.log",
+    "hits": [
+      "/kites/upload.aspx",
+      "/kites/files/cmd.aspx?cmd=ipconfig"
+    ]
+  },
+  "limitations": "does not reverse or emulate C++/CLI IIS module DLLs and does not decrypt attacker traffic transformed by such a module; it produces exact module paths/hashes/content/log rows as manual reverse-engineering handoff. W3C logs normally do not contain POST bodies."
+}
