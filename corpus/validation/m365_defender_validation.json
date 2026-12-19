@@ -1,0 +1,33 @@
+{
+  "name": "M365 Defender/Graph advanced hunting validation",
+  "fixture": "synthetic fixture reconstructed from public Hunt 08 quiet identity compromise writeup behavior (not real victim data)",
+  "status": "passed",
+  "results": {
+    "workflow": "Microsoft Flow Portal CreateFlow correlated with Graph /messages/.../forward into critical cloud_workflow_mail_exfiltration_chain",
+    "selective_exfiltration": "three distinct files recovered exactly: Vendor-Banking-Details.txt, VPN-Access-Credentials.txt and Book.xlsx",
+    "workloads": "Teams and SharePoint download activity normalized from JSON and CSV advanced-hunting-style exports",
+    "graph": "Graph mail forward/send and inbox-rule endpoints classified with raw URI/status/user/IP/request-id preservation"
+  },
+  "validated_capabilities": [
+    "CloudAppEvents-style JSON/CSV parsing",
+    "Microsoft Graph activity parsing",
+    "Graph mail send/forward endpoint detection",
+    "Graph inbox-rule endpoint detection",
+    "Power Automate/Flow activity detection",
+    "Power Automate plus Graph forwarding correlation",
+    "selective cloud file exfiltration lead generation",
+    "Teams activity classification"
+  ],
+  "manual_handoff_properties": [
+    "exact RequestUri/ActionType",
+    "user/IP/application/object",
+    "response/status",
+    "user agent",
+    "session/request id",
+    "source file/line",
+    "raw record",
+    "correlation caveats"
+  ],
+  "tests": "2 passed in focused M365 Defender suite",
+  "limits": "No real CloudAppEvents export was publicly available in the corpus; schema support is synthetic and will need revision when a real export is found. API access or small selective downloads are leads, not proof of malicious intent"
+}

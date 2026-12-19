@@ -723,6 +723,12 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             except Exception:
                 pass
             try:
+                from .m365_defender_forensics import looks_like_m365_defender_file, analyze_m365_defender_file
+                if looks_like_m365_defender_file(root):
+                    rows.extend(analyze_m365_defender_file(root, root.parent))
+            except Exception:
+                pass
+            try:
                 from .azure_activity_forensics import looks_like_azure_activity_file, analyze_azure_activity_file
                 if looks_like_azure_activity_file(root):
                     rows.extend(analyze_azure_activity_file(root, root.parent))
@@ -738,11 +744,14 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             pass
         rows_path = output_dir / "cloud_forensics.jsonl"
         write_jsonl(rows_path, rows)
-        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}), "azure_activity_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_")), "azure_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_") and row.get("severity") in {"high", "critical"}), "azure_privilege_chain_rows": sum(1 for row in rows if row.get("kind") == "azure_privilege_persistence_chain"), "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain"), "email_header_rows": sum(1 for row in rows if str(row.get("kind", "")).startswith("email_")), "email_strong_spoofing_rows": sum(1 for row in rows if row.get("kind") == "email_strong_spoofing_indicator")}
+        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}), "m365_defender_rows": sum(1 for row in rows if row.get("kind") in {"m365_defender_event", "graph_activity_event", "graph_mail_forward_or_send", "graph_inbox_rule_access", "power_automate_activity", "teams_activity", "cloud_file_download"}),
+        "workflow_exfiltration_rows": sum(1 for row in rows if row.get("kind") == "cloud_workflow_mail_exfiltration_chain"),
+        "selective_file_exfiltration_rows": sum(1 for row in rows if row.get("kind") == "cloud_selective_file_exfiltration_lead"),
+        "azure_activity_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_")), "azure_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_") and row.get("severity") in {"high", "critical"}), "azure_privilege_chain_rows": sum(1 for row in rows if row.get("kind") == "azure_privilege_persistence_chain"), "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain"), "email_header_rows": sum(1 for row in rows if str(row.get("kind", "")).startswith("email_")), "email_strong_spoofing_rows": sum(1 for row in rows if row.get("kind") == "email_strong_spoofing_indicator")}
         write_bec_chain_handoff(rows, output_dir)
         (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
         (output_dir / "cloud_analyst_handoff.md").write_text("# M365 audit analyst handoff\n\nRows preserve operation, user, ClientIP, ObjectId, parameters, source line/index and raw record. Pivot by user/IP/object/time; bursts are leads requiring review.\n", encoding="utf-8")
-        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
+        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "m365_defender_rows": handoff.get("m365_defender_rows", 0), "workflow_exfiltration_rows": handoff.get("workflow_exfiltration_rows", 0), "selective_file_exfiltration_rows": handoff.get("selective_file_exfiltration_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
     policies = sorted(root.rglob("*bucket*policy*.json")) + sorted(root.rglob("*policy*.json"))
     indexes = sorted(root.rglob("*object*index*.json")) + sorted(root.rglob("*bucket*index*.json"))
     used_pairs = set()
@@ -821,6 +830,16 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                     audit_paths.append(candidate)
         for audit_path in audit_paths:
             rows.extend(analyze_entra_audit_file(audit_path, root))
+        from .m365_defender_forensics import looks_like_m365_defender_file, analyze_m365_defender_file
+        defender_paths = []
+        for pattern in ("*.json", "*.jsonl", "*.ndjson", "*.csv"):
+            for candidate in sorted(root.rglob(pattern)):
+                if len(defender_paths) >= 100:
+                    break
+                if candidate not in defender_paths and candidate not in audit_paths and looks_like_m365_defender_file(candidate):
+                    defender_paths.append(candidate)
+        for defender_path in defender_paths:
+            rows.extend(analyze_m365_defender_file(defender_path, root))
         from .azure_activity_forensics import looks_like_azure_activity_file, analyze_azure_activity_file
         azure_activity_paths = []
         for pattern in ("*.json", "*.jsonl", "*.ndjson"):
@@ -992,6 +1011,9 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")),
         "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}),
         "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain"),
+        "m365_defender_rows": sum(1 for row in rows if row.get("kind") in {"m365_defender_event", "graph_activity_event", "graph_mail_forward_or_send", "graph_inbox_rule_access", "power_automate_activity", "teams_activity", "cloud_file_download"}),
+        "workflow_exfiltration_rows": sum(1 for row in rows if row.get("kind") == "cloud_workflow_mail_exfiltration_chain"),
+        "selective_file_exfiltration_rows": sum(1 for row in rows if row.get("kind") == "cloud_selective_file_exfiltration_lead"),
         "azure_activity_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_")),
         "azure_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("azure_") and row.get("severity") in {"high", "critical"}),
         "azure_privilege_chain_rows": sum(1 for row in rows if row.get("kind") == "azure_privilege_persistence_chain"),
@@ -1011,7 +1033,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         md.append(f"- BEC attack-chain handoff: `{output_dir / 'bec_attack_chain_handoff.md'}`")
     md.extend(["", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects. When `bec_attack_chain_handoff.md` exists, use it as the primary human continuation document for M365/BEC cases."])
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"], "email_header_rows": handoff.get("email_header_rows", 0), "email_strong_spoofing_rows": handoff.get("email_strong_spoofing_rows", 0), "m365_defender_rows": handoff.get("m365_defender_rows", 0), "workflow_exfiltration_rows": handoff.get("workflow_exfiltration_rows", 0), "selective_file_exfiltration_rows": handoff.get("selective_file_exfiltration_rows", 0), "azure_activity_events": handoff.get("azure_activity_events", 0), "azure_high_risk_events": handoff.get("azure_high_risk_events", 0), "azure_privilege_chain_rows": handoff.get("azure_privilege_chain_rows", 0), "exchange_message_trace_rows": handoff.get("exchange_message_trace_rows", 0), "exchange_external_delivery_rows": handoff.get("exchange_external_delivery_rows", 0)}
 
 
 def looks_like_cloud_dataset(path: Path) -> bool:
@@ -1034,6 +1056,12 @@ def looks_like_cloud_dataset(path: Path) -> bool:
                 from .entra_forensics import looks_like_entra_audit_file
                 if child.is_file() and looks_like_entra_audit_file(child):
                     return True
+                try:
+                    from .m365_defender_forensics import looks_like_m365_defender_file
+                    if child.is_file() and looks_like_m365_defender_file(child):
+                        return True
+                except Exception:
+                    pass
                 try:
                     from .azure_activity_forensics import looks_like_azure_activity_file
                     if child.is_file() and looks_like_azure_activity_file(child):

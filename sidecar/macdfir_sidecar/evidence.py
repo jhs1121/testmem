@@ -203,6 +203,12 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         except Exception:
             pass
         try:
+            from .m365_defender_forensics import looks_like_m365_defender_file
+            if looks_like_m365_defender_file(path):
+                return "cloud_object_dataset", {"layout": "m365_defender_advanced_hunting", "detection": "m365-defender-schema"}
+        except Exception:
+            pass
+        try:
             from .azure_activity_forensics import looks_like_azure_activity_file
             if looks_like_azure_activity_file(path):
                 return "cloud_object_dataset", {"layout": "azure_activity_logs", "detection": "azure-activity-schema"}
