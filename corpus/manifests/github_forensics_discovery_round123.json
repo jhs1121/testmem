@@ -1,0 +1,298 @@
+{
+  "created_at": "2026-12-19T03:09:39.379688Z",
+  "discovery_round": 123,
+  "queries": [
+    {
+      "query": "Exchange message trace forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "email header forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "DKIM SPF DMARC forensic challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "mailbox audit log forensic challenge writeup in:name,description,readme",
+      "results": 47
+    },
+    {
+      "query": "SharePoint forensic challenge writeup in:name,description,readme",
+      "results": 46
+    },
+    {
+      "query": "OneDrive exfiltration forensic writeup in:name,description,readme",
+      "results": 41
+    },
+    {
+      "query": "Azure Key Vault forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Azure storage forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "SAS token forensic investigation writeup in:name,description,readme",
+      "results": 21
+    },
+    {
+      "query": "Azure activity log forensic dataset in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "dynamic group Entra forensic writeup in:name,description,readme",
+      "results": 35
+    },
+    {
+      "query": "SAML forgery forensic challenge writeup in:name,description,readme",
+      "results": 20
+    },
+    {
+      "query": "邮件头 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "邮箱入侵 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "云存储 取证 题解 in:name,description,readme",
+      "results": 37
+    },
+    {
+      "query": "密钥 vault 取证 分析 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "域渗透 云 取证 题解 in:name,description,readme",
+      "results": 38
+    },
+    {
+      "query": "2026 CTF forensics cloud writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "2026 DFIR cloud challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Huntress cloud forensic writeup in:name,description,readme",
+      "results": 17
+    }
+  ],
+  "unique_repositories": 117,
+  "selected_for_clone": 18,
+  "already_present_excluded": 99,
+  "cloned": 15,
+  "failed": 3,
+  "repositories": [
+    {
+      "full_name": "mthcht/awesome-lists",
+      "clone_url": "https://github.com/mthcht/awesome-lists.git",
+      "dest": "/tmp/public-forensic-corpus/git/mthcht__awesome-lists",
+      "size_kb": 55347079,
+      "description": "Awesome Security lists for SOC/CERT/CTI",
+      "stars": 2013,
+      "updated_at": "2026-12-19T01:53:44Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "clone_url": "https://github.com/Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE.git",
+      "dest": "/tmp/public-forensic-corpus/git/Pnwcomputers__ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "size_kb": 550039,
+      "description": "This repository provides a centralized resource for operational cyber defense and offense, compiling Theory, Tools, Operating Procedures, and Step-by-Step Guides across various critical security domains. Content is sourced from industry-leading books and technical presentations, focusing on practical application rather than JUST theory.",
+      "stars": 229,
+      "updated_at": "2026-12-18T18:58:14Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "vladimiracunadev-create/modern-cybersecurity-program",
+      "clone_url": "https://github.com/vladimiracunadev-create/modern-cybersecurity-program.git",
+      "dest": "/tmp/public-forensic-corpus/git/vladimiracunadev-create__modern-cybersecurity-program",
+      "size_kb": 543474,
+      "description": "🛡️ Programa de Ciberseguridad Moderna · 385 clases, 23 partes · de fundamentos a Red Team, Blue Team/DFIR, cloud/DevSecOps, seguridad de IA con MITRE ATLAS, Game Security, CWE/CVE/CVSS e ingeniería social · casos reales mensuales de CVE y CISA KEV con laboratorios y detecciones · Python + Pages + app offline · 🐧🍎🪟",
+      "stars": 12,
+      "updated_at": "2026-12-13T23:56:09Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "CYB3RLEO/Tryhackme_Hacker_Holiday_2026_challenge",
+      "clone_url": "https://github.com/CYB3RLEO/Tryhackme_Hacker_Holiday_2026_challenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/CYB3RLEO__Tryhackme_Hacker_Holiday_2026_challenge",
+      "size_kb": 121,
+      "description": null,
+      "stars": 4,
+      "updated_at": "2026-08-10T10:26:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Rajmaniverma/EmailForensic",
+      "clone_url": "https://github.com/Rajmaniverma/EmailForensic.git",
+      "dest": "/tmp/public-forensic-corpus/git/Rajmaniverma__EmailForensic",
+      "size_kb": 2230,
+      "description": "AI-Powered Email Threat Detection, GeoLocation and Forensic Intelligence Platform",
+      "stars": 2,
+      "updated_at": "2026-10-16T13:19:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "bakiba/GUARDIANS-2025-Qualification",
+      "clone_url": "https://github.com/bakiba/GUARDIANS-2025-Qualification.git",
+      "dest": "/tmp/public-forensic-corpus/git/bakiba__GUARDIANS-2025-Qualification",
+      "size_kb": 4254,
+      "description": "Writeups for the Guardians 2025 Qualifications round",
+      "stars": 2,
+      "updated_at": "2025-06-08T11:22:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "xmp00/Writeups",
+      "clone_url": "https://github.com/xmp00/Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/xmp00__Writeups",
+      "size_kb": 309,
+      "description": "This repository is a structured, cumulative record of that work - Machines, Challenges, Pro Labs, Fortresses, and Sherlocks. Each section maintains its own dedicated README documenting progression rationale, skill mappings, and HTB Academy preparation guidance. ",
+      "stars": 2,
+      "updated_at": "2026-11-29T06:32:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jensenhuangfan/shieldlocal-si-challenge",
+      "clone_url": "https://github.com/jensenhuangfan/shieldlocal-si-challenge.git",
+      "dest": "/tmp/public-forensic-corpus/git/jensenhuangfan__shieldlocal-si-challenge",
+      "size_kb": 653,
+      "description": "ShieldLocal: On-device phishing, scam, email-header, and homoglyph inspector (Presidential SI Challenge Track 1)",
+      "stars": 0,
+      "updated_at": "2026-12-18T19:03:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "raushonpankaj1816/EmailForensic",
+      "clone_url": "https://github.com/raushonpankaj1816/EmailForensic.git",
+      "dest": "/tmp/public-forensic-corpus/git/raushonpankaj1816__EmailForensic",
+      "size_kb": 279,
+      "description": "Email Forensic Analysis Platform",
+      "stars": 0,
+      "updated_at": "2026-12-13T15:07:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DevanshSharma-GIT/Retrace-Local-Digital-Forensics-Incident-Response-DFIR-Workbench",
+      "clone_url": "https://github.com/DevanshSharma-GIT/Retrace-Local-Digital-Forensics-Incident-Response-DFIR-Workbench.git",
+      "dest": "/tmp/public-forensic-corpus/git/DevanshSharma-GIT__Retrace-Local-Digital-Forensics-Incident-Response-DFIR-Workbench",
+      "size_kb": 3834,
+      "description": "A local DFIR workbench for analyzing digital evidence, detecting security incidents, correlating forensic artifacts, preserving evidence integrity, and reconstructing attack timelines using SHA-256, YARA, MITRE ATT&CK, and NIST SP 800-61.",
+      "stars": 0,
+      "updated_at": "2026-12-10T08:27:10Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "granudinho/metadata-reviewer",
+      "clone_url": "https://github.com/granudinho/metadata-reviewer.git",
+      "dest": "/tmp/public-forensic-corpus/git/granudinho__metadata-reviewer",
+      "size_kb": 1566,
+      "description": "Offline, encrypted desktop tool for evaluating metadata in court, built on the five-question framework. Companion to a paper in submission.",
+      "stars": 0,
+      "updated_at": "2026-12-06T06:20:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "tanmay1802-art/Forensic-Investigation-Writeup",
+      "clone_url": "https://github.com/tanmay1802-art/Forensic-Investigation-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/tanmay1802-art__Forensic-Investigation-Writeup",
+      "size_kb": 6021,
+      "description": "Digital forensics case study: identifying malware on a compromised Windows 10 system through disk analysis (Autopsy), multi-engine scanning (VirusTotal), and RAM analysis (Volatility Workbench). University group project — this repo highlights my contribution.",
+      "stars": 0,
+      "updated_at": "2026-09-09T15:57:42Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alzeaty1/security-writeups",
+      "clone_url": "https://github.com/alzeaty1/security-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/alzeaty1__security-writeups",
+      "size_kb": 21,
+      "description": "Write-ups and teaching scripts from TryHackMe and PortSwigger lab work. Full write-ups at alzeaty1.github.io",
+      "stars": 0,
+      "updated_at": "2026-09-25T23:57:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ilsa54noor-alt/CTF-writeups",
+      "clone_url": "https://github.com/ilsa54noor-alt/CTF-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ilsa54noor-alt__CTF-writeups",
+      "size_kb": 34,
+      "description": "Write-ups from Hack The Box CTFs and TryHackMe Hacker Holiday rooms",
+      "stars": 0,
+      "updated_at": "2026-08-29T12:32:50Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DashingMonkey/dingtalk-mate",
+      "clone_url": "https://github.com/DashingMonkey/dingtalk-mate.git",
+      "dest": "/tmp/public-forensic-corpus/git/DashingMonkey__dingtalk-mate",
+      "size_kb": 1101,
+      "description": "钉钉本地只读监听与 AI 代码取证应答台",
+      "stars": 0,
+      "updated_at": "2026-12-18T16:05:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dos2un1x/command-hub",
+      "clone_url": "https://github.com/dos2un1x/command-hub.git",
+      "dest": "/tmp/public-forensic-corpus/git/dos2un1x__command-hub",
+      "size_kb": 1468,
+      "description": "Linux / Windows / macOS / Kubernetes / DevOps / SRE / 安全 / 云平台 / 数据工程 / 编程语言 / 可观测性 / 网络工程 / 虚拟化 / AI 与 MLOps / Office / SQL 中文速查与故障诊断栈；20 个分支、2,779 篇内容。",
+      "stars": 0,
+      "updated_at": "2026-12-13T02:35:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "SheldonParsons/VeriForge",
+      "clone_url": "https://github.com/SheldonParsons/VeriForge.git",
+      "dest": "/tmp/public-forensic-corpus/git/SheldonParsons__VeriForge",
+      "size_kb": 15701,
+      "description": "面向 AI Agent 的 Web 测试工作流 Skill：以需求分析为核心，贯通历史知识、可执行用例、页面取证、测试执行、BUG 复验与知识沉淀，支持多项目、多会话协作。",
+      "stars": 0,
+      "updated_at": "2026-11-04T01:38:22Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mirzaworld/cybersecurity-portfolio",
+      "clone_url": "https://github.com/mirzaworld/cybersecurity-portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/mirzaworld__cybersecurity-portfolio",
+      "size_kb": 12,
+      "description": "Cybersecurity portfolio hub: GRC, detection engineering, network, wireless and Linux security work from an MS in Cybersecurity at Northeastern University",
+      "stars": 0,
+      "updated_at": "2026-12-19T02:33:49Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 66710, \"question_units\": 70812, \"modalities\": {\"network\": 32135, \"ics_ot\": 16082, \"program_reverse\": 13784, \"stego_media\": 22776, \"encrypted_archive\": 14519, \"server_linux\": 20454, \"disk\": 16844, \"other\": 5283, \"vehicle\": 19751, \"memory\": 18687, \"mobile\": 6854, \"database\": 7191, \"email\": 20194, \"drone\": 461, \"windows\": 9525, \"iot\": 2907, \"macos_host\": 1397, \"cloud\": 2457}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 121 targets WebView2 Teams/M365/Azure/Entra/OAuth/passkey artifacts, AI assistant/Copilot evidence, cloud-storage placeholders, and domestic Chinese equivalents. Round 120 targeted OneDrive/Teams/npm supply-chain/Windows Recall/Hello evidence. Evidence remains outside git; only provenance and indexes are committed."
+}
