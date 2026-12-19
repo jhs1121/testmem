@@ -88,8 +88,10 @@ except ImportError:
 
 try:
     from .quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
+    from .smb3_forensics import analyze_smb3_streams as analyze_smb3_encrypted_streams, write_smb3_handoff
 except ImportError:
     from quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
+    from smb3_forensics import analyze_smb3_streams as analyze_smb3_encrypted_streams, write_smb3_handoff
 
 conf.verb = 0
 
@@ -3726,7 +3728,7 @@ def analyze_raw_ntlmssp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, .
     seen: set[str] = set()
     for stream_key, directions in streams.items():
         challenges: list[dict[str, Any]] = []
-        pending_type3: list[dict[str, Any]] = []
+        type3_events: list[dict[str, Any]] = []
         for direction, segments in directions.items():
             data, truncated = assemble_segments(segments)
             src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
@@ -3742,52 +3744,62 @@ def analyze_raw_ntlmssp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, .
                     target_name_raw = ntlm_security_buffer(token, 12)
                     challenges.append({"challenge": token[24:32], "target_name_raw": target_name_raw, "src": src, "dst": dst, "timestamp": first_seen})
                 elif message_type == 3 and len(token) >= 64:
-                    challenge_info = challenges[-1] if challenges else {}
-                    challenge = bytes(challenge_info.get("challenge") or b"")
-                    nt_response = ntlm_security_buffer(token, 20)
-                    lm_response = ntlm_security_buffer(token, 12)
-                    domain_raw = ntlm_security_buffer(token, 28)
-                    user_raw = ntlm_security_buffer(token, 36)
-                    workstation_raw = ntlm_security_buffer(token, 44)
-                    flags = struct.unpack("<I", token[60:64])[0] if len(token) >= 64 else 1
-                    encoding = "utf-16-le" if flags & 1 else "latin1"
-                    username = user_raw.decode(encoding, "replace")
-                    domain = domain_raw.decode(encoding, "replace")
-                    workstation = workstation_raw.decode(encoding, "replace")
-                    target_name = bytes(challenge_info.get("target_name_raw") or b"").decode("utf-16-le", "replace").strip("\x00")
-                    row = {
-                        "timestamp": first_seen,
-                        "src": src,
-                        "dst": dst,
-                        "sport": sport,
-                        "dport": dport,
-                        "host": "",
-                        "path": "",
-                        "transport": "raw_tcp_ntlmssp",
-                        "username": username,
-                        "domain": domain,
-                        "authentication_domain": domain,
-                        "workstation": workstation,
-                        "server_challenge": challenge.hex(),
-                        "target_name": target_name,
-                        "lm_response_length": len(lm_response),
-                        "nt_response_length": len(nt_response),
-                        "token_offset": match.start(),
-                        "stream_truncated": bool(truncated),
-                        "manual_next_step": "NTLMSSP authentication material carved from raw TCP/SMB bytes. Pair the row with packet context and validate direction; hashcat string is evidence, not proof of successful relay or cracking.",
-                    }
-                    if len(nt_response) > 16 and challenge:
-                        nt_proof = nt_response[:16].hex()
-                        blob = nt_response[16:].hex()
-                        row["hashcat_mode"] = "5600"
-                        row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_proof}:{blob}"
-                    elif len(nt_response) == 24 and challenge:
-                        row["hashcat_mode"] = "5500"
-                        row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_response.hex()}"
-                    fingerprint = row.get("hashcat_format") or f"{src}|{match.start()}|{username}"
-                    if fingerprint not in seen:
-                        seen.add(fingerprint)
-                        rows.append(row)
+                    type3_events.append({"direction": direction, "segments": segments, "data": data, "truncated": truncated, "match": match, "token": token, "first_seen": first_seen})
+        for event in type3_events:
+            direction = event["direction"]
+            segments = event["segments"]
+            data = event["data"]
+            truncated = event["truncated"]
+            match = event["match"]
+            token = event["token"]
+            first_seen = event["first_seen"]
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            challenge_info = challenges[-1] if challenges else {}
+            challenge = bytes(challenge_info.get("challenge") or b"")
+            nt_response = ntlm_security_buffer(token, 20)
+            lm_response = ntlm_security_buffer(token, 12)
+            domain_raw = ntlm_security_buffer(token, 28)
+            user_raw = ntlm_security_buffer(token, 36)
+            workstation_raw = ntlm_security_buffer(token, 44)
+            flags = struct.unpack("<I", token[60:64])[0] if len(token) >= 64 else 1
+            encoding = "utf-16-le" if flags & 1 else "latin1"
+            username = user_raw.decode(encoding, "replace")
+            domain = domain_raw.decode(encoding, "replace")
+            workstation = workstation_raw.decode(encoding, "replace")
+            target_name = bytes(challenge_info.get("target_name_raw") or b"").decode("utf-16-le", "replace").strip("\x00")
+            row = {
+                "timestamp": first_seen,
+                "src": src,
+                "dst": dst,
+                "sport": sport,
+                "dport": dport,
+                "host": "",
+                "path": "",
+                "transport": "raw_tcp_ntlmssp",
+                "username": username,
+                "domain": domain,
+                "authentication_domain": domain,
+                "workstation": workstation,
+                "server_challenge": challenge.hex(),
+                "target_name": target_name,
+                "lm_response_length": len(lm_response),
+                "nt_response_length": len(nt_response),
+                "token_offset": match.start(),
+                "stream_truncated": bool(truncated),
+                "manual_next_step": "NTLMSSP authentication material carved from raw TCP/SMB bytes. Pair the row with packet context and validate direction; hashcat string is evidence, not proof of successful relay or cracking.",
+            }
+            if len(nt_response) > 16 and challenge:
+                nt_proof = nt_response[:16].hex()
+                blob = nt_response[16:].hex()
+                row["hashcat_mode"] = "5600"
+                row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_proof}:{blob}"
+            elif len(nt_response) == 24 and challenge:
+                row["hashcat_mode"] = "5500"
+                row["hashcat_format"] = f"{username}::{domain}:{challenge.hex()}:{nt_response.hex()}"
+            fingerprint = row.get("hashcat_format") or f"{src}|{match.start()}|{username}"
+            if fingerprint not in seen:
+                seen.add(fingerprint)
+                rows.append(row)
     return rows
 
 
@@ -10119,6 +10131,20 @@ def main() -> int:
     indicators.extend(numbered_frame_rows)
     binary_chunk_rows = analyze_binary_chunk_events(binary_chunk_events, output_dir)
     indicators.extend(binary_chunk_rows)
+    smb3_summaries, smb3_decrypted_messages, smb3_reconstructed_files = analyze_smb3_encrypted_streams(tcp_streams, output_dir)
+    for row in smb3_summaries:
+        if row.get("decryption_key_recovered"):
+            endpoints = row.get("endpoints") or []
+            indicators.append({"timestamp": "", "type": "smb3_encrypted_traffic_decrypted", "severity": "critical", "src": "", "dst": "", "answer_candidate": f"{row.get('domain','')}\\{row.get('username','')}", "evidence": f"SMB3 {row.get('dialect')} transform traffic decrypted; {row.get('decrypted_messages',0)} messages, {row.get('reconstructed_file_count',0)} reconstructed files; endpoints {endpoints}", "manual_next_step": row.get("manual_next_step", "")})
+    for row in smb3_reconstructed_files:
+        if row.get("kind") == "smb3_reconstructed_file":
+            indicators.append({"timestamp": "", "type": "smb3_file_reconstructed", "severity": "high", "src": "", "dst": "", "answer_candidate": row.get("filename", ""), "evidence": f"{row.get('export_path')} size={row.get('size')} sha256={row.get('sha256')} contiguous={row.get('contiguous')}", "manual_next_step": row.get("manual_next_step", "")})
+    if smb3_summaries:
+        write_jsonl(output_dir / "network_smb3_encrypted_sessions.jsonl", smb3_summaries)
+        write_jsonl(output_dir / "network_smb3_decrypted_messages.jsonl", smb3_decrypted_messages)
+        write_jsonl(output_dir / "network_smb3_reconstructed_files.jsonl", smb3_reconstructed_files)
+        write_smb3_handoff(smb3_summaries, smb3_decrypted_messages, output_dir)
+
     quic_initial_rows = analyze_quic_initial_events(quic_initial_events, output_dir, parse_tls_client_hello)
     for row in quic_initial_rows:
         if row.get("server_name"):
@@ -11148,6 +11174,10 @@ def main() -> int:
         "gtp_messages": len(gtp_rows),
         "arp_messages": len(arp_rows),
         "quic_long_headers": len(quic_rows),
+        "smb3_encrypted_sessions": len(smb3_summaries),
+        "smb3_decrypted_sessions": sum(1 for row in smb3_summaries if row.get("decryption_key_recovered")),
+        "smb3_decrypted_messages": len(smb3_decrypted_messages),
+        "smb3_reconstructed_files": len(smb3_reconstructed_files),
         "quic_initial_decrypted_connections": sum(1 for row in quic_initial_rows if row.get("client_hello_parsed")),
         "quic_initial_clienthellos": sum(1 for row in quic_initial_rows if row.get("server_name")),
         "wireguard_messages": len(wireguard_rows),

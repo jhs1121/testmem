@@ -1,0 +1,71 @@
+{
+  "name": "SMB3 encrypted traffic decryption and file reconstruction",
+  "validated_at": "2026-12-19",
+  "public_fixture": {
+    "path": "/tmp/public-forensic-corpus/git/GohEeEn__CTFs-Write-Up/HackyHoliday2021/forensics/Stolen_Research/src/stolen.pcapng",
+    "source": "HackyHoliday 2021 Stolen Research public capture in GohEeEn/CTFs-Write-Up",
+    "size_bytes": 2616436,
+    "reference_writeup": "https://medium.com/maverislabs/decrypting-smb3-traffic-with-just-a-pcap-absolutely-maybe-712ed23ff6a2"
+  },
+  "validated_behavior": [
+    "SMB3.1.1 pre-authentication integrity hash sequence: negotiate request, negotiate response, session-setup type1, type2 and type3",
+    "NTLMv2 challenge/proof extraction with hashcat mode-5600 handoff output",
+    "NTLMv2 proof verification before accepting a password or NT-hash candidate",
+    "exported session key recovery through RC4 key exchange",
+    "pass-the-hash operation using the correct 16-byte NT hash without knowing the plaintext password",
+    "SP800-108 SMB3.1.1 key derivation using SMBC2SCipherKey/SMBS2CCipherKey labels and preauth context",
+    "AES-CCM transform-header decryption with authentication-tag verification",
+    "AES-128/256 CCM/GCM transform decryption primitives with synthetic authenticated round-trip tests",
+    "raw decrypted SMB2 message export with direction, packet index, stream offset, transform index, size and SHA256",
+    "CREATE/READ semantic correlation and exact-offset file reconstruction",
+    "secret redaction: plaintext password, NT hash and exported session key are not written to normal result rows; recovered keys are available only in a chmod-600 controlled analyst continuation export"
+  ],
+  "observed_exact_results": {
+    "identity": "JUPITER\\Administrator",
+    "dialect": "0x311",
+    "encrypted_transform_messages": 333,
+    "decrypted_messages": 333,
+    "all_transforms_authenticated": true,
+    "nt_hash_only_decryption_messages": 333,
+    "reconstructed_filename": "research.png",
+    "reconstructed_size": 1194750,
+    "reconstructed_sha256": "e475906877203bcd827d25ad44d279145a97c38dab3f1bccbcb20f21b4c97d0f",
+    "reconstructed_magic": "89504e470d0a1a0a",
+    "png_dimensions": "2591x1401 RGBA",
+    "visual_public_flag": "CTF{secret_research_facility}",
+    "contiguous": true,
+    "size_matches_create_response": true
+  },
+  "manual_handoff_properties": [
+    "smb3_analyst_handoff.md/json explains missing-key paths and supplies NTLMv2 hashcat lines when decryption is impossible",
+    "decrypted .smb payloads remain available for Wireshark/impacket semantic inspection",
+    "reconstructed file rows include fragment offsets, SMB message IDs, packet indexes, transform indexes, per-fragment hashes and contiguity warnings",
+    "smb3_session_keys.controlled.json is chmod 600, clearly labeled, and contains only the keys needed to continue decrypting evidence traffic in Wireshark/protocol tooling"
+  ],
+  "caveats": [
+    "Decryption requires an exported session key, an NTLMv2-valid plaintext password, or the correct NT hash; encrypted SMB3 cannot be decrypted from the capture alone when authentication uses a strong uncrackable secret.",
+    "Real public validation currently uses AES-128-CCM. AES-GCM and AES-256 variants pass synthetic authenticated round-trip tests but still need public real-world captures for end-to-end regression validation.",
+    "Kerberos/NTLMv1/no-key-exchange/session-binding variants need additional public samples.",
+    "The HackyHoliday password is a public CTF credential documented by the original writeup; it is used only as fixture evidence."
+  ],
+  "tests": [
+    "sidecar/tests/test_network_smb3.py::test_smb3_public_capture_decrypts_and_reconstructs_file",
+    "sidecar/tests/test_network_smb3.py::test_smb3_ntlmv2_key_derivation_matches_public_writeup",
+    "sidecar/tests/test_network_smb3.py::test_smb30_public_capture_decrypts_pipe_payloads"
+  ],
+  "test_result": "4 passed",
+  "additional_public_fixture": {
+    "path": "/tmp/public-forensic-corpus/git/MrGl1tchNu11__LappungCTF-Vol3.0-Archive/Final/Forensic/Stone World/attachments/ws01_int.pcapng",
+    "source": "LappungCTF Vol3.0 Stone World public challenge artifacts",
+    "dialect": "0x300",
+    "identity": "stone.world\\ishigami.senku",
+    "password_provenance": "public NTLMv2 challenge recovered from capture; password einstein1 recovered locally with the public rockyou wordlist",
+    "decrypted_sessions": 2,
+    "decrypted_messages": 50,
+    "pipe_payloads_reconstructed": [
+      "svcctl",
+      "samr"
+    ],
+    "note": "svcctl/samr are named-pipe byte streams and are exported as DCERPC intermediate evidence rather than normal files."
+  }
+}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -72,6 +73,9 @@ OUTPUT_TABLES = {
     "network_sip_signaling.jsonl": "network_sip_signaling",
     "network_sip_tcp.jsonl": "network_sip_tcp",
     "network_smb2_protocol.jsonl": "network_smb2_protocol",
+    "network_smb3_encrypted_sessions.jsonl": "network_smb3_encrypted_sessions",
+    "network_smb3_decrypted_messages.jsonl": "network_smb3_decrypted_messages",
+    "network_smb3_reconstructed_files.jsonl": "network_smb3_reconstructed_files",
     "network_socks_tunnels.jsonl": "network_socks_tunnels",
     "network_numbered_frame_reassembly.jsonl": "network_numbered_frame_reassembly",
     "network_binary_chunk_reassembly.jsonl": "network_binary_chunk_reassembly",
@@ -145,6 +149,29 @@ def run_network_analysis(case_path: str, evidence_id: int, timeout: int = 1800) 
     candidates = artifact_password_candidates(case_path, limit=120)
     if candidates:
         env["MACDFIR_NETWORK_PASSWORD_CANDIDATES"] = "\n".join(candidates)
+    nt_hashes: list[str] = []
+    try:
+        artifact_rows = conn.execute("SELECT storage_path FROM artifacts ORDER BY id DESC LIMIT 80").fetchall()
+        for artifact_row in artifact_rows:
+            if len(nt_hashes) >= 240:
+                break
+            try:
+                artifact_path = Path(artifact_row[0])
+                if not artifact_path.is_file() or artifact_path.stat().st_size > 64 * 1024 * 1024:
+                    continue
+                text = artifact_path.read_text(encoding="utf-8", errors="replace")[:12 * 1024 * 1024]
+            except Exception:
+                continue
+            for match in re.finditer(r"(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])", text):
+                value = match.group(0).lower()
+                if value not in nt_hashes:
+                    nt_hashes.append(value)
+                if len(nt_hashes) >= 240:
+                    break
+    except Exception:
+        pass
+    if nt_hashes:
+        env["MACDFIR_SMB3_NT_HASHES"] = ",".join(nt_hashes)
     update_job(conn, job_id, status="running", progress=10, message="解析 PCAP/PCAPNG 数据包")
     try:
         completed = subprocess.run(command, text=True, capture_output=True, timeout=timeout, env=env)
