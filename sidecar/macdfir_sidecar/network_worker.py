@@ -6605,6 +6605,15 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     stats["webshell_password_candidates"] = len(webshell_key_material["passwords"])
     object_rows: list[dict[str, Any]] = []
     object_bytes = 0
+    redis_rows: list[dict[str, Any]] = []
+    ftp_rows: list[dict[str, Any]] = []
+    postgres_rows: list[dict[str, Any]] = []
+    mysql_rows: list[dict[str, Any]] = []
+    mongodb_rows: list[dict[str, Any]] = []
+    ldap_rows: list[dict[str, Any]] = []
+    smb_rows: list[dict[str, Any]] = []
+    rdp_rows: list[dict[str, Any]] = []
+    krp_rows: list[dict[str, Any]] = []
     if object_dir is not None:
         object_dir.mkdir(parents=True, exist_ok=True)
     for key, directions in streams.items():
@@ -6889,24 +6898,33 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             src, sport, dst, dport = direction
             if sport == 6379 or dport == 6379:
                 indicators.append({"timestamp": first_seen, "type": "redis_traffic", "severity": "high", "src": src, "dst": dst, "sport": sport, "dport": dport, "evidence": clean_text(data, 500)})
-        redis_rows = analyze_redis_streams(assembled, object_dir)
-        indicators.extend(redis_rows)
-        ftp_rows = analyze_ftp_streams(assembled, object_dir)
-        indicators.extend(ftp_rows)
-        postgres_rows = analyze_postgres_streams(assembled)
-        indicators.extend(postgres_rows)
-        mysql_rows = analyze_mysql_streams(assembled)
-        indicators.extend(mysql_rows)
-        mongodb_rows = analyze_mongodb_streams(assembled)
-        indicators.extend(mongodb_rows)
-        ldap_rows = analyze_ldap_streams(assembled)
-        indicators.extend(ldap_rows)
-        smb_rows = analyze_smb_streams(assembled, object_dir)
-        indicators.extend(smb_rows)
-        rdp_rows = analyze_rdp_streams(assembled, object_dir)
-        indicators.extend(rdp_rows)
-        krp_rows = analyze_krp_streams(assembled, object_dir)
-        indicators.extend(krp_rows)
+        stream_redis_rows = analyze_redis_streams(assembled, object_dir)
+        indicators.extend(stream_redis_rows)
+        redis_rows.extend(stream_redis_rows)
+        stream_ftp_rows = analyze_ftp_streams(assembled, object_dir)
+        indicators.extend(stream_ftp_rows)
+        ftp_rows.extend(stream_ftp_rows)
+        stream_postgres_rows = analyze_postgres_streams(assembled)
+        indicators.extend(stream_postgres_rows)
+        postgres_rows.extend(stream_postgres_rows)
+        stream_mysql_rows = analyze_mysql_streams(assembled)
+        indicators.extend(stream_mysql_rows)
+        mysql_rows.extend(stream_mysql_rows)
+        stream_mongodb_rows = analyze_mongodb_streams(assembled)
+        indicators.extend(stream_mongodb_rows)
+        mongodb_rows.extend(stream_mongodb_rows)
+        stream_ldap_rows = analyze_ldap_streams(assembled)
+        indicators.extend(stream_ldap_rows)
+        ldap_rows.extend(stream_ldap_rows)
+        stream_smb_rows = analyze_smb_streams(assembled, object_dir)
+        indicators.extend(stream_smb_rows)
+        smb_rows.extend(stream_smb_rows)
+        stream_rdp_rows = analyze_rdp_streams(assembled, object_dir)
+        indicators.extend(stream_rdp_rows)
+        rdp_rows.extend(stream_rdp_rows)
+        stream_krp_rows = analyze_krp_streams(assembled, object_dir)
+        indicators.extend(stream_krp_rows)
+        krp_rows.extend(stream_krp_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
