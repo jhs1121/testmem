@@ -150,7 +150,7 @@ def main():
         'repositories': rows,
         'corpus_index': index_stats,
         'errors': errors,
-        'notes': 'Round 118 targets IIS module/applicationHost.config persistence, Sysmon behavioral telemetry, COM/CLSID hijacking, DPAPI-to-Chromium credential chains, malicious Windows services and .NET reverse-engineering handoffs, including domestic Chinese equivalents. Round 117 targeted GCP audit/OCI supply-chain/RTSP/CCTV/NTDS/domain-controller evidence. Evidence remains outside git; only provenance and indexes are committed.'',
+        'notes': 'Round 118 targets IIS module/applicationHost.config persistence, Sysmon behavioral telemetry, COM/CLSID hijacking, DPAPI-to-Chromium credential chains, malicious Windows services and .NET reverse-engineering handoffs, including domestic Chinese equivalents. Round 117 targeted GCP audit/OCI supply-chain/RTSP/CCTV/NTDS/domain-controller evidence. Evidence remains outside git; only provenance and indexes are committed.',
     }
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     print('saved', MANIFEST, 'cloned', cloned, 'failed', failed)
