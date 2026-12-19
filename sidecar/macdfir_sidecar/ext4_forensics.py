@@ -75,6 +75,42 @@ class Ext4Image:
         table = self.inode_table_block(group)
         return table * self.block_size + index * self.inode_size
 
+    def parse_inode_row(self, inode_data: bytes, inode: int, inode_offset: int) -> dict[str, Any] | None:
+        if len(inode_data) < min(self.inode_size, 0x98):
+            return None
+        mode = struct.unpack_from("<H", inode_data, 0)[0]
+        if mode == 0:
+            return None
+        size_low = struct.unpack_from("<I", inode_data, 0x04)[0]
+        size_high = struct.unpack_from("<I", inode_data, 0x6C)[0] if self.inode_size >= 0x70 else 0
+        row = {
+            "kind": "ext4_inode",
+            "inode": inode,
+            "inode_offset": inode_offset,
+            "mode_octal": oct(mode),
+            "file_type": "regular" if mode & 0xF000 == 0x8000 else "directory" if mode & 0xF000 == 0x4000 else "symlink" if mode & 0xF000 == 0xA000 else "other",
+            "size_bytes": size_low | (size_high << 32),
+            "links": struct.unpack_from("<H", inode_data, 0x1A)[0],
+            "atime": struct.unpack_from("<I", inode_data, 0x08)[0],
+            "ctime": struct.unpack_from("<I", inode_data, 0x0C)[0],
+            "mtime": struct.unpack_from("<I", inode_data, 0x10)[0],
+            "dtime": struct.unpack_from("<I", inode_data, 0x14)[0],
+            "flags": struct.unpack_from("<I", inode_data, 0x20)[0],
+            "generation": struct.unpack_from("<I", inode_data, 0x64)[0] if self.inode_size >= 0x68 else 0,
+        }
+        if self.inode_size >= 0x98:
+            extra_isize = struct.unpack_from("<H", inode_data, 0x80)[0]
+            row.update({
+                "extra_isize": extra_isize,
+                "ctime_extra_raw": struct.unpack_from("<I", inode_data, 0x84)[0],
+                "mtime_extra_raw": struct.unpack_from("<I", inode_data, 0x88)[0],
+                "atime_extra_raw": struct.unpack_from("<I", inode_data, 0x8C)[0],
+                "crtime": struct.unpack_from("<I", inode_data, 0x90)[0],
+                "crtime_extra_raw": struct.unpack_from("<I", inode_data, 0x94)[0],
+            })
+            row["crtime_extra_nanoseconds"] = row["crtime_extra_raw"] >> 2
+        return row
+
     def inode_row(self, inode: int) -> dict[str, Any] | None:
         try:
             offset = self.inode_offset(inode)
@@ -82,37 +118,34 @@ class Ext4Image:
             return None
         if offset + min(self.inode_size, 0x98) > len(self.data):
             return None
-        mode = struct.unpack_from("<H", self.data, offset)[0]
-        if mode == 0:
-            return None
-        size_low = struct.unpack_from("<I", self.data, offset + 0x04)[0]
-        size_high = struct.unpack_from("<I", self.data, offset + 0x6C)[0] if self.inode_size >= 0x70 else 0
-        row = {
-            "kind": "ext4_inode",
-            "inode": inode,
-            "inode_offset": offset,
-            "mode_octal": oct(mode),
-            "file_type": "regular" if mode & 0xF000 == 0x8000 else "directory" if mode & 0xF000 == 0x4000 else "symlink" if mode & 0xF000 == 0xA000 else "other",
-            "size_bytes": size_low | (size_high << 32),
-            "links": struct.unpack_from("<H", self.data, offset + 0x1A)[0],
-            "atime": struct.unpack_from("<I", self.data, offset + 0x08)[0],
-            "ctime": struct.unpack_from("<I", self.data, offset + 0x0C)[0],
-            "mtime": struct.unpack_from("<I", self.data, offset + 0x10)[0],
-            "dtime": struct.unpack_from("<I", self.data, offset + 0x14)[0],
-            "generation": struct.unpack_from("<I", self.data, offset + 0x64)[0] if self.inode_size >= 0x68 else 0,
-        }
-        if self.inode_size >= 0x98:
-            extra_isize = struct.unpack_from("<H", self.data, offset + 0x80)[0]
-            row.update({
-                "extra_isize": extra_isize,
-                "ctime_extra_raw": struct.unpack_from("<I", self.data, offset + 0x84)[0],
-                "mtime_extra_raw": struct.unpack_from("<I", self.data, offset + 0x88)[0],
-                "atime_extra_raw": struct.unpack_from("<I", self.data, offset + 0x8C)[0],
-                "crtime": struct.unpack_from("<I", self.data, offset + 0x90)[0],
-                "crtime_extra_raw": struct.unpack_from("<I", self.data, offset + 0x94)[0],
-            })
-            row["crtime_extra_nanoseconds"] = row["crtime_extra_raw"] >> 2
-        return row
+        return self.parse_inode_row(self.data[offset:offset + self.inode_size], inode, offset)
+
+    def inode_table_membership(self, filesystem_block: int) -> tuple[int, int] | None:
+        table_length = max(1, (self.inodes_per_group * self.inode_size + self.block_size - 1) // self.block_size)
+        for group in range(self.groups):
+            start = self.inode_table_block(group)
+            if start <= filesystem_block < start + table_length:
+                return group, filesystem_block - start
+        return None
+
+    def historical_inode_rows_from_block_copy(self, filesystem_block: int, block_copy: bytes) -> list[dict[str, Any]]:
+        membership = self.inode_table_membership(filesystem_block)
+        if not membership:
+            return []
+        group, table_block_index = membership
+        rows = []
+        slots_per_block = self.block_size // self.inode_size
+        for slot in range(slots_per_block):
+            local_index = table_block_index * slots_per_block + slot
+            if local_index >= self.inodes_per_group:
+                break
+            inode = group * self.inodes_per_group + local_index + 1
+            inode_data = block_copy[slot * self.inode_size:(slot + 1) * self.inode_size]
+            row = self.parse_inode_row(inode_data, inode, 0)
+            if row:
+                row["extent_mappings"] = [{"logical": logical, "physical": physical, "length": length} for logical, physical, length in self.extent_mappings_from_area(inode_data[0x28:0x28 + 60])]
+                rows.append(row)
+        return rows
 
     def regular_inodes(self, min_inode: int = 12, max_inodes: int = 250000) -> list[int]:
         output = []
@@ -150,37 +183,47 @@ class Ext4Image:
                 mappings.extend(self.parse_extent_block(child, depth - 1, depth_seen + 1))
         return sorted(mappings)
 
+    def extent_mappings_from_area(self, block_area: bytes) -> list[tuple[int, int, int]]:
+        mappings: list[tuple[int, int, int]] = []
+        if len(block_area) < 60:
+            return mappings
+        magic, entries, max_entries, depth, _generation = struct.unpack_from("<HHHHI", block_area, 0)
+        if magic == 0xF30A and entries <= max_entries:
+            if depth == 0:
+                for index in range(entries):
+                    logical, length_raw, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
+                    length = length_raw & 0x7FFF
+                    if length:
+                        mappings.append((logical, (high << 32) | low, length))
+                return mappings
+            for index in range(entries):
+                _logical, low, high, _unused = struct.unpack_from("<I I H H", block_area, 12 + 12 * index)
+                child = (high << 32) | low
+                if child:
+                    mappings.extend(self.parse_extent_block(child, depth - 1, 1))
+            return sorted(mappings)
+        # Legacy direct-block layout: no extent magic. Treat nonzero entries as direct blocks.
+        for logical, block in enumerate(struct.unpack("<15I", block_area)):
+            if block:
+                mappings.append((logical, block, 1))
+        return mappings
+
     def extent_mappings(self, inode: int) -> list[tuple[int, int, int]]:
         offset = self.inode_offset(inode)
         flags = struct.unpack_from("<I", self.data, offset + 0x20)[0]
         block_area = self.data[offset + 0x28:offset + 0x28 + 60]
-        mappings: list[tuple[int, int, int]] = []
         if not flags & 0x80000:
+            mappings: list[tuple[int, int, int]] = []
             for logical, block in enumerate(struct.unpack("<15I", block_area)):
                 if block:
                     mappings.append((logical, block, 1))
             return mappings
-        magic, entries, max_entries, depth, _generation = struct.unpack_from("<HHHHI", block_area, 0)
-        if magic != 0xF30A or entries > max_entries:
-            return mappings
-        if depth == 0:
-            for index in range(entries):
-                logical, length_raw, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
-                length = length_raw & 0x7FFF
-                if length:
-                    mappings.append((logical, (high << 32) | low, length))
-            return mappings
-        for index in range(entries):
-            _logical, low, high, _unused = struct.unpack_from("<I I H H", block_area, 12 + 12 * index)
-            child = (high << 32) | low
-            if child:
-                mappings.extend(self.parse_extent_block(child, depth - 1, 1))
-        return sorted(mappings)
+        return self.extent_mappings_from_area(block_area)
 
-    def read_inode_data(self, inode: int, size_bytes: int, max_bytes: int = 20 * 1024 * 1024) -> tuple[bytes, bool]:
+    def read_data_from_mappings(self, mappings: list[tuple[int, int, int]], size_bytes: int, max_bytes: int = 20 * 1024 * 1024) -> tuple[bytes, bool]:
         wanted = min(size_bytes, max_bytes)
         output = bytearray()
-        for logical, physical, length in self.extent_mappings(inode):
+        for logical, physical, length in mappings:
             for offset in range(length):
                 logical_block = logical + offset
                 block_start = logical_block * self.block_size
@@ -188,7 +231,6 @@ class Ext4Image:
                 if block_start >= wanted:
                     continue
                 source_start = (physical + offset) * self.block_size
-                source_end = min(source_start + self.block_size, len(self.data))
                 if source_start >= len(self.data):
                     continue
                 take = min(block_end, wanted) - block_start
@@ -198,6 +240,9 @@ class Ext4Image:
             if len(output) >= wanted:
                 break
         return bytes(output[:wanted]), size_bytes > max_bytes
+
+    def read_inode_data(self, inode: int, size_bytes: int, max_bytes: int = 20 * 1024 * 1024) -> tuple[bytes, bool]:
+        return self.read_data_from_mappings(self.extent_mappings(inode), size_bytes, max_bytes=max_bytes)
 
     def directory_entries(self, inode: int, max_entries: int = 5000) -> list[dict[str, Any]]:
         row = self.inode_row(inode)
@@ -656,6 +701,23 @@ def export_journal_tagged_blocks(journal: bytes, journal_rows: list[dict[str, An
     return exported
 
 
+def parse_directory_block_entries(block: bytes) -> list[dict[str, Any]]:
+    if len(block) < 24:
+        return []
+    entries = []
+    cursor = 0
+    while cursor + 8 <= len(block) and len(entries) < 512:
+        inode, rec_len, name_len, file_type = struct.unpack_from("<IHBB", block, cursor)
+        if rec_len < 8 or rec_len % 4 or cursor + rec_len > len(block):
+            break
+        name = block[cursor + 8:cursor + 8 + min(name_len, rec_len - 8)].split(b"\x00", 1)[0].decode("utf-8", "replace")
+        entries.append({"inode": inode, "name": name, "file_type": file_type, "entry_offset": cursor, "rec_len": rec_len})
+        cursor += rec_len
+    if len(entries) < 2 or entries[0].get("name") != "." or entries[1].get("name") != "..":
+        return []
+    return entries
+
+
 def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000, max_unallocated: int = 128 * 1024 * 1024, max_image_bytes: int = 1536 * 1024 * 1024) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if image_path.stat().st_size > max_image_bytes:
@@ -819,6 +881,134 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
             journal_rows, journal_metadata = parse_ext4_journal(journal_data)
             tagged_exports = export_journal_tagged_blocks(journal_data, journal_rows, int(journal_metadata.get("journal_block_size") or 4096), output_dir) if journal_rows else 0
             journal_metadata["tagged_block_exports"] = tagged_exports
+            journal_directory_rows: list[dict[str, Any]] = []
+            for journal_row in journal_rows:
+                if journal_row.get("kind") != "jbd2_descriptor":
+                    continue
+                entries_for_descriptor = []
+                for export in journal_row.get("tagged_block_exports") or []:
+                    try:
+                        payload = Path(export.get("export_path") or "").read_bytes()
+                    except OSError:
+                        continue
+                    parsed_entries = parse_directory_block_entries(payload)
+                    if not parsed_entries:
+                        continue
+                    directory_inode = parsed_entries[0].get("inode")
+                    for entry in parsed_entries:
+                        if not entry.get("inode") and not entry.get("name"):
+                            continue
+                        entry_row = {
+                            "kind": "jbd2_directory_entry",
+                            "sequence": journal_row.get("sequence"),
+                            "journal_block": export.get("journal_block"),
+                            "filesystem_block": export.get("filesystem_block"),
+                            "directory_inode": directory_inode,
+                            "inode": entry.get("inode"),
+                            "name": entry.get("name"),
+                            "file_type": entry.get("file_type"),
+                            "entry_offset": entry.get("entry_offset"),
+                            "export_path": export.get("export_path"),
+                            "manual_next_step": "Directory entry decoded from a journaled copy of a filesystem directory block. It represents the directory state captured in that journal transaction and may predate later deletion/renames; correlate sequence/commit time before using it as historical naming evidence.",
+                        }
+                        entries_for_descriptor.append(entry_row)
+                        journal_directory_rows.append(entry_row)
+                if entries_for_descriptor:
+                    journal_row["journal_directory_entry_count"] = len(entries_for_descriptor)
+            write_jsonl(output_dir / "ext4_journal_directory_entries.jsonl", journal_directory_rows)
+            journal_metadata["journal_directory_entries"] = len(journal_directory_rows)
+            commit_times = {row.get("sequence"): row.get("commit_time_utc") for row in journal_rows if row.get("kind") == "jbd2_commit"}
+            historical_inode_rows: list[dict[str, Any]] = []
+            for journal_row in journal_rows:
+                if journal_row.get("kind") != "jbd2_descriptor":
+                    continue
+                for export in journal_row.get("tagged_block_exports") or []:
+                    try:
+                        payload = Path(export.get("export_path") or "").read_bytes()
+                    except OSError:
+                        continue
+                    filesystem_block = int(export.get("filesystem_block") or 0)
+                    if not fs.inode_table_membership(filesystem_block):
+                        continue
+                    for inode_state in fs.historical_inode_rows_from_block_copy(filesystem_block, payload):
+                        inode_state.update({
+                            "kind": "jbd2_historical_inode",
+                            "sequence": journal_row.get("sequence"),
+                            "commit_time_utc": commit_times.get(journal_row.get("sequence"), ""),
+                            "journal_block": export.get("journal_block"),
+                            "filesystem_block": filesystem_block,
+                            "export_path": export.get("export_path"),
+                            "inode_offset": "relative-to-journaled-inode-table-copy",
+                        })
+                        historical_inode_rows.append(inode_state)
+            write_jsonl(output_dir / "ext4_journal_inode_states.jsonl", historical_inode_rows)
+            journal_metadata["journal_inode_states"] = len(historical_inode_rows)
+            journal_deleted_rows: list[dict[str, Any]] = []
+            journal_deleted_dir = output_dir / "ext4_journal_deleted_files"
+            names_by_inode: dict[int, list[dict[str, Any]]] = {}
+            for entry in journal_directory_rows:
+                inode_number = int(entry.get("inode") or 0)
+                if inode_number and entry.get("name") not in {"", ".", ".."}:
+                    names_by_inode.setdefault(inode_number, []).append(entry)
+            seen_recovery_keys = set()
+            for state in historical_inode_rows:
+                inode_number = int(state.get("inode") or 0)
+                size_bytes = int(state.get("size_bytes") or 0)
+                if not inode_number or state.get("file_type") != "regular" or size_bytes <= 0 or int(state.get("links") or 0) <= 0:
+                    continue
+                current_state = fs.inode_row(inode_number)
+                current_deleted = bool(current_state and int(current_state.get("dtime") or 0) and int(current_state.get("links") or 0) == 0)
+                current_changed = not current_state or current_deleted or int(current_state.get("generation") or 0) != int(state.get("generation") or 0) or int(current_state.get("size_bytes") or 0) != size_bytes
+                if not current_changed:
+                    continue
+                mappings = [(int(item.get("logical") or 0), int(item.get("physical") or 0), int(item.get("length") or 0)) for item in state.get("extent_mappings") or []]
+                if not mappings:
+                    continue
+                key = (inode_number, int(state.get("generation") or 0), size_bytes)
+                if key in seen_recovery_keys:
+                    continue
+                recovered, truncated = fs.read_data_from_mappings(mappings, size_bytes)
+                if not recovered or not any(recovered):
+                    continue
+                seen_recovery_keys.add(key)
+                journal_deleted_dir.mkdir(exist_ok=True)
+                digest = hashlib.sha256(recovered).hexdigest()
+                export_path = journal_deleted_dir / f"inode-{inode_number}-journal-{digest[:12]}.bin"
+                export_path.write_bytes(recovered)
+                names = names_by_inode.get(inode_number) or []
+                name = next((str(item.get("name")) for item in names if item.get("name")), "")
+                parent_inode = next((int(item.get("directory_inode") or 0) for item in names if item.get("directory_inode")), 0)
+                parent_path = inode_paths.get(parent_inode, "")
+                reconstructed_path = (parent_path.rstrip("/") + "/" + name) if parent_path and name else name
+                preview = ""
+                try:
+                    decoded = recovered[:4096].decode("utf-8")
+                    printable = sum(character.isprintable() or character in "\t\r\n" for character in decoded) / max(1, len(decoded))
+                    if printable > 0.7:
+                        preview = decoded[:1000]
+                except UnicodeDecodeError:
+                    pass
+                journal_deleted_rows.append({
+                    "kind": "ext4_journal_deleted_file_recovery",
+                    "inode": inode_number,
+                    "journal_inode_sequence": state.get("sequence"),
+                    "commit_time_utc": state.get("commit_time_utc"),
+                    "path": reconstructed_path,
+                    "name": name,
+                    "parent_inode": parent_inode,
+                    "file_size": size_bytes,
+                    "recovered_bytes": len(recovered),
+                    "truncated": truncated,
+                    "generation": state.get("generation"),
+                    "current_dtime": (current_state or {}).get("dtime"),
+                    "sha256": digest,
+                    "export_path": str(export_path),
+                    "text_preview": preview,
+                    "extent_mappings": state.get("extent_mappings") or [],
+                    "manual_next_step": "Reconstructed by combining a pre-deletion inode copy preserved in the ext4 journal with file data blocks still present in the current image. Metadata journaling does not journal file contents, so this is opportunistic recovery, not journal replay; verify content against hashes, timestamps, journal directory entries and overwrite/reuse risk before attribution.",
+                })
+            write_jsonl(output_dir / "ext4_journal_deleted_file_recovery.jsonl", journal_deleted_rows)
+            journal_metadata["journal_deleted_file_recoveries"] = len(journal_deleted_rows)
             journal_metadata["inode_size_bytes"] = journal_size
             journal_metadata["truncated"] = journal_truncated
             journal_export = output_dir / "ext4_journal.bin"
@@ -882,6 +1072,9 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "journal_rows": len(journal_rows),
         "journal_status": journal_metadata.get("status"),
         "journal_commits": journal_metadata.get("commits", 0),
+        "journal_directory_entries": journal_metadata.get("journal_directory_entries", 0),
+        "journal_inode_states": journal_metadata.get("journal_inode_states", 0),
+        "journal_deleted_file_recoveries": journal_metadata.get("journal_deleted_file_recoveries", 0),
         "unallocated_carved_objects": len(carved_rows),
         "git_objects_carved": sum(1 for row in carved_rows if row.get("object_kind", "").startswith("git_")),
         "chronoglyph_status": chronoglyph.get("status"),

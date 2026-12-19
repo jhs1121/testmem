@@ -99,6 +99,10 @@ def test_ext4_journal_commit_metadata(tmp_path):
     try:
         subprocess.run(["sudo", "sh", "-c", f"echo one > {mountpoint}/a.txt && echo two > {mountpoint}/b.txt"], check=True)
         subprocess.run(["sudo", "sync"], check=True)
+        subprocess.run(["sudo", "sh", "-c", f"echo victim-content > {mountpoint}/victim.txt"], check=True)
+        subprocess.run(["sudo", "sync"], check=True)
+        subprocess.run(["sudo", "rm", str(mountpoint / "victim.txt")], check=True)
+        subprocess.run(["sudo", "sync"], check=True)
     finally:
         subprocess.run(["sudo", "umount", str(mountpoint)], check=False)
 
@@ -118,3 +122,11 @@ def test_ext4_journal_commit_metadata(tmp_path):
     assert first_export["journal_offset"] > 0
     assert Path(first_export["export_path"]).stat().st_size == 4096
     assert Path(output / "ext4_journal.bin").stat().st_size > 0
+    journal_deleted = rows(output / "ext4_journal_deleted_file_recovery.jsonl")
+    victim = next((row for row in journal_deleted if row.get("name") == "victim.txt"), None)
+    assert victim is not None
+    assert victim["path"] == "/victim.txt"
+    assert victim["commit_time_utc"]
+    assert Path(victim["export_path"]).read_bytes() == b"victim-content\n"
+    historical = rows(output / "ext4_journal_inode_states.jsonl")
+    assert any(row["inode"] == victim["inode"] and row["links"] == 1 for row in historical)
