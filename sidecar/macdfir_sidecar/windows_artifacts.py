@@ -41,6 +41,7 @@ OUTPUT_TABLES = {
     "windows_lsa_secrets.jsonl": ("windows_lsa_secrets", "Windows LSA Secrets/Domain Cached Credentials"),
     "windows_gpp_cpasswords.jsonl": ("windows_gpp_cpasswords", "Windows GPP cpassword Credentials"),
     "windows_ntds_accounts.jsonl": ("windows_ntds_accounts", "NTDS.dit Offline Account Hashes"),
+    "windows_sysmon_analysis.jsonl": ("windows_sysmon_analysis", "Sysmon Behavioral Analysis"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

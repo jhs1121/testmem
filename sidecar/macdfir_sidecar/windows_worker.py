@@ -3848,6 +3848,112 @@ def scan_gpp_xml_files(root: Path, output_dir: Path, max_files: int = 500) -> tu
         controlled_path.chmod(0o600)
     return rows, errors
 
+SYSMON_EVENT_NAMES = {
+    1: "process_creation", 2: "file_creation_time_changed", 3: "network_connection", 4: "service_state_change", 5: "process_terminated", 6: "driver_loaded", 7: "image_loaded", 8: "create_remote_thread", 9: "raw_access_read", 10: "process_access", 11: "file_create", 12: "registry_object_create_delete", 13: "registry_value_set", 14: "registry_object_rename", 15: "file_create_stream_hash", 16: "sysmon_config_change", 17: "pipe_created", 18: "pipe_connected", 19: "wmi_filter_activity", 20: "wmi_consumer_activity", 21: "wmi_consumer_filter_binding", 22: "dns_query", 23: "file_delete", 24: "clipboard_change", 25: "process_tampering", 26: "file_delete_logged", 27: "file_block_executable", 28: "file_block_shredding", 29: "file_executable_detected",
+}
+
+
+def extract_sysmon_analysis_rows(evtx_jsonl: Path, max_rows: int = 50000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not evtx_jsonl.exists():
+        return rows
+    suspicious_parent_child = {
+        ("winword.exe", "cmd.exe"), ("winword.exe", "powershell.exe"), ("excel.exe", "cmd.exe"), ("excel.exe", "powershell.exe"), ("powerpnt.exe", "powershell.exe"), ("outlook.exe", "powershell.exe"), ("mshta.exe", "powershell.exe"), ("explorer.exe", "powershell.exe"), ("iexplore.exe", "cmd.exe"), ("iexplore.exe", "powershell.exe"), ("chrome.exe", "cmd.exe"), ("chrome.exe", "powershell.exe"), ("msedge.exe", "cmd.exe"), ("msedge.exe", "powershell.exe"), ("firefox.exe", "cmd.exe"), ("firefox.exe", "powershell.exe"),
+    }
+    lolbin_names = {"powershell.exe", "pwsh.exe", "cmd.exe", "rundll32.exe", "regsvr32.exe", "mshta.exe", "wmic.exe", "certutil.exe", "bitsadmin.exe", "installutil.exe", "msbuild.exe", "cscript.exe", "wscript.exe"}
+    def field(row: dict[str, Any], *names: str) -> str:
+        lowered = {str(key).lower().replace(" ", "").replace("_", ""): value for key, value in row.items()}
+        for name in names:
+            key = name.lower().replace(" ", "").replace("_", "")
+            value = lowered.get(key)
+            if value not in (None, ""):
+                return str(value)
+            for actual_key, actual_value in lowered.items():
+                if actual_key.endswith(key) and actual_value not in (None, ""):
+                    return str(actual_value)
+        return ""
+    try:
+        handle = evtx_jsonl.open(encoding="utf-8", errors="replace")
+    except OSError:
+        return rows
+    with handle:
+        for line in handle:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            provider_channel = (str(event.get("provider") or "") + " " + str(event.get("channel") or "")).lower()
+            if "sysmon" not in provider_channel:
+                continue
+            try:
+                event_id = int(str(event.get("event_id") or "0"))
+            except ValueError:
+                continue
+            kind = SYSMON_EVENT_NAMES.get(event_id, f"sysmon_event_{event_id}")
+            image = field(event, "Image", "ProcessImage")
+            image_name = image.rsplit("\\", 1)[-1].lower()
+            parent = field(event, "ParentImage", "ParentProcessImage")
+            parent_name = parent.rsplit("\\", 1)[-1].lower()
+            command = field(event, "CommandLine", "Command")
+            parent_command = field(event, "ParentCommandLine")
+            target = field(event, "TargetFilename", "TargetObject", "DestinationHostname", "DestinationIp", "QueryName", "ImageLoaded", "PipeName")
+            user = field(event, "User", "AccountName")
+            hashes = field(event, "Hashes")
+            signature = field(event, "Signature")
+            signed = field(event, "Signed")
+            combined = (command + " " + parent_command + " " + target).lower()
+            reasons: list[str] = []
+            severity = "info"
+            if (parent_name, image_name) in suspicious_parent_child:
+                reasons.append("office_or_browser_parent_spawning_script_shell")
+                severity = "critical"
+            if image_name in lolbin_names and any(token in combined for token in ("-enc", "-ec ", "frombase64string", "downloadstring", "invoke-expression", "iex ", "hidden", "bypass", "amsi", "reflection", "http://", "https://")):
+                reasons.append("lolbin_script_or_download_cradle")
+                severity = "critical" if any(token in combined for token in ("downloadstring", "frombase64string", "invoke-expression", "-enc")) else "high"
+            if event_id in {8, 10, 25}:
+                reasons.append("process_injection_or_tampering_primitive")
+                severity = "high"
+            if event_id in {19, 20, 21}:
+                reasons.append("wmi_persistence_primitive")
+                severity = "critical"
+            if event_id in {12, 13, 14} and any(token in target.lower() for token in ("\\run\\", "runonce", "image file execution options", "winlogon", "services\\")):
+                reasons.append("registry_persistence_location")
+                severity = "high"
+            if event_id in {11, 15, 23, 26, 27, 28, 29} and any(token in target.lower() for token in ("\\temp\\", "\\appdata\\", "\\programdata\\", "\\users\\public\\")):
+                reasons.append("user_writable_file_operation")
+                if severity == "info":
+                    severity = "medium"
+            if signed.lower() in {"false", "0"} and any(token in image.lower() for token in ("\\temp\\", "\\appdata\\", "\\programdata\\")):
+                reasons.append("unsigned_user_writable_binary")
+                if severity in {"info", "medium"}:
+                    severity = "high"
+            rows.append({
+                "record_type": "sysmon_semantic_event",
+                "kind": kind,
+                "severity": severity,
+                "timestamp": event.get("timestamp", ""),
+                "event_id": event_id,
+                "event_record_id": event.get("event_record_id", ""),
+                "computer": event.get("computer", ""),
+                "user": user,
+                "image": image,
+                "image_name": image_name,
+                "command_line": command[:2000],
+                "parent_image": parent,
+                "parent_command_line": parent_command[:1000],
+                "target": target[:2000],
+                "hashes": hashes,
+                "signature": signature,
+                "signed": signed,
+                "analysis_reasons": reasons,
+                "answer_candidate": target or image or command[:200],
+                "source_file": event.get("source_file", ""),
+                "manual_next_step": "Sysmon event normalized with behavior hints. Validate full EventData in the original EVTX row, correlate ProcessGuid/LogonId/network and file events, and treat heuristic reasons as leads rather than proof of maliciousness.",
+            })
+            if len(rows) >= max_rows:
+                break
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -3886,6 +3992,7 @@ def main() -> int:
         "lsa_secrets": output_dir / "windows_lsa_secrets.jsonl",
         "gpp_cpasswords": output_dir / "windows_gpp_cpasswords.jsonl",
         "ntds_accounts": output_dir / "windows_ntds_accounts.jsonl",
+        "sysmon": output_dir / "windows_sysmon_analysis.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -3908,7 +4015,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4138,6 +4245,9 @@ def main() -> int:
     rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
     append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
 
+    sysmon_rows = extract_sysmon_analysis_rows(output_paths["evtx"])
+    row_counts["sysmon"] += append_jsonl(output_paths["sysmon"], iter(sysmon_rows))
+
     for output_path in output_paths.values():
         if not output_path.exists():
             output_path.write_text("", encoding="utf-8")
@@ -4211,6 +4321,8 @@ def main() -> int:
         "gpp_cpassword_rows": row_counts["gpp_cpasswords"],
         "gpp_flag_candidates": sum(len(row.get("flag_candidates") or []) for row in gpp_rows),
         "ntds_account_rows": row_counts["ntds_accounts"],
+        "sysmon_analysis_rows": row_counts["sysmon"],
+        "sysmon_high_risk_rows": sum(1 for row in sysmon_rows if row.get("severity") in {"high", "critical"}),
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],

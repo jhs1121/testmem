@@ -1,0 +1,13 @@
+{
+  "validated_locally": true,
+  "source": "yug3009p/dfir-triage-automator sample Execution_exec_driveby_cve-2018-15982_sysmon_1_10.evtx",
+  "validated_results": {
+    "sysmon_rows": 2,
+    "critical_rows": 1,
+    "high_rows": 1,
+    "key_relationship": "Internet Explorer spawned cmd.exe",
+    "additional_lead": "process_access injection/tampering primitive"
+  },
+  "manual_continuation": "rows preserve timestamp, EventRecordID, image/parent, command lines, hashes, target and original EVTX source for manual ProcessGuid/network/file correlation",
+  "limitations": "heuristic reasons are leads rather than proof of maliciousness; full EventData remains in the flattened EVTX rows for deeper reconstruction"
+}
