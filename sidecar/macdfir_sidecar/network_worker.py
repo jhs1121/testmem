@@ -4838,6 +4838,240 @@ def parse_http2_direction(data: bytes, src: str, sport: int, dst: str, dport: in
     return events, stats
 
 
+TLS13_SECRET_LABELS = {
+    "CLIENT_HANDSHAKE_TRAFFIC_SECRET", "SERVER_HANDSHAKE_TRAFFIC_SECRET",
+    "CLIENT_TRAFFIC_SECRET_0", "SERVER_TRAFFIC_SECRET_0",
+    "EXPORTER_SECRET", "EARLY_EXPORTER_SECRET",
+}
+
+
+def tls13_hkdf_expand_label(secret: bytes, label: str, context: bytes, length: int) -> bytes:
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDFExpand
+    hash_algorithm = hashes.SHA384() if len(secret) == 48 else hashes.SHA256()
+    full_label = b"tls13 " + label.encode("ascii")
+    info = length.to_bytes(2, "big") + bytes([len(full_label)]) + full_label + bytes([len(context)]) + context
+    return HKDFExpand(algorithm=hash_algorithm, length=length, info=info).derive(secret)
+
+
+def tls13_record_nonce(iv: bytes, sequence: int) -> bytes:
+    nonce = bytearray(iv)
+    sequence_bytes = sequence.to_bytes(8, "big")
+    for index in range(8):
+        nonce[-8 + index] ^= sequence_bytes[index]
+    return bytes(nonce)
+
+
+def tls13_key_iv(secret: bytes) -> tuple[bytes, bytes, str]:
+    key_length = 32 if len(secret) == 48 else 16
+    key = tls13_hkdf_expand_label(secret, "key", b"", key_length)
+    iv = tls13_hkdf_expand_label(secret, "iv", b"", 12)
+    return key, iv, "aes-256-gcm-sha384" if len(secret) == 48 else "aes-128-gcm-sha256"
+
+
+def tls13_parse_records(data: bytes) -> tuple[list[dict[str, Any]], bool]:
+    pos = 0
+    records: list[dict[str, Any]] = []
+    while pos + 5 <= len(data):
+        record_type = data[pos]
+        version = int.from_bytes(data[pos + 1:pos + 3], "big")
+        length = int.from_bytes(data[pos + 3:pos + 5], "big")
+        if record_type not in {20, 21, 22, 23} or version < 0x0300 or version > 0x0304 or length > 16384 + 4096 or pos + 5 + length > len(data):
+            break
+        records.append({"offset": pos, "record_type": record_type, "version": version, "header": data[pos:pos + 5], "payload": data[pos + 5:pos + 5 + length]})
+        pos += 5 + length
+    return records, pos < len(data)
+
+
+def tls13_client_randoms(data: bytes) -> list[bytes]:
+    records, _ = tls13_parse_records(data)
+    randoms = []
+    for record in records:
+        if record.get("record_type") != 22:
+            continue
+        payload = bytes(record.get("payload") or b"")
+        if len(payload) >= 38 and payload[0] == 1:
+            declared = int.from_bytes(payload[1:4], "big")
+            if declared + 4 <= len(payload):
+                randoms.append(payload[6:38])
+    return randoms
+
+
+def tls13_keylog_entries(output_dir: Path) -> dict[bytes, list[dict[str, Any]]]:
+    entries: dict[bytes, list[dict[str, Any]]] = {}
+    for path in output_dir.rglob("*"):
+        if not path.is_file() or path.stat().st_size > 8 * 1024 * 1024:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        if "TRAFFIC_SECRET" not in text:
+            continue
+        for line in text.splitlines():
+            parts = line.strip().split()
+            if len(parts) != 3 or parts[0] not in TLS13_SECRET_LABELS:
+                continue
+            try:
+                client_random = bytes.fromhex(parts[1])
+                secret = bytes.fromhex(parts[2])
+            except ValueError:
+                continue
+            if len(client_random) != 32 or len(secret) not in {32, 48}:
+                continue
+            entries.setdefault(client_random, []).append({"label": parts[0], "secret": secret, "keylog_source": str(path)})
+    return entries
+
+
+def tls13_content_type_and_body(plaintext: bytes) -> tuple[int, bytes]:
+    for index in range(len(plaintext) - 1, -1, -1):
+        if plaintext[index] != 0:
+            return plaintext[index], plaintext[:index]
+    return 0, b""
+
+
+def tls13_dns_question(message: bytes) -> dict[str, Any] | None:
+    if len(message) < 12:
+        return None
+    qdcount = int.from_bytes(message[4:6], "big")
+    if qdcount < 1:
+        return None
+    pos = 12
+    labels = []
+    while pos < len(message):
+        length = message[pos]
+        pos += 1
+        if length == 0:
+            break
+        if length & 0xC0 or pos + length > len(message):
+            return None
+        labels.append(message[pos:pos + length].decode("ascii", "replace"))
+        pos += length
+    if pos + 4 > len(message):
+        return None
+    qtype = int.from_bytes(message[pos:pos + 2], "big")
+    qclass = int.from_bytes(message[pos + 2:pos + 4], "big")
+    return {"transaction_id": int.from_bytes(message[:2], "big"), "flags": int.from_bytes(message[2:4], "big"), "query": ".".join(labels), "qtype": qtype, "qclass": qclass}
+
+
+def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
+    except Exception:
+        return [], [], []
+    keylogs = tls13_keylog_entries(output_dir)
+    if not keylogs:
+        return [], [], []
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    tls_dns_rows: list[dict[str, Any]] = []
+    plaintext_dir = output_dir / "tls13_plaintext"
+    exported = 0
+    for connection_key, directions in tcp_streams.items():
+        assembled_directions = {}
+        matched_random = b""
+        client_direction = None
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments)
+            assembled_directions[direction] = (assembled, truncated, segments)
+            for candidate in keylogs:
+                if candidate in assembled[:256 * 1024] or candidate in tls13_client_randoms(assembled):
+                    matched_random = candidate
+                    client_direction = direction
+        if not matched_random or client_direction is None:
+            continue
+        entries = keylogs[matched_random]
+        for direction, (assembled, truncated, segments) in assembled_directions.items():
+            records, record_parse_truncated = tls13_parse_records(assembled)
+            encrypted_records = [record for record in records if record.get("record_type") == 23]
+            if not encrypted_records:
+                continue
+            src, sport, dst, dport = direction
+            role = "client" if direction == client_direction else "server"
+            role_prefix = "CLIENT_" if role == "client" else "SERVER_"
+            key_candidates = []
+            for entry in entries:
+                label = str(entry.get("label") or "")
+                if not label.startswith(role_prefix):
+                    continue
+                secret = bytes(entry.get("secret") or b"")
+                key, iv, algorithm = tls13_key_iv(secret)
+                aeads = [AESGCM(key)]
+                if len(secret) == 32:
+                    aeads.append(ChaCha20Poly1305(key))
+                key_candidates.append({"label": label, "aeads": aeads, "iv": iv, "algorithm": algorithm, "sequence": 0})
+            if not key_candidates:
+                continue
+            failures = 0
+            for ordinal, record in enumerate(encrypted_records):
+                plaintext = None
+                selected = None
+                selected_algorithm = ""
+                # First try the expected next sequence under each traffic secret.
+                for candidate in key_candidates:
+                    for aead in candidate["aeads"]:
+                        try:
+                            candidate_plain = aead.decrypt(tls13_record_nonce(candidate["iv"], candidate["sequence"]), bytes(record["payload"]), bytes(record["header"]))
+                        except Exception:
+                            continue
+                        plaintext = candidate_plain
+                        selected = candidate
+                        selected_algorithm = "chacha20-poly1305" if aead is candidate["aeads"][-1] and len(candidate["aeads"]) > 1 else candidate["algorithm"]
+                        break
+                    if plaintext is not None:
+                        break
+                if plaintext is None:
+                    # Recover after capture loss without assuming packet-level TLS
+                    # records are contiguous.
+                    for candidate in key_candidates:
+                        for sequence in range(0, min(candidate["sequence"] + 8, 256)):
+                            if sequence == candidate["sequence"]:
+                                continue
+                            for aead in candidate["aeads"]:
+                                try:
+                                    candidate_plain = aead.decrypt(tls13_record_nonce(candidate["iv"], sequence), bytes(record["payload"]), bytes(record["header"]))
+                                except Exception:
+                                    continue
+                                plaintext = candidate_plain
+                                selected = candidate
+                                selected_algorithm = "chacha20-poly1305" if aead is candidate["aeads"][-1] and len(candidate["aeads"]) > 1 else candidate["algorithm"]
+                                candidate["sequence"] = sequence
+                                break
+                            if plaintext is not None:
+                                break
+                        if plaintext is not None:
+                            break
+                if plaintext is None or selected is None:
+                    failures += 1
+                    continue
+                sequence = int(selected["sequence"])
+                selected["sequence"] += 1
+                inner_type, content = tls13_content_type_and_body(plaintext)
+                export_path = ""
+                if exported < 120 and content:
+                    plaintext_dir.mkdir(parents=True, exist_ok=True)
+                    safe = f"tls13_{role}_{ordinal:04d}_{inner_type:02x}_{hashlib.sha256(content).hexdigest()[:12]}.bin"
+                    target = plaintext_dir / safe
+                    target.write_bytes(content)
+                    export_path = str(target)
+                    exported += 1
+                row = {"kind": "tls13_decrypted_record", "protocol": "TLS1.3", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "direction_role": role, "record_ordinal": ordinal, "record_offset": record.get("offset"), "ciphertext_bytes": len(record.get("payload") or b""), "plaintext_bytes": len(content), "inner_content_type": inner_type, "secret_label": selected["label"], "secret_label_hash": hashlib.sha256(selected["label"].encode()).hexdigest()[:16], "sequence_number": sequence, "cipher_suite": selected_algorithm, "plaintext_sha256": hashlib.sha256(content).hexdigest(), "exported_path": export_path, "stream_truncated": truncated or record_parse_truncated, "connection_key": repr(connection_key), "manual_next_step": "TLS 1.3 record was authenticated with a keylog traffic secret using the record header as AEAD AAD. Secret material is intentionally not exported. Inner content type and padding were stripped; validate capture loss, key updates and TCP reassembly before treating all decrypted records as a complete application stream."}
+                rows.append(row)
+                if content:
+                    decoded_sources.append({"kind": "tls13_decrypted_application_data" if inner_type == 23 else "tls13_decrypted_handshake" if inner_type == 22 else "tls13_decrypted_inner", "protocol": "TLS1.3", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": row["timestamp"], "payload": content, "exported_path": export_path})
+                if inner_type == 23 and len(content) >= 14:
+                    dns_length = int.from_bytes(content[:2], "big")
+                    if dns_length and dns_length <= len(content) - 2:
+                        question = tls13_dns_question(content[2:2 + dns_length])
+                        if question:
+                            dns_row = {"timestamp": row["timestamp"], "type": "dns_query" if not int(question["flags"]) & 0x8000 else "dns_response", "src": src, "dst": dst, "query": question["query"], "response_code": 0, "qtype": question["qtype"], "is_response": 1 if int(question["flags"]) & 0x8000 else 0, "dns_id": question["transaction_id"], "packet_index": "", "transport": "dns-over-tls13", "tls_sequence_number": sequence}
+                            tls_dns_rows.append(dns_row)
+                            decoded_sources.append({"kind": "dns_over_tls13_query", "protocol": "DNS-over-TLS", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": row["timestamp"], "dns_id": question["transaction_id"], "qname": question["query"], "payload": content[2:2 + dns_length]})
+            if failures:
+                rows.append({"kind": "tls13_decryption_gap", "protocol": "TLS1.3", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "connection_key": repr(connection_key), "manual_next_step": "Some outer application-data records did not authenticate with the available keylog secrets. This may indicate capture loss, TLS key update, wrong keylog/session matching, a non-AES-GCM cipher suite, or TCP reassembly ambiguity."})
+    return rows, decoded_sources, tls_dns_rows
+
+
 def parse_websocket_frames(data: bytes) -> tuple[list[dict[str, Any]], bool, int]:
     header_end = data.find(b"\r\n\r\n")
     if header_end < 0:
@@ -9110,6 +9344,15 @@ def main() -> int:
         indicators.append({"timestamp": identity_rows[0].get("timestamp", ""), "type": "http_json_identity_batch_summary", "severity": "medium", "identity_count": len(identity_rows), "username_md5": writeup_username_md5, "idcard_md5": writeup_idcard_md5, "combined_md5": writeup_combined_md5, "idcard_time_ordered_concat_md5": idcard_time_concat_md5, "username_time_ordered_concat_md5": username_time_concat_md5, "hash_variants": variants, "answer_candidate": writeup_combined_md5, "evidence": f"{len(identity_rows)} HTTP JSON username/idcard records; preferred answer is comma-joined batch style md5(idcard_md5 + trailing-comma username_md5), with concatenated/newline/lexicographic variants retained"})
     smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams, output_dir)
     indicators.extend(smtp_indicators)
+    tls13_rows, tls13_decoded_sources, tls13_dns_rows = analyze_tls13_keylog_decryption(tcp_streams, output_dir)
+    if tls13_rows:
+        write_jsonl(output_dir / "network_tls13_decrypted_records.jsonl", tls13_rows)
+    if tls13_dns_rows:
+        dns_http.extend(tls13_dns_rows)
+        counts["dns"] += sum(1 for row in tls13_dns_rows if row.get("type") == "dns_query")
+    stream_stats["tls13_decrypted_records"] = sum(1 for row in tls13_rows if row.get("kind") == "tls13_decrypted_record")
+    stream_stats["tls13_decryption_gaps"] = sum(1 for row in tls13_rows if row.get("kind") == "tls13_decryption_gap")
+    stream_stats["dns_over_tls13_queries"] = sum(1 for row in tls13_dns_rows if row.get("type") == "dns_query")
     if smtp_packet_credential_pairs:
         packet_users = [item[0] for item in smtp_packet_credential_pairs]
         packet_passwords = [item[1] for item in smtp_packet_credential_pairs]
@@ -9234,6 +9477,7 @@ def main() -> int:
     decoded_sources.extend(webshell_decoded_rows)
     decoded_sources.extend(http2_decoded_sources)
     decoded_sources.extend(websocket_decoded_sources)
+    decoded_sources.extend(tls13_decoded_sources)
     decoded_sources.extend(dns_encoded_payloads)
     for row in syn_burst_rows:
         if row.get("kind") == "syn_burst_covert_channel_summary" and row.get("decoded_text"):
@@ -9715,8 +9959,6 @@ def main() -> int:
             encoding = "hex"
         elif len(first) >= 8 and len(first) <= 120 and re.fullmatch(r"[A-Za-z2-7]+", first):
             encoding = "base32"
-        if encoding == "base32" and re.fullmatch(r"\d{1,3}[A-Za-z2-7]{6,120}", first):
-            continue
         if encoding:
             unordered_dns_groups[(suffix, encoding, str(row.get("src") or ""), str(row.get("dst") or ""))].append({"label": lowered if encoding == "base32" else first.lower(), "timestamp": str(row.get("timestamp") or ""), "dns_id": int(row.get("dns_id") or 0), "packet_index": int(row.get("packet_index") or 0), "query": query})
     for (suffix, encoding, src, dst), events in sorted(unordered_dns_groups.items()):
@@ -9732,21 +9974,27 @@ def main() -> int:
             ("timestamp", sorted(unique, key=lambda item: (item["timestamp"], item["packet_index"]))),
             ("dns-transaction-id", sorted(unique, key=lambda item: (item["dns_id"], item["packet_index"]))),
         ):
-            chunks = []
             valid = True
-            for event in ordered:
-                token = event["label"]
+            if encoding == "hex":
+                chunks = []
+                for event in ordered:
+                    try:
+                        chunks.append(bytes.fromhex(event["label"]))
+                    except Exception:
+                        valid = False
+                        break
+                combined = b"".join(chunks)
+            else:
+                # Base32 tunnels commonly split one continuous encoded stream
+                # into fixed-width labels. Individual labels therefore need not
+                # be valid padded Base32 quantum lengths; decode only after
+                # reassembly.
+                joined = "".join(event["label"] for event in ordered)
                 try:
-                    if encoding == "hex":
-                        chunks.append(bytes.fromhex(token))
-                    else:
-                        chunks.append(base64.b32decode(token.upper() + "=" * (-len(token) % 8), casefold=True))
+                    combined = base64.b32decode(joined.upper() + "=" * (-len(joined) % 8), casefold=True)
                 except Exception:
                     valid = False
-                    break
-            if not valid:
-                continue
-            combined = b"".join(chunks)
+                    combined = b""
             if len(combined) < 5:
                 continue
             printable_ratio_value = sum(byte in printable_bytes for byte in combined[:4096]) / max(1, min(len(combined), 4096))
@@ -10114,6 +10362,9 @@ def main() -> int:
         "websocket_messages": int(stream_stats.get("websocket_messages", 0)),
         "websocket_text_messages": int(stream_stats.get("websocket_text_messages", 0)),
         "websocket_compressed_messages": int(stream_stats.get("websocket_compressed_messages", 0)),
+        "tls13_decrypted_records": int(stream_stats.get("tls13_decrypted_records", 0)),
+        "tls13_decryption_gaps": int(stream_stats.get("tls13_decryption_gaps", 0)),
+        "dns_over_tls13_queries": int(stream_stats.get("dns_over_tls13_queries", 0)),
         "mssntp_events": len(mssntp_events),
         "dhcp_messages": len(dhcp_rows),
         "gtp_messages": len(gtp_rows),
