@@ -6,7 +6,8 @@
     "workflow": "Microsoft Flow Portal CreateFlow correlated with Graph /messages/.../forward into critical cloud_workflow_mail_exfiltration_chain",
     "selective_exfiltration": "three distinct files recovered exactly: Vendor-Banking-Details.txt, VPN-Access-Credentials.txt and Book.xlsx",
     "workloads": "Teams and SharePoint download activity normalized from JSON and CSV advanced-hunting-style exports",
-    "graph": "Graph mail forward/send and inbox-rule endpoints classified with raw URI/status/user/IP/request-id preservation"
+    "graph": "Graph mail forward/send and inbox-rule endpoints classified with raw URI/status/user/IP/request-id preservation",
+    "bec_without_oauth": "attack-chain generation no longer depends on OAuth consent: inbox forwarding plus Power Automate/Graph forwarding alone produces a critical cloud_bec_attack_chain with forwarding target merovingian1337@proton.me, Power Automate persistence and selective Vendor-Banking-Details.txt download evidence"
   },
   "validated_capabilities": [
     "CloudAppEvents-style JSON/CSV parsing",
@@ -16,7 +17,11 @@
     "Power Automate/Flow activity detection",
     "Power Automate plus Graph forwarding correlation",
     "selective cloud file exfiltration lead generation",
-    "Teams activity classification"
+    "Teams activity classification",
+    "BEC chains without OAuth consent",
+    "Power Automate persistence inside BEC chains",
+    "Defender/Graph enrichment of BEC correlated sequences",
+    "generic Operation/UserId/CreationTime UAL detection"
   ],
   "manual_handoff_properties": [
     "exact RequestUri/ActionType",
@@ -28,6 +33,6 @@
     "raw record",
     "correlation caveats"
   ],
-  "tests": "2 passed in focused M365 Defender suite",
+  "tests": "11 passed + 4 subtests in focused M365 Defender/BEC/audit suite",
   "limits": "No real CloudAppEvents export was publicly available in the corpus; schema support is synthetic and will need revision when a real export is found. API access or small selective downloads are leads, not proof of malicious intent"
 }

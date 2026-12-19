@@ -900,10 +900,30 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     except Exception:
         entra_paths = []
     oauth_consents = [row for row in rows if row.get("kind") == "m365_oauth_consent"]
+    chain_contexts: dict[str, dict[str, Any]] = {}
     for consent in oauth_consents[:20]:
         user = str(consent.get("user") or "")
-        ip = str(consent.get("client_ip") or "")
-        related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and ((row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip, row.get("attacker_ip")} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst", "entra_initial_access_compromise_lead"})) or (ip and row.get("kind") == "entra_password_spray" and row.get("ip_address") == ip and user in row.get("target_users", [])))]
+        if user:
+            chain_contexts.setdefault(user, {"consent": consent, "ip": str(consent.get("client_ip") or "")})
+    for row in rows:
+        user = str(row.get("user") or row.get("user_principal_name") or "")
+        if not user:
+            continue
+        if row.get("kind") in {"m365_inbox_forwarding_rule", "entra_initial_access_compromise_lead", "entra_success_after_failure_burst", "cloud_workflow_mail_exfiltration_chain", "power_automate_activity"}:
+            chain_contexts.setdefault(user, {"consent": {}, "ip": ""})
+            if not chain_contexts[user].get("ip"):
+                chain_contexts[user]["ip"] = str(row.get("attacker_ip") or row.get("ip_address") or row.get("client_ip") or "")
+    for user, context in list(chain_contexts.items())[:30]:
+        consent = context.get("consent") or {}
+        user_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("user_principal_name") == user]
+        initial_candidates = [row for row in user_signins if row.get("kind") == "entra_initial_access_compromise_lead"]
+        burst_candidates = [row for row in user_signins if row.get("kind") == "entra_success_after_failure_burst"]
+        ip = str(context.get("ip") or (initial_candidates[0].get("attacker_ip") if initial_candidates else "") or (burst_candidates[0].get("ip_address") if burst_candidates else ""))
+        if ip:
+            related_signins = [row for row in user_signins if row.get("ip_address") in {"", ip, row.get("attacker_ip")} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst", "entra_initial_access_compromise_lead", "entra_session_token_reuse_expansion"}]
+            related_signins.extend(row for row in rows if row.get("kind") == "entra_password_spray" and row.get("ip_address") == ip and user in row.get("target_users", []) and row not in related_signins)
+        else:
+            related_signins = user_signins
         initial_access_rows = [row for row in related_signins if row.get("kind") == "entra_initial_access_compromise_lead"]
         related_rules = [row for row in rows if row.get("kind") == "m365_inbox_forwarding_rule" and row.get("user") == user]
         related_file_events = [row for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("user") == user and (row.get("source_file_name") or row.get("kind") in {"m365_file_access_event", "m365_sharing_event"})]
@@ -913,6 +933,9 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         auth_method_rows = [row for row in rows if row.get("kind") == "m365_authentication_method_change" and row.get("user") == user]
         mail_access_rows = [row for row in rows if row.get("kind") == "m365_mail_access_event" and row.get("user") == user]
         cleanup_rows = [row for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("user") == user and str(row.get("operation") or "").strip().lower() in {"filedeleted", "movetodeleteditems", "softdelete", "harddelete", "remove-inboxrule", "disable-inboxrule", "revoke signin sessions", "remove oauth consent"}]
+        defender_rows = [row for row in rows if row.get("kind") in {"graph_activity_event", "graph_mail_forward_or_send", "graph_inbox_rule_access", "power_automate_activity", "teams_activity", "cloud_file_download"} and (row.get("user") == user or (ip and row.get("ip_address") == ip))]
+        workflow_rows = [row for row in rows if row.get("kind") == "cloud_workflow_mail_exfiltration_chain" and (row.get("user") == user or (ip and row.get("ip_address") == ip))]
+        selective_exfil_rows = [row for row in rows if row.get("kind") == "cloud_selective_file_exfiltration_lead" and (row.get("user") == user or (ip and row.get("ip_address") == ip))]
         persistence_mechanisms = []
         if auth_method_rows:
             persistence_mechanisms.append("strong-authentication-method modification")
@@ -920,6 +943,8 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             persistence_mechanisms.append(f"OAuth application consent ({consent.get('oauth_app_display_name') or 'unknown app'})")
         if related_rules:
             persistence_mechanisms.append("inbox forwarding rule")
+        if workflow_rows or any(row.get("kind") == "power_automate_activity" for row in defender_rows):
+            persistence_mechanisms.append("Power Automate workflow abuse")
         sequence_rows = []
         for label, source_rows in [
             ("credential attack and first success", initial_access_rows),
@@ -930,21 +955,24 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             ("file access/download/share", related_file_events),
             ("external message delivery", related_external_mail),
             ("spoofed payment email", [row for row in related_email_headers if row.get("kind") == "email_strong_spoofing_indicator"]),
+            ("Power Automate/Graph workflow mail handling", workflow_rows),
+            ("selective cloud file download", [row for row in defender_rows if row.get("kind") == "cloud_file_download"]),
+            ("Teams operational activity", [row for row in defender_rows if row.get("kind") == "teams_activity"]),
             ("cleanup or anti-forensics", cleanup_rows),
         ]:
             for row in source_rows:
                 if row:
                     sequence_rows.append({"phase": label, "timestamp": row.get("timestamp", ""), "operation": row.get("operation") or row.get("kind") or "", "record_index": row.get("record_index", ""), "summary": row.get("answer_candidate") or row.get("subject") or row.get("source_file_name") or ""})
         correlated_sequence = sorted(sequence_rows, key=lambda row: sequence_time_key(row.get("timestamp")))[:200]
-        if related_signins or related_rules:
+        if related_signins or related_rules or workflow_rows:
             rows.append({
                 "kind": "cloud_bec_attack_chain",
                 "severity": "critical",
                 "timestamp": consent.get("timestamp"),
                 "user": user,
                 "ip_address": ip,
-                "oauth_app_display_name": consent.get("oauth_app_display_name"),
-                "oauth_scopes": consent.get("oauth_scopes"),
+                "oauth_app_display_name": consent.get("oauth_app_display_name") or "",
+                "oauth_scopes": consent.get("oauth_scopes") or [],
                 "forwarding_addresses": sorted({str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if rule.get("parameters")}),
                 "related_entra_record_indexes": [row.get("record_index") for row in related_signins[:50]],
                 "initial_access_record_indexes": sorted({idx for row in initial_access_rows[:20] for idx in ([row.get("success_record_index")] + list(row.get("failure_record_indexes") or [])) if idx}),
@@ -957,6 +985,11 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 "cleanup_record_indexes": [row.get("record_index") for row in cleanup_rows[:50]],
                 "mail_access_count": len(mail_access_rows),
                 "correlated_sequence": correlated_sequence,
+                "power_automate_event_count": sum(1 for row in defender_rows if row.get("kind") == "power_automate_activity"),
+                "graph_mail_forward_endpoints": [str(row.get("request_uri") or "") for row in defender_rows if row.get("kind") == "graph_mail_forward_or_send"][:50],
+                "teams_activity_count": sum(1 for row in defender_rows if row.get("kind") == "teams_activity"),
+                "selective_download_file_names": sorted({str(name) for row in selective_exfil_rows for name in (row.get("file_names") or []) if name}),
+                "workflow_exfiltration_row_count": len(workflow_rows),
                 "attacker_ip_context": ip_context(ip),
                 "attribution_assessment": "IP geolocation identifies the network egress location observed in telemetry, not the attacker's physical location or nationality. VPNs, proxies, Tor, cloud egress, compromised infrastructure and inaccurate geolocation databases prevent stronger attribution without external infrastructure evidence.",
                 "payment_safety_lead": "do-not-release-until-independent-verification" if any(row.get("kind") == "email_strong_spoofing_indicator" for row in related_email_headers) else "requires-analyst-review",
@@ -1436,4 +1469,4 @@ def looks_like_m365_audit_file(path: Path) -> bool:
         sample = path.read_text(encoding="utf-8-sig", errors="replace")[:65536]
     except Exception:
         return False
-    return ("AuditData" in sample and ("Operation" in sample or "CreationTime" in sample)) or ("\"Operation\"" in sample and "\"Workload\"" in sample and ("\"UserId\"" in sample or "\"ClientIP\"" in sample)) or re.match(r"(?is)\s*CreationDate\s*,\s*UserIds\s*,\s*RecordType\s*,\s*AuditData", sample) is not None
+    return ("AuditData" in sample and ("Operation" in sample or "CreationTime" in sample)) or ("\"Operation\"" in sample and "\"CreationTime\"" in sample and ("\"UserId\"" in sample or "\"UserKey\"" in sample)) or ("\"Operation\"" in sample and "\"Workload\"" in sample and ("\"UserId\"" in sample or "\"ClientIP\"" in sample)) or re.match(r"(?is)\s*CreationDate\s*,\s*UserIds\s*,\s*RecordType\s*,\s*AuditData", sample) is not None

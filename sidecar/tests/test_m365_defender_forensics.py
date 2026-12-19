@@ -41,6 +41,31 @@ class M365DefenderForensicsTests(unittest.TestCase):
                 self.assertEqual(summary["workflow_exfiltration_rows"], 1)
                 self.assertEqual(summary["selective_file_exfiltration_rows"], 1)
 
+
+    def test_bec_chain_without_oauth_consent_uses_rules_and_power_automate(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "unified_audit.json").write_text(json.dumps([
+                {"CreationTime": "2026-06-12T10:50:00Z", "Operation": "New-InboxRule", "UserId": "m.smith@lognpacific.org", "ClientIP": "103.69.224.136", "Parameters": {"Name": "Backup Copy", "ForwardingSmtpAddress": "merovingian1337@proton.me"}},
+                {"CreationTime": "2026-06-12T10:51:00Z", "Operation": "Set-InboxRule", "UserId": "m.smith@lognpacific.org", "ClientIP": "103.69.224.136", "Parameters": {"Name": "Invoice Processing", "MoveToFolder": "Archive"}},
+            ]), encoding="utf-8")
+            (root / "CloudAppEvents.json").write_text(json.dumps([
+                {"Timestamp": "2026-06-12T11:10:00Z", "Application": "Microsoft Flow Portal", "ActionType": "CreateFlow", "UserPrincipalName": "m.smith@lognpacific.org", "IPAddress": "103.69.224.136", "ObjectName": "payment-copy"},
+                {"Timestamp": "2026-06-12T11:15:00Z", "RequestMethod": "POST", "RequestUri": "https://graph.microsoft.com/v1.0/users/m.smith@lognpacific.org/messages/AAMk-forward/forward", "ResponseStatusCode": "202", "UserPrincipalName": "m.smith@lognpacific.org", "IPAddress": "20.150.129.194"},
+                {"Timestamp": "2026-06-12T11:20:00Z", "Application": "SharePoint Online", "ActionType": "FileDownloaded", "UserPrincipalName": "m.smith@lognpacific.org", "IPAddress": "103.69.224.136", "ObjectName": "Vendor-Banking-Details.txt"},
+            ]), encoding="utf-8")
+            out = root / "out"
+            summary = scan_cloud_dataset(root, out)
+            self.assertEqual(summary["cloud_bec_attack_chain_rows"], 1)
+            rows = [json.loads(line) for line in (out / "cloud_forensics.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+            chain = next(row for row in rows if row["kind"] == "cloud_bec_attack_chain")
+            self.assertEqual(chain["oauth_app_display_name"], "")
+            self.assertIn("inbox forwarding rule", chain["persistence_mechanisms"])
+            self.assertIn("Power Automate workflow abuse", chain["persistence_mechanisms"])
+            self.assertIn("merovingian1337@proton.me", chain["forwarding_addresses"])
+            self.assertIn("Vendor-Banking-Details.txt", chain["selective_download_file_names"])
+            self.assertTrue(chain["graph_mail_forward_endpoints"])
+
     def test_csv_export_format(self):
         csv_text = "Timestamp,Application,ActionType,UserPrincipalName,IPAddress,ObjectName\n2026-06-12T11:00:00Z,Microsoft Teams,MessagePosted,m.smith@lognpacific.org,103.69.224.136,approvals\n"
         with tempfile.TemporaryDirectory() as td:
