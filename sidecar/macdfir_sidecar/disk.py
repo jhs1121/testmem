@@ -249,6 +249,40 @@ def scan_orphaned_filesystem_offsets(image_path: Path, existing_offsets: set[int
     return candidates[:24]
 
 
+def inspect_virtual_disk_metadata(evidence_path: Path, timeout: int = 30) -> dict[str, Any]:
+    qemu = shutil.which("qemu-img")
+    if not qemu:
+        return {"inspection_error": "qemu-img unavailable"}
+    try:
+        completed = subprocess.run([qemu, "info", "--output=json", str(evidence_path)], capture_output=True, text=True, timeout=timeout)
+    except Exception as exc:
+        return {"inspection_error": str(exc)[:300]}
+    if completed.returncode != 0:
+        return {"inspection_error": (completed.stderr or completed.stdout or "qemu-img info failed").strip()[:500]}
+    try:
+        parsed = json.loads(completed.stdout or "{}")
+    except json.JSONDecodeError:
+        return {"inspection_error": "invalid qemu-img info JSON"}
+    result = {
+        "qemu_format": parsed.get("format"),
+        "virtual_size": parsed.get("virtual-size"),
+        "actual_size": parsed.get("actual-size"),
+        "cluster_size": parsed.get("cluster-size"),
+        "encrypted": parsed.get("encrypted"),
+        "dirty_flag": parsed.get("dirty-flag"),
+        "backing_filename": parsed.get("backing-filename") or (parsed.get("full-backing-filename")),
+        "full_backing_filename": parsed.get("full-backing-filename"),
+    }
+    format_specific = parsed.get("format-specific") or {}
+    if isinstance(format_specific, dict):
+        data = format_specific.get("data") or {}
+        if isinstance(data, dict):
+            result["format_specific_type"] = format_specific.get("type")
+            result["create_type"] = data.get("create-type") or data.get("compat") or data.get("compression-type")
+            result["corrupt"] = data.get("corrupt")
+    return {key: value for key, value in result.items() if value not in {None, ""}}
+
+
 def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, timeout: int = 1800) -> tuple[Path, dict[str, Any]]:
     root = Path(case_path).expanduser().resolve()
     if re.search(r"\.001$", evidence_path.name.lower()) and evidence_path.suffix.lower() not in {".e01", ".ex01", ".l01", ".lx01"}:
@@ -273,8 +307,9 @@ def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, t
         cache_dir = root / "cache" / "virtual-disk"
         cache_dir.mkdir(parents=True, exist_ok=True)
         target = cache_dir / f"evidence-{evidence_id}.raw"
+        disk_info = inspect_virtual_disk_metadata(evidence_path)
         if target.exists() and target.stat().st_size > 0:
-            return target, {"converted": True, "virtual_disk": True, "cache_path": str(target), "cached": True, "size_bytes": target.stat().st_size}
+            return target, {"converted": True, "virtual_disk": True, "cache_path": str(target), "cached": True, "size_bytes": target.stat().st_size, "virtual_disk_info": disk_info, "manual_next_step": "Raw bytes are a converted analysis cache, not the original virtual-disk container. Preserve the source VHD/VHDX/VMDK/QCOW2 plus any backing/extent files; qemu format/backing metadata in this row is required for provenance."}
         qemu = shutil.which("qemu-img")
         if qemu:
             completed = subprocess.run([qemu, "convert", "-O", "raw", str(evidence_path), str(target)], capture_output=True, text=True, timeout=timeout)
@@ -288,7 +323,7 @@ def analysis_image_path(case_path: str, evidence_path: Path, evidence_id: int, t
             ], capture_output=True, text=True, timeout=timeout)
         if completed.returncode != 0 or not target.exists() or target.stat().st_size == 0:
             raise RuntimeError((completed.stderr or completed.stdout or "虚拟磁盘转换失败").strip()[-1000:])
-        return target, {"converted": True, "virtual_disk": True, "cache_path": str(target), "cached": False, "size_bytes": target.stat().st_size}
+        return target, {"converted": True, "virtual_disk": True, "cache_path": str(target), "cached": False, "size_bytes": target.stat().st_size, "virtual_disk_info": disk_info, "manual_next_step": "Raw bytes are a converted analysis cache, not the original virtual-disk container. Preserve the source VHD/VHDX/VMDK/QCOW2 plus any backing/extent files; qemu format/backing metadata in this row is required for provenance."}
     if evidence_path.suffix.lower() not in {".e01", ".ex01", ".l01", ".lx01"}:
         return evidence_path, {"converted": False}
     cache_dir = root / "cache" / "ewf"

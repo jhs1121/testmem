@@ -1,0 +1,18 @@
+{
+  "source": "LovelyCarve vendored libyal-style public test fixtures for VMDK, VHD, VHDX and QCOW2.",
+  "validated": [
+    "qemu-img conversion is already wired into disk scanning for .vhd/.vhdx/.vmdk/.qcow2 and now records machine-readable container provenance before/after conversion.",
+    "plaso_image.vmdk monolithicSparse converts to exactly 102400 raw bytes; metadata preserves qemu format vmdk, virtual/actual sizes, cluster size and create type.",
+    "ntfs_dynamic.vhd converts using the vpc driver to exactly 4194304 bytes; fixed/dynamic differences remain visible through qemu metadata rather than being hidden by the raw cache.",
+    "fat.vhdx converts to exactly 8388608 bytes with vhdx format and cluster metadata preserved.",
+    "test.qcow2 converts to the exact 1048576000-byte virtual size while remaining sparse on disk (allocated blocks below 100MB), preventing a small compressed container from unnecessarily consuming a gigabyte of case storage.",
+    "conversion metadata now carries a manual-continuation caveat that the .raw cache is derived evidence and the original virtual disk plus backing/extent files remain authoritative."
+  ],
+  "tests": "test_virtual_disk_conversion.py: 4 passed.",
+  "caveats": [
+    "The raw cache flattens the current view of a backing chain; it does not preserve snapshots, backing-file provenance or per-cluster allocation state. Those facts must be taken from the original container and qemu metadata.",
+    "Encrypted QCOW/LUKS-in-VM images still require keys/passwords; qemu conversion cannot bypass encryption.",
+    "Some fixed VHD files are probed by qemu as raw because their bytes are layout-compatible; the original extension and footer/geometry still need manual provenance review.",
+    "External VMDK extent/backing files must remain beside the descriptor during conversion; moving only the descriptor can silently invalidate or truncate reconstruction."
+  ]
+}

@@ -135,6 +135,7 @@
 - CFReDS Data Leakage RM#1：74.5MB E01 自动转换为 4GB raw 缓存并完成文件系统扫描（26 个条目）；RM#2 4GB FAT32 raw 镜像扫描 51 个条目。
 
 - Digital Corpora TSK 2024 exFAT：修正新版 `mmls` GPT 表格解析后，`exfat1.E01` 自动转换并扫描 138 个文件系统条目。
+- 虚拟磁盘容器链路完成公开 fixture 验证：VMDK monolithicSparse、动态 VHD/vpc、VHDX、QCOW2 均通过 qemu-img 转换为精确虚拟大小的 sparse raw，同时保留 format/backing/cluster/actual-size 元数据和“raw 是派生缓存、原容器仍为准”的人工交接提示。结果见 `corpus/validation/virtual_disk_conversion_validation.json`。
 - Digital Corpora TSK 2024 APFS：新增 libfsapfs 后端，`apfs_pool.E01` 自动转换后识别 3 个 APFS 卷、23 个文件/目录条目，并成功提取 `/test2.txt` 内容 `testtest`；批量 APFS 文件树提取 18 个文件且按卷名分隔路径。
 - Digital Corpora Android 6 physical image：`data.img`（12.35GB）扫描 8,000 个文件系统条目，批量重建 1,000 个文件/55MB 到 `data/data` 结构；ALEAPP 在重建树上提取 13 个 artifact/160 行（Google 账号、密码管理器、Chromium Cookie、FCM、安装应用等），移动应用 SQLite 扫描 74 个数据库/420 张表/1,176 行语义记录；同时修复 WAL raw-deflate 扫描在大镜像上的无界耗时，扫描降到约 13 秒。
 
