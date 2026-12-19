@@ -1,0 +1,14 @@
+{
+  "case": "MTA wide batch validation across seven 2025-2026 infection captures",
+  "validated_at": "2026-12-19",
+  "results": {
+    "vip_recovery_2025_05_27": "stealer SMTP exfil email structured; recon ipcheck x22 + Telegram API",
+    "xworm_2026_01_20": "XWorm-compatible framed ciphertext streams detected on a second independent capture",
+    "xloader_2026_04_13": "distributed encrypted POST behavior: 232 posts/19 hosts uniform OJ= bodies",
+    "macos_malware_2026_05_11": "HTTP bot panel tasking on two panels (join + 19 task polls, task-id MWkklsTD); TLS infection chain sites.google.com->drive.google.com->rapid-craft567.com",
+    "netsupport_part02_2026_05_27": "full NetSupport suite: 78 encrypted envelopes, victim attribution, polls, gateway session summary, fixed ciphertext clusters",
+    "shub_2026_06_22": "stealer recon behavior + DNS transaction-id covert channel",
+    "macfinger_clickfix_2026_10_09": "clickfix stealer panel chain + recon + SMTP credential batch"
+  },
+  "detector_noise_fixes_validated": ["ipv4_id sequential counters suppressed", "xor 0x20 case-flip artifacts excluded"]
+}
