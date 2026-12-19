@@ -1,0 +1,10 @@
+{
+  "source": "tinhatinh/CTFWU SunshineCTF 2026 you-cut-me-off public fixture hereyougo.png",
+  "validated": [
+    "PNG IDAT decompression is compared against IHDR dimensions rather than trusting the header.",
+    "The public RGBA image declared 492x382 but decompressed to 823,042 bytes, exactly 418 rows at stride 1969; MacDFIR inferred and repaired the hidden 36 rows.",
+    "The exported normalized PNG is pixel-identical to the public writeup reference analysis/full.png, preserving a direct visual manual intermediate rather than attempting unreliable OCR transcription.",
+    "Rows retain original and repaired dimensions plus decompressed byte count for manual validation."
+  ],
+  "tests": "Public you-cut-me-off media test: 1 passed under system Python."
+}
