@@ -1,0 +1,17 @@
+{
+  "source": "Sootmark/imagecache public synthetic RDP fixtures plus the tesserae Cache0001.bin fixture. Synthetic tiles are independently compared against the repository's bmc-tools oracle TSV pixel hashes.",
+  "validated": [
+    "Cache????.bin RDP8bmp containers parse version, cache keys, tile dimensions, source offsets and top-down BGRX pixels without fixed tile count assumptions.",
+    "Legacy bcache2/22/24.bmc fixed-slot containers infer bytes-per-pixel from filename or first raw tile and preserve duplicate cache keys and repeated slot contents rather than skipping them.",
+    "Interleaved RLE order decoding implements public [MS-RDPBCGR] semantics: background/foreground runs, first-row black substitution, foreground XOR with row above, dithered/color/color-image runs, foreground-background masks, fixed masks and mega-mega extended lengths.",
+    "All 21 tiles across the five public synthetic fixtures match bmc-tools oracle SHA256 pixel hashes exactly, including compressed 8/16/32-bit tiles; the unusual 24-bit depth fixture also decodes correctly.",
+    "The tesserae Cache0001.bin public fixture exports all 51 tiles with no parse problems; its first oracle tile hash 6624d0073a0d7fcad33565854b534c0e4bc58c8e90ae2d566adf23019e3d132b is reproduced exactly.",
+    "Windows artifact scanning now uses the same oracle-validated parser. Analyst handoff exports individual PNG tiles in a ZIP, a JSON tile manifest with source offsets/keys/pixel hashes, and collage PNGs. Standalone Cache????.bin/bcache*.bmc evidence is detected and routed directly."
+  ],
+  "tests": "test_rdp_cache_forensics.py: 4 passed, including exact oracle hash comparison for all 21 synthetic tiles and RLE reference vectors.",
+  "caveats": [
+    "Tiles are 64x64-maximum screen fragments in cache order; a collage is a review aid, not proof of original screen geometry. Geometric reconstruction requires external cache-index/session evidence.",
+    "The 8-bit palette uses the documented Windows system-color plus 3-3-2 color-cube mapping. Analysts should validate color-sensitive evidence against a second decoder when color values matter.",
+    "RDP bitmap cache artifacts do not prove interactive control by themselves; correlate with TerminalServices/Security RDP logon events and endpoint metadata."
+  ]
+}

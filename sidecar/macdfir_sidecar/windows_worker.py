@@ -3541,70 +3541,55 @@ def rdp_cache_565_to_bgrx(pixels: bytes) -> bytes:
 
 
 def parse_rdp_bitmap_cache(path: Path) -> tuple[dict[str, Any], str]:
-    """Parse Windows RDP bitmap caches.
+    """Parse Windows RDP bitmap caches into bottom-up BGRX tile pixels.
 
-    Format follows the public ANSSI/dissect.target documentation also used by
-    MIT-licensed TRACE: Cache*.bin is RDP8bmp/version followed by key/width/
-    height and BGRX top-down tiles; older .bmc files contain 20-byte tile
-    headers and fixed-size slots, with pixels stored bottom-up.
+    The byte-level container parsing and Interleaved RLE implementation live in
+    ``rdp_cache_forensics`` and are validated pixel-for-pixel against public
+    bmc-tools oracle hashes.  This wrapper preserves the legacy row shape used
+    by the Windows artifact exporter.
     """
+    try:
+        from .rdp_cache_forensics import parse_bmc, parse_cache_bin
+    except ImportError:
+        from rdp_cache_forensics import parse_bmc, parse_cache_bin  # type: ignore
     try:
         data = path.read_bytes()
     except OSError as exc:
         return {}, str(exc)
-    tiles: list[dict[str, Any]] = []
-    compressed = 0
     cache_format = ""
     version: int | None = None
+    problems: list[str] = []
     if data.startswith(RDP_CACHE_MAGIC):
         cache_format = "bin"
         if len(data) < 12:
             return {}, "truncated RDP8bmp header"
         version = struct.unpack_from("<I", data, 8)[0]
-        offset = 12
-        while offset + 12 <= len(data):
-            key1, key2, width, height = struct.unpack_from("<IIHH", data, offset)
-            header_offset = offset
-            offset += 12
-            length = width * height * 4
-            if not width or width > RDP_CACHE_SLOT or not height or height > RDP_CACHE_SLOT or offset + length > len(data):
-                break
-            pixels = data[offset:offset + length]
-            offset += length
-            rows = [pixels[index * width * 4:(index + 1) * width * 4] for index in range(height)]
-            tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": rdp_cache_opaque(b"".join(reversed(rows)))})
+        parsed_tiles, problems = parse_cache_bin(data)
     else:
         cache_format = "bmc"
-        offset = 0
-        while offset + 20 <= len(data):
-            header_offset = offset
-            key1, key2, width, height, length, flags = struct.unpack_from("<IIHHII", data, offset)
-            offset += 20
-            if not width or width > RDP_CACHE_SLOT or not height or height > RDP_CACHE_SLOT:
-                break
-            if flags & 0x08:
-                compressed += 1
-                payload = data[offset:offset + length]
-                pixels, codec, decompress_error = decompress_bmc_tile(payload, path, width, height)
-                if pixels:
-                    tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": pixels, "compressed": True, "codec": codec})
-                else:
-                    tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": b"", "compressed": True, "decode_error": decompress_error})
-                offset += length
-                continue
-            if not length or length % (width * height):
-                break
-            bpp = length // (width * height)
-            if bpp not in {2, 4} or offset + width * height * bpp > len(data):
-                break
-            pixels = data[offset:offset + width * height * bpp]
-            offset += RDP_CACHE_SLOT * RDP_CACHE_SLOT * bpp
-            tiles.append({"index": len(tiles) + 1, "key": f"{key1:08x}{key2:08x}", "width": width, "height": height, "offset": header_offset, "bgrx": rdp_cache_opaque(pixels) if bpp == 4 else rdp_cache_565_to_bgrx(pixels)})
-    if not tiles and not compressed:
-        return {}, "not a supported RDP bitmap cache"
+        parsed_tiles, problems, _bpp = parse_bmc(data, path.name)
+    tiles: list[dict[str, Any]] = []
+    for tile in parsed_tiles:
+        rgba = tile.get("rgba") or b""
+        converted = rgba_topdown_to_bgrx_bottomup(rgba, tile["width"], tile["height"]) if rgba else b""
+        tiles.append({
+            "index": int(tile["index"]) + 1,
+            "key": f"{int(tile['key1']):08x}{int(tile['key2']):08x}",
+            "width": tile["width"],
+            "height": tile["height"],
+            "offset": tile["source_offset"],
+            "bgrx": converted,
+            "compressed": bool(tile.get("compressed")),
+            "codec": tile.get("compression", ""),
+            "decode_error": tile.get("decode_error", "") or tile.get("unsupported_reason", ""),
+        })
+    compressed = sum(1 for tile in tiles if tile.get("compressed"))
+    if not tiles:
+        detail = "; ".join(problems) or "not a supported RDP bitmap cache"
+        return {}, detail
     decoded_compressed = sum(1 for tile in tiles if tile.get("compressed") and tile.get("bgrx"))
     failed_compressed = sum(1 for tile in tiles if tile.get("compressed") and not tile.get("bgrx"))
-    return {"format": cache_format, "version": version, "tiles": tiles, "compressed": compressed, "compressed_decoded": decoded_compressed, "compressed_failed": failed_compressed, "bytes": len(data)}, ""
+    return {"format": cache_format, "version": version, "tiles": tiles, "compressed": compressed, "compressed_decoded": decoded_compressed, "compressed_failed": failed_compressed, "bytes": len(data), "problems": problems}, ""
 
 
 def export_rdp_cache_images(path: Path, parsed: dict[str, Any], output_dir: Path, max_tiles: int = 600) -> tuple[list[dict[str, Any]], str]:

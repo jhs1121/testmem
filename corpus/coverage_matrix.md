@@ -226,6 +226,12 @@
 - 键盘流支持 rollover、Shift/修饰键、回退键和多空闲报告去重；鼠标流支持 3/4/5 字节报告、累计轨迹归一化并输出 PNG，同时生成 `xy_i8_i16` 与 packed-12-bit 两种常见坐标解释。
 - THJCC 2026 `Afterimage2` 端到端恢复 `THJCC{hid_k3y5tr0k3_l34k}`；BlueHens 2026 `Hens can type` 端到端恢复 `UDCTF{k3y_StR0K3E_1S_7he_wAy}`；ShunyaCTF 鼠标样本可生成轨迹图但语义解码仍需按题意判断。结果见 `corpus/validation/usb_hid_validation.json`。
 
+## USB Mass Storage / SCSI 流量取证
+
+- 新增不依赖 tshark 的 USB Mass Storage 重组：解析 Linux usbmon 189/220 与 USBPcap 249，按 CBW tag → raw bulk data URB → CSW 状态关联 SCSI BOT 传输，保留包号、端点、LBA、传输长度、缺字节数和每段 SHA256。
+- WRITE(10)/READ(10) 数据按 `LBA*512` 生成稀疏写入/回读磁盘片段，逐传输导出 byte-exact `.bin`；自动扫描 FAT 32-byte 目录项、删除标记 `0xE5`、首簇/文件大小和嵌入文件 magic，生成 `usb_mass_storage_analyst_handoff.md` 供人工把文件名、FAT 和数据簇继续串起来。
+- Wireshark 公开 create/delete 样本精确验证：创建样本恢复 `NEWFIL~1`（cluster 3、4320 bytes）并在稀疏扇区中恢复重复文本；删除样本识别同一目录项被 `0xE5` 覆盖。CrewCTF 2024 `Recursion` USBPcap 样本恢复嵌套 gzip→pcapng，并递归解析出第二层 USB 传输与 `LAYER3.7Z` 等目录证据。结果见 `corpus/validation/usb_mass_storage_forensics_validation.json`。
+
 ## DTMF 与 Morse 音频信号解码
 
 - 音频分流新增 DTMF 双音多频识别：帧级双频能量检测、静音分隔、重复数字恢复，并自动尝试 hex、十进制两位/三位 ASCII 解码。
@@ -357,6 +363,7 @@
 
 - Windows RDP/Terminal Services 事件聚合已补：Security 4624 LogonType 10 与 TerminalServices 通道统一输出来源 IP、用户、主机、事件记录号，公开题型的远控来源 IP 可直接人工核验。
 - RDP Bitmap Cache 已解析并导出人工可读画面：`Cache*.bin`（RDP8bmp BGRX）和旧版 `bcache*.bmc`（含 RGB565/固定槽位）均可还原逐块 tile 与 collage.png；真实 dissect.target 样本验证 254+40 tiles，像素 MD5 与上游测试一致。
+- RDP Bitmap Cache 已升级为 oracle 级验证：新增独立 Interleaved RLE 解码、8/16/24/32-bit 固定槽位解析和重复 cache-key 保留；Sootmark/imagecache 公开 5 个 synthetic 缓存共 21 个 tile 的 SHA256 像素哈希与 bmc-tools oracle 全部一致，tesserae `Cache0001.bin` 51/51 tile 全部导出；单文件证据可一键分流，目录证据纳入 Windows artifact 扫描。
 - Windows Explorer `thumbcache_*.db` 已解析并批量导出嵌入 JPEG/PNG/BMP 缩略图；每行保留 cache_id_hash、identifier、偏移、尺寸和图片 SHA256，可交给分析员对 Windows.edb/文件系统做原始路径关联。
 - Windows XP/共享目录 `Thumbs.db` OLE 缩略图已解析并导出：Catalog 中的原始文件名、编号、修改时间和内嵌 JPEG/PNG/BMP 均可人工复核；DFRWS 2011 真实样本已验证。
 - BitLocker 恢复密钥格式 IOC 已加入高优先级提取（8×6 数字分组），可与 DOCX/压缩包/OCR/内存字符串中间产物联动；不伪造无法验证的密钥校验。

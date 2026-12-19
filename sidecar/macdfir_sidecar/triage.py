@@ -68,6 +68,7 @@ from .tabular import run_tabular_scan
 from .unifiedlogs import run_unifiedlogs
 from .vehicle import run_vehicle_scan
 from .fit_forensics import run_fit_scan
+from .rdp_cache_forensics import run_rdp_cache_scan
 from .volatility import run_profile
 from .volatility2 import run_quick as run_vol2_quick
 from .windows_artifacts import run_windows_artifact_scan
@@ -224,6 +225,9 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "fitness_activity"
         add("fit_scan", "FIT 运动手表/健身轨迹解析", "动态解析 Garmin FIT 定义/数据消息、时间戳、心率、速度、海拔和 GPS record；导出 CSV 与 SVG 轨迹供人工地理研判。", "high")
         add("ioc", "FIT 原始字节 IOC/flag 提取", "扫描设备序列号、字符串、URL、密钥和 flag 线索。", "medium")
+    elif evidence_type == "rdp_bitmap_cache":
+        category = "rdp_bitmap_cache"
+        add("rdp_cache_scan", "RDP bitmap cache 图像重建", "解析 Cache0000.bin/bcache*.bmc，还原 64x64 屏幕碎片、拼贴图、tile ZIP 和像素哈希；压缩 RLE 已离线解码。", "high")
     elif evidence_type == "harmonyos_backup":
         category = "mobile_harmonyos"
         add("harmonyos_scan", "HarmonyOS 备份/vault 解析", "解析 .info.json、kvdb/rdb 目录规模、vault_prefs password_hash，并按已知 .tb XOR 算法尝试恢复加密文件；SQLite 数据库继续由移动应用扫描递归处理。", "high")
@@ -482,6 +486,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("drone_scan", run_drone_scan, case_path, evidence_id)
     elif category == "fitness_activity":
         attempt("fit_scan", run_fit_scan, case_path, evidence_id)
+    elif category == "rdp_bitmap_cache":
+        attempt("rdp_cache_scan", run_rdp_cache_scan, case_path, evidence_id)
     elif category == "mobile_harmonyos":
         attempt("harmonyos_scan", run_harmonyos_scan, case_path, evidence_id)
         attempt("mobile_app_scan", run_mobile_app_scan, case_path, evidence_id)

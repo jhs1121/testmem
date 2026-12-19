@@ -1,0 +1,19 @@
+{
+  "source": "Wireshark public SampleCaptures USB memory-stick pcaps and CrewCTF 2024 Recursion public usb.pcapng.xz fixture.",
+  "validated": [
+    "Linux usbmon linktypes 189/220 and USBPcap linktype 249 bulk URBs are decoded from classic pcap and simple pcapng without tshark.",
+    "SCSI Bulk-Only-Transport transfers are reconstructed by correlating CBW tags, raw bulk data URBs and CSW status blocks; data bytes are never inferred from packet metadata alone.",
+    "Wireshark usb_memory_stick_create_file.pcap reconstructs 33 transfers and 5 WRITE(10) transfers. Sparse sector reconstruction places exact text `this is a test on a text file` at LBA 0x245 * 512; the final FAT directory write exposes NEWFIL~1 at first cluster 3, size 4320, not deleted.",
+    "Wireshark usb_memory_stick_delete_file.pcap reconstructs 7 WRITE(10) transfers and marks the matching first-cluster-3/size-4320 directory entry deleted through the FAT 0xE5 overwrite.",
+    "Wireshark usb_memory_stick.pcap reconstructs 139 READ(10) transfers and exports a sparse readback-sector image representing exactly the disk regions observed in the capture.",
+    "CrewCTF Recursion usb.pcapng.xz reconstructs 19 initial transfers and 11 writes, exports FAT entries for nested archive names, carves a gzip object byte-exactly, identifies it as a nested pcapng, and recursively reconstructs 20 additional nested USB transfers. Nested FAT entries include LAYER3.7Z and deleted/recycled layer artifacts.",
+    "Network analysis now emits network_usb_mass_storage.jsonl, per-transfer byte-exact exports, sparse written/readback sector images, FAT directory rows, embedded-object exports, nested capture paths and usb_mass_storage_analyst_handoff.md."
+  ],
+  "tests": "test_usbms_forensics.py: 5 passed, including a generated usbmon WRITE(10) regression and conditional public Wireshark/CrewCTF fixtures.",
+  "caveats": [
+    "BOT grouping assumes one active command per USB device in normal forensic captures. Highly concurrent multi-device or multi-LUN traffic may require manual endpoint/URB review.",
+    "Sparse images contain zero-filled holes wherever the capture did not cover a sector; holes must not be interpreted as attacker-written zeros. Filesystem reconstruction is partial unless directory, FAT and data-cluster writes are all present.",
+    "FreeBSD USB and Darwin USB encapsulations are not yet reconstructed. USBPcap timestamp interpretation currently uses the pcapng default resolution unless interface metadata says otherwise.",
+    "Nested capture recursion is intentionally depth- and size-limited to avoid extraction bombs; deeper archive/filesystem layers remain manual-continuation artifacts."
+  ]
+}

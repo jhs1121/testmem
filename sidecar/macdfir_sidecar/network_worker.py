@@ -56,6 +56,11 @@ try:
 except ImportError:
     from wifi_forensics import WifiCaptureTracker, WifiHandshakeGroup, wpa_candidate_passwords, crack_wpa_groups
 
+try:
+    from .usbms_forensics import write_usbms_outputs
+except ImportError:
+    from usbms_forensics import write_usbms_outputs
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
@@ -10947,6 +10952,12 @@ def main() -> int:
     (output_dir / "wifi_handshake.hc22000").write_text("\n".join(hashcat_lines) + ("\n" if hashcat_lines else ""), encoding="utf-8")
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
+    usbms_rows, usbms_summary = write_usbms_outputs(capture_path, output_dir)
+    stream_stats["usbms_bulk_packets"] = int(usbms_summary.get("bulk_packets") or 0)
+    stream_stats["usbms_transfers"] = int(usbms_summary.get("transfers") or 0)
+    stream_stats["usbms_write_transfers"] = int(usbms_summary.get("scsi_write_transfers") or 0)
+    stream_stats["usbms_read_transfers"] = int(usbms_summary.get("scsi_read_transfers") or 0)
+    stream_stats["usbms_fat_directory_entries"] = int(usbms_summary.get("fat_directory_entries") or 0)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)
     metadata_rows = [{
         "kind": "capture_metadata",
@@ -10983,6 +10994,8 @@ def main() -> int:
         "http_requests": int(counts["http"]),
         "usb_hid_keyboard_streams": len(usb_hid_rows),
         "usb_hid_mouse_streams": len(usb_mouse_rows),
+        "usb_mass_storage_transfers": int(usbms_summary.get("transfers") or 0),
+        "usb_mass_storage_write_transfers": int(usbms_summary.get("scsi_write_transfers") or 0),
         "wpa_eapol_messages": len(wifi_tracker.eapol_rows),
         "wpa_handshake_groups": len(wifi_summary_rows),
         "wpa_crackable_handshakes": sum(1 for row in wifi_summary_rows if row.get("crackable")),

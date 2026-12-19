@@ -1,0 +1,144 @@
+{
+  "created_at": "2026-12-19T06:45:57.815082Z",
+  "discovery_round": 146,
+  "queries": [
+    {
+      "query": "fitbit smartwatch forensic challenge writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "garmin fit ctf forensic in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "gcode cnc ctf forensic in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "ipid covert channel ctf writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "scsi ctf packet forensic writeup in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "iscsi forensic challenge writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "tls key update ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "quic keylog ctf writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "windows dedup forensic challenge writeup in:name,description,readme",
+      "results": 37
+    },
+    {
+      "query": "openpgp gpg forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "3d printer steganography ctf in:name,description,readme",
+      "results": 61
+    },
+    {
+      "query": "ros robot forensic challenge writeup in:name,description,readme",
+      "results": 28
+    },
+    {
+      "query": "mqtt iot ctf forensic writeup in:name,description,readme",
+      "results": 70
+    },
+    {
+      "query": "bluetooth keyboard ctf forensic writeup in:name,description,readme",
+      "results": 75
+    },
+    {
+      "query": "usb mouse steganography ctf writeup in:name,description,readme",
+      "results": 27
+    },
+    {
+      "query": "手表 取证 题解 in:name,description,readme",
+      "results": 15
+    },
+    {
+      "query": "数控 取证 题解 in:name,description,readme",
+      "results": 20
+    },
+    {
+      "query": "隐蔽信道 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "机器人 取证 题解 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "物联网 取证 题解 in:name,description,readme",
+      "results": 64
+    }
+  ],
+  "unique_repositories": 45,
+  "selected_for_clone": 4,
+  "already_present_excluded": 41,
+  "cloned": 2,
+  "failed": 2,
+  "repositories": [
+    {
+      "full_name": "Adamkadaban/CTFs",
+      "clone_url": "https://github.com/Adamkadaban/CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/Adamkadaban__CTFs",
+      "size_kb": 376480,
+      "description": "CTF Cheat Sheet + Writeups / Files for some of the Security CTFs that I've done",
+      "stars": 875,
+      "updated_at": "2026-12-14T11:13:15Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "clone_url": "https://github.com/Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE.git",
+      "dest": "/tmp/public-forensic-corpus/git/Pnwcomputers__ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "size_kb": 550039,
+      "description": "This repository provides a centralized resource for operational cyber defense and offense, compiling Theory, Tools, Operating Procedures, and Step-by-Step Guides across various critical security domains. Content is sourced from industry-leading books and technical presentations, focusing on practical application rather than JUST theory.",
+      "stars": 229,
+      "updated_at": "2026-12-18T18:58:14Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "wanwusangzhigit/ctf-oj",
+      "clone_url": "https://github.com/wanwusangzhigit/ctf-oj.git",
+      "dest": "/tmp/public-forensic-corpus/git/wanwusangzhigit__ctf-oj",
+      "size_kb": 27999,
+      "description": "一个用于CTF学习的online judge",
+      "stars": 1,
+      "updated_at": "2026-11-15T00:42:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shivamm070402/OvertheWire-Wargames-Writeups",
+      "clone_url": "https://github.com/shivamm070402/OvertheWire-Wargames-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/shivamm070402__OvertheWire-Wargames-Writeups",
+      "size_kb": 20,
+      "description": "My practical OverTheWire Bandit journey – Linux commands, SSH, networking, file permissions, cryptography, and CTF cybersecurity challenges.",
+      "stars": 0,
+      "updated_at": "2026-12-13T05:34:22Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68672, \"question_units\": 72774, \"modalities\": {\"network\": 33106, \"ics_ot\": 16491, \"program_reverse\": 14261, \"stego_media\": 23594, \"encrypted_archive\": 15082, \"server_linux\": 21306, \"disk\": 17270, \"other\": 5406, \"vehicle\": 20257, \"memory\": 19191, \"mobile\": 6986, \"database\": 7469, \"email\": 20853, \"drone\": 466, \"windows\": 9753, \"iot\": 2929, \"macos_host\": 1414, \"cloud\": 2542}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 142 targets ransomware memory, browser cache, cloud audit, Kerberos/AD, email, database, drone/UAV, vehicle CAN, PLC, radio/audio steganography, BitLocker, macOS Spotlight, iOS backup, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}

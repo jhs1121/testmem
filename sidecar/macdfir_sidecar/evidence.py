@@ -315,6 +315,15 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "disk_image", {"extension": suffix, **metadata}
     if suffix == ".sql" or lowered_name.endswith(".sql.gz"):
         return "sqldump_database", {"extension": suffix, "compressed": lowered_name.endswith(".sql.gz")}
+    if re.fullmatch(r"cache\d{4}\.bin", lowered_name) or re.fullmatch(r"bcache\d*\.bmc", lowered_name):
+        return "rdp_bitmap_cache", {"extension": suffix, "detection": "rdp-cache-filename"}
+    try:
+        with path.open("rb") as handle:
+            rdp_head = handle.read(8)
+        if rdp_head == b"RDP8bmp\x00":
+            return "rdp_bitmap_cache", {"extension": suffix, "detection": "rdp8bmp-signature"}
+    except OSError:
+        pass
     if suffix == ".fit":
         return "fitness_activity", {"extension": suffix, "detection": "fit-extension"}
     try:
