@@ -1,0 +1,33 @@
+{
+  "name": "OneDrive ODL sync log forensic validation",
+  "fixture": "locally generated v2/v3 binary records modeled on documented EBFGONED/CDEF format plus gzip and obfuscation map",
+  "status": "passed",
+  "validated_capabilities": [
+    "EBFGONED header parsing",
+    "ODL format v2 records",
+    "ODL format v3 zero-context records",
+    ".odlgz gzip decompression",
+    "length-prefixed UTF-8 parameters",
+    "ObfuscationStringMap token replacement",
+    "path indicator extraction",
+    "interesting upload/download/delete/error classification",
+    "CSV/JSONL/manual handoff generation",
+    "windows_worker recursive integration"
+  ],
+  "manual_handoff_properties": [
+    "source file sha256",
+    "record index",
+    "timestamp",
+    "code file/function",
+    "raw obfuscated params",
+    "decoded params",
+    "path and URL indicators",
+    "warning that sync telemetry is a lead requiring corroboration"
+  ],
+  "references": [
+    "ydkhatri/OneDrive MIT-licensed format logic",
+    "MS-FSCC cloud reparse documentation"
+  ],
+  "tests": "4 passed in test_onedrive_forensics.py",
+  "limits": "general.keystore AES unobfuscation implemented best-effort but not validated against a real keystore fixture; paths containing spaces may require analyst review of full params_decoded"
+}

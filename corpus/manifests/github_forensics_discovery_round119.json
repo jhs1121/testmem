@@ -1,0 +1,221 @@
+{
+  "created_at": "2026-12-19T02:33:41.924901Z",
+  "discovery_round": 119,
+  "queries": [
+    {
+      "query": "Windows data deduplication forensic challenge writeup in:name,description,readme",
+      "results": 36
+    },
+    {
+      "query": "dedup chunkstore forensic writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "Data Deduplication .ccc forensic in:name,description,readme",
+      "results": 36
+    },
+    {
+      "query": "reparse point forensic challenge writeup in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "Windows container forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Hyper-V forensic challenge writeup in:name,description,readme",
+      "results": 41
+    },
+    {
+      "query": "VHDX forensic challenge writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "volume shadow copy forensic challenge writeup in:name,description,readme",
+      "results": 78
+    },
+    {
+      "query": "VSS shadowcopy forensic CTF writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "Windows bitlocker forensic challenge writeup in:name,description,readme",
+      "results": 55
+    },
+    {
+      "query": "Windows Hello PIN forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows Recall forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows copilot forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "OneDrive forensic challenge writeup in:name,description,readme",
+      "results": 40
+    },
+    {
+      "query": "SharePoint forensic artifact writeup in:name,description,readme",
+      "results": 37
+    },
+    {
+      "query": "数据去重 取证 题解 in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "卷影副本 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "bitlocker 取证 题解 in:name,description,readme",
+      "results": 25
+    },
+    {
+      "query": "虚拟磁盘 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "云同步 取证 题解 in:name,description,readme",
+      "results": 12
+    }
+  ],
+  "unique_repositories": 89,
+  "selected_for_clone": 11,
+  "already_present_excluded": 78,
+  "cloned": 10,
+  "failed": 1,
+  "repositories": [
+    {
+      "full_name": "sylhetyhackvenger/STRATASCAN",
+      "clone_url": "https://github.com/sylhetyhackvenger/STRATASCAN.git",
+      "dest": "/tmp/public-forensic-corpus/git/sylhetyhackvenger__STRATASCAN",
+      "size_kb": 4027,
+      "description": "StrataScan is a gray-hat hackers attack-surface reconstruction engine that transforms web history into actionable security intelligence. It combines OSINT, archive forensics, DNS/TLS analysis, subdomain discovery, secret detection, temporal diffing, live verification, evidence correlation, and automated reporting.",
+      "stars": 6,
+      "updated_at": "2026-11-22T18:17:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "alexandre-lavoie/ctf-tools",
+      "clone_url": "https://github.com/alexandre-lavoie/ctf-tools.git",
+      "dest": "/tmp/public-forensic-corpus/git/alexandre-lavoie__ctf-tools",
+      "size_kb": 8,
+      "description": "List of tools for CTFs",
+      "stars": 4,
+      "updated_at": "2024-07-23T21:10:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "KishinInfoSec/informationsecurity",
+      "clone_url": "https://github.com/KishinInfoSec/informationsecurity.git",
+      "dest": "/tmp/public-forensic-corpus/git/KishinInfoSec__informationsecurity",
+      "size_kb": 541710,
+      "description": "A structured knowledge base of cybersecurity study notes covering offensive security, defensive operations, governance, and forensics. Built as an Obsidian vault and organized by topic so each area of study has its own easily browsable collection.",
+      "stars": 3,
+      "updated_at": "2026-11-09T00:06:11Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Feirbrand/synoeticos-public",
+      "clone_url": "https://github.com/Feirbrand/synoeticos-public.git",
+      "dest": "/tmp/public-forensic-corpus/git/Feirbrand__synoeticos-public",
+      "size_kb": 15655,
+      "description": "Synoetic OS™ public research repository for AI resilience, symbolic cognition, Neuroformation™, VGS technical papers, public reference frameworks, and vulnerability research. Licensed CC BY-NC 4.0.",
+      "stars": 3,
+      "updated_at": "2026-11-10T12:40:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ItsPRIMEx/PRIME",
+      "clone_url": "https://github.com/ItsPRIMEx/PRIME.git",
+      "dest": "/tmp/public-forensic-corpus/git/ItsPRIMEx__PRIME",
+      "size_kb": 1883,
+      "description": "PRIME SKILLS - one command installs 99 elite AI coding skills (reverse engineering, CTF, security audit, code review, testing, web dev) into Claude Code, Codex, Cursor, Windsurf, Qoder, Gemini and more. Offline-first, zero deps, cross-platform.",
+      "stars": 2,
+      "updated_at": "2026-10-24T10:00:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "srihari-codes/CipherX-Challenges",
+      "clone_url": "https://github.com/srihari-codes/CipherX-Challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/srihari-codes__CipherX-Challenges",
+      "size_kb": 23346,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-08-15T08:46:04Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "XiaoArnav/necrogit",
+      "clone_url": "https://github.com/XiaoArnav/necrogit.git",
+      "dest": "/tmp/public-forensic-corpus/git/XiaoArnav__necrogit",
+      "size_kb": 980,
+      "description": "🪦 Air-gapped forensic git séance & digital ofrenda for deleted code powered by Google Gemma 2 (Backup: https://necrogit.vercel.app)",
+      "stars": 1,
+      "updated_at": "2026-10-30T05:20:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DouG-2007/institutional-investment-terminal",
+      "clone_url": "https://github.com/DouG-2007/institutional-investment-terminal.git",
+      "dest": "/tmp/public-forensic-corpus/git/DouG-2007__institutional-investment-terminal",
+      "size_kb": 7554,
+      "description": "Institutional multi-asset fundamental intelligence, forensic accounting & forward valuation terminal in Python with 360 PDF report generation",
+      "stars": 0,
+      "updated_at": "2026-11-10T10:36:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Binary-Alien/Metadig",
+      "clone_url": "https://github.com/Binary-Alien/Metadig.git",
+      "dest": "/tmp/public-forensic-corpus/git/Binary-Alien__Metadig",
+      "size_kb": 806,
+      "description": "Forensic metadata extraction and analysis for Windows, built on ExifTool",
+      "stars": 0,
+      "updated_at": "2026-10-05T20:18:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "RoshanS-TAMU/Codebreaker_Writeup",
+      "clone_url": "https://github.com/RoshanS-TAMU/Codebreaker_Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/RoshanS-TAMU__Codebreaker_Writeup",
+      "size_kb": 1181,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2022-04-30T17:23:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sp00k5/CyberSoc",
+      "clone_url": "https://github.com/sp00k5/CyberSoc.git",
+      "dest": "/tmp/public-forensic-corpus/git/sp00k5__CyberSoc",
+      "size_kb": 107765,
+      "description": "Repository containing my work whilst at CyberSoc ",
+      "stars": 0,
+      "updated_at": "2026-10-16T21:55:44Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 65679, \"question_units\": 69781, \"modalities\": {\"network\": 31703, \"ics_ot\": 15866, \"program_reverse\": 13561, \"stego_media\": 22368, \"encrypted_archive\": 14291, \"server_linux\": 20152, \"disk\": 16589, \"other\": 5235, \"vehicle\": 19436, \"memory\": 18358, \"mobile\": 6777, \"database\": 7084, \"email\": 19848, \"drone\": 455, \"windows\": 9426, \"iot\": 2833, \"macos_host\": 1375, \"cloud\": 2432}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 119 targets Windows Data Deduplication/chunkstore/reparse-point recovery, VSS/VHDX/Hyper-V/BitLocker, Windows container and cloud-sync evidence, plus domestic Chinese equivalents. Round 118 targeted IIS/Sysmon/COM/DPAPI/service persistence and .NET handoffs. Evidence remains outside git; only provenance and indexes are committed."
+}
