@@ -145,7 +145,7 @@ def analyze_meterpreter_streams(tcp_streams: dict[Any, Any], output_dir: Path) -
     export_dir.mkdir(exist_ok=True)
     for key, directions in tcp_streams.items():
         try:
-            _src, _sport, _dst, _dport, _proto = key
+            _src, _sport, _dst, _dport, _proto = key[:5]
         except Exception:
             continue
         for (dir_src, dir_sport, dir_dst, dir_dport), chunks in directions.items():

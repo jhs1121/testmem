@@ -204,6 +204,46 @@ def internet_checksum(data: bytes) -> int:
     return (~total) & 0xFFFF
 
 
+def exact_tcp_payload_bytes(packet: Any) -> bytes:
+    """Return TCP payload without link-layer padding.
+
+    Some captures include four or more bytes of Ethernet trailer padding. Scapy's
+    ``bytes(packet[TCP].payload)`` can expose those bytes as fake payload even on
+    pure ACK packets; treating them as stream data corrupts reassembly. Trim by
+    the network/transport declared lengths whenever available.
+    """
+    if TCP not in packet:
+        return b""
+    raw = bytes(packet[TCP].payload)
+    tcp = packet[TCP]
+    try:
+        tcp_header_len = int(getattr(tcp, "dataofs", 0) or 0) * 4
+        ip = packet.getlayer(IP)
+        if ip is not None and int(getattr(ip, "len", 0) or 0):
+            expected = int(ip.len) - int(getattr(ip, "ihl", 5) or 5) * 4 - tcp_header_len
+            return raw[:max(0, expected)]
+        ip6 = packet.getlayer(IPv6)
+        if ip6 is not None and int(getattr(ip6, "plen", 0) or 0):
+            expected = int(ip6.plen) - tcp_header_len
+            return raw[:max(0, expected)]
+    except Exception:
+        pass
+    return raw
+
+
+def exact_udp_payload_bytes(packet: Any) -> bytes:
+    if UDP not in packet:
+        return b""
+    raw = bytes(packet[UDP].payload)
+    try:
+        expected = int(getattr(packet[UDP], "len", 0) or 0) - 8
+        if expected >= 0:
+            return raw[:expected]
+    except Exception:
+        pass
+    return raw
+
+
 def tcp_checksum_valid(ip_packet: Any) -> bool | None:
     """Validate the captured TCP checksum without normalizing away bad checksums.
 
@@ -2215,7 +2255,12 @@ def decrypt_marker_xor_gz_payload(data: bytes, key: bytes, head_marker: bytes, t
 def xor_cycle(data: bytes, key: bytes) -> bytes:
     if not key:
         return b""
-    return bytes(byte ^ key[(index + 1) & 15] for index, byte in enumerate(data))
+    if len(key) != 16 or not data:
+        return bytes(byte ^ key[(index + 1) & 15] for index, byte in enumerate(data)) if len(key) >= 16 else b""
+    cycle = key[1:] + key[:1]
+    repeated = (cycle * ((len(data) // 16) + 1))[: len(data)]
+    mask = int.from_bytes(repeated, "big")
+    return (int.from_bytes(data, "big") ^ mask).to_bytes(len(data), "big")
 
 
 def webshell_key_candidates(form: dict[str, Any] | None = None, path: str = "") -> list[tuple[str, bytes]]:
@@ -2513,7 +2558,7 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
     # prefilter only; it is not treated as a negative verdict.
     endpoint_text = str(path or "").split("?", 1)[0].lower()
     endpoint_hint = bool(re.search(r"\.(?:php|phtml|php[3457]|asp|aspx|ashx|jsp|jspx|cgi)(?:/|$)", endpoint_text)) or any(token in endpoint_text for token in ("shell", "webshell", "cmd", "command", "exec", "upload", "backdoor"))
-    form_shape = bool(form) and any(len(str(value)) >= 24 for value in form.values())
+    form_shape = bool(form) and len(form) <= 5 and any(len(str(value)) >= 24 and re.fullmatch(r"[A-Za-z0-9+/=\s]+", str(value)[:512 * 1024]) for value in form.values())
     request_text = request_body.strip()
     raw_request_shape = method in {"POST", "PUT", "PATCH"} and len(request_text) >= 24 and (
         re.fullmatch(rb"[A-Za-z0-9+/=\s]+", request_text[: min(len(request_text), 512 * 1024)]) is not None
@@ -2607,7 +2652,8 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
                 add_row(raw_kind, "request", plaintext, key_label, transforms)
                 break
 
-    if len(response_body.strip()) >= 16:
+    response_context = dynamic_material or endpoint_hint or any(str(row.get("direction") or "") == "request" for row in rows)
+    if len(response_body.strip()) >= 16 and response_context:
         response_text = response_body.strip()
         looks_godzilla_b64 = len(response_text) > 48 and re.fullmatch(rb"[0-9a-fA-F]{16}[A-Za-z0-9+/=\s]+[0-9a-fA-F]{16}", response_text[: min(len(response_text), 2 * 1024 * 1024)]) is not None
         looks_raw_binary = printable_ratio(response_text[:4096]) < 0.55
@@ -3726,11 +3772,126 @@ def analyze_malware_family_transactions(transactions: list[dict[str, Any]]) -> l
     return rows + summary_rows
 
 
+def supplement_malware_family_infrastructure_leads(rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]], window_seconds: int = 120, max_leads: int = 10) -> list[dict[str, Any]]:
+    """Correlate novel TLS infrastructure after malware-family exfiltration.
+
+    This is an investigative lead generator, not attribution: novelty and a short
+    temporal window reduce normal browser noise while preserving exact SNI/IP
+    evidence for manual validation.
+    """
+    generated: list[dict[str, Any]] = []
+    summaries = [row for row in rows if str(row.get("kind") or "").endswith("_campaign_summary")]
+    if not summaries:
+        summaries = [row for row in rows if row.get("kind") and row.get("src")]
+    common_suffixes = (
+        "google.com", "googleapis.com", "microsoft.com", "azureedge.net", "windows.net",
+        "xboxlive.com", "bing.com", "live.com", "office.com", "clarity.ms", "apple.com",
+        "cloudflare.net", "amazonaws.com",
+    )
+    for summary in summaries:
+        src = str(summary.get("src") or "")
+        panel_dst = str(summary.get("dst") or "")
+        panel_host = str(summary.get("host") or "")
+        anchor_text = str(summary.get("last_seen") or summary.get("timestamp") or "")
+        anchor_epoch = network_iso_epoch(anchor_text)
+        if not src or anchor_epoch is None:
+            continue
+        global_counts: dict[tuple[str, str], int] = {}
+        previously_seen: set[tuple[str, str]] = set()
+        previously_seen_names: set[str] = set()
+        for tls in tls_rows:
+            if str(tls.get("src") or "") != src:
+                continue
+            key = (str(tls.get("server_name") or ""), str(tls.get("dst") or ""))
+            if not key[1]:
+                continue
+            global_counts[key] = global_counts.get(key, 0) + 1
+            tls_epoch = network_iso_epoch(tls.get("timestamp") or tls.get("first_seen") or "")
+            if tls_epoch is not None and tls_epoch < anchor_epoch:
+                previously_seen.add(key)
+                previously_seen_names.add(key[0] or key[1])
+        lead_map: dict[tuple[str, str], dict[str, Any]] = {}
+        for tls in tls_rows:
+            if str(tls.get("src") or "") != src:
+                continue
+            tls_epoch = network_iso_epoch(tls.get("timestamp") or tls.get("first_seen") or "")
+            if tls_epoch is None or tls_epoch < anchor_epoch or tls_epoch - anchor_epoch > window_seconds:
+                continue
+            server_name = str(tls.get("server_name") or "")
+            dst = str(tls.get("dst") or "")
+            if not dst or (panel_dst and dst == panel_dst) or (panel_host and server_name == panel_host):
+                continue
+            key = (server_name, dst)
+            if key in previously_seen or (server_name or dst) in previously_seen_names:
+                continue
+            lead = lead_map.setdefault(key, {"server_name": server_name, "dst": dst, "first_seen": tls.get("timestamp", ""), "last_seen": tls.get("timestamp", ""), "session_count": 0, "ja3_values": []})
+            lead["session_count"] = int(lead.get("session_count") or 0) + 1
+            if str(tls.get("timestamp") or "") < str(lead.get("first_seen") or ""):
+                lead["first_seen"] = tls.get("timestamp", "")
+            if str(tls.get("timestamp") or "") > str(lead.get("last_seen") or ""):
+                lead["last_seen"] = tls.get("timestamp", "")
+            ja3 = str(tls.get("ja3") or "")
+            if ja3 and ja3 not in lead["ja3_values"] and len(lead["ja3_values"]) < 4:
+                lead["ja3_values"].append(ja3)
+        for lead in lead_map.values():
+            host = str(lead.get("server_name") or "").lower()
+            dst = str(lead.get("dst") or "")
+            key = (str(lead.get("server_name") or ""), dst)
+            total_count = global_counts.get(key, int(lead.get("session_count") or 0))
+            lead["total_session_count"] = total_count
+            reasons = []
+            score = 0
+            if "pastebin" in host or "paste" in host:
+                reasons.append("paste/raw-content service often used as a payload pivot")
+                score += 3
+            if re.search(r"\.(?:cc|su|cyou|top|xyz|icu|cam|rest|quest|zip|mov|lol)$", host):
+                reasons.append("low-cost/custom TLD")
+                score += 3
+            if not host:
+                reasons.append("IP-only TLS endpoint without SNI")
+                score += 2
+            if total_count >= 3:
+                reasons.append("repeated later TLS sessions")
+                score += 2
+            if host.endswith(common_suffixes):
+                reasons.append("common productivity/telemetry domain; treat primarily as context")
+                score -= 2
+            lead["interest_score"] = score
+            lead["interest_reasons"] = reasons
+        leads = sorted(lead_map.values(), key=lambda item: (-int(item.get("interest_score") or 0), str(item.get("first_seen") or "")))[:max_leads]
+        if not leads:
+            continue
+        names = [lead.get("server_name") or lead.get("dst") or "" for lead in leads]
+        generated.append({
+            "kind": "malware_family_post_exfiltration_infrastructure_leads",
+            "severity": "medium",
+            "timestamp": anchor_text,
+            "src": src,
+            "panel_dst": panel_dst,
+            "panel_host": panel_host,
+            "family_candidate": summary.get("family_candidate", ""),
+            "attribution_confidence": "low-temporal-lead",
+            "sequence_window_seconds": window_seconds,
+            "lead_count": len(leads),
+            "infrastructure_leads": leads,
+            "answer_candidate": ",".join(name for name in names if name),
+            "manual_next_step": "These TLS endpoints are newly observed within a bounded window after suspected malware-family exfiltration. Novelty/temporal adjacency is not proof of causation or malware ownership; inspect each encrypted stream/SNI/DNS answer, downloaded-object chain, frequency and endpoint reputation manually before reporting follow-up C2 or payload infrastructure.",
+        })
+    return generated
+
+
 def write_malware_family_handoff(rows: list[dict[str, Any]], output_dir: Path) -> None:
     if not rows:
         return
     md = ["# Malware-family traffic analyst handoff", "", "These rows are behavior/family candidates, not sole proof of attribution. Exact request bodies are exported separately; inspect them and the surrounding download/C2 chain before reporting malware family or victim scope.", ""]
-    for index, row in enumerate(rows, 1):
+    handoff_priority = {
+        "lumma_stealer_set_agent_campaign_summary": 0,
+        "malware_family_post_exfiltration_infrastructure_leads": 1,
+        "lumma_stealer_set_agent_fingerprint_exfiltration": 2,
+        "lumma_stealer_set_agent_beacon": 3,
+    }
+    ordered_rows = sorted(rows, key=lambda item: (handoff_priority.get(str(item.get("kind") or ""), 9), str(item.get("timestamp") or "")))
+    for index, row in enumerate(ordered_rows, 1):
         md.append(f"## {index}. {row.get('kind')}")
         for key in ("timestamp", "first_seen", "last_seen", "src", "dst", "host", "method", "endpoint", "status", "agent", "browser_agents", "family_candidate", "attribution_confidence", "fingerprint_field_names", "system_platform", "hardware_concurrency", "webgl_vendor", "webgl_renderer", "request_body_size", "request_body_sha256", "request_body_export", "fingerprint_exports", "answer_candidate"):
             if row.get(key) not in (None, "", []):
@@ -3739,7 +3900,7 @@ def write_malware_family_handoff(rows: list[dict[str, Any]], output_dir: Path) -
             md.append(f"- next: {row['manual_next_step']}")
         md.append("")
     (output_dir / "malware_family_analyst_handoff.md").write_text("\n".join(md), encoding="utf-8")
-    (output_dir / "malware_family_analyst_handoff.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output_dir / "malware_family_analyst_handoff.json").write_text(json.dumps(ordered_rows, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def describe_user_agent(user_agent: str) -> dict[str, str]:
@@ -3887,6 +4048,7 @@ def analyze_webmail_investigations(transactions: list[dict[str, Any]], ip_mac_ob
     research_rows_by_src: dict[str, list[dict[str, Any]]] = {}
     success_rows_by_src: dict[str, list[dict[str, Any]]] = {}
     mac_for_ip: dict[str, str] = {}
+    account_evidence_by_key: dict[tuple[str, str, str, str, str], dict[str, Any]] = {}
     for ip, counter in (ip_mac_observations or {}).items():
         try:
             mac_for_ip[str(ip)] = str(counter.most_common(1)[0][0]) if counter else ""
@@ -3939,8 +4101,22 @@ def analyze_webmail_investigations(transactions: list[dict[str, Any]], ip_mac_ob
                     "answer_candidate": ";".join(value for value in [src, mac_for_ip.get(src, ""), hit["account"], fingerprint.get("browser", ""), fingerprint.get("operating_system", "")] if value),
                     "manual_next_step": "Account identifier extracted from URL/cookie artifacts without storing session cookies. This identifies an account used on the endpoint, not by itself the human sender. Compare local-part/account with external class, personnel, tenant or endpoint ownership evidence and validate the exact transaction export.",
                 }
-                rows.append(row)
-                account_rows_by_src.setdefault(src, []).append(row)
+                dedupe_key = (src, hit["account"], hit["artifact_type"], fingerprint.get("browser", ""), fingerprint.get("operating_system", ""))
+                existing_account_row = account_evidence_by_key.get(dedupe_key)
+                if existing_account_row is not None:
+                    existing_account_row["occurrence_count"] = int(existing_account_row.get("occurrence_count", 1) or 1) + 1
+                    existing_account_row["last_seen"] = transaction.get("timestamp", "")
+                    sample_paths = existing_account_row.setdefault("sample_paths", [])
+                    if path and path not in sample_paths and len(sample_paths) < 5:
+                        sample_paths.append(path)
+                else:
+                    row["occurrence_count"] = 1
+                    row["first_seen"] = transaction.get("timestamp", "")
+                    row["last_seen"] = transaction.get("timestamp", "")
+                    row["sample_paths"] = [path] if path else []
+                    account_evidence_by_key[dedupe_key] = row
+                    rows.append(row)
+                    account_rows_by_src.setdefault(src, []).append(row)
         submission_text = "\n".join([host, path, str(form)[:1000]]).lower()
         recipient = first_form_value(form, ("to", "recipient", "rcpt", "email", "mail", "sendto"))
         claimed_sender = first_form_value(form, ("sender", "from", "fromemail", "replyto"))
@@ -4083,7 +4259,15 @@ def write_webmail_investigation_handoff(rows: list[dict[str, Any]], output_dir: 
     if not rows:
         return
     md = ["# Webmail investigation analyst handoff", "", "These artifacts correlate network endpoint, browser fingerprint, webmail form submission and independent account identifiers. They do not by themselves prove a human identity. Exact request bodies and hashes are the primary evidence; inspect them before reporting.", ""]
-    for index, row in enumerate(rows, 1):
+    handoff_priority = {
+        "anonymous_webmail_network_attribution_summary": 0,
+        "anonymous_webmail_form_submission": 1,
+        "anonymous_webmail_submission_success_page": 2,
+        "webmail_account_session_evidence": 3,
+        "anonymous_email_research_activity": 4,
+    }
+    ordered_rows = sorted(rows, key=lambda item: (handoff_priority.get(str(item.get("kind") or ""), 9), str(item.get("timestamp") or "")))
+    for index, row in enumerate(ordered_rows, 1):
         md.append(f"## {index}. {row.get('kind')}")
         for key in ("timestamp", "first_seen", "last_seen", "src", "source_mac", "dst", "host", "path", "method", "recipient", "claimed_sender", "subject", "message_text", "message_sha256", "account", "account_candidates", "claimed_senders", "browser", "operating_system", "user_agent", "submission_success_indicated", "request_body_export", "request_body_sha256", "answer_candidate", "attribution_confidence"):
             if row.get(key) not in (None, "", []):
@@ -4095,7 +4279,7 @@ def write_webmail_investigation_handoff(rows: list[dict[str, Any]], output_dir: 
             md.append(f"- next: {row['manual_next_step']}")
         md.append("")
     (output_dir / "webmail_investigation_analyst_handoff.md").write_text("\n".join(md), encoding="utf-8")
-    (output_dir / "webmail_investigation_analyst_handoff.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output_dir / "webmail_investigation_analyst_handoff.json").write_text(json.dumps(ordered_rows, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
@@ -11329,7 +11513,7 @@ def main() -> int:
     if pcapng_metadata_rows:
         write_jsonl(output_dir / "network_pcapng_metadata.jsonl", pcapng_metadata_rows)
     with PcapReader(str(capture_path)) as reader:
-        for index, packet in enumerate(reader):
+        for index, packet in enumerate(reader, 1):
             counts["packets"] += 1
             packet_time = float(packet.time)
             if first_packet_timestamp is None:
@@ -11435,9 +11619,9 @@ def main() -> int:
                 sport = int(packet[UDP].sport)
                 dport = int(packet[UDP].dport)
             if TCP in packet:
-                payload = bytes(packet[TCP].payload)
+                payload = exact_tcp_payload_bytes(packet)
             elif UDP in packet:
-                payload = bytes(packet[UDP].payload)
+                payload = exact_udp_payload_bytes(packet)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
             if proto == "UDP" and payload and (sport == 137 or dport == 137):
@@ -12791,6 +12975,16 @@ def main() -> int:
     encrypted_stream_rows.extend(encrypted_udp_rows)
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
+    if malware_family_rows:
+        malware_infrastructure_rows = supplement_malware_family_infrastructure_leads(malware_family_rows, tls_rows)
+        if malware_infrastructure_rows:
+            malware_family_rows.extend(malware_infrastructure_rows)
+            write_jsonl(output_dir / "network_malware_family_traffic.jsonl", malware_family_rows)
+            write_malware_family_handoff(malware_family_rows, output_dir)
+            stream_stats["malware_family_rows"] = len(malware_family_rows)
+            stream_stats["malware_family_post_exfiltration_infrastructure_leads"] = len(malware_infrastructure_rows)
+            for row in malware_infrastructure_rows:
+                indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "malware_family_infrastructure_leads"), "severity": row.get("severity", "medium"), "src": row.get("src", ""), "dst": row.get("panel_dst", ""), "host": row.get("panel_host", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('lead_count')} tightly-following TLS infrastructure leads after {row.get('family_candidate', '')}", "manual_next_step": row.get("manual_next_step", "")})
     write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
     tds_rows, tds_secrets = analyze_tds_streams(tcp_streams)
     if tds_secrets:

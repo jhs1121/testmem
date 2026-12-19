@@ -34,7 +34,7 @@ def test_udp_numbered_frames_are_reassembled_as_cumulative_prefixes(tmp_path):
     row = rows[0]
     assert row["answer_candidate"] == "CIPHERNEX{fragmented_udp_burst_recovered}"
     assert row["fragment_count"] == 6
-    assert row["packet_indexes"] == [0, 1, 2, 3, 4, 5]
+    assert row["packet_indexes"] == [1, 2, 3, 4, 5, 6]
     exact = next(candidate for candidate in row["decoded_candidates"] if candidate["sequence_end"] == 5 and candidate["kind"] == "ordered-prefix-base64")
     assert exact["preview"] == "CIPHERNEX{fragmented_udp_burst_recovered}"
     assert any(candidate["sequence_start"] == 6 and "cnx-telemetry-daemon" in candidate["preview"] for candidate in row["decoded_candidates"])

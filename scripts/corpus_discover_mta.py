@@ -107,6 +107,7 @@ def main() -> int:
     parser.add_argument('--download', action='store_true')
     parser.add_argument('--download-max-mb', type=int, default=80)
     parser.add_argument('--download-total-gb', type=float, default=2.0)
+    parser.add_argument('--newest-first', action='store_true')
     args = parser.parse_args()
     started = time.time()
     entries = []
@@ -121,7 +122,7 @@ def main() -> int:
             detailed.append(future.result())
             if index % 50 == 0:
                 print('parsed entries', index, flush=True)
-    detailed.sort(key=lambda row: (str(row.get('date', '')), str(row.get('entry_url', ''))))
+    detailed.sort(key=lambda row: (str(row.get('date', '')), str(row.get('entry_url', ''))), reverse=bool(args.newest_first))
     selected = []
     total_bytes = 0
     download_budget = int(args.download_total_gb * 1024 ** 3)

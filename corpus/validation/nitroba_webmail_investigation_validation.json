@@ -1,0 +1,114 @@
+{
+  "created_at": "2026-12-19T03:30:00Z",
+  "case": "Nitroba / CASE04 Anonymous Threat Email Investigation",
+  "source_pcap": "/tmp/public-forensic-corpus/git/sonilakshita__NETWORK-FORENSICS/CASE04 - Anonymous Threat Email Investigation/pcap/case4.pcap",
+  "source_sha256": "2b77a9eaefc1d6af163d1ba793c96dbccacb04e6befdf1a0b01f8c67553ec2fb",
+  "source_size_bytes": 56180821,
+  "validation_output": "/tmp/case4-webmail-final (large temporary evidence output; not committed)",
+  "status": "passed",
+  "summary_counts": {
+    "packets": 90379,
+    "tcp_streams": 1951,
+    "http_requests": 4880,
+    "http_transactions": 4842,
+    "http_objects": 400,
+    "single_packet_http_requests": 4444,
+    "single_packet_http_transactions_added": 0,
+    "webmail_investigation_rows": 73,
+    "webmail_form_submissions": 2,
+    "webmail_attribution_summaries": 1,
+    "attack_indicators": 1956,
+    "encrypted_stream_exports": 124
+  },
+  "key_findings": {
+    "submissions": [
+      {
+        "timestamp": "2008-07-22T06:02:57.548149+00:00",
+        "src": "192.168.15.4",
+        "source_mac": "00:17:f2:e2:c0:ce",
+        "dst": "69.80.225.91",
+        "host": "www.sendanonymousemail.net",
+        "path": "/send.php",
+        "method": "POST",
+        "status": "200",
+        "recipient": "lilytuckrige@yahoo.com",
+        "claimed_sender": "the_whole_world_is_watching@nitroba.org",
+        "subject": "Your class stinks",
+        "message_text": "Why do you persist in teaching a boring class?\r\n\r\nWe don't like it.\r\n\r\nWe don't like you.\r\n\r\n",
+        "message_sha256": "9e537e9bd6e73e5fb4224920ae4ea61e2f5204950fde50ee61b7c99f97aff9a7",
+        "request_body_export": "/tmp/case4-webmail-final/http_objects/request_bodies/0654_www.sendanonymousemail.net__send.php_3921ac3df0e5.request.txt",
+        "request_body_sha256": "9a20e131f3d0caeb7252dfe0b5fee7b086ca220c55b0c57d0b0fdd44f0cb9934",
+        "packet_index_start": 80614,
+        "packet_index_end": 80846,
+        "browser": "Internet Explorer 6",
+        "operating_system": "Windows XP",
+        "user_agent": "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1; SV1)",
+        "answer_candidate": "192.168.15.4;00:17:f2:e2:c0:ce;lilytuckrige@yahoo.com;Your class stinks"
+      },
+      {
+        "timestamp": "2008-07-22T06:04:24.311700+00:00",
+        "src": "192.168.15.4",
+        "source_mac": "00:17:f2:e2:c0:ce",
+        "dst": "69.25.94.22",
+        "host": "www.willselfdestruct.com",
+        "path": "/secure/submit",
+        "method": "POST",
+        "status": "302",
+        "recipient": "lilytuckrige@yahoo.com",
+        "subject": "you can't find us",
+        "message_text": "and you can't hide from us.\r\n\r\nStop teaching.\r\n\r\nStart running. ",
+        "message_sha256": "19fefe4554697ac5a32b2c3c589cb7735e2cae3e0b0b08e3340f1683a3c48aed",
+        "request_body_export": "/tmp/case4-webmail-final/http_objects/request_bodies/0655_www.willselfdestruct.com__secure_submit_7d882d5b6fc1.request.txt",
+        "request_body_sha256": "7860bcc6de878e639054cc92fd2d69caed07fa519bbc2f2fa2061f1d759f1471",
+        "packet_index_start": 83601,
+        "packet_index_end": 83601,
+        "browser": "Internet Explorer 6",
+        "operating_system": "Windows XP",
+        "user_agent": "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1; SV1)",
+        "answer_candidate": "192.168.15.4;00:17:f2:e2:c0:ce;lilytuckrige@yahoo.com;you can't find us"
+      }
+    ],
+    "submission_success_pages": [
+      {
+        "timestamp": "2008-07-22T06:04:24.564165+00:00",
+        "src": "192.168.15.4",
+        "source_mac": "00:17:f2:e2:c0:ce",
+        "dst": "69.25.94.22",
+        "host": "www.willselfdestruct.com",
+        "path": "/secure/success",
+        "browser": "Internet Explorer 6",
+        "operating_system": "Windows XP",
+        "answer_candidate": "192.168.15.4;00:17:f2:e2:c0:ce;www.willselfdestruct.com;/secure/success"
+      }
+    ],
+    "attribution_summaries": [
+      {
+        "first_seen": "2008-07-22T05:58:01.432232+00:00",
+        "last_seen": "2008-07-22T06:04:25.063747+00:00",
+        "src": "192.168.15.4",
+        "source_mac": "00:17:f2:e2:c0:ce",
+        "account_candidates": [
+          "jcoachj@gmail.com"
+        ],
+        "claimed_senders": [
+          "the_whole_world_is_watching@nitroba.org"
+        ],
+        "submission_success_indicated": true,
+        "answer_candidate": "192.168.15.4;00:17:f2:e2:c0:ce;jcoachj@gmail.com;Internet Explorer 6;Windows XP"
+      }
+    ]
+  },
+  "manual_handoff": {
+    "markdown": "webmail_investigation_analyst_handoff.md",
+    "json": "webmail_investigation_analyst_handoff.json",
+    "ordering": "attribution summary, exact form submissions, success page, aggregated account evidence, research activity",
+    "caveat": "Webmail account identifiers are endpoint/session evidence, not proof of human identity. Exact request bodies, packet indexes, hashes, timestamps and user-agent fingerprint are preserved for manual continuation."
+  },
+  "root_cause_fixed": {
+    "ethernet_padding": "TCP/UDP payload extraction now trims scapy-visible link-layer padding using IP/IPv6/UDP declared lengths. Pure ACK padding no longer corrupts stream sequence reassembly.",
+    "tcp_generation_splitting": "new distinct SYN identity after payload/established traffic starts a fresh TCP generation, preventing tuple-reuse corruption",
+    "packet_numbering": "packet indexes are one-based and match Wireshark-style capture packet numbers"
+  },
+  "performance_notes": "Full worker completed this 90,379-packet case. Webshell XOR validation was vectorized; single-packet fallback adds zero duplicate rows when stream reconstruction succeeds.",
+  "not_claimed": "This validates anonymous-webmail network evidence extraction only; it does not prove a human sender identity or server-side email delivery beyond the observed success-page sequence."
+}

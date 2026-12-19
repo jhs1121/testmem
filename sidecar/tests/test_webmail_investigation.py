@@ -4,7 +4,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from macdfir_sidecar.network_worker import analyze_webmail_investigations, describe_user_agent, write_webmail_investigation_handoff
+from macdfir_sidecar.network_worker import analyze_webmail_investigations, describe_user_agent, supplement_single_packet_http_transactions, write_webmail_investigation_handoff
 
 
 class WebmailInvestigationTests(unittest.TestCase):
@@ -66,6 +66,47 @@ class WebmailInvestigationTests(unittest.TestCase):
     def test_ordinary_post_without_recipient_is_ignored(self):
         rows = analyze_webmail_investigations([{"method": "POST", "host": "example.com", "path": "/send", "form_fields": {"comment": "hello"}, "request_headers": {}}], {})
         self.assertEqual(rows, [])
+
+
+    def test_single_packet_fallback_preserves_webmail_submission(self):
+        body = b"to=lilytuckrige%40yahoo.com&from=&subject=you+can%27t+find+us&message=stop+teaching&type=0"
+        item = {
+            "packet_index": 83601,
+            "timestamp": "2008-07-22T08:19:53Z",
+            "src": "192.168.15.4",
+            "sport": 36044,
+            "dst": "69.25.94.22",
+            "dport": 80,
+            "first_line": "POST /secure/submit HTTP/1.1",
+            "headers": {"host": "www.willselfdestruct.com", "user-agent": "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)", "content-type": "application/x-www-form-urlencoded", "content-length": str(len(body))},
+            "body": body,
+        }
+        transactions = supplement_single_packet_http_transactions([], [item])
+        self.assertEqual(len(transactions), 1)
+        self.assertEqual(transactions[0]["extraction_method"], "single_packet_complete_http_request")
+        rows = analyze_webmail_investigations(transactions)
+        submissions = [row for row in rows if row["kind"] == "anonymous_webmail_form_submission"]
+        self.assertEqual(len(submissions), 1)
+        self.assertEqual(submissions[0]["recipient"], "lilytuckrige@yahoo.com")
+        self.assertEqual(submissions[0]["browser"], "Internet Explorer 6")
+        self.assertEqual(submissions[0]["operating_system"], "Windows XP")
+
+    def test_repeated_account_cookie_requests_are_aggregated(self):
+        ua = "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)"
+        transactions = []
+        for index in range(3):
+            transactions.append({
+                "timestamp": f"2008-07-22T06:01:0{index}+00:00",
+                "src": "192.168.15.4", "dst": "74.125.19.17", "method": "GET",
+                "host": "mail.google.com", "path": f"/mail/asset{index}.png", "url": f"/mail/asset{index}.png",
+                "request_headers": {"user-agent": ua, "cookie": "gmailchat=jcoachj@gmail.com/475090"}, "form_fields": {},
+            })
+        rows = analyze_webmail_investigations(transactions)
+        accounts = [row for row in rows if row["kind"] == "webmail_account_session_evidence"]
+        self.assertEqual(len(accounts), 1)
+        self.assertEqual(accounts[0]["occurrence_count"], 3)
+        self.assertEqual(accounts[0]["last_seen"], "2008-07-22T06:01:02+00:00")
+        self.assertEqual(len(accounts[0]["sample_paths"]), 3)
 
 
 if __name__ == "__main__":

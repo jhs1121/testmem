@@ -1,0 +1,161 @@
+{
+  "created_at": "2026-12-19T03:55:00Z",
+  "case": "Malware-Traffic-Analysis 2026-06-22 SHub Stealer macOS artifacts",
+  "source_archive": "/tmp/public-forensic-corpus/malware-traffic-analysis/zips/2026-06-22/2026-06-22-SHub-Stealer-files.zip",
+  "archive_password_scheme": "infected_YYYYMMDD derived from archive date; malware artifacts handled offline only and never executed",
+  "validation_output": "/tmp/shub-reverse-final (temporary evidence output; not committed)",
+  "status": "passed",
+  "worker_summary": {
+    "status": "completed",
+    "files": 7,
+    "imports": 0,
+    "interesting_strings": 361,
+    "xor_candidates": 0,
+    "document_text_rows": 0,
+    "rsa_rows": 0,
+    "python_bytecode_rows": 0,
+    "python_transform_rows": 0,
+    "dotnet_rows": 0,
+    "macho_rows": 0,
+    "script_behavior_rows": 8,
+    "shell_decoded_rows": 1,
+    "errors": 0
+  },
+  "static_decode": {
+    "path": "2026-06-22-SHub-Stealer-step-01-initial-download.txt",
+    "transform": "heredoc-base64/gunzip/command-substitution",
+    "shell_variable": "dc46caf",
+    "encoded_bytes": 1260,
+    "compressed_bytes": 944,
+    "decoded_bytes": 1932,
+    "decoded_sha256": "ad449d1417e62243b6a06cc3b87ab2ea72e246e5a0121dbe29c3366623ac3044",
+    "export_file": "shell_decoded_2026-06-22-SHub-Stealer-step-01-initial-download.txt_heredoc1_ad449d1417e6.zsh"
+  },
+  "oracle_comparison": {
+    "public_step02_sha256": "ad449d1417e62243b6a06cc3b87ab2ea72e246e5a0121dbe29c3366623ac3044",
+    "matches_public_step02_exactly": true
+  },
+  "decoded_behavior": [
+    {
+      "path": "2026-06-22-SHub-Stealer-step-01-initial-download.txt::shell_decoded_2026-06-22-SHub-Stealer-step-01-initial-download.txt_heredoc1_ad449d1417e6.zsh",
+      "decoded_from": "2026-06-22-SHub-Stealer-step-01-initial-download.txt",
+      "urls": [
+        "https://8790tn5c190y51v7n2.com/api/debug/event",
+        "https://8790tn5c190y51v7n2.com/debug/payload.applescript?build=a7436540cf743d37ff229098410a041b",
+        "https://api.ipify.org",
+        "https://icanhazip.com",
+        "https://ifconfig.me"
+      ],
+      "behaviors": [
+        "shell_execution_or_command_substitution",
+        "custom_http_headers_or_c2_tokens"
+      ]
+    }
+  ],
+  "followup_applescript": {
+    "urls": [
+      "http://www.apple.com/DTDs/PropertyList-1.0.dtd\\",
+      "https://8790tn5c190y51v7n2.com/api/debug/event",
+      "https://8790tn5c190y51v7n2.com/gate",
+      "https://8790tn5c190y51v7n2.com/gate/atomic-asar",
+      "https://8790tn5c190y51v7n2.com/gate/chunk",
+      "https://8790tn5c190y51v7n2.com/gate/exodus-asar",
+      "https://8790tn5c190y51v7n2.com/gate/ledger-asar",
+      "https://8790tn5c190y51v7n2.com/gate/ledgerlive-asar",
+      "https://8790tn5c190y51v7n2.com/gate/trezor-asar"
+    ],
+    "behaviors": [
+      "xattr_clear_quarantine_or_metadata",
+      "chmod_executable_drop",
+      "base64_payload_decode",
+      "shell_execution_or_command_substitution",
+      "launchd_persistence_reference",
+      "custom_http_headers_or_c2_tokens",
+      "macos_password_prompt_or_validation",
+      "keychain_or_browser_master_password_access",
+      "browser_cookie_credential_collection",
+      "apple_notes_collection",
+      "telegram_desktop_collection",
+      "cryptocurrency_wallet_collection_or_injection",
+      "collected_data_archive_staging",
+      "archive_or_file_exfiltration_upload"
+    ],
+    "decoded_base64_values": [
+      {
+        "variable": "debugEventUrl",
+        "value": "https://8790tn5c190y51v7n2.com/api/debug/event",
+        "sha256": "8301bf0d5009c2d59eff5d1c150433dbe8088d5a10e68d0b147ca6913aafb609"
+      },
+      {
+        "variable": "gateUrl",
+        "value": "https://8790tn5c190y51v7n2.com/gate",
+        "sha256": "f615487507c39060cec7299fe8600870cfa46eebd6901fe67ea7fd6148184f8f"
+      }
+    ],
+    "collection_target_count": 40,
+    "collection_target_preview": [
+      "/Applications/Atomic Wallet.app",
+      "/Applications/Atomic Wallet.app/Contents/Resources",
+      "/Applications/Exodus.app",
+      "/Applications/Exodus.app/Contents/Resources",
+      "/Applications/Ledger Live.app",
+      "/Applications/Ledger Live.app/Contents/Info.plist",
+      "/Applications/Ledger Live.app/Contents/Resources",
+      "/Applications/Ledger Wallet.app",
+      "/Applications/Ledger Wallet.app/Contents/Info.plist",
+      "/Applications/Ledger Wallet.app/Contents/Resources",
+      "/Applications/Trezor Suite.app",
+      "/Applications/Trezor Suite.app/Contents/Info.plist",
+      "/Applications/Trezor Suite.app/Contents/Resources",
+      "/Library/Application Support/",
+      "/Library/Application Support/.com.apple.accountsd/",
+      "/Library/Application Support/Firefox/Profiles/*/places.sqlite",
+      "/Library/Application Support/Firefox/Profiles/*/places.sqlite-wal",
+      "/Library/Application Support/Google/Chrome/Default/History",
+      "/Library/Application Support/Google/Chrome/Default/History-journal",
+      "/Library/Cookies/Cookies.binarycookies"
+    ],
+    "wallet_extension_id_count": 80,
+    "wallet_extension_id_preview": [
+      "acmacodkjbdgmoleebolmdjonilkdbch",
+      "admmjipmmciaobhojoghlmleefbicajg",
+      "aeachknmefphepccionboohckonoeemg",
+      "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
+      "afbcbjpbpfadlkmhmclhkeeodmamcflc",
+      "aflkmfhebedbjioipglgcbcmnbpgliof",
+      "aholpfdialjgjfhomihkjbmgjidlcdno",
+      "aiifbnbfobpmeekipheeijimdpnlpgpp",
+      "aijcbedoijmgnlmjeegjaglmepbmpkpi",
+      "amkmjjmmflddogmhpjloimipbofnfjih",
+      "anokgmphncpekkhclmingpimjmcooifb",
+      "aodkkagnadcbobfpggfnjeongemjbjca",
+      "apenkfbbpmhihehmihndmmcdanacolnh",
+      "bfnaelmomeimhlpmgjnjophhpkkoljpa",
+      "bfogiafebfohielmmehodmfbbebbbpei",
+      "bgjogpoidejdemgoochpnkmdjpocgkha",
+      "bgpipimickeadkjlklgciifhnalhdjhe",
+      "bhghoamapcdpbohphigoooaddinpkbai",
+      "bhhhlbepdkbapadjdnnojkbgioiodbic",
+      "bmikpgodpkclnkgmnpphehdgcimmided"
+    ]
+  },
+  "key_public_iocs": {
+    "c2_domain": "8790tn5c190y51v7n2.com",
+    "payload_endpoint": "/debug/payload.applescript?build=a7436540cf743d37ff229098410a041b",
+    "heartbeat_endpoint": "/api/bot/heartbeat",
+    "decoded_gate_endpoint": "/gate",
+    "decoded_debug_endpoint": "/api/debug/event",
+    "persistence_paths": [
+      "/Library/Application Support/.com.apple.accountsd/.service",
+      "/Library/Application Support/.com.apple.accountsd/.cfg",
+      "/Library/LaunchDaemons/com.apple.accountsd.plist",
+      "/tmp/shub_1018864/debug"
+    ],
+    "fake_pages": [
+      "https://just4software.pro/",
+      "https://i2seperefiles.com"
+    ]
+  },
+  "manual_handoff": "reverse_analyst_handoff.md/json plus exported decoded zsh payload; static evidence is not proof of execution",
+  "not_claimed": "This validates static stage recovery and behavior extraction. It does not execute the AppleScript/loader and does not prove infection success or data exfiltration content."
+}

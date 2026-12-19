@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import io
 import json
 import dis
@@ -694,6 +695,41 @@ def static_decode_openssl_shell_payloads(text: str, output_dir: Path, relative: 
             "decoded_preview": decoded[:2500].decode("utf-8", "replace"),
             "manual_next_step": "Payload was decoded statically without eval or shell execution. Review the exported script in a text editor/disassembler; do not execute it. Original ciphertext bytes are recoverable from the source script using the recorded transform chain.",
         })
+    heredoc_pattern = re.compile(
+        r"(?ms)([A-Za-z_][A-Za-z0-9_]*)=\$\(\s*base64\s+(?:-D|-d|--decode)\s+<<['\"]([^'\"]+)['\"]\s*\|\s*(?:gunzip|gzip\s+-d)\s*\n(.*?)\n\2\s*\n\s*\)"
+    )
+    for heredoc_index, match in enumerate(heredoc_pattern.finditer(text), 1):
+        variable, _tag, encoded = match.groups()
+        try:
+            compact = re.sub(r"\s+", "", encoded)
+            compressed = base64.b64decode(compact, validate=True)
+            if len(compressed) > 50 * 1024 * 1024:
+                raise ValueError("compressed heredoc payload too large")
+            decoded = gzip.decompress(compressed)
+            if len(decoded) > 100 * 1024 * 1024:
+                raise ValueError("decoded heredoc payload too large")
+        except Exception as exc:
+            rows.append({"kind": "shell_static_decode_error", "path": relative, "error": str(exc)[:300], "transform": "heredoc-base64/gunzip/command-substitution"})
+            continue
+        digest = hashlib.sha256(decoded).hexdigest()
+        scriptish = decoded.startswith((b"#!", b"try", b"on ", b"property")) or b"do shell script" in decoded[:4096] or b"curl " in decoded[:4096] or b"osascript" in decoded[:4096]
+        extension = ".zsh" if scriptish else ".bin"
+        export = output_dir / f"shell_decoded_{safe_name}_heredoc{heredoc_index}_{digest[:12]}{extension}"
+        export.write_bytes(decoded)
+        rows.append({
+            "kind": "shell_static_decoded_payload",
+            "path": relative,
+            "transform": "heredoc-base64/gunzip/command-substitution",
+            "shell_variable": variable,
+            "encoded_bytes": len(compact),
+            "compressed_bytes": len(compressed),
+            "decoded_bytes": len(decoded),
+            "decoded_sha256": digest,
+            "export_path": str(export),
+            "export_file": export.name,
+            "decoded_preview": decoded[:2500].decode("utf-8", "replace"),
+            "manual_next_step": "Heredoc base64+gzip payload was decoded statically without eval or shell execution. Review the exported script/payload offline; do not run osascript, zsh, curl or embedded shell commands. The transform chain exactly preserves how the original loader concealed this stage.",
+        })
     return rows, resolved
 
 
@@ -722,6 +758,29 @@ def analyze_shell_script_behavior(path: Path, data: bytes, relative: str) -> lis
     shell_scalars, shell_arrays = parse_shell_static_variables(text)
     resolved_text = substitute_shell_vars(text, shell_scalars, shell_arrays)
     analysis_text = text + "\n" + resolved_text
+    decoded_base64_values: list[dict[str, str]] = []
+    inline_patterns = [
+        re.compile(r"(?im)^\s*set\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+do\s+shell\s+script\s+[\"\']echo\s+['\"]?([A-Za-z0-9+/=]{16,20000})['\"]?\s*\|\s*base64\s+(?:-d|-D|--decode)[\"\']"),
+        re.compile(r"(?im)([A-Za-z_][A-Za-z0-9_]*)=\$\(\s*echo\s+['\"]?([A-Za-z0-9+/=]{16,20000})['\"]?\s*\|\s*base64\s+(?:-d|-D|--decode)\s*\)"),
+    ]
+    for pattern in inline_patterns:
+        for match in pattern.finditer(text):
+            variable, encoded = match.groups()
+            try:
+                decoded = base64.b64decode(encoded, validate=True).decode("utf-8", "replace").strip()
+            except Exception:
+                continue
+            if not decoded or len(decoded) > 20000:
+                continue
+            decoded_base64_values.append({"variable": variable, "value": decoded, "sha256": hashlib.sha256(decoded.encode()).hexdigest()})
+            analysis_text += "\n" + decoded
+            if decoded.startswith(("http://", "https://")):
+                for suffix_match in re.finditer(r"\b" + re.escape(variable) + r"\s*&\s*[\"']([^\"']+)[\"']", text):
+                    analysis_text += "\n" + decoded.rstrip("/") + str(suffix_match.group(1))
+                for suffix_match in re.finditer(r"\$\{?" + re.escape(variable) + r"\}?/?([A-Za-z0-9_./?=&%-]*)", text):
+                    suffix = str(suffix_match.group(1) or "")
+                    if suffix:
+                        analysis_text += "\n" + decoded.rstrip("/") + "/" + suffix.lstrip("/")
     urls = sorted(set(URL_RE.findall(analysis_text)))
     ips = sorted(set(IP_RE.findall(analysis_text)))
     tmp_paths = sorted(set(re.findall(r"/tmp/[A-Za-z0-9_.$/{}/-]{1,160}", analysis_text)))[:100]
@@ -747,8 +806,27 @@ def analyze_shell_script_behavior(path: Path, data: bytes, relative: str) -> lis
         behaviors.append("launchd_persistence_reference")
     if re.search(r"user-agent|user:|buildid:", analysis_text, re.I):
         behaviors.append("custom_http_headers_or_c2_tokens")
+    lowered_analysis = analysis_text.lower()
+    if "dscl . authonly" in lowered_analysis or "password_entered" in lowered_analysis:
+        behaviors.append("macos_password_prompt_or_validation")
+    if "find-generic-password" in lowered_analysis or "library/keychains" in lowered_analysis:
+        behaviors.append("keychain_or_browser_master_password_access")
+    if any(token in lowered_analysis for token in ("cookies.binarycookies", "login data", "logins.json", "key4.db", "cookies.sqlite")):
+        behaviors.append("browser_cookie_credential_collection")
+    if "notestore.sqlite" in lowered_analysis:
+        behaviors.append("apple_notes_collection")
+    if "telegram desktop/tdata" in lowered_analysis or "telegram/tdata" in lowered_analysis:
+        behaviors.append("telegram_desktop_collection")
+    if "walletconfig" in lowered_analysis or "exodus" in lowered_analysis or "wallet" in lowered_analysis and "inject" in lowered_analysis:
+        behaviors.append("cryptocurrency_wallet_collection_or_injection")
+    if "shub_log.zip" in lowered_analysis or re.search(r"\bzip\b[^\n]*(?:writemind|archivepath)", lowered_analysis):
+        behaviors.append("collected_data_archive_staging")
+    if re.search(r"curl[^\n]*-x\s+post[^\n]*(?:archive|zip|file|gate)", lowered_analysis):
+        behaviors.append("archive_or_file_exfiltration_upload")
     if not behaviors and not urls and not tmp_paths:
         return []
+    collection_targets = sorted(set(re.findall(r"[\"'](/(?:Users|Library|Applications|tmp|private|System)/[^\"'\n]{2,180})[\"']", text)))[:100]
+    wallet_extension_ids = sorted(set(re.findall(r"\b[a-z]{32}\b", text)))[:80]
     return [{
         "path": relative,
         "kind": "shell_or_launchd_script_behavior",
@@ -759,6 +837,10 @@ def analyze_shell_script_behavior(path: Path, data: bytes, relative: str) -> lis
         "tmp_paths": tmp_paths,
         "persistence_paths": persistence_paths,
         "behaviors": behaviors,
+        "decoded_base64_values": decoded_base64_values[:50],
+        "collection_targets": collection_targets,
+        "wallet_extension_id_count": len(wallet_extension_ids),
+        "wallet_extension_id_preview": wallet_extension_ids[:20],
         "resolved_shell_variables": len(shell_scalars),
         "script_preview": text[:2000],
         "manual_next_step": "Do not execute the script. Review the exact preview and any exported original evidence. Resolve variables/base64 manually or in a disposable macOS VM; network endpoints and custom headers are collection/exfiltration leads, not proof of successful compromise.",
@@ -1113,9 +1195,12 @@ def target_files(input_path: Path) -> list[Path]:
         if not include:
             try:
                 with path.open("rb") as handle:
-                    first = handle.read(4)
+                    sample = handle.read(1024)
+                    first = sample[:4]
+                    lowered_sample = sample.lower()
                     macho_magics = {b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca", b"\xbf\xba\xfe\xca"}
-                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics
+                    scriptish_text = any(token in lowered_sample for token in (b"do shell script", b"osascript", b"property ", b"on run", b"curl ", b"powershell", b"invoke-expression"))
+                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or (suffix in {".txt", ".applescript", ".scpt"} and scriptish_text)
             except OSError:
                 include = False
         if include:

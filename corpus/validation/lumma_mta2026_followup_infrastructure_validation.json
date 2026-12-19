@@ -1,0 +1,145 @@
+{
+  "created_at": "2026-12-19T04:00:00Z",
+  "case": "Malware-Traffic-Analysis 2026-01-20 Lumma Stealer infection with follow-up malware",
+  "source_archive": "/tmp/public-forensic-corpus/malware-traffic-analysis/zips/2026-01-20/2026-01-20-Lumma-Stealer-infection-with-follow-up-malware.pcap.zip",
+  "source_pcap_sha256": "65b323ad1ff39ccfcd34f90d46eedd7a1ef24c8631472110a63972c01a1db26c",
+  "archive_password_scheme": "infected_YYYYMMDD derived from archive date",
+  "validation_output": "/tmp/lumma2026-network-v3 (temporary evidence output; not committed)",
+  "status": "passed",
+  "summary_counts": {
+    "packets": 10593,
+    "tcp_streams": 98,
+    "http_transactions": 14,
+    "lumma_set_agent_requests": 6,
+    "malware_family_rows": 8,
+    "malware_family_post_exfiltration_infrastructure_leads": 1,
+    "attack_indicators": 39,
+    "encrypted_stream_exports": 120
+  },
+  "lumma_core": {
+    "victim": "10.1.20.101",
+    "panel_ip": "174.138.43.121",
+    "panel_host": "whooptm.cyou",
+    "endpoint": "/api/set_agent",
+    "fingerprint_post_count": 3,
+    "request_body_sha256_values": [
+      "200c590d839fb392a1b715e318f05b120211b5b1775c765b1b0ec6aa3e3e6085",
+      "5b4c467140bf07824fcf11d87327c646c0ce15985d1327b89e9b6168b2c17ff4",
+      "da25e176b2f0825ac60b565c73d0a4dec2e02aac5496b4f38a381fc88f84cb07"
+    ],
+    "browser_agent": "Chrome"
+  },
+  "post_exfiltration_leads": {
+    "answer_candidate": "system-monitor.cc,pastebin.com,n.clarity.ms,edge-cloud-resource-static.azureedge.net,fd.api.iris.microsoft.com",
+    "high_interest_hosts": [
+      {
+        "server_name": "system-monitor.cc",
+        "dst": "45.156.87.83",
+        "interest_score": 5,
+        "interest_reasons": [
+          "low-cost/custom TLD",
+          "repeated later TLS sessions"
+        ],
+        "total_session_count": 6
+      },
+      {
+        "server_name": "pastebin.com",
+        "dst": "172.66.171.73",
+        "interest_score": 3,
+        "interest_reasons": [
+          "paste/raw-content service often used as a payload pivot"
+        ],
+        "total_session_count": 1
+      }
+    ],
+    "all_leads": [
+      {
+        "server_name": "system-monitor.cc",
+        "dst": "45.156.87.83",
+        "first_seen": "2026-01-20T17:16:12.012554+00:00",
+        "last_seen": "2026-01-20T17:16:21.726001+00:00",
+        "session_count": 3,
+        "ja3_values": [
+          "771,4866-4865-49196-49195-49200-49199-49188-49187-49192-49191-49162-49161-49172-49171-157-156-61-60-53-47,0-43-13-35-10-11-51-49-23-65281-45,29-23-24,0",
+          "771,4866-4865-49196-49195-49200-49199-49188-49187-49192-49191-49162-49161-49172-49171-157-156-61-60-53-47,0-5-43-13-35-10-11-51-49-23-65281-45,29-23-24,0"
+        ],
+        "total_session_count": 6,
+        "interest_score": 5,
+        "interest_reasons": [
+          "low-cost/custom TLD",
+          "repeated later TLS sessions"
+        ]
+      },
+      {
+        "server_name": "pastebin.com",
+        "dst": "172.66.171.73",
+        "first_seen": "2026-01-20T17:16:09.779374+00:00",
+        "last_seen": "2026-01-20T17:16:09.779374+00:00",
+        "session_count": 1,
+        "ja3_values": [
+          "771,4866-4865-49196-49195-49200-49199-49188-49187-49192-49191-49162-49161-49172-49171-157-156-61-60-53-47,0-5-43-13-35-10-11-51-49-23-65281-45,29-23-24,0"
+        ],
+        "total_session_count": 1,
+        "interest_score": 3,
+        "interest_reasons": [
+          "paste/raw-content service often used as a payload pivot"
+        ]
+      },
+      {
+        "server_name": "n.clarity.ms",
+        "dst": "172.175.234.12",
+        "first_seen": "2026-01-20T17:15:18.775555+00:00",
+        "last_seen": "2026-01-20T17:17:14.706842+00:00",
+        "session_count": 3,
+        "ja3_values": [
+          "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49171-49172-156-157-47-53,23-10-13-51-27-18-43-65037-0-65281-45-35-16-5-17613-11,4588-29-23-24,0",
+          "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49171-49172-156-157-47-53,16-13-45-27-51-11-0-5-23-65281-17613-65037-35-18-10-43,4588-29-23-24,0",
+          "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49171-49172-156-157-47-53,23-0-11-43-45-17613-35-5-10-65037-13-18-16-27-51-65281,4588-29-23-24,0"
+        ],
+        "total_session_count": 3,
+        "interest_score": 0,
+        "interest_reasons": [
+          "repeated later TLS sessions",
+          "common productivity/telemetry domain; treat primarily as context"
+        ]
+      },
+      {
+        "server_name": "edge-cloud-resource-static.azureedge.net",
+        "dst": "13.107.213.57",
+        "first_seen": "2026-01-20T17:15:37.672088+00:00",
+        "last_seen": "2026-01-20T17:15:37.672088+00:00",
+        "session_count": 1,
+        "ja3_values": [
+          "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49171-49172-156-157-47-53,18-16-45-10-43-0-65281-35-17613-51-5-23-11-13-27-65037,4588-29-23-24,0"
+        ],
+        "total_session_count": 1,
+        "interest_score": -2,
+        "interest_reasons": [
+          "common productivity/telemetry domain; treat primarily as context"
+        ]
+      },
+      {
+        "server_name": "fd.api.iris.microsoft.com",
+        "dst": "23.96.180.189",
+        "first_seen": "2026-01-20T17:16:31.533318+00:00",
+        "last_seen": "2026-01-20T17:16:31.533318+00:00",
+        "session_count": 1,
+        "ja3_values": [
+          "771,4866-4865-49196-49195-49200-49199-49188-49187-49192-49191-49162-49161-49172-49171-157-156-61-60-53-47,0-5-43-13-35-10-11-16-51-49-23-65281-45,29-23-24,0"
+        ],
+        "total_session_count": 1,
+        "interest_score": -2,
+        "interest_reasons": [
+          "common productivity/telemetry domain; treat primarily as context"
+        ]
+      }
+    ]
+  },
+  "public_ioc_oracle": {
+    "expected_followup_pivot": "pastebin.com",
+    "expected_followup_c2": "system-monitor.cc / 45.156.87.83",
+    "both_ranked_first": true
+  },
+  "manual_handoff": "malware_family_analyst_handoff.md/json contains campaign summary, exact fingerprint exports, TLS infrastructure leads, JA3/SNI and caveats",
+  "not_claimed": "TLS leads are investigative temporal correlations, not proof of ownership or causation. HTTPS content is not decrypted without keys."
+}
