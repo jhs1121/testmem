@@ -6,6 +6,8 @@
     "Sliver procedural HTTP URI classification for key exchange/session start, session messages, long poll, close/file, stager and RSA exchange extensions",
     "official encoder wire order including GzipEnglish as gzip(English(payload)); legacy uncompressed fallback remains explicit rather than silently changing labels",
     "Sliver key-exchange structure classification on exact decoded key-exchange request bodies: 32-byte SHA256(implant public key), NaCl Box framing (24-byte nonce + ciphertext + 16-byte Poly1305 tag; exact 34-byte HTTPSessionInit plaintext shape in public captures), newer Age/X25519 stripped-header recognition, and separate one-character encoder nonce vs two-character OTP query extraction",
+    "pure-Python authenticated NaCl Box (Curve25519/XSalsa20/Poly1305) key-exchange decryption validated byte-for-byte against the standard libsodium vector; victim-side implant private key + server public key recovers the HTTPSessionInit session key without the server private key",
+    "controlled ECC key material loading (direct env, controlled files, explicit implant-binary scan) plus automatic scanning of small program_binary evidence in the same case; derived session keys are used in memory, exported only to chmod-600 controlled JSON, and ordinary rows carry hashes/provenance only",
     "case-level automatic reuse of chmod-600 memory-carved key files: network analysis discovers job_*/sliver_controlled_session_keys.json and passes them privately through MACDFIR_SLIVER_KEY_FILE; keys are never placed on command lines or ordinary JSONL rows",
     "transparent gzip handling, 74-byte Minisign-prefix retry, protobuf Envelope parsing and nested printable protobuf string extraction",
     "Sliver DNS custom Base32/Base58 query decoding, dnspb.DNSMessage validation, session grouping and start-offset reassembly",
@@ -135,12 +137,14 @@
     "dns_chacha20_poly1305": "the same authenticated payload was embedded in dnspb.DNSMessage type 8/id 1234, split across DNS labels, structurally decoded and reassembled; exact recovery produced the same envelope and nested strings",
     "wrong_or_missing_key": "no plaintext row or decoded source is emitted; encrypted candidate bytes are exported with SHA256 and manual next steps",
     "memory_key_pattern": "32-byte key framed by the public memory pattern was recovered at offset 4098, masked from JSONL and written only to a chmod-600 controlled JSON export",
-    "memory_to_network_key_chain": "a synthetic implant memory image containing the public key pattern was supplied explicitly; the network analyzer carved the key in memory and decrypted the HTTP session to envelope id 77/type 42 without writing the key to output"
+    "memory_to_network_key_chain": "a synthetic implant memory image containing the public key pattern was supplied explicitly; the network analyzer carved the key in memory and decrypted the HTTP session to envelope id 77/type 42 without writing the key to output",
+    "key_exchange_to_session_chain": "synthetic implant/server X25519 key material embedded in a controlled implant binary was brute-force validated by NaCl authentication; HTTPSessionInit yielded the exact 32-byte session key, then the opposite-direction encrypted response decrypted to envelope id 77/type 42. Ordinary rows did not contain the key; chmod-600 controlled JSON did.",
+    "nacl_vector": "libsodium/PyNaCl public vector matched exactly for seal output and open plaintext; tampering one byte returned no plaintext"
   },
-  "focused_regression": "10 passed for Sliver synthetic/public-capture/key-chain tests; the first combined 18-test Sliver/memory/reverse-shell/TDS regression passed before the final key-exchange export refinement and is rerun before commit",
+  "focused_regression": "20 passed: 12 Sliver tests (libsodium vector, public captures, memory-key chain, key-exchange-derived full HTTP decryption) plus memory-secret/reverse-shell/TDS regressions",
   "manual_handoff_contract": "network_sliver_c2.jsonl, sliver_encrypted_candidates/, sliver_dns_encrypted_candidates/, sliver_c2_analyst_handoff.md/json and memory controlled-key exports preserve exact evidence needed for an analyst to continue. Decryption is claimed only after AEAD authentication succeeds.",
   "remaining_gaps": [
-    "NaCl key-exchange decryption with a supplied implant public key plus server private key is not yet implemented; the exact hash/nonce/tag framing and exported ciphertext are already preserved for manual continuation",
+    "Automatic implant-binary key-string recovery is best-effort because Go may concatenate string literals without separators; direct controlled ECC files/env remain the reliable path when scan candidates are ambiguous",
     "No public capture includes an implant memory image plus known session key, so real captures validate detection/export/decoding while authenticated decryption is validated synthetically.",
     "mTLS Sliver certificate/behavior profiling is not yet implemented; TLS1.3 hides certificates in the public samples.",
     "Sliver PNG/image steganography encoder ID 22 is recognized but not yet fully reconstructed; English words and gzip-words are implemented.",

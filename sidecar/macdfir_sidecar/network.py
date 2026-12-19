@@ -160,6 +160,13 @@ def run_network_analysis(case_path: str, evidence_id: int, timeout: int = 1800) 
             env["MACDFIR_SLIVER_KEY_FILE"] = "\n".join(str(path) for path in sliver_key_files)
     except Exception:
         pass
+    try:
+        implant_rows = conn.execute("SELECT path, evidence_type, size_bytes FROM evidence WHERE evidence_type='program_binary' AND size_bytes<=67108864 ORDER BY id DESC LIMIT 10").fetchall()
+        implant_paths = [str(row[0]) for row in implant_rows if row[0] and Path(str(row[0])).is_file()]
+        if implant_paths:
+            env["MACDFIR_SLIVER_IMPLANT_BINARY"] = "\n".join(implant_paths)
+    except Exception:
+        pass
     nt_hashes: list[str] = []
     try:
         artifact_rows = conn.execute("SELECT storage_path FROM artifacts ORDER BY id DESC LIMIT 80").fetchall()

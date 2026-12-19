@@ -7,12 +7,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, PublicFormat, NoEncryption
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from macdfir_sidecar.network_worker import analyze_sliver_dns_events, analyze_sliver_http_streams, sliver_key_candidates_from_environment
-from macdfir_sidecar.sliver_c2_forensics import SLIVER_B64, STD_B64, decode_body_candidates, decode_sliver_encoded, encode_sliver_b32, memory_key_candidates, nonce_encoder_candidates, parse_envelope, write_sliver_handoff
+from macdfir_sidecar.sliver_c2_forensics import SLIVER_B64, nacl_box_open, nacl_box_seal, STD_B64, decode_body_candidates, decode_sliver_encoded, encode_sliver_b32, memory_key_candidates, nonce_encoder_candidates, parse_envelope, write_sliver_handoff
 
 
 def varint(value):
@@ -41,6 +43,20 @@ def encrypted_envelope(key):
 
 
 class SliverC2ForensicsTest(unittest.TestCase):
+    def test_nacl_box_matches_libsodium_vector(self):
+        priva = bytes.fromhex("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")
+        pubb = bytes.fromhex("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")
+        privb = bytes.fromhex("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb")
+        puba = bytes.fromhex("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
+        nonce = bytes.fromhex("69696ee955b62b73cd62bda875fc73d68219e0036b7a0b37")
+        plaintext = bytes.fromhex("be075fc53c81f2d5cf141316ebeb0c7b5228c52a4c62cbd44b66849b64244ffce5ecbaaf33bd751a1ac728d45e6c61296cdc3c01233561f41db66cce314adb310e3be8250c46f06dceea3a7fa1348057e2f6556ad6b1318a024a838f21af1fde048977eb48f59ffd4924ca1c60902e52f0a089bc76897040e082f937763848645e0705")
+        expected = bytes.fromhex("f3ffc7703f9400e52a7dfb4b3d3305d98e993b9f48681273c29650ba32fc76ce48332ea7164d96a4476fb8c531a1186ac0dfc17c98dce87b4da7f011ec48c97271d2c20f9b928fe2270d6fb863d51738b48eeee314a7cc8ab932164548e526ae90224368517acfeabd6bb3732bc0e9da99832b61ca01b6de56244a9e88d5f9b37973f622a43d14a6599b1f654cb45a74e355a5")
+        boxed = nacl_box_seal(plaintext, nonce, priva, pubb)
+        self.assertEqual(boxed, expected)
+        self.assertEqual(nacl_box_open(boxed, nonce, privb, puba), plaintext)
+        tampered = boxed[:20] + bytes([boxed[20] ^ 1]) + boxed[21:]
+        self.assertIsNone(nacl_box_open(tampered, nonce, privb, puba))
+
     def test_custom_base64_and_envelope_parser(self):
         payload = b"\x08\x2a\x1a\x03abc"
         encoded = sliver_b64(payload)
@@ -146,6 +162,58 @@ class SliverC2ForensicsTest(unittest.TestCase):
             self.assertIn("TEST-HOST", decrypted[0]["protobuf_strings"])
             self.assertEqual(len(sources), 1)
 
+
+    def test_http_key_exchange_derives_session_key_and_decrypts_response(self):
+        implant_private_obj = X25519PrivateKey.generate()
+        server_private_obj = X25519PrivateKey.generate()
+        implant_private = implant_private_obj.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
+        implant_public = implant_private_obj.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        server_public = server_private_obj.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        session_key = bytes(range(32))
+        init_plaintext = b"\x0a\x20" + session_key
+        nonce24 = bytes(range(24))
+        boxed = nacl_box_seal(init_plaintext, nonce24, implant_private, server_public)
+        import hashlib
+        key_exchange_blob = hashlib.sha256(implant_public).digest() + nonce24 + boxed
+        kx_body = gzip.compress(key_exchange_blob)
+        kx_request = b"POST /samples.html?x=49 HTTP/1.1\r\nHost: c2.example\r\nCookie: PHPSESSID=abc\r\nContent-Length: " + str(len(kx_body)).encode() + b"\r\n\r\n" + kx_body
+        response_body = gzip.compress(encrypted_envelope(session_key))
+        response = b"HTTP/1.1 200 OK\r\nContent-Length: " + str(len(response_body)).encode() + b"\r\n\r\n" + response_body
+        streams = {
+            ("10.0.0.2", 40000, "10.0.0.1", 80, "TCP"): {
+                ("10.0.0.2", 40000, "10.0.0.1", 80): [{"seq": 1, "index": 1, "timestamp": "t1", "payload": kx_request}],
+                ("10.0.0.1", 80, "10.0.0.2", 40000): [{"seq": 1, "index": 2, "timestamp": "t2", "payload": response}],
+            }
+        }
+        old_private = os.environ.pop("MACDFIR_SLIVER_ECC_PRIVATE_KEY", None)
+        old_public = os.environ.pop("MACDFIR_SLIVER_ECC_SERVER_PUBLIC_KEY", None)
+        old_material = os.environ.get("MACDFIR_SLIVER_IMPLANT_BINARY")
+        old_session = os.environ.pop("MACDFIR_SLIVER_SESSION_KEY", None)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                material_path = Path(tmp) / "implant.bin"
+                filler = base64.b64encode(b"filler-key-material-not-the-right-key!")[:43]
+                material_path.write_bytes(b"MZ" + filler + b"\x00" + base64.b64encode(server_public).decode().rstrip("=").encode() + b"\x00" + base64.b64encode(implant_private).decode().rstrip("=").encode() + b"\x00")
+                os.environ["MACDFIR_SLIVER_IMPLANT_BINARY"] = str(material_path)
+                rows, sources = analyze_sliver_http_streams(streams, Path(tmp))
+                exchanges = [row for row in rows if row.get("kind") == "sliver_key_exchange"]
+                decrypted = [row for row in rows if row.get("kind") == "sliver_decrypted_session"]
+                self.assertEqual(len(exchanges), 1)
+                self.assertTrue(exchanges[0].get("key_exchange_decrypted"))
+                self.assertNotIn(session_key.hex(), json.dumps(exchanges[0]))
+                controlled = Path(exchanges[0]["controlled_derived_keys_path"])
+                self.assertEqual(controlled.stat().st_mode & 0o777, 0o600)
+                self.assertIn(session_key.hex(), controlled.read_text(encoding="utf-8"))
+                self.assertEqual(len(decrypted), 1)
+                self.assertEqual(decrypted[0]["envelope_id"], 77)
+                self.assertEqual(decrypted[0]["envelope_type"], 42)
+                self.assertEqual(len(sources), 1)
+        finally:
+            for name, old in (("MACDFIR_SLIVER_ECC_PRIVATE_KEY", old_private), ("MACDFIR_SLIVER_ECC_SERVER_PUBLIC_KEY", old_public), ("MACDFIR_SLIVER_IMPLANT_BINARY", old_material), ("MACDFIR_SLIVER_SESSION_KEY", old_session)):
+                if old is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = old
 
     def test_public_sliver_http_capture_exports_candidates_without_fake_plaintext(self):
         fixture = Path("/tmp/public-forensic-corpus/git/tdmathison__Sliver_Pcaps/sliver_pcaps.tar.gz")

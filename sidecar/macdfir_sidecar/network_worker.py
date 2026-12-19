@@ -87,9 +87,9 @@ except ImportError:
     from binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
 
 try:
-    from .sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
+    from .sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, decrypt_sliver_nacl_key_exchange, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
 except ImportError:
-    from sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
+    from sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, decrypt_sliver_nacl_key_exchange, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
 
 try:
     from .quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
@@ -6161,6 +6161,203 @@ def analyze_websocket_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> 
                     decoded_sources.append({"kind": f"websocket_{opcode_name}_message", "protocol": "WebSocket", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": row["timestamp"], "payload": body, "exported_path": export_path})
     return rows, decoded_sources
 
+
+def decode_sliver_key32(value: Any) -> bytes | None:
+    """Decode a 32-byte Sliver key from hex or unpadded standard Base64."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().strip('"\'')
+    if re.fullmatch(r"[0-9A-Fa-f]{64}", text):
+        try:
+            return bytes.fromhex(text)
+        except ValueError:
+            return None
+    if re.fullmatch(r"[A-Za-z0-9+/]{43}=?", text):
+        try:
+            padded = text + "=" * (-len(text) % 4)
+            decoded = base64.b64decode(padded, validate=True)
+            if len(decoded) == 32:
+                return decoded
+        except Exception:
+            return None
+    return None
+
+
+def sliver_ecc_keypairs_from_environment() -> list[dict[str, Any]]:
+    """Load controlled implant-private/server-public key pairs.
+
+    Values are never written to ordinary rows.  Supported inputs are direct
+    environment variables, JSON/text files referenced by
+    MACDFIR_SLIVER_ECC_KEY_FILE, and dict entries in the existing controlled
+    MACDFIR_SLIVER_KEY_FILE.
+    """
+    pairs: list[dict[str, Any]] = []
+    seen: set[tuple[bytes, bytes]] = set()
+
+    def add_pair(private_value: Any, public_value: Any, provenance: str) -> None:
+        private = decode_sliver_key32(private_value) if isinstance(private_value, str) else private_value if isinstance(private_value, bytes) else None
+        public = decode_sliver_key32(public_value) if isinstance(public_value, str) else public_value if isinstance(public_value, bytes) else None
+        if not private or not public or len(private) != 32 or len(public) != 32 or (private, public) in seen:
+            return
+        seen.add((private, public))
+        pairs.append({"private_key": private, "server_public_key": public, "private_key_sha256": hashlib.sha256(private).hexdigest(), "server_public_key_sha256": hashlib.sha256(public).hexdigest(), "provenance": provenance})
+
+    add_pair(os.environ.get("MACDFIR_SLIVER_ECC_PRIVATE_KEY", ""), os.environ.get("MACDFIR_SLIVER_ECC_SERVER_PUBLIC_KEY", ""), "env-direct")
+
+    def parse_file(path_value: str, provenance: str) -> None:
+        try:
+            path = Path(path_value).expanduser()
+            if not path.is_file() or path.stat().st_size > 64 * 1024 * 1024:
+                return
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            return
+        try:
+            parsed = json.loads(text)
+        except Exception:
+            parsed = None
+        entries = parsed if isinstance(parsed, list) else [parsed] if isinstance(parsed, dict) else []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            private_value = entry.get("implant_private_key") or entry.get("ecc_private_key") or entry.get("private_key")
+            public_value = entry.get("server_public_key") or entry.get("ecc_server_public_key") or entry.get("server_public")
+            add_pair(private_value, public_value, provenance)
+        # Line-oriented fallback: accept key=value or whitespace-separated pairs.
+        values: dict[str, str] = {}
+        raw_tokens: list[str] = []
+        for line in text.splitlines():
+            for token in re.split(r"[\s,;]+", line.strip()):
+                if not token:
+                    continue
+                if "=" in token:
+                    key, value = token.split("=", 1)
+                    values[key.strip().lower()] = value.strip()
+                else:
+                    raw_tokens.append(token)
+        add_pair(values.get("implant_private_key") or values.get("ecc_private_key") or values.get("private"), values.get("server_public_key") or values.get("ecc_server_public_key") or values.get("public"), provenance)
+        decoded_tokens = [decode_sliver_key32(token) for token in raw_tokens]
+        decoded_tokens = [item for item in decoded_tokens if item]
+        if len(decoded_tokens) >= 2:
+            add_pair(decoded_tokens[0], decoded_tokens[1], provenance + ":ordered-tokens")
+
+    file_values: list[str] = []
+    for env_name in ("MACDFIR_SLIVER_ECC_KEY_FILE", "MACDFIR_SLIVER_KEY_FILE"):
+        for line in os.environ.get(env_name, "").splitlines():
+            file_values.extend(part.strip() for part in re.split(r"[,;]", line) if part.strip())
+    for file_value in sorted(set(file_values))[:20]:
+        parse_file(file_value, file_value)
+    return pairs
+
+
+def scan_sliver_ecc_material_file(path_value: str, max_candidates: int = 96) -> list[dict[str, Any]]:
+    """Scan a controlled implant binary/memory file for 32-byte key strings.
+
+    The scan looks for exact unpadded Base64 encodings of 32 bytes plus hex
+    strings.  Candidates are deliberately not exported; they are only used in
+    authenticated key-exchange trials.
+    """
+    path = Path(path_value).expanduser()
+    try:
+        if not path.is_file():
+            return []
+        size = path.stat().st_size
+        if size <= 0 or size > 8 * 1024 * 1024 * 1024:
+            return []
+    except OSError:
+        return []
+    found: list[dict[str, Any]] = []
+    seen: set[bytes] = set()
+    overlap = 128
+    try:
+        with path.open("rb") as handle:
+            base = 0
+            carry = b""
+            while len(found) < max_candidates:
+                chunk = handle.read(4 * 1024 * 1024)
+                if not chunk:
+                    break
+                data = carry + chunk
+                for match in re.finditer(rb"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{43}(?![A-Za-z0-9+/=])", data):
+                    raw = match.group(0).decode("ascii", "ignore")
+                    decoded = decode_sliver_key32(raw)
+                    if decoded and decoded not in seen:
+                        seen.add(decoded)
+                        found.append({"key": decoded, "encoding": "base64-raw32", "offset": base + match.start(), "key_sha256": hashlib.sha256(decoded).hexdigest(), "source": str(path)})
+                        if len(found) >= max_candidates:
+                            break
+                for match in re.finditer(rb"(?<![0-9A-Fa-f])[0-9A-Fa-f]{64}(?![0-9A-Fa-f])", data):
+                    try:
+                        decoded = bytes.fromhex(match.group(0).decode("ascii"))
+                    except Exception:
+                        continue
+                    if decoded not in seen:
+                        seen.add(decoded)
+                        found.append({"key": decoded, "encoding": "hex32", "offset": base + match.start(), "key_sha256": hashlib.sha256(decoded).hexdigest(), "source": str(path)})
+                        if len(found) >= max_candidates:
+                            break
+                carry = data[-overlap:]
+                base += len(data) - len(carry)
+    except OSError:
+        return []
+    return found
+
+
+def sliver_ecc_keypairs_with_material() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    pairs = sliver_ecc_keypairs_from_environment()
+    material: list[dict[str, Any]] = []
+    paths: list[str] = []
+    for env_name in ("MACDFIR_SLIVER_ECC_MATERIAL_FILE", "MACDFIR_SLIVER_IMPLANT_BINARY"):
+        for line in os.environ.get(env_name, "").splitlines():
+            paths.extend(part.strip() for part in re.split(r"[,;]", line) if part.strip())
+    for path_value in sorted(set(paths))[:10]:
+        material.extend(scan_sliver_ecc_material_file(path_value))
+    if material:
+        unique = []
+        seen_keys = set()
+        for item in material:
+            if item["key"] not in seen_keys:
+                seen_keys.add(item["key"])
+                unique.append(item)
+        existing = {(pair["private_key"], pair["server_public_key"]) for pair in pairs}
+        pair_count = 0
+        for private_item in unique[:64]:
+            for public_item in unique[:64]:
+                if private_item["key"] == public_item["key"] or (private_item["key"], public_item["key"]) in existing:
+                    continue
+                existing.add((private_item["key"], public_item["key"]))
+                pairs.append({"private_key": private_item["key"], "server_public_key": public_item["key"], "private_key_sha256": private_item["key_sha256"], "server_public_key_sha256": public_item["key_sha256"], "provenance": f"material-scan:{private_item['encoding']}@{private_item['offset']}+{public_item['encoding']}@{public_item['offset']}"})
+                pair_count += 1
+                if pair_count >= 4096:
+                    break
+            if pair_count >= 4096:
+                break
+    return pairs, material
+
+
+def record_derived_sliver_session_key(output_dir: Path, key: bytes, source: str) -> str:
+    """Persist a recovered session key only in a chmod-600 controlled file."""
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        target = output_dir / "sliver_derived_session_keys.json"
+        entries = []
+        if target.exists():
+            try:
+                loaded = json.loads(target.read_text(encoding="utf-8"))
+                if isinstance(loaded, list):
+                    entries = loaded
+            except Exception:
+                entries = []
+        key_hash = hashlib.sha256(key).hexdigest()
+        if not any(isinstance(item, dict) and item.get("key_sha256") == key_hash for item in entries):
+            entries.append({"key_hex": key.hex(), "key_sha256": key_hash, "source": source, "warning": "controlled forensic secret; do not copy into reports or command lines"})
+            target.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
+            target.chmod(0o600)
+        return str(target)
+    except Exception:
+        return ""
+
+
 def sliver_key_candidates_from_environment() -> list[bytes]:
     keys: list[bytes] = []
     seen: set[bytes] = set()
@@ -6236,6 +6433,8 @@ def analyze_sliver_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -
     rows: list[dict[str, Any]] = []
     decoded_sources: list[dict[str, Any]] = []
     keys = sliver_key_candidates_from_environment()
+    ecc_pairs, ecc_material = sliver_ecc_keypairs_with_material()
+    derived_keys: list[bytes] = []
     encrypted_dir = output_dir / "sliver_encrypted_candidates"
     exported_count = 0
     for key, directions in tcp_streams.items():
@@ -6292,6 +6491,19 @@ def analyze_sliver_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -
                             exchange = None
                         if exchange:
                             seen_exchange_hashes.add(candidate_exchange_hash)
+                        exchange_decrypt_fields: dict[str, Any] = {}
+                        if exchange and exchange.get("kind") == "curve25519-xsalsa20poly1305-nacl-box" and ecc_pairs:
+                            for pair in ecc_pairs:
+                                exchange_plain = decrypt_sliver_nacl_key_exchange(candidate, pair["private_key"], pair["server_public_key"])
+                                if not exchange_plain or not exchange_plain.get("session_key"):
+                                    continue
+                                recovered_key = bytes(exchange_plain["session_key"])
+                                recovered_hash = hashlib.sha256(recovered_key).hexdigest()
+                                controlled_path = record_derived_sliver_session_key(output_dir, recovered_key, "http-key-exchange:" + target)
+                                if all(hashlib.sha256(existing).hexdigest() != recovered_hash for existing in derived_keys):
+                                    derived_keys.append(recovered_key)
+                                exchange_decrypt_fields = {"key_exchange_decrypted": True, "key_exchange_plaintext_sha256": exchange_plain.get("plaintext_sha256", ""), "key_exchange_plaintext_bytes": exchange_plain.get("plaintext_bytes", 0), "derived_session_key_sha256": recovered_hash, "ecc_private_key_sha256": pair.get("private_key_sha256", ""), "ecc_server_public_key_sha256": pair.get("server_public_key_sha256", ""), "ecc_key_provenance": pair.get("provenance", ""), "controlled_derived_keys_path": controlled_path}
+                                break
                         if exchange:
                             exchange_export_path = ""
                             if 8 <= len(candidate) <= 2 * 1024 * 1024 and exported_count < 200:
@@ -6303,9 +6515,9 @@ def analyze_sliver_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -
                                     exchange_export_path = str(exchange_target)
                                 except OSError:
                                     pass
-                            exchange_rows.append({"kind": "sliver_key_exchange", "severity": "critical", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": candidate_encoder, "encoder_id": exact_encoder_ids.get(bytes(candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "key_exchange": exchange, "candidate_sha256": hashlib.sha256(candidate).hexdigest(), "candidate_bytes": len(candidate), "exported_path": exchange_export_path, "stream_truncated": truncated, "manual_next_step": "Sliver key-exchange material was classified. Public-key exchange cannot be decrypted from traffic alone; recover the implant session key from memory/disk or supply MACDFIR_SLIVER_SESSION_KEY as hex, MACDFIR_SLIVER_KEY_FILE as a controlled JSON/text key file, or MACDFIR_SLIVER_MEMORY_IMAGE as an explicit implant memory image. Exact candidate bytes/hash/endpoints are preserved for cross-evidence correlation."})
-                        if keys and not decrypted_result:
-                            for session_key in keys:
+                            exchange_rows.append({"kind": "sliver_key_exchange", "severity": "critical", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": candidate_encoder, "encoder_id": exact_encoder_ids.get(bytes(candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "key_exchange": exchange, "candidate_sha256": hashlib.sha256(candidate).hexdigest(), "candidate_bytes": len(candidate), "exported_path": exchange_export_path, "stream_truncated": truncated, **exchange_decrypt_fields, "manual_next_step": "Sliver key-exchange material was classified. Public-key exchange cannot be decrypted from traffic alone; recover the implant session key from memory/disk or supply MACDFIR_SLIVER_SESSION_KEY, MACDFIR_SLIVER_KEY_FILE, or MACDFIR_SLIVER_MEMORY_IMAGE. NaCl key-exchange bodies can instead be opened with victim-side implant-private/server-public material via MACDFIR_SLIVER_ECC_PRIVATE_KEY + MACDFIR_SLIVER_ECC_SERVER_PUBLIC_KEY, MACDFIR_SLIVER_ECC_KEY_FILE, MACDFIR_SLIVER_ECC_MATERIAL_FILE, or MACDFIR_SLIVER_IMPLANT_BINARY. Exact candidate bytes/hash/endpoints are preserved for cross-evidence correlation."})
+                        if (keys or derived_keys) and not decrypted_result:
+                            for session_key in keys + derived_keys:
                                 result = decrypt_session_blob(candidate, session_key)
                                 if result:
                                     decrypted_result, decrypted_candidate, encoder = result, candidate, candidate_encoder
@@ -6332,7 +6544,7 @@ def analyze_sliver_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -
                                 export_path = str(target_path)
                             except OSError:
                                 pass
-                        rows.append({"kind": "sliver_encrypted_candidate", "severity": "high", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": candidate_encoder, "encoder_id": exact_encoder_ids.get(bytes(candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "candidate_sha256": hashlib.sha256(candidate).hexdigest(), "candidate_bytes": len(candidate), "exported_path": export_path, "stream_truncated": truncated, "manual_next_step": "Sliver-like URI and payload encoding were found, but no supplied session key authenticated the payload. This is strong intermediate evidence, not plaintext. Recover the session key from implant memory or supply MACDFIR_SLIVER_SESSION_KEY as hex, MACDFIR_SLIVER_KEY_FILE as a controlled JSON/text key file, or MACDFIR_SLIVER_MEMORY_IMAGE as an explicit implant memory image; do not treat URI shape alone as proof of content."})
+                        rows.append({"kind": "sliver_encrypted_candidate", "severity": "high", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": candidate_encoder, "encoder_id": exact_encoder_ids.get(bytes(candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "candidate_sha256": hashlib.sha256(candidate).hexdigest(), "candidate_bytes": len(candidate), "exported_path": export_path, "stream_truncated": truncated, "manual_next_step": "Sliver-like URI and payload encoding were found, but no supplied session key authenticated the payload. This is strong intermediate evidence, not plaintext. Recover the session key from implant memory, or derive it from the key exchange using controlled ECC material (MACDFIR_SLIVER_ECC_* / implant binary); do not treat URI shape alone as proof of content."})
     return rows, decoded_sources
 
 

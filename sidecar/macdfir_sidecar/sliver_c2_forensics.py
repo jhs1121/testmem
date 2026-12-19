@@ -18,8 +18,11 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 try:
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
 except Exception:  # pragma: no cover - network toolchain normally provides it
+    X25519PrivateKey = None
+    X25519PublicKey = None
     AESGCM = None
     ChaCha20Poly1305 = None
 
@@ -551,6 +554,207 @@ def decode_sliver_dns_subdomain(qname: str, parents: tuple[str, ...] = ()) -> di
 def encode_sliver_b32(data: bytes) -> str:
     return base64.b32encode(data).decode().rstrip("=").translate(str.maketrans(STD_B32, SLIVER_B32))
 
+
+# --- Minimal NaCl Box implementation -------------------------------------
+# Sliver's pre-KEM key exchange uses crypto_box (Curve25519 + XSalsa20 +
+# Poly1305).  The implementation below is intentionally small and offline; it
+# is used only for forensic decryption after key material has been supplied or
+# recovered.  Authentication failure returns no plaintext.
+
+_SIGMA = b"expand 32-byte k"
+
+
+def _rotl32(value: int, count: int) -> int:
+    return ((value << count) | (value >> (32 - count))) & 0xFFFFFFFF
+
+
+def _u32le(data: bytes) -> int:
+    return int.from_bytes(data, "little")
+
+
+def _salsa20_rounds(state: list[int]) -> list[int]:
+    x = state[:]
+    for _ in range(10):
+        # column rounds
+        x[4] ^= _rotl32((x[0] + x[12]) & 0xFFFFFFFF, 7)
+        x[8] ^= _rotl32((x[4] + x[0]) & 0xFFFFFFFF, 9)
+        x[12] ^= _rotl32((x[8] + x[4]) & 0xFFFFFFFF, 13)
+        x[0] ^= _rotl32((x[12] + x[8]) & 0xFFFFFFFF, 18)
+
+        x[9] ^= _rotl32((x[5] + x[1]) & 0xFFFFFFFF, 7)
+        x[13] ^= _rotl32((x[9] + x[5]) & 0xFFFFFFFF, 9)
+        x[1] ^= _rotl32((x[13] + x[9]) & 0xFFFFFFFF, 13)
+        x[5] ^= _rotl32((x[1] + x[13]) & 0xFFFFFFFF, 18)
+
+        x[14] ^= _rotl32((x[10] + x[6]) & 0xFFFFFFFF, 7)
+        x[2] ^= _rotl32((x[14] + x[10]) & 0xFFFFFFFF, 9)
+        x[6] ^= _rotl32((x[2] + x[14]) & 0xFFFFFFFF, 13)
+        x[10] ^= _rotl32((x[6] + x[2]) & 0xFFFFFFFF, 18)
+
+        x[3] ^= _rotl32((x[15] + x[11]) & 0xFFFFFFFF, 7)
+        x[7] ^= _rotl32((x[3] + x[15]) & 0xFFFFFFFF, 9)
+        x[11] ^= _rotl32((x[7] + x[3]) & 0xFFFFFFFF, 13)
+        x[15] ^= _rotl32((x[11] + x[7]) & 0xFFFFFFFF, 18)
+
+        # row rounds
+        x[1] ^= _rotl32((x[0] + x[3]) & 0xFFFFFFFF, 7)
+        x[2] ^= _rotl32((x[1] + x[0]) & 0xFFFFFFFF, 9)
+        x[3] ^= _rotl32((x[2] + x[1]) & 0xFFFFFFFF, 13)
+        x[0] ^= _rotl32((x[3] + x[2]) & 0xFFFFFFFF, 18)
+
+        x[6] ^= _rotl32((x[5] + x[4]) & 0xFFFFFFFF, 7)
+        x[7] ^= _rotl32((x[6] + x[5]) & 0xFFFFFFFF, 9)
+        x[4] ^= _rotl32((x[7] + x[6]) & 0xFFFFFFFF, 13)
+        x[5] ^= _rotl32((x[4] + x[7]) & 0xFFFFFFFF, 18)
+
+        x[11] ^= _rotl32((x[10] + x[9]) & 0xFFFFFFFF, 7)
+        x[8] ^= _rotl32((x[11] + x[10]) & 0xFFFFFFFF, 9)
+        x[9] ^= _rotl32((x[8] + x[11]) & 0xFFFFFFFF, 13)
+        x[10] ^= _rotl32((x[9] + x[8]) & 0xFFFFFFFF, 18)
+
+        x[12] ^= _rotl32((x[15] + x[14]) & 0xFFFFFFFF, 7)
+        x[13] ^= _rotl32((x[12] + x[15]) & 0xFFFFFFFF, 9)
+        x[14] ^= _rotl32((x[13] + x[12]) & 0xFFFFFFFF, 13)
+        x[15] ^= _rotl32((x[14] + x[13]) & 0xFFFFFFFF, 18)
+    return x
+
+
+def hsalsa20(key32: bytes, input16: bytes) -> bytes:
+    if len(key32) != 32 or len(input16) != 16:
+        raise ValueError("HSalsa20 requires a 32-byte key and 16-byte input")
+    c = [_u32le(_SIGMA[i:i + 4]) for i in range(0, 16, 4)]
+    state = [
+        c[0], _u32le(key32[0:4]), _u32le(key32[4:8]), _u32le(key32[8:12]), _u32le(key32[12:16]),
+        c[1], _u32le(input16[0:4]), _u32le(input16[4:8]), _u32le(input16[8:12]), _u32le(input16[12:16]),
+        c[2], _u32le(key32[16:20]), _u32le(key32[20:24]), _u32le(key32[24:28]), _u32le(key32[28:32]), c[3],
+    ]
+    out = _salsa20_rounds(state)
+    return b"".join(out[index].to_bytes(4, "little") for index in (0, 5, 10, 15, 6, 7, 8, 9))
+
+
+def salsa20_stream(key32: bytes, nonce8: bytes, length: int, initial_counter: int = 0) -> bytes:
+    if len(key32) != 32 or len(nonce8) != 8 or length < 0:
+        raise ValueError("invalid Salsa20 input")
+    c = [_u32le(_SIGMA[i:i + 4]) for i in range(0, 16, 4)]
+    result = bytearray()
+    counter = initial_counter
+    while len(result) < length:
+        counter64 = counter.to_bytes(8, "little")
+        state = [
+            c[0], _u32le(key32[0:4]), _u32le(key32[4:8]), _u32le(key32[8:12]), _u32le(key32[12:16]),
+            c[1], _u32le(nonce8[0:4]), _u32le(nonce8[4:8]), _u32le(counter64[0:4]), _u32le(counter64[4:8]),
+            c[2], _u32le(key32[16:20]), _u32le(key32[20:24]), _u32le(key32[24:28]), _u32le(key32[28:32]), c[3],
+        ]
+        x = _salsa20_rounds(state)
+        block = b"".join(((x[index] + state[index]) & 0xFFFFFFFF).to_bytes(4, "little") for index in range(16))
+        result.extend(block)
+        counter = (counter + 1) & 0xFFFFFFFFFFFFFFFF
+    return bytes(result[:length])
+
+
+def _poly1305_mac(message: bytes, key32: bytes) -> bytes:
+    if len(key32) != 32:
+        raise ValueError("Poly1305 key must be 32 bytes")
+    r = int.from_bytes(key32[:16], "little") & 0x0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFF
+    s = int.from_bytes(key32[16:], "little")
+    acc = 0
+    prime = (1 << 130) - 5
+    for offset in range(0, len(message), 16):
+        chunk = message[offset:offset + 16]
+        if len(chunk) == 16:
+            block = int.from_bytes(chunk, "little") + (1 << 128)
+        else:
+            block = int.from_bytes(chunk + b"\x01" + b"\x00" * (15 - len(chunk)), "little")
+        acc = ((acc + block) * r) % prime
+    return ((acc + s) & ((1 << 128) - 1)).to_bytes(16, "little")
+
+
+def _secretbox_seal(message: bytes, nonce24: bytes, shared_key32: bytes) -> bytes:
+    if len(nonce24) != 24 or len(shared_key32) != 32:
+        raise ValueError("invalid secretbox inputs")
+    subkey = hsalsa20(shared_key32, nonce24[:16])
+    stream0 = salsa20_stream(subkey, nonce24[16:], 64, 0)
+    poly_key = stream0[:32]
+    first = message[:32]
+    ciphertext = bytes(a ^ b for a, b in zip(first, stream0[32:32 + len(first)]))
+    rest = message[len(first):]
+    if rest:
+        stream1 = salsa20_stream(subkey, nonce24[16:], len(rest), 1)
+        ciphertext += bytes(a ^ b for a, b in zip(rest, stream1))
+    return _poly1305_mac(ciphertext, poly_key) + ciphertext
+
+
+def _secretbox_open(boxed: bytes, nonce24: bytes, shared_key32: bytes) -> bytes | None:
+    if len(boxed) < 16 or len(nonce24) != 24 or len(shared_key32) != 32:
+        return None
+    subkey = hsalsa20(shared_key32, nonce24[:16])
+    stream0 = salsa20_stream(subkey, nonce24[16:], 64, 0)
+    poly_key = stream0[:32]
+    tag, ciphertext = boxed[:16], boxed[16:]
+    if _poly1305_mac(ciphertext, poly_key) != tag:
+        return None
+    first = ciphertext[:32]
+    plaintext = bytes(a ^ b for a, b in zip(first, stream0[32:32 + len(first)]))
+    rest = ciphertext[len(first):]
+    if rest:
+        stream1 = salsa20_stream(subkey, nonce24[16:], len(rest), 1)
+        plaintext += bytes(a ^ b for a, b in zip(rest, stream1))
+    return plaintext
+
+
+def nacl_shared_key(private_key32: bytes, peer_public_key32: bytes) -> bytes | None:
+    if len(private_key32) != 32 or len(peer_public_key32) != 32:
+        return None
+    try:
+        private = X25519PrivateKey.from_private_bytes(private_key32)
+        public = X25519PublicKey.from_public_bytes(peer_public_key32)
+        shared = private.exchange(public)
+        if not any(shared):
+            return None
+        return hsalsa20(shared, b"\x00" * 16)
+    except Exception:
+        return None
+
+
+def nacl_box_seal(message: bytes, nonce24: bytes, private_key32: bytes, peer_public_key32: bytes) -> bytes | None:
+    shared = nacl_shared_key(private_key32, peer_public_key32)
+    if shared is None:
+        return None
+    return _secretbox_seal(message, nonce24, shared)
+
+
+def nacl_box_open(boxed: bytes, nonce24: bytes, private_key32: bytes, peer_public_key32: bytes) -> bytes | None:
+    shared = nacl_shared_key(private_key32, peer_public_key32)
+    if shared is None:
+        return None
+    return _secretbox_open(boxed, nonce24, shared)
+
+
+def decrypt_sliver_nacl_key_exchange(blob: bytes, implant_private_key32: bytes, server_public_key32: bytes) -> dict[str, Any] | None:
+    """Decrypt a v1.5 NaCl key-exchange blob using victim-side ECC material.
+
+    `blob` includes the 32-byte sender-public-key digest followed by nonce and
+    secretbox output.  Successful plaintext is expected to be an
+    HTTPSessionInit protobuf whose first field is a 32-byte session key.
+    """
+    if len(blob) < 32 + 24 + 16 + 2:
+        return None
+    nonce = blob[32:56]
+    boxed = blob[56:]
+    plaintext = nacl_box_open(boxed, nonce, implant_private_key32, server_public_key32)
+    if plaintext is None or len(plaintext) < 2:
+        return None
+    result: dict[str, Any] = {"plaintext": plaintext, "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_bytes": len(plaintext)}
+    # HTTPSessionInit in current and historical Sliver versions is field 1,
+    # length-delimited bytes Key.  Require the exact simple protobuf shape or
+    # parse a compatible varint header before trusting the key.
+    if plaintext[0] == 0x0A and len(plaintext) >= 2:
+        key_len = plaintext[1]
+        if key_len == 32 and len(plaintext) >= 34:
+            result["session_key"] = plaintext[2:34]
+            result["session_key_sha256"] = hashlib.sha256(bytes(result["session_key"])).hexdigest()
+            result["protobuf_shape"] = "httpsessioninit-key-field"
+    return result
 
 def memory_key_candidates(memory: bytes, limit: int = 2000) -> list[bytes]:
     keys: list[bytes] = []
