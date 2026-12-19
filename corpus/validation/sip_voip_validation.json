@@ -1,0 +1,9 @@
+{
+  "source": "Controlled SIP INVITE/200 messages with SDP built from public SIP/SDP syntax.",
+  "validated": [
+    "UDP 5060/5061 packets now produce network_sip_signaling.jsonl; TCP streams also emit network_sip_tcp.jsonl when plaintext SIP is present.",
+    "Requests/responses preserve method/status, URI, Call-ID, From/To/Contact, CSeq, user agent, SDP connection/media lines and provenance.",
+    "Digest username/realm are retained but digest response values are fingerprinted rather than duplicated; rows warn identity headers are client-controlled and 5061 TLS cannot be decoded without keys."
+  ],
+  "tests": "SIP focused tests: 2 passed in network-tools environment."
+}

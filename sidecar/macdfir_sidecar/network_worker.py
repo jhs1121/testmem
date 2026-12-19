@@ -5626,6 +5626,86 @@ def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
     return rows
 
 
+SIP_METHODS = {"INVITE", "ACK", "BYE", "CANCEL", "REGISTER", "OPTIONS", "MESSAGE", "INFO", "SUBSCRIBE", "NOTIFY", "REFER"}
+
+
+def parse_sip_message(data: bytes) -> dict[str, Any] | None:
+    try:
+        text = data.decode("utf-8", "replace")
+    except Exception:
+        return None
+    head, separator, body = text.partition("\r\n\r\n")
+    if not separator:
+        head, separator, body = text.partition("\n\n")
+    if not separator:
+        return None
+    lines = head.replace("\r\n", "\n").split("\n")
+    if not lines:
+        return None
+    first = lines[0].strip()
+    parts = first.split()
+    is_request = len(parts) >= 3 and parts[0].upper() in SIP_METHODS and parts[-1].upper().startswith("SIP/")
+    is_response = len(parts) >= 2 and parts[0].upper().startswith("SIP/") and parts[1].isdigit()
+    if not is_request and not is_response:
+        return None
+    headers: dict[str, str] = {}
+    current = ""
+    for line in lines[1:]:
+        if line.startswith((" ", "\t")) and current:
+            headers[current] += " " + line.strip()
+            continue
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        current = key.strip().lower()
+        headers[current] = value.strip()
+    row: dict[str, Any] = {"kind": "sip_message", "sip_type": "request" if is_request else "response", "method": parts[0].upper() if is_request else "", "uri": parts[1] if is_request and len(parts) > 1 else "", "status_code": int(parts[1]) if is_response else "", "status_text": " ".join(parts[2:]) if is_response and len(parts) > 2 else "", "call_id": headers.get("call-id", ""), "from": headers.get("from", "")[:300], "to": headers.get("to", "")[:300], "contact": headers.get("contact", "")[:300], "user_agent": headers.get("user-agent", headers.get("server", ""))[:300], "cseq": headers.get("cseq", "")[:100], "via_count": headers.get("via", "").count("SIP/"), "content_type": headers.get("content-type", ""), "content_length": len(body.encode("utf-8", "replace"))}
+    for header in ("authorization", "proxy-authorization"):
+        if headers.get(header):
+            values = {}
+            for match in re.finditer(r'([A-Za-z0-9_-]+)=(?:"([^"]*)"|([^,\s]+))', headers[header]):
+                values[match.group(1).lower()] = match.group(2) if match.group(2) is not None else match.group(3)
+            row[header.replace("-", "_") + "_username"] = values.get("username", "")
+            row[header.replace("-", "_") + "_realm"] = values.get("realm", "")
+            row[header.replace("-", "_") + "_response_sha256"] = hashlib.sha256(str(values.get("response", "")).encode()).hexdigest() if values.get("response") else ""
+            row[header.replace("-", "_") + "_present"] = True
+    if body and "application/sdp" in row["content_type"].lower():
+        media = []
+        connection = ""
+        for line in body.replace("\r\n", "\n").split("\n"):
+            if line.startswith("c="):
+                connection = line[2:].strip()
+            elif line.startswith("m="):
+                media.append({"media_line": line[2:].strip(), "connection": connection})
+        row["sdp_media"] = media[:20]
+        row["sdp_connection"] = connection
+    row["manual_next_step"] = "SIP signaling metadata parsed offline. Digest authentication values are fingerprinted rather than duplicated; reconstruct call timing with Call-ID/CSeq and correlate SDP media endpoints with RTP packet indices. SIP identity headers are client-controlled and TLS 5061 traffic cannot be decoded without keys."
+    return row
+
+
+def analyze_sip_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if not ({int(sport or 0), int(dport or 0)} & {5060, 5061}):
+            continue
+        for match in re.finditer(rb"(?im)^(?:INVITE|ACK|BYE|CANCEL|REGISTER|OPTIONS|MESSAGE|INFO|SUBSCRIBE|NOTIFY|REFER|SIP/2\.0)\s", data):
+            end = data.find(b"\r\n\r\n", match.start())
+            separator = 4
+            if end < 0:
+                end = data.find(b"\n\n", match.start())
+                separator = 2
+            if end >= 0:
+                # Preserve enough body for SDP while remaining bounded.
+                candidate = data[match.start():min(len(data), end + separator + 8192)]
+            else:
+                candidate = data[match.start():match.start() + 8192]
+            parsed = parse_sip_message(candidate)
+            if parsed:
+                rows.append({"timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, **parsed})
+    return rows
+
+
 HCI_COMMAND_OPCODES = {
     0x0401: "inquiry",
     0x0403: "inquiry-cancel",
@@ -6864,6 +6944,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     rdp_rows: list[dict[str, Any]] = []
     krp_rows: list[dict[str, Any]] = []
     mqtt_rows: list[dict[str, Any]] = []
+    sip_stream_rows: list[dict[str, Any]] = []
     if object_dir is not None:
         object_dir.mkdir(parents=True, exist_ok=True)
     for key, directions in streams.items():
@@ -7178,6 +7259,9 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         stream_mqtt_rows = analyze_mqtt_streams(assembled)
         indicators.extend(stream_mqtt_rows)
         mqtt_rows.extend(stream_mqtt_rows)
+        stream_sip_rows = analyze_sip_streams(assembled)
+        indicators.extend(stream_sip_rows)
+        sip_stream_rows.extend(stream_sip_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -7304,9 +7388,12 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_krp_protocol.jsonl", krp_rows)
         if mqtt_rows:
             write_jsonl(object_dir.parent / "network_mqtt_protocol.jsonl", mqtt_rows)
+        if sip_stream_rows:
+            write_jsonl(object_dir.parent / "network_sip_tcp.jsonl", sip_stream_rows)
     stats["krp_rows"] = len(krp_rows)
     stats["mqtt_rows"] = len(mqtt_rows)
     stats["mqtt_publish_messages"] = sum(1 for row in mqtt_rows if row.get("kind") == "mqtt_publish")
+    stats["sip_tcp_messages"] = len(sip_stream_rows)
     stats["krp_private_keys_recovered"] = sum(1 for row in krp_rows if row.get("classification") == "validated-ecdsa-private-key-recovered")
     stats["rdp_rows"] = len(rdp_rows)
     stats["rdp_client_cookies"] = sum(1 for row in rdp_rows if row.get("kind") == "rdp_client_cookie")
@@ -8042,6 +8129,7 @@ def main() -> int:
     quic_rows: list[dict[str, Any]] = []
     wireguard_rows: list[dict[str, Any]] = []
     bluetooth_rows: list[dict[str, Any]] = []
+    sip_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -8141,6 +8229,12 @@ def main() -> int:
                 payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP" and payload and (sport in {5060, 5061} or dport in {5060, 5061}):
+                sip_row = parse_sip_message(payload)
+                if sip_row:
+                    sip_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport})
+                    sip_rows.append(sip_row)
+                    counts["sip"] += 1
             if proto == "UDP" and payload and (sport == 51820 or dport == 51820):
                 wireguard_row = parse_wireguard_datagram(payload)
                 if wireguard_row:
@@ -9229,6 +9323,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
     write_jsonl(output_dir / "network_wireguard.jsonl", wireguard_rows)
     write_jsonl(output_dir / "network_bluetooth_hci.jsonl", bluetooth_rows)
+    write_jsonl(output_dir / "network_sip_signaling.jsonl", sip_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -9261,6 +9356,7 @@ def main() -> int:
         "quic_long_headers": len(quic_rows),
         "wireguard_messages": len(wireguard_rows),
         "bluetooth_hci_frames": len(bluetooth_rows),
+        "sip_udp_messages": len(sip_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",
