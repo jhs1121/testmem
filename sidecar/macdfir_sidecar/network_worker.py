@@ -9070,10 +9070,12 @@ def decrypt_gpp_cpassword(encoded: str) -> str:
     except Exception:
         return ""
     try:
+        encoded = encoded.strip() + "=" * ((-len(encoded.strip())) % 4)
         encrypted = base64.b64decode(encoded, validate=True)
         if not encrypted or len(encrypted) % 16:
             return ""
-        decryptor = Cipher(algorithms.AES256(GPP_AES_KEY), modes.CBC(b"\x00" * 16)).decryptor()
+        aes_algorithm = getattr(algorithms, "AES256", None) or algorithms.AES
+        decryptor = Cipher(aes_algorithm(GPP_AES_KEY), modes.CBC(b"\x00" * 16)).decryptor()
         padded = decryptor.update(encrypted) + decryptor.finalize()
         padding = padded[-1]
         if 0 < padding <= 16 and padded.endswith(bytes([padding]) * padding):
@@ -10998,8 +11000,17 @@ def main() -> int:
                 continue
             gpp_seen.add(plaintext)
             meta = {key: source.get(key) for key in ("protocol", "src", "dst", "sport", "dport", "timestamp", "host", "path") if source.get(key) not in {None, ""}}
-            decoded_sources.append({"kind": "gpp_cpassword_plaintext", **meta, "payload": plaintext.encode("utf-8")})
-            indicators.append({"timestamp": source.get("timestamp", ""), "type": "gpp_cpassword_decrypted", "severity": "critical", "src": source.get("src", ""), "dst": source.get("dst", ""), "answer_candidate": plaintext if re.fullmatch(r"[\w.-]{2,32}\{[^\s{}]{4,160}\}", plaintext) else "", "evidence": plaintext[:500]})
+            forward_context = text[match.end():match.end() + 320]
+            username_match = re.search(r'(?i)\buserName=["\']([^"\']{1,160})["\']', forward_context)
+            backward_context = text[max(0, match.start() - 500):match.start()]
+            if not username_match:
+                backward_matches = list(re.finditer(r'(?i)\buserName=["\']([^"\']{1,160})["\']', backward_context))
+                username_match = backward_matches[-1] if backward_matches else None
+            xml_context = backward_context + forward_context
+            display_name_match = re.search(r'(?i)<User\b[^>]*\bname=["\']([^"\']{1,160})["\']', xml_context)
+            username = username_match.group(1) if username_match else display_name_match.group(1) if display_name_match else ""
+            decoded_sources.append({"kind": "gpp_cpassword_plaintext", **meta, "username": username, "cpassword_sha256": hashlib.sha256(match.group(1).encode()).hexdigest(), "payload": plaintext.encode("utf-8")})
+            indicators.append({"timestamp": source.get("timestamp", ""), "type": "gpp_cpassword_decrypted", "severity": "critical", "src": source.get("src", ""), "dst": source.get("dst", ""), "username": username, "answer_candidate": plaintext if re.fullmatch(r"[\w.-]{2,32}\{[^\s{}]{4,160}\}", plaintext) else "", "evidence": plaintext[:500]})
 
     kerberos_plaintexts = crack_kerberos_asrep_etype23(kerberos_rows)
     vault_sync_rows, vault_sync_sources = analyze_vault_sync_payloads(transactions, kerberos_plaintexts, output_dir)
