@@ -257,6 +257,7 @@ def cron_row(full_path: str, line_number: int, stripped: str) -> dict[str, Any]:
 def parse_systemd(path: str, text: str) -> dict[str, Any]:
     section = ""
     values: dict[str, str] = {}
+    directive_values: dict[str, list[str]] = {}
     exec_rows = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
@@ -270,7 +271,9 @@ def parse_systemd(path: str, text: str) -> dict[str, Any]:
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip()
-        values[f"{section}.{key}" if section else key] = value
+        qualified_key = f"{section}.{key}" if section else key
+        values[qualified_key] = value
+        directive_values.setdefault(qualified_key, []).append(value)
         match = SYSTEMD_EXEC.match(f"{key}={value}")
         if match:
             exec_rows.append({"directive": match.group(1), "command": match.group(2)})
@@ -293,6 +296,8 @@ def parse_systemd(path: str, text: str) -> dict[str, Any]:
         "default_activation_service": path.rsplit("/", 1)[-1].removesuffix(".socket") + ".service" if path.endswith(".socket") else "",
         "user": values.get("Service.User", ""),
         "working_directory": values.get("Service.WorkingDirectory", ""),
+        "environment_file": values.get("Service.EnvironmentFile", ""),
+        "environment_files": directive_values.get("Service.EnvironmentFile", []),
         "exec_start": values.get("Service.ExecStart", ""),
         "exec_rows": exec_rows,
         "shutdown_related": shutdown_related,
@@ -1705,6 +1710,68 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 add_assessment("vsftpd-risky-option", "high", path_value, line_no, raw, value, f"vsftpd option {key}=YES expands unauthenticated or writable file-transfer exposure.")
         if config.get("config_type") == "nginx" and str(config.get("directive") or "") == "user" and "root" in raw:
             add_assessment("nginx-worker-root-user", "medium", path_value, line_no, raw, "root", "Nginx configured with root user rather than an isolated service account.")
+
+    systemd_env_export_dir = output_dir / "linux_systemd_environment_exports"
+    for unit_row in tables.get("linux_systemd_units.jsonl", []):
+        exec_start = str(unit_row.get("exec_start") or "")
+        hidden_exec = bool(re.search(r"/\.[^/\s]+", exec_start))
+        if hidden_exec:
+            unit_row["suspicious"] = True
+            unit_row["hidden_exec_path"] = True
+            add_assessment("systemd-hidden-executable-path", "high", str(unit_row.get("path") or ""), 0, exec_start, exec_start, "systemd unit executes a program beneath a hidden dot-directory or dot-file path. This is a common masquerading/persistence lead, not proof by itself.")
+        resolved_environment_files = []
+        for environment_ref in unit_row.get("environment_files") or []:
+            optional = str(environment_ref).startswith("-")
+            environment_path_text = str(environment_ref)[1:] if optional else str(environment_ref)
+            candidates = []
+            if any(char in environment_path_text for char in "*?["):
+                candidates = sorted(root_path.glob(environment_path_text.lstrip("/")))[:20]
+            else:
+                candidates = [root_path / environment_path_text.lstrip("/")]
+            file_seen = False
+            for candidate in candidates:
+                if not candidate.exists() or not candidate.is_file():
+                    continue
+                file_seen = True
+                try:
+                    environment_bytes = candidate.read_bytes()[:1024 * 1024]
+                    environment_text = environment_bytes.decode("utf-8", "replace")
+                except OSError:
+                    continue
+                systemd_env_export_dir.mkdir(exist_ok=True)
+                digest = hashlib.sha256(environment_bytes).hexdigest()
+                export_name = safe_rel_path(str(candidate.relative_to(root_path))).replace("/", "__") or candidate.name
+                export_path = systemd_env_export_dir / f"{export_name}-{digest[:12]}.env"
+                export_path.write_bytes(environment_bytes)
+                export_path.chmod(0o600)
+                resolved_environment_files.append({"reference": str(environment_ref), "path": "/" + safe_rel_path(str(candidate.relative_to(root_path))), "optional": optional, "sha256": digest, "export_path": str(export_path)})
+                for line_number, raw in enumerate(environment_text.splitlines(), 1):
+                    stripped = raw.strip()
+                    if not stripped or stripped.startswith("#") or "=" not in stripped:
+                        continue
+                    key, value = stripped.split("=", 1)
+                    key = key.strip().removeprefix("export ").strip()
+                    value = value.strip().strip('"').strip("'")
+                    secret_like = any(token in key.lower() for token in ["key", "secret", "token", "password", "credential", "auth"])
+                    tables["linux_config_rows.jsonl"].append({
+                        "config_type": "systemd_environment_variable",
+                        "path": "/" + safe_rel_path(str(candidate.relative_to(root_path))),
+                        "line_number": line_number,
+                        "unit": unit_row.get("unit_name", ""),
+                        "key": key,
+                        "value": "[controlled-export-redacted]" if secret_like else value[:1000],
+                        "value_length": len(value),
+                        "value_sha256": hashlib.sha256(value.encode()).hexdigest(),
+                        "secret_like": secret_like,
+                        "controlled_env_export": str(export_path),
+                        "interesting": secret_like or bool(re.search(r"(?:flag|ctf)\{[^}]+\}", value, re.I)),
+                        "manual_next_step": "systemd EnvironmentFile key/value resolved through the unit reference. Secret-looking values are redacted from row output but preserved byte-for-byte in the controlled .env export; validate optional '-' prefixes, duplicate directives and shell-style quoting before operational use.",
+                    })
+                    if secret_like or re.search(r"(?:flag|ctf)\{[^}]+\}", value, re.I):
+                        add_assessment("systemd-environment-secret", "high", "/" + safe_rel_path(str(candidate.relative_to(root_path))), line_number, stripped[:500], key, "systemd service EnvironmentFile contains a secret/token/key-like value. This can explain beacon authentication or C2 configuration; inspect the controlled export and correlate ExecStart/endpoints.")
+            if not file_seen and not optional:
+                add_assessment("systemd-missing-environment-file", "medium", str(unit_row.get("path") or ""), 0, str(environment_ref), str(environment_ref), "systemd unit references an EnvironmentFile absent from the acquired root filesystem. It may be outside the evidence scope, deleted, generated at runtime, or intentionally concealed.")
+        unit_row["resolved_environment_files"] = resolved_environment_files
 
     unit_names = {str(row.get("unit_name") or "") for row in tables.get("linux_systemd_units.jsonl", [])}
     for unit_row in tables.get("linux_systemd_units.jsonl", []):

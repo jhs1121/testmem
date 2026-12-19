@@ -18,11 +18,13 @@ def b64url(value: dict) -> str:
 
 def test_botforge_style_linux_forensic_rows(tmp_path):
     root = tmp_path / "root"
-    for directory in ["root/jlee", "etc/systemd/system", "var/log", "var/www/dashboard", "var/spool/cron/crontabs"]:
+    for directory in ["root/jlee", "etc/systemd/system", "etc/default", "var/log", "var/www/dashboard", "var/spool/cron/crontabs"]:
         (root / directory).mkdir(parents=True, exist_ok=True)
     token = b64url({"alg": "HS256", "typ": "JWT"}) + "." + b64url({"sub": "123", "username": "vex", "role": "admin", "iat": 1767225600, "exp": 1893456000}) + "." + "A" * 20
     (root / "root/jlee/.bash_history").write_text(f'curl -H "Authorization: Bearer {token}" http://localhost/api\n', encoding="utf-8")
     (root / "etc/systemd/system/nginx-notify.socket").write_text("[Socket]\nListenStream=8443\n\n[Install]\nWantedBy=sockets.target\n", encoding="utf-8")
+    (root / "etc/systemd/system/audit-telemetry.service").write_text("[Service]\nEnvironmentFile=/etc/default/audit_telemetry\nExecStart=/usr/lib/x86_64-linux-gnu/.daemon_cache/telemetry_worker\n", encoding="utf-8")
+    (root / "etc/default/audit_telemetry").write_text("C2_SECRET_BEACON_KEY=flag{beacon-secret}\nC2_ENDPOINT=198.51.100.19\n", encoding="utf-8")
     (root / "var/log/auth.log").write_text(
         "Dec 30 01:00:00 host sshd[1]: Failed password for invalid user x from 203.0.113.42 port 1 ssh2\n" * 5
         + "Dec 30 01:01:00 host sshd[1]: Failed password for root from 198.51.100.7 port 1 ssh2\n",
@@ -41,7 +43,7 @@ def test_botforge_style_linux_forensic_rows(tmp_path):
     assert jwt_row["username"] == "vex"
     assert Path(jwt_row["controlled_token_export"]).stat().st_mode & 0o777 == 0o600
 
-    socket = rows(output / "linux_systemd_units.jsonl")[0]
+    socket = next(row for row in rows(output / "linux_systemd_units.jsonl") if row.get("unit_name") == "nginx-notify.socket")
     assert socket["listen_ports"] == [8443]
     assert socket["activation_service"] == "nginx-notify.service"
     assert socket["activation_service_seen"] is False
@@ -56,7 +58,19 @@ def test_botforge_style_linux_forensic_rows(tmp_path):
     assert php["request_parameters"] == ["auth", "cmd"]
     assert php["dangerous_calls"] == ["system"]
 
-    cron = rows(output / "linux_persistence.jsonl")[0]
+    cron = next(row for row in rows(output / "linux_persistence.jsonl") if row.get("type") == "cron")
     assert cron["decoded_base64_command"] == payload
     assert cron["decoded_ips"] == ["198.51.100.99"]
     assert cron["reverse_shell"] is True
+
+    service = next(row for row in rows(output / "linux_systemd_units.jsonl") if row.get("unit_name") == "audit-telemetry.service")
+    assert service["hidden_exec_path"] is True
+    assert service["resolved_environment_files"][0]["path"] == "/etc/default/audit_telemetry"
+    env_rows = [row for row in rows(output / "linux_config_rows.jsonl") if row.get("config_type") == "systemd_environment_variable"]
+    secret = next(row for row in env_rows if row["key"] == "C2_SECRET_BEACON_KEY")
+    assert secret["value"] == "[controlled-export-redacted]"
+    assert secret["value_sha256"]
+    assert b"flag{beacon-secret}" in Path(secret["controlled_env_export"]).read_bytes()
+    endpoint = next(row for row in env_rows if row["key"] == "C2_ENDPOINT")
+    assert endpoint["value"] == "198.51.100.19"
+    assert any(row["check"] == "systemd-hidden-executable-path" for row in rows(output / "linux_security_assessment.jsonl"))
