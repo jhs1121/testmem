@@ -402,3 +402,4 @@
 - KeePass KDBX 解密补齐：`.kdb/.kdbx` 识别为加密容器，windows-artifacts 一键工具链加入 pykeepass；口令经 stdin 传递，解密后导出 chmod-600 受控明文 JSON、附件目录、redacted JSONL 和人工 handoff。合成 THCON Cloud/KeePass 场景精确恢复公开 flag 候选，同时行内只保留密码长度/SHA256不落明文。
 - etcd/Kubernetes 控制面取证补齐：识别 bbolt/etcd snapshot，新增 etcd-tools 一键组件（Linux/macOS amd64+arm64 固定哈希下载）；`etcdutl snapshot restore` 后启动隔离本地 etcd，按 revision 批量恢复被覆盖/清空的历史键值，输出 redacted JSONL、chmod-600 controlled plaintext revision states、恢复数据目录和人工 handoff。真实 etcd 3.5.16 合成快照已恢复被清空的 `/cloud10/secrets/aws-creds` 历史值。
 - S3 对象版本反取证补齐：解析 `list-object-versions` JSON，提取非 latest 版本、delete marker、VersionId/时间/大小/ETag，自动导出本地保存的历史对象到 `exported_object_versions/`；合成 Cloud 10 `templates/NOTES.txt` 旧版本场景已恢复隐藏 snapshotHandle 线索。
+- AD/WMI Windows 事件语义扩展：新增 4662/5136/5141 目录复制与对象修改、Kerberos 4768-4771/NTLM4776、账号/组变更、SIDHistory、4780 高权限 ACL，以及 WMI 5857-5861 永久事件订阅；保留完整 event_data、SPN、对象 DN、ACL/属性、WMI namespace/query/consumer，支撑 DCSync、Roasting 和 WMI persistence 人工研判。
