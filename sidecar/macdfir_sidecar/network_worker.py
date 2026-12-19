@@ -5709,6 +5709,139 @@ def analyze_dcerpc_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], 
         })
     return rows + summary_rows
 
+# ----- MSSQL Tabular Data Stream (TDS) forensic extraction -----
+
+TDS_TYPE_NAMES = {1: "sql_batch", 2: "prelogin", 3: "rpc", 4: "tabular_response", 6: "attention", 7: "bulk_load", 14: "transaction_manager", 16: "login7", 17: "sspi", 18: "loginack_or_response"}
+
+
+def tds_decode_password(data: bytes) -> str:
+    output = bytearray()
+    for byte in data:
+        value = byte ^ 0xA5
+        output.append(((value & 0x0F) << 4) | ((value & 0xF0) >> 4))
+    return bytes(output).decode("utf-16-le", "replace").rstrip("\x00")
+
+
+def parse_tds_login7_payload(payload: bytes) -> dict[str, Any]:
+    if len(payload) < 94:
+        return {}
+    try:
+        def pair(index: int) -> tuple[int, int]:
+            return int.from_bytes(payload[index:index + 2], "little"), int.from_bytes(payload[index + 2:index + 4], "little")
+        fields = {}
+        for name, index in [("hostname", 36), ("username", 40), ("password", 44), ("appname", 48), ("servername", 52), ("client_interface", 60), ("database", 68), ("attach_db_file", 82), ("change_password", 86)]:
+            offset_chars, length_chars = pair(index)
+            offset = offset_chars
+            byte_length = length_chars * 2
+            if not length_chars or offset + byte_length > len(payload):
+                fields[name] = b""
+                continue
+            fields[name] = payload[offset:offset + byte_length]
+        username = fields["username"].decode("utf-16-le", "replace").rstrip("\x00")
+        password = tds_decode_password(fields["password"]) if fields["password"] else ""
+        return {
+            "tds_version": payload[4:8].hex(),
+            "packet_size": int.from_bytes(payload[8:12], "big"),
+            "client_pid": int.from_bytes(payload[16:20], "little"),
+            "hostname": fields["hostname"].decode("utf-16-le", "replace").rstrip("\x00"),
+            "username": username,
+            "password": password,
+            "appname": fields["appname"].decode("utf-16-le", "replace").rstrip("\x00"),
+            "servername": fields["servername"].decode("utf-16-le", "replace").rstrip("\x00"),
+            "database": fields["database"].decode("utf-16-le", "replace").rstrip("\x00"),
+            "attach_db_file": fields["attach_db_file"].decode("utf-16-le", "replace").rstrip("\x00"),
+        }
+    except Exception:
+        return {}
+
+
+def scan_tds_payload(data: bytes, src: str, sport: Any, dst: str, dport: Any, timestamp: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    secrets: list[dict[str, Any]] = []
+    offset = 0
+    while offset + 8 <= len(data) and len(rows) < 300:
+        packet_type = data[offset]
+        if packet_type not in TDS_TYPE_NAMES or data[offset + 1] not in {0, 1}:
+            next_pos = offset + 1
+            found = -1
+            for candidate_type in (16, 1, 3, 2, 17):
+                position = data.find(bytes([candidate_type, 0]), next_pos)
+                position2 = data.find(bytes([candidate_type, 1]), next_pos)
+                positions = [value for value in (position, position2) if value >= 0]
+                if positions:
+                    found = min(positions) if found < 0 else min(found, min(positions))
+            if found < 0:
+                break
+            offset = found
+            continue
+        length = int.from_bytes(data[offset + 2:offset + 4], "big")
+        if length < 8 or length > 32 * 1024 * 1024 or offset + length > len(data):
+            offset += 1
+            continue
+        payload = data[offset + 8:offset + length]
+        row = {
+            "kind": "tds_packet",
+            "timestamp": timestamp,
+            "src": src,
+            "sport": sport,
+            "dst": dst,
+            "dport": dport,
+            "stream_offset": offset,
+            "packet_type": TDS_TYPE_NAMES.get(packet_type, str(packet_type)),
+            "status": data[offset + 1],
+            "packet_length": length,
+            "spid": int.from_bytes(data[offset + 4:offset + 6], "big"),
+            "packet_id": data[offset + 6],
+            "payload_sha256": hashlib.sha256(payload).hexdigest(),
+            "manual_next_step": "TDS packet metadata carved from reassembled TCP. Validate packet boundaries across segmented streams before treating query/login fields as complete protocol messages.",
+        }
+        if packet_type == 1 and payload:
+            text = payload.decode("utf-16-le", "replace").replace("\x00", "")
+            row["sql_text_preview"] = text[:2000]
+            row["sql_text_length"] = len(text)
+            row["kind"] = "tds_sql_batch"
+            row["manual_next_step"] = "SQL batch plaintext extracted. Correlate exact query order with login/session rows and server responses before answering data-access questions."
+        elif packet_type == 3 and payload:
+            row["kind"] = "tds_rpc"
+            row["payload_preview_hex"] = payload[:160].hex()
+        elif packet_type == 16:
+            login = parse_tds_login7_payload(payload)
+            if login:
+                password = login.pop("password", "")
+                row.update(login)
+                row["kind"] = "tds_login7"
+                row["password_present"] = bool(password)
+                row["password_length"] = len(password)
+                row["password_sha256"] = hashlib.sha256(password.encode("utf-16-le")).hexdigest() if password else ""
+                row["password_masked"] = password[:2] + "…" + password[-2:] if len(password) > 4 else "…" if password else ""
+                row["manual_next_step"] = "TDS LOGIN7 password is only nibble-swap/XOR obfuscated, not encrypted. Exact plaintext is in the controlled export, not this row; validate whether prelogin encryption was negotiated because encrypted TDS prevents this recovery."
+                if password:
+                    secrets.append({"timestamp": timestamp, "src": src, "dst": dst, "username": login.get("username", ""), "password": password, "hostname": login.get("hostname", ""), "database": login.get("database", ""), "stream_offset": offset})
+        rows.append(row)
+        offset += length
+    return rows, secrets
+
+
+def analyze_tds_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    secrets: list[dict[str, Any]] = []
+    for key, directions in streams.items():
+        ports = {int(key[1] or 0), int(key[3] or 0)} if len(key) >= 4 else set()
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            if len(data) < 8 or len(data) > 128 * 1024 * 1024:
+                continue
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            if 1433 not in ports and b"TDS" not in data[:4096] and not any(data[index] == 16 and int.from_bytes(data[index + 2:index + 4], "big") < 32768 for index in range(max(0, min(len(data) - 8, 512)))):
+                continue
+            timestamp = min((str(item.get("timestamp", "")) for item in segments), default="")
+            local_rows, local_secrets = scan_tds_payload(data, src, sport, dst, dport, timestamp)
+            for row in local_rows:
+                row["stream_truncated"] = bool(truncated)
+            rows.extend(local_rows)
+            secrets.extend(local_secrets)
+    return rows, secrets
+
 
 def main() -> int:
     if len(sys.argv) != 3:
@@ -6719,6 +6852,19 @@ def main() -> int:
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
     write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
+    tds_rows, tds_secrets = analyze_tds_streams(tcp_streams)
+    if tds_secrets:
+        controlled = output_dir / "tds_controlled_secrets.json"
+        controlled.write_text(json.dumps(tds_secrets, ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled.chmod(0o600)
+    write_jsonl(output_dir / "network_tds_mssql.jsonl", tds_rows)
+    for row in tds_rows:
+        if row.get("kind") == "tds_login7" and row.get("password_present"):
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "mssql_tds_login_password_obfuscation_recovered", "severity": "critical", "src": row.get("src", ""), "dst": row.get("dst", ""), "username": row.get("username", ""), "database": row.get("database", ""), "answer_candidate": row.get("username", ""), "evidence": "TDS LOGIN7 nibble-swap/XOR password obfuscation reversed; plaintext only in chmod-600 controlled export"})
+        elif row.get("kind") == "tds_sql_batch" and row.get("sql_text_preview"):
+            preview = str(row.get("sql_text_preview", ""))
+            if any(token in preview.lower() for token in ("xp_cmdshell", "select ", "insert ", "update ", "delete ", "exec_as_login", "impersonate")):
+                indicators.append({"timestamp": row.get("timestamp", ""), "type": "mssql_sql_batch_observed", "severity": "high" if "xp_cmdshell" in preview.lower() or "impersonate" in preview.lower() else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": preview[:500], "evidence": "TDS SQL batch plaintext"})
     dcerpc_rows = analyze_dcerpc_streams(tcp_streams)
     write_jsonl(output_dir / "network_dcerpc.jsonl", dcerpc_rows)
     for row in dcerpc_rows:

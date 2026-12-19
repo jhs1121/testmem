@@ -1,0 +1,8 @@
+{
+  "validated_locally": true,
+  "source_writeup": "mael91620/Barbhack-2025-AD-writeup MSSQL/impersonation/xp_cmdshell scenario",
+  "fixture": "synthetic TCP/1433 TDS LOGIN7 plus SQL batch containing EXEC AS LOGIN, SELECT and xp_cmdshell",
+  "recovered_evidence": "username/database/host fields, exact controlled plaintext password, SQL batch plaintext, attack indicators and stream offsets",
+  "secret_handling": "TDS passwords are only obfuscated rather than encrypted; exact plaintext is restricted to chmod-600 controlled JSON and absent from redacted rows",
+  "limitations": "does not parse encrypted TDS or full tokenized response grids; packet boundary reconstruction across fragmented streams remains a manual validation step"
+}
