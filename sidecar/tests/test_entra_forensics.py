@@ -24,6 +24,10 @@ class EntraForensicsTests(unittest.TestCase):
         self.assertEqual(burst["user_principal_name"], "a.martin@nordbridge.fr")
         self.assertEqual(burst["ip_address"], "102.89.47.13")
         self.assertEqual(burst["failure_count"], 7)
+        spray = next(row for row in rows if row["kind"] == "entra_password_spray")
+        self.assertEqual(spray["target_user_count"], 8)
+        self.assertEqual(spray["ip_address"], "102.89.47.13")
+        self.assertIn("a.martin@nordbridge.fr", spray["target_users"])
         impossible = [row for row in rows if row["kind"] == "entra_impossible_travel_lead" and row.get("user_principal_name") == "a.martin@nordbridge.fr"]
         self.assertTrue(any(row["first_signin"]["country"] == "FR" and row["second_signin"]["country"] == "NG" for row in impossible))
         self.assertTrue(any("heuristic" in row["manual_next_step"] for row in impossible))

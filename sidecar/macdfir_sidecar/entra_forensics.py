@@ -279,6 +279,35 @@ def analyze_entra_signin_file(path: Path, root: Path) -> list[dict[str, Any]]:
             "answer_candidate": f"{len(failures)} failures then success for {user} from {ip}" if success else f"{len(failures)} failures for {user} from {ip}",
             "manual_next_step": "Failure bursts followed by success are strong investigation leads, but verify whether failures are password errors, MFA denial/interruption, client misconfiguration or conditional access blocks using exact errorCode/failureReason.",
         })
+    spray_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in normalized:
+        try:
+            error_number = int(row.get("error_code") or 0)
+        except Exception:
+            error_number = 0
+        if error_number == 0:
+            continue
+        hour = str(row.get("timestamp", ""))[:13]
+        spray_groups.setdefault((str(row.get("ip_address") or ""), hour), []).append(row)
+    for (ip, hour), failures in spray_groups.items():
+        users = sorted({str(row.get("user_principal_name") or "") for row in failures if row.get("user_principal_name")})
+        if not ip or len(users) < 5:
+            continue
+        error_codes = sorted({str(row.get("error_code") or "") for row in failures})
+        rows.append({
+            "kind": "entra_password_spray",
+            "severity": "critical" if len(users) >= 8 else "high",
+            "timestamp": min(str(row.get("timestamp") or "") for row in failures),
+            "ip_address": ip,
+            "target_user_count": len(users),
+            "target_users": users,
+            "failure_count": len(failures),
+            "error_codes": error_codes,
+            "failure_record_indexes": [row.get("record_index") for row in failures[:100]],
+            "source_file": str(path),
+            "answer_candidate": f"password spray from {ip} against {len(users)} users",
+            "manual_next_step": "Password-spray aggregation is behavioral evidence. Validate errorCode semantics, time spread, user targeting and whether a single password/few attempts pattern is present; do not treat shared corporate egress as proof by itself.",
+        })
     rows.sort(key=lambda row: row.get("timestamp", ""))
     return rows
 
@@ -322,4 +351,4 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
     for row in bursts[:50]:
         lines.append(f"- `{row.get('timestamp')}` `{row.get('user_principal_name')}` `{row.get('ip_address')}` failures `{row.get('failure_count')}` kind `{row.get('kind')}`")
     handoff.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "rows_path": str(rows_path), "handoff_md": str(handoff)}
+    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "rows_path": str(rows_path), "handoff_md": str(handoff)}

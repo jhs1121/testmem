@@ -735,7 +735,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     for consent in oauth_consents[:20]:
         user = str(consent.get("user") or "")
         ip = str(consent.get("client_ip") or "")
-        related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst"})]
+        related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and ((row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst"})) or (ip and row.get("kind") == "entra_password_spray" and row.get("ip_address") == ip and user in row.get("target_users", [])))]
         related_rules = [row for row in rows if row.get("kind") == "m365_inbox_forwarding_rule" and row.get("user") == user]
         if related_signins or related_rules:
             rows.append({
