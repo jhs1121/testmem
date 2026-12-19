@@ -62,6 +62,7 @@ LINUX_TABLES = {
     "linux_logins.jsonl": ("linux_logins", "Linux wtmp/btmp Login Records"),
     "linux_leveldb_inventory.jsonl": ("linux_leveldb_inventory", "Linux LevelDB Storage Inventory"),
     "linux_leveldb_records.jsonl": ("linux_leveldb_records", "Linux LevelDB Records"),
+    "linux_hidden_files.jsonl": ("linux_hidden_files", "Linux Hidden Files"),
     "linux_artifact_sources.jsonl": ("linux_artifact_sources", "Linux Artifact Sources"),
 }
 
@@ -139,6 +140,10 @@ def is_linux_candidate(relative: str) -> bool:
     if name in {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".env", "config.php", "database.php", "wp-config.php"}:
         return True
     if lowered.startswith(("/etc/mysql/", "/var/lib/mysql/")) and name in {"my.cnf", "binlog.index", "mysql-bin.index"}:
+        return True
+    if "psreadline" in lowered and name == "consolehost_history.txt":
+        return True
+    if lowered.startswith("/etc/pam.d/"):
         return True
     if is_desktop_linux_candidate(path):
         return True
@@ -1421,7 +1426,17 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 stripped = line.strip()
                 if stripped and not stripped.startswith("#") and any(token in stripped for token in ["export ", "alias ", "curl", "wget", "ssh", "nohup"]):
                     tables["linux_persistence.jsonl"].append({"type": "shell_startup", "path": full_path, "line_number": line_number, "command": stripped[:500], "suspicious": any(token in stripped.lower() for token in ["curl ", "wget ", "bash -c", "base64", "/tmp/"]), "shutdown_related": False})
-        elif lowered.endswith((".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history")):
+        elif lowered.startswith("etc/pam.d/"):
+            for line_number, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                parts = stripped.split()
+                module = next((part for part in parts if part.startswith("pam_") or part.endswith(".so")), "")
+                options = [part for part in parts[3:] if "=" in part or part in {"use_authtok", "shadow", "remember"}]
+                interesting = any(token in stripped for token in ["pam_pwquality", "pam_cracklib", "minlen", "dcredit", "ucredit", "lcredit", "ocredit", "remember", "sha512", "yescrypt"])
+                tables["linux_config_rows.jsonl"].append({"config_type": "pam_policy", "path": full_path, "line_number": line_number, "facility": parts[0] if parts else "", "control": parts[1] if len(parts) > 1 else "", "module": module, "options": options[:40], "raw": stripped[:800], "interesting": interesting, "manual_next_step": "PAM active-line inventory. Included files/control flags can alter effective ordering; inspect the complete /etc/pam.d chain manually before concluding exact password or authentication policy."})
+        elif lowered.endswith((".bash_history", ".zsh_history", ".mysql_history", ".python_history", "fish_history", "consolehost_history.txt")):
             lines = text.splitlines()
             if name == "fish_history":
                 current_command = ""
@@ -1469,7 +1484,63 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 interesting = any(token in command.lower() for token in ["ssh", "mysql", "docker", "kubectl", "curl", "wget", "veracrypt", "cryptsetup", "poweroff", "shutdown"])
                 if emitted < 1000:
                     emitted += 1
-                    tables["linux_config_rows.jsonl"].append({"config_type": "shell_history", "path": full_path, "line_number": source_line_number, "raw": stripped[:500], "command": command[:500], "timestamp_utc": timestamp_utc, "interesting": interesting, "manual_next_step": "Linux shell history row. Bash timestamps are only present when HISTTIMEFORMAT was enabled and appear as preceding #epoch lines; zsh extended history uses ': epoch:duration;command'. Untimed rows still preserve original line order."})
+                    tables["linux_config_rows.jsonl"].append({"config_type": "powershell_history" if name == "consolehost_history.txt" else "shell_history", "path": full_path, "line_number": source_line_number, "raw": stripped[:500], "command": command[:500], "timestamp_utc": timestamp_utc, "interesting": interesting, "manual_next_step": "Linux shell history row. Bash timestamps are only present when HISTTIMEFORMAT was enabled and appear as preceding #epoch lines; zsh extended history uses ': epoch:duration;command'. Untimed rows still preserve original line order."})
+    hidden_export_dir = output_dir / "linux_hidden_file_exports"
+    hidden_count = 0
+    copied_hidden = 0
+    for hidden_path in sorted(root_path.rglob("*")):
+        if hidden_count >= 2000:
+            break
+        try:
+            rel_hidden = hidden_path.relative_to(root_path).as_posix()
+        except ValueError:
+            continue
+        parts = [part for part in rel_hidden.split("/") if part]
+        if not parts or ".git" in parts:
+            continue
+        hidden_parts = [part for part in parts if part.startswith(".") and part not in {".", ".."}]
+        if not hidden_parts:
+            continue
+        hidden_count += 1
+        try:
+            stat = hidden_path.stat()
+        except OSError:
+            continue
+        export_path = ""
+        digest = ""
+        preview = ""
+        if hidden_path.is_file():
+            try:
+                with hidden_path.open("rb") as handle:
+                    hidden_data = handle.read(min(stat.st_size, 1024 * 1024) + 1)
+                digest = hashlib.sha256(hidden_data[:1024 * 1024]).hexdigest()
+                if stat.st_size <= 1024 * 1024 and copied_hidden < 200:
+                    hidden_export_dir.mkdir(parents=True, exist_ok=True)
+                    safe_hidden = re.sub(r"[^A-Za-z0-9_.-]+", "_", rel_hidden)[:180]
+                    target = hidden_export_dir / safe_hidden
+                    target.write_bytes(hidden_data)
+                    export_path = str(target)
+                    copied_hidden += 1
+                try:
+                    decoded = hidden_data[:4096].decode("utf-8")
+                    if sum(character.isprintable() or character in "\t\r\n" for character in decoded) / max(1, len(decoded)) > 0.85:
+                        preview = decoded[:500]
+                except UnicodeDecodeError:
+                    pass
+            except OSError:
+                pass
+        tables["linux_hidden_files.jsonl"].append({
+            "record_type": "linux_hidden_file",
+            "path": "/" + safe_rel_path(rel_hidden),
+            "hidden_components": hidden_parts,
+            "file_type": "directory" if hidden_path.is_dir() else "file" if hidden_path.is_file() else "other",
+            "size_bytes": stat.st_size,
+            "mtime_epoch": int(stat.st_mtime),
+            "sha256_first_1mib": digest,
+            "export_path": export_path,
+            "text_preview": preview,
+            "manual_next_step": "Hidden dotfile inventory from the reconstructed filesystem tree. Dotfiles are normal in Linux, so use path context and timestamps; exported copies are convenience evidence under linux_hidden_file_exports and original paths remain authoritative.",
+        })
     if scan_browser_caches is not None:
         try:
             tables["linux_browser_cache.jsonl"].extend(scan_browser_caches(root_path, output_dir))
@@ -1577,7 +1648,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_counts={filename.removesuffix(".jsonl"):len(rows) for filename,rows in tables.items() if rows}
     review_rows=[]
-    for filename in ("linux_config_rows.jsonl","linux_audit.jsonl","linux_ssh.jsonl","linux_journal.jsonl","linux_persistence.jsonl","linux_authlog.jsonl","linux_browser_sqlite.jsonl","linux_browser_cache.jsonl","linux_browser_bookmarks.jsonl"):
+    for filename in ("linux_hidden_files.jsonl","linux_config_rows.jsonl","linux_audit.jsonl","linux_ssh.jsonl","linux_journal.jsonl","linux_persistence.jsonl","linux_authlog.jsonl","linux_browser_sqlite.jsonl","linux_browser_cache.jsonl","linux_browser_bookmarks.jsonl"):
         for row in tables.get(filename,[]):
             text_value=row.get("command") or row.get("message") or row.get("raw") or row.get("url") or row.get("title") or row.get("value") or ""
             interesting=row.get("interesting") or row.get("suspicious") or row.get("answer_candidate") or any(token in str(text_value).lower() for token in ["curl ","wget ","ssh ","base64","nc ","chmod +x","kubectl","docker ","veracrypt","cryptsetup"])
@@ -1592,7 +1663,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
     lines.extend(["","## High-value review rows"])
     for row in review_rows[:120]:
         lines.append(f"- `{row['table']}` `{row['timestamp_utc']}` `{row['path']}` — `{row['summary']}`")
-    lines.extend(["","## Manual continuation notes","","- Shell history timestamps depend on shell configuration; untimed rows preserve original line order.","- auditd `serial` values group syscall/process/EXECVE records into one event.","- systemd journals are parsed read-only and capped per file; original `.journal` remains authoritative.","- Browser rows use browser-specific epoch conventions documented in each row; validate before attribution."])
+    lines.extend(["","## Manual continuation notes","","- Shell/PowerShell history timestamps depend on shell configuration; untimed rows preserve original line order.", "- Hidden-file copies under `linux_hidden_file_exports/` are convenience exports for small files; original reconstructed paths remain authoritative.", "- PAM rows inventory active lines but do not expand include/control semantics.","- auditd `serial` values group syscall/process/EXECVE records into one event.","- systemd journals are parsed read-only and capped per file; original `.journal` remains authoritative.","- Browser rows use browser-specific epoch conventions documented in each row; validate before attribution."])
     (output_dir/"linux_analyst_handoff.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     tables["linux_artifact_sources.jsonl"].append({"path":str(output_dir/"linux_analyst_handoff.md"),"kind":"analyst_handoff","size_bytes":(output_dir/"linux_analyst_handoff.md").stat().st_size})
     tables["linux_artifact_sources.jsonl"].append({"path":str(output_dir/"linux_analyst_handoff.json"),"kind":"analyst_handoff","size_bytes":(output_dir/"linux_analyst_handoff.json").stat().st_size})
