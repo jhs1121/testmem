@@ -1,0 +1,60 @@
+{
+  "created_at": "2026-12-19T12:10:00Z",
+  "case": "Malware-Traffic-Analysis.net 2026-08-06 Remcos RAT traffic/files validation",
+  "status": "passed",
+  "source_archives": {
+    "traffic_zip": "/tmp/public-forensic-corpus/malware-traffic-analysis/zips/2026-08-06/2026-08-06-Remcos-RAT-traffic-2-pcaps.zip",
+    "files_zip": "/tmp/public-forensic-corpus/malware-traffic-analysis/zips/2026-08-06/2026-08-06-Remcos-RAT-files.zip",
+    "password_scheme": "infected_20260806"
+  },
+  "pcap_sha256": {
+    "initial_file_download": "c64c82c5de7dcfed2e57abc7530544efa3951036485f0b3be5dda965ae3deecc",
+    "post_infection": "a48aac50133d9e2094d92b64b15880a64b2b07aeaedbe1f80afdcbc122fa4b1b"
+  },
+  "public_file_hash_oracle": {
+    "PO-MQ22-141701.rar": "59ca745f5c6f9b9ea607edd61204810acd0afaf932764fa286cc8ee3bcedb79d",
+    "PO-MQ22-141701.js": "aed597f019da518a072be2ed666d37176f4dc7a4534411f5ecded9022e8da173",
+    "ps_nvczOdIRonsJ_1785981685990.ps1": "dab9728645297b54e009e683fa670d5bf0b15aa3f69d4b9b3b53210ee9653183"
+  },
+  "network_outputs": {
+    "initial_output": "/tmp/remcos-network-v2/initial",
+    "post_output": "/tmp/remcos-network-v2/post",
+    "tls_sequence": "accounts.google.com -> motionboxstudio.us -> beeflex.online",
+    "largest_inbound_host": "beeflex.online",
+    "largest_inbound_bytes": 1130515,
+    "encrypted_beacon_answer": "onboard.radiantfluxstudio.com 185.14.92.102:443",
+    "encrypted_beacon_score": 9,
+    "beacon_interval_seconds": 30.0
+  },
+  "powershell_static_decode": {
+    "output": "/tmp/remcos-reverse-v3",
+    "stage01_sha256": "8d0d25ac369c6b450a0bd444855bf083fc1eea69824a58150ed5cb534fb214ba",
+    "reflection_loader_sha256": "bb8d4061e70ab5c2c705d7b83a4e5131a2120e704da8dea7de2cf0b5f44ac75d",
+    "embedded_payload_sha256": "806a36730c39b3991b23cf3108929b2a83955f7821f54a10b7c9ed653977c5e2",
+    "embedded_payload_bytes": 525824,
+    "embedded_payload_imports_recovered": 285,
+    "target_process": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\aspnet_compiler.exe",
+    "behaviors": [
+      "dotnet_reflection_assembly_load",
+      "process_execution_monitoring",
+      "polling_loop",
+      "process_hollowing_or_injection_target_candidate"
+    ],
+    "no_execution": true,
+    "key_material": "withheld from ordinary rows; chmod-600 controlled export only"
+  },
+  "manual_handoff_properties": [
+    "TLS sequence explicitly labels redirect/payload roles as temporal/byte-volume hypotheses because HTTPS content is encrypted",
+    "encrypted C2 score avoids malware-family attribution and exports exact ciphertext plus timing CSV",
+    "PowerShell handoff includes exact stage bytes, hashes, transforms, target process, .NET/string evidence, PE import summary and controlled key export"
+  ],
+  "not_claimed": [
+    "Does not claim Remcos family solely from encrypted periodic traffic; family is anchored by the public case/notes and host artifacts.",
+    "Does not claim the JavaScript dropper was fully deobfuscated or executed.",
+    "Does not claim decrypted Remcos C2 message contents."
+  ],
+  "tests": [
+    "sidecar/tests/test_network_encrypted_infrastructure.py",
+    "sidecar/tests/test_reverse_powershell_layered.py"
+  ]
+}

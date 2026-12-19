@@ -7640,6 +7640,320 @@ def network_iso_epoch(value: Any) -> float | None:
         return None
 
 
+
+def dns_resolution_ip_map(dns_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    mapping: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in dns_rows:
+        if row.get("type") != "dns_answer":
+            continue
+        answer = str(row.get("answer_text") or "")
+        if not re.fullmatch(r"(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{3,}", answer):
+            continue
+        item = {
+            "query": row.get("query", ""),
+            "answer": answer,
+            "ttl": row.get("ttl", ""),
+            "timestamp": row.get("timestamp", ""),
+            "packet_index": row.get("packet_index", ""),
+        }
+        if item not in mapping[answer]:
+            mapping[answer].append(item)
+    return mapping
+
+
+def infer_beacon_client_server(row: dict[str, Any]) -> tuple[str, int, str, int]:
+    src = str(row.get("src") or "")
+    dst = str(row.get("dst") or "")
+    sport = int(row.get("sport") or 0)
+    dport = int(row.get("dport") or 0)
+    server_ports = {20, 21, 22, 25, 53, 80, 110, 143, 389, 443, 445, 465, 587, 636, 993, 995, 1433, 1521, 3306, 3389, 5432, 5985, 5986, 6379, 8000, 8080, 8443, 27017}
+    src_is_server = sport in server_ports and dport not in server_ports
+    dst_is_server = dport in server_ports and sport not in server_ports
+    if src_is_server and not dst_is_server:
+        return dst, dport, src, sport
+    if dst_is_server and not src_is_server:
+        return src, sport, dst, dport
+    if sport and dport and sport <= 1024 < dport:
+        return dst, dport, src, sport
+    if dport and sport and dport <= 1024 < sport:
+        return src, sport, dst, dport
+    if sport and dport and sport < dport:
+        return dst, dport, src, sport
+    return src, sport, dst, dport
+
+
+def correlate_encrypted_beacon_infrastructure(beacon_rows: list[dict[str, Any]], dns_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]], encrypted_stream_rows: list[dict[str, Any]], output_dir: Path, max_rows: int = 80) -> list[dict[str, Any]]:
+    """Correlate periodic encrypted streams into cautious encrypted-C2 leads.
+
+    The score is behavioral and intentionally does not name a malware family.
+    Exact ciphertext exports, DNS resolutions, packet indexes and timing CSVs are
+    kept in a handoff so the analyst can make the final attribution.
+    """
+    if not beacon_rows:
+        return []
+    ip_domains = dns_resolution_ip_map(dns_rows)
+    groups: dict[tuple[str, str, int, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in beacon_rows:
+        client, _client_port, server, server_port = infer_beacon_client_server(row)
+        if not client or not server or not server_port:
+            continue
+        groups[(client, server, server_port, str(row.get("protocol") or "tcp"))].append(row)
+    tls_by_server = {(str(row.get("dst") or ""), int(row.get("dport") or 0)): row for row in tls_rows}
+    encrypted_pairs = defaultdict(list)
+    for row in encrypted_stream_rows:
+        encrypted_pairs[(str(row.get("src") or ""), int(row.get("sport") or 0), str(row.get("dst") or ""), int(row.get("dport") or 0))].append(row)
+    rows: list[dict[str, Any]] = []
+    handoff_dir = output_dir / "encrypted_beacon_handoffs"
+    for (client, server, server_port, protocol), items in sorted(groups.items(), key=lambda item: min(str(row.get("first_seen") or "") for row in item[1])):
+        directions = {(str(row.get("src") or ""), int(row.get("sport") or 0), str(row.get("dst") or ""), int(row.get("dport") or 0)) for row in items}
+        encrypted_matches: list[dict[str, Any]] = []
+        for direction in directions:
+            encrypted_matches.extend(encrypted_pairs.get(direction, []))
+        if not encrypted_matches:
+            continue
+        forward = any(row.get("src") == client and row.get("dst") == server for row in items)
+        reverse = any(row.get("src") == server and row.get("dst") == client for row in items)
+        tls = tls_by_server.get((server, server_port), {})
+        confidence_high = any(row.get("confidence") == "high" for row in items)
+        max_span = max(float(row.get("observed_span_seconds") or 0) for row in items)
+        small_payload = any(int(row.get("dominant_payload_bytes") or 0) <= 128 for row in items)
+        score = 0
+        score_reasons: list[str] = []
+        def add(points: int, reason: str) -> None:
+            nonlocal score
+            score += points
+            score_reasons.append(reason)
+        if confidence_high:
+            add(2, "high-confidence periodic cadence")
+        else:
+            add(1, "medium-confidence periodic cadence")
+        if forward and reverse:
+            add(2, "both directions independently periodic")
+        elif forward or reverse:
+            add(1, "one direction periodic")
+        if len({(str(row.get("src") or ""), int(row.get("sport") or 0)) for row in encrypted_matches}) >= 2 or len(encrypted_matches) >= 2:
+            add(2, "ciphertext exported in multiple directions or stream generations")
+        else:
+            add(1, "encrypted stream export present")
+        if server_port in {443, 8443} and not tls:
+            add(1, "TLS-looking port but handshake not present in capture slice")
+        if small_payload:
+            add(1, "dominant payload length is small/consistent")
+        if max_span >= 300:
+            add(1, "behavior persists for at least five minutes")
+        if score < 5:
+            continue
+        domains = ip_domains.get(server, [])
+        domain_names = sorted({str(item.get("query") or "") for item in domains if item.get("query")})
+        severity = "critical" if score >= 8 else "high" if score >= 6 else "medium"
+        label_domain = domain_names[0] if domain_names else ""
+        answer = (label_domain + " " if label_domain else "") + server + ":" + str(server_port)
+        evidence_id = hashlib.sha256((client + server + str(server_port) + protocol).encode()).hexdigest()[:12]
+        export_dir = handoff_dir / f"encrypted_beacon_{len(rows)+1:03d}_{evidence_id}"
+        export_dir.mkdir(parents=True, exist_ok=True)
+        evidence = {
+            "client": client,
+            "server": server,
+            "server_port": server_port,
+            "protocol": protocol,
+            "dns_resolutions": domains,
+            "tls_metadata": tls,
+            "periodic_rows": items,
+            "encrypted_streams": encrypted_matches,
+            "score": score,
+            "score_reasons": score_reasons,
+            "attribution_limit": "Behavioral correlation only. Do not name a malware family from periodic encrypted traffic without payload decryption, endpoint artifacts, public infrastructure pivots or host evidence.",
+        }
+        evidence_path = export_dir / "encrypted_beacon_evidence.json"
+        evidence_path.write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
+        handoff_path = export_dir / "ANALYST_HANDOFF.md"
+        handoff_path.write_text("\n".join([
+            "# Encrypted periodic traffic analyst handoff",
+            "",
+            f"Client: `{client}`",
+            f"Server: `{answer}`",
+            f"Score: `{score}` ({'; '.join(score_reasons)})",
+            "",
+            "The exact ciphertext exports and timing CSVs referenced in `encrypted_beacon_evidence.json` are the primary intermediate artifacts. Periodicity plus encryption is a lead, not malware-family attribution; validate with endpoint evidence, decrypted payload, certificate/JA3 pivots and capture-completeness before reporting a C2 family.",
+            "",
+        ]), encoding="utf-8")
+        rows.append({
+            "kind": "encrypted_periodic_service_behavior",
+            "timestamp": min(str(row.get("first_seen") or "") for row in items),
+            "first_seen": min(str(row.get("first_seen") or "") for row in items),
+            "last_seen": max(str(row.get("last_seen") or "") for row in items),
+            "client": client,
+            "server": server,
+            "server_port": server_port,
+            "src": client,
+            "dst": server,
+            "dport": server_port,
+            "protocol": protocol,
+            "dns_names": domain_names,
+            "dns_resolutions": domains,
+            "tls_server_name": tls.get("server_name", ""),
+            "tls_ja3_md5": tls.get("ja3_md5", ""),
+            "tls_certificate_subjects": tls.get("certificate_subjects", []),
+            "periodic_directions": len(directions),
+            "periodic_row_count": len(items),
+            "encrypted_stream_count": len(encrypted_matches),
+            "encrypted_stream_exports": [str(row.get("exported_file") or "") for row in encrypted_matches[:12]],
+            "max_observed_span_seconds": round(max_span, 4),
+            "median_intervals_seconds": sorted({float(row.get("median_interval_seconds") or 0) for row in items}),
+            "dominant_payload_lengths": sorted({int(row.get("dominant_payload_bytes") or 0) for row in items}),
+            "score": score,
+            "score_reasons": score_reasons,
+            "severity": severity,
+            "confidence": "medium",
+            "answer_candidate": answer,
+            "evidence_export": str(evidence_path.relative_to(output_dir)),
+            "analyst_handoff": str(handoff_path.relative_to(output_dir)),
+            "manual_next_step": "Treat this as an encrypted-service behavioral lead, not a family attribution. Inspect exact ciphertext exports/timing CSVs, verify whether the capture starts after the handshake, pivot on DNS/cert/JA3, and use host memory/disk evidence or keys before naming the RAT/C2.",
+        })
+        if len(rows) >= max_rows:
+            break
+    rows.sort(key=lambda row: (-int(row.get("score") or 0), row.get("first_seen") or ""))
+    return rows
+
+
+def analyze_tls_infrastructure_sequences(tls_rows: list[dict[str, Any]], encrypted_stream_rows: list[dict[str, Any]], output_dir: Path, max_sequences: int = 50) -> list[dict[str, Any]]:
+    """Reconstruct short temporal sequences of TLS infrastructure per client.
+
+    HTTPS bodies are encrypted, so redirect/payload labels are explicit temporal
+    and byte-volume hypotheses rather than proof of clicks or file downloads.
+    """
+    by_client: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in tls_rows:
+        client = str(row.get("client_src") or row.get("src") or "")
+        server_name = str(row.get("server_name") or "")
+        if client and server_name:
+            by_client[client].append(row)
+    direction_bytes: dict[tuple[str, int, str, int], int] = defaultdict(int)
+    direction_packets: dict[tuple[str, int, str, int], int] = defaultdict(int)
+    export_map: dict[tuple[str, int, str, int], list[str]] = defaultdict(list)
+    for row in encrypted_stream_rows:
+        key = (str(row.get("src") or ""), int(row.get("sport") or 0), str(row.get("dst") or ""), int(row.get("dport") or 0))
+        direction_bytes[key] += int(row.get("bytes") or 0)
+        direction_packets[key] += int(row.get("packet_count") or 0)
+        if row.get("exported_file"):
+            export_map[key].append(str(row.get("exported_file")))
+    rows: list[dict[str, Any]] = []
+    sequence_dir = output_dir / "tls_infrastructure_sequences"
+    for client, sessions in sorted(by_client.items()):
+        ordered = sorted(sessions, key=lambda row: network_iso_epoch(row.get("timestamp")) or 0.0)
+        # Keep closely clustered sessions together. A 10-minute window covers
+        # common malspam/clickfix chains without merging hours of ordinary browsing.
+        clusters: list[list[dict[str, Any]]] = []
+        current: list[dict[str, Any]] = []
+        current_start = 0.0
+        for session in ordered:
+            epoch = network_iso_epoch(session.get("timestamp")) or 0.0
+            if current and epoch - current_start > 600:
+                clusters.append(current)
+                current = []
+            if not current:
+                current_start = epoch
+            current.append(session)
+        if current:
+            clusters.append(current)
+        for cluster in clusters:
+            unique_names = list(dict.fromkeys(str(row.get("server_name") or "") for row in cluster if row.get("server_name")))
+            if len(unique_names) < 2:
+                continue
+            hops = []
+            for session in cluster:
+                server = str(session.get("dst") or "")
+                server_port = int(session.get("dport") or 0)
+                client_port = int(session.get("client_sport") or session.get("sport") or 0)
+                inbound_key = (server, server_port, client, client_port)
+                outbound_key = (client, client_port, server, server_port)
+                inbound = direction_bytes.get(inbound_key, 0)
+                outbound = direction_bytes.get(outbound_key, 0)
+                hops.append({
+                    "timestamp": session.get("timestamp", ""),
+                    "server_name": session.get("server_name", ""),
+                    "server": server,
+                    "server_port": server_port,
+                    "client_port": client_port,
+                    "ja3_md5": session.get("ja3_md5", ""),
+                    "certificate_subjects": session.get("certificate_subjects", [])[:5],
+                    "certificate_issuers": session.get("certificate_issuers", [])[:5],
+                    "inbound_bytes": inbound,
+                    "outbound_bytes": outbound,
+                    "inbound_packets": direction_packets.get(inbound_key, 0),
+                    "encrypted_exports": (export_map.get(inbound_key, []) + export_map.get(outbound_key, []))[:4],
+                })
+            if not hops:
+                continue
+            total_inbound = sum(int(hop.get("inbound_bytes") or 0) for hop in hops)
+            largest = max(hops, key=lambda hop: int(hop.get("inbound_bytes") or 0))
+            distinct_large = int(largest.get("inbound_bytes") or 0) >= 65536
+            if len(unique_names) < 3 and not distinct_large:
+                continue
+            sequence_index = len(rows) + 1
+            export_dir = sequence_dir / f"sequence_{sequence_index:03d}_{hashlib.sha256((client + str(sequence_index)).encode()).hexdigest()[:10]}"
+            export_dir.mkdir(parents=True, exist_ok=True)
+            roles = []
+            for index, hop in enumerate(hops):
+                role = "intermediate_infrastructure_candidate"
+                if index == 0:
+                    role = "initial_observed_tls_contact"
+                if hop is largest and distinct_large:
+                    role = "large_download_or_payload_host_candidate"
+                elif index == len(hops) - 1:
+                    role = "final_observed_tls_contact"
+                roles.append({**hop, "sequence_role": role})
+            evidence = {
+                "client": client,
+                "window_start": hops[0].get("timestamp", ""),
+                "window_end": hops[-1].get("timestamp", ""),
+                "ordered_hops": roles,
+                "total_inbound_bytes": total_inbound,
+                "interpretation_limit": "TLS metadata is visible but HTTP methods, URLs, redirects and objects are encrypted. Ordering and byte volume identify infrastructure leads only; they do not prove a user click, HTTP redirect, file type or successful payload execution.",
+            }
+            evidence_path = export_dir / "tls_sequence_evidence.json"
+            evidence_path.write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
+            handoff_path = export_dir / "ANALYST_HANDOFF.md"
+            handoff_path.write_text("\n".join([
+                "# TLS infrastructure sequence analyst handoff",
+                "",
+                f"Client: `{client}`",
+                "Ordered hosts: `" + " -> ".join(str(hop.get("server_name") or hop.get("server")) for hop in roles) + "`",
+                f"Largest inbound host: `{largest.get('server_name') or largest.get('server')}` ({largest.get('inbound_bytes')} bytes)",
+                "",
+                "HTTPS bodies are encrypted. Use exact ciphertext exports, certificates, JA3, DNS answers, endpoint browsing/download artifacts and memory/disk evidence before calling any hop a redirector or payload host.",
+                "",
+            ]), encoding="utf-8")
+            answer = str(largest.get("server_name") or largest.get("server") or "")
+            rows.append({
+                "kind": "tls_infrastructure_sequence",
+                "timestamp": hops[0].get("timestamp", ""),
+                "first_seen": hops[0].get("timestamp", ""),
+                "last_seen": hops[-1].get("timestamp", ""),
+                "client": client,
+                "src": client,
+                "hop_count": len(hops),
+                "distinct_server_names": unique_names,
+                "ordered_hosts": [str(hop.get("server_name") or hop.get("server")) for hop in roles],
+                "total_inbound_bytes": total_inbound,
+                "largest_inbound_host": str(largest.get("server_name") or largest.get("server") or ""),
+                "largest_inbound_server": str(largest.get("server") or ""),
+                "largest_inbound_bytes": int(largest.get("inbound_bytes") or 0),
+                "hops": roles,
+                "severity": "high" if len(unique_names) >= 3 and distinct_large else "medium",
+                "confidence": "medium",
+                "answer_candidate": answer,
+                "evidence_export": str(evidence_path.relative_to(output_dir)),
+                "analyst_handoff": str(handoff_path.relative_to(output_dir)),
+                "manual_next_step": "This is a temporal/byte-volume infrastructure hypothesis for encrypted HTTPS. Validate redirection and payload type with browser history/cache, EDR, host artifacts or decrypted TLS; do not treat legitimate identity-provider/CDN domains as malicious merely because they appear first.",
+            })
+            if len(rows) >= max_sequences:
+                break
+        if len(rows) >= max_sequences:
+            break
+    rows.sort(key=lambda row: (-int(row.get("largest_inbound_bytes") or 0), row.get("first_seen") or ""))
+    return rows
+
 def analyze_beacon_periodicity(tcp_streams: dict[Any, Any], udp_streams: dict[Any, Any], output_dir: Path, max_exports: int = 60) -> list[dict[str, Any]]:
     """Detect low-and-slow periodic C2/beaconing candidates from packet timing.
 
@@ -14030,6 +14344,14 @@ def main() -> int:
     write_jsonl(output_dir / "network_encrypted_tcp_streams.jsonl", encrypted_stream_rows)
     write_jsonl(output_dir / "network_encrypted_udp_streams.jsonl", encrypted_udp_rows)
     encrypted_stream_rows.extend(encrypted_udp_rows)
+    encrypted_beacon_rows = correlate_encrypted_beacon_infrastructure(beacon_periodicity_rows, dns_http, tls_rows, encrypted_stream_rows, output_dir)
+    write_jsonl(output_dir / "network_encrypted_beacon_infrastructure.jsonl", encrypted_beacon_rows)
+    tls_sequence_rows = analyze_tls_infrastructure_sequences(tls_rows, encrypted_stream_rows, output_dir)
+    write_jsonl(output_dir / "network_tls_infrastructure_sequences.jsonl", tls_sequence_rows)
+    for row in encrypted_beacon_rows[:30]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": "encrypted_periodic_service_behavior", "severity": row.get("severity", "medium"), "src": row.get("client", ""), "dst": row.get("server", ""), "dport": row.get("server_port", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"score {row.get('score')}: {', '.join(row.get('score_reasons') or [])}; ciphertext/timing handoff exported", "manual_next_step": row.get("manual_next_step", "")})
+    for row in tls_sequence_rows[:20]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": "tls_infrastructure_sequence", "severity": row.get("severity", "medium"), "src": row.get("client", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('hop_count')} TLS hops: {' -> '.join(row.get('ordered_hosts') or [])}; largest inbound {row.get('largest_inbound_bytes')} bytes", "manual_next_step": row.get("manual_next_step", "")})
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
     if malware_family_rows:
@@ -14111,6 +14433,8 @@ def main() -> int:
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["ipid_covert_channel_candidates"] = len(ipid_rows)
     stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
+    stream_stats["encrypted_beacon_infrastructure_rows"] = len(encrypted_beacon_rows)
+    stream_stats["tls_infrastructure_sequence_rows"] = len(tls_sequence_rows)
     stream_stats["sliver_dns_rows"] = len(sliver_dns_rows)
     stream_stats["havoc_c2_rows_total"] = len(havoc_rows)
     stream_stats["netsupport_rows_total"] = len(netsupport_rows)

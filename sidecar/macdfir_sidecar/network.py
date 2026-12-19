@@ -40,6 +40,8 @@ OUTPUT_TABLES = {
     "network_udp_channel_chunks.jsonl": "network_udp_channel_chunks",
     "network_dns_udp_chains.jsonl": "network_dns_udp_chains",
     "network_ray_jobs.jsonl": "network_ray_jobs",
+    "network_encrypted_beacon_infrastructure.jsonl": "network_encrypted_beacon_infrastructure",
+    "network_tls_infrastructure_sequences.jsonl": "network_tls_infrastructure_sequences",
     "network_meterpreter_packets.jsonl": "network_meterpreter_packets",
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",

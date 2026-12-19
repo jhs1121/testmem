@@ -1183,6 +1183,408 @@ def analyze_pyc(path: Path, data: bytes, relative: str, output_dir: Path) -> tup
     return info,rows
 
 
+
+def powershell_scalar_assignments(text: str) -> dict[str, str]:
+    assignments: dict[str, str] = {}
+    pattern = re.compile(r"(?im)^\s*\$([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\"'])(.{2,2000000}?)\2\s*(?:\r?$)")
+    for match in pattern.finditer(text):
+        assignments[match.group(1)] = match.group(3)
+    return assignments
+
+
+def powershell_hex_heredocs(text: str) -> dict[str, bytes]:
+    blocks: dict[str, bytes] = {}
+    pattern = re.compile(r"(?is)\$([A-Za-z_][A-Za-z0-9_]*)\s*=\s*@'\r?\n(.*?)\r?\n'@")
+    for match in pattern.finditer(text):
+        compact = re.sub(r"\s+", "", match.group(2))
+        if len(compact) >= 8 and len(compact) % 2 == 0 and re.fullmatch(r"[0-9a-fA-F]+", compact):
+            try:
+                blocks[match.group(1)] = bytes.fromhex(compact)
+            except ValueError:
+                pass
+    return blocks
+
+
+def xor_repeating(data: bytes, key: bytes) -> bytes:
+    if not key:
+        return b""
+    return bytes(value ^ key[index % len(key)] for index, value in enumerate(data))
+
+
+def compact_base64_decode(data: bytes) -> bytes | None:
+    compact = re.sub(rb"\s+", b"", data)
+    if len(compact) < 16 or len(compact) % 4 or not re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact):
+        return None
+    try:
+        return base64.b64decode(compact, validate=True)
+    except Exception:
+        return None
+
+
+
+def pe_rva_to_offset(rva: int, sections: list[dict[str, Any]]) -> int | None:
+    for section in sections:
+        start = int(section.get("virtual_address") or 0)
+        size = max(int(section.get("virtual_size") or 0), int(section.get("raw_size") or 0))
+        if start <= rva < start + size:
+            return int(section.get("raw_pointer") or 0) + (rva - start)
+    return None
+
+
+def simple_pe_parse(data: bytes, max_imports: int = 500) -> dict[str, Any]:
+    if len(data) < 0x40 or not data.startswith(b"MZ"):
+        return {}
+    try:
+        pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+        if pe_offset + 24 > len(data) or data[pe_offset:pe_offset + 4] != b"PE\0\0":
+            return {"error": "missing PE signature"}
+        machine, section_count, timestamp, _symtab, _symbols, optional_size, characteristics = struct.unpack_from("<HHIIIHH", data, pe_offset + 4)
+        optional_offset = pe_offset + 24
+        if optional_offset + optional_size > len(data) or optional_size < 64:
+            return {"error": "truncated optional header"}
+        magic = struct.unpack_from("<H", data, optional_offset)[0]
+        is64 = magic == 0x20B
+        if magic not in {0x10B, 0x20B}:
+            return {"error": f"unknown optional magic {magic:#x}"}
+        entrypoint = struct.unpack_from("<I", data, optional_offset + 16)[0]
+        image_base = struct.unpack_from("<Q" if is64 else "<I", data, optional_offset + (24 if is64 else 28))[0]
+        subsystem = struct.unpack_from("<H", data, optional_offset + (92 if is64 else 68))[0]
+        directory_base = optional_offset + (112 if is64 else 96)
+        directories = []
+        for index in range(16):
+            pos = directory_base + index * 8
+            if pos + 8 <= optional_offset + optional_size and pos + 8 <= len(data):
+                directories.append(struct.unpack_from("<II", data, pos))
+            else:
+                directories.append((0, 0))
+        sections = []
+        section_offset = optional_offset + optional_size
+        for index in range(section_count):
+            pos = section_offset + index * 40
+            if pos + 40 > len(data):
+                break
+            name = data[pos:pos + 8].rstrip(b"\x00").decode("utf-8", "replace")
+            virtual_size, virtual_address, raw_size, raw_pointer = struct.unpack_from("<IIII", data, pos + 8)
+            raw = data[raw_pointer:raw_pointer + min(raw_size, 1024 * 1024)] if raw_pointer < len(data) else b""
+            sections.append({
+                "name": name,
+                "virtual_size": virtual_size,
+                "virtual_address": virtual_address,
+                "raw_size": raw_size,
+                "raw_pointer": raw_pointer,
+                "entropy": entropy(raw) if raw else 0.0,
+                "characteristics": hex(struct.unpack_from("<I", data, pos + 36)[0]),
+            })
+        imports = []
+        import_rva, _import_size = directories[1]
+        descriptor_offset = pe_rva_to_offset(import_rva, sections) if import_rva else None
+        if descriptor_offset is not None:
+            for descriptor_index in range(256):
+                pos = descriptor_offset + descriptor_index * 20
+                if pos + 20 > len(data):
+                    break
+                original_first_thunk, _time, _forwarder, name_rva, first_thunk = struct.unpack_from("<IIIII", data, pos)
+                if not any((original_first_thunk, name_rva, first_thunk)):
+                    break
+                name_offset = pe_rva_to_offset(name_rva, sections)
+                dll = cstring(data, name_offset, 260) if name_offset is not None else ""
+                thunk_rva = original_first_thunk or first_thunk
+                thunk_offset = pe_rva_to_offset(thunk_rva, sections) if thunk_rva else None
+                if thunk_offset is None:
+                    continue
+                thunk_size = 8 if is64 else 4
+                ordinal_mask = 0x8000000000000000 if is64 else 0x80000000
+                for thunk_index in range(1000):
+                    item_pos = thunk_offset + thunk_index * thunk_size
+                    if item_pos + thunk_size > len(data) or len(imports) >= max_imports:
+                        break
+                    value = struct.unpack_from("<Q" if is64 else "<I", data, item_pos)[0]
+                    if value == 0:
+                        break
+                    if value & ordinal_mask:
+                        function = f"ordinal_{value & 0xffff}"
+                        ordinal = value & 0xffff
+                    else:
+                        hint_name_offset = pe_rva_to_offset(value, sections)
+                        function = cstring(data, hint_name_offset + 2, 300) if hint_name_offset is not None else ""
+                        ordinal = ""
+                    if function:
+                        imports.append({"dll": dll, "function": function, "ordinal": ordinal, "iat": hex(first_thunk + thunk_index * thunk_size)})
+        return {
+            "machine": hex(machine),
+            "bits": 64 if is64 else 32,
+            "compile_timestamp": timestamp,
+            "entrypoint": hex(entrypoint),
+            "image_base": hex(image_base),
+            "subsystem": subsystem,
+            "pe_characteristics": hex(characteristics),
+            "sections": sections,
+            "imports": imports,
+            "import_count": len(imports),
+            "dotnet_directory_present": bool(directories[14][0]),
+            "export_directory_present": bool(directories[0][0]),
+            "parser": "stdlib-pe-fallback",
+        }
+    except Exception as exc:
+        return {"error": str(exc)[:300]}
+
+
+def fallback_dotnet_summary(data: bytes) -> dict[str, Any]:
+    pe = simple_pe_parse(data)
+    strings = extract_strings(data, limit=600)
+    dotnet_hint = bool(pe.get("dotnet_directory_present")) or any(value.lower() in {"mscoree.dll", "_cordllmain"} or "mscorlib" in value.lower() for value in strings)
+    if not dotnet_hint:
+        return {}
+    interesting = [value for value in strings if interesting_string(value) or re.search(r"(?i)(aspnet_compiler|virtualalloc|writeprocessmemory|createremotethread|reflection|assembly|invoke|xor|decrypt|powershell|cmd\.exe)", value)]
+    return {
+        "metadata": {"assembly_name": "", "module_name": "", "parser": "string-heuristic-fallback", "dotnet_directory_present": bool(pe.get("dotnet_directory_present"))},
+        "types": [],
+        "methods": [],
+        "user_strings": [{"heap_offset": "", "value": value, "categories": classify_interesting_string(value)} for value in strings[:250]],
+        "interesting_string_preview": interesting[:100],
+    }
+
+def pe_static_summary(data: bytes) -> dict[str, Any]:
+    if not data.startswith(b"MZ"):
+        return {}
+    try:
+        info, imports = analyze_pe(Path("embedded-pe.bin"), data)
+    except Exception:
+        info, imports = {}, []
+    if info and not info.get("error"):
+        return {
+            "pe_info": {key: value for key, value in info.items() if key != "sections"},
+            "section_preview": info.get("sections", [])[:12],
+            "import_count": len(imports),
+            "import_preview": imports[:80],
+        }
+    fallback = simple_pe_parse(data)
+    if not fallback:
+        return {}
+    return {
+        "pe_info": {key: value for key, value in fallback.items() if key not in {"sections", "imports"}},
+        "section_preview": fallback.get("sections", [])[:12],
+        "import_count": len(fallback.get("imports", [])),
+        "import_preview": fallback.get("imports", [])[:80],
+    }
+
+
+def dotnet_static_summary(data: bytes, relative: str) -> dict[str, Any]:
+    try:
+        rows = analyze_dotnet(Path("embedded-dotnet.dll"), data, relative, max_rows=500)
+    except Exception:
+        return {}
+    if not rows:
+        return fallback_dotnet_summary(data)
+    metadata = next((row for row in rows if row.get("record_type") == "dotnet_assembly_metadata"), {})
+    return {
+        "metadata": metadata,
+        "types": [{"namespace": row.get("namespace", ""), "name": row.get("name", "")} for row in rows if row.get("record_type") == "dotnet_type"][:100],
+        "methods": rows and [{"name": row.get("name", ""), "rva": row.get("rva", ""), "pinvoke": row.get("pinvoke", False)} for row in rows if row.get("record_type") == "dotnet_method"][:150] or [],
+        "user_strings": [{"heap_offset": row.get("heap_offset", ""), "value": row.get("value", ""), "categories": row.get("categories", [])} for row in rows if row.get("record_type") == "dotnet_user_string"][:150],
+    }
+
+
+def analyze_powershell_layered_loaders(path: Path, data: bytes, relative: str, output_dir: Path) -> list[dict[str, Any]]:
+    """Statically decode common layered PowerShell hex/XOR/Base64 loaders.
+
+    No PowerShell or .NET code is executed. Plaintext key bytes are duplicated
+    only into a chmod-600 controlled handoff file; ordinary rows carry hashes.
+    """
+    if path.suffix.lower() != ".ps1" and b"Invoke-" not in data[:2 * 1024 * 1024]:
+        return []
+    text = data.decode("utf-8", "replace")
+    hex_blocks = powershell_hex_heredocs(text)
+    if not hex_blocks:
+        return []
+    cipher_name = ""
+    cipher = b""
+    key_name = ""
+    key = b""
+    key_candidates = [(name, value) for name, value in hex_blocks.items() if "key" in name.lower() and len(value) <= 512]
+    cipher_candidates = [(name, value) for name, value in hex_blocks.items() if len(value) >= 256 and value not in {candidate[1] for candidate in key_candidates}]
+    if key_candidates and cipher_candidates and re.search(r"(?i)(Invoke-HexDecrypt|-bxor|xor)", text):
+        key_name, key = key_candidates[0]
+        cipher_name, cipher = max(cipher_candidates, key=lambda item: len(item[1]))
+    if not cipher or not key:
+        return []
+    stage_one = xor_repeating(cipher, key)
+    if not stage_one.strip():
+        return []
+    source_sha256 = hashlib.sha256(data).hexdigest()
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:90]
+    handoff_dir = output_dir / f"powershell_layered_{safe_name}_{source_sha256[:12]}"
+    handoff_dir.mkdir(parents=True, exist_ok=True)
+    stage_one_path = handoff_dir / "stage01_decoded.ps1"
+    stage_one_path.write_bytes(stage_one)
+    controlled_key_path = handoff_dir / "controlled_key_material.txt"
+    controlled_key_path.write_text("Controlled malware-analysis key material. Do not redistribute outside the case.\nhex-key=" + key.hex() + "\n", encoding="utf-8")
+    controlled_key_path.chmod(0o600)
+    stage_one_text = stage_one.decode("utf-8", "replace")
+    rows: list[dict[str, Any]] = [{
+        "path": relative,
+        "kind": "powershell_hex_xor_stage",
+        "transform": "hex-heredoc/repeating-xor-key/utf8-powershell",
+        "cipher_variable": cipher_name,
+        "key_variable": key_name,
+        "cipher_bytes": len(cipher),
+        "key_sha256": hashlib.sha256(key).hexdigest(),
+        "decoded_bytes": len(stage_one),
+        "decoded_sha256": hashlib.sha256(stage_one).hexdigest(),
+        "export_path": str(stage_one_path),
+        "controlled_key_export": str(controlled_key_path),
+        "severity": "high",
+        "manual_next_step": "The decoded PowerShell is exported byte-for-byte and was not executed. Inspect it as text; the key is duplicated only in the chmod-600 controlled handoff file because it is reusable malware-analysis material.",
+    }]
+
+    evidence: dict[str, Any] = {
+        "source_path": relative,
+        "source_sha256": source_sha256,
+        "stages": [dict(rows[0])],
+        "execution_performed": False,
+    }
+
+    assignments = powershell_scalar_assignments(stage_one_text)
+    key_text_name = ""
+    key_text = ""
+    for name, value in assignments.items():
+        if "key" in name.lower() and 2 <= len(value) <= 200:
+            key_text_name, key_text = name, value
+            break
+    payload_name = ""
+    encoded_payload = ""
+    for name, value in sorted(assignments.items(), key=lambda item: -len(item[1])):
+        compact = re.sub(r"\s+", "", value)
+        if len(compact) >= 100 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact):
+            payload_name, encoded_payload = name, compact
+            break
+    assembly_bytes = b""
+    loader_transform = ""
+    if key_text and encoded_payload and re.search(r"(?i)(FromBase64String|-bxor|xor)", stage_one_text):
+        try:
+            encrypted = base64.b64decode(encoded_payload, validate=True)
+            xored = xor_repeating(encrypted, key_text.encode("utf-8"))
+        except Exception:
+            encrypted = b""
+            xored = b""
+        if xored:
+            loader_transform = "base64-decode/repeating-xor-key"
+            assembly_bytes = xored if xored.startswith(b"MZ") else b""
+            nested = compact_base64_decode(xored)
+            if nested and nested.startswith(b"MZ"):
+                assembly_bytes = nested
+                loader_transform += "/base64-decode"
+            elif not assembly_bytes and len(xored) >= 512:
+                assembly_bytes = xored
+        if assembly_bytes:
+            assembly_path = handoff_dir / "stage02_reflection_loader.bin"
+            assembly_path.write_bytes(assembly_bytes)
+            with controlled_key_path.open("a", encoding="utf-8") as handle:
+                handle.write("stage02-key-" + key_text_name + "=" + key_text + "\n")
+            controlled_key_path.chmod(0o600)
+            dotnet_summary = dotnet_static_summary(assembly_bytes, relative + "::stage02_reflection_loader")
+            pe_summary = pe_static_summary(assembly_bytes)
+            row = {
+                "path": relative,
+                "kind": "powershell_base64_xor_reflection_loader",
+                "transform": loader_transform,
+                "encoded_variable": payload_name,
+                "key_variable": key_text_name,
+                "encoded_bytes": len(encoded_payload),
+                "key_sha256": hashlib.sha256(key_text.encode("utf-8")).hexdigest(),
+                "decoded_bytes": len(assembly_bytes),
+                "decoded_sha256": hashlib.sha256(assembly_bytes).hexdigest(),
+                "export_path": str(assembly_path),
+                "controlled_key_export": str(controlled_key_path),
+                "is_pe": assembly_bytes.startswith(b"MZ"),
+                "is_dotnet": bool(dotnet_summary),
+                "dotnet_metadata": dotnet_summary.get("metadata", {}),
+                "dotnet_type_preview": dotnet_summary.get("types", [])[:40],
+                "dotnet_method_preview": dotnet_summary.get("methods", [])[:60],
+                "dotnet_user_string_preview": dotnet_summary.get("user_strings", [])[:80],
+                "pe_summary": pe_summary,
+                "severity": "critical",
+                "manual_next_step": "Reflection loader bytes were statically recovered without execution. Review .NET metadata/user strings and method RVAs in the handoff before assuming invocation semantics; the controlled key file is chmod-600.",
+            }
+            rows.append(row)
+            evidence["stages"].append({key: value for key, value in row.items() if key not in {"dotnet_user_string_preview", "pe_summary"}})
+            evidence["dotnet_summary"] = dotnet_summary
+
+    embedded_rows = []
+    byte_array_pattern = re.compile(r"(?is)\[\s*Byte\s*\[\s*\]\s*\]\s*\$([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\(([\d,\s]{100,12000000})\)")
+    for array_index, match in enumerate(byte_array_pattern.finditer(stage_one_text), 1):
+        numbers = re.findall(r"\d+", match.group(2))
+        if len(numbers) < 32 or len(numbers) > 2_000_000:
+            continue
+        try:
+            values = [int(number) for number in numbers]
+        except ValueError:
+            continue
+        if any(value < 0 or value > 255 for value in values[:1000]):
+            continue
+        payload = bytes(values)
+        if len(payload) < 256:
+            continue
+        extension = ".exe" if payload.startswith(b"MZ") else ".bin"
+        payload_path = handoff_dir / f"embedded_payload_{array_index}{extension}"
+        payload_path.write_bytes(payload)
+        pe_summary = pe_static_summary(payload)
+        row = {
+            "path": relative,
+            "kind": "powershell_embedded_byte_array_payload",
+            "transform": "powershell-decimal-byte-array",
+            "byte_array_variable": match.group(1),
+            "array_index": array_index,
+            "decoded_bytes": len(payload),
+            "decoded_sha256": hashlib.sha256(payload).hexdigest(),
+            "export_path": str(payload_path),
+            "is_pe": payload.startswith(b"MZ"),
+            "pe_summary": pe_summary,
+            "severity": "critical" if payload.startswith(b"MZ") else "high",
+            "manual_next_step": "Embedded byte array recovered byte-for-byte without invocation. Validate PE headers/imports and the loader invocation target before attributing process hollowing or injection behavior.",
+        }
+        rows.append(row)
+        embedded_rows.append({key: value for key, value in row.items() if key != "pe_summary"})
+        evidence.setdefault("embedded_payloads", []).append({"row": embedded_rows[-1], "pe_summary": pe_summary})
+    target_names = sorted(set(re.findall(r"(?i)\b(aspnet_compiler|regasm|regsvcs|msbuild|installutil|svchost|notepad|explorer)(?:\.exe)?\b", stage_one_text)))
+    target_processes = [name if name.lower().endswith(".exe") else name + ".exe" for name in target_names[:20]]
+    target_processes.extend(sorted(set(re.findall(r"[A-Za-z]:\\Windows\\Microsoft\.NET\\[^'\"\r\n]{5,180}", stage_one_text)))[:10])
+    target_processes = list(dict.fromkeys(target_processes))[:20]
+    behaviors = []
+    if re.search(r"(?i)Reflection\.Assembly.*Load|Invoke-AssemblyMethod", stage_one_text):
+        behaviors.append("dotnet_reflection_assembly_load")
+    if re.search(r"(?i)Test-ProcessRunning|Get-Process", stage_one_text):
+        behaviors.append("process_execution_monitoring")
+    if re.search(r"(?i)Start-Sleep", stage_one_text):
+        behaviors.append("polling_loop")
+    if target_processes:
+        behaviors.append("process_hollowing_or_injection_target_candidate")
+    for row in rows:
+        row["behaviors"] = behaviors
+        row["target_process_candidates"] = target_processes
+    evidence["behaviors"] = behaviors
+    evidence["target_process_candidates"] = target_processes
+    evidence["stages_total"] = len(rows)
+    evidence_path = handoff_dir / "powershell_layered_evidence.json"
+    evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+    handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+    handoff_path.write_text("\n".join([
+        "# Layered PowerShell analyst handoff",
+        "",
+        "No PowerShell, .NET assembly, or embedded PE was executed.",
+        "",
+        "Stages: `" + " -> ".join(row["kind"] for row in rows) + "`",
+        "Behaviors: `" + ", ".join(behaviors) + "`",
+        "Target process candidates: `" + ", ".join(target_processes) + "`" if target_processes else "No target process candidate decoded.",
+        "",
+        "Inspect `powershell_layered_evidence.json` for exact hashes, transforms, export paths, .NET metadata, PE import summaries and invocation context. `controlled_key_material.txt` is chmod-600 because it contains reusable malware-analysis keys.",
+        "",
+    ]), encoding="utf-8")
+    for row in rows:
+        row["evidence_export"] = str(evidence_path)
+        row["analyst_handoff"] = str(handoff_path)
+    return rows
+
 def target_files(input_path: Path) -> list[Path]:
     if input_path.is_file():
         return [input_path]
@@ -1274,6 +1676,7 @@ def main() -> int:
     rsa_rows = scan_rsa_material(input_path, output_dir) if scan_rsa_material is not None else []
     pyc_rows=[]
     python_transform_rows=[]
+    powershell_transform_rows=[]
     dotnet_rows=[]
     macho_rows=[]
     script_rows=[]
@@ -1348,6 +1751,7 @@ def main() -> int:
                 item["path"] = relative
                 xor_rows.append(item)
         python_transform_rows.extend(analyze_python_source_transforms(path, data, relative, output_dir))
+        powershell_transform_rows.extend(analyze_powershell_layered_loaders(path, data, relative, output_dir))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -1376,6 +1780,7 @@ def main() -> int:
         "python_bytecode.jsonl": pyc_rows,
         "reverse_dotnet.jsonl": dotnet_rows,
         "reverse_python_transforms.jsonl": python_transform_rows,
+        "reverse_powershell_transforms.jsonl": powershell_transform_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,
         "reverse_shell_decoded.jsonl": shell_decoded_rows,
@@ -1383,7 +1788,7 @@ def main() -> int:
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
     write_reverse_handoff(output_dir, file_rows, macho_rows, script_rows, shell_decoded_rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "powershell_transform_rows": len(powershell_transform_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0
