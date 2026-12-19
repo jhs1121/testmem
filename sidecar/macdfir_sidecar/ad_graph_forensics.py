@@ -10,7 +10,7 @@ from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
 
-DANGEROUS_RIGHTS = {"genericall", "genericwrite", "writeowner", "writedacl", "own", "owns", "allsimplified", "writeproperty", "readgmsapassword", "dcsync", "replicating directory changes all", "replicating directory changes", "administrator", "adminto", "canrdp", "canpsremote", "executedcom"}
+DANGEROUS_RIGHTS = {"genericall", "genericwrite", "writeowner", "writedacl", "own", "owns", "allsimplified", "writeproperty", "readgmsapassword", "dcsync", "replicating directory changes all", "replicating directory changes", "administrator", "adminto", "canrdp", "canpsremote", "executedcom", "allowedtoact", "addkeycredentiallink", "writespn", "writeaccountrestrictions", "addmember", "forcechangepassword", "allextendedrights"}
 HIGH_VALUE_MARKERS = ("domain admins", "enterprise admins", "administrators", "domain controllers", "krbtgt", "schema admins")
 
 
@@ -121,8 +121,10 @@ def analyze_bloodhound_file(path: Path, source_file: str) -> list[dict[str, Any]
             principal_type = str(ace.get("PrincipalType") or ace.get("principaltype") or "")
             normalized = right.lower().replace("_", "").replace(" ", "")
             dangerous = normalized in {value.replace(" ", "") for value in DANGEROUS_RIGHTS} or "replicatingdirectorychanges" in normalized
+            attack_primitive = "resource_based_constrained_delegation" if normalized in {"allowedtoact", "writeaccountrestrictions"} else "shadow_credentials" if normalized == "addkeycredentiallink" else "account_takeover" if normalized in {"forcechangepassword", "addmember"} else "kerberoast_or_spn_abuse" if normalized == "writespn" else "object_control"
             rows.append({
                 "kind": "ad_graph_control_relation",
+                "attack_primitive": attack_primitive,
                 "severity": "critical" if dangerous and high_value_target else "high" if dangerous else "medium",
                 "source_file": source_file,
                 "principal": principal,
@@ -134,7 +136,7 @@ def analyze_bloodhound_file(path: Path, source_file: str) -> list[dict[str, Any]
                 "high_value_target": high_value_target,
                 "dangerous_right": dangerous,
                 "relation_sha256": hashlib.sha256(f"{principal}|{right}|{target_id}".encode()).hexdigest(),
-                "manual_next_step": "Graph edge extracted from BloodHound/SharpHound JSON. Validate object names/SIDs in the same dataset before treating a control path as exploitable; prioritize ReadGMSAPassword, WriteDacl/WriteOwner/GenericAll and replication rights against high-value targets.",
+                "manual_next_step": "Graph edge extracted from BloodHound/SharpHound JSON. Validate object names/SIDs in the same dataset before treating a control path as exploitable; prioritize ReadGMSAPassword, WriteDacl/WriteOwner/GenericAll and replication rights against high-value targets. For AllowedToAct/WriteAccountRestrictions verify msDS-AllowedToActOnBehalfOfOtherIdentity; for AddKeyCredentialLink verify msDS-KeyCredentialLink and DC Kerberos PKINIT support; edges are leads, not proof of successful exploitation.",
             })
         edges = item.get("Edges") or item.get("edges") or []
         for edge in edges if isinstance(edges, list) else []:
