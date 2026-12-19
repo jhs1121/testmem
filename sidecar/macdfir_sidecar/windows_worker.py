@@ -3947,6 +3947,161 @@ def analyze_browser_transform_decodings(output_paths: dict[str, Path]) -> list[d
     return output
 
 
+
+DCSYNC_GUIDS = {
+    "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2": "DS-Replication-Get-Changes",
+    "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2": "DS-Replication-Get-Changes-All",
+    "1131f6ac-9c07-11d1-f79f-00c04fc2dcd2": "DS-Replication-Get-Changes-In-Filtered-Set",
+}
+
+
+def parse_evtx_timestamp(value: Any) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    text = text.replace(" UTC", "").replace("Z", "+00:00")
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def evtx_data(row: dict[str, Any], *names: str) -> str:
+    for name in names:
+        value = row.get("data_" + name)
+        if value not in (None, "", "-"):
+            return str(value).strip()
+    return ""
+
+
+def analyze_windows_security_attack_correlation(evtx_path: Path) -> list[dict[str, Any]]:
+    """Turn Security.evtx rows into answer-oriented AD attack evidence."""
+    rows = list(read_jsonl_values(evtx_path))
+    output: list[dict[str, Any]] = []
+    account_actions = {
+        4720: ("windows_account_creation", "high", "user account created"),
+        4722: ("windows_account_enabled", "medium", "user account enabled"),
+        4723: ("windows_account_password_change_attempt", "medium", "account password change attempt"),
+        4724: ("windows_account_password_reset", "high", "account password reset"),
+        4725: ("windows_account_disabled", "medium", "user account disabled"),
+        4726: ("windows_account_deleted", "high", "user account deleted"),
+        4738: ("windows_account_changed", "low", "user account changed"),
+    }
+    group_event_actions = {
+        4727: "global security group created",
+        4728: "member added to global security group",
+        4732: "member added to local security group",
+        4756: "member added to universal security group",
+    }
+    for row in rows:
+        try:
+            event_id = int(row.get("event_id") or 0)
+        except (TypeError, ValueError):
+            continue
+        actor_user = evtx_data(row, "SubjectUserName")
+        actor_domain = evtx_data(row, "SubjectDomainName")
+        actor = f"{actor_domain}\\{actor_user}".strip("\\")
+        if event_id in account_actions:
+            kind, severity, action = account_actions[event_id]
+            target_user = evtx_data(row, "TargetUserName", "SamAccountName")
+            target_domain = evtx_data(row, "TargetDomainName")
+            answer_candidate = ""
+            if event_id == 4720 and actor_user and actor_domain:
+                answer_candidate = f"{actor_domain.lower()}\\{actor_user.lower()}_{event_id}"
+            output.append({"kind": kind, "severity": severity, "timestamp": row.get("timestamp", ""), "event_id": event_id, "event_record_id": row.get("event_record_id"), "computer": row.get("computer", ""), "action": action, "actor_user": actor_user, "actor_domain": actor_domain, "actor_principal": actor, "target_user": target_user, "target_domain": target_domain, "target_principal": f"{target_domain}\\{target_user}".strip("\\"), "target_sid": evtx_data(row, "TargetSid"), "answer_candidate": answer_candidate, "source_file": row.get("source_file", ""), "manual_next_step": "Direct Security.evtx account-lifecycle evidence. The answer candidate is normalized to lowercase domain\\account_eventid because competitions use that format; verify exact separators/case before submission."})
+        if event_id in group_event_actions:
+            target_group = evtx_data(row, "TargetUserName")
+            member_dn = evtx_data(row, "MemberName")
+            member_name = member_dn[3:].split(",", 1)[0] if member_dn.upper().startswith("CN=") else ""
+            high_value_group = target_group.lower() in {"administrators", "domain admins", "enterprise admins", "schema admins", "remote desktop users", "dnsadmins"}
+            output.append({"kind": "windows_privilege_group_change", "severity": "critical" if high_value_group else "high", "timestamp": row.get("timestamp", ""), "event_id": event_id, "event_record_id": row.get("event_record_id"), "computer": row.get("computer", ""), "action": group_event_actions[event_id], "actor_user": actor_user, "actor_domain": actor_domain, "actor_principal": actor, "member_name": member_name, "member_dn": member_dn, "member_sid": evtx_data(row, "MemberSid"), "target_group": target_group, "target_domain": evtx_data(row, "TargetDomainName"), "high_value_group": high_value_group, "source_file": row.get("source_file", ""), "manual_next_step": "Group-change evidence preserves actor, member DN/SID and target group. Anonymous/machine actors can be execution-context artifacts; correlate surrounding logon/privilege events before attribution."})
+
+    dcsync_groups: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for row in rows:
+        try:
+            if int(row.get("event_id") or 0) != 4662:
+                continue
+        except (TypeError, ValueError):
+            continue
+        text = json.dumps({key: value for key, value in row.items() if key.startswith("data_")}, ensure_ascii=False).lower()
+        rights = [name for guid, name in DCSYNC_GUIDS.items() if guid in text]
+        if not rights:
+            continue
+        subject = evtx_data(row, "SubjectUserName")
+        domain = evtx_data(row, "SubjectDomainName")
+        logon_id = evtx_data(row, "SubjectLogonId")
+        key = (domain.lower(), subject.lower(), logon_id.lower())
+        group = dcsync_groups.setdefault(key, {"rows": [], "rights": set()})
+        group["rows"].append(row)
+        group["rights"].update(rights)
+
+    logon_rows = []
+    for row in rows:
+        try:
+            if int(row.get("event_id") or 0) == 4624:
+                logon_rows.append(row)
+        except (TypeError, ValueError):
+            pass
+    for (domain_key, user_key, logon_key), group in sorted(dcsync_groups.items()):
+        events = sorted(group["rows"], key=lambda item: str(item.get("timestamp") or ""))
+        first = events[0]
+        subject = evtx_data(first, "SubjectUserName")
+        domain = evtx_data(first, "SubjectDomainName")
+        logon_id = evtx_data(first, "SubjectLogonId")
+        matching_logons = [row for row in logon_rows if str(row.get("data_TargetUserName") or "").lower() == user_key and str(row.get("data_TargetLogonId") or "").lower() == logon_key]
+        if not matching_logons:
+            matching_logons = [row for row in logon_rows if str(row.get("data_TargetUserName") or "").lower() == user_key and str(row.get("timestamp") or "") <= str(first.get("timestamp") or "")]
+        matching_logons.sort(key=lambda item: str(item.get("timestamp") or ""))
+        attack_logon = matching_logons[-1] if matching_logons else {}
+        attacker_ip = evtx_data(attack_logon, "IpAddress", "SourceAddress") if attack_logon else ""
+        # The exact DCSync session is useful, but competition questions often
+        # define attack start as the first use of that same source IP/account
+        # before replication rather than only the final replicated logon.
+        first_replication_stamp = parse_evtx_timestamp(first.get("timestamp"))
+        if attacker_ip and first_replication_stamp:
+            earlier_same_ip = [row for row in logon_rows if str(row.get("data_TargetUserName") or "").lower() == user_key and evtx_data(row, "IpAddress", "SourceAddress") == attacker_ip and (parse_evtx_timestamp(row.get("timestamp")) or first_replication_stamp) <= first_replication_stamp]
+            if earlier_same_ip:
+                attack_logon = sorted(earlier_same_ip, key=lambda item: str(item.get("timestamp") or ""))[0]
+        attack_time = parse_evtx_timestamp(attack_logon.get("timestamp")) or parse_evtx_timestamp(first.get("timestamp"))
+        prior_legitimate = []
+        if attack_time:
+            for row in logon_rows:
+                if str(row.get("data_TargetUserName") or "").lower() != user_key:
+                    continue
+                stamp = parse_evtx_timestamp(row.get("timestamp"))
+                ip = evtx_data(row, "IpAddress", "SourceAddress")
+                if stamp and stamp < attack_time and ip and ip != attacker_ip:
+                    prior_legitimate.append(row)
+        prior_legitimate.sort(key=lambda item: str(item.get("timestamp") or ""))
+        last_legit = prior_legitimate[-1] if prior_legitimate else {}
+        attack_start_text = attack_time.strftime("%d/%m/%Y-%H:%M:%S") if attack_time else ""
+        machine_account = subject.endswith("$")
+        replication_count = len(events)
+        severity = "critical" if (not machine_account or replication_count >= 10) else "medium"
+        output.append({"kind": "windows_dcsync_attack_correlation", "severity": severity, "timestamp": first.get("timestamp", ""), "event_id": 4662, "event_record_id_start": first.get("event_record_id"), "event_record_id_end": events[-1].get("event_record_id"), "computer": first.get("computer", ""), "subject_user": subject, "subject_domain": domain, "subject_principal": f"{domain}\\{subject}".strip("\\"), "subject_logon_id": logon_id, "replication_event_count": replication_count, "replication_rights": sorted(group["rights"]), "first_replication_time": first.get("timestamp", ""), "last_replication_time": events[-1].get("timestamp", ""), "matched_logon_event_record_id": attack_logon.get("event_record_id", ""), "attack_start_time": attack_logon.get("timestamp", first.get("timestamp", "")), "attack_start_competition_format": attack_start_text, "attacker_ip": attacker_ip, "attacker_ip_port": evtx_data(attack_logon, "IpPort") if attack_logon else "", "attacker_workstation": evtx_data(attack_logon, "WorkstationName") if attack_logon else "", "logon_type": str(attack_logon.get("data_LogonType") or "") if attack_logon else "", "last_legitimate_ip_before_attack": evtx_data(last_legit, "IpAddress", "SourceAddress") if last_legit else "", "last_legitimate_logon_time": last_legit.get("timestamp", "") if last_legit else "", "last_legitimate_workstation": evtx_data(last_legit, "WorkstationName") if last_legit else "", "sam_account_name_lowercase": subject.lower(), "answer_candidate": f"dcsync:{domain.lower()}\\{subject.lower()}@{attacker_ip}" if attacker_ip else f"dcsync:{domain.lower()}\\{subject.lower()}", "source_file": first.get("source_file", ""), "manual_next_step": "DCSync burst grouped from event 4662 replication GUIDs and correlated to 4624 by TargetLogonId when possible. Timezone and the meaning of legitimate IP are question-specific: loopback, host-only gateway and missing prior network logons are not guessed. Use the emitted components rather than blindly concatenating a flag."})
+    output.sort(key=lambda row: str(row.get("timestamp") or ""))
+    return output
+
+
+def write_windows_attack_correlation_handoff(output_dir: Path, rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return ""
+    md = output_dir / "windows_attack_correlation_analyst_handoff.md"
+    js = output_dir / "windows_attack_correlation_analyst_handoff.json"
+    lines = ["# Windows Security Attack Correlation Handoff", "", "Raw Security.evtx rows remain authoritative. These correlations are intermediate evidence, not blind flag submissions.", ""]
+    for row in rows:
+        lines.append(f"## {row.get('kind', 'row')} — {row.get('timestamp', '')}")
+        for key in ("severity", "event_id", "event_record_id", "actor_principal", "target_principal", "target_group", "member_name", "subject_principal", "replication_event_count", "replication_rights", "attacker_ip", "attack_start_competition_format", "last_legitimate_ip_before_attack", "answer_candidate", "event_record_id_start", "event_record_id_end", "source_file"):
+            value = row.get(key)
+            if value not in (None, "", []):
+                lines.append(f"- `{key}`: `{value}`")
+        lines.append(f"- manual next step: {row.get('manual_next_step', '')}")
+        lines.append("")
+    md.write_text("\n".join(lines), encoding="utf-8")
+    js.write_text(json.dumps({"rows": rows, "manual_next_step": "Correlate account lifecycle, group privilege changes and DCSync bursts with raw EVTX event record IDs before attribution or answer submission."}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return str(md)
+
+
 def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not evtx_jsonl.exists():
@@ -4812,6 +4967,7 @@ def main() -> int:
 
     output_paths = {
         "evtx": output_dir / "windows_evtx_events.jsonl",
+        "attack_correlation": output_dir / "windows_attack_correlation.jsonl",
         "registry": output_dir / "windows_registry_keys.jsonl",
         "browser": output_dir / "browser_history.jsonl",
         "downloads": output_dir / "browser_downloads.jsonl",
@@ -4875,7 +5031,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "mft_timestomp": 0, "mft_slack": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0, "print_spool": 0}
+    row_counts = {"evtx": 0, "attack_correlation": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "mft_timestomp": 0, "mft_slack": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0, "print_spool": 0}
     sources: list[dict[str, Any]] = []
     all_mft_slack_rows: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
@@ -5130,6 +5286,10 @@ def main() -> int:
 
     rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
     append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
+
+    attack_correlation_rows = analyze_windows_security_attack_correlation(output_paths["evtx"])
+    row_counts["attack_correlation"] += append_jsonl(output_paths["attack_correlation"], iter(attack_correlation_rows))
+    attack_correlation_handoff = write_windows_attack_correlation_handoff(output_dir, attack_correlation_rows)
 
     sysmon_rows = extract_sysmon_analysis_rows(output_paths["evtx"])
     row_counts["sysmon"] += append_jsonl(output_paths["sysmon"], iter(sysmon_rows))
@@ -5411,6 +5571,9 @@ def main() -> int:
         "registry_transaction_log_handoff": registry_log_handoff,
         "registry_transaction_log_errors": len(registry_log_errors),
         "usn_mft_enriched": usn_enriched,
+        "attack_correlation_rows": row_counts["attack_correlation"],
+        "attack_correlation_dcsync_rows": sum(1 for row in attack_correlation_rows if row.get("kind") == "windows_dcsync_attack_correlation"),
+        "attack_correlation_handoff_md": attack_correlation_handoff,
         "output_counts": output_counts,
     }
     (output_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

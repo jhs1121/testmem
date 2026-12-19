@@ -13,6 +13,7 @@ from .toolchain import tool_python
 
 OUTPUT_TABLES = {
     "windows_evtx_events.jsonl": ("windows_evtx", "Windows EVTX Events"),
+    "windows_attack_correlation.jsonl": ("windows_attack_correlation", "Windows Attack Correlation"),
     "windows_registry_keys.jsonl": ("windows_registry", "Windows Registry Keys"),
     "browser_history.jsonl": ("browser_history", "Browser History"),
     "browser_downloads.jsonl": ("browser_history", "Browser Downloads"),

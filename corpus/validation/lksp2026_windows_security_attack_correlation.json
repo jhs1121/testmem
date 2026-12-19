@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-12-19T00:00:00Z",
+  "component": "Windows Security.evtx attack correlation",
+  "public_fixture": {
+    "path": "/tmp/public-forensic-corpus/git/xelisme-CTF__2026-LKSP-Bangka-Belitung/SoC/Security.evtx",
+    "source": "xelisme-CTF/2026-LKSP-Bangka-Belitung Accountador public writeup and evidence",
+    "size_bytes": 18944000,
+    "parsed_security_events": 29447
+  },
+  "validated_behavior": [
+    "event 4720 account creation is converted into actor/target/evidence rows with lowercase competition-style answer candidates",
+    "account lifecycle events 4722/4723/4724/4725/4726/4738 preserve actor, target, event record id and caveats",
+    "group privilege changes 4727/4728/4732/4756 preserve member DN/SID and high-value group severity",
+    "event 4662 replication GUIDs are grouped into DCSync bursts by subject/domain/logon id",
+    "DCSync bursts correlate to event 4624 by TargetLogonId, then widen to first use of the same account+IP before replication for attack-start evidence",
+    "small machine-account replication bursts are preserved as medium-confidence context rather than critical findings",
+    "windows_attack_correlation_analyst_handoff.md/json explicitly gives event ids, source file, uncertainty and manual next steps"
+  ],
+  "exact_results": {
+    "account_creation_public_answer_component": "setiabudi\\administrator_4720",
+    "target_user": "daya.aili",
+    "account_creation_event_record_id": 2585,
+    "dcsync_subject": "setiabudi\\aldi.usim",
+    "replication_event_count": 81,
+    "replication_right": "DS-Replication-Get-Changes-All",
+    "attacker_ip": "192.168.100.157",
+    "attack_start_competition_format": "05/07/2025-09:20:43",
+    "correlation_rows": 249,
+    "dcsync_rows_including_machine_context": 7
+  },
+  "test_result": "3 passed in focused Windows attack-correlation tests",
+  "caveats": [
+    "the product emits answer components and exact provenance, but does not guess challenge-specific wrapping such as LKS{...}",
+    "legitimate-IP semantics are question-specific; loopback, link-local IPv6 and host-only gateway addresses are not silently reclassified",
+    "machine-account replication can be normal DC behavior or attacker-controlled evidence, so count/context affect severity rather than deleting the rows"
+  ]
+}
