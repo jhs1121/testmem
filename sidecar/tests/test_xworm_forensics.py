@@ -240,3 +240,25 @@ def test_clickfix_benign_browsing_no_detection(tmp_path):
         {"timestamp": "2026-01-01T00:00:01Z", "src": "10.0.0.5", "dst": "1.2.3.4", "method": "GET", "host": "example.com", "path": "/about", "status": "200"},
     ]
     assert analyze_clickfix_panel_chains(txns, tmp_path) == []
+
+
+def test_launchd_direct_execution_cache_remote_desktop():
+    import plistlib
+    from macdfir_sidecar.reverse_worker import analyze_launchd_plist_persistence
+    data = plistlib.dumps({
+        "Label": "com.apple.softwareupdate.agent",
+        "ProgramArguments": ["/Users/x/Library/Caches/com.apple.softwareupdate/suagent", "--remote-desktop"],
+        "RunAtLoad": True,
+        "KeepAlive": {"SuccessfulExit": False},
+        "StandardOutPath": "/dev/null",
+        "StandardErrorPath": "/dev/null",
+    })
+    rows = analyze_launchd_plist_persistence(Path("com.apple.softwareupdate.agent.plist"), data, "Library/LaunchAgents/com.apple.softwareupdate.agent.plist")
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["severity"] == "critical"
+    assert row["apple_masquerade_label"] is True
+    assert row["cache_path_execution"] is True
+    assert row["devnull_output_suppression"] is True
+    assert "--remote-desktop" in row["intrusive_capability_arguments"]
+    assert any("suagent" in t for t in row["execution_targets"])

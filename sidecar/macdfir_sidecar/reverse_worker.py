@@ -772,9 +772,18 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
     args = [str(a) for a in (plist.get("ProgramArguments") or [])]
     run_at_load = bool(plist.get("RunAtLoad"))
     keepalive = bool(plist.get("KeepAlive"))
-    targets = [p for p in ([program] if program else []) + args[1:] if p.startswith("/")]
+    targets: list[str] = []
     if program:
-        targets = [program] + [p for p in args[1:] if p.startswith("/")]
+        targets.append(program)
+    arg_targets = [a for a in args if a.startswith("/")]
+    if args and re.search(r"/(ba|z)?sh$|/(python|python3|ruby|perl|osascript|php|node)$", args[0]):
+        # interpreter in argv[0]: the script payload is a later argument
+        targets.extend(arg_targets[1:])
+    else:
+        # direct execution: argv[0] itself is the executable
+        targets.extend(arg_targets)
+    seen_targets: set[str] = set()
+    targets = [t for t in targets if not (t in seen_targets or seen_targets.add(t))]
     interpreter = ""
     if args and re.search(r"/(ba|z)?sh$|/(python|python3|ruby|perl|osascript|php|node)$", args[0]):
         interpreter = args[0]
@@ -785,6 +794,9 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
     user_targets = [t for t in targets if t.startswith(("/Users/", "/home/"))]
     plist_path_hint = relative.lower()
     is_daemon_context = "launchdaemons" in plist_path_hint or "launchd" in plist_path_hint
+    cache_targets = [t for t in targets if "/library/caches/" in t.lower()]
+    null_redirect = str(plist.get("StandardOutPath") or "") == "/dev/null" and str(plist.get("StandardErrorPath") or "") == "/dev/null"
+    suspicious_args = [a for a in args if re.search(r"remote-desktop|remotedesktop|screenshar|keylogg|webcam|microphone", a, re.I)]
     findings: list[str] = []
     score = 0
     if apple_masquerade:
@@ -793,10 +805,13 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
     if hidden_targets:
         findings.append("hidden_dotfile_execution:" + ",".join(hidden_targets[:3]))
         score += 3
+    if cache_targets:
+        findings.append("cache_directory_execution:" + ",".join(cache_targets[:3]))
+        score += 2
     if interpreter and len(args) > 1:
         findings.append(f"interpreter_execution:{interpreter}")
         score += 2
-    if user_targets and (is_daemon_context or True):
+    if user_targets:
         findings.append("user_writable_path_execution:" + ",".join(user_targets[:3]))
         score += 3 if is_daemon_context else 1
     if tmp_targets:
@@ -805,10 +820,16 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
     if run_at_load and keepalive:
         findings.append("runatload_keepalive_respawn_persistence")
         score += 1
+    if null_redirect:
+        findings.append("stdout_stderr_devnull_suppression")
+        score += 1
+    if suspicious_args:
+        findings.append("intrusive_capability_arguments:" + ",".join(suspicious_args[:4]))
+        score += 2
     if not findings:
         score = 1
         findings.append("launchd_item_no_suspicious_traits")
-    severity = "critical" if apple_masquerade and (hidden_targets or interpreter) else ("high" if score >= 5 else ("medium" if score >= 3 else "low"))
+    severity = "critical" if apple_masquerade and (hidden_targets or interpreter or score >= 8) else ("high" if score >= 5 else ("medium" if score >= 3 else "low"))
     row = {
         "path": relative,
         "kind": "launchd_plist_persistence",
@@ -821,8 +842,11 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
         "execution_targets": targets[:8],
         "apple_masquerade_label": apple_masquerade,
         "hidden_path_execution": bool(hidden_targets),
+        "cache_path_execution": bool(cache_targets),
         "tmp_path_execution": bool(tmp_targets),
         "user_path_execution": bool(user_targets),
+        "devnull_output_suppression": null_redirect,
+        "intrusive_capability_arguments": suspicious_args[:6],
         "daemon_context_hint": is_daemon_context,
         "findings": findings,
         "behavioral_score": score,
