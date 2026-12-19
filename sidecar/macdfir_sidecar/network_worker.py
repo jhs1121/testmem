@@ -283,6 +283,57 @@ def assemble_segments(segments: list[dict[str, Any]], max_bytes: int = MAX_STREA
     return bytes(output), truncated
 
 
+def parse_dhcp_payload(payload: bytes, src: str, dst: str, timestamp: str, packet_index: int) -> dict[str, Any] | None:
+    if len(payload) < 240 or payload[236:240] != b"\x63\x82\x53\x63":
+        return None
+    options: dict[int, list[bytes]] = {}
+    offset = 240
+    while offset < len(payload):
+        code = payload[offset]
+        offset += 1
+        if code == 0:
+            continue
+        if code == 255:
+            break
+        if offset >= len(payload):
+            break
+        length = payload[offset]
+        offset += 1
+        value = payload[offset:offset + length]
+        offset += length
+        options.setdefault(code, []).append(value)
+    def text(option: int) -> str:
+        values = options.get(option) or []
+        return values[0].decode("utf-8", "replace") if values else ""
+    def ipv4(option: int) -> str:
+        values = options.get(option) or []
+        return ".".join(str(part) for part in values[0][:4]) if values and len(values[0]) >= 4 else ""
+    message_type = options.get(53, [b""])[0][0] if options.get(53) and options[53][0] else 0
+    names = {1: "discover", 2: "offer", 3: "request", 4: "decline", 5: "ack", 6: "nak", 7: "release", 8: "inform"}
+    chaddr = payload[28:44]
+    hlen = min(int(payload[2] or 0), 16)
+    mac = ":".join(f"{byte:02x}" for byte in chaddr[:hlen]) if hlen else ""
+    return {
+        "kind": "dhcp_message",
+        "timestamp": timestamp,
+        "packet_index": packet_index,
+        "src": src,
+        "dst": dst,
+        "message_type": names.get(message_type, str(message_type) if message_type else ""),
+        "xid": int.from_bytes(payload[4:8], "big"),
+        "client_mac": mac,
+        "client_ip": ".".join(str(part) for part in payload[12:16]),
+        "your_ip": ".".join(str(part) for part in payload[16:20]),
+        "hostname": text(12),
+        "domain_name": text(15),
+        "requested_ip": ipv4(50),
+        "server_identifier": ipv4(54),
+        "parameter_request_list": list(options.get(55, [b""])[0]) if options.get(55) else [],
+        "vendor_class": text(60),
+        "manual_next_step": "DHCP hostname/address rows are strong host-identification leads but can be spoofed; correlate client MAC, requested/offered address and later DNS/HTTP/SMTP activity before victim attribution.",
+    }
+
+
 def parse_headers(block: bytes) -> tuple[str, dict[str, str]]:
     text = block.decode("iso-8859-1", "replace")
     lines = text.split("\r\n")
@@ -5411,6 +5462,7 @@ def main() -> int:
     usb_mouse_reports: list[dict[str, Any]] = []
     smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
     mssntp_events: list[dict[str, Any]] = []
+    dhcp_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -5500,6 +5552,10 @@ def main() -> int:
                 ntp_event = parse_mssntp_event(payload, src, dst, int(sport or 0), int(dport or 0), utc_iso(float(packet.time)), index)
                 if ntp_event:
                     mssntp_events.append(ntp_event)
+            if proto == "UDP" and payload and (sport in {67, 68} or dport in {67, 68}):
+                dhcp_row = parse_dhcp_payload(payload, src, dst, utc_iso(float(packet.time)), index)
+                if dhcp_row:
+                    dhcp_rows.append(dhcp_row)
             if payload and len(smtp_packet_credential_pairs) < 50000:
                 try:
                     smtp_text = payload.decode("utf-8", "ignore")
@@ -6498,6 +6554,7 @@ def main() -> int:
         "manual_next_step": "Endpoint counts are packet-frequency statistics, not proof of victim/attacker roles. Use OUI lookup externally for link-layer manufacturer attribution and correlate hostnames from DHCP/NetBIOS/DNS rows before answering victim identification questions.",
     }]
     write_jsonl(output_dir / "network_capture_metadata.jsonl", metadata_rows)
+    write_jsonl(output_dir / "network_dhcp.jsonl", dhcp_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -6522,6 +6579,7 @@ def main() -> int:
         "capture_duration_seconds": metadata_rows[0]["duration_seconds"],
         "tcp_streams": len(tcp_streams),
         "mssntp_events": len(mssntp_events),
+        "dhcp_messages": len(dhcp_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",

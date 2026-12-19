@@ -14,6 +14,7 @@ from .toolchain import tool_python
 
 OUTPUT_TABLES = {
     "network_capture_metadata.jsonl": "network_capture_metadata",
+    "network_dhcp.jsonl": "network_dhcp",
     "network_packets.jsonl": "network_packets",
     "network_conversations.jsonl": "network_conversations",
     "network_dns_http.jsonl": "network_dns_http",
