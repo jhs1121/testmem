@@ -175,7 +175,22 @@ def parse_leveldb_directory(path: Path, output_dir: Path, max_rows: int = 5000) 
                                 for record in object_store.iterate_records():
                                     if semantic_rows >= max_rows:
                                         break
-                                    rows.append({**source_base, "record_type": "indexeddb_entry", "origin": str(getattr(db_info, "origin", "")), "database_name": str(getattr(db_info, "name", "")), "object_store": str(getattr(object_store, "name", "")), "key": json_safe_value(getattr(record, "key", "")), "value": json_safe_value(getattr(record, "value", "")), "sequence": getattr(record, "ldb_seq_no", getattr(record, "sequence", ""))})
+                                    raw_record_value = getattr(record, "value", "")
+                                    value_meta = {}
+                                    object_store_name = str(getattr(object_store, "name", ""))
+                                    if object_store_name in {"replychains", "conversations", "people", "buddylist"} or "teams.microsoft.com" in str(path).lower():
+                                        try:
+                                            serialized = json.dumps(raw_record_value, ensure_ascii=False, default=repr)
+                                            digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+                                            export_dir = output_dir / "indexeddb_full_values"
+                                            export_dir.mkdir(exist_ok=True)
+                                            export_path = export_dir / f"{object_store_name}_{getattr(record, 'ldb_seq_no', getattr(record, 'sequence', 0))}_{digest[:12]}.json"
+                                            if not export_path.exists():
+                                                export_path.write_text(serialized, encoding="utf-8")
+                                            value_meta = {"full_value_export_path": str(export_path), "full_value_sha256": digest, "full_value_json_bytes": len(serialized.encode('utf-8'))}
+                                        except Exception:
+                                            value_meta = {}
+                                    rows.append({**source_base, "record_type": "indexeddb_entry", "origin": str(getattr(db_info, "origin", "")), "database_name": str(getattr(db_info, "name", "")), "object_store": object_store_name, "key": json_safe_value(getattr(record, "key", "")), "value": json_safe_value(raw_record_value), **value_meta, "sequence": getattr(record, "ldb_seq_no", getattr(record, "sequence", ""))})
                                     semantic_rows += 1
                             except Exception as exc:
                                 errors.append(f"indexeddb object store {getattr(object_store, 'name', '')}: {str(exc)[:180]}")

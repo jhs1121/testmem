@@ -1,0 +1,50 @@
+{
+  "name": "Microsoft Teams IndexedDB forensic validation",
+  "fixture": "public lxndrblz/forensicsim Jane Doe and John Doe exported IndexedDB records plus synthetic v2 messageMap",
+  "reference_license": "MIT; schema independently reimplemented with attribution in module docstring",
+  "status": "passed",
+  "public_fixture_results": {
+    "jane_doe_raw.json": {
+      "input_records": 1532,
+      "contacts": 3,
+      "messages": 1481,
+      "calls": 4,
+      "reactions": 16,
+      "meetings": 1,
+      "format": "v1"
+    },
+    "john_doe_raw.json": {
+      "input_records": 1532,
+      "contacts": 3,
+      "messages": 1481,
+      "calls": 4,
+      "reactions": 11,
+      "meetings": 1,
+      "format": "v1"
+    }
+  },
+  "validated_capabilities": [
+    "Teams v1 messages object-store normalization",
+    "Teams v2 messageMap normalization",
+    "HTML stripping with link preservation",
+    "creatorProfile and direction extraction",
+    "contacts from people/buddylist",
+    "meeting metadata",
+    "call-log properties",
+    "reaction properties",
+    "attachment/link/property preservation",
+    "LevelDB origin/sequence/deleted-state provenance",
+    "conversation CSV timeline and analyst handoff"
+  ],
+  "manual_handoff_properties": [
+    "conversation id",
+    "creator MRI/UPN/display name",
+    "raw HTML and decoded text",
+    "attachments and links",
+    "IndexedDB origin file/store/sequence/deleted state",
+    "full value JSON export when extracted by MacDFIR LevelDB parser",
+    "warning cache direction is local-client view requiring corroboration"
+  ],
+  "tests": "3 passed in test_teams_forensics.py",
+  "limits": "Semantic integration depends on successful Chromium IndexedDB decoding; encrypted/new WebView2 Teams locations may require raw LevelDB fallback and manual review"
+}

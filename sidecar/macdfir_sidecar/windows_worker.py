@@ -114,6 +114,14 @@ except ImportError:
         scan_recall = None
 
 try:
+    from .teams_forensics import analyze_teams_records
+except ImportError:
+    try:
+        from teams_forensics import analyze_teams_records
+    except ImportError:
+        analyze_teams_records = None
+
+try:
     from .browser_cache import scan_browser_caches
 except ImportError:
     try:
@@ -4676,6 +4684,7 @@ def main() -> int:
         "npm_supply_chain": output_dir / "windows_npm_supply_chain.jsonl",
         "onedrive_sync": output_dir / "windows_onedrive_sync.jsonl",
         "recall": output_dir / "windows_recall.jsonl",
+        "teams": output_dir / "windows_teams.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4698,7 +4707,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4898,13 +4907,24 @@ def main() -> int:
         errors.append({"path": str(input_path), "error": f"gpp xml parse: {error}"[:500]})
 
     leveldb_sources = 0
+    teams_source_rows: list[dict[str, Any]] = []
+    teams_summary: dict[str, Any] = {}
     if iter_leveldb_directories is not None and parse_leveldb_directory is not None:
         for leveldb_dir in iter_leveldb_directories(input_path):
             leveldb_rows, leveldb_error = parse_leveldb_directory(leveldb_dir, output_dir)
             leveldb_sources += 1
             row_counts["leveldb"] += append_jsonl(output_paths["leveldb"], iter(leveldb_rows))
+            lowered_leveldb = str(leveldb_dir).lower()
+            if "teams.microsoft.com" in lowered_leveldb or "msteams" in lowered_leveldb or "\\teams\\" in lowered_leveldb or "/teams/" in lowered_leveldb:
+                teams_source_rows.extend(leveldb_rows)
             if leveldb_error:
                 errors.append({"path": str(leveldb_dir), "error": leveldb_error})
+    if teams_source_rows and analyze_teams_records is not None:
+        try:
+            teams_rows, teams_summary = analyze_teams_records(teams_source_rows, output_dir / "teams_forensics")
+            row_counts["teams"] += append_jsonl(output_paths["teams"], iter(teams_rows))
+        except Exception as exc:
+            errors.append({"path": str(input_path), "error": f"Teams semantic analysis failed: {exc}"[:500]})
     if scan_browser_caches is not None and input_path.is_dir():
         try:
             cache_rows = scan_browser_caches(input_path, output_dir)
@@ -5076,6 +5096,7 @@ def main() -> int:
         "windows_npm_supply_chain.jsonl": row_counts["npm_supply_chain"],
         "windows_onedrive_sync.jsonl": row_counts["onedrive_sync"],
         "windows_recall.jsonl": row_counts["recall"],
+        "windows_teams.jsonl": row_counts["teams"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -5141,6 +5162,11 @@ def main() -> int:
         "recall_snapshots": recall_summary.get("snapshots", 0),
         "recall_encrypted_stores": recall_summary.get("encrypted_stores", 0),
         "recall_handoff_md": recall_summary.get("handoff_md", ""),
+        "teams_rows": row_counts["teams"],
+        "teams_messages": teams_summary.get("messages", 0),
+        "teams_calls": teams_summary.get("calls", 0),
+        "teams_contacts": teams_summary.get("contacts", 0),
+        "teams_handoff_md": teams_summary.get("handoff_md", ""),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),
