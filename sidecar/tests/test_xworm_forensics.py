@@ -262,3 +262,32 @@ def test_launchd_direct_execution_cache_remote_desktop():
     assert row["devnull_output_suppression"] is True
     assert "--remote-desktop" in row["intrusive_capability_arguments"]
     assert any("suagent" in t for t in row["execution_targets"])
+
+
+def test_xor_stream_candidate_detection(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_xor_encoded_streams
+    plaintext = b'{"command":"shell","user":"admin"}\x00\x00\x00\x00\x00\x00\x00\x00' + b'whoami result success\x00\x00\x00\x00\x00\x00\x00\x00'
+    plaintext = plaintext * 12
+    key = 0x42
+    cipher = bytes(b ^ key for b in plaintext)
+    streams = {("c1",): {("10.0.0.5", 50000, "1.2.3.4", 443): [
+        {"index": 1, "seq": 100, "payload": cipher, "timestamp": "2026-01-01T00:00:00Z"}
+    ]}}
+    rows = analyze_xor_encoded_streams(streams, tmp_path)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["best_key_hex"] == "0x42"
+    assert row["status"] == "decode_hypothesis"
+    assert row["score_margin"] >= 0.3
+    assert Path(row["decoded_export"]).read_bytes().startswith(b'{"command"')
+    assert row["manual_next_step"]
+
+
+def test_xor_stream_random_noise_no_candidates(tmp_path):
+    import os as os_
+    from macdfir_sidecar.network_worker import analyze_xor_encoded_streams
+    noise = os_.urandom(4096)
+    streams = {("c1",): {("10.0.0.5", 50000, "1.2.3.4", 443): [
+        {"index": 1, "seq": 100, "payload": noise, "timestamp": "2026-01-01T00:00:00Z"}
+    ]}}
+    assert analyze_xor_encoded_streams(streams, tmp_path) == []

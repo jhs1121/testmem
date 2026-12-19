@@ -7307,6 +7307,132 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
     return rows
 
 
+def analyze_xor_encoded_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 40) -> list[dict[str, Any]]:
+    """Bruteforce single-byte XOR on non-HTTP/non-TLS encrypted TCP streams.
+
+    Several mass-market RATs obfuscate C2 with single-byte XOR (sometimes one
+    key per section). A correct key yields a sharp printable/structure jump
+    versus random keys, so we report candidates only when the best key
+    materially outperforms the runner-up, and always label this as a decode
+    hypothesis for manual continuation rather than a plaintext fact.
+    """
+    rows: list[dict[str, Any]] = []
+    export_root = output_dir / "xor_stream_candidates"
+    candidates: list[tuple[int, tuple[Any, ...], bytes, list[dict[str, Any]]]] = []
+    for stream_key, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments, max_bytes=8 * 1024 * 1024)
+            if len(assembled) < 64:
+                continue
+            if assembled[:3] in (b"\x16\x03\x01", b"\x16\x03\x03") or assembled[:4] in HTTP_METHODS or assembled.startswith(b"HTTP"):
+                continue
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            candidates.append((len(assembled), (src, sport, dst, dport), assembled, segments))
+    candidates.sort(reverse=True, key=lambda item: item[0])
+
+    def xor_score(decoded: bytes) -> float:
+        ratio = printable_ratio(decoded[:2048])
+        structure = 0.0
+        head = decoded[:512]
+        # binary protocols carry null padding/length fields; a correct key
+        # reveals them, so reward moderate null density (not all-zero)
+        nulls = head.count(b"\x00")
+        if len(head) * 0.02 < nulls < len(head) * 0.6:
+            structure += 0.35
+        elif nulls <= len(head) * 0.02:
+            structure += 0.05
+        if re.search(rb"\{[^{}]{4,200}\}|<[a-zA-Z/][^<>]{2,200}>|(?:^|\n)[A-Za-z_]{2,24}=|HTTP/|\bGET\b|\bPOST\b", head):
+            structure += 0.25
+        # natural-language text has frequent spaces; xor-shifted ascii rarely does
+        spaces = head.count(b" ")
+        structure += min(spaces / 60.0, 0.2)
+        runs = 0
+        last = -1
+        for byte in decoded[:256]:
+            if 32 <= byte < 127:
+                if last == 0:
+                    runs += 1
+                last = 1
+            else:
+                last = 0
+        structure += min(runs / 40.0, 0.15)
+        return ratio + structure
+
+    anchors = (b"http", b"GET ", b"POST", b"HTTP/", b"MZ\x90\x00", b"admin", b"whoami", b"cmd.exe", b"user", b"pass", b"{\x22", b"\x00\x00\x00\x00\x00\x00\x00\x00")
+
+    def anchor_hits(decoded: bytes) -> list[str]:
+        hits = []
+        lower = decoded.lower()
+        for anchor in anchors:
+            if anchor == b"\x00\x00\x00\x00\x00\x00\x00\x00":
+                if anchor in decoded:
+                    hits.append("nul*8")
+            elif anchor.lower() in lower:
+                hits.append(anchor.decode("ascii", "replace"))
+        return hits
+
+    for size, direction, assembled, segments in candidates[:max_streams]:
+        src, sport, dst, dport = direction
+        sample = assembled[:8192]
+        scored: list[tuple[float, int, bytes, list[str]]] = []
+        for key in range(1, 256):
+            decoded = bytes(b ^ key for b in sample)
+            hits = anchor_hits(decoded)
+            # confidence comes primarily from exact known-plaintext anchors;
+            # structural score only breaks ties between anchor-bearing keys
+            score = len(hits) * 1.0 + xor_score(decoded) / 10.0
+            scored.append((score, key, decoded, hits))
+        scored.sort(reverse=True, key=lambda item: item[0])
+        best_score, best_key, best_decoded, best_hits = scored[0]
+        runner_up = scored[1][0]
+        margin = best_score - runner_up
+        if len(best_hits) < 2 or margin < 0.3:
+            continue
+        full_decoded = bytes(b ^ best_key for b in assembled[:2 * 1024 * 1024])
+        handoff_dir = export_root / re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{src}_{sport}_to_{dst}_{dport}")[:140]
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        ciphertext_path = handoff_dir / "ciphertext_stream.bin"
+        ciphertext_path.write_bytes(assembled)
+        decoded_path = handoff_dir / f"xor_0x{best_key:02x}_decoded.bin"
+        decoded_path.write_bytes(full_decoded)
+        alternatives = [{"key_hex": f"0x{key:02x}", "score": round(score, 4)} for score, key, _decoded, _hits in scored[1:4]]
+        preview = best_decoded[:1200].decode("utf-8", "replace")
+        packet_indexes = [int(item.get("index") or 0) for item in segments if item.get("index")]
+        rows.append({
+            "kind": "xor_encoded_stream_candidate",
+            "status": "decode_hypothesis",
+            "timestamp": str(segments[0].get("timestamp", "")) if segments else "",
+            "src": src,
+            "sport": sport,
+            "dst": dst,
+            "dport": dport,
+            "stream_bytes": size,
+            "best_key_hex": f"0x{best_key:02x}",
+            "anchor_hits": best_hits,
+            "best_key_sha256": hashlib.sha256(bytes([best_key])).hexdigest(),
+            "decode_score": round(best_score, 4),
+            "runner_up_score": round(runner_up, 4),
+            "score_margin": round(margin, 4),
+            "alternative_keys": alternatives,
+            "decoded_preview": redact_sensitive_preview(preview, 1000),
+            "decoded_sha256": hashlib.sha256(full_decoded).hexdigest(),
+            "ciphertext_export": str(ciphertext_path),
+            "decoded_export": str(decoded_path),
+            "packet_index_start": min(packet_indexes) if packet_indexes else "",
+            "packet_index_end": max(packet_indexes) if packet_indexes else "",
+            "severity": "high",
+            "answer_candidate": f"single-byte-xor(0x{best_key:02x}) stream {src}:{sport}->{dst}:{dport}",
+            "manual_next_step": "Single-byte XOR hypothesis only: the best key clearly outscored alternatives, but section-varying keys or multi-byte schemes need manual verification. Compare decoded_export across stream offsets; if later sections decode poorly, re-run per-section key search on ciphertext_stream.bin.",
+        })
+    if rows:
+        handoff_path = export_root / "ANALYST_HANDOFF.md"
+        export_root.mkdir(parents=True, exist_ok=True)
+        handoff_path.write_text("\n".join(["# XOR stream decode handoff", ""] + [f"- `{row['src']}:{row['sport']} -> {row['dst']}:{row['dport']}` key `{row['best_key_hex']}` score `{row['decode_score']}` (margin `{row['score_margin']}`); decoded bytes and ciphertext exported per stream." for row in rows] + ["", "Scores measure printable/structure jumps versus runner-up keys. Treat decoded content as a hypothesis until validated against protocol structure or host evidence."]), encoding="utf-8")
+        for row in rows:
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def export_encrypted_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 120, max_bytes: int = 80 * 1024 * 1024) -> list[dict[str, Any]]:
     """Export raw encrypted TCP directions so analysts can continue offline.
 
@@ -14848,6 +14974,11 @@ def main() -> int:
     clickfix_rows = analyze_clickfix_panel_chains(transactions, output_dir)
     write_jsonl(output_dir / "network_clickfix_panel_chains.jsonl", clickfix_rows)
     stream_stats["clickfix_panel_chains"] = len(clickfix_rows)
+    xor_stream_rows = analyze_xor_encoded_streams(tcp_streams, output_dir)
+    write_jsonl(output_dir / "network_xor_stream_candidates.jsonl", xor_stream_rows)
+    stream_stats["xor_stream_candidates"] = len(xor_stream_rows)
+    for row in xor_stream_rows[:20]:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "xor_encoded_stream_candidate", "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "dport": row.get("dport", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"best key {row.get('best_key_hex')} score {row.get('decode_score')} margin {row.get('score_margin')}; ciphertext+decoded exports written", "manual_next_step": row.get("manual_next_step", "")})
     for row in clickfix_rows[:30]:
         indicators.append({"timestamp": row.get("first_seen", ""), "type": row.get("kind", "clickfix_stealer_panel_chain"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "host": row.get("host", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"behavioral score {row.get('behavioral_score')}: {'; '.join(row.get('stage_timeline') or [])[:300]}", "manual_next_step": row.get("manual_next_step", "")})
     encrypted_beacon_rows = correlate_encrypted_beacon_infrastructure(beacon_periodicity_rows, dns_http, tls_rows, encrypted_stream_rows, output_dir)
