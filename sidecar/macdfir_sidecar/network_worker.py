@@ -5415,6 +5415,92 @@ def decode_shiro_cookie_value(value: str) -> bytes:
         return b""
 
 
+FTP_COMMANDS_WITH_ARGUMENTS = {"USER", "PASS", "RETR", "STOR", "CWD", "TYPE", "PWD", "PORT", "PASV", "LIST", "NLST", "DELE", "RNFR", "RNTO", "MKD", "RMD"}
+
+
+def parse_ftp_control_lines(data: bytes) -> list[tuple[str, str]]:
+    rows = []
+    for raw_line in data.replace(b"\r\n", b"\n").split(b"\n"):
+        line = raw_line.decode("latin1", "replace").strip("\x00\r\n ")
+        if not line:
+            continue
+        command, _, argument = line.partition(" ")
+        upper = command.upper()
+        if upper in FTP_COMMANDS_WITH_ARGUMENTS:
+            rows.append((upper, argument.strip()))
+    return rows
+
+
+def analyze_ftp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    control_sessions = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if dport != 21 or not data:
+            continue
+        commands = parse_ftp_control_lines(data)
+        if not commands:
+            continue
+        response_data = assembled.get((dst, dport, src, sport), (b"", False, first_seen))[0]
+        passive_ports = []
+        for match in re.finditer(rb"227[^\(]*\((\d+,\d+,\d+,\d+),(\d+),(\d+)\)", response_data):
+            host_numbers = match.group(1).decode().split(",")
+            passive_host = ".".join(host_numbers)
+            passive_port = int(match.group(2)) * 256 + int(match.group(3))
+            passive_ports.append((passive_host, passive_port))
+        credentials = []
+        file_commands = []
+        session = {"src": src, "sport": sport, "dst": dst, "dport": dport, "timestamp": first_seen, "commands": commands, "passive_ports": passive_ports, "response_data": response_data}
+        control_sessions.append(session)
+        pending_user = ""
+        for command, argument in commands:
+            row = {"kind": "ftp_control_command", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "command": command, "argument": argument, "control_stream_truncated": truncated}
+            if command == "USER":
+                pending_user = argument
+                row["username"] = argument
+            elif command == "PASS":
+                row["username"] = pending_user
+                row["password_sha256"] = hashlib.sha256(argument.encode("utf-8", "replace")).hexdigest() if argument else ""
+                row["password_present"] = bool(argument)
+                row["credential_pair"] = pending_user + ":" + argument if pending_user or argument else ""
+                credentials.append((pending_user, argument))
+                row["manual_next_step"] = "FTP authentication is plaintext protocol evidence. The password is not reproduced in exports beyond controlled row text needed for continuation; verify response code 230/530 in the paired server stream before treating login as successful."
+            elif command in {"RETR", "STOR", "LIST", "NLST", "DELE", "RNFR", "RNTO", "MKD", "RMD"}:
+                row["file_operation"] = command
+                file_commands.append((command, argument))
+            rows.append(row)
+        for username, password in credentials[:100]:
+            rows.append({"kind": "ftp_plaintext_credential", "timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "username": username, "password_sha256": hashlib.sha256(password.encode("utf-8", "replace")).hexdigest() if password else "", "password_present": bool(password), "manual_next_step": "Confirm server response code around this control stream before treating as valid credentials; hash preserves lookup ability without expanding secret exposure."})
+        for command, argument in file_commands[:500]:
+            candidate_keys = []
+            for passive_host, passive_port in passive_ports[-3:]:
+                for key in assembled:
+                    if (key[2] == passive_host and key[3] == passive_port) or (key[0] == passive_host and key[1] == passive_port):
+                        candidate_keys.append(key)
+            exported = ""
+            data_direction = ""
+            data_size = 0
+            data_sha256 = ""
+            for key in candidate_keys:
+                payload, data_truncated, data_seen = assembled.get(key, (b"", False, ""))
+                if len(payload) > data_size:
+                    data_size = len(payload)
+                    data_direction = "client-to-server" if key[3] in {port for _, port in passive_ports[-3:]} else "server-to-client"
+                    data_sha256 = hashlib.sha256(payload).hexdigest() if payload else ""
+                    if object_dir is not None and payload and command in {"RETR", "STOR"}:
+                        ftp_dir = object_dir / "ftp_transfers"
+                        ftp_dir.mkdir(parents=True, exist_ok=True)
+                        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", argument or "ftp-object")[:100]
+                        export = ftp_dir / f"{len(rows)+1:04d}-{command.lower()}-{safe}-{data_sha256[:12]}.bin"
+                        if not export.exists():
+                            export.write_bytes(payload)
+                        exported = str(export)
+            rows.append({"kind": "ftp_file_transfer_lead", "timestamp": first_seen, "src": src, "dst": dst, "command": command, "path_argument": argument, "passive_ports": [f"{host}:{port}" for host, port in passive_ports[-3:]], "data_stream_direction": data_direction, "data_size": data_size, "data_sha256": data_sha256, "export_path": exported, "manual_next_step": "Passive-port correlation is endpoint/port based and can be ambiguous when multiple FTP sessions overlap. Validate file command order and FTP response codes before treating exported bytes as the transferred file; data export is byte-exact stream payload, not semantic FTP reconstruction."})
+    if control_sessions:
+        rows.append({"kind": "ftp_session_summary", "timestamp": control_sessions[0]["timestamp"], "sessions": len(control_sessions), "clients": sorted({session["src"] for session in control_sessions}), "servers": sorted({session["dst"] for session in control_sessions}), "manual_next_step": "FTP sessions were parsed conservatively. Correlate 230/530 login responses, passive-port rows and byte-exact transfer exports manually; active-mode PORT transfers may require additional endpoint validation."})
+    return rows
+
+
 def analyze_redis_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     redis_directions = {direction: value for direction, value in assembled.items() if int(direction[1] or 0) == 6379 or int(direction[3] or 0) == 6379}
@@ -5789,6 +5875,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 indicators.append({"timestamp": first_seen, "type": "redis_traffic", "severity": "high", "src": src, "dst": dst, "sport": sport, "dport": dport, "evidence": clean_text(data, 500)})
         redis_rows = analyze_redis_streams(assembled, object_dir)
         indicators.extend(redis_rows)
+        ftp_rows = analyze_ftp_streams(assembled, object_dir)
+        indicators.extend(ftp_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -5897,6 +5985,12 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     if object_dir is not None:
         write_jsonl(object_dir.parent / "network_http_objects.jsonl", object_rows)
         write_jsonl(object_dir.parent / "network_cobaltstrike_traffic.jsonl", cobaltstrike_traffic_rows)
+        if ftp_rows:
+            write_jsonl(object_dir.parent / "network_ftp_sessions.jsonl", ftp_rows)
+    stats["ftp_rows"] = len(ftp_rows)
+    stats["ftp_plaintext_credentials"] = sum(1 for row in ftp_rows if row.get("kind") == "ftp_plaintext_credential")
+    stats["ftp_file_transfer_leads"] = sum(1 for row in ftp_rows if row.get("kind") == "ftp_file_transfer_lead")
+    stats["ftp_file_exports"] = sum(1 for row in ftp_rows if row.get("export_path"))
     stats["cobaltstrike_traffic_candidates"] = len(cobaltstrike_traffic_rows)
     stats["cobaltstrike_metadata_decrypted"] = sum(1 for row in cobaltstrike_traffic_rows if row.get("decryption_status") == "metadata_decrypted")
     return transactions, indicators, dict(stats), webshell_decoded_rows

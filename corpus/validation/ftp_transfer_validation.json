@@ -1,0 +1,11 @@
+{
+  "source": "Public network-forensics feature-gap review (FTP plaintext credential/file transfer workflows) and controlled synthetic streams.",
+  "validated": [
+    "FTP control streams on port 21 now emit per-command rows for USER/PASS/RETR/STOR/CWD/LIST and related operations with endpoint, timestamp, command, argument and truncation context.",
+    "Plaintext credential rows preserve username and password presence/hash without unnecessarily expanding secret exposure; manual notes require pairing with 230/530 response codes before treating logins as successful.",
+    "PASV responses are parsed for passive endpoints; any assembled stream matching the passive host/port is correlated regardless of the unrelated client ephemeral port.",
+    "RETR/STOR stream payloads can be exported byte-exactly under http_objects/ftp_transfers with size and SHA256, while rows warn that overlapping sessions and command ordering still require manual validation.",
+    "network_ftp_sessions.jsonl and summary counts are written when FTP evidence exists."
+  ],
+  "tests": "FTP focused test passed in network-tools environment; passive transfer bytes recovered exactly."
+}
