@@ -6,10 +6,10 @@
   "install": {
     "type": "python-venv",
     "packages": ["pefile",
-      "xdis", "pypdf", "androguard"]
+      "xdis", "pypdf", "androguard", "dnfile"]
   },
   "smoke": {
-    "command": ["{python}", "-c", "import pefile, pypdf, androguard, xdis; print('reverse/document tools import ok')"],
+    "command": ["{python}", "-c", "import pefile, pypdf, androguard, xdis, dnfile; print('reverse/document tools import ok')"],
     "expect_exit": 0,
     "timeout": 60
   }

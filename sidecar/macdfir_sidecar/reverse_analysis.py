@@ -20,6 +20,8 @@ OUTPUT_TABLES = {
     "document_metadata.jsonl": ("document_metadata", "Document Metadata"),
     "reverse_rsa.jsonl": ("reverse_rsa", "RSA Weak-Key Decryption"),
     "python_bytecode.jsonl": ("python_bytecode", "Python Bytecode Code Objects"),
+    "reverse_dotnet.jsonl": ("reverse_dotnet", ".NET Assembly Metadata"),
+    "reverse_python_transforms.jsonl": ("reverse_python_transforms", "Python Obfuscation Payloads"),
 }
 
 

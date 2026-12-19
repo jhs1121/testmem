@@ -28,6 +28,10 @@ try:
 except Exception:
     pefile = None
 try:
+    import dnfile
+except Exception:
+    dnfile = None
+try:
     from xdis import load_module as xdis_load_module
     from xdis.disasm import disassemble_file as xdis_disassemble_file
 except Exception:
@@ -278,6 +282,130 @@ def analyze_pe(path: Path, data: bytes) -> tuple[dict[str, Any], list[dict[str, 
     except Exception as exc:
         info["error"] = str(exc)[:500]
     return info, imports
+ 
+DOTNET_SUSPICIOUS_TOKENS = {
+    "processstartinfo": "process_execution", "system.diagnostics.process": "process_execution", "powershell": "powershell_execution", "cmd.exe": "shell_execution", "frombase64string": "base64_decode", "convert.frombase64string": "base64_decode", "assembly.load": "reflection_assembly_load", "system.reflection": "reflection", "invoke-member": "reflection_invocation", "webclient": "network_download", "httpclient": "network_http", "tcpclient": "network_tcp", "downloadstring": "download_cradle", "aes": "cryptography", "rijndael": "cryptography", "des": "cryptography", "rsa": "cryptography", "registrykey": "registry_access", "servicebase": "windows_service", "setrequestnotifications": "iis_module_response_hook", "ihttpmoduleregistrationinfo": "iis_native_module_api", "onsendresponse": "iis_response_interception", "registermodule": "iis_module_registration", "virtualalloc": "memory_allocation_injection", "writeprocessmemory": "process_injection", "createremotethread": "process_injection", "marshal.copy": "memory_copy", "dllimport": "native_interop", "calli": "indirect_native_call", "xor": "possible_encoding", "decrypt": "decryption_logic", "encrypt": "encryption_logic",
+}
+
+
+def analyze_dotnet(path: Path, data: bytes, relative: str, max_rows: int = 1000) -> list[dict[str, Any]]:
+    if dnfile is None:
+        return []
+    rows: list[dict[str, Any]] = []
+    try:
+        pe = dnfile.dnPE(data=data)
+    except Exception:
+        return []
+    try:
+        net = pe.net
+        mdtables = net.mdtables
+    except Exception:
+        return []
+    flags = int(getattr(net.struct, "Flags", 0) or 0)
+    il_only = bool(flags & 0x1)
+    strong_name_signed = bool(flags & 0x8)
+    module_name = ""
+    assembly_name = ""
+    assembly_version = ""
+    try:
+        if getattr(mdtables, "Module", None) and mdtables.Module.rows:
+            module_name = str(mdtables.Module.rows[0].Name)
+    except Exception:
+        pass
+    try:
+        if getattr(mdtables, "Assembly", None) and mdtables.Assembly.rows:
+            assembly = mdtables.Assembly.rows[0]
+            assembly_name = str(assembly.Name)
+            assembly_version = ".".join(str(int(getattr(assembly, key, 0) or 0)) for key in ("MajorVersion", "MinorVersion", "BuildNumber", "RevisionNumber"))
+    except Exception:
+        pass
+    assembly_refs = []
+    try:
+        if getattr(mdtables, "AssemblyRef", None):
+            for row in mdtables.AssemblyRef.rows[:200]:
+                assembly_refs.append(str(row.Name))
+    except Exception:
+        pass
+    type_rows = []
+    method_rows = []
+    member_refs = []
+    try:
+        for row in mdtables.TypeDef.rows[:500]:
+            namespace = str(row.TypeNamespace)
+            name = str(row.TypeName)
+            if not name or name == "<Module>":
+                continue
+            type_rows.append({"namespace": namespace, "name": name, "method_count": len(getattr(row, "MethodList", []) or [])})
+    except Exception:
+        pass
+    try:
+        for row in mdtables.MethodDef.rows[:1000]:
+            name = str(row.Name)
+            if name:
+                method_rows.append({"name": name, "rva": hex(int(getattr(row, "Rva", 0) or 0)), "pinvoke": bool(getattr(row, "mdPinvokeImpl", False))})
+    except Exception:
+        pass
+    try:
+        for row in mdtables.MemberRef.rows[:1000]:
+            name = str(row.Name)
+            if name:
+                member_refs.append(name)
+    except Exception:
+        pass
+    user_strings: list[dict[str, Any]] = []
+    try:
+        heap = net.user_strings
+        position = 1
+        while position < heap.sizeof() and len(user_strings) < 500:
+            item = heap.get(position, errors="replace")
+            if item is None:
+                break
+            value = str(item)
+            if value:
+                user_strings.append({"heap_offset": position, "value": value[:2000]})
+            position += max(1, int(getattr(item, "raw_size", 1) or 1))
+    except Exception:
+        pass
+    names = [item["name"] for item in type_rows] + [item["name"] for item in method_rows] + member_refs + [item["value"] for item in user_strings] + assembly_refs
+    suspicious: dict[str, list[str]] = {}
+    for value in names[:3000]:
+        lowered = value.lower()
+        for token, category in DOTNET_SUSPICIOUS_TOKENS.items():
+            if token in lowered:
+                suspicious.setdefault(category, [])
+                if len(suspicious[category]) < 20 and value[:500] not in suspicious[category]:
+                    suspicious[category].append(value[:500])
+    rows.append({
+        "record_type": "dotnet_assembly_metadata",
+        "path": relative,
+        "module_name": module_name,
+        "assembly_name": assembly_name,
+        "assembly_version": assembly_version,
+        "runtime_version": f"{getattr(net.struct, 'MajorRuntimeVersion', 0)}.{getattr(net.struct, 'MinorRuntimeVersion', 0)}",
+        "clr_flags_hex": hex(flags),
+        "il_only": il_only,
+        "mixed_mode_or_cpp_cli_suspected": not il_only,
+        "strong_name_signed": strong_name_signed,
+        "type_count": len(getattr(mdtables.TypeDef, "rows", []) or []),
+        "method_count": len(getattr(mdtables.MethodDef, "rows", []) or []),
+        "assembly_refs": assembly_refs,
+        "suspicious_semantic_hits": suspicious,
+        "manual_next_step": ".NET metadata extracted offline. Mixed-mode/native interop assemblies require combined native disassembly plus IL review; use method RVAs, type names and #US offsets below as handoff anchors rather than assuming behavior from names alone.",
+    })
+    for item in type_rows[:200]:
+        rows.append({"record_type": "dotnet_type", "path": relative, "namespace": item["namespace"], "name": item["name"], "method_count": item["method_count"], "manual_next_step": "Resolve this type in dnSpy/ILSpy/Ghidra using namespace+name; inherited interface behavior is not reconstructed here."})
+        if len(rows) >= max_rows:
+            return rows
+    for item in method_rows[:300]:
+        rows.append({"record_type": "dotnet_method", "path": relative, "name": item["name"], "rva": item["rva"], "pinvoke": item["pinvoke"], "manual_next_step": "MethodDef row exported with RVA anchor. Review IL/body locally; this row does not prove the method is executed."})
+        if len(rows) >= max_rows:
+            return rows
+    for item in user_strings[:300]:
+        value = item["value"]
+        rows.append({"record_type": "dotnet_user_string", "path": relative, "heap_offset": item["heap_offset"], "value": value[:1000], "interesting": interesting_string(value), "categories": classify_interesting_string(value), "manual_next_step": "#US heap literal decoded with heap offset. Correlate the token/reference in method IL before treating it as a credential, URL or operational string."})
+        if len(rows) >= max_rows:
+            return rows
+    return rows
 
 
 def analyze_apk(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -544,6 +672,7 @@ def main() -> int:
     rsa_rows = scan_rsa_material(input_path, output_dir) if scan_rsa_material is not None else []
     pyc_rows=[]
     python_transform_rows=[]
+    dotnet_rows=[]
     errors = []
     xor_file_budget = 20
     for path in target_files(input_path):
@@ -566,6 +695,7 @@ def main() -> int:
             for item in imports:
                 item["path"] = relative
                 import_rows.append(item)
+            dotnet_rows.extend(analyze_dotnet(path, data, relative))
         elif kind == "apk":
             info, imports = analyze_apk(path)
             row.update(info)
@@ -611,11 +741,12 @@ def main() -> int:
         "document_metadata.jsonl": metadata_rows,
         "reverse_rsa.jsonl": rsa_rows,
         "python_bytecode.jsonl": pyc_rows,
+        "reverse_dotnet.jsonl": dotnet_rows,
         "reverse_python_transforms.jsonl": python_transform_rows,
     }
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "dotnet_rows": len(dotnet_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0

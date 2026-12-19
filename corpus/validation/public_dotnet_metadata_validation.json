@@ -1,0 +1,14 @@
+{
+  "validated_locally": true,
+  "source": "m4rhz/adikara-2024-ctf-writeups Microsoft.IdentityModel.Tokens.dll public .NET assembly",
+  "results": {
+    "assembly": "Microsoft.IdentityModel.Tokens",
+    "version": "8.2.1.0",
+    "type_count": 239,
+    "method_count": 1665,
+    "reverse_dotnet_rows": 801,
+    "user_string_heap_example": "http://www.w3.org/2007/05/xmldsig-more#sha256-rsa-MGF1"
+  },
+  "manual_continuation": "rows include type/method names, method RVAs, PInvoke flags and #US heap offsets for dnSpy/ILSpy/Ghidra handoff",
+  "limitations": "metadata and suspicious names are leads only; IL bodies, native mixed-mode code paths and dynamic invocation targets are not automatically reconstructed"
+}
