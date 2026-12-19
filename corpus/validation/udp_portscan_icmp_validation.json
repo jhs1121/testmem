@@ -1,0 +1,13 @@
+{
+  "source": "w-index-m/syslog-analyzer public fixture attack_udp_scan.pcap (42 packets).",
+  "validated": [
+    "30 one-byte UDP probes from fixed source port 43000 sweep destination ports 1000-1029 in 0.29 seconds.",
+    "Embedded IPerror/UDPerror payloads inside ICMP type-3/code-3 messages are correlated to the original scanner/target; ports 1000-1011 are proven closed at capture time.",
+    "Ports 1012-1029 are exported only as possibly-open-or-filtered, with explicit UDP ambiguity/manual validation caveats rather than false certainty.",
+    "Rows merge into network_portscan_behavior and produce udp_portscan_behavior attack indicators."
+  ],
+  "tests": "test_network_udp_portscan.py passed.",
+  "caveats": [
+    "UDP open/filtered state cannot be proven without protocol replies or additional evidence. ICMP rate limiting and loss are expected."
+  ]
+}

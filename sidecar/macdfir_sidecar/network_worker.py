@@ -2977,6 +2977,33 @@ def analyze_portscan_behavior(tcp_syn_events: list[dict[str, Any]], tcp_synack_e
     return rows
 
 
+def analyze_udp_portscan_behavior(udp_probe_events: list[dict[str, Any]], icmp_unreachable_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in udp_probe_events:
+        groups[(str(event.get("src") or ""), str(event.get("dst") or ""))].append(event)
+    rows = []
+    for (src, dst), events in sorted(groups.items()):
+        ports = sorted({int(event.get("dport") or 0) for event in events})
+        sports = sorted({int(event.get("sport") or 0) for event in events})
+        if len(ports) < 8 or len(sports) > 4:
+            continue
+        payload_sizes = [int(event.get("payload_bytes") or 0) for event in events]
+        epochs = [float(event.get("epoch") or 0) for event in events]
+        duration = max(epochs) - min(epochs) if epochs else 0.0
+        rate = len(events) / duration if duration > 0 else float(len(events))
+        unreachable = sorted({int(event.get("inner_dport") or 0) for event in icmp_unreachable_events if str(event.get("scanner") or "") == src and str(event.get("target") or "") == dst})
+        answered_ports = sorted(set(ports) - set(unreachable)) if unreachable else []
+        consecutive = sum(1 for left, right in zip(ports, ports[1:]) if right == left + 1)
+        sequential_ratio = consecutive / max(1, len(ports) - 1)
+        small_payload_ratio = sum(1 for size in payload_sizes if size <= 8) / max(1, len(payload_sizes))
+        if small_payload_ratio < 0.6:
+            continue
+        scan_kind = "sequential_udp_probe_scan" if sequential_ratio >= 0.7 else "udp_probe_scan"
+        rows.append({"kind": "udp_portscan_behavior", "timestamp": events[0].get("timestamp", ""), "src": src, "dst": dst, "scan_kind": scan_kind, "confidence": "medium", "severity": "high" if len(ports) >= 25 or rate >= 30 else "medium", "udp_probe_packets": len(events), "unique_destination_ports": len(ports), "port_ranges": compress_port_ranges(ports), "source_ports": sports, "icmp_port_unreachable_count": len(unreachable), "icmp_unreachable_ports": unreachable[:500], "possibly_open_or_filtered_ports": answered_ports[:500], "small_payload_ratio": round(small_payload_ratio, 3), "sequential_ratio": round(sequential_ratio, 3), "duration_seconds": round(duration, 6), "probes_per_second": round(rate, 3), "packet_index_start": min(int(event.get("packet_index") or 0) for event in events), "packet_index_end": max(int(event.get("packet_index") or 0) for event in events), "answer_candidate": ",".join(str(port) for port in answered_ports[:100]) if answered_ports else "", "manual_next_step": "UDP scan state is intrinsically ambiguous: absence of ICMP port-unreachable can mean open, filtered, rate-limited or lost replies, and ICMP errors prove only that the enclosed probe reached a closed port at capture time. Validate service-specific UDP responses and firewall behavior manually before calling ports open."})
+    rows.sort(key=lambda row: row.get("unique_destination_ports", 0), reverse=True)
+    return rows
+
+
 def analyze_syn_burst_covert(tcp_syn_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     grouped: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
     for event in tcp_syn_events:
@@ -9037,6 +9064,8 @@ def main() -> int:
     packet_http_posts: list[dict[str, Any]] = []
     tcp_synack_events: list[dict[str, Any]] = []
     tcp_syn_events: list[dict[str, Any]] = []
+    udp_probe_events: list[dict[str, Any]] = []
+    icmp_unreachable_events: list[dict[str, Any]] = []
     layer2_ics_rows: list[dict[str, Any]] = []
     usb_hid_reports: list[dict[str, Any]] = []
     usb_mouse_reports: list[dict[str, Any]] = []
@@ -9148,6 +9177,16 @@ def main() -> int:
                 payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP":
+                udp_probe_events.append({"timestamp": utc_iso(float(packet.time)), "epoch": float(packet.time), "src": src, "dst": dst, "sport": sport, "dport": dport, "payload_bytes": len(payload), "packet_index": index})
+            if ICMP in packet and int(getattr(packet[ICMP], "type", -1) or -1) == 3 and int(getattr(packet[ICMP], "code", -1) or -1) == 3:
+                try:
+                    inner_ip = packet[ICMP].payload
+                    inner_udp = inner_ip.payload
+                    # Scapy uses IPerror/UDPerror for the embedded original datagram. Field names match IP/UDP.
+                    icmp_unreachable_events.append({"timestamp": utc_iso(float(packet.time)), "epoch": float(packet.time), "scanner": str(inner_ip.src), "target": str(inner_ip.dst), "inner_dport": int(inner_udp.dport), "inner_sport": int(inner_udp.sport), "packet_index": index})
+                except Exception:
+                    pass
             if proto == "UDP" and payload and (sport in {5060, 5061} or dport in {5060, 5061}):
                 sip_row = parse_sip_message(payload)
                 if sip_row:
@@ -9374,6 +9413,8 @@ def main() -> int:
     syn_burst_rows = analyze_syn_burst_covert(tcp_syn_events)
     write_jsonl(output_dir / "network_syn_burst_covert.jsonl", syn_burst_rows)
     portscan_rows = analyze_portscan_behavior(tcp_syn_events, tcp_synack_events, tcp_streams)
+    udp_portscan_rows = analyze_udp_portscan_behavior(udp_probe_events, icmp_unreachable_events)
+    portscan_rows.extend(udp_portscan_rows)
     if portscan_rows:
         write_jsonl(output_dir / "network_portscan_behavior.jsonl", portscan_rows)
     syn_indicators: list[dict[str, Any]] = []
@@ -9386,7 +9427,13 @@ def main() -> int:
             syn_indicators.append({"timestamp": row.get("timestamp", ""), "type": "syn_burst_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "decoded_text": decoded, "burst_count": row.get("burst_count"), "destination_count": row.get("destination_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "evidence": "Pure TCP SYN retransmission burst lengths decode as ASCII in chronological order"})
     transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
     for row in portscan_rows:
-        indicators.append({"timestamp": row.get("timestamp", ""), "type": "tcp_portscan_behavior", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "dst": row.get("dst", ""), "scan_kind": row.get("scan_kind", ""), "open_ports": row.get("open_reply_ports", [])[:100], "unique_destination_ports": row.get("unique_destination_ports"), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('syn_packets')} SYN probes across {row.get('unique_destination_ports')} destination ports"})
+        if row.get("kind") == "udp_portscan_behavior":
+            scan_evidence = f"{row.get('udp_probe_packets')} UDP probes across {row.get('unique_destination_ports')} destination ports"
+            indicator_type = "udp_portscan_behavior"
+        else:
+            scan_evidence = f"{row.get('syn_packets')} SYN probes across {row.get('unique_destination_ports')} destination ports"
+            indicator_type = "tcp_portscan_behavior"
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": indicator_type, "severity": row.get("severity", "medium"), "src": row.get("src", ""), "dst": row.get("dst", ""), "scan_kind": row.get("scan_kind", ""), "open_ports": row.get("open_reply_ports", row.get("possibly_open_or_filtered_ports", []))[:100], "unique_destination_ports": row.get("unique_destination_ports"), "answer_candidate": row.get("answer_candidate", ""), "evidence": scan_evidence})
     raw_tcp_file_rows = analyze_raw_tcp_file_transfers(tcp_streams, output_dir / "raw_tcp_file_objects")
     if raw_tcp_file_rows:
         write_jsonl(output_dir / "network_raw_tcp_files.jsonl", raw_tcp_file_rows)
