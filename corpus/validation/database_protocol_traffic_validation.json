@@ -5,7 +5,11 @@
     "PostgreSQL password/SASL bytes are represented by size/presence/SHA256 rather than reproduced in plaintext, with mechanism validation left as a manual step.",
     "MySQL packet framing is parsed from TCP 3306 streams; COM_QUERY, COM_STMT_PREPARE, database-selection and related statement text are extracted with sequence/offset/context.",
     "network_postgres_protocol.jsonl and network_mysql_protocol.jsonl are written when evidence exists; result-set semantics remain explicit manual continuation rather than over-claimed automation.",
-    "Controlled fixtures recovered exact SELECT statements and prepared statements in both protocols."
+    "Controlled fixtures recovered exact SELECT statements and prepared statements in both protocols.",
+    "MongoDB TCP/27017 wire messages now parse OP_QUERY and OP_MSG framing with request/response IDs, offsets, flags and bounded BSON decoding for common scalar/document types.",
+    "OP_MSG find/insert/update/delete/aggregate/count/distinct/findAndModify commands expose database/collection and JSON command previews; OP_QUERY exposes collection, skip/count and decoded query filters.",
+    "Rows explicitly warn that compressed/split response documents and full result semantics require manual request/response correlation rather than treating previews as authoritative.",
+    "Controlled BSON/OP_MSG validation decoded a find command against database ctf and collection flags exactly."
   ],
-  "tests": "database protocol focused tests: 2 passed in network-tools environment."
+  "tests": "database protocol focused tests: 2 passed in network-tools environment.; MongoDB focused tests: 2 passed in network-tools environment."
 }

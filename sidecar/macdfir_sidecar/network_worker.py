@@ -5415,6 +5415,168 @@ def decode_shiro_cookie_value(value: str) -> bytes:
         return b""
 
 
+def bson_cstring(data: bytes, offset: int) -> tuple[str, int]:
+    end = data.find(b"\x00", offset)
+    if end < 0:
+        raise ValueError("unterminated cstring")
+    return data[offset:end].decode("utf-8", "replace"), end + 1
+
+
+def parse_bson_value(data: bytes, value_type: int, offset: int) -> tuple[Any, int]:
+    if value_type == 0x01:
+        return struct.unpack_from("<d", data, offset)[0], offset + 8
+    if value_type in {0x02, 0x0D, 0x0E}:
+        length = struct.unpack_from("<i", data, offset)[0]
+        start = offset + 4
+        if length < 1 or start + length > len(data):
+            raise ValueError("invalid string length")
+        return data[start:start + length - 1].decode("utf-8", "replace"), start + length
+    if value_type in {0x03, 0x04}:
+        value, end = parse_bson_document(data, offset)
+        return value, end
+    if value_type == 0x05:
+        length = struct.unpack_from("<i", data, offset)[0]
+        subtype = data[offset + 4] if offset + 4 < len(data) else 0
+        start = offset + 5
+        if length < 0 or start + length > len(data):
+            raise ValueError("invalid binary length")
+        raw = data[start:start + length]
+        return {"$binary_subtype": subtype, "sha256": hashlib.sha256(raw).hexdigest(), "size": length, "preview_hex": raw[:64].hex()}, start + length
+    if value_type == 0x07:
+        return data[offset:offset + 12].hex(), offset + 12
+    if value_type == 0x08:
+        return bool(data[offset]), offset + 1
+    if value_type in {0x09, 0x11, 0x12}:
+        return struct.unpack_from("<q", data, offset)[0], offset + 8
+    if value_type == 0x0A:
+        return None, offset
+    if value_type == 0x0B:
+        pattern, offset = bson_cstring(data, offset)
+        options, offset = bson_cstring(data, offset)
+        return {"$regex": pattern, "options": options}, offset
+    if value_type == 0x10:
+        return struct.unpack_from("<i", data, offset)[0], offset + 4
+    if value_type == 0x13:
+        length = struct.unpack_from("<i", data, offset)[0]
+        start = offset + 4
+        if length < 0 or start + length > len(data):
+            raise ValueError("invalid decimal length")
+        return {"$decimal128_hex": data[start:start + length].hex()}, start + length
+    # Rare/min/max key and unsupported types are deliberately not guessed.
+    raise ValueError(f"unsupported bson type {value_type:#x}")
+
+
+def parse_bson_document(data: bytes, offset: int = 0, max_elements: int = 500) -> tuple[dict[str, Any], int]:
+    if offset + 4 > len(data):
+        raise ValueError("truncated bson")
+    length = struct.unpack_from("<i", data, offset)[0]
+    if length < 5 or offset + length > len(data):
+        raise ValueError("invalid bson length")
+    end = offset + length
+    cursor = offset + 4
+    result: dict[str, Any] = {}
+    elements = 0
+    while cursor < end - 1 and elements < max_elements:
+        value_type = data[cursor]
+        cursor += 1
+        name, cursor = bson_cstring(data, cursor)
+        value, cursor = parse_bson_value(data, value_type, cursor)
+        result[name] = value
+        elements += 1
+    return result, end
+
+
+def encode_cursor_document_preview(value: Any, limit: int = 2000) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=False, default=str)[:limit]
+    except Exception:
+        return str(value)[:limit]
+
+
+def parse_mongo_wire_messages(data: bytes, max_messages: int = 1000) -> list[dict[str, Any]]:
+    rows = []
+    pos = 0
+    while pos + 16 <= len(data) and len(rows) < max_messages:
+        length, request_id, response_to, opcode = struct.unpack_from("<iiii", data, pos)
+        if length < 16 or pos + length > len(data):
+            break
+        payload = data[pos + 16:pos + length]
+        row: dict[str, Any] = {"offset": pos, "message_size": length, "request_id": request_id, "response_to": response_to, "opcode": opcode}
+        try:
+            if opcode == 2004 and len(payload) >= 8:
+                flags = struct.unpack_from("<i", payload, 0)[0]
+                collection, cursor = bson_cstring(payload, 4)
+                if cursor + 8 <= len(payload):
+                    skip, count = struct.unpack_from("<ii", payload, cursor)
+                    row.update({"protocol_op": "op_query", "collection": collection, "flags": flags, "skip": skip, "return_count": count})
+                    try:
+                        query, _ = parse_bson_document(payload, cursor + 8)
+                        row["query"] = query
+                        row["query_preview"] = encode_cursor_document_preview(query)
+                    except Exception as exc:
+                        row["query_parse_error"] = str(exc)[:200]
+            elif opcode == 2013 and len(payload) >= 5:
+                flags = struct.unpack_from("<i", payload, 0)[0]
+                cursor = 4
+                sections = []
+                while cursor < len(payload):
+                    kind = payload[cursor]
+                    cursor += 1
+                    if kind == 0:
+                        document, cursor = parse_bson_document(payload, cursor)
+                        sections.append({"kind": "body", "document": document})
+                    elif kind == 1 and cursor + 4 <= len(payload):
+                        section_size = struct.unpack_from("<i", payload, cursor)[0]
+                        section_end = min(len(payload), cursor + section_size)
+                        identifier, doc_cursor = bson_cstring(payload, cursor + 4)
+                        documents = []
+                        while doc_cursor + 4 < section_end and len(documents) < 20:
+                            try:
+                                document, doc_cursor = parse_bson_document(payload, doc_cursor)
+                                documents.append(document)
+                            except Exception:
+                                break
+                        sections.append({"kind": "document-sequence", "identifier": identifier, "documents": documents})
+                        cursor = section_end
+                    else:
+                        break
+                row.update({"protocol_op": "op_msg", "flags": flags, "sections": sections})
+                body = next((section.get("document") for section in sections if section.get("kind") == "body"), {})
+                if isinstance(body, dict):
+                    row["command_preview"] = encode_cursor_document_preview(body)
+                    for key in ("find", "insert", "update", "delete", "aggregate", "count", "distinct", "findAndModify"):
+                        if key in body:
+                            row["command"] = key
+                            row["collection"] = str(body.get(key) or "")
+                            break
+                    if body.get("$db"):
+                        row["database"] = str(body.get("$db"))
+        except Exception as exc:
+            row["parse_error"] = str(exc)[:200]
+        rows.append(row)
+        pos += length
+    return rows
+
+
+def analyze_mongodb_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if 27017 not in {sport, dport} or not data:
+            continue
+        parsed = parse_mongo_wire_messages(data)
+        if not parsed:
+            continue
+        for message in parsed[:1000]:
+            row = {"kind": "mongodb_wire_message", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, **message}
+            if row.get("command") or row.get("query_preview"):
+                row["kind"] = "mongodb_command"
+                row["answer_candidate"] = row.get("command_preview") or row.get("query_preview", "")
+            row["manual_next_step"] = "Mongo wire framing and BSON command/query documents are decoded conservatively. Response document contents may be compressed or split across messages; use request/response IDs and raw stream exports for full continuation before treating values as authoritative."
+            rows.append(row)
+    return rows
+
+
 POSTGRES_MESSAGE_NAMES = {"Q": "simple-query", "P": "parse", "B": "bind", "E": "execute-or-error", "D": "describe-or-data-row", "C": "close-or-command-complete", "S": "sync-or-parameter-status", "X": "terminate", "p": "password-message", "R": "authentication", "T": "row-description", "Z": "ready-for-query"}
 
 
@@ -5995,6 +6157,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         indicators.extend(postgres_rows)
         mysql_rows = analyze_mysql_streams(assembled)
         indicators.extend(mysql_rows)
+        mongodb_rows = analyze_mongodb_streams(assembled)
+        indicators.extend(mongodb_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -6109,6 +6273,10 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_postgres_protocol.jsonl", postgres_rows)
         if mysql_rows:
             write_jsonl(object_dir.parent / "network_mysql_protocol.jsonl", mysql_rows)
+        if mongodb_rows:
+            write_jsonl(object_dir.parent / "network_mongodb_protocol.jsonl", mongodb_rows)
+    stats["mongodb_rows"] = len(mongodb_rows)
+    stats["mongodb_commands"] = sum(1 for row in mongodb_rows if row.get("kind") == "mongodb_command")
     stats["postgres_rows"] = len(postgres_rows)
     stats["postgres_queries"] = sum(1 for row in postgres_rows if row.get("kind") == "postgres_query")
     stats["mysql_rows"] = len(mysql_rows)
