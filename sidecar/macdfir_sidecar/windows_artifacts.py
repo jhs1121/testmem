@@ -53,6 +53,7 @@ OUTPUT_TABLES = {
     "windows_onedrive_sync.jsonl": ("windows_onedrive_sync", "OneDrive Sync Events"),
     "windows_recall.jsonl": ("windows_recall", "Windows Recall Analysis"),
     "windows_teams.jsonl": ("windows_teams", "Microsoft Teams Forensics"),
+    "windows_hello_pin.jsonl": ("windows_hello_pin", "Windows Hello PIN Analysis"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

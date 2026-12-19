@@ -122,6 +122,14 @@ except ImportError:
         analyze_teams_records = None
 
 try:
+    from .winhello_forensics import scan_winhello
+except ImportError:
+    try:
+        from winhello_forensics import scan_winhello
+    except ImportError:
+        scan_winhello = None
+
+try:
     from .browser_cache import scan_browser_caches
 except ImportError:
     try:
@@ -4685,6 +4693,7 @@ def main() -> int:
         "onedrive_sync": output_dir / "windows_onedrive_sync.jsonl",
         "recall": output_dir / "windows_recall.jsonl",
         "teams": output_dir / "windows_teams.jsonl",
+        "winhello": output_dir / "windows_hello_pin.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4707,7 +4716,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -5052,6 +5061,31 @@ def main() -> int:
         except Exception as exc:
             errors.append({"path": str(input_path), "error": f"Windows Recall scan failed: {exc}"[:500]})
 
+    winhello_summary: dict[str, Any] = {}
+    if scan_winhello is not None and input_path.is_dir():
+        try:
+            has_ngc_layout = any(part.lower() == "ngc" for part in input_path.parts)
+            if not has_ngc_layout:
+                checked = 0
+                for path in input_path.rglob("*"):
+                    checked += 1
+                    if checked > 8000:
+                        break
+                    try:
+                        depth = len(path.relative_to(input_path).parts)
+                    except ValueError:
+                        continue
+                    if depth > 9:
+                        continue
+                    if path.is_dir() and path.name.lower() == "ngc":
+                        has_ngc_layout = True
+                        break
+            if has_ngc_layout:
+                winhello_rows, winhello_summary = scan_winhello(input_path, output_dir / "windows_hello_pin")
+                row_counts["winhello"] += append_jsonl(output_paths["winhello"], iter(winhello_rows))
+        except Exception as exc:
+            errors.append({"path": str(input_path), "error": f"Windows Hello PIN scan failed: {exc}"[:500]})
+
     dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
     if dpapi_chromium_handoff.get("generated"):
         handoff_rows = [dpapi_chromium_handoff]
@@ -5097,6 +5131,7 @@ def main() -> int:
         "windows_onedrive_sync.jsonl": row_counts["onedrive_sync"],
         "windows_recall.jsonl": row_counts["recall"],
         "windows_teams.jsonl": row_counts["teams"],
+        "windows_hello_pin.jsonl": row_counts["winhello"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -5167,6 +5202,11 @@ def main() -> int:
         "teams_calls": teams_summary.get("calls", 0),
         "teams_contacts": teams_summary.get("contacts", 0),
         "teams_handoff_md": teams_summary.get("handoff_md", ""),
+        "winhello_rows": row_counts["winhello"],
+        "winhello_pin_protectors": winhello_summary.get("pin_protectors", 0),
+        "winhello_hashcat_rows": winhello_summary.get("hashcat_rows", 0),
+        "winhello_hashcat_path": winhello_summary.get("hashcat_path", ""),
+        "winhello_handoff_md": winhello_summary.get("handoff_md", ""),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),

@@ -1,0 +1,28 @@
+{
+  "name": "Windows Hello PIN NGC forensic validation",
+  "fixture": "synthetic offline Windows directory with GUID NGC protector, software provider, matching crafted CryptoKeys entry and prerequisite hives",
+  "status": "passed",
+  "upstream_extractor": "scripts/winhello2hashcat.py vendored from Banaanhangwagen/WINHELLO2hashcat; source header states MIT license and credits tijldeneut dpapilab-ng research",
+  "validated_capabilities": [
+    "offline Windows root inference",
+    "NGC GUID enumeration",
+    "SID/provider/key GUID UTF-16 metadata extraction",
+    "Protectors/1 timestamp parsing best effort",
+    ".dat metadata hash/size inventory",
+    "CryptoKeys field structure parsing",
+    "matching key GUID to protector",
+    "software vs TPM/platform provider classification",
+    "mandatory SYSTEM/SECURITY/system-masterkey prerequisite detection",
+    "optional WINHELLO2hashcat invocation",
+    "hashcat mode 28100 controlled export"
+  ],
+  "secret_handling": [
+    "full $WINHELLO$ lines are never written to JSONL because they embed DPAPI key material",
+    "controlled-secret-material directory chmod 700",
+    "hashcat/stdout files chmod 600",
+    "JSON rows contain SHA256 and hex lengths for embedded components",
+    "manual handoff warns not to paste controlled lines into reports"
+  ],
+  "tests": "3 passed in test_winhello_forensics.py",
+  "limits": "No real decrypted Windows Hello hash fixture is public in the current corpus; extractor orchestration and structural parsing are validated, but cryptographic end-to-end recovery still needs a real software-protected non-TPM sample"
+}
