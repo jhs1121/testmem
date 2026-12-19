@@ -117,10 +117,26 @@ try:
 
     def ffprobe_info(path):
         try:
-            completed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,sample_rate,channels", "-of", "json", path], capture_output=True, text=True, timeout=8)
+            completed = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,size,bit_rate:format_tags:stream=index,codec_type,codec_name,width,height,sample_rate,channels", "-of", "json", path], capture_output=True, text=True, timeout=8)
             return json.loads(completed.stdout or "{}") if completed.returncode == 0 else {}
         except Exception:
             return {}
+
+    def apply_container_tag_candidates(row):
+        tags = ((row.get("format") or {}).get("tags") or {}) if isinstance(row.get("format"), dict) else {}
+        if not tags:
+            return row
+        normalized = {str(key): str(value) for key, value in tags.items()}
+        row["format_tags"] = normalized
+        flags = []
+        for key, value in normalized.items():
+            flags.extend(re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", value))
+        flags = list(dict.fromkeys(flags))[:8]
+        if flags:
+            row["metadata_flag_candidates"] = flags
+            row["answer_candidate"] = row.get("answer_candidate") or flags[0]
+            row["metadata_manual_next_step"] = "Container metadata is verbatim ffprobe evidence, not file-content proof. Inspect the tag name/value, muxer and timestamps in ffprobe/exiftool before attribution; metadata is trivially editable but often competition-intentional."
+        return row
 
     def decode_pcm(path, seconds=60, rate=22050):
         command = ["ffmpeg", "-v", "error", "-t", str(seconds), "-i", path, "-vn", "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"]
@@ -318,6 +334,134 @@ try:
             "dual_tone_nibble_combined_path": combined_path,
             "dual_tone_nibble_manual_next_step": "Inspect dual_tone_symbols.csv and the exported .bin blocks. The modem layer is decoded to raw bytes; synchronization bytes, compression, checksums, or higher-level text still require manual/protocol analysis rather than being guessed.",
         }
+
+    def decode_two_tone_bitstream(path):
+        """Decode alternating two-frequency binary audio into manual bitstream intermediates."""
+        import numpy as np
+        rate = 48000
+        try:
+            streams = ffprobe_info(path).get("streams") or []
+            for stream in streams:
+                if stream.get("codec_type") == "audio" and int(stream.get("sample_rate") or 0) >= 16000:
+                    rate = min(48000, int(stream.get("sample_rate") or rate))
+                    break
+        except Exception:
+            pass
+        pcm = decode_pcm(path, seconds=180, rate=rate)
+        if len(pcm) < rate:
+            return {}
+        samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        frame = max(256, int(rate * 0.03))
+        hop = max(64, int(rate * 0.01))
+        count = (len(samples) - frame) // hop + 1
+        if count < 32:
+            return {}
+        rms = np.empty(count, dtype=np.float32)
+        for index in range(count):
+            segment = samples[index * hop:index * hop + frame]
+            rms[index] = np.sqrt(np.mean(segment * segment))
+        noise = float(np.percentile(rms, 30))
+        tone = float(np.percentile(rms, 90))
+        if tone <= noise * 1.25:
+            return {}
+        threshold = noise + (tone - noise) * 0.35
+        active = rms > threshold
+        raw_groups = []
+        start = None
+        for index, is_active in enumerate(active):
+            if is_active and start is None:
+                start = index
+            elif not is_active and start is not None:
+                raw_groups.append((start, index))
+                start = None
+        if start is not None:
+            raw_groups.append((start, len(active)))
+        groups = []
+        for group in raw_groups:
+            if groups and group[0] - groups[-1][1] <= 3:
+                groups[-1] = (groups[-1][0], group[1])
+            else:
+                groups.append(group)
+        symbols = []
+        for first, last in groups:
+            duration = (last - first) * hop / rate
+            if not 0.04 <= duration <= 0.8:
+                continue
+            start_sample = first * hop
+            length = (last - first) * hop
+            center_start = int(start_sample + length * 0.25)
+            center_end = int(start_sample + length * 0.75)
+            if center_end - center_start < 64:
+                continue
+            segment = samples[center_start:center_end] * np.hanning(center_end - center_start)
+            spectrum = np.abs(np.fft.rfft(segment))
+            frequencies = np.fft.rfftfreq(center_end - center_start, 1.0 / rate)
+            order = np.argsort(spectrum)[::-1]
+            frequency = None
+            strongest = float(spectrum[order[0]]) if len(order) else 0.0
+            for index in order[:40]:
+                if 400 <= frequencies[index] <= 1100 and spectrum[index] >= strongest * 0.25:
+                    frequency = float(frequencies[index])
+                    break
+            if frequency is None:
+                mask = (frequencies > 300) & (frequencies < 3000)
+                if not np.any(mask):
+                    continue
+                frequency = float(frequencies[mask][np.argmax(spectrum[mask])])
+            symbols.append({"start_seconds": round(first * hop / rate, 5), "end_seconds": round(last * hop / rate, 5), "duration_seconds": round(duration, 5), "frequency_hz": round(frequency, 3)})
+        if len(symbols) < 16:
+            return {}
+        frequencies = np.array([symbol["frequency_hz"] for symbol in symbols], dtype=np.float32)
+        midpoint = float(np.median(frequencies))
+        low_values = frequencies[frequencies <= midpoint]
+        high_values = frequencies[frequencies > midpoint]
+        if not len(low_values) or not len(high_values):
+            return {}
+        low_frequency = float(np.mean(low_values))
+        high_frequency = float(np.mean(high_values))
+        separation = high_frequency - low_frequency
+        if separation < 40:
+            return {}
+        for symbol in symbols:
+            symbol["bit_high_is_one"] = 1 if abs(symbol["frequency_hz"] - high_frequency) <= abs(symbol["frequency_hz"] - low_frequency) else 0
+        bits = "".join(str(symbol["bit_high_is_one"]) for symbol in symbols)
+        safe_name = os.path.basename(path).replace("/", "_")
+        csv_path = os.path.join(output_dir, f"two_tone_bitstream_symbols_{safe_name}.csv")
+        with open(csv_path, "w", encoding="utf-8") as handle:
+            handle.write("start_seconds,end_seconds,duration_seconds,frequency_hz,bit_high_is_one\n")
+            for symbol in symbols:
+                handle.write(f"{symbol['start_seconds']},{symbol['end_seconds']},{symbol['duration_seconds']},{symbol['frequency_hz']},{symbol['bit_high_is_one']}\n")
+        variants = []
+        variant_specs = []
+        for inverted in (False, True):
+            variant_bits = "".join(str(1 - int(bit)) for bit in bits) if inverted else bits
+            for bit_order in ("msb", "lsb"):
+                data = bytearray()
+                for offset in range(0, len(variant_bits) // 8 * 8, 8):
+                    chunk = variant_bits[offset:offset + 8]
+                    value = int(chunk, 2) if bit_order == "msb" else int(chunk[::-1], 2)
+                    data.append(value)
+                variant_specs.append((inverted, bit_order, bytes(data)))
+        best_score = -1.0
+        for variant_index, (inverted, bit_order, data) in enumerate(variant_specs, 1):
+            variant_path = os.path.join(output_dir, f"two_tone_{'inverted' if inverted else 'normal'}_{bit_order}_{safe_name}.bin")
+            with open(variant_path, "wb") as handle:
+                handle.write(data)
+            text = data.decode("utf-8", "replace")
+            printable_count = sum(byte in printable for byte in data)
+            ratio = printable_count / max(1, len(data))
+            flags = list(dict.fromkeys(re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", text)))[:8]
+            score = ratio + len(flags) * 5
+            best_score = max(best_score, score)
+            variants.append({"variant_index": variant_index, "inverted": inverted, "bit_order": bit_order, "path": variant_path, "sha256": hashlib.sha256(data).hexdigest(), "payload_bytes": len(data), "printable_ratio": round(ratio, 4), "preview": text[:300], "flag_candidates": flags, "answer_candidate": flags[0] if flags else "", "score": round(score, 3)})
+        variants.sort(key=lambda item: item["score"], reverse=True)
+        best = variants[0] if variants else {}
+        result = {"two_tone_bitstream_symbol_count": len(symbols), "two_tone_low_frequency_hz": round(low_frequency, 3), "two_tone_high_frequency_hz": round(high_frequency, 3), "two_tone_frequency_separation_hz": round(separation, 3), "two_tone_bit_count": len(bits), "two_tone_bitstream_symbols_csv": csv_path, "two_tone_bitstream_variants": variants[:4], "two_tone_mapping_hypothesis": "higher-frequency tone = 1 in normal variant; inverted variant is also exported because polarity is author-defined", "two_tone_manual_next_step": "Inspect the symbol CSV and all normal/inverted MSB/LSB byte exports. Tone polarity and bit order are hypotheses, not protocol facts; validate plaintext structure, synchronization, checksums and repeated symbols before accepting a decode."}
+        if best.get("flag_candidates"):
+            result["answer_candidate"] = best["flag_candidates"][0]
+        elif best_score >= 0.75:
+            result["two_tone_best_plaintext_preview"] = best.get("preview", "")
+        return result
 
     def decode_dtmf(samples, rate):
         import numpy as np
@@ -908,6 +1052,7 @@ try:
         import numpy as np
         pcm = decode_pcm(path)
         row = {"file": path, "media_kind": "audio", **ffprobe_info(path)}
+        apply_container_tag_candidates(row)
         if len(pcm) < 2048:
             row["error"] = row.get("error") or "无法解码足够音频样本"
             return row
@@ -961,6 +1106,10 @@ try:
         tone_rows = tone_nibble_candidates(samples, 22050)
         if tone_rows:
             row["tone_nibble_candidates"] = tone_rows
+        try:
+            row.update(decode_two_tone_bitstream(path))
+        except Exception as exc:
+            row["two_tone_bitstream_error"] = str(exc)[:300]
         try:
             row.update(decode_dual_tone_nibbles(path))
         except Exception as exc:
@@ -1224,6 +1373,7 @@ try:
 
     def video_features(path):
         row = {"file": path, "media_kind": "video", **ffprobe_info(path)}
+        apply_container_tag_candidates(row)
         try:
             row.update(analyze_mp4_atoms(path))
         except Exception as exc:

@@ -1,0 +1,14 @@
+{
+  "source": "DoD Sentinel Cyber 2025 public forensic fixtures: Behind the beat/message.mp3 and Listening post/radio.wav, with public writeups documenting the intended transforms.",
+  "validated": [
+    "ffprobe format_tags are preserved verbatim. The MP3 encoded_by tag exactly recovers C1{metadata_tells_more}; editable-metadata caveat is included instead of treating metadata as attribution proof.",
+    "Listening post radio.wav is segmented into exactly 256 active tone symbols using adaptive RMS energy thresholding.",
+    "Lower strong spectral peaks cluster at 697.074 Hz and 943.167 Hz; high=1 mapping reproduces the writeup transcript exactly, but both normal and inverted polarity variants are exported because polarity is author-defined.",
+    "Inverted MSB-first bytes decode exactly to C1{r4d1o_k1ll3d_th3_t0rb1a_st4r}; normal MSB and both LSB variants remain byte-exact manual intermediates with SHA256 and printable ratios.",
+    "Per-symbol start/end/duration/frequency/bit CSV is exported for audit and manual correction."
+  ],
+  "tests": "test_audio_metadata_and_two_tone.py: 2 passed in 19.86s.",
+  "caveats": [
+    "Two-tone decoder assumes separated active tone bursts and two dominant fundamental frequencies; simultaneous multi-tone modem alphabets remain handled separately by the nibble decoder."
+  ]
+}
