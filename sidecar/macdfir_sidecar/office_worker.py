@@ -222,6 +222,27 @@ def xor_bruteforce_candidates(data: bytes, source: str, limit: int = 8) -> list[
     return rows[:limit]
 
 
+def text_printable_ratio(text: str) -> float:
+    if not text:
+        return 0.0
+    return sum(character.isprintable() or character in "\t\r\n" for character in text) / len(text)
+
+
+def decoded_text_candidate(data: bytes) -> tuple[str, str, float]:
+    candidates = [("utf-8", data.decode("utf-8", "replace"))]
+    if len(data) >= 4:
+        candidates.append(("utf-16le", data.decode("utf-16le", "replace")))
+        candidates.append(("utf-16be", data.decode("utf-16be", "replace")))
+    best_encoding, best_text, best_score = "utf-8", candidates[0][1], 0.0
+    for encoding, text in candidates:
+        replacement_penalty = text.count("\ufffd") / max(1, len(text))
+        control_penalty = sum((ord(character) < 32 and character not in "\t\r\n") for character in text) / max(1, len(text))
+        score = text_printable_ratio(text) - replacement_penalty - control_penalty * 2
+        if score > best_score:
+            best_encoding, best_text, best_score = encoding, text, score
+    return best_encoding, best_text, max(0.0, best_score)
+
+
 def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
     rows = []
     assignments: dict[str, str] = {}
@@ -238,14 +259,17 @@ def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
             if len(compact) >= 8 and len(compact) % 4 == 0 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact):
                 try:
                     decoded = base64.b64decode(compact, validate=True)
-                    rows.append({"kind": "vba_base64_decode", "file": source_file, "module": module, "variable": target, "decoded_hex": decoded.hex()[:1000], "decoded_preview": decoded.decode("utf-8", "replace")[:1000], "printable_ratio": round(printable_score(decoded), 4)})
+                    encoding, preview, score = decoded_text_candidate(decoded)
+                    rows.append({"kind": "vba_base64_decode", "file": source_file, "module": module, "variable": target, "decoded_hex": decoded.hex()[:1000], "decoded_preview": preview[:1000], "decoded_encoding": encoding, "printable_ratio": round(score, 4), "flags": re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,30}\{[ -~]{3,200}\}", preview)})
                     rows.extend(xor_bruteforce_candidates(decoded, f"{source_file}:{module}:{target}"))
                 except Exception:
                     pass
     import base64
     seen_literal_decodes = set()
-    for quoted_match in re.finditer(r'"([^"]{20,1200})"', code):
+    for quoted_match in re.finditer(r'"([^"]{0,1200})"', code):
         quoted_literal = quoted_match.group(1)
+        if len(quoted_literal) < 20:
+            continue
         for literal_match in re.finditer(r"[A-Za-z0-9+/=_-]{20,1000}", quoted_literal):
             literal = literal_match.group(0)
             compact = re.sub(r"\s+", "", literal)
@@ -256,8 +280,7 @@ def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
                 decoded = base64.b64decode(padded.replace("-", "+").replace("_", "/"), validate=False)
             except Exception:
                 continue
-            score = printable_score(decoded)
-            preview = decoded.decode("utf-8", "replace")
+            encoding, preview, score = decoded_text_candidate(decoded)
             flags = re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,30}\{[\x20-\x7e]{3,200}\}", preview)
             if score < 0.72 and not flags:
                 continue
@@ -265,7 +288,7 @@ def analyze_vba_code(code: str, module: str, source_file: str) -> list[dict]:
             if key in seen_literal_decodes:
                 continue
             seen_literal_decodes.add(key)
-            rows.append({"kind": "vba_literal_base64_decode", "file": source_file, "module": module, "literal_preview": literal[:160], "decoded_hex": decoded.hex()[:1000], "decoded_preview": preview[:1000], "printable_ratio": round(score, 4), "flags": flags, "manual_next_step": "Treat decoded macro literals as hypotheses: VBA stomping/decoy source can intentionally disagree with hidden P-code, so corroborate with pcodedmp output and document behavior before using them as answers."})
+            rows.append({"kind": "vba_literal_base64_decode", "file": source_file, "module": module, "literal_preview": literal[:160], "decoded_hex": decoded.hex()[:1000], "decoded_preview": preview[:1000], "decoded_encoding": encoding, "printable_ratio": round(score, 4), "flags": flags, "manual_next_step": "Treat decoded macro literals as hypotheses: VBA stomping/decoy source can intentionally disagree with hidden P-code, so corroborate with pcodedmp output and document behavior before using them as answers."})
 
     arrays: dict[str, list[int]] = {}
     # Numeric arrays are a common macro payload encoding. Preserve both raw values and

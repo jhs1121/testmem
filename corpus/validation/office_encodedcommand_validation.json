@@ -1,0 +1,10 @@
+{
+  "source": "tinhatinh/CTFWU SunshineCTF 2026 nas-coal public fixture gem_collection.pptm",
+  "validated": [
+    "VBA quoted-string parsing no longer skips long literals after a short earlier quoted string (for example Attribute VB_Name), which previously misaligned quote pairs and hid macro payloads.",
+    "Base64 literals are decoded as UTF-8, UTF-16LE and UTF-16BE candidates and ranked by printable/control/replacement-character quality, covering PowerShell -EncodedCommand UTF-16LE.",
+    "The public pptm MediaCache macro decoded exactly to the PowerShell payload containing sun{yup_issa_gem}; rows preserve literal preview, encoding, printable ratio, decoded preview and flags while macro execution remains unnecessary.",
+    "Manual caveats continue to warn that VBA source and P-code can disagree and must be corroborated rather than blindly executed."
+  ],
+  "tests": "Public nas-coal office test: 1 passed in media-tools environment."
+}
