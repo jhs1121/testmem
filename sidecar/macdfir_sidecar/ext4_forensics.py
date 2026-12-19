@@ -24,13 +24,17 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
             handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
 
-def looks_like_ext4_image(path: Path) -> bool:
+def looks_like_ext4_at_offset(path: Path, byte_offset: int = 0) -> bool:
     try:
         with path.open("rb") as handle:
-            handle.seek(1024 + 0x38)
+            handle.seek(byte_offset + 1024 + 0x38)
             return handle.read(2) == b"\x53\xef"
     except OSError:
         return False
+
+
+def looks_like_ext4_image(path: Path) -> bool:
+    return looks_like_ext4_at_offset(path, 0)
 
 
 class Ext4Image:

@@ -15,7 +15,7 @@ from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
-from .ext4_forensics import looks_like_ext4_image, scan_ext4_image
+from .ext4_forensics import looks_like_ext4_at_offset, looks_like_ext4_image, scan_ext4_image
 from .jobs import create_job, update_job
 from .toolchain import install_marker, load_manifests, venv_python
 
@@ -59,26 +59,23 @@ def evidence_container_path(evidence_path: Path) -> str:
 def parse_partitions(mmls_output: str) -> list[dict[str, Any]]:
     partitions = []
     for line in mmls_output.splitlines():
+        tokens = line.split()
+        parsed_modern = False
+        if len(tokens) >= 6 and tokens[0].rstrip(":").isdigit() and not ("meta" in tokens[1].lower() or "-------" in tokens[1]):
+            numeric_index = 2 if len(tokens) > 4 else 1
+            if len(tokens) > numeric_index + 2 and all(token.isdigit() for token in tokens[numeric_index:numeric_index + 3]):
+                start, end, length = (int(tokens[numeric_index]), int(tokens[numeric_index + 1]), int(tokens[numeric_index + 2]))
+                description = " ".join(tokens[numeric_index + 3:]) or "filesystem partition"
+                if end > start and length > 0 and "unallocated" not in description.lower():
+                    partitions.append({"offset_sectors": start, "end_sector": end, "length_sectors": length, "description": description.strip(), "raw": line.strip()})
+                    parsed_modern = True
+        if parsed_modern:
+            continue
         legacy = PARTITION_LINE.match(line)
         if legacy:
             start, description = legacy.groups()
             partitions.append({"offset_sectors": int(start), "description": description.strip(), "raw": line.strip()})
             continue
-        tokens = line.split()
-        if len(tokens) < 6 or not tokens[0].rstrip(":").isdigit():
-            continue
-        if len(tokens) > 1 and ("meta" in tokens[1].lower() or "-------" in tokens[1]):
-            continue
-        numeric_index = 2 if len(tokens) > 4 else 1
-        if len(tokens) <= numeric_index + 2 or not all(token.isdigit() for token in tokens[numeric_index:numeric_index + 3]):
-            continue
-        start, end, length = (int(tokens[numeric_index]), int(tokens[numeric_index + 1]), int(tokens[numeric_index + 2]))
-        if end <= start or length <= 0:
-            continue
-        description = " ".join(tokens[numeric_index + 3:]) or "filesystem partition"
-        if "unallocated" in description.lower():
-            continue
-        partitions.append({"offset_sectors": start, "end_sector": end, "length_sectors": length, "description": description.strip(), "raw": line.strip()})
     return partitions
 
 
@@ -955,8 +952,40 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
 
     ext4_summary: dict[str, Any] | None = None
     try:
-        if looks_like_ext4_image(analysis_path):
-            ext4_summary = scan_ext4_image(analysis_path, output_dir / "ext4_forensics")
+        ext4_source = analysis_path
+        ext4_partition_offset = 0
+        ext4_partition_extract = ""
+        if not looks_like_ext4_image(analysis_path):
+            for partition in partition_results:
+                try:
+                    offset_bytes = int(partition.get("offset_sectors") or 0) * 512
+                    length_bytes = int(partition.get("length_sectors") or 0) * 512
+                except Exception:
+                    continue
+                if offset_bytes <= 0 or length_bytes <= 2048 or length_bytes > 512 * 1024 * 1024:
+                    continue
+                if not looks_like_ext4_at_offset(analysis_path, offset_bytes):
+                    continue
+                extract_path = output_dir / f"partition-{partition.get('offset_sectors')}.ext4"
+                remaining = length_bytes
+                with analysis_path.open("rb") as source_handle, extract_path.open("wb") as extract_handle:
+                    source_handle.seek(offset_bytes)
+                    while remaining > 0:
+                        chunk = source_handle.read(min(8 * 1024 * 1024, remaining))
+                        if not chunk:
+                            break
+                        extract_handle.write(chunk)
+                        remaining -= len(chunk)
+                ext4_source = extract_path
+                ext4_partition_offset = offset_bytes
+                ext4_partition_extract = str(extract_path)
+                break
+        if looks_like_ext4_image(ext4_source):
+            ext4_summary = scan_ext4_image(ext4_source, output_dir / "ext4_forensics")
+            ext4_summary["partition_byte_offset"] = ext4_partition_offset
+            ext4_summary["partition_extract"] = ext4_partition_extract
+            if ext4_partition_offset:
+                ext4_summary["manual_next_step"] = "ext4 structures were parsed from a byte-exact partition slice extracted out of a partitioned disk image. Offsets inside ext4 rows are relative to the start of that ext4 volume, not the whole-disk image; add partition_byte_offset for whole-disk addresses."
     except Exception as exc:
         ext4_summary = {"status": "failed", "error": str(exc)[:500]}
 
