@@ -111,7 +111,7 @@ def sniff_binary_type(path: Path) -> str:
         return "network_capture"
     if header.startswith((b"\xa3\x95", b"\xa3\x96")) and b"FMT" in header[:64]:
         return "drone_log"
-    if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS":
+    if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS" or header.startswith(b"age-encryption.org/v1\n") or header.startswith(b"-----BEGIN AGE ENCRYPTED FILE-----"):
         return "encrypted_container"
     if iso_magic == b"CD001" or header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
         return "disk_image"
@@ -178,7 +178,7 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return sniffed, metadata
     suffix = path.suffix.lower()
     lowered_name = path.name.lower()
-    if suffix in {".hc", ".tc", ".vc", ".crypt", ".encrypted"} or not suffix:
+    if suffix in {".hc", ".tc", ".vc", ".crypt", ".encrypted", ".age"} or not suffix:
         try:
             sample = path.read_bytes()[:1024 * 1024]
         except OSError:

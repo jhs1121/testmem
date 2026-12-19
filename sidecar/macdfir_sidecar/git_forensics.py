@@ -44,6 +44,13 @@ def git_command(git_dir: Path, args: list[str], timeout: int = 60) -> subprocess
     return subprocess.run(["git", f"--git-dir={git_dir}", *args], text=True, capture_output=True, timeout=timeout)
 
 
+def git_object_bytes(git_dir: Path, object_hash: str, timeout: int = 30) -> bytes:
+    result = subprocess.run(["git", f"--git-dir={git_dir}", "cat-file", object_hash], capture_output=True, timeout=timeout)
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or b"git cat-file failed").decode("utf-8", "replace")[:300])
+    return result.stdout
+
+
 def parse_log(output: str, repo: str) -> list[dict[str, Any]]:
     rows = []
     for line in output.splitlines():
@@ -191,8 +198,19 @@ def scan_git_repo(git_dir: Path, output: dict[str, list[dict[str, Any]]], max_un
             try:
                 size_result = git_command(git_dir, ["cat-file", "-s", object_hash], timeout=20)
                 row["size_bytes"] = int(size_result.stdout.strip() or 0)
-                content_result = git_command(git_dir, ["cat-file", "-p", object_hash], timeout=30)
-                row["content_preview"] = content_result.stdout[:MAX_OBJECT_CHARS]
+                raw = git_object_bytes(git_dir, object_hash, timeout=30)
+                row["content_preview"] = raw[:MAX_OBJECT_CHARS].decode("utf-8", "replace")
+                export_dir = output.get("_export_dir")
+                if export_dir is not None and len(raw) <= 20 * 1024 * 1024:
+                    target = export_dir / f"git_object_{repo_name}_{object_hash[:16]}.bin"
+                    try:
+                        target.write_bytes(raw)
+                        row["exported_path"] = str(target)
+                        row["export_sha256"] = hashlib.sha256(raw).hexdigest()
+                        row["export_size_bytes"] = len(raw)
+                        row["manual_next_step"] = "Raw object bytes are exported without executing them. Detect embedded encrypted files/archives/binary payloads from magic bytes; text preview is lossy and must not be treated as the full object when binary data is present."
+                    except OSError:
+                        pass
             except Exception as exc:
                 row["error"] = str(exc)[:300]
         object_rows.append(row)

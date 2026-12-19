@@ -1,0 +1,10 @@
+{
+  "validated_locally": true,
+  "scenario": "pyrage-generated age v1 test vectors for scrypt passphrase and X25519 identity, including an unrecognized grease stanza",
+  "scrypt_decrypt": "passed",
+  "x25519_decrypt": "passed",
+  "authentication": "file-key unwrap plus header HMAC plus per-chunk ChaCha20-Poly1305 authentication",
+  "integration": "age files are detected as encrypted_container and can be decrypted through encrypted.decrypt; plaintext is imported as new evidence and recursively triaged when requested",
+  "secret_handling": "passphrases and identity plaintext are never written to artifact rows, job output, audit rows or command lines",
+  "limitations": "scrypt work factors above 2^22 are safety-capped; post-quantum/plugin recipient types are parsed as unsupported rather than decrypted"
+}

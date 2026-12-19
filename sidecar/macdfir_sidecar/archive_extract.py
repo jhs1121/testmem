@@ -1287,6 +1287,7 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
         rows = conn.execute("SELECT storage_path FROM artifacts ORDER BY id DESC LIMIT 80").fetchall()
     except Exception:
         return []
+    positioned_fragments: dict[int, str] = {}
     for row in rows:
         if len(candidates) >= limit:
             break
@@ -1305,6 +1306,9 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
                 text = path.read_text(encoding="utf-8", errors="replace")[:8 * 1024 * 1024]
         except Exception:
             continue
+        for frag_match in re.finditer(r"(?:\[frag-(\d+)\]|frag-(\d+)\s*=)\s*[:=]?\s*([0-9a-fA-F]{8,128})", text, re.IGNORECASE):
+            position = int(frag_match.group(1) or frag_match.group(2))
+            positioned_fragments.setdefault(position, frag_match.group(3).lower())
         for match in re.finditer(r"(?:password|passphrase|secret(?:\s+key)?|密钥|密码|口令)\s*(?:is|为|是|:|：|=)?\s*[`'\"]?([^\s`'\"，。；;]{3,120})", text, re.IGNORECASE):
             token = match.group(1)
             if token.lower() not in {"password", "required", "unknown", "none", "true", "false"}:
@@ -1403,6 +1407,10 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
                 add_wordlist(token)
                 if len(wordlist_candidates) >= limit:
                     break
+    if positioned_fragments:
+        ordered_positions = sorted(positioned_fragments)
+        if ordered_positions == list(range(len(ordered_positions))):
+            add("".join(positioned_fragments[position] for position in ordered_positions))
     merged: list[str] = []
     for value in wordlist_candidates + candidates:
         if value not in merged:

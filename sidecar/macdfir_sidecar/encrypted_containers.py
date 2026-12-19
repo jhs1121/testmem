@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
+from .age_forensics import analyze_age_file, is_age_file
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
 
@@ -58,12 +59,49 @@ def decrypt_container(
     """
     if not password:
         raise ValueError("必须提供加密容器口令；口令只通过 stdin 传递，不会写入案件")
-    if os.name != "posix" or not shutil.which("cryptsetup"):
-        raise RuntimeError("当前环境缺少 cryptsetup；macOS 上建议安装 VeraCrypt 后使用原生挂载，Linux 一键环境使用 cryptsetup")
     evidence = get_evidence(case_path, evidence_id)
     source = Path(evidence["path"]).expanduser().resolve()
     if not source.is_file():
         raise RuntimeError("加密容器必须是单个文件")
+    if is_age_file(source):
+        conn = connect(case_path)
+        case_id = get_case_id(conn)
+        job_id = create_job(conn, case_id, "encrypted:decrypt-age-file", evidence_id)
+        root = Path(case_path).expanduser().resolve()
+        output_dir = root / "artifacts" / f"job_{job_id}"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        update_job(conn, job_id, status="running", progress=20, message="验证并解密 age v1 文件")
+        age_result = analyze_age_file(source, output_dir, passphrase=password, max_plaintext=max_decrypted_bytes)
+        if age_result.get("status") != "decrypted-authenticated":
+            error = str(age_result.get("error") or "age 解密失败")
+            update_job(conn, job_id, status="failed", progress=100, message="age 文件解密失败", error=error)
+            return {"job_id": job_id, "status": "failed", "error": error}
+        decrypted = Path(str(age_result["output_path"]))
+        child = import_evidence(case_path, str(decrypted), label=f"{evidence.get('label') or source.name} · age明文")
+        rows_path = Path(str(age_result["rows_path"]))
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (case_id, evidence_id, job_id, "age_decrypted_file", "age-forensics", "age Authenticated Decryption", 1, str(rows_path), utc_now(), json.dumps({"recipient": age_result.get("recipient"), "child_evidence_id": int(child["id"])}, ensure_ascii=False)),
+        )
+        conn.commit()
+        artifact_id = int(cur.lastrowid)
+        triage_summary: dict[str, Any] = {}
+        if recursive:
+            try:
+                from .triage import triage_evidence
+                child_result = triage_evidence(case_path, int(child["id"]), execute=True, depth=1)
+                triage_summary = {"category": child_result.get("category"), "artifact_count": child_result.get("artifact_count"), "errors": child_result.get("errors", [])}
+            except Exception as exc:
+                triage_summary = {"error": str(exc)[-1000:]}
+        result = {"job_id": job_id, "status": "completed", "artifact_id": artifact_id, "container_kind": "age-v1", "child_evidence_id": int(child["id"]), "decrypted_size_bytes": decrypted.stat().st_size, "recursive_triage": triage_summary, "authentication": "age file-key unwrap + header HMAC + per-chunk ChaCha20-Poly1305"}
+        update_job(conn, job_id, status="completed", progress=100, message="age 文件认证解密与分流完成", result=result)
+        audit(conn, "age_file.decrypt", {"job_id": job_id, "child_evidence_id": int(child["id"])})
+        return result
+    if os.name != "posix" or not shutil.which("cryptsetup"):
+        raise RuntimeError("当前环境缺少 cryptsetup；macOS 上建议安装 VeraCrypt 后使用原生挂载，Linux 一键环境使用 cryptsetup")
     if source.stat().st_size > max_decrypted_bytes:
         raise RuntimeError(f"容器超过解密导出限额 {max_decrypted_bytes} 字节；请调整限额或分段分析")
     conn = connect(case_path)

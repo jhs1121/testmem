@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .analysis import build_timeline, generate_report
+from .age_forensics import is_age_file
 from .archive_extract import artifact_password_candidates, extract_archive
 from .android_backup import extract_android_backup
 from .apk_analysis import run_apk_analysis
@@ -537,8 +538,22 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("log_correlation", run_log_correlation, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
     elif category == "encrypted_container":
+        attempted_password = bool(container_password)
+        decryption = None
         if container_password:
             decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, container_password, False, False, None, False)
+        else:
+            try:
+                source_path = Path(str(evidence.get("path") or ""))
+                if is_age_file(source_path):
+                    for candidate in artifact_password_candidates(case_path, limit=20):
+                        attempted_password = True
+                        decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, candidate, False, False, None, False)
+                        if decryption and decryption.get("ok") and ((decryption.get("output") or {}).get("status") == "completed"):
+                            break
+            except Exception:
+                decryption = None
+        if decryption:
             child_id = ((decryption or {}).get("output") or {}).get("child_evidence_id")
             if child_id and depth < 3:
                 child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
