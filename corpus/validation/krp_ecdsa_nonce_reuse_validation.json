@@ -1,0 +1,11 @@
+{
+  "source": "Vernit185/the-silent-conch public challenge repository, artifacts/seal11-relay-telemetry.pcap",
+  "validated": [
+    "TCP application stream containing KRP/1.1 magic is now framed byte-exactly and exported for external review.",
+    "KEY_EXCHANGE_ANNOUNCE metadata, transaction signatures and decoy classes are preserved as structured rows.",
+    "Cross-key r collisions are explicitly classified as decoys; identical same-message repeats are classified as retransmissions rather than exploitable reuse.",
+    "Distinct same-key/same-r messages produce domain-separated z1/z2 digest intermediates and ECDSA P-256 sign-permutation recovery.",
+    "The public fixture recovered the protocol private key only after public-key validation; plaintext key is a chmod 600 controlled export while rows retain hashes and the exact next-step rationale."
+  ],
+  "tests": "Public fixture test: 1 passed."
+}

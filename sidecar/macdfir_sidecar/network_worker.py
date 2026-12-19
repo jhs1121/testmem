@@ -5467,6 +5467,165 @@ def ldap_text_strings(data: bytes, limit: int = 20) -> list[str]:
     return values
 
 
+KRP_DOMAIN = b"KRP-V1.1-AUTH:"
+NIST_P256_ORDER = int("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", 16)
+
+
+def krp_canonical_json(obj: Any) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def compute_krp_digest(action: str, timestamp: int, seq: int, payload_dict: dict[str, Any]) -> int:
+    meta = int(timestamp).to_bytes(8, "big") + int(seq).to_bytes(4, "big")
+    payload_hash = hashlib.sha256(krp_canonical_json(payload_dict)).digest()
+    return int.from_bytes(hashlib.sha256(KRP_DOMAIN + str(action).encode() + b":" + meta + b":" + payload_hash).digest(), "big")
+
+
+def parse_krp_frames(data: bytes, max_messages: int = 500) -> list[dict[str, Any]]:
+    rows = []
+    cursor = 0
+    while cursor + 8 <= len(data) and len(rows) < max_messages:
+        if data[cursor:cursor + 4] != b"KRP\x01":
+            cursor += 1
+            continue
+        length = int.from_bytes(data[cursor + 4:cursor + 8], "big")
+        end = cursor + 8 + length
+        if length <= 0 or length > 16 * 1024 * 1024:
+            cursor += 1
+            continue
+        if end > len(data):
+            rows.append({"kind": "krp_truncated_frame", "offset": cursor, "declared_length": length, "available_bytes": len(data) - cursor - 8})
+            break
+        raw = data[cursor + 8:end]
+        row: dict[str, Any] = {"kind": "krp_message", "offset": cursor, "declared_length": length, "payload_sha256": hashlib.sha256(raw).hexdigest()}
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+            row["json"] = parsed
+            row["action"] = parsed.get("action", "")
+            row["case_id"] = parsed.get("case_id") or (parsed.get("signed_message") or {}).get("case_id", "")
+        except Exception as exc:
+            row["parse_error"] = str(exc)[:200]
+            row["payload_preview_hex"] = raw[:256].hex()
+        rows.append(row)
+        cursor = end
+    return rows
+
+
+def recover_p256_nonce_reuse(z1: int, r: int, s1: int, z2: int, s2: int, public_key_hex: str) -> dict[str, Any] | None:
+    try:
+        from cryptography.hazmat.primitives.asymmetric import ec
+    except Exception:
+        return None
+    try:
+        target_x = int(public_key_hex[2:66], 16)
+        target_y = int(public_key_hex[66:130], 16)
+    except Exception:
+        return None
+    try:
+        inverse_r = pow(r, -1, NIST_P256_ORDER)
+    except ValueError:
+        return None
+    for sign1 in (1, -1):
+        for sign2 in (1, -1):
+            candidate_s1 = (sign1 * s1) % NIST_P256_ORDER
+            candidate_s2 = (sign2 * s2) % NIST_P256_ORDER
+            diff_s = (candidate_s1 - candidate_s2) % NIST_P256_ORDER
+            if not diff_s:
+                continue
+            try:
+                nonce = ((z1 - z2) * pow(diff_s, -1, NIST_P256_ORDER)) % NIST_P256_ORDER
+                private_key = ((candidate_s1 * nonce - z1) * inverse_r) % NIST_P256_ORDER
+                if not private_key:
+                    continue
+                public = ec.derive_private_key(private_key, ec.SECP256R1()).public_key().public_numbers()
+                if public.x == target_x and public.y == target_y:
+                    return {"private_key": private_key, "nonce": nonce, "sign_permutation": [sign1, sign2], "public_key_validated": True}
+            except Exception:
+                continue
+    return None
+
+
+def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    messages: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        frames = parse_krp_frames(data)
+        if not frames:
+            continue
+        stream_export = ""
+        if object_dir is not None:
+            krp_dir = object_dir / "krp_streams"
+            krp_dir.mkdir(parents=True, exist_ok=True)
+            digest = hashlib.sha256(data).hexdigest()
+            export = krp_dir / f"krp-{src}-{sport}-to-{dst}-{dport}-{digest[:12]}.bin".replace(":", "_")
+            if not export.exists():
+                export.write_bytes(data)
+            stream_export = str(export)
+        for frame in frames:
+            row = {"timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, "stream_export": stream_export, **frame}
+            rows.append(row)
+            if frame.get("json"):
+                messages.append({**frame["json"], "_network_row": row})
+    announces = [item for item in messages if item.get("action") == "KEY_EXCHANGE_ANNOUNCE"]
+    key_map = {}
+    for announce in announces:
+        for key in announce.get("keys", []) or []:
+            if key.get("kid") and key.get("public_key_hex"):
+                key_map[str(key["kid"])] = key
+    transactions = [item for item in messages if isinstance(item.get("signature"), dict) and isinstance(item.get("signed_message"), dict)]
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for tx in transactions:
+        kid = str(tx.get("kid") or "")
+        r = str((tx.get("signature") or {}).get("r") or "").lower().removeprefix("0x")
+        if kid and r:
+            grouped.setdefault((kid, r), []).append(tx)
+    for (kid, r), items in grouped.items():
+        unique_messages = {json.dumps(item.get("signed_message"), sort_keys=True) for item in items}
+        base = {"kind": "krp_nonce_reuse_analysis", "kid": kid, "r": r, "signature_count": len(items), "distinct_signed_messages": len(unique_messages)}
+        if len(items) < 2:
+            continue
+        if len(unique_messages) == 1:
+            rows.append({**base, "classification": "identical-message-retransmission", "manual_next_step": "Identical signed messages with identical r are replay/retransmission evidence, not exploitable ECDSA nonce reuse because z1-z2 and s1-s2 are both zero."})
+            continue
+        if len(items) >= 2:
+            first, second = items[0], items[1]
+            try:
+                s1 = int(str(first["signature"].get("s", "0")).removeprefix("0x"), 16)
+                s2 = int(str(second["signature"].get("s", "0")).removeprefix("0x"), 16)
+                r_int = int(r, 16)
+                m1 = first["signed_message"]
+                m2 = second["signed_message"]
+                z1 = compute_krp_digest(m1.get("action", ""), int(m1.get("timestamp", 0)), int(m1.get("seq", 0)), m1.get("payload") or {})
+                z2 = compute_krp_digest(m2.get("action", ""), int(m2.get("timestamp", 0)), int(m2.get("seq", 0)), m2.get("payload") or {})
+                key = key_map.get(kid, {})
+                recovery = recover_p256_nonce_reuse(z1, r_int, s1, z2, s2, str(key.get("public_key_hex") or ""))
+                row = {**base, "classification": "distinct-message-nonce-reuse", "z1": f"{z1:064x}", "z2": f"{z2:064x}", "first_seq": m1.get("seq"), "second_seq": m2.get("seq"), "key_role": key.get("role", ""), "public_key_hex_sha256": hashlib.sha256(str(key.get("public_key_hex") or "").encode()).hexdigest() if key else "", "manual_next_step": "Distinct messages with the same key/r are exploitable ECDSA nonce-reuse evidence. Cross-key r matches are not exploitable; identical-message repeats are retransmissions. Recovered keys are controlled cryptographic secrets and require public-key validation before use."}
+                if recovery:
+                    private_hex = f"{recovery['private_key']:064x}"
+                    row.update({"classification": "validated-ecdsa-private-key-recovered", "private_key_sha256": hashlib.sha256(private_hex.encode()).hexdigest(), "nonce_sha256": hashlib.sha256(f"{recovery['nonce']:064x}".encode()).hexdigest(), "sign_permutation": recovery["sign_permutation"], "answer_candidate": private_hex, "manual_next_step": "ECDSA P-256 private key recovered and validated against the announced public key. The controlled plaintext export is chmod 600 and exists solely for protocol continuation such as signing proof-of-possession/JWT evidence; do not publish it unnecessarily."})
+                    if object_dir is not None:
+                        secret_dir = object_dir / "controlled_key_material"
+                        secret_dir.mkdir(parents=True, exist_ok=True)
+                        key_path = secret_dir / f"krp-{re.sub(r'[^A-Za-z0-9._-]+', '_', kid)}-p256-private-key.txt"
+                        key_path.write_text(private_hex + "\n", encoding="utf-8")
+                        try:
+                            key_path.chmod(0o600)
+                        except OSError:
+                            pass
+                        row["controlled_private_key_export"] = str(key_path)
+                rows.append(row)
+            except Exception as exc:
+                rows.append({**base, "classification": "distinct-message-nonce-reuse", "recovery_error": str(exc)[:300], "manual_next_step": "Distinct same-key same-r signatures require manual ECDSA verification/recovery; parser could not complete digest or public-key validation."})
+    cross_key = {}
+    for (kid, r), items in grouped.items():
+        cross_key.setdefault(r, set()).add(kid)
+    for r, kids in cross_key.items():
+        if len(kids) > 1:
+            rows.append({"kind": "krp_nonce_reuse_analysis", "classification": "cross-key-r-collision-decoy", "r": r, "kids": sorted(kids), "manual_next_step": "The same r across different key identifiers is a decoy for nonce-reuse recovery because ECDSA private keys differ; do not combine those equations."})
+    return rows
+
+
 QUIC_LONG_PACKET_TYPES = {0: "initial", 1: "0-rtt", 2: "handshake", 3: "retry"}
 
 
@@ -6703,6 +6862,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         indicators.extend(smb_rows)
         rdp_rows = analyze_rdp_streams(assembled, object_dir)
         indicators.extend(rdp_rows)
+        krp_rows = analyze_krp_streams(assembled, object_dir)
+        indicators.extend(krp_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -6825,6 +6986,10 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_smb2_protocol.jsonl", smb_rows)
         if rdp_rows:
             write_jsonl(object_dir.parent / "network_rdp_protocol.jsonl", rdp_rows)
+        if krp_rows:
+            write_jsonl(object_dir.parent / "network_krp_protocol.jsonl", krp_rows)
+    stats["krp_rows"] = len(krp_rows)
+    stats["krp_private_keys_recovered"] = sum(1 for row in krp_rows if row.get("classification") == "validated-ecdsa-private-key-recovered")
     stats["rdp_rows"] = len(rdp_rows)
     stats["rdp_client_cookies"] = sum(1 for row in rdp_rows if row.get("kind") == "rdp_client_cookie")
     stats["smb2_rows"] = len(smb_rows)
