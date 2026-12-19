@@ -4,6 +4,10 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from macdfir_sidecar.network_worker import analyze_tds_streams
 
 NETWORK_PYTHON = Path("/home/ubuntu/.macdfir/toolchain/venvs/network-tools/bin/python")
 WORKER = Path(__file__).resolve().parents[1] / "macdfir_sidecar" / "network_worker.py"
@@ -64,6 +68,29 @@ class NetworkTdsMssqlTest(unittest.TestCase):
             self.assertIn("xp_cmdshell", batch["sql_text_preview"])
             indicators = [json.loads(line) for line in (out / "network_attack_indicators.jsonl").open(encoding="utf-8")]
             self.assertTrue(any(row.get("type") == "mssql_tds_login_password_obfuscation_recovered" for row in indicators))
+
+    def test_tls_noise_on_non_tds_port_is_not_carved_as_tds(self):
+        tls_noise = b"" + bytes(range(256)) * 4 + tds_packet(16, login7_payload())
+        streams = {
+            ("140.82.118.4", 443, "192.168.170.159", 42174, "TCP"): {
+                ("140.82.118.4", 443, "192.168.170.159", 42174): [{"seq": 1, "payload": tls_noise, "timestamp": "t", "index": 1}]
+            }
+        }
+        rows, secrets = analyze_tds_streams(streams)
+        self.assertEqual(rows, [])
+        self.assertEqual(secrets, [])
+
+    def test_valid_login_on_nonstandard_port_still_scans(self):
+        payload = tds_packet(16, login7_payload())
+        streams = {
+            ("10.0.0.5", 40000, "10.0.0.10", 11433, "TCP"): {
+                ("10.0.0.5", 40000, "10.0.0.10", 11433): [{"seq": 1, "payload": payload, "timestamp": "t", "index": 1}]
+            }
+        }
+        rows, secrets = analyze_tds_streams(streams)
+        self.assertTrue(any(row.get("kind") == "tds_login7" for row in rows))
+        self.assertEqual(secrets[0]["password"], "Passw0rd!")
+
 
 
 if __name__ == "__main__":

@@ -9440,6 +9440,20 @@ def scan_tds_payload(data: bytes, src: str, sport: Any, dst: str, dport: Any, ti
     return rows, secrets
 
 
+def plausible_tds_stream_start(data: bytes) -> bool:
+    if len(data) < 8 or data[0] not in {16, 18} or data[1] not in {0, 1}:
+        return False
+    length = int.from_bytes(data[2:4], "big")
+    if length < 8 or length > len(data) or length > 65535:
+        return False
+    if len(data) == length:
+        return True
+    if len(data) < length + 8:
+        return length >= 16
+    next_length = int.from_bytes(data[length + 2:length + 4], "big") if length + 4 <= len(data) else 0
+    return data[length] in TDS_TYPE_NAMES and data[length + 1] in {0, 1} and 8 <= next_length <= 65535 and length + next_length <= len(data)
+
+
 def analyze_tds_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     rows: list[dict[str, Any]] = []
     secrets: list[dict[str, Any]] = []
@@ -9450,7 +9464,8 @@ def analyze_tds_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], lis
             if len(data) < 8 or len(data) > 128 * 1024 * 1024:
                 continue
             src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
-            if 1433 not in ports and b"TDS" not in data[:4096] and not any(data[index] == 16 and int.from_bytes(data[index + 2:index + 4], "big") < 32768 for index in range(max(0, min(len(data) - 8, 512)))):
+            direction_ports = {int(sport or 0), int(dport or 0)}
+            if 1433 not in ports and 1433 not in direction_ports and not plausible_tds_stream_start(data):
                 continue
             timestamp = min((str(item.get("timestamp", "")) for item in segments), default="")
             local_rows, local_secrets = scan_tds_payload(data, src, sport, dst, dport, timestamp)

@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-19T00:00:00Z",
+  "component": "network protocol classification precision and plaintext attack-chain evidence",
+  "public_fixture": {
+    "path": "/tmp/public-forensic-corpus/git/ark-sys__ctf/tryHackMe/exploit/overpass2/overpass2.pcapng",
+    "source": "ark-sys/ctf TryHackMe Overpass2 public challenge capture",
+    "size_bytes": 3905904
+  },
+  "validated_behavior": [
+    "PHP reverse-shell upload form and payload are recovered from HTTP multipart evidence",
+    "plaintext reverse-shell stream exports preserve interactive input/output for manual continuation",
+    "SSH metadata/raw streams, downloaded files and web objects are preserved",
+    "TLS/random binary on port 443 is no longer carved as TDS merely because byte value 0x10 appears at arbitrary offsets",
+    "valid LOGIN7 on a nonstandard port remains supported when the stream starts with structurally coherent TDS packets"
+  ],
+  "false_positive_regression": {
+    "before": "random TLS bytes produced multiple critical tds_login7 indicators and controlled-password noise",
+    "after": "network_tds_mssql.jsonl contains 0 rows and 0 mssql_tds indicators for this capture"
+  },
+  "test_result": "3 passed in focused TDS tests including TLS-noise and nonstandard-port regression",
+  "caveats": [
+    "captures beginning mid-stream on nonstandard TDS ports may require manual protocol selection because structural start validation is intentionally conservative",
+    "plaintext reverse-shell passwords are still evidence visible in raw streams; analysts should treat exports as sensitive controlled material"
+  ]
+}
