@@ -5,7 +5,8 @@
   "public_fixture_results": {
     "extraction": "6 entries extracted with SHA256 hashes despite nonstandard .pxz extension",
     "manifest": "4 layers reconstructed in z-order: three image layers named Flag??/Flag??? plus one text layer",
-    "manual_leads": "off-canvas image rectangle x=-242 and linked URL http://tiny.cc/7h5v001 preserved; warning explicitly says not to open linked URLs automatically"
+    "manual_leads": "off-canvas image rectangle x=-242 and linked URL http://tiny.cc/7h5v001 preserved; warning explicitly says not to open linked URLs automatically",
+    "flattened_reconstruction": "both stack-order and reverse-stack-order flattened PNG composites plus normalized per-layer PNGs exported; reverse composite exposes the Link/thumbs-up layer and visible tiny.cc watermark while preserving this as a reconstruction hypothesis"
   },
   "validated_capabilities": [
     "layered design manifest parsing",
@@ -13,7 +14,10 @@
     "off-canvas rectangle preservation",
     "embedded media reference mapping",
     "external URL extraction without automatic opening",
-    "archive manual handoff enrichment"
+    "archive manual handoff enrichment",
+    "optional Pillow flattened composite rendering",
+    "normalized per-layer image export",
+    "dual z-order reconstruction hypotheses"
   ],
   "manual_handoff_properties": [
     "manifest path",
@@ -23,8 +27,10 @@
     "content references",
     "external URLs",
     "font names",
-    "media file hashes"
+    "media file hashes",
+    "flattened composite variants",
+    "per-layer normalized image exports"
   ],
   "tests": "1 passed in focused layered archive suite",
-  "limits": "The parser inventories and correlates layers but does not yet render a flattened composite image; external links are evidence leads and must be opened manually only after authorization"
+  "limits": "Rendering uses local embedded assets only and does not open external links. Composite output is a reconstruction hypothesis because original blend modes, clipping, fonts and z-order semantics may differ; layer-level exports remain authoritative intermediate evidence."
 }

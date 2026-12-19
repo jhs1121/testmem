@@ -31,6 +31,11 @@ class LayeredDesignArchiveTests(unittest.TestCase):
         self.assertIn("http://tiny.cc/7h5v001", handoff)
         self.assertIn("x=-242", handoff)
         self.assertIn("never open linked urls automatically", handoff.lower())
+        self.assertIn("Flattened reconstruction hypotheses", handoff)
+        render_dir = output_dir / "layered_design_renders"
+        self.assertTrue((render_dir / "payload_manifest.json_stack_order.png").exists())
+        self.assertTrue((render_dir / "payload_manifest.json_reverse_stack_order.png").exists())
+        self.assertTrue(any(render_dir.glob("*layer_00*.png")))
         shutil.rmtree(root, ignore_errors=True)
 
 

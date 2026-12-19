@@ -1605,6 +1605,125 @@ def extract_orphan_zip_local_members(archive_path: Path, payload_dir: Path, max_
     return len([row for row in rows if row.get("exported_path")]), rows
 
 
+
+
+def render_layered_design_exports(output_dir: Path, layered_design_rows: list[dict[str, Any]], max_layers: int = 200) -> list[dict[str, Any]]:
+    """Render local flattened composites and normalized layer images when Pillow exists.
+
+    Rendering is an analyst aid, not authoritative reconstruction: stack direction,
+    blend modes, vector transforms and font substitutions may differ from the
+    original design application.
+    """
+    renders: list[dict[str, Any]] = []
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        return renders
+    manifests: dict[str, list[dict[str, Any]]] = {}
+    for layer in layered_design_rows[:max_layers]:
+        manifests.setdefault(str(layer.get("manifest") or ""), []).append(layer)
+    render_dir = output_dir / "layered_design_renders"
+    for manifest_name, layers in manifests.items():
+        manifest_path = output_dir / manifest_name
+        if not manifest_path.exists():
+            continue
+        manifest_dir = manifest_path.parent
+        first = layers[0] if layers else {}
+        size_info = first.get("document_size") or {}
+        try:
+            width = max(1, min(12000, int(size_info.get("width") or 1000)))
+            height = max(1, min(12000, int(size_info.get("height") or 1000)))
+        except Exception:
+            width, height = 1000, 1000
+        render_dir.mkdir(exist_ok=True)
+        safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", manifest_name.replace("/", "_"))[:120]
+        normalized_layers = []
+        canvases = {
+            "stack_order": Image.new("RGBA", (width, height), (255, 255, 255, 0)),
+            "reverse_stack_order": Image.new("RGBA", (width, height), (255, 255, 255, 0)),
+        }
+        for order_name in canvases:
+            ordered = layers if order_name == "stack_order" else list(reversed(layers))
+            canvas = canvases[order_name]
+            for layer in ordered:
+                rect = layer.get("rect") or {}
+                content = str(layer.get("content_reference") or "").strip()
+                layer_type = str(layer.get("layer_type") or "").lower()
+                visible = bool(layer.get("visible", True))
+                if not visible:
+                    continue
+                try:
+                    x = int(float(rect.get("x") or 0)); y = int(float(rect.get("y") or 0))
+                    w = max(1, int(float(rect.get("w") or width))); h = max(1, int(float(rect.get("h") or height)))
+                except Exception:
+                    x = y = 0; w, h = width, height
+                opacity = layer.get("opacity", 1)
+                try:
+                    alpha_multiplier = max(0.0, min(1.0, float(opacity)))
+                except Exception:
+                    alpha_multiplier = 1.0
+                rendered = None
+                if layer_type == "image" or re.search(r"\.(png|jpe?g|webp|gif|bmp)$", content, re.I):
+                    image_path = manifest_dir / content
+                    try:
+                        if image_path.exists() and image_path.stat().st_size < 100 * 1024 * 1024:
+                            with Image.open(image_path) as source_image:
+                                rendered = source_image.convert("RGBA").resize((w, h), Image.Resampling.LANCZOS)
+                    except Exception:
+                        rendered = None
+                elif layer_type == "text" and content:
+                    text_image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+                    draw = ImageDraw.Draw(text_image)
+                    try:
+                        font = ImageFont.load_default(size=max(10, min(200, int(h * 0.7))))
+                    except TypeError:
+                        font = ImageFont.load_default()
+                    text = content if not content.startswith(("http://", "https://")) else content
+                    try:
+                        bbox = draw.textbbox((0, 0), text, font=font)
+                        tx = max(0, (w - (bbox[2] - bbox[0])) // 2)
+                        ty = max(0, (h - (bbox[3] - bbox[1])) // 2)
+                    except Exception:
+                        tx = ty = 0
+                    draw.text((tx, ty), text, fill=(255, 255, 255, 255), font=font)
+                    draw.text((tx + 1, ty + 1), text, fill=(0, 0, 0, 180), font=font)
+                    rendered = text_image
+                if rendered is None:
+                    continue
+                rotation = rect.get("r") or 0
+                try:
+                    rotation_value = float(rotation)
+                    if rotation_value:
+                        rendered = rendered.rotate(-rotation_value, expand=True, resample=Image.Resampling.BICUBIC)
+                except Exception:
+                    pass
+                if alpha_multiplier < 1.0:
+                    alpha = rendered.getchannel("A").point(lambda value: int(value * alpha_multiplier))
+                    rendered.putalpha(alpha)
+                canvas.alpha_composite(rendered, (x, y))
+                if order_name == "stack_order":
+                    layer_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(layer.get("layer_name") or f"layer_{layer.get('layer_index') }"))[:60]
+                    layer_target = render_dir / f"{safe_name}_layer_{int(layer.get('layer_index') or 0):02d}_{layer_name}.png"
+                    if not layer_target.exists():
+                        rendered.save(layer_target)
+                    normalized_layers.append(str(layer_target.relative_to(output_dir)))
+        for order_name, canvas in canvases.items():
+            flattened = Image.new("RGB", canvas.size, (255, 255, 255))
+            flattened.paste(canvas, mask=canvas.getchannel("A"))
+            target = render_dir / f"{safe_name}_{order_name}.png"
+            flattened.save(target)
+            renders.append({
+                "manifest": manifest_name,
+                "render_order": order_name,
+                "path": str(target.relative_to(output_dir)),
+                "width": width,
+                "height": height,
+                "normalized_layer_exports": normalized_layers,
+                "manual_next_step": "This flattened image is a reconstruction hypothesis generated only from local embedded assets. Compare both stack-order variants and inspect normalized layer exports; original application blend modes, fonts, clipping and transforms may not be represented exactly.",
+            })
+    return renders
+
+
 def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata: dict[str, Any], archive_path: Path) -> dict[str, int]:
     """Index extracted archive files for manual continuation."""
     rows = []
@@ -1689,6 +1808,7 @@ def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata:
                 "font_name": str((layer.get("format") or {}).get("font", {}).get("name") or "") if isinstance(layer.get("format"), dict) else "",
                 "manual_next_step": "Layered design-project manifests can hide information in layer names, z-order, off-canvas rectangles, opacity/visibility flags, embedded media references and linked URLs. Do not open external links automatically; inspect extracted media layers locally and validate any URL manually in a controlled browser/session.",
             })
+    layered_design_renders = render_layered_design_exports(output_dir, layered_design_rows)
     payload = {
         "archive": str(archive_path),
         "mode": metadata.get("mode", ""),
@@ -1698,6 +1818,7 @@ def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata:
         "password_used": bool(metadata.get("password_used")),
         "rows": rows,
         "layered_design_layers": layered_design_rows,
+        "layered_design_renders": layered_design_renders,
     }
     (output_dir / "archive_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = [
@@ -1731,8 +1852,12 @@ def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata:
             urls = ", ".join(layer.get("external_urls") or [])
             lines.append(f"| `{layer.get('manifest')}` | `{layer.get('layer_index')}: {layer.get('layer_name')}` | `{layer.get('layer_type')}` | `{layer.get('visible')}` | `x={rect.get('x')} y={rect.get('y')} w={rect.get('w')} h={rect.get('h')}` | {content} {urls} |")
         lines.extend(["", "Layer rows are structural evidence. Off-canvas/hidden/transparent layers and layer names are manual-review leads; never open linked URLs automatically."])
+        if layered_design_renders:
+            lines.extend(["", "### Flattened reconstruction hypotheses", ""])
+            for render in layered_design_renders:
+                lines.append(f"- `{render['path']}` ({render['width']}x{render['height']}, `{render['render_order']}`): reconstruction hypothesis only; compare normalized layers in `layered_design_renders/`.")
     (output_dir / "archive_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return {"rows": len(rows), "nested_archives": sum(1 for row in rows if row["nested_archive"]), "layered_design_layers": len(layered_design_rows)}
+    return {"rows": len(rows), "nested_archives": sum(1 for row in rows if row["nested_archive"]), "layered_design_layers": len(layered_design_rows), "layered_design_renders": len(layered_design_renders)}
 
 
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 100 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:
