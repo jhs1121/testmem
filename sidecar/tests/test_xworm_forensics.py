@@ -445,3 +445,23 @@ def test_applescript_negative_plain_text(tmp_path):
     from macdfir_sidecar.reverse_worker import analyze_applescript_charid_layers
     rows = analyze_applescript_charid_layers(tmp_path / "notes.txt", b"just some notes about nothing", "notes.txt", tmp_path)
     assert rows == []
+
+
+def test_launchd_case_evasion_apple_label(tmp_path):
+    import plistlib
+    from macdfir_sidecar.reverse_worker import analyze_launchd_plist_persistence
+    plist = {"Label": "com.Apple.qbowdhgjgedxxrhw", "KeepAlive": True, "RunAtLoad": True, "ProgramArguments": ["/bin/bash", "-c", "echo x | osascript"]}
+    rows = analyze_launchd_plist_persistence(tmp_path / "x.plist", plistlib.dumps(plist), "LaunchAgents/x.plist")
+    assert rows
+    joined = " ".join(rows[0]["findings"])
+    assert "case_evasion_apple_label" in joined
+    assert "random_looking_label" in joined
+
+
+def test_launchd_mixed_case_apple_not_false_positive(tmp_path):
+    import plistlib
+    from macdfir_sidecar.reverse_worker import analyze_launchd_plist_persistence
+    plist = {"Label": "com.example.helper", "ProgramArguments": ["/usr/bin/true"]}
+    rows = analyze_launchd_plist_persistence(tmp_path / "x.plist", plistlib.dumps(plist), "x.plist")
+    findings = " ".join(rows[0]["findings"]) if rows else ""
+    assert "case_evasion" not in findings

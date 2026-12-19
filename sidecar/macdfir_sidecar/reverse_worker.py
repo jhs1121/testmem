@@ -1138,7 +1138,12 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
     if args and re.search(r"/(ba|z)?sh$|/(python|python3|ruby|perl|osascript|php|node)$", args[0]):
         interpreter = args[0]
     system_prefixes = ("/System/", "/usr/libexec/", "/usr/sbin/", "/usr/bin/", "/bin/", "/sbin/")
-    apple_masquerade = bool(label.startswith("com.apple.") and targets and not any(t.startswith(system_prefixes) for t in targets))
+    label_lowered = label.lower()
+    apple_masquerade = bool(label_lowered.startswith("com.apple.") and targets and not any(t.startswith(system_prefixes) for t in targets))
+    case_evasion_label = bool(label.startswith("com.") and not label.startswith("com.apple.") and label_lowered.startswith("com.apple."))
+    label_tail = label.rsplit(".", 1)[-1] if "." in label else ""
+    vowels = sum(1 for c in label_tail.lower() if c in "aeiou")
+    random_looking_label = bool(len(label_tail) >= 10 and label_tail.isalpha() and vowels / max(len(label_tail), 1) < 0.3)
     hidden_targets = [t for t in targets if any(part.startswith(".") for part in t.split("/") if part)]
     tmp_targets = [t for t in targets if t.startswith(("/tmp", "/private/tmp", "/var/tmp", "/private/var/tmp"))]
     user_targets = [t for t in targets if t.startswith(("/Users/", "/home/"))]
@@ -1152,6 +1157,12 @@ def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) ->
     if apple_masquerade:
         findings.append(f"apple_masquerade_label:{label}")
         score += 4
+    if case_evasion_label:
+        findings.append(f"case_evasion_apple_label:{label}")
+        score += 4
+    if random_looking_label:
+        findings.append(f"random_looking_label:{label_tail}")
+        score += 1
     if hidden_targets:
         findings.append("hidden_dotfile_execution:" + ",".join(hidden_targets[:3]))
         score += 3
