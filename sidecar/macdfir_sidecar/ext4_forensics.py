@@ -118,22 +118,32 @@ class Ext4Image:
         return output
 
     def extents(self, inode: int) -> list[tuple[int, int]]:
-        offset = self.inode_offset(inode)
-        flags = struct.unpack_from("<I", self.data, offset + 0x20)[0]
-        block_area = self.data[offset + 0x28:offset + 0x28 + 60]
-        blocks: list[tuple[int, int]] = []
-        if not flags & 0x80000:
-            for block in struct.unpack("<15I", block_area):
-                if block:
-                    blocks.append((block, 1))
-            return blocks
-        magic, entries, _max_entries, depth, _generation = struct.unpack_from("<HHHHI", block_area, 0)
-        if magic != 0xF30A or depth != 0:
-            return blocks
+        return [(physical, length) for _logical, physical, length in self.extent_mappings(inode)]
+
+    def parse_extent_block(self, block_number: int, expected_depth: int, depth_seen: int = 0) -> list[tuple[int, int, int]]:
+        if depth_seen > 5:
+            return []
+        start = block_number * self.block_size
+        block = self.data[start:start + self.block_size]
+        if len(block) < 12:
+            return []
+        magic, entries, max_entries, depth, _generation = struct.unpack_from("<HHHHI", block, 0)
+        if magic != 0xF30A or entries > max_entries or entries > 340:
+            return []
+        mappings: list[tuple[int, int, int]] = []
+        if depth == 0:
+            for index in range(entries):
+                logical, length_raw, high, low = struct.unpack_from("<IHHI", block, 12 + 12 * index)
+                length = length_raw & 0x7FFF
+                if length:
+                    mappings.append((logical, (high << 32) | low, length))
+            return mappings
         for index in range(entries):
-            _logical, length, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
-            blocks.append(((high << 32) | low, length))
-        return blocks
+            _logical, low, high, _unused = struct.unpack_from("<I I H H", block, 12 + 12 * index)
+            child = (high << 32) | low
+            if child:
+                mappings.extend(self.parse_extent_block(child, depth - 1, depth_seen + 1))
+        return sorted(mappings)
 
     def extent_mappings(self, inode: int) -> list[tuple[int, int, int]]:
         offset = self.inode_offset(inode)
@@ -145,13 +155,22 @@ class Ext4Image:
                 if block:
                     mappings.append((logical, block, 1))
             return mappings
-        magic, entries, _max_entries, depth, _generation = struct.unpack_from("<HHHHI", block_area, 0)
-        if magic != 0xF30A or depth != 0:
+        magic, entries, max_entries, depth, _generation = struct.unpack_from("<HHHHI", block_area, 0)
+        if magic != 0xF30A or entries > max_entries:
+            return mappings
+        if depth == 0:
+            for index in range(entries):
+                logical, length_raw, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
+                length = length_raw & 0x7FFF
+                if length:
+                    mappings.append((logical, (high << 32) | low, length))
             return mappings
         for index in range(entries):
-            logical, length, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
-            mappings.append((logical, (high << 32) | low, length))
-        return mappings
+            _logical, low, high, _unused = struct.unpack_from("<I I H H", block_area, 12 + 12 * index)
+            child = (high << 32) | low
+            if child:
+                mappings.extend(self.parse_extent_block(child, depth - 1, 1))
+        return sorted(mappings)
 
     def read_inode_data(self, inode: int, size_bytes: int, max_bytes: int = 20 * 1024 * 1024) -> tuple[bytes, bool]:
         wanted = min(size_bytes, max_bytes)

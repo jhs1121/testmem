@@ -5,9 +5,10 @@
   "public_corpus_lead": "SecurityRonin/ext4fs-forensic (round129 public corpus) documents forensic-grade ext4 requirements including deleted inode recovery, slack-space analysis, xattrs and timeline reconstruction. MacDFIR independently implements these capabilities in its Python sidecar rather than importing the Rust crate.",
   "validated": [
     "Deleted file recovery: debugfs-created ext4 image, small.txt unlinked with debugfs rm; MacDFIR followed extent mappings still present in inode 13 and recovered exact bytes \"deleted secret\\n\" into ext4_deleted_file_exports with inode offset, dtime, generation, SHA256 and best-effort caveats.",
-    "File slack: 5000-byte test file inode size was synthetically shortened to 4200 while preserving extents; MacDFIR exported 3992 bytes after EOF in the final allocated block, with exact inode/file size/slack start offset/SHA256. Exported slack begins with the expected OPQRSTUVWXYZ sequence."
+    "File slack: 5000-byte test file inode size was synthetically shortened to 4200 while preserving extents; MacDFIR exported 3992 bytes after EOF in the final allocated block, with exact inode/file size/slack start offset/SHA256. Exported slack begins with the expected OPQRSTUVWXYZ sequence.",
+    "Depth-1 extent trees: a deliberately fragmented mkfs.ext4/debugfs image placed a 20,006-byte target behind a depth-1 extent index. MacDFIR recursively followed 5 leaf extents and reconstructed the exact expected byte sequence."
   ],
   "manual_handoff_properties": "Slack rows warn that bytes after EOF can be remnants of earlier content but are not attributable to the current filename without corroboration. Deleted rows warn that overwritten/reallocated blocks, inline data, indirect blocks and deeper extent trees may be missing.",
-  "remaining_gap": "Only depth-0 extent trees and direct block pointers are currently followed. Indirect blocks, deeper extent trees, inline-data files, deleted directory-entry name reconstruction and jbd2 journal history remain gaps.",
-  "tests": "2 passed focused ext4 slack/deleted recovery plus xattr regression tests"
+  "remaining_gap": "Indirect legacy block mapping, inline-data files, deleted directory-entry name reconstruction and jbd2 journal history remain gaps. Depth-limited extent trees are now recursively followed, but checksum validation and uninitialized/preallocated extent semantics are not fully modeled.",
+  "tests": "2 passed focused ext4 slack/deleted/depth-one-extent plus xattr regression tests in the current test files"
 }

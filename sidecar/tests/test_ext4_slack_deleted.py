@@ -52,3 +52,30 @@ def test_ext4_slack_and_deleted_inode_recovery(tmp_path):
     assert Path(deleted["export_path"]).read_bytes() == b"deleted secret\n"
     assert deleted["dtime"] > 0
     assert "best-effort reconstruction" in deleted["manual_next_step"]
+
+
+@pytest.mark.skipif(shutil.which("mkfs.ext4") is None or shutil.which("debugfs") is None, reason="e2fsprogs unavailable")
+def test_ext4_depth_one_extent_tree_read(tmp_path):
+    image = tmp_path / "frag.img"
+    image.write_bytes(b"\x00" * 20 * 1024 * 1024)
+    subprocess.run(["mkfs.ext4", "-q", "-F", str(image)], check=True)
+    commands = []
+    for index in range(30):
+        filler = tmp_path / f"f{index}"
+        filler.write_bytes(bytes([65 + index % 26]) * 1200)
+        commands.append(f"write {filler} f{index}")
+    commands.extend(f"rm f{index}" for index in range(0, 30, 2))
+    target = tmp_path / "target"
+    expected = b"TARGET" + bytes((48 + index % 10 for index in range(20000)))
+    target.write_bytes(expected)
+    commands.append(f"write {target} target")
+    command_file = tmp_path / "commands"
+    command_file.write_text("\n".join(commands) + "\n", encoding="utf-8")
+    subprocess.run(["debugfs", "-w", "-f", str(command_file), str(image)], check=True, capture_output=True)
+
+    fs = Ext4Image(image.read_bytes())
+    mappings = fs.extent_mappings(12)
+    assert len(mappings) >= 5
+    recovered, truncated = fs.read_inode_data(12, len(expected))
+    assert not truncated
+    assert recovered == expected
