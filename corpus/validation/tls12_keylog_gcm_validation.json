@@ -8,11 +8,12 @@
     "Both directions decrypt in the regression session; authenticated plaintext is concatenated per direction and exported byte-exactly as tls12_plaintext manual continuation evidence.",
     "Small sequence recovery handles limited capture loss/retransmission gaps; failures become tls12_decryption_gap rows rather than claimed plaintext.",
     "AES-CBC/HMAC TLS1.2 suites validate CBC padding and the record HMAC before plaintext is emitted; the HMAC input uses the exact TLS sequence/content-type/version/length transcript.",
-    "Synthetic bidirectional TLS_RSA_WITH_AES_128_CBC_SHA regression decrypts client HTTP request and server response exactly, with explicit per-record CBC IV handling."
+    "Synthetic bidirectional TLS_RSA_WITH_AES_128_CBC_SHA regression decrypts client HTTP request and server response exactly, with explicit per-record CBC IV handling.",
+    "TLS1.2 ChaCha20-Poly1305 uses the fixed 12-byte write IV XORed with the record sequence number; synthetic bidirectional ECDHE_RSA_CHACHA20 session decrypts exactly."
   ],
-  "tests": "test_network_tls12_keylog.py: 2 passed (AES-GCM and CBC-SHA synthetic bidirectional keylog sessions).",
+  "tests": "test_network_tls12_keylog.py: 3 passed (AES-GCM, CBC-SHA, ChaCha20-Poly1305 synthetic bidirectional keylog sessions).",
   "caveats": [
-    "Supported TLS1.2 families are common AES-GCM and AES-CBC-HMAC suites listed in network_worker.py; ChaCha20-Poly1305 is not yet claimed decrypted.",
+    "Supported TLS1.2 families are the common AES-GCM, AES-CBC-HMAC and ECDHE/DHE ChaCha20-Poly1305 suites listed in network_worker.py.",
     "CBC validation checks padding then authenticates the fragment HMAC; decrypting only ciphertext without HMAC validation would be unsafe/misleading and is not done.",
     "TLS1.0/1.1 implicit-IV chaining, session resumption, renegotiation and malformed fragmented handshakes require manual validation."
   ]

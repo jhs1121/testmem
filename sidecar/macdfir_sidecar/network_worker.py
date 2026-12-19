@@ -839,7 +839,7 @@ def export_decoded_payloads(sources: list[dict[str, Any]], output_dir: Path, max
             aes_ciphertexts.append((name, data))
     if aes_manifests and aes_key_parts and aes_ciphertexts:
         try:
-            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
         except Exception:
             AESGCM = None
         if AESGCM is not None:
@@ -5205,6 +5205,11 @@ TLS12_GCM_CIPHERS = {
     0xC02F: ("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", 16, "sha256"),
     0xC030: ("TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", 32, "sha384"),
 }
+TLS12_CHACHA_CIPHERS = {
+    0xCCA8: "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+    0xCCA9: "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+    0xCCAA: "TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+}
 TLS12_CBC_CIPHERS = {
     # name, key bytes, MAC bytes, MAC digest, PRF digest. TLS1.1+ records carry explicit CBC IVs.
     0x002F: ("TLS_RSA_WITH_AES_128_CBC_SHA", 16, 20, "sha1", "sha256"),
@@ -5290,7 +5295,7 @@ def tls12_prf(secret: bytes, label: bytes, seed: bytes, length: int, digest_name
 
 def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     try:
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305
         from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     except Exception:
         return [], []
@@ -5326,6 +5331,11 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
         elif cipher_suite in TLS12_CBC_CIPHERS:
             record_mode = "aes-cbc-hmac"
             cipher_name, key_length, mac_length, mac_digest_name, digest_name = TLS12_CBC_CIPHERS[cipher_suite]
+        elif cipher_suite in TLS12_CHACHA_CIPHERS:
+            record_mode = "chacha20-poly1305"
+            cipher_name = TLS12_CHACHA_CIPHERS[cipher_suite]
+            key_length = 32
+            digest_name = "sha256"
         else:
             continue
         master_secret = keylogs[client_random]
@@ -5335,6 +5345,13 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
             server_key = key_block[key_length:key_length * 2]
             client_iv = key_block[key_length * 2:key_length * 2 + 4]
             server_iv = key_block[key_length * 2 + 4:key_length * 2 + 8]
+            client_mac_key = server_mac_key = b""
+        elif record_mode == "chacha20-poly1305":
+            key_block = tls12_prf(master_secret, b"key expansion", server_random + client_random, key_length * 2 + 24, digest_name)
+            client_key = key_block[:key_length]
+            server_key = key_block[key_length:key_length * 2]
+            client_iv = key_block[key_length * 2:key_length * 2 + 12]
+            server_iv = key_block[key_length * 2 + 12:key_length * 2 + 24]
             client_mac_key = server_mac_key = b""
         else:
             key_block = tls12_prf(master_secret, b"key expansion", server_random + client_random, mac_length * 2 + key_length * 2 + 32, digest_name)
@@ -5355,7 +5372,7 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
             key = client_key if role == "client" else server_key
             static_iv = client_iv if role == "client" else server_iv
             mac_key = client_mac_key if role == "client" else server_mac_key
-            aead = AESGCM(key) if record_mode == "aes-gcm" else None
+            aead = AESGCM(key) if record_mode == "aes-gcm" else (ChaCha20Poly1305(key) if record_mode == "chacha20-poly1305" else None)
             sequence = 0
             failures = 0
             plaintext_parts: list[bytes] = []
@@ -5374,6 +5391,19 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                         aad = candidate_sequence.to_bytes(8, "big") + bytes([23]) + int(record.get("version") or 0x0303).to_bytes(2, "big") + plaintext_length.to_bytes(2, "big")
                         try:
                             plaintext = aead.decrypt(static_iv + explicit_nonce, ciphertext_and_tag, aad)
+                            selected_sequence = candidate_sequence
+                            break
+                        except Exception:
+                            continue
+                    elif record_mode == "chacha20-poly1305":
+                        plaintext_length = len(payload) - 16
+                        if plaintext_length < 0:
+                            continue
+                        sequence_xor = (b"\x00" * 4) + candidate_sequence.to_bytes(8, "big")
+                        nonce = bytes(a ^ b for a, b in zip(static_iv, sequence_xor))
+                        aad = candidate_sequence.to_bytes(8, "big") + bytes([23]) + int(record.get("version") or 0x0303).to_bytes(2, "big") + plaintext_length.to_bytes(2, "big")
+                        try:
+                            plaintext = aead.decrypt(nonce, payload, aad)
                             selected_sequence = candidate_sequence
                             break
                         except Exception:
@@ -5408,7 +5438,7 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                 plaintext_parts.append(plaintext)
                 rows.append({"kind": "tls12_decrypted_record", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": first_timestamp, "direction_role": role, "record_ordinal": ordinal, "record_offset": record.get("offset"), "ciphertext_bytes": len(payload), "plaintext_bytes": len(plaintext), "cipher_suite": cipher_name, "cipher_suite_hex": f"0x{cipher_suite:04x}", "sequence_number": selected_sequence, "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "stream_truncated": truncated or record_parse_truncated, "connection_key": repr(connection_key), "manual_next_step": "TLS 1.2 record authenticated using the CLIENT_RANDOM master-secret keylog, TLS PRF key expansion and the negotiated AES-GCM or CBC-HMAC record mechanism. Master secrets and traffic keys are not exported. Validate handshake cipher selection, retransmissions, capture gaps and TCP reassembly before treating concatenated plaintext as a complete application stream."})
             if failures:
-                rows.append({"kind": "tls12_decryption_gap", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "cipher_suite": cipher_name, "connection_key": repr(connection_key), "manual_next_step": "Some TLS 1.2 records did not authenticate. This may indicate capture loss, wrong CLIENT_RANDOM session matching, retransmission/reassembly ambiguity, or a cipher/mode outside the supported AES-GCM/CBC-HMAC keylog path."})
+                rows.append({"kind": "tls12_decryption_gap", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "cipher_suite": cipher_name, "connection_key": repr(connection_key), "manual_next_step": "Some TLS 1.2 records did not authenticate. This may indicate capture loss, wrong CLIENT_RANDOM session matching, retransmission/reassembly ambiguity, or a cipher/mode outside the supported AES-GCM/CBC-HMAC/ChaCha20-Poly1305 keylog path."})
             if plaintext_parts:
                 combined = b"".join(plaintext_parts)
                 export_path = ""

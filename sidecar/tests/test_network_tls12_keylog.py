@@ -143,3 +143,56 @@ def test_tls12_client_random_keylog_decrypts_cbc_sha_stream(tmp_path):
     previews = '\n'.join(row.get('decoded_preview', '') for row in decoded if row.get('kind') == 'tls12_decrypted_application_stream')
     assert 'GET /cbc HTTP/1.1' in previews
     assert 'CBC-FLAG' in previews
+
+
+def test_tls12_client_random_keylog_decrypts_chacha20_poly1305_stream(tmp_path):
+    from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+
+    client_random = bytes.fromhex('77' * 32)
+    server_random = bytes.fromhex('88' * 32)
+    master = bytes.fromhex('99' * 48)
+    key_block = prf(master, b'key expansion', server_random + client_random, 88)
+    client_key = key_block[:32]
+    server_key = key_block[32:64]
+    client_iv = key_block[64:76]
+    server_iv = key_block[76:88]
+
+    def encrypt_chacha(key, fixed_iv, sequence, plaintext):
+        sequence_xor = (b'\x00' * 4) + sequence.to_bytes(8, 'big')
+        nonce = bytes(a ^ b for a, b in zip(fixed_iv, sequence_xor))
+        aad = sequence.to_bytes(8, 'big') + b'\x17\x03\x03' + len(plaintext).to_bytes(2, 'big')
+        ciphertext = ChaCha20Poly1305(key).encrypt(nonce, plaintext, aad)
+        return rec(23, ciphertext)
+
+    # TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256.
+    client_hello_body = b'\x03\x03' + client_random + b'\x00' + b'\x00\x02\xcc\xa8' + b'\x01\x00'
+    server_hello_body = b'\x03\x03' + server_random + b'\x00' + b'\xcc\xa8' + b'\x00'
+    client_plaintext = b'GET /chacha HTTP/1.1\r\nHost: modern.test\r\n\r\n'
+    server_plaintext = b'HTTP/1.1 200 OK\r\n\r\nCHACHA-FLAG'
+    client_wire = handshake(1, client_hello_body) + encrypt_chacha(client_key, client_iv, 0, client_plaintext)
+    server_wire = handshake(2, server_hello_body) + encrypt_chacha(server_key, server_iv, 0, server_plaintext)
+
+    frames = [
+        Ether() / IP(src='10.0.0.2', dst='10.0.0.1') / TCP(sport=4444, dport=443, flags='S', seq=1000),
+        Ether() / IP(src='10.0.0.1', dst='10.0.0.2') / TCP(sport=443, dport=4444, flags='SA', seq=2000),
+        Ether() / IP(src='10.0.0.2', dst='10.0.0.1') / TCP(sport=4444, dport=443, flags='PA', seq=1001) / Raw(load=client_wire),
+        Ether() / IP(src='10.0.0.1', dst='10.0.0.2') / TCP(sport=443, dport=4444, flags='PA', seq=2001) / Raw(load=server_wire),
+    ]
+    pcap = tmp_path / 'tls12chacha.pcap'
+    wrpcap(str(pcap), frames)
+    out = tmp_path / 'out-chacha'
+    out.mkdir()
+    (out / 'keys.log').write_text(f'CLIENT_RANDOM {client_random.hex()} {master.hex()}\n')
+    worker = Path(__file__).resolve().parents[1] / 'macdfir_sidecar' / 'network_worker.py'
+    completed = subprocess.run([sys.executable, str(worker), str(pcap), str(out)], capture_output=True, text=True, timeout=60)
+    assert completed.returncode == 0, completed.stderr[-900:]
+
+    rows = [json.loads(line) for line in (out / 'network_tls12_decrypted_records.jsonl').read_text().splitlines()]
+    good = [row for row in rows if row.get('kind') == 'tls12_decrypted_record']
+    assert len(good) == 2
+    assert all(row['cipher_suite'] == 'TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256' for row in good)
+    assert not [row for row in rows if row.get('kind') == 'tls12_decryption_gap']
+    decoded = [json.loads(line) for line in (out / 'network_decoded_payloads.jsonl').read_text().splitlines()]
+    previews = '\n'.join(row.get('decoded_preview', '') for row in decoded if row.get('kind') == 'tls12_decrypted_application_stream')
+    assert 'GET /chacha HTTP/1.1' in previews
+    assert 'CHACHA-FLAG' in previews
