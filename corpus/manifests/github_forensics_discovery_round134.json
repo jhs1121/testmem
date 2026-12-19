@@ -1,0 +1,158 @@
+{
+  "created_at": "2026-12-19T04:49:16.918080Z",
+  "discovery_round": 134,
+  "queries": [
+    {
+      "query": "QUIC forensic CTF pcapng keylog writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "pcapng decryption secrets block forensic challenge in:name,description,readme",
+      "results": 59
+    },
+    {
+      "query": "DEFLATE steganography forensic CTF writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "PNG IDAT covert channel CTF writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "FileVault CoreStorage Fusion Drive forensic CTF writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "macOS disk forensics FileVault writeup in:name,description,readme",
+      "results": 10
+    },
+    {
+      "query": "Type3 font PDF forensic writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "PDF incremental update forensic CTF writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "side channel CPA CTF forensics writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "Havoc demon memory forensics writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "Outlook attachment memory forensic writeup in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "LZNT1 RC4 javascript malware forensic writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "QUIC 流量 取证 题解 in:name,description,readme",
+      "results": 23
+    },
+    {
+      "query": "PDF 增量更新 取证 题解 in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "FileVault 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "DEFLATE 隐写 题解 in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "macOS 磁盘镜像 取证 题解 in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "侧信道 CPA 题解 取证 in:name,description,readme",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 58,
+  "selected_for_clone": 6,
+  "already_present_excluded": 52,
+  "cloned": 6,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "JayKaku/esCTF-round2-2022",
+      "clone_url": "https://github.com/JayKaku/esCTF-round2-2022.git",
+      "dest": "/tmp/public-forensic-corpus/git/JayKaku__esCTF-round2-2022",
+      "size_kb": 6937,
+      "description": "CTF (https://www.n-coe.in/event/embedded-security/) Round 2 Writeup and Scripts TeamName SOUL",
+      "stars": 2,
+      "updated_at": "2023-12-15T20:09:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "aash-aashirwad/securemailscope",
+      "clone_url": "https://github.com/aash-aashirwad/securemailscope.git",
+      "dest": "/tmp/public-forensic-corpus/git/aash-aashirwad__securemailscope",
+      "size_kb": 168,
+      "description": "Passive forensic platform that reconstructs TLS sessions from SMTP/IMAP/POP3 PCAPs, validates X.509 certificates, and produces an AI-blended (rules + IsolationForest) cryptographic risk score with compliance-mapped findings. Built for SIH 2026, PS 26159 (NTRO).",
+      "stars": 0,
+      "updated_at": "2026-10-01T17:18:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "aash-aashirwad/TLSight",
+      "clone_url": "https://github.com/aash-aashirwad/TLSight.git",
+      "dest": "/tmp/public-forensic-corpus/git/aash-aashirwad__TLSight",
+      "size_kb": 197,
+      "description": "Passive forensic platform that reconstructs TLS sessions from SMTP/IMAP/POP3 PCAPs, validates X.509 certificates, and produces an AI-blended (rules + IsolationForest) cryptographic risk score with compliance-mapped findings. Built for SIH 2026, PS 26159 (NTRO).",
+      "stars": 0,
+      "updated_at": "2026-10-01T17:13:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jallen-6386/pcap-security-toolkit",
+      "clone_url": "https://github.com/jallen-6386/pcap-security-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/jallen-6386__pcap-security-toolkit",
+      "size_kb": 521,
+      "description": "Versatile PCAP analysis toolkit for network security investigations, featuring flow analysis, stream reconstruction, and automated payload extraction.",
+      "stars": 0,
+      "updated_at": "2026-09-17T15:04:21Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "itxprashant/ctf-toolkit",
+      "clone_url": "https://github.com/itxprashant/ctf-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/itxprashant__ctf-toolkit",
+      "size_kb": 159,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-03-05T12:52:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AnaCoda/Magpie2025Writeup",
+      "clone_url": "https://github.com/AnaCoda/Magpie2025Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/AnaCoda__Magpie2025Writeup",
+      "size_kb": 15,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2025-03-04T17:56:14Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68024, \"question_units\": 72126, \"modalities\": {\"network\": 32750, \"ics_ot\": 16365, \"program_reverse\": 14070, \"stego_media\": 23181, \"encrypted_archive\": 14848, \"server_linux\": 21084, \"disk\": 17064, \"other\": 5380, \"vehicle\": 20180, \"memory\": 19081, \"mobile\": 6949, \"database\": 7432, \"email\": 20703, \"drone\": 463, \"windows\": 9697, \"iot\": 2934, \"macos_host\": 1415, \"cloud\": 2508}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
