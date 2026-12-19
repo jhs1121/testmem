@@ -407,3 +407,4 @@
 - BloodHound/AD 攻击图取证补齐：识别单文件或目录中的 BloodHound/SharpHound JSON，提取对象、SPN/admincount、ACE 控制关系和显式 edge；重点标记 ReadGMSAPassword、WriteDacl/WriteOwner/GenericAll/DCSync/AdminTo 等危险权利及 Domain Admins/DC/krbtgt 高价值目标，输出可审计 JSONL 和人工 handoff。
 - ADCS ESC1 图线索补齐：BloodHound 证书模板对象解析 enrolleeSuppliesSubject、manager approval、EKU/schema 字段；当“请求者可提供 SAN + Client Authentication EKU + 无审批”时生成 critical ESC1 线索，同时明确要求继续验证 enrollment rights/CA publication，避免过度结论。
 - DCE/RPC 域攻击流量中间证据补齐：离线解析连接型 DCE/RPC PDU、bind/alter-context 接口 UUID（MS-DRSR/LSA/SAMR）、call-id/fragment/auth length/stub hash；关联同流后续 request opnum，识别 DRSGetNCChanges、LSA/SAMR lookup/enumeration 模式并导出人工重建线索。合成 SMB/TCP 445 PCAP 已恢复 `DRSGetNCChanges`，同时修复插入位置导致的 worker 提前返回问题。
+- GPP cpassword 文件系统取证补齐：Windows artifact 递归扫描 XML 中的 `cpassword`，用公开静态 AES-256-CBC key/零 IV 确定性解密；redacted 行保留 XML tag/attrs/user/hash/长度/flag候选，明文只写 chmod-600 controlled export。合成 Barbhack GPP XML 已恢复 `brb{gpp_test_flag}`。

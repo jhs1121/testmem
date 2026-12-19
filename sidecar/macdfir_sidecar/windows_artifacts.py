@@ -39,6 +39,7 @@ OUTPUT_TABLES = {
     "windows_registry_activity.jsonl": ("windows_registry_activity", "Windows Registry User Activity"),
     "windows_sam_accounts.jsonl": ("windows_sam_accounts", "Windows SAM Account Hashes"),
     "windows_lsa_secrets.jsonl": ("windows_lsa_secrets", "Windows LSA Secrets/Domain Cached Credentials"),
+    "windows_gpp_cpasswords.jsonl": ("windows_gpp_cpasswords", "Windows GPP cpassword Credentials"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

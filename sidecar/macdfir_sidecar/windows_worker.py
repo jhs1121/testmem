@@ -3644,6 +3644,74 @@ def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict
 
 
 
+GPP_AES_KEY = bytes.fromhex("4e9906e8fcb66cc9faf49310620ffee8f496e806cc057990209b09a433b66c1b")
+
+
+def decrypt_gpp_cpassword(encoded: str) -> str:
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        encrypted = base64.b64decode(encoded + "=" * (-len(encoded) % 4), validate=False)
+        if not encrypted or len(encrypted) % 16:
+            return ""
+        decryptor = Cipher(algorithms.AES256(GPP_AES_KEY), modes.CBC(b"\x00" * 16)).decryptor()
+        padded = decryptor.update(encrypted) + decryptor.finalize()
+        padding = padded[-1]
+        if 0 < padding <= 16 and padded.endswith(bytes([padding]) * padding):
+            padded = padded[:-padding]
+        plaintext = padded.decode("utf-16le", errors="strict").rstrip("\x00")
+        return plaintext if plaintext and all(char.isprintable() or char in "\r\n\t" for char in plaintext) else ""
+    except Exception:
+        return ""
+
+
+def scan_gpp_xml_files(root: Path, output_dir: Path, max_files: int = 500) -> tuple[list[dict[str, Any]], list[str]]:
+    import xml.etree.ElementTree as ET
+    rows: list[dict[str, Any]] = []
+    controlled: list[dict[str, Any]] = []
+    errors: list[str] = []
+    candidates = [root] if root.is_file() and root.suffix.lower() == ".xml" else sorted(root.rglob("*.xml"))[:max_files] if root.is_dir() else []
+    flag_re = re.compile(r"[A-Za-z0-9_]{2,32}\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}")
+    for path in candidates:
+        try:
+            if path.stat().st_size > 8 * 1024 * 1024:
+                continue
+            tree = ET.parse(path)
+        except Exception as exc:
+            if b"cpassword" in path.read_bytes()[:4096].lower():
+                errors.append(f"{path}: {exc}"[:300])
+            continue
+        for element in tree.iter():
+            encoded = str(element.attrib.get("cpassword") or "")
+            if not encoded:
+                continue
+            plaintext = decrypt_gpp_cpassword(encoded)
+            if not plaintext:
+                continue
+            attrs = {str(key): str(value)[:500] for key, value in element.attrib.items() if key.lower() != "cpassword"}
+            username = attrs.get("userName") or attrs.get("username") or attrs.get("newName") or attrs.get("name") or ""
+            flags = sorted(set(flag_re.findall(plaintext)))
+            row = {
+                "record_type": "gpp_cpassword",
+                "source_file": str(path),
+                "xml_tag": element.tag.rsplit("}", 1)[-1],
+                "username": username,
+                "attributes": attrs,
+                "cpassword_sha256": hashlib.sha256(encoded.encode()).hexdigest(),
+                "plaintext_length": len(plaintext),
+                "plaintext_sha256": hashlib.sha256(plaintext.encode("utf-16-le")).hexdigest(),
+                "plaintext_masked": plaintext[:2] + "…" + plaintext[-2:] if len(plaintext) > 4 else "…",
+                "flag_candidates": flags,
+                "controlled_plaintext_path": str(output_dir / "gpp_cpasswords_controlled_plaintext.json"),
+                "manual_next_step": "Microsoft GPP cpassword uses the published static AES-256-CBC key and zero IV, so decryption is deterministic. Plaintext is kept only in the chmod-600 controlled export; validate account enabled/status and surrounding GPO XML before use.",
+            }
+            rows.append(row)
+            controlled.append({"source_file": str(path), "username": username, "plaintext": plaintext, "attributes": attrs, "cpassword_sha256": row["cpassword_sha256"]})
+    if controlled:
+        controlled_path = output_dir / "gpp_cpasswords_controlled_plaintext.json"
+        controlled_path.write_text(json.dumps(controlled, ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled_path.chmod(0o600)
+    return rows, errors
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -3680,6 +3748,7 @@ def main() -> int:
         "registry_activity": output_dir / "windows_registry_activity.jsonl",
         "sam_accounts": output_dir / "windows_sam_accounts.jsonl",
         "lsa_secrets": output_dir / "windows_lsa_secrets.jsonl",
+        "gpp_cpasswords": output_dir / "windows_gpp_cpasswords.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -3702,7 +3771,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3892,6 +3961,11 @@ def main() -> int:
     row_counts["registry_logs"] += append_jsonl(output_paths["registry_logs"], iter(registry_log_rows))
     registry_log_handoff = write_registry_log_handoff(output_dir, registry_log_rows)
 
+    gpp_rows, gpp_errors = scan_gpp_xml_files(input_path, output_dir)
+    row_counts["gpp_cpasswords"] += append_jsonl(output_paths["gpp_cpasswords"], iter(gpp_rows))
+    for error in gpp_errors:
+        errors.append({"path": str(input_path), "error": f"gpp xml parse: {error}"[:500]})
+
     leveldb_sources = 0
     if iter_leveldb_directories is not None and parse_leveldb_directory is not None:
         for leveldb_dir in iter_leveldb_directories(input_path):
@@ -3993,6 +4067,8 @@ def main() -> int:
         "registry_activity_rows": row_counts["registry_activity"],
         "sam_account_rows": row_counts["sam_accounts"],
         "lsa_secret_rows": row_counts["lsa_secrets"],
+        "gpp_cpassword_rows": row_counts["gpp_cpasswords"],
+        "gpp_flag_candidates": sum(len(row.get("flag_candidates") or []) for row in gpp_rows),
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],
