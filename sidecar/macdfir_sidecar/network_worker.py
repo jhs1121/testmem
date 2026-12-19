@@ -5351,6 +5351,27 @@ def java_serialized_strings(data: bytes, limit: int = 100) -> list[str]:
     return strings
 
 
+def repeating_xor(data: bytes, key: bytes) -> bytes:
+    if not key:
+        return b""
+    return bytes(byte ^ key[index % len(key)] for index, byte in enumerate(data))
+
+
+def plaintext_linguistic_score(data: bytes) -> float:
+    if not data:
+        return 0.0
+    text = data.decode("utf-8", "replace")
+    if not text:
+        return 0.0
+    printable = sum(character.isprintable() or character in "\t\r\n" for character in text) / len(text)
+    ordinary = sum(character.isalnum() or character in " \t\r\n_{}-.:/@=+" for character in text) / len(text)
+    punctuation_noise = sum(character in "`^\\[\\]~|<>$%" for character in text) / len(text)
+    letters = sum(character.isalpha() for character in text)
+    vowel_ratio = sum(character.lower() in "aeiou" for character in text) / max(1, letters)
+    word_bonus = sum(1 for token in (" the ", " flag", "ctf{", "secret", "password", "http", "tower", "rogue", "cell") if token in text.lower())
+    return printable * 5 + ordinary * 5 + min(vowel_ratio, 0.55) * 3 + word_bonus * 2 - punctuation_noise * 12
+
+
 def plaintext_structure_score(data: bytes) -> float:
     if not data:
         return 0.0
@@ -8639,6 +8660,90 @@ def main() -> int:
         seen_packet_posts.add(digest)
         evidence_text = (f"POST {post.get('target')}\n" + str(post.get("form_text") or "") + "\nraw-body:\n").encode() + body
         decoded_sources.append({"kind": "http_post_form", "protocol": "HTTP", "src": post.get("src"), "dst": post.get("dst"), "sport": post.get("sport"), "dport": post.get("dport"), "timestamp": post.get("timestamp"), "name": post.get("target"), "payload": evidence_text})
+    post_reassembly_rows: list[dict[str, Any]] = []
+    if packet_http_posts:
+        digit_context = set()
+        context_text = "\n".join(str(row.get("payload_preview") or "") for row in packets[:20000]) + "\n" + "\n".join(str(post.get("form_text") or "") for post in packet_http_posts[:1000])
+        for token in re.findall(r"(?<![0-9])[0-9]{5,20}(?![0-9])", context_text):
+            digit_context.add(token)
+        digit_keys = []
+        for token in sorted(digit_context, key=len, reverse=True):
+            digit_keys.append((token, "full-digit-sequence"))
+            for suffix_length in range(4, min(12, len(token)) + 1):
+                digit_keys.append((token[-suffix_length:], f"last-{suffix_length}-digits-of-digit-sequence-sha256-{hashlib.sha256(token.encode()).hexdigest()[:12]}"))
+        unique_digit_keys = []
+        seen_digit_keys = set()
+        for key, provenance in digit_keys:
+            if key not in seen_digit_keys:
+                seen_digit_keys.add(key)
+                unique_digit_keys.append((key, provenance))
+        post_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+        for post in packet_http_posts:
+            key = (post.get("src"), post.get("dst"), post.get("dport"), post.get("target"))
+            post_groups[key].append(post)
+        reassembly_dir = output_dir / "http_post_reassembly"
+        for (src, dst, dport, target), posts in sorted(post_groups.items(), key=lambda item: -len(item[1])):
+            posts = sorted(posts, key=lambda item: int(item.get("index") or 0))
+            fragments = []
+            seen_fragments = set()
+            for post in posts:
+                body = bytes(post.get("body") or b"").strip()
+                if body and body not in seen_fragments:
+                    fragments.append(body)
+                    seen_fragments.add(body)
+            if len(fragments) < 2:
+                continue
+            concatenated = b"".join(fragments)
+            compact = re.sub(rb"\s+", b"", concatenated)
+            row: dict[str, Any] = {"kind": "http_post_fragment_reassembly", "src": src, "dst": dst, "dport": dport, "target": target, "packet_index_start": posts[0].get("index", ""), "packet_index_end": posts[-1].get("index", ""), "fragment_count": len(fragments), "concatenated_length": len(concatenated), "concatenated_sha256": hashlib.sha256(concatenated).hexdigest(), "compact_length": len(compact), "timestamp": posts[0].get("timestamp", ""), "manual_next_step": "HTTP POST bodies concatenated in packet order after exact duplicate suppression. This is a manual intermediate: validate sequence/session ordering and content-type semantics before assuming every fragment belongs to one object."}
+            if len(compact) <= 8 * 1024 * 1024:
+                reassembly_dir.mkdir(parents=True, exist_ok=True)
+                digest = hashlib.sha256(compact).hexdigest()
+                export = reassembly_dir / f"post-reassembly-{digest[:16]}.bin"
+                if not export.exists():
+                    export.write_bytes(compact)
+                row["concatenated_export"] = str(export)
+                decoded = b""
+                try:
+                    if len(compact) >= 8 and len(compact) % 4 == 0:
+                        candidate = base64.b64decode(compact, validate=True)
+                        if candidate:
+                            decoded = candidate
+                            row["base64_decoded_length"] = len(decoded)
+                            row["base64_decoded_sha256"] = hashlib.sha256(decoded).hexdigest()
+                            decoded_export = reassembly_dir / f"post-reassembly-{digest[:16]}.base64-decoded.bin"
+                            if not decoded_export.exists():
+                                decoded_export.write_bytes(decoded)
+                            row["base64_decoded_export"] = str(decoded_export)
+                except Exception:
+                    pass
+                if decoded and len(decoded) <= 4 * 1024 * 1024:
+                    xor_candidates = []
+                    for key_text, provenance in unique_digit_keys[:160]:
+                        key = key_text.encode()
+                        plaintext = repeating_xor(decoded, key)
+                        ratio = printable_ratio(plaintext[:4096])
+                        score = plaintext_structure_score(plaintext[:4096]) + ratio * 10 + plaintext_linguistic_score(plaintext[:4096])
+                        flags = re.findall(rb"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", plaintext[:4096])
+                        if flags:
+                            score += 30
+                        if ratio >= 0.72 and (score >= 18 or flags):
+                            xor_candidates.append({"score": score, "key_sha256": hashlib.sha256(key).hexdigest(), "key_length": len(key), "key_provenance": provenance, "plaintext": plaintext, "printable_ratio": ratio, "flag_candidates": [item.decode("utf-8", "replace") for item in flags]})
+                    xor_candidates.sort(key=lambda item: item["score"], reverse=True)
+                    if xor_candidates:
+                        best = xor_candidates[0]
+                        plaintext = bytes(best.pop("plaintext"))
+                        plaintext_export = reassembly_dir / f"post-reassembly-{digest[:16]}.xor-plaintext.bin"
+                        if not plaintext_export.exists():
+                            plaintext_export.write_bytes(plaintext)
+                        row.update({"xor_digit_key_candidate": True, "xor_key_sha256": best["key_sha256"], "xor_key_length": best["key_length"], "xor_key_provenance": best["key_provenance"], "xor_plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "xor_plaintext_export": str(plaintext_export), "xor_plaintext_preview": clean_text(plaintext, 1000), "xor_candidate_count": len(xor_candidates), "answer_candidate": (best.get("flag_candidates") or [""])[0], "manual_next_step": "A digit sequence observed elsewhere in the capture was tested as a repeating-XOR key hypothesis. Key plaintext is not retained in rows; validate provenance, key length, exact suffix selection and plaintext structure manually. Base64+XOR ordering is a heuristic, not proof of the challenge author's encoding chain."})
+            post_reassembly_rows.append(row)
+            if len(post_reassembly_rows) >= 100:
+                break
+    if post_reassembly_rows:
+        write_jsonl(output_dir / "network_http_post_reassembly.jsonl", post_reassembly_rows)
+        stream_stats["http_post_reassemblies"] = len(post_reassembly_rows)
+        stream_stats["http_post_xor_digit_key_candidates"] = sum(1 for row in post_reassembly_rows if row.get("xor_digit_key_candidate"))
     seen_icmp_payloads = set()
     for item in icmp_payloads:
         payload = bytes(item.get("payload") or b"")

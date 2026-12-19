@@ -1,0 +1,10 @@
+{
+  "source": "picoCTF 2026 RogueTower public writeup pattern plus controlled synthetic fragmented HTTP POST/XOR capture.",
+  "validated": [
+    "Repeated HTTP POST bodies are grouped by src/dst/dport/target, duplicate fragments suppressed, concatenated in packet order and exported byte-exactly.",
+    "Valid Base64 concatenations receive decoded exports; digit sequences observed anywhere in packet text generate full/suffix repeating-XOR key hypotheses.",
+    "Candidate plaintexts are ranked by printable, file/protocol/flag structure and linguistic quality rather than accepting the first coincidental decode; controlled validation preferred the correct last-8-digit IMSI-derived key over a shorter decoy.",
+    "Rows preserve packet indexes/fragments/hashes/exports and redact key material while retaining key length/hash and suffix provenance hash for manual validation."
+  ],
+  "tests": "HTTP POST reassembly focused test: 1 passed in network-tools environment."
+}
