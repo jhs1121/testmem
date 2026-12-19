@@ -47,6 +47,7 @@ from .binary_forensics import run_binary_scan
 from .blockchain_forensics import run_blockchain_scan
 from .ethereum_forensics import run_ethereum_scan
 from .cloud_forensics import run_cloud_scan
+from .grafana_forensics import run_grafana_scan
 from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
@@ -125,6 +126,9 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         add("windows_behavior", "Windows 行为摘要", "递归解析后汇总登录、进程、服务、持久化、网络和浏览器行为。", "high")
         add("security_detections", "安全检测规则", "结构化解析后自动检测日志清除、登录爆破、服务安装、可疑命令行、持久化和危险下载。", "high")
         add("ioc", "IOC/flag 自动提取", "对目录文件执行 URL、IP、邮箱、哈希、密钥和 flag 模式扫描。", "medium")
+    elif evidence_type == "grafana_dataset":
+        category = "grafana_dataset"
+        add("grafana_scan", "Grafana CVE/日志/账号关联分析", "解析 grafana.db 用户表与 grafana.log 中 sqlExpressions、DuckDB read_blob/read_text/read_csv、token clientIP/userAgent，形成可审计攻击链。", "high")
     elif evidence_type == "encrypted_container":
         category = "encrypted_container"
         add("encrypted_decrypt", "加密容器解密与明文镜像分流", "识别为 LUKS/BitLocker 或高熵 VeraCrypt/TrueCrypt 候选；提供口令后使用 cryptsetup 只读解密、导出明文镜像并递归磁盘解析。", "high")
@@ -537,6 +541,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "log_file":
         attempt("log_correlation", run_log_correlation, case_path, evidence_id)
         attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
+    elif category == "grafana_dataset":
+        attempt("grafana_scan", run_grafana_scan, case_path, evidence_id)
     elif category == "encrypted_container":
         attempted_password = bool(container_password)
         decryption = None

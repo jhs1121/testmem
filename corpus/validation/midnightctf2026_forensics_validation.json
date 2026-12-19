@@ -1,0 +1,22 @@
+{
+  "source_writeups": [
+    "hax1ng/midnightctf2026-writeups forensics/dukes-dbar",
+    "hax1ng/midnightctf2026-writeups forensics/until-time"
+  ],
+  "dukes_dbar": {
+    "validated_locally": true,
+    "fixture": "synthetic grafana.db plus grafana.log matching public writeup semantics",
+    "attack_chain": "sqlExpressions enabled -> scripted auth token -> DuckDB read_blob('/var/lib/grafana/ctf/secret.csv') -> userID/login/clientIP correlation",
+    "expected_correlation_recovered": "CVE-2024-9264:/var/lib/grafana/ctf/secret.csv:85.215.144.254:editor2",
+    "manual_handoff": "copied DB, raw log line numbers, token rows and caveated attribution rows exported"
+  },
+  "until_time": {
+    "validated_locally": true,
+    "fixture": "synthetic PCAP with eight authenticated MS-SNTP key IDs and UTF-16LE machine-name candidate",
+    "attack_name": "Timeroasting",
+    "password_verification": "exact MD5(NT_HASH||NTP_BODY) match using pure-Python MD4 NT hash",
+    "machine_account_password_recovered": true,
+    "manual_handoff": "RID, packet index, body hex, MAC hex, attacker/DC IP and crack format exported even when no password is recovered"
+  },
+  "limitations": "original challenge PCAP/log/db attachments are not present in the writeup repository; validation uses faithful synthetic fixtures, not the original evidence"
+}

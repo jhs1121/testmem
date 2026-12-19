@@ -28,6 +28,8 @@ OUTPUT_TABLES = {
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",
     "network_ntlm_credentials.jsonl": "network_ntlm_credentials",
+    "network_mssntp_timeroasting.jsonl": "network_mssntp_timeroasting",
+    "network_mssntp_timeroast_cracked.jsonl": "network_mssntp_timeroast_cracked",
     "network_tls_sessions.jsonl": "network_tls_sessions",
     "network_encrypted_tcp_streams.jsonl": "network_encrypted_tcp_streams",
     "network_encrypted_udp_streams.jsonl": "network_encrypted_udp_streams",

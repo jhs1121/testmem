@@ -14,6 +14,7 @@ from .analysis import build_search_index, build_timeline, export_artifact, gener
 from .casepack import export_case, import_case
 from .competition import bind_question, export_answer_sheet, grade_questions, import_question_manifest, list_questions
 from .cloud_forensics import run_cloud_scan
+from .grafana_forensics import run_grafana_scan
 from .db import connect, create_case, row_to_dict
 from .detections import scan_detections
 from .disk import extract_disk_file, extract_disk_tree, scan_disk_image
@@ -200,6 +201,7 @@ METHODS: dict[str, Handler] = {
     "sqldump.parse": run_sqldump_parse,
     "tabular.scan": run_tabular_scan,
     "cloud.scan": run_cloud_scan,
+    "grafana.scan": run_grafana_scan,
     "competition.import": import_question_manifest,
     "competition.list": list_questions,
     "competition.bind": bind_question,

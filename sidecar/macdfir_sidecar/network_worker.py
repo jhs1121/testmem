@@ -29,6 +29,11 @@ from urllib.parse import parse_qs, unquote, unquote_to_bytes, urlsplit
 from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
 
 try:
+    from .ad_forensics import analyze_timeroasting, parse_mssntp_event
+except ImportError:
+    from ad_forensics import analyze_timeroasting, parse_mssntp_event
+
+try:
     from .heartbleed_recovery import recover_heartbleed_tls
 except ImportError:
     from heartbleed_recovery import recover_heartbleed_tls
@@ -5404,6 +5409,7 @@ def main() -> int:
     usb_hid_reports: list[dict[str, Any]] = []
     usb_mouse_reports: list[dict[str, Any]] = []
     smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
+    mssntp_events: list[dict[str, Any]] = []
     counts = defaultdict(int)
     wifi_tracker = WifiCaptureTracker()
 
@@ -5469,10 +5475,14 @@ def main() -> int:
                 dport = int(packet[UDP].dport)
             if TCP in packet:
                 payload = bytes(packet[TCP].payload)
-            elif UDP in packet and Raw in packet:
-                payload = bytes(packet[Raw].load)
+            elif UDP in packet:
+                payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP" and payload and (sport == 123 or dport == 123):
+                ntp_event = parse_mssntp_event(payload, src, dst, int(sport or 0), int(dport or 0), utc_iso(float(packet.time)), index)
+                if ntp_event:
+                    mssntp_events.append(ntp_event)
             if payload and len(smtp_packet_credential_pairs) < 50000:
                 try:
                     smtp_text = payload.decode("utf-8", "ignore")
@@ -5703,6 +5713,22 @@ def main() -> int:
         packet_password_md5 = hashlib.md5(",".join(packet_passwords).encode()).hexdigest()
         packet_combined_md5 = hashlib.md5((packet_username_md5 + packet_password_md5).encode()).hexdigest()
         indicators.append({"timestamp": smtp_packet_credential_pairs[0][2], "type": "smtp_packet_credential_batch_summary", "severity": "medium", "credential_count": len(smtp_packet_credential_pairs), "username_md5": packet_username_md5, "password_md5": packet_password_md5, "combined_md5": packet_combined_md5, "answer_candidate": packet_combined_md5, "evidence": f"{len(smtp_packet_credential_pairs)} packet-level SMTP credential pairs; adjacent-line ordered batch hashes"})
+    try:
+        capture_size = capture_path.stat().st_size
+        with capture_path.open("rb") as capture_handle:
+            capture_head = capture_handle.read(32 * 1024 * 1024)
+            capture_tail = b""
+            if capture_size > 64 * 1024 * 1024:
+                capture_handle.seek(max(0, capture_size - 32 * 1024 * 1024))
+                capture_tail = capture_handle.read(32 * 1024 * 1024)
+        timeroast_rows, timeroast_cracked_rows = analyze_timeroasting(mssntp_events, capture_head + b"\n" + capture_tail)
+    except Exception:
+        timeroast_rows, timeroast_cracked_rows = analyze_timeroasting(mssntp_events, b"")
+    if timeroast_rows:
+        indicators.append({"timestamp": timeroast_rows[0].get("timestamp", ""), "type": "mssntp_timeroasting_pattern", "severity": "high", "src": timeroast_rows[0].get("attacker_ip", ""), "dst": timeroast_rows[0].get("domain_controller_ip", ""), "unique_key_id_count": timeroast_rows[0].get("unique_key_id_count", 0), "answer_candidate": "Timeroasting", "evidence": "Repeated authenticated MS-SNTP requests with varying key IDs followed by authenticated DC responses; response bodies/MACs exported for offline cracking"})
+    if timeroast_cracked_rows:
+        cracked = timeroast_cracked_rows[0]
+        indicators.append({"timestamp": cracked.get("timestamp", ""), "type": "mssntp_timeroast_machine_password_recovered", "severity": "critical", "src": cracked.get("attacker_ip", ""), "dst": cracked.get("domain_controller_ip", ""), "answer_candidate": cracked.get("password_candidate", ""), "evidence": "Exact MD5(NT_HASH||NTP_BODY) match for machine-account hostname candidate; plaintext is evidence-derived cracking result"})
     ics_rows, ics_indicators = analyze_ics_streams(tcp_streams, udp_streams)
     ics_rows.extend(layer2_ics_rows)
     if len(layer2_ics_rows) >= 100 and any(row.get("protocol") == "goose" for row in layer2_ics_rows):
@@ -6444,6 +6470,8 @@ def main() -> int:
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)
+    write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
+    write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
     write_jsonl(output_dir / "network_ics_covert.jsonl", ics_covert_rows)
     write_jsonl(output_dir / "network_usb_hid.jsonl", usb_hid_rows + usb_mouse_rows)
@@ -6464,6 +6492,9 @@ def main() -> int:
         "fiveview_records": int(counts["fiveview_records"]),
         "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
         "tcp_streams": len(tcp_streams),
+        "mssntp_events": len(mssntp_events),
+        "timeroast_rows": len(timeroast_rows),
+        "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",
         **stream_stats,
     }
