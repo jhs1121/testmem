@@ -657,10 +657,10 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             pass
         rows_path = output_dir / "cloud_forensics.jsonl"
         write_jsonl(rows_path, rows)
-        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"})}
+        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}), "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")), "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}), "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain")}
         (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
         (output_dir / "cloud_analyst_handoff.md").write_text("# M365 audit analyst handoff\n\nRows preserve operation, user, ClientIP, ObjectId, parameters, source line/index and raw record. Pivot by user/IP/object/time; bursts are leads requiring review.\n", encoding="utf-8")
-        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"]}
+        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"]}
     policies = sorted(root.rglob("*bucket*policy*.json")) + sorted(root.rglob("*policy*.json"))
     indexes = sorted(root.rglob("*object*index*.json")) + sorted(root.rglob("*bucket*index*.json"))
     used_pairs = set()
@@ -731,6 +731,28 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             rows.extend(analyze_entra_signin_file(signin_path, root))
     except Exception:
         entra_paths = []
+    oauth_consents = [row for row in rows if row.get("kind") == "m365_oauth_consent"]
+    for consent in oauth_consents[:20]:
+        user = str(consent.get("user") or "")
+        ip = str(consent.get("client_ip") or "")
+        related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst"})]
+        related_rules = [row for row in rows if row.get("kind") == "m365_inbox_forwarding_rule" and row.get("user") == user]
+        if related_signins or related_rules:
+            rows.append({
+                "kind": "cloud_bec_attack_chain",
+                "severity": "critical",
+                "timestamp": consent.get("timestamp"),
+                "user": user,
+                "ip_address": ip,
+                "oauth_app_display_name": consent.get("oauth_app_display_name"),
+                "oauth_scopes": consent.get("oauth_scopes"),
+                "forwarding_addresses": sorted({str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if rule.get("parameters")}),
+                "related_entra_record_indexes": [row.get("record_index") for row in related_signins[:50]],
+                "related_inbox_rule_record_indexes": [row.get("record_index") for row in related_rules[:20]],
+                "consent_record_index": consent.get("record_index"),
+                "answer_candidate": " | ".join(part for part in [user, ip, str(consent.get("oauth_app_display_name") or ""), ",".join(sorted({str(rule.get("parameters", {}).get("ForwardTo") or "") for rule in related_rules if rule.get("parameters")}))] if part),
+                "manual_next_step": "This is a cross-log correlation, not proof by itself. Verify exact timestamps/IPs in each referenced Entra and Unified Audit row, inspect consent scopes, then pivot to MailItemsAccessed/session ids and message metadata before declaring business-email compromise.",
+            })
     rows_path = output_dir / "cloud_forensics.jsonl"
     write_jsonl(rows_path, rows)
     exposed = [row for row in rows if row.get("kind") == "cloud_s3_object_exposure" and row.get("anonymous_read")]
@@ -756,6 +778,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}),
         "entra_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_")),
         "entra_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("entra_") and row.get("severity") in {"high", "critical"}),
+        "cloud_bec_attack_chain_rows": sum(1 for row in rows if row.get("kind") == "cloud_bec_attack_chain"),
         "manual_next_steps": [
             "Inspect non-latest cloud_s3_object_version rows for redacted secrets or removed notes before relying only on current objects.",
             "Start with cloud_s3_object_exposure rows where prefix_collision or sensitive_tokens is true.",
@@ -766,7 +789,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
     md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`", "", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects."]
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"]}
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"], "entra_events": handoff["entra_events"], "entra_high_risk_events": handoff["entra_high_risk_events"], "cloud_bec_attack_chain_rows": handoff["cloud_bec_attack_chain_rows"]}
 
 
 def looks_like_cloud_dataset(path: Path) -> bool:
@@ -946,6 +969,54 @@ def m365_operation_severity(operation: str, props: dict[str, Any]) -> str:
     return "info"
 
 
+M365_STANDARD_DETAIL_KEYS = {
+    "CreationTime", "CreationDate", "Id", "Operation", "OrganizationId", "RecordType", "ResultStatus", "UserKey",
+    "UserType", "Version", "Workload", "ClientIP", "ClientIp", "UserId", "ObjectId", "UserAgent", "Parameters",
+    "ExtendedProperties", "AffectedItems", "ModifiedProperties", "Target", "AuditData",
+}
+
+
+def flatten_modified_properties(value: Any) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    if not isinstance(value, list):
+        return result
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("Name") or "")
+        if not name:
+            continue
+        new_value = item.get("NewValue", item.get("Value", ""))
+        old_value = item.get("OldValue", "")
+        if new_value not in {"", None}:
+            result[name] = new_value
+        elif old_value not in {"", None}:
+            result[name] = {"old": old_value, "new": new_value}
+    return result
+
+
+def target_display_names(value: Any) -> list[str]:
+    names: list[str] = []
+    if isinstance(value, dict):
+        value = [value]
+    if isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict):
+                text = str(item.get("ID") or item.get("Id") or item.get("DisplayName") or "")
+                if text and not text.startswith("ServicePrincipal_"):
+                    names.append(text)
+    return list(dict.fromkeys(names))
+
+
+def extract_oauth_scopes(text: str) -> list[str]:
+    match = re.search(r"Scope:\s*([^,\]]+)", text)
+    if not match:
+        match = re.search(r"Scope:\s*([^\]]+?)(?:,\s*CreatedDateTime|\])", text)
+    if match:
+        return [part for part in match.group(1).split() if part]
+    return []
+
+
 def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
     records, detected_format = parse_m365_records(path)
     if not records:
@@ -963,10 +1034,17 @@ def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
         props = flatten_named_properties(record.get("Parameters"))
         props.update(flatten_named_properties(record.get("ExtendedProperties")))
         props.update(flatten_named_properties(record.get("AffectedItems")))
-        serialized = json.dumps({"record": record, "properties": props}, ensure_ascii=False, default=str)
+        props.update(flatten_modified_properties(record.get("ModifiedProperties")))
+        audit_details = {key: value for key, value in record.items() if key not in M365_STANDARD_DETAIL_KEYS and isinstance(value, (str, int, float, bool, list, dict))}
+        target_names = target_display_names(record.get("Target"))
+        serialized = json.dumps({"record": record, "properties": props, "audit_details": audit_details}, ensure_ascii=False, default=str)
         severity = m365_operation_severity(operation, props)
         kind = "m365_audit_event"
-        forwarding = str(props.get("ForwardingSmtpAddress") or props.get("ForwardingAddress") or "")
+        forwarding = str(props.get("ForwardingSmtpAddress") or props.get("ForwardingAddress") or props.get("ForwardTo") or "")
+        oauth_scopes: list[str] = []
+        permission_text = str(props.get("ConsentAction.Permissions") or "")
+        oauth_scopes = extract_oauth_scopes(permission_text)
+        oauth_app = target_names[0] if target_names else ""
         if forwarding and operation.lower() in {"new-inboxrule", "set-inboxrule", "set-mailbox"}:
             severity = "critical"
             kind = "m365_inbox_forwarding_rule"
@@ -974,6 +1052,11 @@ def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
             kind = "m365_file_access_event"
         elif operation.strip().lower() == "consent to application.":
             kind = "m365_oauth_consent"
+            dangerous_scopes = {scope.lower() for scope in oauth_scopes} & {"mail.readwrite", "mail.send", "mail.readwrite.shared", "offline_access", "full_access_as_app"}
+            if dangerous_scopes:
+                severity = "critical"
+        elif operation.strip().lower() == "mailitemsaccessed":
+            kind = "m365_mail_access_event"
         row = {
             "kind": kind,
             "severity": severity,
@@ -993,11 +1076,19 @@ def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
             "organization_id": str(record.get("OrganizationId") or ""),
             "result_status": str(record.get("ResultStatus") or ""),
             "parameters": props,
+            "audit_details": audit_details,
+            "target_display_names": target_names,
+            "oauth_app_display_name": oauth_app,
+            "oauth_scopes": oauth_scopes,
+            "mail_access_type": record.get("MailAccessType", ""),
+            "client_info_string": record.get("ClientInfoString", ""),
+            "session_id": record.get("SessionId", ""),
+            "logon_type": record.get("LogonType", ""),
             "email_indicators": sorted(set(EMAIL_RE.findall(serialized)))[:50],
             "ip_indicators": sorted(set(IP_RE.findall(serialized)))[:50],
             "url_indicators": sorted(set(URL_RE.findall(serialized)))[:50],
             "raw_record": record,
-            "answer_candidate": forwarding or object_id or operation,
+            "answer_candidate": forwarding or oauth_app or object_id or operation,
             "manual_next_step": "Unified Audit records are high-value cloud telemetry but must be interpreted by operation semantics. Pivot on user, ClientIP, ObjectId, correlation id and adjacent 5-30 minute events; verify forwarding/consent/sharing records before calling exfiltration.",
         }
         rows.append(row)

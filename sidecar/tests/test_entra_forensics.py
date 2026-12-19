@@ -37,6 +37,18 @@ class EntraForensicsTests(unittest.TestCase):
         self.assertEqual(record["userPrincipalName"], "analyst@example.invalid")
         self.assertEqual(record["status"]["errorCode"], 50076)
 
+    def test_phoenix_directory_cross_log_bec_chain(self):
+        if not PHOENIX.exists():
+            self.skipTest("public Phoenix fixture unavailable")
+        root = PHOENIX.parent
+        with tempfile.TemporaryDirectory() as td:
+            summary = scan_cloud_dataset(root, Path(td))
+            self.assertEqual(summary["cloud_bec_attack_chain_rows"], 1)
+            text = (Path(td) / "cloud_forensics.jsonl").read_text(encoding="utf-8")
+            self.assertIn("MailSync Pro", text)
+            self.assertIn("compta.nordbridge@proton.me", text)
+            self.assertIn("cross-log correlation", text)
+
     def test_file_detection_and_cloud_scan_integration(self):
         if not PHOENIX.exists():
             self.skipTest("public Phoenix fixture unavailable")

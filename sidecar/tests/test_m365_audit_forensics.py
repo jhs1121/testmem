@@ -31,6 +31,20 @@ class M365AuditForensicsTests(unittest.TestCase):
                     self.assertEqual(forwarding["severity"], "critical")
                     self.assertEqual(forwarding["parameters"]["ForwardingSmtpAddress"], "smtp:archive@example.invalid")
 
+    def test_phoenix_oauth_scopes_and_inbox_rule_extraction(self):
+        fixture = Path("/tmp/public-forensic-corpus/git/servais1983__phoenix-dfir/eval/suite/cloud_m365_bec_oauth/m365_unified_audit_log.csv")
+        if not fixture.exists():
+            self.skipTest("public Phoenix unified audit fixture unavailable")
+        rows = analyze_m365_audit_file(fixture, fixture.parent)
+        consent = next(row for row in rows if row.get("kind") == "m365_oauth_consent")
+        self.assertEqual(consent["oauth_app_display_name"], "MailSync Pro")
+        self.assertIn("Mail.ReadWrite", consent["oauth_scopes"])
+        self.assertIn("offline_access", consent["oauth_scopes"])
+        self.assertEqual(consent["client_ip"], "102.89.47.13")
+        rule = next(row for row in rows if row.get("kind") == "m365_inbox_forwarding_rule" and row.get("parameters", {}).get("ForwardTo"))
+        self.assertEqual(rule["parameters"]["ForwardTo"], "compta.nordbridge@proton.me")
+        self.assertEqual(rule["parameters"]["MoveToFolder"], "RSS Subscriptions")
+
     def test_evidence_detection_and_file_scan(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "audit.json"

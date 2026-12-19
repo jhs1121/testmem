@@ -6,7 +6,8 @@
     "activity.json": "8 records parsed as json-array",
     "events.ndjson": "8 records parsed as ndjson",
     "powershell.json": "2 AuditData-embedded records parsed",
-    "purview.csv": "2 multiline CSV AuditData records parsed"
+    "purview.csv": "2 multiline CSV AuditData records parsed",
+    "phoenix_bec_unified_audit": "89 rows; exact MailSync Pro OAuth consent with Mail.Read/Mail.ReadWrite/Mail.Send/offline_access/User.Read and exact malicious inbox rule forwarding to compta.nordbridge@proton.me / RSS Subscriptions extracted"
   },
   "validated_capabilities": [
     "JSON array audit export",
@@ -20,7 +21,12 @@
     "email/IP/URL indicators",
     "source format/index/line provenance",
     "download burst aggregation as statistical lead",
-    "standalone file evidence detection and one-click cloud scan"
+    "standalone file evidence detection and one-click cloud scan",
+    "ModifiedProperties NewValue extraction",
+    "Target display-name extraction",
+    "OAuth scope extraction and dangerous-scope critical classification",
+    "MailItemsAccessed ClientInfoString/MailAccessType preservation",
+    "cross-log BEC attack-chain correlation with Entra sign-ins"
   ],
   "manual_handoff_properties": [
     "operation",
@@ -36,6 +42,6 @@
     "source line/index",
     "burst first/last record indexes"
   ],
-  "tests": "3 passed + 4 subtests in test_m365_audit_forensics.py; cloud regression suite 6 passed + 4 subtests",
-  "limits": "No geolocation/impossible-travel enrichment; bursts are explicitly leads and require analyst review"
+  "tests": "8 passed + 4 subtests in combined focused Entra/M365 suite",
+  "limits": "No geolocation/impossible-travel enrichment; bursts are explicitly leads and require analyst review; attack-chain rows are cross-log correlations and remain evidence-linked leads, not proof"
 }

@@ -5,7 +5,8 @@
   "public_fixture_results": {
     "phoenix_entra_signins": "65 sign-in events plus analytic rows; exact a.martin@nordbridge.fr 7 failures then success from 102.89.47.13 recovered as critical lead",
     "phoenix_impossible_travel": "FR↔NG impossible-travel leads generated for affected users including a.martin",
-    "irmind_signin_resource": "diagnostic NDJSON properties unwrapped; analyst@example.invalid errorCode 50076 preserved"
+    "irmind_signin_resource": "diagnostic NDJSON properties unwrapped; analyst@example.invalid errorCode 50076 preserved",
+    "phoenix_cross_log_integration": "directory scan combines 89 Unified Audit and 80 Entra/analytic rows into one critical cloud_bec_attack_chain linking a.martin, 102.89.47.13, MailSync Pro and compta.nordbridge@proton.me"
   },
   "validated_capabilities": [
     "Graph signIn JSON arrays and value-wrapped exports",
@@ -33,6 +34,6 @@
     "paired impossible-travel record references",
     "burst failure/success record indexes"
   ],
-  "tests": "3 passed in test_entra_forensics.py; combined Entra/M365 focused suite 6 passed + 4 subtests",
+  "tests": "8 passed + 4 subtests in combined focused Entra/M365 suite",
   "limits": "Impossible travel is explicitly heuristic because VPN/egress/incomplete geolocation can cause false positives; parser does not prove downstream mailbox access without Unified Audit correlation"
 }
