@@ -1,0 +1,54 @@
+import json
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from macdfir_sidecar.ext4_forensics import Ext4Image, scan_ext4_image
+
+
+def rows(path: Path):
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
+
+
+@pytest.mark.skipif(shutil.which("mkfs.ext4") is None or shutil.which("debugfs") is None, reason="e2fsprogs unavailable")
+def test_ext4_slack_and_deleted_inode_recovery(tmp_path):
+    image = tmp_path / "fs.img"
+    image.write_bytes(b"\x00" * 10 * 1024 * 1024)
+    subprocess.run(["mkfs.ext4", "-q", "-F", str(image)], check=True)
+
+    big = tmp_path / "big.txt"
+    big.write_bytes(bytes((65 + index % 26 for index in range(5000))))
+    subprocess.run(["debugfs", "-w", "-R", f"write {big} big.txt", str(image)], check=True, capture_output=True)
+    data = bytearray(image.read_bytes())
+    fs = Ext4Image(bytes(data))
+    struct.pack_into("<I", data, fs.inode_offset(12) + 4, 4200)
+    image.write_bytes(data)
+
+    small = tmp_path / "small.txt"
+    small.write_text("deleted secret\n", encoding="utf-8")
+    subprocess.run(["debugfs", "-w", "-R", f"write {small} small.txt", str(image)], check=True, capture_output=True)
+    subprocess.run(["debugfs", "-w", "-R", "rm small.txt", str(image)], check=True, capture_output=True)
+
+    output = tmp_path / "out"
+    summary = scan_ext4_image(image, output)
+    assert summary["slack_rows"] == 1
+    assert summary["deleted_file_recoveries"] == 1
+
+    slack = rows(output / "ext4_slack_space.jsonl")[0]
+    assert slack["inode"] == 12
+    assert slack["slack_size"] == 3992
+    slack_bytes = Path(slack["export_path"]).read_bytes()
+    assert slack_bytes.startswith(b"OPQRSTUVWXYZ")
+    assert slack["slack_start_offset"] > 0
+
+    deleted = rows(output / "ext4_deleted_file_recovery.jsonl")[0]
+    assert deleted["file_size"] == len(b"deleted secret\n")
+    assert Path(deleted["export_path"]).read_bytes() == b"deleted secret\n"
+    assert deleted["dtime"] > 0
+    assert "best-effort reconstruction" in deleted["manual_next_step"]

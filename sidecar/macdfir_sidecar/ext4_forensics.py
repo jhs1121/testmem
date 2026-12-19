@@ -135,6 +135,69 @@ class Ext4Image:
             blocks.append(((high << 32) | low, length))
         return blocks
 
+    def extent_mappings(self, inode: int) -> list[tuple[int, int, int]]:
+        offset = self.inode_offset(inode)
+        flags = struct.unpack_from("<I", self.data, offset + 0x20)[0]
+        block_area = self.data[offset + 0x28:offset + 0x28 + 60]
+        mappings: list[tuple[int, int, int]] = []
+        if not flags & 0x80000:
+            for logical, block in enumerate(struct.unpack("<15I", block_area)):
+                if block:
+                    mappings.append((logical, block, 1))
+            return mappings
+        magic, entries, _max_entries, depth, _generation = struct.unpack_from("<HHHHI", block_area, 0)
+        if magic != 0xF30A or depth != 0:
+            return mappings
+        for index in range(entries):
+            logical, length, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
+            mappings.append((logical, (high << 32) | low, length))
+        return mappings
+
+    def read_inode_data(self, inode: int, size_bytes: int, max_bytes: int = 20 * 1024 * 1024) -> tuple[bytes, bool]:
+        wanted = min(size_bytes, max_bytes)
+        output = bytearray()
+        for logical, physical, length in self.extent_mappings(inode):
+            for offset in range(length):
+                logical_block = logical + offset
+                block_start = logical_block * self.block_size
+                block_end = block_start + self.block_size
+                if block_start >= wanted:
+                    continue
+                source_start = (physical + offset) * self.block_size
+                source_end = min(source_start + self.block_size, len(self.data))
+                if source_start >= len(self.data):
+                    continue
+                take = min(block_end, wanted) - block_start
+                output.extend(self.data[source_start:source_start + take])
+                if len(output) >= wanted:
+                    break
+            if len(output) >= wanted:
+                break
+        return bytes(output[:wanted]), size_bytes > max_bytes
+
+    def file_slack(self, inode: int, size_bytes: int, max_slack_bytes: int = 1024 * 1024) -> tuple[bytes, int, int] | None:
+        if size_bytes <= 0 or not self.extent_mappings(inode):
+            return None
+        offset_in_last_block = size_bytes % self.block_size
+        if offset_in_last_block == 0:
+            return None
+        final_logical = (size_bytes - 1) // self.block_size
+        physical_block = None
+        for logical, physical, length in self.extent_mappings(inode):
+            if logical <= final_logical < logical + length:
+                physical_block = physical + (final_logical - logical)
+                break
+        if physical_block is None:
+            return None
+        slack_start = physical_block * self.block_size + offset_in_last_block
+        slack_end = (physical_block + 1) * self.block_size
+        slack = self.data[slack_start:min(slack_end, len(self.data))]
+        truncated = False
+        if len(slack) > max_slack_bytes:
+            slack = slack[:max_slack_bytes]
+            truncated = True
+        return slack, slack_start, int(truncated)
+
     def parse_xattr_entries(self, area: bytes, value_base_offset: int, inode: int, storage_kind: str) -> list[dict[str, Any]]:
         entries = []
         position = 0
@@ -428,6 +491,81 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         except Exception:
             pass
     write_jsonl(output_dir / "ext4_xattr_rows.jsonl", xattr_rows)
+    slack_rows: list[dict[str, Any]] = []
+    deleted_rows: list[dict[str, Any]] = []
+    slack_export_dir = output_dir / "ext4_slack_exports"
+    deleted_export_dir = output_dir / "ext4_deleted_file_exports"
+    for inode, inode_row in sorted(rows_by_inode.items()):
+        if inode_row.get("file_type") != "regular":
+            continue
+        size_bytes = int(inode_row.get("size_bytes") or 0)
+        try:
+            slack_result = fs.file_slack(inode, size_bytes)
+            if slack_result:
+                slack, slack_start, slack_truncated = slack_result
+                nonzero = any(slack)
+                if nonzero:
+                    slack_export_dir.mkdir(exist_ok=True)
+                    digest = hashlib.sha256(slack).hexdigest()
+                    export_path = slack_export_dir / f"inode-{inode}-slack-{digest[:12]}.bin"
+                    export_path.write_bytes(slack)
+                    preview = ""
+                    try:
+                        decoded_slack = slack[:4096].decode("utf-8")
+                        printable = sum(character.isprintable() or character in "\t\r\n" for character in decoded_slack) / max(1, len(decoded_slack))
+                        if printable > 0.7:
+                            preview = decoded_slack[:1000]
+                    except UnicodeDecodeError:
+                        pass
+                    slack_rows.append({
+                        "kind": "ext4_file_slack",
+                        "inode": inode,
+                        "inode_offset": inode_row.get("inode_offset"),
+                        "file_size": size_bytes,
+                        "slack_size": len(slack),
+                        "slack_start_offset": slack_start,
+                        "truncated": bool(slack_truncated),
+                        "sha256": digest,
+                        "export_path": str(export_path),
+                        "text_preview": preview,
+                        "manual_next_step": "Bytes after EOF inside the final allocated block. This slack can contain remnants of earlier content, but block reuse means it is not attributable to the current filename without independent corroboration.",
+                    })
+        except Exception:
+            pass
+        try:
+            if int(inode_row.get("dtime") or 0) and int(inode_row.get("links") or 0) == 0 and size_bytes > 0:
+                recovered, truncated = fs.read_inode_data(inode, size_bytes)
+                if recovered and any(recovered):
+                    deleted_export_dir.mkdir(exist_ok=True)
+                    digest = hashlib.sha256(recovered).hexdigest()
+                    export_path = deleted_export_dir / f"inode-{inode}-deleted-{digest[:12]}.bin"
+                    export_path.write_bytes(recovered)
+                    preview = ""
+                    try:
+                        decoded_deleted = recovered[:4096].decode("utf-8")
+                        printable = sum(character.isprintable() or character in "\t\r\n" for character in decoded_deleted) / max(1, len(decoded_deleted))
+                        if printable > 0.7:
+                            preview = decoded_deleted[:1000]
+                    except UnicodeDecodeError:
+                        pass
+                    deleted_rows.append({
+                        "kind": "ext4_deleted_file_recovery",
+                        "inode": inode,
+                        "inode_offset": inode_row.get("inode_offset"),
+                        "file_size": size_bytes,
+                        "recovered_bytes": len(recovered),
+                        "truncated": truncated,
+                        "dtime": inode_row.get("dtime"),
+                        "generation": inode_row.get("generation"),
+                        "sha256": digest,
+                        "export_path": str(export_path),
+                        "text_preview": preview,
+                        "manual_next_step": "Recovered by following extent mappings still present in a deleted inode. This is a best-effort reconstruction: overwritten/reallocated blocks, inline data, indirect blocks and deeper extent trees may be missing, so validate hashes/content against independent evidence.",
+                    })
+        except Exception:
+            pass
+    write_jsonl(output_dir / "ext4_slack_space.jsonl", slack_rows)
+    write_jsonl(output_dir / "ext4_deleted_file_recovery.jsonl", deleted_rows)
     unallocated, unallocated_size, unallocated_truncated = fs.unallocated_bytes(max_unallocated)
     unallocated_path = output_dir / "ext4_unallocated_blocks.bin"
     unallocated_path.write_bytes(unallocated)
@@ -476,6 +614,8 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "unallocated_bytes": unallocated_size,
         "unallocated_truncated": unallocated_truncated,
         "xattr_rows": len(xattr_rows),
+        "slack_rows": len(slack_rows),
+        "deleted_file_recoveries": len(deleted_rows),
         "unallocated_carved_objects": len(carved_rows),
         "git_objects_carved": sum(1 for row in carved_rows if row.get("object_kind", "").startswith("git_")),
         "chronoglyph_status": chronoglyph.get("status"),
@@ -490,6 +630,8 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         f"- unallocated blocks: `{unallocated_path}` ({unallocated_size} bytes)",
         f"- carved zlib/git objects: `{len(carved_rows)}` rows in `ext4_unallocated_carved_objects.jsonl`",
         f"- extended attributes: `{len(xattr_rows)}` rows in `ext4_xattr_rows.jsonl`",
+        f"- file slack: `{len(slack_rows)}` rows in `ext4_slack_space.jsonl`",
+        f"- deleted inode recoveries: `{len(deleted_rows)}` rows in `ext4_deleted_file_recovery.jsonl`",
         f"- Chronoglyph status: `{chronoglyph.get('status')}`",
         "",
         "Inode rows preserve raw crtime extra values and inode offsets. Unallocated bytes are concatenated free blocks for manual zlib/git-object carving; block ordering is filesystem order, not proof of original file continuity.",
