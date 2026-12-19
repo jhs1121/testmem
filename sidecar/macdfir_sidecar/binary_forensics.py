@@ -129,7 +129,151 @@ def parse_pe(data: bytes) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         "dotnet_likely": b"_CorExeMain" in data or b"BSJB" in data,
         "stripped_likely": symbols_count == 0,
     }
-    return header, sections
+    import_rows = parse_pe_imports(data, sections, optional_offset, magic, image_base)
+    tls_rows = parse_pe_tls_callbacks(data, sections, optional_offset, magic, image_base)
+    return header, sections + import_rows + tls_rows
+
+
+def pe_section_maps(sections: list[dict[str, Any]]) -> list[tuple[int, int, int, int]]:
+    mapping = []
+    for section in sections:
+        try:
+            mapping.append((int(str(section.get("virtual_address")), 16), int(section.get("virtual_size") or 0), int(section.get("raw_offset") or 0), int(section.get("raw_size") or 0)))
+        except (TypeError, ValueError):
+            continue
+    return mapping
+
+
+def pe_rva_to_offset(mapping: list[tuple[int, int, int, int]], rva: int) -> int | None:
+    for virtual_address, virtual_size, raw_offset, raw_size in mapping:
+        span = max(virtual_size, raw_size)
+        if virtual_address <= rva < virtual_address + span:
+            return raw_offset + (rva - virtual_address)
+    return None
+
+
+def read_c_string(data: bytes, offset: int, limit: int = 260) -> str:
+    if offset < 0 or offset >= len(data):
+        return ""
+    end = data.find(b"\x00", offset, min(len(data), offset + limit))
+    if end < 0:
+        end = min(len(data), offset + limit)
+    return data[offset:end].decode("ascii", "replace")
+
+
+def parse_pe_imports(data: bytes, sections: list[dict[str, Any]], optional_offset: int, magic: int, image_base: int) -> list[dict[str, Any]]:
+    mapping = pe_section_maps(sections)
+    directory_offset = optional_offset + (112 if magic == 0x20B else 96)
+    rows: list[dict[str, Any]] = []
+    if directory_offset + 8 * 10 > len(data):
+        return rows
+    import_rva, import_size = struct.unpack_from("<II", data, directory_offset + 8)
+    if not import_rva:
+        return rows
+    descriptor_offset = pe_rva_to_offset(mapping, import_rva)
+    if descriptor_offset is None:
+        return rows
+    thunk_size = 8 if magic == 0x20B else 4
+    ordinal_flag = 0x8000000000000000 if magic == 0x20B else 0x80000000
+    thunk_fmt = "<Q" if magic == 0x20B else "<I"
+    for descriptor_index in range(512):
+        offset = descriptor_offset + descriptor_index * 20
+        if offset + 20 > len(data):
+            break
+        original_first_thunk, _time_stamp, _forwarder, name_rva, first_thunk = struct.unpack_from("<IIIII", data, offset)
+        if not any((original_first_thunk, name_rva, first_thunk)):
+            break
+        name_offset = pe_rva_to_offset(mapping, name_rva)
+        dll = read_c_string(data, name_offset) if name_offset is not None else ""
+        thunk_rva = original_first_thunk or first_thunk
+        thunk_offset = pe_rva_to_offset(mapping, thunk_rva)
+        functions: list[dict[str, Any]] = []
+        if thunk_offset is not None:
+            for thunk_index in range(2048):
+                entry_offset = thunk_offset + thunk_index * thunk_size
+                if entry_offset + thunk_size > len(data):
+                    break
+                try:
+                    thunk_value = struct.unpack_from(thunk_fmt, data, entry_offset)[0]
+                except struct.error:
+                    break
+                if thunk_value == 0:
+                    break
+                if thunk_value & ordinal_flag:
+                    functions.append({"ordinal": thunk_value & 0xFFFF, "name": ""})
+                    continue
+                hint_name_offset = pe_rva_to_offset(mapping, int(thunk_value))
+                if hint_name_offset is None or hint_name_offset + 2 >= len(data):
+                    continue
+                hint = struct.unpack_from("<H", data, hint_name_offset)[0]
+                function_name = read_c_string(data, hint_name_offset + 2)
+                functions.append({"hint": hint, "name": function_name})
+        rows.append({"kind": "pe_import", "dll": dll, "dll_lower": dll.lower(), "functions": functions[:2048], "function_count": len(functions), "descriptor_index": descriptor_index})
+    return rows
+
+
+def parse_pe_tls_callbacks(data: bytes, sections: list[dict[str, Any]], optional_offset: int, magic: int, image_base: int) -> list[dict[str, Any]]:
+    mapping = pe_section_maps(sections)
+    directory_offset = optional_offset + (112 if magic == 0x20B else 96)
+    if directory_offset + 8 * 10 > len(data):
+        return []
+    tls_rva, _tls_size = struct.unpack_from("<II", data, directory_offset + 8 * 9)
+    if not tls_rva:
+        return []
+    tls_offset = pe_rva_to_offset(mapping, tls_rva)
+    if tls_offset is None:
+        return []
+    try:
+        if magic == 0x20B:
+            callbacks_va = struct.unpack_from("<Q", data, tls_offset + 24)[0]
+            pointer_size = 8
+            pointer_fmt = "<Q"
+        else:
+            callbacks_va = struct.unpack_from("<I", data, tls_offset + 12)[0]
+            pointer_size = 4
+            pointer_fmt = "<I"
+    except struct.error:
+        return []
+    if not callbacks_va:
+        return []
+    callbacks_rva = callbacks_va - image_base if callbacks_va >= image_base else callbacks_va
+    callbacks_offset = pe_rva_to_offset(mapping, callbacks_rva)
+    if callbacks_offset is None:
+        return []
+    callbacks = []
+    for index in range(256):
+        entry = callbacks_offset + index * pointer_size
+        if entry + pointer_size > len(data):
+            break
+        value = struct.unpack_from(pointer_fmt, data, entry)[0]
+        if value == 0:
+            break
+        callbacks.append(hex(value))
+    if not callbacks:
+        return []
+    return [{"kind": "pe_tls_callbacks", "callback_count": len(callbacks), "callbacks": callbacks, "manual_next_step": "TLS callbacks execute before the normal entrypoint. Disassemble these callback virtual addresses before attributing process-injection behavior; static presence is a strong lead, not proof of execution."}]
+
+
+def infer_binary_behavior(rows: list[dict[str, Any]], strings: list[str]) -> list[dict[str, Any]]:
+    apis = {function.get("name", "") for row in rows if row.get("kind") == "pe_import" for function in row.get("functions", [])}
+    lowered_strings = {text.lower() for text in strings[:50000]}
+    output = []
+    has_tls = any(row.get("kind") == "pe_tls_callbacks" for row in rows)
+    injection_core = {"OpenProcess", "VirtualAllocEx", "WriteProcessMemory", "CreateRemoteThread"}
+    if "CreateToolhelp32Snapshot" in apis or injection_core & apis:
+        evidence = sorted(({"CreateToolhelp32Snapshot"} | injection_core) & apis)
+        targets = sorted(text for text in lowered_strings if text.endswith(".exe") and text in {"notepad.exe", "explorer.exe", "svchost.exe", "chrome.exe", "firefox.exe"})[:20]
+        severity = "critical" if {"WriteProcessMemory", "CreateRemoteThread"} <= apis else "high"
+        output.append({
+            "kind": "binary_behavior_inference",
+            "behavior": "process_injection_tls_or_remote_thread",
+            "severity": severity,
+            "apis": evidence,
+            "tls_callbacks_present": has_tls,
+            "probable_targets": targets,
+            "manual_next_step": "Correlate PE imports, TLS callback presence and target-process strings. TLS callbacks run before main(); verify by disassembling the callback and identifying OpenProcess/VirtualAllocEx/WriteProcessMemory/CreateRemoteThread call order and shellcode buffer size.",
+        })
+    return output
 
 
 def go_build_info(strings: list[str]) -> dict[str, Any]:
@@ -187,6 +331,7 @@ def scan_binary(path: Path, max_strings: int = 100000) -> dict[str, Any]:
             if len(interesting) >= 1000:
                 break
     rows.extend({"kind": "interesting_string", "file": str(path), "text": text} for text in interesting)
+    rows.extend({**row, "file": str(path)} for row in infer_binary_behavior(rows, strings))
     structure_rows, _, firmware_summary = scan_firmware_bytes(data[:32 * 1024 * 1024], str(path), max_strings=1000)
     rows.extend({**row, "file": str(path)} for row in structure_rows if row.get("kind") in {"embedded_magic", "crypto_constant"})
     summary = {

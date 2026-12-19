@@ -217,6 +217,11 @@ def run_ethereum_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
     output_dir = Path(case_path).expanduser().resolve() / "artifacts" / f"job_{job_id}"
     update_job(conn, job_id, status="running", progress=20, message="解析 Ethereum mempool/traces/ABI 中间证据")
     try:
+        if path.is_dir() and not looks_like_ethereum_dataset(path):
+            for child in [item for item in path.iterdir() if item.is_dir()][:8]:
+                if looks_like_ethereum_dataset(child):
+                    path = child
+                    break
         summary = scan_ethereum_dataset(path, output_dir)
         rows_path = output_dir / "ethereum_forensics.jsonl"
         cur = conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, evidence_id, job_id, "ethereum_analysis", "ethereum-forensics", "Ethereum Mempool/Trace Analysis", int(summary["rows"]), str(rows_path), utc_now(), json.dumps(summary, ensure_ascii=False)))

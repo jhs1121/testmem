@@ -17,6 +17,11 @@ SUSPICIOUS_PROCESS_PATTERNS = [
     (re.compile(r"certutil(?:\.exe)?[^\n]*(?:-decode\b|-urlcache\b)", re.I), "WIN-CERTUTIL-001", "Certutil 下载或解码", "high", "T1140"),
     (re.compile(r"(?:mshta|rundll32|regsvr32|wscript|cscript)(?:\.exe)?\s+[^\n]*(?:https?://|javascript:|\.hta\b)", re.I), "WIN-LOLBIN-001", "Living-off-the-land 可疑执行", "high", "T1218"),
     (re.compile(r"(?:curl|wget)(?:\.exe)?\s+[^\n]*https?://[^\n]*(?:\.exe|\.dll|\.ps1|\.bat|\.hta)\b", re.I), "WIN-DOWNLOAD-001", "命令行下载可执行载荷", "medium", "T1105"),
+    (re.compile(r"Set-MpPreference\b", re.I), "WIN-DEFENDER-TAMPER", "Windows Defender 配置篡改", "high", "T1562.001"),
+    (re.compile(r"(?:AmsiScanBuffer|amsi\.dll[^\n]*(?:patch|virtualprotect|writeprocessmemory)|patch[^\n]*amsi)", re.I), "WIN-AMSI-BYPASS", "AMSI 补丁或绕过", "high", "T1562.001"),
+    (re.compile(r"bcdedit(?:\.exe)?[^\n]*safeboot", re.I), "WIN-SAFEBOOT-TAMPER", "Safe Mode 启动配置篡改", "high", "T1562.009"),
+    (re.compile(r"Set-PSReadlineOption[^\n]*HistorySaveStyle\s+SaveNothing", re.I), "WIN-PSHISTORY-DISABLE", "PowerShell 历史记录被禁用", "medium", "T1070.003"),
+    (re.compile(r"(?:Win32_ComputerSystem|MSAcpi_ThermalZoneTemperature|Check-VM|vboxservice\.exe|vboxtray\.exe)", re.I), "WIN-VM-DISCOVERY", "虚拟化环境探测", "medium", "T1497"),
 ]
 COMMAND_KEYS = ["data_CommandLine", "CommandLine", "command_line", "data_ProcessCommandLine"]
 PROCESS_KEYS = ["data_Image", "Image", "process_name", "data_NewProcessName"]
@@ -201,6 +206,22 @@ def scan_registry_rows(artifact: dict[str, Any], rows: Iterable[tuple[int, dict[
                     mitre="T1546.012",
                     confidence="high",
                     evidence={"key_path": path, "debugger": debugger},
+                ))
+        if lowered_path.endswith("\\control\\lsa") or "\\control\\lsa" in lowered_path:
+            run_as_ppl = registry_value(row, {"runasppl", "run_as_ppl"})
+            zero_match = bool(re.fullmatch(r"(?:0|0x0+|0\s*\(0x0+\))", str(run_as_ppl).strip(), re.I))
+            if zero_match:
+                detections.append(detection_row(
+                    rule_id="WIN-REG-LSA-PROTECTION-DISABLED",
+                    title="LSA Protection 被禁用或弱化",
+                    severity="high",
+                    description=f"LSA 键 {path} 的 RunAsPPL 值为 {run_as_ppl!r}；攻击者常在凭据转储前关闭 LSA Protection。",
+                    artifact=artifact,
+                    row=row,
+                    row_index=row_index,
+                    mitre="T1562.001",
+                    confidence="high",
+                    evidence={"key_path": path, "RunAsPPL": run_as_ppl},
                 ))
         if "\\services\\" in lowered_path and values:
             image_path = registry_value(row, {"imagepath", "image path"})

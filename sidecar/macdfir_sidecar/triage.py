@@ -45,6 +45,7 @@ from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
 from .blockchain_forensics import run_blockchain_scan
 from .ethereum_forensics import run_ethereum_scan
+from .cloud_forensics import run_cloud_scan
 from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
@@ -179,6 +180,9 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "ethereum_forensic_dataset":
         category = "blockchain_ethereum"
         add("ethereum_scan", "Ethereum mempool/trace/ABI 中间证据分析", "解压 zst 数据，结构化 mempool 交易、trace/call 树、selector、32 字节 ABI word、CREATE2/地址频次；供人工推断 MEV/冷钱包，不冒充语义 ABI 解码。", "high")
+    elif evidence_type == "cloud_object_dataset":
+        category = "cloud_object_storage"
+        add("cloud_scan", "云对象存储策略/匿名可读性分析", "精确应用 AWS wildcard 前缀语义，关联 bucket policy 与 object index，识别 public* 前缀碰撞、敏感 backup/internal/private 对象和真正匿名可读对象。", "high")
     elif evidence_type == "office_document":
         category = "office_document"
         add("office_scan", "Office/WPS 隐藏内容分析", "解析 OOXML/OLE 元数据、隐藏工作表/行列/文字、批注、修订、外部链接、嵌入对象和 WPS Shape 点阵编码。", "high")
@@ -403,6 +407,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("blockchain_scan", run_blockchain_scan, case_path, evidence_id)
     elif category == "blockchain_ethereum":
         attempt("ethereum_scan", run_ethereum_scan, case_path, evidence_id)
+    elif category == "cloud_object_storage":
+        attempt("cloud_scan", run_cloud_scan, case_path, evidence_id)
     elif category == "office_document":
         attempt("office_scan", run_office_scan, case_path, evidence_id)
     elif category == "vehicle_can":

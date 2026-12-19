@@ -1,0 +1,12 @@
+{
+  "source": "KAT4NA-007/NCTF-2026 challenges/leaky-prefix public repository",
+  "validated_locally": true,
+  "detection": "cloud_object_dataset",
+  "objects_evaluated": 6,
+  "anonymous_readable_objects": 4,
+  "prefix_collision_objects": 1,
+  "exposed_object": "assets/public-backup/db-snapshot-note.txt",
+  "internal_honeypot_not_exposed": "internal/old-ctf-note.txt",
+  "manual_continuation": "S3 wildcard semantics are evaluated statically. The row-level matching_allow evidence tells the analyst exactly which statement/resource pattern exposed the object; live retrieval must only be done in an authorized workflow.",
+  "notes": "Challenge object payloads are not distributed in the repository, so validation verifies exposure logic rather than publishing the public flag."
+}

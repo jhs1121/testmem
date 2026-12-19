@@ -149,12 +149,17 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "harmonyos_backup", {"layout": "harmonyos_backup"}
         try:
             from .ethereum_forensics import looks_like_ethereum_dataset
+            from .cloud_forensics import looks_like_cloud_dataset
             if looks_like_ethereum_dataset(path):
                 return "ethereum_forensic_dataset", {"layout": "ethereum_dataset"}
+            if looks_like_cloud_dataset(path):
+                return "cloud_object_dataset", {"layout": "cloud_object_dataset"}
             nested_candidates = [child for child in path.iterdir() if child.is_dir()][:8]
             for child in nested_candidates:
                 if looks_like_ethereum_dataset(child):
                     return "ethereum_forensic_dataset", {"layout": "ethereum_dataset", "nested_dataset_root": child.name}
+                if looks_like_cloud_dataset(child):
+                    return "cloud_object_dataset", {"layout": "cloud_object_dataset", "nested_dataset_root": child.name}
         except Exception:
             pass
         if "System/Library" in names or "private/var" in names:
