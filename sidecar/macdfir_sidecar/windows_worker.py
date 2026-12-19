@@ -181,6 +181,8 @@ def candidate_kind(path: Path) -> str:
         return "lnk"
     if name.endswith(".automaticdestinations-ms") or name.endswith(".customdestinations-ms"):
         return "jumplist"
+    if name in {"ntds.dit", "ntds"} and len(header) >= 8 and header[4:8] == b"\xef\xcd\xab\x89":
+        return "ntds_dit"
     if len(header) >= 8 and header[4:8] == b"\xef\xcd\xab\x89":
         return "ese_database"
     if name.startswith("$i") and path.stat().st_size >= 24:
@@ -2902,6 +2904,79 @@ def parse_dpapi_masterkey_file(path: Path) -> tuple[list[dict[str, Any]], str]:
 
 
 
+def find_system_hive_for_ntds(root: Path, ntds_path: Path) -> Path | None:
+    names = ("system", "SYSTEM")
+    for base in [ntds_path.parent, ntds_path.parent.parent, ntds_path.parent.parent / "registry", ntds_path.parent / "registry"]:
+        for name in names:
+            candidate = base / name
+            if candidate.is_file() and file_header(candidate, 4).startswith(b"regf"):
+                return candidate
+    if root.is_dir():
+        for candidate in root.rglob("*"):
+            if candidate.is_file() and candidate.name.lower() == "system" and file_header(candidate, 4).startswith(b"regf"):
+                return candidate
+    return None
+
+
+def parse_ntds_dit_file(ntds_path: Path, root: Path, output_dir: Path, max_accounts: int = 50000) -> tuple[list[dict[str, Any]], str]:
+    try:
+        from impacket.examples.secretsdump import LocalOperations, NTDSHashes  # type: ignore
+    except Exception as exc:
+        return [], f"impacket NTDS parser unavailable: {exc}"
+    system_hive = find_system_hive_for_ntds(root, ntds_path)
+    if not system_hive:
+        return [], "ntds.dit found but no SYSTEM registry hive was located nearby or recursively"
+    rows: list[dict[str, Any]] = []
+    controlled: list[dict[str, Any]] = []
+    account_re = re.compile(r"^(.*?):(\d+):([0-9a-fA-F]{32}):([0-9a-fA-F]{32}):::$")
+    truncated = False
+    try:
+        boot_key = LocalOperations(str(system_hive)).getBootKey()
+
+        def callback(secret_type: Any, secret: str) -> None:
+            nonlocal truncated
+            text = str(secret).rstrip("\r\n")
+            match = account_re.match(text)
+            if match:
+                if len(rows) >= max_accounts:
+                    truncated = True
+                    return
+                account, rid, lm_hash, nt_hash = match.groups()
+                domain, _, username = account.partition("\\")
+                if not username:
+                    username = account
+                    domain = ""
+                row = {
+                    "record_type": "ntds_account_hash",
+                    "source_file": str(ntds_path),
+                    "system_hive": str(system_hive),
+                    "username": username,
+                    "domain": domain,
+                    "rid": int(rid),
+                    "lm_hash_present": lm_hash.lower() != "aad3b435b51404eeaad3b435b51404ee",
+                    "nt_hash_sha256": hashlib.sha256(nt_hash.lower().encode()).hexdigest(),
+                    "nt_hash_masked": nt_hash[:4] + "…" + nt_hash[-4:],
+                    "controlled_secret_path": str(output_dir / "ntds_hashes_controlled.txt"),
+                    "secret_type": str(secret_type),
+                    "manual_next_step": "Offline NTDS/SYSTEM extraction succeeded. Exact secretsdump-format hash lines are restricted to chmod-600 controlled output. Crack or pass-the-hash only in an authorized analyst workspace; account enabled/status and password history require correlating additional NTDS attributes.",
+                }
+                rows.append(row)
+                controlled.append({"record_type": "ntds_hash_line", "line": text})
+            elif text:
+                controlled.append({"record_type": "ntds_other_secret", "secret_type": str(secret_type), "line": text})
+
+        parser = NTDSHashes(str(ntds_path), boot_key, isRemote=False, noLMHash=False, useVSSMethod=True, perSecretCallback=callback)
+        parser.dump()
+    except Exception as exc:
+        return rows, f"ntds extraction failed: {exc}"[:300]
+    if controlled:
+        controlled_path = output_dir / "ntds_hashes_controlled.txt"
+        controlled_path.write_text("\n".join(str(item.get("line") or "") for item in controlled) + "\n", encoding="utf-8")
+        controlled_path.chmod(0o600)
+    for row in rows:
+        row["truncated"] = truncated
+    return rows, ""
+
 
 def parse_sam_hive_accounts(path: Path) -> tuple[list[dict[str, Any]], str]:
     system_path = next((path.parent / candidate for candidate in ("system", "SYSTEM") if (path.parent / candidate).is_file()), None)
@@ -3749,6 +3824,7 @@ def main() -> int:
         "sam_accounts": output_dir / "windows_sam_accounts.jsonl",
         "lsa_secrets": output_dir / "windows_lsa_secrets.jsonl",
         "gpp_cpasswords": output_dir / "windows_gpp_cpasswords.jsonl",
+        "ntds_accounts": output_dir / "windows_ntds_accounts.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -3771,7 +3847,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3878,6 +3954,10 @@ def main() -> int:
             if error:
                 errors.append({"file": str(path), "error": error})
             row_counts["jumplists"] += append_jsonl(output_paths["jumplists"], iter(entries))
+        elif kind == "ntds_dit":
+            rows, error = parse_ntds_dit_file(path, input_path, output_dir)
+            row_counts["ntds_accounts"] += append_jsonl(output_paths["ntds_accounts"], iter(rows))
+            source_info["rows"] = len(rows)
         elif kind == "ese_database":
             records, tables, error = parse_ese_database_file(path)
             if error:
@@ -4069,6 +4149,7 @@ def main() -> int:
         "lsa_secret_rows": row_counts["lsa_secrets"],
         "gpp_cpassword_rows": row_counts["gpp_cpasswords"],
         "gpp_flag_candidates": sum(len(row.get("flag_candidates") or []) for row in gpp_rows),
+        "ntds_account_rows": row_counts["ntds_accounts"],
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],

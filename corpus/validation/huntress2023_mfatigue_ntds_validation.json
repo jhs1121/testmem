@@ -1,0 +1,14 @@
+{
+  "validated_locally": true,
+  "source": "/tmp/public-forensic-corpus/git/tiphergane__Huntress_2023/Miscellaneous/MFAtigue_RESOLU/NTDS.zip",
+  "evidence_contents": ["ntds.dit 20MiB", "SYSTEM 20MiB"],
+  "validated_results": {
+    "redacted_account_rows": 50,
+    "controlled_secret_lines": 194,
+    "controlled_file_mode": "0600",
+    "example_redacted_account": "Administrator RID 500"
+  },
+  "manual_continuation": "rows preserve username/domain/RID, masked NT hash, sha256 of the hash string, source NTDS and SYSTEM paths; exact secretsdump-format lines remain only inside the controlled export for authorized offline cracking or pass-the-hash analysis",
+  "secret_handling": "no exact NT hash was written into redacted JSONL or this validation file",
+  "limitations": "does not infer account enabled/status, password history or plaintext passwords; those require additional NTDS attributes or authorized offline cracking"
+}
