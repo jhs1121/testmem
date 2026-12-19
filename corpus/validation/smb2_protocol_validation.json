@@ -1,0 +1,10 @@
+{
+  "source": "Public network/Windows forensic feature-gap review and controlled synthetic SMB2 frame.",
+  "validated": [
+    "NetBIOS-framed SMB2 messages on 139/445 now produce rows with command opcode, direction flag, status field, message/tree/session IDs, frame size and byte-exact raw stream export.",
+    "ASCII and UTF-16LE filename/share leads are extracted for tree-connect/create/read/write/query-directory style messages.",
+    "Rows explicitly state this is not semantic file reassembly and require dialect/signing/encryption/FileID validation; SMB3 encrypted payloads are not falsely claimed as decoded.",
+    "Controlled CREATE frame recovered UTF-16LE \\\\SECRET\\loot.txt and preserved the exact stream bytes."
+  ],
+  "tests": "SMB2 focused test: 1 passed in network-tools environment."
+}

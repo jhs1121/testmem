@@ -5467,6 +5467,103 @@ def ldap_text_strings(data: bytes, limit: int = 20) -> list[str]:
     return values
 
 
+SMB2_COMMANDS = {0: "negotiate", 1: "session-setup", 2: "logoff", 3: "tree-connect", 4: "tree-disconnect", 5: "create", 6: "close", 7: "flush", 8: "read", 9: "write", 10: "lock", 11: "ioctl", 12: "cancel", 13: "echo", 14: "query-directory", 15: "change-notify", 16: "query-info", 17: "set-info", 18: "oplock-break"}
+
+
+def extract_utf16le_strings(data: bytes, min_chars: int = 4, limit: int = 20) -> list[str]:
+    values = []
+    pattern = re.compile(rb"(?:[\x20-\x7e]\x00){" + str(min_chars).encode() + rb",200}")
+    for match in pattern.finditer(data):
+        try:
+            value = match.group(0).decode("utf-16le", "replace").rstrip("\x00")
+        except Exception:
+            continue
+        if value and value not in values and any(char.isalpha() for char in value):
+            values.append(value)
+        if len(values) >= limit:
+            break
+    return values
+
+
+def parse_smb2_netbios_messages(data: bytes, max_messages: int = 1000) -> list[dict[str, Any]]:
+    rows = []
+    cursor = 0
+    while cursor + 8 <= len(data) and len(rows) < max_messages:
+        smb_offset = -1
+        frame_end = cursor
+        if data[cursor:cursor + 4] == b"\xfeSMB":
+            smb_offset = cursor
+            frame_end = len(data)
+        elif cursor + 4 < len(data) and data[cursor] in {0x00, 0x81, 0x82, 0x83, 0x85}:
+            netbios_length = int.from_bytes(data[cursor + 1:cursor + 4], "big")
+            if netbios_length < 64 or cursor + 4 + netbios_length > len(data):
+                break
+            if data[cursor + 4:cursor + 8] != b"\xfeSMB":
+                break
+            smb_offset = cursor + 4
+            frame_end = cursor + 4 + netbios_length
+        if smb_offset < 0 or smb_offset + 64 > len(data):
+            break
+        header = data[smb_offset:smb_offset + 64]
+        command = int.from_bytes(header[12:14], "little")
+        flags = int.from_bytes(header[16:20], "little")
+        message_id = int.from_bytes(header[24:32], "little")
+        tree_id = int.from_bytes(header[36:40], "little")
+        session_id = int.from_bytes(header[40:48], "little")
+        status = int.from_bytes(header[8:12], "little")
+        body = data[smb_offset + 64:frame_end]
+        row = {
+            "offset": cursor,
+            "smb_offset": smb_offset,
+            "frame_size": frame_end - cursor,
+            "command_id": command,
+            "command": SMB2_COMMANDS.get(command, f"command-{command}"),
+            "is_response": bool(flags & 1),
+            "status": hex(status),
+            "message_id": message_id,
+            "tree_id": tree_id,
+            "session_id": session_id,
+            "body_size": len(body),
+            "body_strings_ascii": ldap_text_strings(body, limit=12),
+            "body_strings_utf16le": extract_utf16le_strings(body, limit=12),
+        }
+        if command in {3, 5, 8, 9, 14, 16, 17} or row["body_strings_utf16le"]:
+            row["file_or_share_leads"] = row["body_strings_utf16le"] + [value for value in row["body_strings_ascii"] if "\\" in value or "." in value]
+        rows.append(row)
+        cursor = frame_end
+    return rows
+
+
+def analyze_smb_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    exported = 0
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if not ({sport, dport} & {139, 445}) or not data:
+            continue
+        parsed = parse_smb2_netbios_messages(data)
+        if not parsed:
+            continue
+        stream_export = ""
+        if object_dir is not None:
+            smb_dir = object_dir / "smb_streams"
+            smb_dir.mkdir(parents=True, exist_ok=True)
+            digest = hashlib.sha256(data).hexdigest()
+            stream_export_path = smb_dir / f"smb-{src}-{sport}-to-{dst}-{dport}-{digest[:12]}.bin".replace(":", "_")
+            if not stream_export_path.exists():
+                stream_export_path.write_bytes(data)
+            stream_export = str(stream_export_path)
+        for message in parsed[:1000]:
+            row = {"kind": "smb2_message", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, "stream_export": stream_export, **message}
+            if message.get("command") in {"tree-connect", "create", "read", "write", "query-directory"}:
+                row["kind"] = "smb2_file_activity"
+                row["answer_candidate"] = ";".join(message.get("file_or_share_leads", [])[:3])
+            row["manual_next_step"] = "SMB2 framing/opcodes and filename/share string leads are preserved with exact raw stream export. This is not semantic file reassembly: validate dialect, signing/encryption, FileID mappings and message credits manually before reconstructing transferred files. SMB3 encrypted payloads cannot be decoded from framing alone."
+            rows.append(row)
+            exported += 1
+    return rows
+
+
 def parse_arp_frame(frame: bytes) -> dict[str, Any] | None:
     if len(frame) < 14 + 28 or frame[12:14] != b"\x08\x06":
         return None
@@ -6347,6 +6444,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         indicators.extend(mongodb_rows)
         ldap_rows = analyze_ldap_streams(assembled)
         indicators.extend(ldap_rows)
+        smb_rows = analyze_smb_streams(assembled, object_dir)
+        indicators.extend(smb_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -6465,6 +6564,10 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_mongodb_protocol.jsonl", mongodb_rows)
         if ldap_rows:
             write_jsonl(object_dir.parent / "network_ldap_protocol.jsonl", ldap_rows)
+        if smb_rows:
+            write_jsonl(object_dir.parent / "network_smb2_protocol.jsonl", smb_rows)
+    stats["smb2_rows"] = len(smb_rows)
+    stats["smb2_file_activity_rows"] = sum(1 for row in smb_rows if row.get("kind") == "smb2_file_activity")
     stats["ldap_rows"] = len(ldap_rows)
     stats["ldap_bind_requests"] = sum(1 for row in ldap_rows if row.get("kind") == "ldap_bind_request")
     stats["ldap_search_requests"] = sum(1 for row in ldap_rows if row.get("kind") == "ldap_search_request")
