@@ -5626,6 +5626,129 @@ def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
     return rows
 
 
+HCI_COMMAND_OPCODES = {
+    0x0401: "inquiry",
+    0x0403: "inquiry-cancel",
+    0x0405: "create-connection",
+    0x0408: "create-connection-cancel",
+    0x2001: "le-set-event-mask",
+    0x2002: "le-read-buffer-size",
+    0x2008: "le-set-random-address",
+    0x2009: "le-set-advertising-parameters",
+    0x200a: "le-set-advertise-enable",
+    0x200b: "le-set-scan-parameters",
+    0x200c: "le-set-scan-enable",
+    0x200d: "le-create-connection",
+    0x2011: "le-read-filter-accept-list-size",
+    0x2013: "le-connection-update",
+    0x2016: "le-read-remote-features",
+    0x2017: "le-enable-encryption",
+}
+
+
+def bluetooth_mac(data: bytes) -> str:
+    return ":".join(f"{byte:02x}" for byte in data[::-1])
+
+
+def parse_ble_ad_structures(data: bytes) -> dict[str, Any]:
+    rows = []
+    cursor = 0
+    result: dict[str, Any] = {"complete_local_name": "", "shortened_local_name": "", "service_uuids": [], "manufacturer_sha256": "", "flags": ""}
+    while cursor < len(data):
+        length = data[cursor]
+        if not length or cursor + length >= len(data) + 1:
+            break
+        if cursor + length + 1 > len(data):
+            break
+        ad_type = data[cursor + 1]
+        value = data[cursor + 2:cursor + 1 + length]
+        rows.append({"type": ad_type, "length": length, "value_sha256": hashlib.sha256(value).hexdigest()})
+        if ad_type in {0x08, 0x09}:
+            text = value.decode("utf-8", "replace").strip("\x00")
+            if ad_type == 0x09:
+                result["complete_local_name"] = text
+            else:
+                result["shortened_local_name"] = text
+        elif ad_type in {0x02, 0x03, 0x06, 0x07}:
+            for pos in range(0, len(value) - len(value) % 2, 2):
+                result["service_uuids"].append(value[pos:pos + 2][::-1].hex())
+        elif ad_type == 0xFF:
+            result["manufacturer_sha256"] = hashlib.sha256(value).hexdigest()
+        elif ad_type == 0x01 and value:
+            result["flags"] = value.hex()
+        cursor += 1 + length
+    result["ad_structure_count"] = len(rows)
+    result["ad_structures"] = rows[:50]
+    return result
+
+
+def parse_hci_h4_frame(data: bytes) -> dict[str, Any] | None:
+    if len(data) < 4:
+        return None
+    packet_type = data[0]
+    if packet_type == 1:
+        if len(data) < 4:
+            return None
+        opcode = int.from_bytes(data[1:3], "little")
+        length = data[3]
+        if len(data) < 4 + length:
+            return None
+        return {"kind": "bluetooth_hci_command", "h4_packet_type": "command", "opcode": hex(opcode), "operation": HCI_COMMAND_OPCODES.get(opcode, "unknown"), "parameter_length": length, "parameter_sha256": hashlib.sha256(data[4:4 + length]).hexdigest(), "manual_next_step": "Bluetooth HCI command header parsed. Parameters are hashed because they can carry keys/addresses; correlate opcode sequences and event responses before inferring scan or connection intent."}
+    if packet_type == 2:
+        if len(data) < 5:
+            return None
+        handle_flags = int.from_bytes(data[1:3], "little")
+        length = int.from_bytes(data[3:5], "little")
+        if len(data) < 5 + length:
+            return None
+        return {"kind": "bluetooth_hci_acl", "h4_packet_type": "acl-data", "connection_handle": handle_flags & 0x0FFF, "packet_boundary": (handle_flags >> 12) & 0x03, "broadcast": (handle_flags >> 14) & 0x03, "acl_payload_length": length, "acl_payload_sha256": hashlib.sha256(data[5:5 + length]).hexdigest(), "manual_next_step": "Bluetooth ACL payload boundaries are preserved by hash/length/handle. L2CAP/ATT decryption or pairing reconstruction is not inferred from one frame."}
+    if packet_type != 4 or len(data) < 3:
+        return None
+    event_code = data[1]
+    length = data[2]
+    if len(data) < 3 + length:
+        return None
+    body = data[3:3 + length]
+    row: dict[str, Any] = {"kind": "bluetooth_hci_event", "h4_packet_type": "event", "event_code": hex(event_code), "parameter_length": length, "parameter_sha256": hashlib.sha256(body).hexdigest(), "manual_next_step": "Bluetooth HCI event parsed conservatively. Validate capture encapsulation and correlate commands/events before device attribution."}
+    if event_code == 0x3E and body:
+        subevent = body[0]
+        row["le_subevent"] = hex(subevent)
+        if subevent == 0x01 and len(body) >= 12:
+            row.update({"kind": "ble_connection_complete", "status": body[1], "connection_handle": int.from_bytes(body[2:4], "little"), "role": "central" if body[4] == 0 else "peripheral" if body[4] == 1 else str(body[4]), "peer_address_type": body[5], "peer_address": bluetooth_mac(body[6:12]), "connection_interval": int.from_bytes(body[12:14], "little") if len(body) >= 14 else "", "manual_next_step": "BLE connection-complete metadata extracted. Bluetooth addresses can be random/resolvable; correlate address type, handle and nearby advertising reports before identity attribution."})
+        elif subevent == 0x02 and len(body) >= 3:
+            count = body[1]
+            cursor = 2
+            reports = []
+            for _ in range(min(count, 20)):
+                if cursor + 10 > len(body):
+                    break
+                event_type = body[cursor]
+                address_type = body[cursor + 1]
+                address = bluetooth_mac(body[cursor + 2:cursor + 8])
+                data_length = body[cursor + 8]
+                if cursor + 9 + data_length >= len(body):
+                    break
+                ad = body[cursor + 9:cursor + 9 + data_length]
+                rssi = int.from_bytes(body[cursor + 9 + data_length:cursor + 10 + data_length], "big", signed=True)
+                parsed_ad = parse_ble_ad_structures(ad)
+                reports.append({"event_type": event_type, "address_type": address_type, "address": address, "rssi_dbm": rssi, "advertising_data_length": data_length, **parsed_ad})
+                cursor += 10 + data_length
+            if reports:
+                row.update({"kind": "ble_advertising_report", "report_count": len(reports), "reports": reports, "manual_next_step": "BLE advertising reports extracted with MAC/address-type/RSSI/local names/service UUIDs and manufacturer-data hashes. Random/private addresses and copied BLE names are not identity proof; correlate time, RSSI and repeated advertisements."})
+    return row
+
+
+def scan_hci_h4_frames(data: bytes, max_offset: int = 16) -> list[dict[str, Any]]:
+    rows = []
+    for offset in range(min(max_offset, len(data))):
+        row = parse_hci_h4_frame(data[offset:])
+        if row:
+            row["capture_offset"] = offset
+            rows.append(row)
+            break
+    return rows
+
+
 MQTT_PACKET_TYPES = {1: "connect", 2: "connack", 3: "publish", 4: "puback", 5: "pubrec", 6: "pubrel", 7: "pubcomp", 8: "subscribe", 9: "suback", 10: "unsubscribe", 11: "unsuback", 12: "pingreq", 13: "pingresp", 14: "disconnect", 15: "auth"}
 
 
@@ -7918,6 +8041,7 @@ def main() -> int:
     arp_rows: list[dict[str, Any]] = []
     quic_rows: list[dict[str, Any]] = []
     wireguard_rows: list[dict[str, Any]] = []
+    bluetooth_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -7972,6 +8096,11 @@ def main() -> int:
                     else:
                         usb_mouse_reports.append(usb_report)
                         counts["usb_mouse_reports"] += 1
+                for hci_row in scan_hci_h4_frames(bytes(packet)):
+                    hci_row["timestamp"] = utc_iso(float(packet.time))
+                    hci_row["packet_index"] = index
+                    bluetooth_rows.append(hci_row)
+                    counts["bluetooth_hci"] += 1
                 wifi_tracker.consume(packet, index, utc_iso(float(packet.time)))
                 continue
             src = str(ip.src)
@@ -9099,6 +9228,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
     write_jsonl(output_dir / "network_wireguard.jsonl", wireguard_rows)
+    write_jsonl(output_dir / "network_bluetooth_hci.jsonl", bluetooth_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -9130,6 +9260,7 @@ def main() -> int:
         "arp_messages": len(arp_rows),
         "quic_long_headers": len(quic_rows),
         "wireguard_messages": len(wireguard_rows),
+        "bluetooth_hci_frames": len(bluetooth_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",

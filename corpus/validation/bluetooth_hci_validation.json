@@ -1,0 +1,9 @@
+{
+  "source": "Controlled Bluetooth HCI H4 command/event and BLE legacy advertising-report structures from the public HCI format.",
+  "validated": [
+    "Non-IP capture frames are now scanned for HCI H4 command, ACL and event frames with capture-offset provenance.",
+    "BLE connection-complete rows preserve handle/role/address-type/peer-address/interval; BLE advertising reports preserve address, type, RSSI, complete/shortened local names, service UUIDs, flags and manufacturer-data hashes.",
+    "Rows explicitly warn that random/resolvable Bluetooth addresses and copied device names are not identity proof, and ACL/key-bearing parameters are hashed rather than expanded."
+  ],
+  "tests": "Bluetooth HCI focused tests: 3 passed in network-tools environment."
+}
