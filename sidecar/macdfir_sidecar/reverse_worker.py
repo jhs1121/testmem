@@ -814,7 +814,77 @@ def analyze_cmd_variable_splicing(path: Path, data: bytes, relative: str) -> lis
     return rows
 
 
+
+def analyze_html_injection(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+    """Detect hidden iframe injection and exploit-kit configuration in HTML.
+
+    Exploit-kit chains typically start with a page injecting an off-screen
+    iframe to the kit landing page. Zero-size, off-screen or visibility-hidden
+    iframes pointing at external origins are high-fidelity injection evidence.
+    Static analysis only; nothing is rendered or executed.
+    """
+    suffix = path.suffix.lower()
+    sample = data[:200000]
+    looks_html = suffix in {".html", ".htm"} or b"<html" in sample[:2000].lower() or b"<iframe" in sample.lower()
+    if not looks_html or len(data) > 5 * 1024 * 1024:
+        return []
+    text = data.decode("utf-8", "replace")
+    q = chr(34) + chr(39)
+    rows: list[dict[str, Any]] = []
+    iframes: list[dict[str, Any]] = []
+    attr_re = lambda name, attrs: (re.search(name + r'\s*=\s*[' + chr(34) + chr(39) + r']\s*([^'+chr(34)+chr(39)+r']+)', attrs, re.IGNORECASE))
+    for match in re.finditer(r'<iframe\b([^>]*)>', text, re.IGNORECASE):
+        attrs = match.group(1)
+        src_m = attr_re("src", attrs)
+        style_m = attr_re("style", attrs)
+        style = style_m.group(1) if style_m else ""
+        hidden: list[str] = []
+        lowered = (attrs + " " + style).lower()
+        squash = lowered.replace(" ", "")
+        if re.search(r'(?:left|top)\s*:\s*-\d+', lowered):
+            hidden.append("off_screen_position")
+        if re.search(r'(?:width|height)\s*[=:]\s*\D?0', lowered):
+            hidden.append("zero_size")
+        if "display:none" in squash:
+            hidden.append("display_none")
+        if "visibility:hidden" in squash:
+            hidden.append("visibility_hidden")
+        if re.search(r'opacity\s*:\s*0(?:\.0+)?[;$]', lowered):
+            hidden.append("zero_opacity")
+        iframes.append({"src": src_m.group(1) if src_m else "", "hidden_signals": hidden})
+    dynamic: list[dict[str, Any]] = []
+    for block in re.finditer(r"createElement\(\s*[\"\x27]iframe[\"\x27]\s*\)(.{0,900})", text, re.IGNORECASE | re.DOTALL):
+        chunk = block.group(1)
+        src_m = re.search(r'\.src\s*=\s*["\x27]([^"\x27]+)', chunk)
+        dyn: list[str] = []
+        if re.search(r'(?:left|top)\s*:\s*-\d+', chunk):
+            dyn.append("off_screen_position")
+        if re.search(r'(?:width|height)\s*[=:]\s*\D?0', chunk):
+            dyn.append("zero_size")
+        if src_m or dyn:
+            dynamic.append({"src": src_m.group(1) if src_m else "", "hidden_signals": dyn})
+    exfil_markers = [m for m in ("__LAB_EXFIL_DOMAIN__", "LDY_CONFIG", "exfilDomain", "exfil_domain") if m in text]
+    config_refs = sorted(set(re.findall(r'<script[^>]+src\s*=\s*["\x27]([^"\x27]*(?:config|payload|stage|vdm)[^"\x27]*)["\x27]', text, re.IGNORECASE)))[:10]
+    suspicious = [f for f in iframes + dynamic if f["hidden_signals"]]
+    if not suspicious and not exfil_markers:
+        return []
+    rows.append({
+        "path": relative,
+        "kind": "html_injection_analysis",
+        "hidden_iframes": suspicious[:10],
+        "hidden_iframe_count": len(suspicious),
+        "total_iframes": len(iframes) + len(dynamic),
+        "iframe_srcs": sorted({f["src"] for f in iframes + dynamic if f.get("src")})[:10],
+        "exfil_config_markers": exfil_markers,
+        "config_script_refs": config_refs,
+        "severity": "high" if suspicious else "medium",
+        "manual_next_step": "Hidden iframes pointing off-origin are exploit-kit or malvertising injection evidence. Follow the iframe src chain, retrieve referenced config scripts and treat exfil-domain markers as direct C2 pivots. Pages are never rendered; verify dynamically only in a sandbox.",
+    })
+    return rows
+
+
 def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+
     """Structural analysis of launchd plist persistence.
 
     Detects Apple-masquerade labels pointing at non-system executables,
@@ -2649,7 +2719,8 @@ def target_files(input_path: Path) -> list[Path]:
                     macho_magics = {b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca", b"\xbf\xba\xfe\xca"}
                     scriptish_text = any(token in lowered_sample for token in (b"do shell script", b"osascript", b"property ", b"on run", b"curl ", b"powershell", b"invoke-expression"))
                     plistish_text = b"<plist" in lowered_sample or sample.lstrip().startswith(b"bplist00")
-                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or (suffix in {".txt", ".applescript", ".scpt"} and scriptish_text)
+                    htmlish_text = b"<html" in lowered_sample or b"<iframe" in lowered_sample or b"<!doctype html" in lowered_sample
+                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or htmlish_text or (suffix in {".txt", ".applescript", ".scpt"} and scriptish_text)
             except OSError:
                 include = False
         if include:
@@ -2728,6 +2799,7 @@ def main() -> int:
     dotnet_config_rows=[]
     launchd_rows=[]
     cmd_splice_rows=[]
+    html_injection_rows=[]
     dotnet_rows=[]
     macho_rows=[]
     script_rows=[]
@@ -2809,6 +2881,7 @@ def main() -> int:
         javascript_transform_rows.extend(analyze_xworm_javascript_loader(path, data, relative, output_dir))
         launchd_rows.extend(analyze_launchd_plist_persistence(path, data, relative))
         cmd_splice_rows.extend(analyze_cmd_variable_splicing(path, data, relative))
+        html_injection_rows.extend(analyze_html_injection(path, data, relative))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -2842,6 +2915,7 @@ def main() -> int:
         "reverse_dotnet_config.jsonl": dotnet_config_rows,
         "reverse_launchd_persistence.jsonl": launchd_rows,
         "reverse_cmd_splicing.jsonl": cmd_splice_rows,
+        "reverse_html_injection.jsonl": html_injection_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,
         "reverse_shell_decoded.jsonl": shell_decoded_rows,

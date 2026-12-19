@@ -27,6 +27,7 @@ OUTPUT_TABLES = {
     "reverse_dotnet_config.jsonl": ("reverse_dotnet_config", ".NET Malware Static Config"),
     "reverse_launchd_persistence.jsonl": ("reverse_launchd_persistence", "Launchd Persistence Analysis"),
     "reverse_cmd_splicing.jsonl": ("reverse_cmd_splicing", "CMD Variable Splicing Decodes"),
+    "reverse_html_injection.jsonl": ("reverse_html_injection", "HTML Injection Analysis"),
     "reverse_macho.jsonl": ("reverse_macho", "Mach-O Static Analysis"),
     "reverse_script_behavior.jsonl": ("reverse_script_behavior", "Script/Dropper Behavior"),
     "reverse_shell_decoded.jsonl": ("reverse_shell_decoded", "Statically Decoded Shell Payloads"),
