@@ -104,3 +104,27 @@ def test_script_payload_chain_rc4_lznt1_reconstructs_compressed_payload(tmp_path
     expected = Path("/tmp/public-forensic-corpus/git/zeroscience__Kokino/tests/fixtures/win/lznt1-text.raw").read_bytes()
     assert transformed[0]["lznt1_size"] == len(expected)
     assert Path(transformed[0]["lznt1_export"]).read_bytes() == expected
+
+
+def test_reference_stegsnow_plain_and_huffman_decode(tmp_path):
+    plain_fixture = base64.b64decode("aGVsbG8gY292ZXIJICAgICAgCSAgICAJIAkgICAJICAgCSAgICAJIAkgICAgCnNlY29uZCBsaW5lICAgICAgCSAgICAJICAgCSAgICAgICAJICAgICAJICAgICAJICAgCSAgICAgIAp0aGlyZCBsaW5lICAgICAgCSAgICAgIAkgCSAgIAkgICAgICAgCSAgICAgCSAgIAkgICAgICAgCiAgCSAgICAgICAJICAgCSAgICAgICAJICAJICAgIAkgCSAgICAgCSAgICAgIAkgCiAgIAkgICAgICAgCSAgCSAgICAJICAgICAgIAkgICAgIAo=")
+    compressed_fixture = base64.b64decode("aGVsbG8gY292ZXIJICAgICAJICAJICAgICAgCSAgIAkgICAgIAkgICAgICAJICAgICAJICAgICAKc2Vjb25kIGxpbmUgICAgCSAgICAgICAJCQkJICAgIAkgICAgICAJCSAgICAgCnRoaXJkIGxpbmUgICAJICAgICAgIAkgICAgICAgCSAJICAgCSAgIAkgICAgICAJICAJICAgICAgIAogIAkJICAgICAgIAkgIAkgICAJCQkJICAgCSAgICAKCSAgICAgCSAgICAgICAJICAgICAgIAkgICAgCSAgICAJICAgCQkgICAgCSAgICAKICAJICAgICAgCSAgICAgCSAgIAkgCg==")
+    plain = tmp_path / "plain.txt"
+    compressed = tmp_path / "compressed.txt"
+    plain.write_bytes(plain_fixture)
+    compressed.write_bytes(compressed_fixture)
+
+    rows = scan_text_file(plain, tmp_path / "plain-out")
+    raw = next(row for row in rows if row.get("transform") == "snow-whitespace-raw")
+    assert raw["decoded_preview"] == "flag{snow_test}"
+    assert raw["flag_candidates"] == ["flag{snow_test}"]
+    assert raw["bit_count"] == 120
+    assert Path(raw["exported_path"]).read_bytes() == b"flag{snow_test}"
+
+    rows = scan_text_file(compressed, tmp_path / "compressed-out")
+    huffman = next(row for row in rows if row.get("transform") == "snow-whitespace-huffman")
+    assert huffman["decoded_preview"] == "flag{snow_compressed_test}"
+    assert huffman["answer_candidate"] == "flag{snow_compressed_test}"
+    assert huffman["bit_count"] == 153
+    assert Path(huffman["exported_path"]).read_bytes() == b"flag{snow_compressed_test}"
+    assert "does not claim ICE password decryption" in huffman["manual_next_step"]
