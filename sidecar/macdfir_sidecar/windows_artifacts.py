@@ -43,6 +43,7 @@ OUTPUT_TABLES = {
     "windows_ntds_accounts.jsonl": ("windows_ntds_accounts", "NTDS.dit Offline Account Hashes"),
     "windows_sysmon_analysis.jsonl": ("windows_sysmon_analysis", "Sysmon Behavioral Analysis"),
     "windows_iis_analysis.jsonl": ("windows_iis_analysis", "IIS Web Server Forensics"),
+    "windows_com_analysis.jsonl": ("windows_com_analysis", "Windows COM Registration Analysis"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

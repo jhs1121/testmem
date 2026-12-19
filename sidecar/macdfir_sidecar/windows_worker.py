@@ -4128,6 +4128,87 @@ def scan_iis_forensics(root: Path, output_dir: Path, max_log_rows: int = 50000) 
                 })
     return rows
 
+def extract_com_analysis_rows(registry_jsonl: Path, max_rows: int = 50000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not registry_jsonl.exists():
+        return rows
+    try:
+        handle = registry_jsonl.open(encoding="utf-8", errors="replace")
+    except OSError:
+        return rows
+    clsid_records: dict[str, dict[str, Any]] = {}
+    with handle:
+        for line in handle:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            key_path = str(event.get("key_path") or "")
+            normalized = key_path.replace("/", "\\").lower()
+            if "\\classes\\clsid\\" not in normalized and "\\software\\classes\\clsid\\" not in normalized and "\\wow6432node\\clsid\\" not in normalized:
+                continue
+            match = re.search(r"\{[0-9a-fA-F-]{36}\}", key_path)
+            clsid = match.group(0).upper() if match else ""
+            values = event.get("values") if isinstance(event.get("values"), list) else []
+            flattened = {str(item.get("name") or "(default)").lower(): str(item.get("value") or "") for item in values if isinstance(item, dict)}
+            default_value = flattened.get("(default)", "")
+            record = clsid_records.setdefault(key_path.lower(), {
+                "timestamp": event.get("timestamp", ""),
+                "key_path": key_path,
+                "clsid": clsid,
+                "hive_type": event.get("hive_type", ""),
+                "source_file": event.get("source_file", ""),
+                "values": {},
+            })
+            record["values"].update(flattened)
+            if default_value:
+                record["values"]["(default)"] = default_value
+    for record in clsid_records.values():
+        if len(rows) >= max_rows:
+            break
+        key_lower = str(record["key_path"]).lower()
+        values = record.get("values") or {}
+        server_path = values.get("(default)", "") if any(token in key_lower for token in ("inprocserver32", "localserver32", "inprocserver", "localserver")) else ""
+        if not server_path and ("scriptleturl" in key_lower or "scriptleturl" in values):
+            server_path = values.get("scriptleturl", "") or values.get("(default)", "")
+        reasons: list[str] = []
+        severity = "info"
+        per_user = any(token in str(record.get("source_file") or "").lower() for token in ("ntuser.dat", "usrclass.dat")) or record.get("hive_type") in {"user", "usrclass"}
+        if per_user:
+            reasons.append("per_user_com_registration_can_shadow_machine_registration")
+        server_lower = server_path.lower()
+        if any(token in server_lower for token in ("\\temp\\", "\\users\\public\\", "\\downloads\\", "\\recycler\\", "$recycle.bin")):
+            reasons.append("server_binary_in_high_risk_user_writable_location")
+            severity = "critical" if per_user else "high"
+        elif any(token in server_lower for token in ("\\appdata\\", "\\programdata\\")):
+            reasons.append("server_binary_in_user_or_machine_writable_application_location")
+            severity = "medium"
+        elif server_lower.startswith(("http://", "https://")):
+            reasons.append("server_binary_in_remote_location")
+            severity = "critical"
+        if "scriptleturl" in key_lower or "scriptleturl" in values or server_path.lower().startswith(("http://", "https://", "scrobj")):
+            reasons.append("scriptlet_or_remote_com_execution")
+            severity = "critical"
+        if server_path.lower().endswith((".dll", ".exe", ".ocx", ".scr")) and server_path:
+            reasons.append("com_server_binary_path")
+        if not reasons and server_path:
+            reasons.append("com_registration_metadata")
+        rows.append({
+            "record_type": "windows_com_registration",
+            "severity": severity,
+            "timestamp": record.get("timestamp", ""),
+            "clsid": record.get("clsid", ""),
+            "key_path": record.get("key_path", ""),
+            "hive_type": record.get("hive_type", ""),
+            "source_file": record.get("source_file", ""),
+            "server_path": server_path,
+            "values": {key: value[:500] for key, value in values.items()},
+            "analysis_reasons": reasons,
+            "answer_candidate": server_path or record.get("key_path", ""),
+            "manual_next_step": "COM registration normalized from registry hive. Compare HKCU versus HKLM registration precedence, inspect the server binary/hash/signature, and determine which process or service instantiated the CLSID before concluding hijacking.",
+        })
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -4168,6 +4249,7 @@ def main() -> int:
         "ntds_accounts": output_dir / "windows_ntds_accounts.jsonl",
         "sysmon": output_dir / "windows_sysmon_analysis.jsonl",
         "iis": output_dir / "windows_iis_analysis.jsonl",
+        "com": output_dir / "windows_com_analysis.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4190,7 +4272,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4426,6 +4508,9 @@ def main() -> int:
     iis_rows = scan_iis_forensics(input_path, output_dir)
     row_counts["iis"] += append_jsonl(output_paths["iis"], iter(iis_rows))
 
+    com_rows = extract_com_analysis_rows(output_paths["registry"])
+    row_counts["com"] += append_jsonl(output_paths["com"], iter(com_rows))
+
     for output_path in output_paths.values():
         if not output_path.exists():
             output_path.write_text("", encoding="utf-8")
@@ -4503,6 +4588,8 @@ def main() -> int:
         "sysmon_high_risk_rows": sum(1 for row in sysmon_rows if row.get("severity") in {"high", "critical"}),
         "iis_analysis_rows": row_counts["iis"],
         "iis_high_risk_rows": sum(1 for row in iis_rows if row.get("severity") in {"high", "critical"}),
+        "com_analysis_rows": row_counts["com"],
+        "com_high_risk_rows": sum(1 for row in com_rows if row.get("severity") in {"high", "critical"}),
         "ese_record_rows": row_counts["ese_records"],
         "ese_table_rows": row_counts["ese_tables"],
         "browser_session_rows": row_counts["browser_sessions"],

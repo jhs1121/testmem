@@ -1,0 +1,15 @@
+{
+  "validated_locally": true,
+  "real_source": "dexisworking/Project_Helix_Write-up C/Users/drowens NTUSER.DAT/UsrClass.dat",
+  "real_results": {
+    "com_registration_rows": 105,
+    "server_path_rows": 31,
+    "high_or_critical_rows": 0,
+    "noise_control": "legitimate per-user OneDrive AppData registrations are medium, not critical"
+  },
+  "synthetic_results": {
+    "temp_user_com_server": "critical",
+    "remote_scriptleturl": "critical"
+  },
+  "limitations": "registry presence and user-writable location are leads, not proof of hijacking; binary hash/signature, HKLM/HKCU precedence and instantiation telemetry still require manual correlation"
+}
