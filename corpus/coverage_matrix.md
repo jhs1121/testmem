@@ -396,3 +396,4 @@
 - DHCP/主机识别取证补齐：手工解析 BOOTP/DHCP option，导出 discover/offer/request/inform/ack、client MAC/IP、hostname、domain、requested IP、server identifier 和 parameter request list；合成 DHCP Inform 端到端恢复 ACCOUNTING-PC/corp.local，为 HawkEye 类“最活跃主机名称/内网规模”题提供可审计中间证据。
 - SMTP/MIME 外传证据补齐：除 SMTP envelope 与凭据外，现在用 stdlib MIME parser 拆 multipart，自动解 base64/quoted-printable 正文，导出附件到 `smtp_mime_attachments/` 并记录文件名、content-type、大小、SHA256、预览和路径；合成 HawkEye 风格 multipart 凭据附件已端到端导出，人工可直接打开附件继续分析。
 - OpenSSL `enc` salted 文件取证补齐：识别二进制 `Salted__` 与 base64 `U2FsdGVk` 形态，支持 AES-256-CBC + PBKDF2-HMAC-SHA256（默认可配置 2048 iterations）、key/IV 派生和 PKCS7 padding 校验；接入统一加密容器入口，明文自动导入分流，口令不落盘。合成 THCON KeePass 邮件附件场景精确恢复 PDF 内 KeePass 密码线索。
+- Helm/Kubernetes 云取证补齐：识别 `Chart.yaml + templates`，递归提取 AWS access key/secret 引用（掩码+SHA256，不落明文）、EBS snapshot ID、外部服务 IP 和 `.Values` 模板依赖；合成 PwnSec Cloud 10 场景恢复 `AKIA…/REDACTED/snap-…/52.6.102.237` 四类人工续作线索。

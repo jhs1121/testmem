@@ -151,6 +151,9 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             from .ethereum_forensics import looks_like_ethereum_dataset
             from .cloud_forensics import looks_like_cloud_dataset
             from .grafana_forensics import looks_like_grafana_dataset
+            from .helm_forensics import looks_like_helm_chart
+            if looks_like_helm_chart(path):
+                return "helm_chart_dataset", {"layout": "helm_chart"}
             if looks_like_grafana_dataset(path):
                 return "grafana_dataset", {"layout": "grafana_dataset"}
             if looks_like_ethereum_dataset(path):

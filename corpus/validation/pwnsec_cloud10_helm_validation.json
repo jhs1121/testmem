@@ -1,0 +1,9 @@
+{
+  "validated_locally": true,
+  "source_writeup": "CodeBreaker44/PwnSec-Cloud-10",
+  "fixture": "synthetic Helm chart with AWS key reference, redacted secret, EBS snapshot handle and external service IP matching public writeup semantics",
+  "recovered_leads": ["masked AWS access key reference", "redacted secret marker", "EBS snapshot id", "external EC2 IP", "values dependency rows"],
+  "secret_handling": "credentials are masked and SHA256-hashed in artifacts; full values are not printed or republished",
+  "manual_continuation": "rows preserve file path, line number, line excerpt and cloud next-step guidance",
+  "limitations": "etcd bbolt historical revision recovery and live AWS API enumeration are not claimed; this validates local Helm/chart/cloud-lead extraction only"
+}
