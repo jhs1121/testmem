@@ -69,3 +69,31 @@ def test_garmin_sdk_hrm_fixture_decodes_without_malformed_records(tmp_path):
     assert records[0]["timestamp_iso"] == "2022-08-29T18:31:22Z"
     assert parsed["malformed_records"] == 0
     assert "device_info" in {row["message_type"] for row in parsed["rows"]}
+
+
+def test_fit_compressed_timestamp_header_reconstructs_rollover(tmp_path):
+    body = bytearray()
+    # Local 0: record with timestamp + heart rate.
+    body.append(0x40)
+    body += b"\x00\x00" + struct.pack("<H", 20) + bytes([2])
+    body += bytes([253, 4, 6, 3, 1, 2])
+    # Local 1: record with heart rate only.
+    body.append(0x41)
+    body += b"\x00\x00" + struct.pack("<H", 20) + bytes([1])
+    body += bytes([3, 1, 2])
+    body.append(0)
+    body += struct.pack("<IB", 1024, 80)
+    body.append(0x80 | (1 << 5) | 5)
+    body += bytes([82])
+    body.append(0x80 | (1 << 5) | 3)
+    body += bytes([84])
+    header = bytes([14, 16]) + struct.pack("<H", 2100) + struct.pack("<I", len(body)) + b".FIT" + b"\x00\x00"
+    source = tmp_path / "compressed.fit"
+    source.write_bytes(header + bytes(body) + b"\x00\x00")
+
+    parsed = parse_fit_file(source)
+    records = [row for row in parsed["rows"] if row["kind"] == "fit_record"]
+    assert [row["fit_timestamp"] for row in records] == [1024, 1029, 1059]
+    assert records[1]["compressed_timestamp"] is True
+    assert records[2]["compressed_time_offset"] == 3
+    assert parsed["compressed_timestamp_headers"] == 2

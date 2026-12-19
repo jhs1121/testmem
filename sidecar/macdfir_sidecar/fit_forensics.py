@@ -80,12 +80,15 @@ def parse_fit_file(path: Path) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     malformed = 0
     compressed_timestamp_headers = 0
+    last_fit_timestamp = None
     while pos < end - 2 and len(rows) < 500000:
         header = data[pos]
         pos += 1
+        compressed_time_offset = None
         if header & 0x80:
             compressed_timestamp_headers += 1
             local_type = (header >> 5) & 0x03
+            compressed_time_offset = header & 0x1F
         else:
             local_type = header & 0x0F
         if header & 0x40:
@@ -143,6 +146,17 @@ def parse_fit_file(path: Path) -> dict[str, Any]:
         row: dict[str, Any] = {"kind": "fit_message", "message_type": message_name, "global_message_number": global_number, "fields": values, "raw_field_hex": raw_values, "offset": pos}
         timestamp = values.get("timestamp") or values.get("start_time") or values.get("time_created")
         if isinstance(timestamp, (int, float)) and timestamp:
+            last_fit_timestamp = int(timestamp)
+        elif compressed_time_offset is not None and last_fit_timestamp is not None:
+            base = int(last_fit_timestamp) & ~0x1F
+            timestamp = base + int(compressed_time_offset)
+            if timestamp < last_fit_timestamp:
+                timestamp += 32
+            last_fit_timestamp = int(timestamp)
+            row["compressed_timestamp"] = True
+            row["compressed_time_offset"] = compressed_time_offset
+        if isinstance(timestamp, (int, float)) and timestamp:
+            row["fit_timestamp"] = int(timestamp)
             row["unix_timestamp"] = int(timestamp) + FIT_EPOCH_OFFSET
             row["timestamp_iso"] = utc_iso_timestamp(row["unix_timestamp"])
         if message_name == "record":

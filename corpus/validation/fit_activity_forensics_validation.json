@@ -4,11 +4,12 @@
     "FIT 12/14-byte headers, .FIT signature, little/big-endian definition messages, dynamic field sizes/base types and developer-field skipping are decoded without a fixed schema.",
     "Garmin official HrmPluginTestActivity.fit decodes 1,177 messages and 310 record messages with zero malformed records; first record heart rate 69 and timestamp 2022-08-29T18:31:22Z match the FIT epoch conversion.",
     "Synthetic GPS activity recovers exact semicircle coordinates 31.2304,121.4737 and exports CSV plus SVG track visualization.",
+    "Compressed timestamp record headers reconstruct timestamps from the previous FIT timestamp with 32-second rollover handling; synthetic rollover validation produces exact timestamps 1024,1029,1059.",
     "Enhanced altitude/speed are normalized to meters and m/s where present; unknown profile fields remain raw rather than inventing semantics.",
     "FIT files are auto-detected by extension or .FIT signature and routed to one-click fitness_activity triage."
   ],
-  "tests": "test_fit_forensics.py: 2 passed.",
+  "tests": "test_fit_forensics.py: 3 passed.",
   "caveats": [
-    "Compressed timestamp headers are counted but not fully decoded yet. FIT profile scale/offset semantics are only normalized for common record fields; analysts must validate uncommon fields against the exact FIT SDK profile. The SVG is an unprojected lon/lat plot, not a geodesic map."
+    "Compressed timestamp reconstruction is implemented and regression-tested, but device-specific malformed ordering still requires analyst validation. FIT profile scale/offset semantics are only normalized for common record fields; validate uncommon fields against the exact FIT SDK profile. The SVG is an unprojected lon/lat plot, not a geodesic map."
   ]
 }
