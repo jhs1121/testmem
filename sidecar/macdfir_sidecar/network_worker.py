@@ -87,6 +87,11 @@ except ImportError:
     from binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
 
 try:
+    from .sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
+except ImportError:
+    from sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
+
+try:
     from .quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
     from .smb3_forensics import analyze_smb3_streams as analyze_smb3_encrypted_streams, write_smb3_handoff
     from .winrm_forensics import analyze_winrm_streams, write_winrm_handoff
@@ -2886,6 +2891,93 @@ def analyze_alma_dns_exfiltration(dns_query_events: list[dict[str, Any]]) -> lis
                 payload = joined.encode("utf-8", "replace");encoding = "text"
         rows.append({"kind": "alma_dns_exfiltration", "protocol": "DNS", "src": src, "dst": dst, "system_id": system_id, "filename": filename, "timestamp": events[0].get("timestamp", ""), "packet_index_start": events[0].get("packet_index", 0), "packet_index_end": events[-1].get("packet_index", 0), "fragment_count": len(events), "sequence_values": [item.get("alma_sequence") for item in events[:100]], "query_fragments": [item.get("alma_data_text") for item in events[:100]], "encoding": encoding, "payload": payload, "transforms": f"alma-query-label/data-field-concat/{encoding}-decode/chronological", "manual_next_step": "Sequence/count semantics vary by ALMA variant. Compare sequence_values and query timing before reordering fragments; the exact per-query fragments are preserved. If this decodes to base64-looking text, continue that transform; if the final bytes are nonprintable and the paired command script mentions Xor/Arguments(0), use the recovered ciphertext as a repeating-key-XOR manual cryptanalysis intermediate."})
     return rows
+
+
+def analyze_sliver_dns_events(dns_query_events: list[dict[str, Any]], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Recover Sliver DNS protobuf control messages and reassemble data chunks."""
+    keys = sliver_key_candidates_from_environment()
+    parents = tuple(value.strip() for value in os.environ.get("MACDFIR_SLIVER_DNS_DOMAIN", "").split(",") if value.strip())
+    hits: list[dict[str, Any]] = []
+    seen_queries: set[tuple[str, str, str]] = set()
+    for event in dns_query_events:
+        query = str(event.get("query") or "")
+        decoded = decode_sliver_dns_subdomain(query, parents)
+        if not decoded:
+            continue
+        dedupe = (str(event.get("src") or ""), str(event.get("dst") or ""), query)
+        if dedupe in seen_queries:
+            continue
+        seen_queries.add(dedupe)
+        message = dict(decoded["message"])
+        hits.append({"timestamp": event.get("timestamp", ""), "src": event.get("src", ""), "dst": event.get("dst", ""), "query": query, "dns_id": event.get("dns_id", ""), "packet_index": event.get("packet_index", ""), "encoding": decoded.get("encoding", ""), "parent": decoded.get("parent", ""), "subdata": decoded.get("subdata", ""), "message": message})
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for hit in hits:
+        message = hit["message"]
+        key = (hit["src"], hit["dst"], hit["parent"], message.get("id"), message.get("type"))
+        groups[key].append(hit)
+    encrypted_dir = output_dir / "sliver_dns_encrypted_candidates"
+    export_count = 0
+    for (src, dst, parent, session_id, message_type), items in groups.items():
+        items.sort(key=lambda item: (int(item["message"].get("start") or 0), str(item.get("timestamp") or ""), int(item.get("packet_index") or 0)))
+        pieces: list[tuple[int, bytes]] = []
+        seen_piece: set[tuple[int, bytes]] = set()
+        for item in items:
+            data = bytes(item["message"].get("data") or b"")
+            start = int(item["message"].get("start") or 0)
+            if data and (start, data) not in seen_piece:
+                seen_piece.add((start, data))
+                pieces.append((start, data))
+        assembled = bytearray()
+        gaps: list[dict[str, int]] = []
+        for start, data in sorted(pieces):
+            if start > len(assembled):
+                gaps.append({"start": len(assembled), "missing_bytes": start - len(assembled)})
+                assembled.extend(b"\x00" * (start - len(assembled)))
+            overlap = len(assembled) - start
+            if overlap < len(data):
+                assembled.extend(data[max(0, overlap):])
+        blob = bytes(assembled)
+        type_name = {0: "nop-fingerprint", 1: "totp", 2: "init", 3: "poll", 4: "close", 6: "manifest", 7: "data-to-implant", 8: "data-from-implant", 9: "clear"}.get(int(message_type or 0), str(message_type))
+        first = items[0]
+        last = items[-1]
+        base = {"timestamp": first.get("timestamp", ""), "last_seen": last.get("timestamp", ""), "src": src, "dst": dst, "parent_domain": parent, "sliver_session_id": session_id, "message_type": type_name, "message_type_numeric": message_type, "query_count": len(items), "encoding": items[0].get("encoding", ""), "packet_index_start": first.get("packet_index", ""), "packet_index_end": last.get("packet_index", ""), "first_query": first.get("query", ""), "last_query": last.get("query", "")}
+        exchange = classify_key_exchange(blob, {"transport": "dns", "message_type": type_name}) if blob else None
+        if exchange:
+            rows.append({**base, "kind": "sliver_key_exchange", "severity": "critical", "key_exchange": exchange, "candidate_sha256": hashlib.sha256(blob).hexdigest(), "manual_next_step": "Sliver DNS key-exchange material was classified after protobuf reassembly. Traffic alone cannot recover the session key; recover implant memory or supply MACDFIR_SLIVER_SESSION_KEY as hex, MACDFIR_SLIVER_KEY_FILE as a controlled JSON/text key file, or MACDFIR_SLIVER_MEMORY_IMAGE as an explicit implant memory image."})
+            continue
+        decrypted = None
+        key_hash = ""
+        if blob and keys:
+            for session_key in keys:
+                decrypted = decrypt_session_blob(blob, session_key)
+                if decrypted:
+                    key_hash = hashlib.sha256(session_key).hexdigest()
+                    break
+        export_path = ""
+        if blob and export_count < 200:
+            encrypted_dir.mkdir(parents=True, exist_ok=True)
+            export_count += 1
+            target = encrypted_dir / f"sliver_dns_{export_count:04d}.bin"
+            try:
+                target.write_bytes(blob)
+                export_path = str(target)
+            except OSError:
+                pass
+        if decrypted:
+            plaintext = bytes(decrypted.get("plaintext") or b"")
+            envelope = parse_envelope(plaintext)
+            nested_strings = protobuf_strings(bytes(envelope.get("data") or b"")) if envelope else []
+            row = {**base, "kind": "sliver_decrypted_session", "severity": "critical", "transport": "dns", "cipher": decrypted.get("cipher", ""), "compressed": decrypted.get("compressed", False), "signature_skipped": decrypted.get("signature_skipped", False), "session_key_sha256": key_hash, "candidate_sha256": hashlib.sha256(blob).hexdigest(), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_bytes": len(plaintext), "envelope_id": envelope.get("id") if envelope else "", "envelope_type": envelope.get("type") if envelope else "", "protobuf_strings": nested_strings[:80], "gaps": gaps[:50], "exported_encrypted_path": export_path, "manual_next_step": "Reassembled DNSMessage data authenticated successfully. Envelope numeric type IDs are implementation/config-dependent; validate ordering, gaps and nested protobuf strings before treating command content as complete."}
+            rows.append(row)
+            decoded_sources.append({"kind": "sliver_decrypted_envelope", "protocol": "DNS", "timestamp": row["timestamp"], "src": src, "dst": dst, "payload": plaintext, "transforms": "sliver-dns-subdomain/custom-alphabet/protobuf-DNSMessage/reassemble-start-offsets/authenticated-" + str(decrypted.get("cipher")), "manual_next_step": row["manual_next_step"]})
+        elif blob:
+            rows.append({**base, "kind": "sliver_encrypted_candidate", "severity": "high", "transport": "dns", "candidate_sha256": hashlib.sha256(blob).hexdigest(), "candidate_bytes": len(blob), "exported_path": export_path, "gaps": gaps[:50], "manual_next_step": "Sliver DNS protobuf messages were structurally validated and reassembled, but no supplied key authenticated the data. This is strong intermediate evidence, not plaintext; recover the implant session key and supply MACDFIR_SLIVER_SESSION_KEY as hex, MACDFIR_SLIVER_KEY_FILE as a controlled JSON/text key file, or MACDFIR_SLIVER_MEMORY_IMAGE as an explicit implant memory image."})
+            decoded_sources.append({"kind": "sliver_dns_encrypted_candidate", "protocol": "DNS", "timestamp": base["timestamp"], "src": src, "dst": dst, "payload": blob, "transforms": "sliver-dns-subdomain/custom-alphabet/protobuf-DNSMessage/reassemble-start-offsets", "manual_next_step": rows[-1]["manual_next_step"]})
+        else:
+            rows.append({**base, "kind": "sliver_dns_control_message", "severity": "medium", "manual_next_step": "A structurally valid Sliver DNS control message was found. Data-bearing queries around this session ID should be correlated before inferring an active session."})
+    return rows, decoded_sources
 
 
 def analyze_dns_canonical_cramming(dns_query_events: list[dict[str, Any]], dns_answer_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -6067,6 +6159,180 @@ def analyze_websocket_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> 
                 rows.append(row)
                 if body and opcode in {1, 2}:
                     decoded_sources.append({"kind": f"websocket_{opcode_name}_message", "protocol": "WebSocket", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": row["timestamp"], "payload": body, "exported_path": export_path})
+    return rows, decoded_sources
+
+def sliver_key_candidates_from_environment() -> list[bytes]:
+    keys: list[bytes] = []
+    seen: set[bytes] = set()
+
+    def add_value(value: str) -> None:
+        value = value.strip()
+        if re.fullmatch(r"[0-9A-Fa-f]{32}|[0-9A-Fa-f]{48}|[0-9A-Fa-f]{64}", value or ""):
+            key = bytes.fromhex(value)
+            if key not in seen:
+                seen.add(key)
+                keys.append(key)
+
+    for env_name in ("MACDFIR_SLIVER_SESSION_KEY", "MACDFIR_NETWORK_PASSWORD_CANDIDATES"):
+        for value in re.split(r"[\s,;]+", os.environ.get(env_name, "")):
+            add_value(value)
+    key_file_values: list[str] = []
+    for line in os.environ.get("MACDFIR_SLIVER_KEY_FILE", "").splitlines():
+        key_file_values.extend(part.strip() for part in re.split(r"[,;]", line) if part.strip())
+    for file_value in key_file_values:
+        try:
+            key_path = Path(file_value).expanduser()
+            if not key_path.is_file() or key_path.stat().st_size > 10 * 1024 * 1024:
+                continue
+            text = key_path.read_text(encoding="utf-8", errors="replace")
+            try:
+                parsed = json.loads(text)
+                values: list[Any] = []
+                if isinstance(parsed, list):
+                    values = parsed
+                elif isinstance(parsed, dict):
+                    values = list(parsed.values())
+                for item in values:
+                    if isinstance(item, dict):
+                        add_value(str(item.get("key_hex") or item.get("key") or ""))
+                    else:
+                        add_value(str(item))
+            except Exception:
+                pass
+            for value in re.findall(r"[0-9A-Fa-f]{64}|[0-9A-Fa-f]{48}|[0-9A-Fa-f]{32}", text):
+                add_value(value)
+        except OSError:
+            continue
+    # Explicitly supplied memory images are scanned for the public Sliver
+    # session-key memory pattern. This is opt-in because images can be large;
+    # keys remain in memory and rows continue to expose only SHA256 hashes.
+    memory_file_values: list[str] = []
+    for line in os.environ.get("MACDFIR_SLIVER_MEMORY_IMAGE", "").splitlines():
+        memory_file_values.extend(part.strip() for part in re.split(r"[,;]", line) if part.strip())
+    for file_value in memory_file_values:
+        try:
+            memory_path = Path(file_value).expanduser()
+            if not memory_path.is_file():
+                continue
+            overlap = 128
+            tail = b""
+            with memory_path.open("rb") as handle:
+                while len(keys) < 200:
+                    chunk = handle.read(4 * 1024 * 1024)
+                    if not chunk:
+                        break
+                    data = tail + chunk
+                    for key in memory_key_candidates(data, limit=200):
+                        if key not in seen:
+                            seen.add(key)
+                            keys.append(key)
+                    tail = data[-overlap:]
+        except OSError:
+            continue
+    return keys[:200]
+
+
+def analyze_sliver_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    keys = sliver_key_candidates_from_environment()
+    encrypted_dir = output_dir / "sliver_encrypted_candidates"
+    exported_count = 0
+    for key, directions in tcp_streams.items():
+        assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]] = {}
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            assembled[direction] = (data, truncated, min((item["timestamp"] for item in segments), default=""))
+        for direction, (data, truncated, first_seen) in assembled.items():
+            if not data[:2048].startswith(HTTP_METHODS) and not HTTP_START.match(data[:2048]):
+                continue
+            requests = [message for message in http_messages(data) if not message["first_line"].startswith("HTTP/")]
+            if not requests:
+                continue
+            src, sport, dst, dport = direction
+            reverse = (dst, dport, src, sport)
+            responses = [message for message in http_messages(assembled.get(reverse, (b"", False, ""))[0]) if message["first_line"].startswith("HTTP/")]
+            for index, request in enumerate(requests):
+                method, target, path = request_parts(request["first_line"])
+                classified = classify_sliver_uri(target, method, request["headers"].get("cookie", ""))
+                if not classified or int(classified.get("score") or 0) < 55:
+                    continue
+                response = responses[index] if index < len(responses) else (responses[-1] if responses and len(requests) == 1 else None)
+                host = request["headers"].get("host", "")
+                body_sources = [("request", request["body"])]
+                if response:
+                    body_sources.append(("response", response["body"]))
+                for body_role, raw_body in body_sources:
+                    nonce_rows = nonce_encoder_candidates(target)
+                    otp_rows = otp_query_candidates(target)
+                    exact_candidates: list[tuple[bytes, str]] = []
+                    exact_encoder_ids: dict[bytes, int] = {}
+                    for nonce_info in nonce_rows:
+                        decoded_exact = decode_sliver_encoded(raw_body, int(nonce_info.get("encoder_id") or 0))
+                        if decoded_exact and len(decoded_exact[0]) >= 16:
+                            exact_candidates.append(decoded_exact)
+                            exact_encoder_ids[bytes(decoded_exact[0])] = int(nonce_info.get("encoder_id") or 0)
+                    candidates = exact_candidates + decode_body_candidates(raw_body, target)
+                    # AEAD payloads and key-exchange blobs are never just a few
+                    # bytes; tiny words/status bytes are decoder artifacts.
+                    candidates = [item for item in candidates if len(item[0]) >= 16]
+                    if not candidates:
+                        continue
+                    decrypted_result = None
+                    decrypted_candidate = b""
+                    encoder = ""
+                    key_hash = ""
+                    exchange_rows: list[dict[str, Any]] = []
+                    seen_exchange_hashes: set[str] = set()
+                    for candidate, candidate_encoder in candidates:
+                        exact_context = bytes(candidate) in exact_encoder_ids or not nonce_rows
+                        exchange = classify_key_exchange(candidate, {"body_role": body_role, "message_type": classified.get("message_type", ""), "url": target, "exact_candidate": exact_context})
+                        candidate_exchange_hash = hashlib.sha256(candidate).hexdigest()
+                        if exchange and candidate_exchange_hash in seen_exchange_hashes:
+                            exchange = None
+                        if exchange:
+                            seen_exchange_hashes.add(candidate_exchange_hash)
+                        if exchange:
+                            exchange_export_path = ""
+                            if 8 <= len(candidate) <= 2 * 1024 * 1024 and exported_count < 200:
+                                encrypted_dir.mkdir(parents=True, exist_ok=True)
+                                exported_count += 1
+                                exchange_target = encrypted_dir / f"sliver_candidate_{exported_count:04d}.bin"
+                                try:
+                                    exchange_target.write_bytes(candidate)
+                                    exchange_export_path = str(exchange_target)
+                                except OSError:
+                                    pass
+                            exchange_rows.append({"kind": "sliver_key_exchange", "severity": "critical", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": candidate_encoder, "encoder_id": exact_encoder_ids.get(bytes(candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "key_exchange": exchange, "candidate_sha256": hashlib.sha256(candidate).hexdigest(), "candidate_bytes": len(candidate), "exported_path": exchange_export_path, "stream_truncated": truncated, "manual_next_step": "Sliver key-exchange material was classified. Public-key exchange cannot be decrypted from traffic alone; recover the implant session key from memory/disk or supply MACDFIR_SLIVER_SESSION_KEY as hex, MACDFIR_SLIVER_KEY_FILE as a controlled JSON/text key file, or MACDFIR_SLIVER_MEMORY_IMAGE as an explicit implant memory image. Exact candidate bytes/hash/endpoints are preserved for cross-evidence correlation."})
+                        if keys and not decrypted_result:
+                            for session_key in keys:
+                                result = decrypt_session_blob(candidate, session_key)
+                                if result:
+                                    decrypted_result, decrypted_candidate, encoder = result, candidate, candidate_encoder
+                                    key_hash = hashlib.sha256(session_key).hexdigest()
+                                    break
+                    rows.extend(exchange_rows)
+                    if decrypted_result:
+                        plaintext = bytes(decrypted_result.get("plaintext") or b"")
+                        envelope = parse_envelope(plaintext)
+                        nested_strings = protobuf_strings(bytes(envelope.get("data") or b"")) if envelope else []
+                        row = {"kind": "sliver_decrypted_session", "severity": "critical", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": encoder, "encoder_id": exact_encoder_ids.get(bytes(decrypted_candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "cipher": decrypted_result.get("cipher", ""), "compressed": decrypted_result.get("compressed", False), "signature_skipped": decrypted_result.get("signature_skipped", False), "session_key_sha256": key_hash, "candidate_sha256": hashlib.sha256(decrypted_candidate).hexdigest(), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_bytes": len(plaintext), "envelope_id": envelope.get("id") if envelope else "", "envelope_type": envelope.get("type") if envelope else "", "envelope_data_bytes": len(bytes(envelope.get("data") or b"")) if envelope else 0, "protobuf_strings": nested_strings[:80], "stream_truncated": truncated, "manual_next_step": "Sliver session payload authenticated successfully. Envelope type numeric IDs are implementation/config-dependent; inspect nested protobuf strings and adjacent request/response ordering rather than assuming command names. Session keys are represented only by SHA256."}
+                        rows.append(row)
+                        decoded_sources.append({"kind": "sliver_decrypted_envelope", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "payload": plaintext, "transforms": f"sliver-uri/{encoder}/authenticated-{decrypted_result.get('cipher')}/gzip-transparent", "manual_next_step": row["manual_next_step"]})
+                    elif not exchange_rows:
+                        nonraw = [item for item in candidates if item[1] != "raw"]
+                        candidate, candidate_encoder = nonraw[0] if nonraw else candidates[0]
+                        export_path = ""
+                        if 8 <= len(candidate) <= 2 * 1024 * 1024 and exported_count < 200:
+                            encrypted_dir.mkdir(parents=True, exist_ok=True)
+                            exported_count += 1
+                            target_path = encrypted_dir / f"sliver_candidate_{exported_count:04d}.bin"
+                            try:
+                                target_path.write_bytes(candidate)
+                                export_path = str(target_path)
+                            except OSError:
+                                pass
+                        rows.append({"kind": "sliver_encrypted_candidate", "severity": "high", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "host": host, "url": target, "method": method, "body_role": body_role, "message_type": classified.get("message_type", ""), "uri_score": classified.get("score", 0), "encoder": candidate_encoder, "encoder_id": exact_encoder_ids.get(bytes(candidate), ""), "nonce_encoders": nonce_rows, "otp_candidates": otp_rows, "candidate_sha256": hashlib.sha256(candidate).hexdigest(), "candidate_bytes": len(candidate), "exported_path": export_path, "stream_truncated": truncated, "manual_next_step": "Sliver-like URI and payload encoding were found, but no supplied session key authenticated the payload. This is strong intermediate evidence, not plaintext. Recover the session key from implant memory or supply MACDFIR_SLIVER_SESSION_KEY as hex, MACDFIR_SLIVER_KEY_FILE as a controlled JSON/text key file, or MACDFIR_SLIVER_MEMORY_IMAGE as an explicit implant memory image; do not treat URI shape alone as proof of content."})
     return rows, decoded_sources
 
 
@@ -10258,6 +10524,11 @@ def main() -> int:
     stream_stats["http2_stream_rows"] = len(http2_rows)
     stream_stats["http2_header_blocks"] = sum(1 for row in http2_rows if row.get("kind") == "http2_headers")
     stream_stats["http2_data_streams"] = sum(1 for row in http2_rows if row.get("kind") == "http2_stream_data")
+    sliver_rows, sliver_decoded_sources = analyze_sliver_http_streams(tcp_streams, output_dir)
+    for row in sliver_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "sliver_c2"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "sport": row.get("sport", ""), "dport": row.get("dport", ""), "answer_candidate": str(row.get("envelope_type", "")) if row.get("kind") == "sliver_decrypted_session" else row.get("host", ""), "evidence": f"Sliver C2 {row.get('message_type', '')} {row.get('kind')} encoder={row.get('encoder', '')} score={row.get('uri_score', 0)}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["sliver_c2_rows"] = len(sliver_rows)
+    stream_stats["sliver_decrypted_sessions"] = sum(1 for row in sliver_rows if row.get("kind") == "sliver_decrypted_session")
     websocket_rows, websocket_decoded_sources = analyze_websocket_streams(tcp_streams, output_dir)
     if websocket_rows:
         write_jsonl(output_dir / "network_websocket_messages.jsonl", websocket_rows)
@@ -10493,6 +10764,7 @@ def main() -> int:
     decoded_sources: list[dict[str, Any]] = []
     decoded_sources.extend(webshell_decoded_rows)
     decoded_sources.extend(http2_decoded_sources)
+    decoded_sources.extend(sliver_decoded_sources)
     decoded_sources.extend(websocket_decoded_sources)
     decoded_sources.extend(meterpreter_decoded_sources)
     decoded_sources.extend(tls13_decoded_sources)
@@ -11140,6 +11412,14 @@ def main() -> int:
     decoded_sources.extend(dns_cramming_rows)
     dns_hex_file_rows = analyze_dns_hex_subdomain_file_transfers(dns_query_events, dns_answer_events)
     decoded_sources.extend(dns_hex_file_rows)
+    sliver_dns_rows, sliver_dns_sources = analyze_sliver_dns_events(dns_query_events, output_dir)
+    sliver_rows.extend(sliver_dns_rows)
+    decoded_sources.extend(sliver_dns_sources)
+    if sliver_rows:
+        write_jsonl(output_dir / "network_sliver_c2.jsonl", sliver_rows)
+        write_sliver_handoff(sliver_rows, output_dir)
+    for row in sliver_dns_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "sliver_dns"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": str(row.get("envelope_type", "")) if row.get("kind") == "sliver_decrypted_session" else row.get("parent_domain", ""), "evidence": f"Sliver DNS {row.get('message_type', '')} session={row.get('sliver_session_id', '')} queries={row.get('query_count', 0)} kind={row.get('kind')}", "manual_next_step": row.get("manual_next_step", "")})
     alma_dns_rows = analyze_alma_dns_exfiltration(dns_query_events)
     decoded_sources.extend(alma_dns_rows)
     xor_command_present = any(b"Xor" in bytes(row.get("payload") or b"") and b"Arguments(0)" in bytes(row.get("payload") or b"") for row in dns_cramming_rows if row.get("kind") == "dns_cname_hex_cramming")
@@ -11269,6 +11549,9 @@ def main() -> int:
     stream_stats["decoded_payloads"] = len(decoded_rows)
     stream_stats["ipid_covert_channel_candidates"] = len(ipid_rows)
     stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
+    stream_stats["sliver_dns_rows"] = len(sliver_dns_rows)
+    stream_stats["sliver_c2_rows_total"] = len(sliver_rows)
+    stream_stats["sliver_decrypted_sessions_total"] = sum(1 for row in sliver_rows if row.get("kind") == "sliver_decrypted_session")
     stream_stats["reverse_shell_sessions"] = len(reverse_shell_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)

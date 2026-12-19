@@ -41,6 +41,26 @@ class MemorySecretLeadsTest(unittest.TestCase):
             self.assertTrue(all(value >= 4096 for value in offsets))
 
 
+
+    def test_sliver_session_key_pattern_is_masked_and_controlled(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            key = bytes(range(32))
+            image = root / "mem.dmp"
+            image.write_bytes(b"A" * 4096 + b"\x00\x00" + key + b"abc\x00\xc0\x00" + b"Z" * 100)
+            out = root / "out"
+            result = analyze_memory_secret_leads(image, out)
+            rows = [json.loads(line) for line in (out / "memory_secret_leads.jsonl").open(encoding="utf-8")]
+            row = next(item for item in rows if item["kind"] == "sliver_session_key_candidate")
+            self.assertEqual(row["offset"], 4098)
+            self.assertNotIn(key.hex(), json.dumps(rows))
+            controlled = Path(result["sliver_controlled_keys_path"])
+            self.assertTrue(controlled.exists())
+            self.assertEqual(oct(controlled.stat().st_mode & 0o777), "0o600")
+            entries = json.loads(controlled.read_text(encoding="utf-8"))
+            self.assertEqual(entries[0]["key_hex"], key.hex())
+            self.assertEqual(entries[0]["offset"], 4098)
+
     def test_gmsa_blob_is_recovered_with_controlled_secret_export(self):
         import struct
         with tempfile.TemporaryDirectory() as td:

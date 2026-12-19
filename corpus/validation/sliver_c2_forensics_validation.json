@@ -1,0 +1,154 @@
+{
+  "fixture": "tdmathison/Sliver_Pcaps public Sliver HTTP/DNS/mTLS pcaps plus synthetic authenticated AEAD fixtures",
+  "source_url": "https://github.com/tdmathison/Sliver_Pcaps",
+  "license_note": "Public research captures; protocol behavior additionally checked against Immersive-Labs-Sec/SliverC2-Forensics and Apache-2.0 fnet reference implementation.",
+  "implemented": [
+    "Sliver procedural HTTP URI classification for key exchange/session start, session messages, long poll, close/file, stager and RSA exchange extensions",
+    "official encoder wire order including GzipEnglish as gzip(English(payload)); legacy uncompressed fallback remains explicit rather than silently changing labels",
+    "Sliver key-exchange structure classification on exact decoded key-exchange request bodies: 32-byte SHA256(implant public key), NaCl Box framing (24-byte nonce + ciphertext + 16-byte Poly1305 tag; exact 34-byte HTTPSessionInit plaintext shape in public captures), newer Age/X25519 stripped-header recognition, and separate one-character encoder nonce vs two-character OTP query extraction",
+    "case-level automatic reuse of chmod-600 memory-carved key files: network analysis discovers job_*/sliver_controlled_session_keys.json and passes them privately through MACDFIR_SLIVER_KEY_FILE; keys are never placed on command lines or ordinary JSONL rows",
+    "transparent gzip handling, 74-byte Minisign-prefix retry, protobuf Envelope parsing and nested printable protobuf string extraction",
+    "Sliver DNS custom Base32/Base58 query decoding, dnspb.DNSMessage validation, session grouping and start-offset reassembly",
+    "Age/X25519, TOTP/NaCl sealed-box and RSA key-exchange classification scaffolding",
+    "memory-image Sliver session-key pattern carving with exact offsets and chmod-600 controlled hex export; JSONL rows contain hashes only",
+    "encrypted HTTP/DNS candidates exported with endpoints, timestamps, packet indexes, SHA256, transforms, gaps and analyst handoff rather than fake plaintext",
+    "optional explicit MACDFIR_SLIVER_MEMORY_IMAGE scanning for the public key memory pattern when an analyst points at an implant memory dump"
+  ],
+  "real_capture_validation": {
+    "sliver_beacon_http.pcapng": {
+      "sha256": "a938cf3449dad3e271d36280f1a004bb7d46f6ed835da5dac6fa307460bc9c2e",
+      "bytes": 8144,
+      "rows": 6,
+      "http_encrypted_candidates": 4,
+      "dns_control_messages": 1,
+      "message_types": {
+        "key-exchange-or-session-start": 2,
+        "session-message": 2,
+        "long-poll": 1,
+        "totp": 1
+      },
+      "encoders": {
+        "gzip": 2,
+        "b64": 1,
+        "gzip-b64": 1,
+        "gzip-words": 1,
+        "sliver-base32": 1
+      },
+      "exported_candidates": 5,
+      "handoff": true,
+      "sample_urls": [
+        "/samples.html?y=7s2274437&yt=70111168",
+        "/api.php?w=34195381",
+        "/samples.php?p=869x30663",
+        "/bundle/array.js?i=p99121344"
+      ],
+      "nonce_encoder_ids": {
+        "13": 1,
+        "45": 1,
+        "49": 2,
+        "64": 1
+      },
+      "http_key_exchange_rows": 1,
+      "kinds": {
+        "sliver_encrypted_candidate": 4,
+        "sliver_key_exchange": 1,
+        "sliver_dns_control_message": 1
+      },
+      "key_exchange_exact": {
+        "kind": "curve25519-xsalsa20poly1305-nacl-box",
+        "sender_public_key_sha256": "f7bdfaa053adb05bbc26fa537ec5aa646bc083a67978add1e1024ad16aba4f7e",
+        "embedded_plaintext_bytes": 34,
+        "candidate_bytes": 106,
+        "nonce_prefix_sha256": "d683877c8833917cf186dc8bd6a6874450dda1c4c4e3b6a0f6b4e156770cb4be",
+        "otp_digits": "70111168",
+        "encoder": "gzip",
+        "encoder_id": 49
+      }
+    },
+    "sliver_session_http.pcapng": {
+      "sha256": "9e9cf95b7f06f34aa2230369792237c8c22260101cc4ba749616cd43ccd9299b",
+      "bytes": 144404,
+      "rows": 53,
+      "http_encrypted_candidates": 52,
+      "message_types": {
+        "key-exchange-or-session-start": 2,
+        "session-message": 24,
+        "long-poll": 27
+      },
+      "encoders": {
+        "gzip-words": 12,
+        "b64": 10,
+        "hex": 10,
+        "words": 8,
+        "gzip-b64": 8,
+        "gzip": 5
+      },
+      "exported_candidates": 53,
+      "handoff": true,
+      "nonce_encoder_ids": {
+        "13": 10,
+        "31": 8,
+        "45": 12,
+        "49": 5,
+        "64": 8,
+        "92": 10
+      },
+      "http_key_exchange_rows": 1,
+      "kinds": {
+        "sliver_encrypted_candidate": 52,
+        "sliver_key_exchange": 1
+      },
+      "key_exchange_exact": {
+        "kind": "curve25519-xsalsa20poly1305-nacl-box",
+        "sender_public_key_sha256": "fd34a1b449049236003ed4fbec38c8804fdf9f54e6ff5ba9987d5d3d4b164554",
+        "embedded_plaintext_bytes": 34,
+        "candidate_bytes": 106,
+        "nonce_prefix_sha256": "3c49e3a2a4e8e4c9cc848051fbdfaec075815a58f491859cfa12c8fc1f4dd734",
+        "otp_digits": "92525262",
+        "encoder": "gzip-words",
+        "encoder_id": 45
+      }
+    },
+    "sliver_beacon_dns.pcapng": {
+      "sha256": "5f4c72e8df50487e207d23e5730ae8e9f848a64d37b2f75d8b24eabeefdc1d22",
+      "bytes": 3740,
+      "rows": 1,
+      "dns_control_messages": 1,
+      "message_type": "totp",
+      "encoding": "sliver-base32",
+      "sample_query": "baakbjhn96d8.192.168.139.130",
+      "handoff": true
+    },
+    "sliver_session_dns.pcapng": {
+      "sha256": "74dbb236ad94dca0da69bdb2229fa3ed11fbbb4fa33c10591dff77e6e6866d98",
+      "bytes": 1416,
+      "rows": 1,
+      "dns_control_messages": 1,
+      "message_type": "totp",
+      "encoding": "sliver-base32",
+      "sample_query": "baakbz0kpapa.192.168.139.130",
+      "handoff": true
+    }
+  },
+  "synthetic_authenticated_validation": {
+    "http_chacha20_poly1305": "gzip-compressed protobuf Envelope encrypted with a known 32-byte key was encoded with the custom Sliver Base64 alphabet; exact recovery produced envelope id 77, type 42, nested strings TEST-HOST/testuser, cipher chacha20-poly1305 and compressed=true",
+    "dns_chacha20_poly1305": "the same authenticated payload was embedded in dnspb.DNSMessage type 8/id 1234, split across DNS labels, structurally decoded and reassembled; exact recovery produced the same envelope and nested strings",
+    "wrong_or_missing_key": "no plaintext row or decoded source is emitted; encrypted candidate bytes are exported with SHA256 and manual next steps",
+    "memory_key_pattern": "32-byte key framed by the public memory pattern was recovered at offset 4098, masked from JSONL and written only to a chmod-600 controlled JSON export",
+    "memory_to_network_key_chain": "a synthetic implant memory image containing the public key pattern was supplied explicitly; the network analyzer carved the key in memory and decrypted the HTTP session to envelope id 77/type 42 without writing the key to output"
+  },
+  "focused_regression": "10 passed for Sliver synthetic/public-capture/key-chain tests; the first combined 18-test Sliver/memory/reverse-shell/TDS regression passed before the final key-exchange export refinement and is rerun before commit",
+  "manual_handoff_contract": "network_sliver_c2.jsonl, sliver_encrypted_candidates/, sliver_dns_encrypted_candidates/, sliver_c2_analyst_handoff.md/json and memory controlled-key exports preserve exact evidence needed for an analyst to continue. Decryption is claimed only after AEAD authentication succeeds.",
+  "remaining_gaps": [
+    "NaCl key-exchange decryption with a supplied implant public key plus server private key is not yet implemented; the exact hash/nonce/tag framing and exported ciphertext are already preserved for manual continuation",
+    "No public capture includes an implant memory image plus known session key, so real captures validate detection/export/decoding while authenticated decryption is validated synthetically.",
+    "mTLS Sliver certificate/behavior profiling is not yet implemented; TLS1.3 hides certificates in the public samples.",
+    "Sliver PNG/image steganography encoder ID 22 is recognized but not yet fully reconstructed; English words and gzip-words are implemented.",
+    "Cross-case automatic reuse now works after the memory-secret scan has produced controlled key files; direct memory-image scanning remains opt-in through MACDFIR_SLIVER_MEMORY_IMAGE because images can be very large.",
+    "Envelope numeric type IDs remain implementation/config-dependent and are not guessed as command names."
+  ],
+  "validation_notes": [
+    "The encoder correction is material: GzipEnglish is gzip-compressed English text, not English-encoded gzip data. After fixing wire order, both public key-exchange candidates become exactly 106 bytes = 32-byte sender hash + 24-byte NaCl nonce + 34-byte HTTPSessionInit plaintext + 16-byte Poly1305 tag.",
+    "The sender public key itself is not recoverable from its SHA256 digest; traffic-only decryption is impossible. The server uses that digest to look up the implant config/public key. Memory key carving remains the practical victim-side path."
+  ]
+}

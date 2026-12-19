@@ -87,6 +87,7 @@ OUTPUT_TABLES = {
     "network_syn_burst_covert.jsonl": "network_syn_burst_covert",
     "network_tds_mssql.jsonl": "network_tds_mssql",
     "network_reverse_shell_sessions.jsonl": "network_reverse_shell_sessions",
+    "network_sliver_c2.jsonl": "network_sliver_c2",
     "network_vault_sync.jsonl": "network_vault_sync",
     "network_wireguard.jsonl": "network_wireguard",
     "network_wpa_eapol_messages.jsonl": "network_wpa_eapol_messages",
@@ -153,6 +154,12 @@ def run_network_analysis(case_path: str, evidence_id: int, timeout: int = 1800) 
     candidates = artifact_password_candidates(case_path, limit=120)
     if candidates:
         env["MACDFIR_NETWORK_PASSWORD_CANDIDATES"] = "\n".join(candidates)
+    try:
+        sliver_key_files = sorted((root / "artifacts").glob("job_*/sliver_controlled_session_keys.json"), key=lambda item: item.stat().st_mtime, reverse=True)[:20]
+        if sliver_key_files:
+            env["MACDFIR_SLIVER_KEY_FILE"] = "\n".join(str(path) for path in sliver_key_files)
+    except Exception:
+        pass
     nt_hashes: list[str] = []
     try:
         artifact_rows = conn.execute("SELECT storage_path FROM artifacts ORDER BY id DESC LIMIT 80").fetchall()

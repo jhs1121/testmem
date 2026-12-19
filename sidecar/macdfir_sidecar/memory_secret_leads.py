@@ -56,6 +56,8 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         return {"status": "skipped-size-cap", "size_bytes": size, "max_file_bytes": max_file_bytes, "rows": 0}
     gmsa_secrets = []
     gmsa_seen_offsets = set()
+    sliver_keys: list[dict[str, Any]] = []
+    sliver_seen_offsets = set()
     chunk_size = 4 * 1024 * 1024
     overlap = 128 * 1024
     with path.open("rb") as handle:
@@ -67,6 +69,16 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
                 break
             data = tail + chunk
             base = position - len(tail)
+            for match in re.finditer(rb"\x00\x00(.{32}).{3}\x00\xc0\x00", data, re.DOTALL):
+                key = bytes(match.group(1))
+                key_offset = base + match.start() + 2
+                if key_offset in sliver_seen_offsets or b"\x00\x00\x00" in key:
+                    continue
+                sliver_seen_offsets.add(key_offset)
+                key_sha256 = hashlib.sha256(key).hexdigest()
+                entry = {"offset": key_offset, "offset_hex": hex(key_offset), "key_sha256": key_sha256, "key_hex": key.hex()}
+                sliver_keys.append(entry)
+                rows.append({k: v for k, v in entry.items() if k != "key_hex"} | {"kind": "sliver_session_key_candidate", "manual_next_step": "Sliver ChaCha20 session-key-shaped memory pattern. The hex key is retained only in the chmod-600 controlled export. Network analysis automatically reuses the controlled key file when it exists in the case; alternatively supply it as MACDFIR_SLIVER_KEY_FILE. Authenticated AEAD success is the validation gate, and this memory pattern alone is not proof the key belongs to that stream."})
             gmsa_rows, secrets = scan_gmsa_blobs_in_bytes(data, base_offset=base)
             for row, secret in zip(gmsa_rows, secrets):
                 if row["offset"] in gmsa_seen_offsets:
@@ -141,6 +153,12 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         controlled.write_text(json.dumps(gmsa_secrets, ensure_ascii=False, indent=2), encoding="utf-8")
         controlled.chmod(0o600)
         controlled_path = str(controlled)
+    sliver_controlled_path = ""
+    if sliver_keys:
+        controlled = output_dir / "sliver_controlled_session_keys.json"
+        controlled.write_text(json.dumps(sliver_keys, ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled.chmod(0o600)
+        sliver_controlled_path = str(controlled)
     handoff = output_dir / "memory_secret_leads_analyst_handoff.md"
     handoff.write_text(
         "# Memory secret/context analyst handoff\n\n"
@@ -148,7 +166,8 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         f"- rows: `{rows_path}`\n"
         "- Password-shaped strings are masked by design. Rows provide exact offsets/hashes so the analyst can inspect bounded windows in the original evidence without publishing secrets in case JSONL.\n"
         "- OpenSSL hints must be correlated with attachment/export evidence; padding validation in `openssl-enc` decryption is the integrity gate.\n"
-        + (f"- gMSA controlled secrets: `{controlled_path}` (chmod 600)\n" if controlled_path else ""),
+        + (f"- gMSA controlled secrets: `{controlled_path}` (chmod 600)\n" if controlled_path else "")
+        + (f"- Sliver controlled session-key candidates: `{sliver_controlled_path}` (chmod 600); network analysis automatically reuses this controlled file inside the case; manual external use should reference it as `MACDFIR_SLIVER_KEY_FILE`, then rely on AEAD authentication in network output.\n" if sliver_controlled_path else ""),
         encoding="utf-8",
     )
     return {
@@ -159,7 +178,9 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         "email_fragments": sum(1 for row in rows if row["kind"] == "memory_email_fragment"),
         "password_shape_candidates": sum(1 for row in rows if row["kind"] == "memory_password_shape_candidate"),
         "gmsa_blobs": sum(1 for row in rows if row["kind"] == "gmsa_managed_password_blob"),
+        "sliver_key_candidates": sum(1 for row in rows if row["kind"] == "sliver_session_key_candidate"),
         "controlled_secrets_path": controlled_path,
+        "sliver_controlled_keys_path": sliver_controlled_path,
         "rows_path": str(rows_path),
         "handoff_path": str(handoff),
     }
