@@ -1,0 +1,19 @@
+{
+  "source": "fnet public synthetic bluetooth.pcap fixture plus regression against the Wireshark USB mass-storage public sample.",
+  "validated": [
+    "Bluetooth HCI scanning is now encapsulation-aware: classic pcap/pcapng linktype is read before scanning, and HCI H4 extraction is limited to linktypes 187/201 so usbmon bulk payloads no longer produce spurious HCI frames.",
+    "pcap direction metadata is preserved as host-to-controller/controller-to-host when present; exact direction flags remain in rows rather than being over-interpreted.",
+    "ACL payload headers are parsed into connection handle, packet-boundary flag, broadcast flag, payload length and payload hash.",
+    "L2CAP length/CID and common channel names are parsed; ATT opcodes are named for read/write/notification/indication flows.",
+    "ATT Read Response correctly treats bytes after opcode as the value with no handle field; notification/indication/write formats keep their handle field.",
+    "fnet bluetooth.pcap exactly recovers ATT values `flag{ble_ctf}` and `Device Name`, exports concatenated ACL payload bytes with SHA256, packet indexes, timestamps, PB flags and printable strings.",
+    "USB mass-storage regression now produces zero false Bluetooth HCI frames while retaining 33 expected USB transfers."
+  ],
+  "tests": "test_network_bluetooth.py: 5 passed, including exact public fixture validation.",
+  "caveats": [
+    "Concatenated ACL exports are manual-review aids, not proof of application-layer message ordering; PB fragmentation and retransmissions require analyst validation.",
+    "ATT handles are not semantically named until GATT service discovery traffic is mapped; random/private Bluetooth addresses and copied device names are not identity proof.",
+    "Host-visible HCI plaintext export does not establish Bluetooth link-layer encryption state or pairing intent.",
+    "Other Bluetooth capture encapsulations such as BTSnoop are not yet reconstructed."
+  ]
+}

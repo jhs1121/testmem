@@ -232,6 +232,12 @@
 - WRITE(10)/READ(10) 数据按 `LBA*512` 生成稀疏写入/回读磁盘片段，逐传输导出 byte-exact `.bin`；自动扫描 FAT 32-byte 目录项、删除标记 `0xE5`、首簇/文件大小和嵌入文件 magic，生成 `usb_mass_storage_analyst_handoff.md` 供人工把文件名、FAT 和数据簇继续串起来。
 - Wireshark 公开 create/delete 样本精确验证：创建样本恢复 `NEWFIL~1`（cluster 3、4320 bytes）并在稀疏扇区中恢复重复文本；删除样本识别同一目录项被 `0xE5` 覆盖。CrewCTF 2024 `Recursion` USBPcap 样本恢复嵌套 gzip→pcapng，并递归解析出第二层 USB 传输与 `LAYER3.7Z` 等目录证据。结果见 `corpus/validation/usb_mass_storage_forensics_validation.json`。
 
+## Bluetooth HCI/ACL/ATT 中间证据导出
+
+- 蓝牙 HCI 扫描已改为按 pcap/pcapng linktype 187/201 限定，避免 usbmon 批量数据被误判为 HCI；方向 PHDR 保留 host/controller 原始语义。
+- 新增 ACL/L2CAP/ATT 导出：连接 handle、PB/broadcast、L2CAP CID/长度、ATT opcode/value/hash/ASCII 预览、逐包 JSONL 和拼接 payload `.bin`，并明确拼接只是人工审阅辅助而非应用消息顺序证明。
+- fnet 公开蓝牙样本精确恢复 `flag{ble_ctf}` 与 `Device Name`；USB Mass Storage 回归样本误报 HCI 从噪声降为 0，同时 33 条 USB 传输不受影响。结果见 `corpus/validation/bluetooth_acl_payload_forensics_validation.json`。
+
 ## SSH 加密会话元数据与行为取证
 
 - 新增 SSH 重组流协议面解析：双向 banner、protocol/software/comments、SSH binary packet padding/alignment 校验、KEXINIT 十组 name-list（kex/host-key/cipher/MAC/compression/language）和弱算法候选。

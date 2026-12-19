@@ -36,3 +36,36 @@ def test_ble_ad_structure_parser():
     parsed = parse_ble_ad_structures(bytes([2, 1, 6, 4, 9]) + b'dev')
     assert parsed['flags'] == '06'
     assert parsed['complete_local_name'] == 'dev'
+
+
+def test_att_read_response_value_format_has_no_handle_field(tmp_path):
+    import json
+    import subprocess
+    from macdfir_sidecar.bluetooth_acl_forensics import analyze_bluetooth_acl_payloads
+
+    # ATT Read Response is opcode + value, unlike notifications/writes which include a handle.
+    payload = bytes.fromhex("080004000b") + b"flag{x}"
+    rows, stats = analyze_bluetooth_acl_payloads([{"timestamp": "t", "packet_index": 0, "connection_handle": 64, "pb_flag": 2, "hci_direction": "controller-to-host", "payload": payload}], tmp_path)
+    att = next(row for row in rows if row["kind"] == "bluetooth_att_value")
+    assert att["att_value_preview"] == "flag{x}"
+    assert "att_handle" not in att
+    assert stats["att_values"] == 1
+    assert (tmp_path / "bluetooth_acl_group_0001.bin").exists()
+
+
+def test_public_bluetooth_fixture_exports_exact_att_values(tmp_path):
+    source = Path("/tmp/public-forensic-corpus/git/fnet/tests/data/bluetooth.pcap")
+    if not source.exists():
+        return
+    import json
+    import subprocess
+    worker = Path(__file__).resolve().parents[1] / "macdfir_sidecar" / "network_worker.py"
+    subprocess.run([sys.executable, str(worker), str(source), str(tmp_path)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    rows = [json.loads(line) for line in (tmp_path / "network_bluetooth_acl_payloads.jsonl").read_text().splitlines()]
+    values = [row.get("att_value_preview") for row in rows if row.get("kind") == "bluetooth_att_value"]
+    assert "flag{ble_ctf}" in values
+    assert "Device Name" in values
+    summary = next(row for row in rows if row.get("kind") == "bluetooth_acl_payload_summary")
+    assert "flag{ble_ctf}" in summary["printable_strings"]
+    assert summary["export_path"].endswith(".bin")
+    assert "not proof of application-layer message ordering" in summary["manual_next_step"]

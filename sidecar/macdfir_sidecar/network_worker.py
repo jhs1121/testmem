@@ -66,6 +66,11 @@ try:
 except ImportError:
     from ssh_forensics import analyze_ssh_streams, summarize_ssh_behavior
 
+try:
+    from .bluetooth_acl_forensics import analyze_bluetooth_acl_payloads
+except ImportError:
+    from bluetooth_acl_forensics import analyze_bluetooth_acl_payloads
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
@@ -79,6 +84,27 @@ def safe_scapy_attr(obj: Any, name: str, default: Any = "") -> Any:
         return getattr(obj, name, default)
     except Exception:
         return default
+
+
+def capture_linktype(path: Path) -> int | None:
+    try:
+        head = path.read_bytes()[:128]
+    except OSError:
+        return None
+    if len(head) >= 24 and head[:4] in {b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4"}:
+        endian = "<" if head[:4] == b"\xd4\xc3\xb2\xa1" else ">"
+        return struct.unpack_from(endian + "I", head, 20)[0] & 0xFFFF
+    if len(head) >= 40 and head[:4] == b"\x0a\x0d\x0d\x0a":
+        endian = "<"
+        if head[8:12] == b"\x4d\x3c\x2b\x1a":
+            endian = ">"
+        try:
+            shb_len = struct.unpack_from(endian + "I", head, 4)[0]
+            if shb_len + 8 <= len(head) and struct.unpack_from(endian + "I", head, shb_len)[0] == 1:
+                return struct.unpack_from(endian + "H", head, shb_len + 8)[0]
+        except Exception:
+            return None
+    return None
 
 
 def convert_5view_capture(input_path: Path, output_dir: Path) -> tuple[Path, dict[str, int]] | None:
@@ -7245,6 +7271,10 @@ def scan_hci_h4_frames(data: bytes, max_offset: int = 16) -> list[dict[str, Any]
         row = parse_hci_h4_frame(data[offset:])
         if row:
             row["capture_offset"] = offset
+            if offset >= 4 and len(data) >= 4:
+                direction_flag = int.from_bytes(data[:4], "little")
+                row["pcap_direction_flag"] = direction_flag
+                row["hci_direction"] = "host-to-controller" if direction_flag == 1 else "controller-to-host" if direction_flag == 0 else f"direction-{direction_flag}"
             rows.append(row)
             break
     return rows
@@ -9528,6 +9558,7 @@ def main() -> int:
     input_path = Path(sys.argv[1])
     output_dir = Path(sys.argv[2])
     output_dir.mkdir(parents=True, exist_ok=True)
+    capture_linktype_value = capture_linktype(input_path)
 
     packets: list[dict[str, Any]] = []
     dns_http: list[dict[str, Any]] = []
@@ -9557,6 +9588,7 @@ def main() -> int:
     quic_rows: list[dict[str, Any]] = []
     wireguard_rows: list[dict[str, Any]] = []
     bluetooth_rows: list[dict[str, Any]] = []
+    bluetooth_acl_events: list[dict[str, Any]] = []
     sip_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
@@ -9612,11 +9644,26 @@ def main() -> int:
                     else:
                         usb_mouse_reports.append(usb_report)
                         counts["usb_mouse_reports"] += 1
-                for hci_row in scan_hci_h4_frames(bytes(packet)):
-                    hci_row["timestamp"] = utc_iso(float(packet.time))
-                    hci_row["packet_index"] = index
-                    bluetooth_rows.append(hci_row)
-                    counts["bluetooth_hci"] += 1
+                if capture_linktype_value in {187, 201}:
+                    raw_frame = bytes(packet)
+                    for hci_row in scan_hci_h4_frames(raw_frame):
+                        hci_row["timestamp"] = utc_iso(float(packet.time))
+                        hci_row["packet_index"] = index
+                        bluetooth_rows.append(hci_row)
+                        counts["bluetooth_hci"] += 1
+                        if hci_row.get("kind") == "bluetooth_hci_acl":
+                            payload_start = int(hci_row.get("capture_offset", 0)) + 5
+                            payload_length = int(hci_row.get("acl_payload_length", 0) or 0)
+                            payload = raw_frame[payload_start:payload_start + payload_length]
+                            bluetooth_acl_events.append({
+                                "timestamp": hci_row["timestamp"],
+                                "packet_index": index,
+                                "connection_handle": hci_row.get("connection_handle"),
+                                "pb_flag": hci_row.get("packet_boundary"),
+                                "broadcast": hci_row.get("broadcast"),
+                                "hci_direction": hci_row.get("hci_direction", ""),
+                                "payload": payload,
+                            })
                 wifi_tracker.consume(packet, index, utc_iso(float(packet.time)))
                 continue
             src = str(ip.src)
@@ -10999,7 +11046,9 @@ def main() -> int:
     write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
     write_jsonl(output_dir / "network_wireguard.jsonl", wireguard_rows)
+    bluetooth_acl_rows, bluetooth_acl_stats = analyze_bluetooth_acl_payloads(bluetooth_acl_events, output_dir / "bluetooth_acl_payloads") if bluetooth_acl_events else ([], {"acl_payload_events": 0, "att_values": 0, "acl_payload_groups": 0})
     write_jsonl(output_dir / "network_bluetooth_hci.jsonl", bluetooth_rows)
+    write_jsonl(output_dir / "network_bluetooth_acl_payloads.jsonl", bluetooth_acl_rows)
     write_jsonl(output_dir / "network_ssh_sessions.jsonl", ssh_rows)
     write_jsonl(output_dir / "network_sip_signaling.jsonl", sip_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
@@ -11045,6 +11094,8 @@ def main() -> int:
         "quic_long_headers": len(quic_rows),
         "wireguard_messages": len(wireguard_rows),
         "bluetooth_hci_frames": len(bluetooth_rows),
+        "bluetooth_acl_payload_events": int(bluetooth_acl_stats.get("acl_payload_events", 0)),
+        "bluetooth_att_values": int(bluetooth_acl_stats.get("att_values", 0)),
         "sip_udp_messages": len(sip_rows),
         "ssh_session_rows": len(ssh_rows),
         "ssh_repeated_connection_behaviors": len(ssh_behavior_rows),
