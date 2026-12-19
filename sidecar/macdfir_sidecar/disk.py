@@ -78,7 +78,7 @@ def parse_partitions(mmls_output: str) -> list[dict[str, Any]]:
         description = " ".join(tokens[numeric_index + 3:]) or "filesystem partition"
         if "unallocated" in description.lower():
             continue
-        partitions.append({"offset_sectors": start, "description": description.strip(), "raw": line.strip()})
+        partitions.append({"offset_sectors": start, "end_sector": end, "length_sectors": length, "description": description.strip(), "raw": line.strip()})
     return partitions
 
 
@@ -183,7 +183,7 @@ def analyze_extended_partition_chain(image_path: Path, max_chain: int = 4096) ->
         return []
 
 
-def scan_orphaned_filesystem_offsets(image_path: Path, existing_offsets: set[int], max_scan_bytes: int = 1024 * 1024 * 1024) -> list[dict[str, Any]]:
+def scan_orphaned_filesystem_offsets(image_path: Path, existing_offsets: set[int], max_scan_bytes: int = 1024 * 1024 * 1024, allocated_extents: list[tuple[int, int]] | None = None) -> list[dict[str, Any]]:
     """Find filesystem signatures in unallocated space after partition-table loss.
 
     This is not a replacement for partition recovery: it only proposes aligned
@@ -225,9 +225,21 @@ def scan_orphaned_filesystem_offsets(image_path: Path, existing_offsets: set[int
                         absolute = base + position + delta
                         if absolute >= 0 and absolute % 512 == 0 and absolute < scan_size:
                             sector = absolute // 512
-                            if sector not in existing_offsets and sector not in seen:
+                            inside_allocated = False
+                            backup_boot_sector = False
+                            for start_extent, end_extent in allocated_extents or []:
+                                if start_extent <= sector <= end_extent:
+                                    inside_allocated = True
+                                    # NTFS stores a backup boot sector in the final sector of
+                                    # the volume. It is normal filesystem metadata, not a lost
+                                    # partition boundary, even when it sits adjacent to unallocated space.
+                                    backup_boot_sector = filesystem == "ntfs" and sector == end_extent
+                                    break
+                            if sector not in existing_offsets and sector not in seen and not inside_allocated:
                                 seen.add(sector)
                                 candidates.append({"offset_sectors": sector, "description": f"recovered unallocated {filesystem} filesystem candidate", "raw": "signature-scan"})
+                            elif backup_boot_sector:
+                                seen.add(sector)
                         position += 1
                         if len(candidates) >= 24:
                             return candidates
@@ -543,7 +555,14 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
             # Deleted partition entries are common in anti-forensic/disk CTF
             # images. Validate signature candidates through fls below instead
             # of trusting the partition table alone.
-            orphans = scan_orphaned_filesystem_offsets(analysis_path, {int(row.get("offset_sectors") or 0) for row in partitions})
+            allocated_extents = []
+            for row in partitions:
+                try:
+                    if row.get("end_sector"):
+                        allocated_extents.append((int(row.get("offset_sectors") or 0), int(row.get("end_sector") or 0)))
+                except Exception:
+                    pass
+            orphans = scan_orphaned_filesystem_offsets(analysis_path, {int(row.get("offset_sectors") or 0) for row in partitions}, allocated_extents=allocated_extents)
             partitions.extend(orphans)
         except Exception:
             pass

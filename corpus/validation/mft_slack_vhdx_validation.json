@@ -1,0 +1,35 @@
+{
+  "name": "MVS 2026 Challenge3 VHDX/NTFS MFT slack validation",
+  "fixture": "public MVS 2026 Challenge3.vhdx 10 MiB dynamic VHDX containing a 3 MiB NTFS volume",
+  "status": "passed",
+  "public_fixture_results": {
+    "filesystem": "VHDX converted to 5 MiB raw; GPT Basic data partition at sectors 128-6271 parsed; 24 logical filesystem files exported with hashes; 37 MFT entries parsed",
+    "logical_readme": "readme.txt logical content decodes binary fragments to Missing / a piece and explicitly says These are not the droids you are looking for",
+    "mft_slack": "record 33 readme.txt contains 564 bytes of post-attribute slack; raw slack exported byte-for-byte; UTF-16 filename remnants preserved; binary fragments decode to ttps://github.com/mandiant/macos-UnifiedLogs and fragmented URL is reconstructed as https://github.com/mandiant/macos-UnifiedLogs",
+    "false_positive_fix": "sector 6271 is the NTFS backup boot sector at the end of the allocated volume, not a hidden second filesystem; orphan filesystem scanning now suppresses it using allocated extents"
+  },
+  "validated_capabilities": [
+    "VHDX conversion and GPT scanning",
+    "NTFS logical tree extraction",
+    "MFT parsing",
+    "fixed-size MFT record slack extraction",
+    "resident-attribute boundary analysis",
+    "ASCII/UTF-16 slack string extraction",
+    "binary bit alignment decoding",
+    "fragmented URL reconstruction",
+    "raw slack byte export",
+    "NTFS backup boot-sector false-positive suppression"
+  ],
+  "manual_handoff_properties": [
+    "MFT record number and file name",
+    "MFT byte offset and in-record slack offset",
+    "raw per-record slack .bin exports",
+    "slack SHA256/nonzero byte counts",
+    "ASCII and UTF-16 strings",
+    "bit-shift decode variants",
+    "reconstructed URLs clearly marked as candidates",
+    "warning that slack can be stale metadata rather than deliberate hidden content"
+  ],
+  "tests": "1 passed focused MFT slack test; live Windows artifact scan produced 37 MFT rows, 8 slack rows and registered a dedicated analyst handoff artifact",
+  "limits": "The reconstructed URL is a lead, not proof of plaintext: overwritten/fragmented bits must be reconciled manually against raw slack. MacDFIR does not open the external URL automatically."
+}

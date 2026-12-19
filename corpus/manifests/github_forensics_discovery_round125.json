@@ -1,0 +1,441 @@
+{
+  "created_at": "2026-12-19T03:31:30.341042Z",
+  "discovery_round": 125,
+  "queries": [
+    {
+      "query": "VHDX forensic challenge writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "volume shadow copy forensic CTF writeup in:name,description,readme",
+      "results": 72
+    },
+    {
+      "query": "VSS forensic challenge dataset in:name,description,readme",
+      "results": 75
+    },
+    {
+      "query": "audio steganography forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "spectrogram CTF forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "modem audio CTF writeup in:name,description,readme",
+      "results": 36
+    },
+    {
+      "query": "SSTV audio forensic challenge writeup in:name,description,readme",
+      "results": 34
+    },
+    {
+      "query": "layered image archive forensic challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "mac memory forensics CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "volatility plugin challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows memory 2026 CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "disk image 2026 forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "数证杯 2025 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "内存取证 2026 比赛 题解 in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "磁盘镜像 取证 比赛 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "音频隐写 取证 题解 in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "卷影副本 取证 分析 in:name,description,readme",
+      "results": 26
+    },
+    {
+      "query": "电子数据取证 比赛 writeup in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "forensic ctf audio image disk 2026 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "DFIR challenge virtual disk memory audio in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 232,
+  "selected_for_clone": 31,
+  "already_present_excluded": 201,
+  "cloned": 24,
+  "failed": 7,
+  "repositories": [
+    {
+      "full_name": "Adamkadaban/CTFs",
+      "clone_url": "https://github.com/Adamkadaban/CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/Adamkadaban__CTFs",
+      "size_kb": 376480,
+      "description": "CTF Cheat Sheet + Writeups / Files for some of the Security CTFs that I've done",
+      "stars": 875,
+      "updated_at": "2026-12-14T11:13:15Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "mito753/Kernel-Exploit-Dojo",
+      "clone_url": "https://github.com/mito753/Kernel-Exploit-Dojo.git",
+      "dest": "/tmp/public-forensic-corpus/git/mito753__Kernel-Exploit-Dojo",
+      "size_kb": 2529241,
+      "description": "CTF kernel exploitation notes, PoCs, exploits, and writeups.",
+      "stars": 643,
+      "updated_at": "2026-12-17T00:08:37Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "clone_url": "https://github.com/Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE.git",
+      "dest": "/tmp/public-forensic-corpus/git/Pnwcomputers__ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "size_kb": 550039,
+      "description": "This repository provides a centralized resource for operational cyber defense and offense, compiling Theory, Tools, Operating Procedures, and Step-by-Step Guides across various critical security domains. Content is sourced from industry-leading books and technical presentations, focusing on practical application rather than JUST theory.",
+      "stars": 229,
+      "updated_at": "2026-12-18T18:58:14Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "wushulin111/ir-forensic-analysis",
+      "clone_url": "https://github.com/wushulin111/ir-forensic-analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/wushulin111__ir-forensic-analysis",
+      "size_kb": 2161,
+      "description": "应急响应取证分析 — 11维检测 + 6源威胁情报",
+      "stars": 27,
+      "updated_at": "2026-12-18T00:41:09Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "vladimiracunadev-create/modern-cybersecurity-program",
+      "clone_url": "https://github.com/vladimiracunadev-create/modern-cybersecurity-program.git",
+      "dest": "/tmp/public-forensic-corpus/git/vladimiracunadev-create__modern-cybersecurity-program",
+      "size_kb": 543474,
+      "description": "🛡️ Programa de Ciberseguridad Moderna · 385 clases, 23 partes · de fundamentos a Red Team, Blue Team/DFIR, cloud/DevSecOps, seguridad de IA con MITRE ATLAS, Game Security, CWE/CVE/CVSS e ingeniería social · casos reales mensuales de CVE y CISA KEV con laboratorios y detecciones · Python + Pages + app offline · 🐧🍎🪟",
+      "stars": 12,
+      "updated_at": "2026-12-13T23:56:09Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Csia-star/intro-to-ctf",
+      "clone_url": "https://github.com/Csia-star/intro-to-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/Csia-star__intro-to-ctf",
+      "size_kb": 138,
+      "description": "This repository is dedicated for CTF learning for beginners. learning purposes only.",
+      "stars": 2,
+      "updated_at": "2026-12-07T19:59:49Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "dyh1213-wq/endpoint-incident-response",
+      "clone_url": "https://github.com/dyh1213-wq/endpoint-incident-response.git",
+      "dest": "/tmp/public-forensic-corpus/git/dyh1213-wq__endpoint-incident-response",
+      "size_kb": 97,
+      "description": "终端安全事件响应实战案例集",
+      "stars": 2,
+      "updated_at": "2026-10-13T18:54:53Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "h4ck0lympus/kernel-exploitation-dojo",
+      "clone_url": "https://github.com/h4ck0lympus/kernel-exploitation-dojo.git",
+      "dest": "/tmp/public-forensic-corpus/git/h4ck0lympus__kernel-exploitation-dojo",
+      "size_kb": 1639555,
+      "description": "pwn.college dojo: kernel exploitation CTF challenges compiled by mito753 (github.com/mito753/Kernel-Exploit-Dojo), credited to their original authors",
+      "stars": 1,
+      "updated_at": "2026-12-06T00:44:15Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "2-qing/dsh-aftermath",
+      "clone_url": "https://github.com/2-qing/dsh-aftermath.git",
+      "dest": "/tmp/public-forensic-corpus/git/2-qing__dsh-aftermath",
+      "size_kb": 391,
+      "description": "DeepSeek Harness 插件（npm: dsh-aftermath）：记录每轮对话中观测目录的文件变更，事后可倒查改了什么、出自哪条命令。",
+      "stars": 1,
+      "updated_at": "2026-11-23T17:13:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "gagami/LovelyCarve",
+      "clone_url": "https://github.com/gagami/LovelyCarve.git",
+      "dest": "/tmp/public-forensic-corpus/git/gagami__LovelyCarve",
+      "size_kb": 0,
+      "description": "Rust、Tauri v2 与 Vue 3 桌面磁盘取证工具",
+      "stars": 1,
+      "updated_at": "2026-12-14T07:41:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "SchengFromChina/ForensicScan",
+      "clone_url": "https://github.com/SchengFromChina/ForensicScan.git",
+      "dest": "/tmp/public-forensic-corpus/git/SchengFromChina__ForensicScan",
+      "size_kb": 328,
+      "description": "构建一个“单二进制、全盘只读扫描 + 多维分类索引 + 终端交互式检索（TUI）”的检材分析工具。",
+      "stars": 1,
+      "updated_at": "2026-10-01T06:19:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kp18-cpu/Forensics_Labs",
+      "clone_url": "https://github.com/kp18-cpu/Forensics_Labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/kp18-cpu__Forensics_Labs",
+      "size_kb": 42222,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2025-06-21T15:22:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "LowkeyProd/cylab-ctf",
+      "clone_url": "https://github.com/LowkeyProd/cylab-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/LowkeyProd__cylab-ctf",
+      "size_kb": 182761,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-25T16:22:06Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "anubhavnabriya-create/CryptoBreak-CTF",
+      "clone_url": "https://github.com/anubhavnabriya-create/CryptoBreak-CTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/anubhavnabriya-create__CryptoBreak-CTF",
+      "size_kb": 26,
+      "description": "A beginner-friendly Capture The Flag (CTF) cybersecurity project featuring cryptography challenges, hidden flags, hints, automated flag validation, and a scoring system. Built with Python Flask, HTML, CSS, and JavaScript for hands-on cybersecurity learning.",
+      "stars": 0,
+      "updated_at": "2026-10-12T12:05:22Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "darviny/ctf-writeups",
+      "clone_url": "https://github.com/darviny/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/darviny__ctf-writeups",
+      "size_kb": 13812,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-15T22:47:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Skyreaaa/nfx-ctf-2026-writeups-clean",
+      "clone_url": "https://github.com/Skyreaaa/nfx-ctf-2026-writeups-clean.git",
+      "dest": "/tmp/public-forensic-corpus/git/Skyreaaa__nfx-ctf-2026-writeups-clean",
+      "size_kb": 406,
+      "description": "NFX CTF 2026 personal write-ups — clean snapshot of latest docs, scripts and evidence.",
+      "stars": 0,
+      "updated_at": "2026-11-10T04:27:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "iaml1ght/writeup-ctf",
+      "clone_url": "https://github.com/iaml1ght/writeup-ctf.git",
+      "dest": "/tmp/public-forensic-corpus/git/iaml1ght__writeup-ctf",
+      "size_kb": 170748,
+      "description": "a list of ctf problem i have solved",
+      "stars": 0,
+      "updated_at": "2026-11-09T13:15:43Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mihailovily/CTF-task-study",
+      "clone_url": "https://github.com/mihailovily/CTF-task-study.git",
+      "dest": "/tmp/public-forensic-corpus/git/mihailovily__CTF-task-study",
+      "size_kb": 2577,
+      "description": "Simple CTF stegano task, which was made by me in the university",
+      "stars": 0,
+      "updated_at": "2026-09-08T06:46:47Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AshkaPathak/TDS-Project-2",
+      "clone_url": "https://github.com/AshkaPathak/TDS-Project-2.git",
+      "dest": "/tmp/public-forensic-corpus/git/AshkaPathak__TDS-Project-2",
+      "size_kb": 89666,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-05-07T19:53:04Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "efloq/TSGK-CTF-WriteUp",
+      "clone_url": "https://github.com/efloq/TSGK-CTF-WriteUp.git",
+      "dest": "/tmp/public-forensic-corpus/git/efloq__TSGK-CTF-WriteUp",
+      "size_kb": 46,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-08-09T12:41:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "maccriagor/m00nwalk2",
+      "clone_url": "https://github.com/maccriagor/m00nwalk2.git",
+      "dest": "/tmp/public-forensic-corpus/git/maccriagor__m00nwalk2",
+      "size_kb": 208,
+      "description": "This is a forensics challenge in picoCTF name m00nwalk2, it is from picoCTF 2019 with a hard difficulty and heres the writeup and solution for the challenge.",
+      "stars": 0,
+      "updated_at": "2025-12-05T03:59:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sai-jaswanth/STARK",
+      "clone_url": "https://github.com/sai-jaswanth/STARK.git",
+      "dest": "/tmp/public-forensic-corpus/git/sai-jaswanth__STARK",
+      "size_kb": 1250,
+      "description": "Citation-first forensic investigation workspace: local ONNX NLI, competing hypotheses, source provenance, evidence stress labs, and reproducible evaluation.",
+      "stars": 0,
+      "updated_at": "2026-12-18T21:07:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Harikesh-14/the-black-archives",
+      "clone_url": "https://github.com/Harikesh-14/the-black-archives.git",
+      "dest": "/tmp/public-forensic-corpus/git/Harikesh-14__the-black-archives",
+      "size_kb": 12379,
+      "description": "The Black Archives — An immersive collection of interactive mystery investigations where players examine evidence, decode hidden clues, and uncover classified truths through digital forensics and investigative puzzles.",
+      "stars": 0,
+      "updated_at": "2026-12-12T18:03:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Samsong538/DFIR-Memory-Forensics-Analysis",
+      "clone_url": "https://github.com/Samsong538/DFIR-Memory-Forensics-Analysis.git",
+      "dest": "/tmp/public-forensic-corpus/git/Samsong538__DFIR-Memory-Forensics-Analysis",
+      "size_kb": 89,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-05T13:40:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "thesecretmyth/ctf-toolkit",
+      "clone_url": "https://github.com/thesecretmyth/ctf-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/thesecretmyth__ctf-toolkit",
+      "size_kb": 31,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-05T08:25:32Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "petikvx/crackme-writeups",
+      "clone_url": "https://github.com/petikvx/crackme-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/petikvx__crackme-writeups",
+      "size_kb": 373972,
+      "description": "Analyse de differents carckmes",
+      "stars": 0,
+      "updated_at": "2026-11-25T18:36:35Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "1kunWjt/ctf-misc-toolkit-and-writeups",
+      "clone_url": "https://github.com/1kunWjt/ctf-misc-toolkit-and-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/1kunWjt__ctf-misc-toolkit-and-writeups",
+      "size_kb": 358107,
+      "description": "CTF Misc 工具整合包 + Writeup 合集（Web / Crypto / Misc / Reverse / Pwn / 数据安全）",
+      "stars": 0,
+      "updated_at": "2026-11-19T11:31:05Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "xu20060420fan-cell/WinCleaner",
+      "clone_url": "https://github.com/xu20060420fan-cell/WinCleaner.git",
+      "dest": "/tmp/public-forensic-corpus/git/xu20060420fan-cell__WinCleaner",
+      "size_kb": 1591,
+      "description": "Windows 系统清理与安全分析工具：删除全部进回收站可还原，垃圾扫描 21 个类别，流氓软件九维取证分析，含空间分析树图。",
+      "stars": 0,
+      "updated_at": "2026-12-13T07:43:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Dustehy/salvage-rs",
+      "clone_url": "https://github.com/Dustehy/salvage-rs.git",
+      "dest": "/tmp/public-forensic-corpus/git/Dustehy__salvage-rs",
+      "size_kb": 630,
+      "description": "只读数据恢复工具 | Read-only data recovery tool (NTFS/FAT/exFAT/ext4/APFS, RAID/LDM, file carving) - 尽力捞回，但不承诺完整",
+      "stars": 0,
+      "updated_at": "2026-12-05T19:25:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "larrypeseckis/c64-ctf-challenges",
+      "clone_url": "https://github.com/larrypeseckis/c64-ctf-challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/larrypeseckis__c64-ctf-challenges",
+      "size_kb": 28,
+      "description": "Commodore 64 CTF challenges: three .d64 disks to run in VICE",
+      "stars": 0,
+      "updated_at": "2026-12-14T14:17:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Khaledpython/Digital-Forensics---InfoGath",
+      "clone_url": "https://github.com/Khaledpython/Digital-Forensics---InfoGath.git",
+      "dest": "/tmp/public-forensic-corpus/git/Khaledpython__Digital-Forensics---InfoGath",
+      "size_kb": 120,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-15T11:39:03Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 66915, \"question_units\": 71017, \"modalities\": {\"network\": 32213, \"ics_ot\": 16142, \"program_reverse\": 13842, \"stego_media\": 22856, \"encrypted_archive\": 14571, \"server_linux\": 20510, \"disk\": 16908, \"other\": 5292, \"vehicle\": 19794, \"memory\": 18745, \"mobile\": 6869, \"database\": 7209, \"email\": 20262, \"drone\": 461, \"windows\": 9546, \"iot\": 2909, \"macos_host\": 1400, \"cloud\": 2465}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 125 targets VHDX/VSS/disk images, memory analysis, audio steganography/modem/SSTV, layered design archives, macOS memory, and domestic Chinese forensic writeups. Evidence remains outside git; only provenance and indexes are committed."
+}

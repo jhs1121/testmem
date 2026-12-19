@@ -25,6 +25,8 @@ OUTPUT_TABLES = {
     "browser_cache.jsonl": ("browser_cache", "Browser Cache Entries"),
     "browser_extensions.jsonl": ("browser_extensions", "Browser Extensions"),
     "windows_mft_entries.jsonl": ("windows_mft", "Windows MFT Entries"),
+    "windows_mft_slack.jsonl": ("windows_mft_slack", "Windows MFT Slack Hidden Data"),
+    "windows_mft_slack_handoff.jsonl": ("analyst_handoff", "Windows MFT Slack Analyst Handoff"),
     "windows_usn_journal.jsonl": ("windows_usn", "Windows USN Journal"),
     "windows_registry_transaction_logs.jsonl": ("windows_registry_transaction_log", "Registry Transaction Log Strings"),
     "windows_lnk_files.jsonl": ("windows_lnk", "Windows Shortcut Files"),
