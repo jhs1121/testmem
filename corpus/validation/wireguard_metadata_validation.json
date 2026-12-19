@@ -1,0 +1,9 @@
+{
+  "source": "Controlled WireGuard protocol structures from the public WireGuard message format.",
+  "validated": [
+    "UDP 51820 datagrams now produce network_wireguard.jsonl rows distinguishing handshake initiation/response, cookie replies and transport data.",
+    "Sender/receiver indices, transport counters, datagram lengths, packet indexes/endpoints and hashes of encrypted/public fields are preserved for manual correlation.",
+    "Rows explicitly state that static identities, timestamps and transport payloads remain cryptographically protected and that hashes are fingerprints rather than identity proof."
+  ],
+  "tests": "WireGuard focused tests: 2 passed in network-tools environment."
+}

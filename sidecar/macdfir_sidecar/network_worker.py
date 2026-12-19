@@ -5626,6 +5626,49 @@ def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
     return rows
 
 
+WIREGUARD_MESSAGE_TYPES = {1: "handshake-initiation", 2: "handshake-response", 3: "cookie-reply", 4: "transport-data"}
+
+
+def parse_wireguard_datagram(data: bytes) -> dict[str, Any] | None:
+    if len(data) < 4:
+        return None
+    message_type = int.from_bytes(data[:4], "little")
+    if message_type not in WIREGUARD_MESSAGE_TYPES:
+        return None
+    expected_lengths = {1: 148, 2: 92, 3: 64}
+    if message_type in expected_lengths and len(data) != expected_lengths[message_type]:
+        return None
+    if message_type == 4 and len(data) < 32:
+        return None
+    row: dict[str, Any] = {
+        "wireguard_message_type": WIREGUARD_MESSAGE_TYPES[message_type],
+        "message_type_id": message_type,
+        "datagram_length": len(data),
+        "datagram_sha256": hashlib.sha256(data).hexdigest(),
+    }
+    if len(data) >= 8:
+        row["sender_index"] = int.from_bytes(data[4:8], "little")
+    if message_type == 1:
+        row.update({
+            "unencrypted_ephemeral_key_sha256": hashlib.sha256(data[8:40]).hexdigest(),
+            "encrypted_static_sha256": hashlib.sha256(data[40:88]).hexdigest(),
+            "encrypted_timestamp_sha256": hashlib.sha256(data[88:116]).hexdigest(),
+        })
+    elif message_type == 2:
+        row["receiver_index"] = int.from_bytes(data[8:12], "little")
+        row["unencrypted_ephemeral_key_sha256"] = hashlib.sha256(data[12:44]).hexdigest()
+    elif message_type == 3:
+        row["receiver_index"] = int.from_bytes(data[8:12], "little")
+    elif message_type == 4:
+        row["receiver_index"] = int.from_bytes(data[4:8], "little")
+        row["sender_index"] = ""
+        row["counter"] = int.from_bytes(data[8:16], "little")
+        row["encrypted_payload_length"] = max(0, len(data) - 16)
+        row["encrypted_payload_sha256"] = hashlib.sha256(data[16:]).hexdigest()
+    row["manual_next_step"] = "WireGuard header fields and handshake packet types are unencrypted metadata; static identities, timestamps and transport payloads remain cryptographically protected. Correlate sender/receiver indices, handshake pairings and endpoints with endpoint configuration or memory keys; hashes are fingerprints of encrypted/public fields, not identity proof."
+    return row
+
+
 QUIC_LONG_PACKET_TYPES = {0: "initial", 1: "0-rtt", 2: "handshake", 3: "retry"}
 
 
@@ -7722,6 +7765,7 @@ def main() -> int:
     gtp_rows: list[dict[str, Any]] = []
     arp_rows: list[dict[str, Any]] = []
     quic_rows: list[dict[str, Any]] = []
+    wireguard_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -7816,6 +7860,12 @@ def main() -> int:
                 payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP" and payload and (sport == 51820 or dport == 51820):
+                wireguard_row = parse_wireguard_datagram(payload)
+                if wireguard_row:
+                    wireguard_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport})
+                    wireguard_rows.append(wireguard_row)
+                    counts["wireguard"] += 1
             if proto == "UDP" and payload and (sport in {443, 4433, 8443} or dport in {443, 4433, 8443}):
                 quic_row = parse_quic_long_header(payload)
                 if quic_row:
@@ -8896,6 +8946,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_gtp.jsonl", gtp_rows)
     write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
+    write_jsonl(output_dir / "network_wireguard.jsonl", wireguard_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -8926,6 +8977,7 @@ def main() -> int:
         "gtp_messages": len(gtp_rows),
         "arp_messages": len(arp_rows),
         "quic_long_headers": len(quic_rows),
+        "wireguard_messages": len(wireguard_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",
