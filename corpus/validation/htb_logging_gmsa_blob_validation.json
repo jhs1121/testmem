@@ -1,0 +1,8 @@
+{
+  "validated_locally": true,
+  "source_writeup": "0sn4d/HTB Logging",
+  "fixture": "synthetic MSDS-MANAGEDPASSWORD_BLOB containing a public writeup-style gMSA password at memory offset 4096",
+  "recovered_evidence": "exact blob offset, UTF-16 password length/hash, controlled plaintext password and NT hash",
+  "secret_handling": "redacted rows omit plaintext and NT hash; controlled chmod-600 export is the manual continuation artifact",
+  "limitations": "NTDS.dit parsing and live LDAP retrieval are not claimed; this validates offline blob carving when the blob is present in memory/disk evidence"
+}

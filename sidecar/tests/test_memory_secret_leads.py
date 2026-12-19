@@ -41,5 +41,30 @@ class MemorySecretLeadsTest(unittest.TestCase):
             self.assertTrue(all(value >= 4096 for value in offsets))
 
 
+    def test_gmsa_blob_is_recovered_with_controlled_secret_export(self):
+        import struct
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            password = "Em3rg3ncyPa$$2026"
+            current = password.encode("utf-16-le") + b"\x00\x00"
+            current_offset = 16
+            query_offset = current_offset + len(current)
+            unchanged_offset = query_offset + 8
+            length = unchanged_offset + 8
+            blob = struct.pack("<HHLHHHH", 1, 0, length, current_offset, 0, query_offset, unchanged_offset) + current + b"\x00" * 16
+            image = root / "mem.dmp"
+            image.write_bytes(b"A" * 4096 + blob)
+            out = root / "out"
+            result = analyze_memory_secret_leads(image, out)
+            rows = [json.loads(line) for line in (out / "memory_secret_leads.jsonl").open(encoding="utf-8")]
+            row = next(item for item in rows if item["kind"] == "gmsa_managed_password_blob")
+            self.assertEqual(row["offset"], 4096)
+            self.assertNotIn(password, json.dumps(rows))
+            controlled = Path(result["controlled_secrets_path"])
+            self.assertTrue(controlled.exists())
+            self.assertIn(password, controlled.read_text(encoding="utf-8"))
+            self.assertIn("fbeb47c9c100020d3b9ebaf1ce839fb3", controlled.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

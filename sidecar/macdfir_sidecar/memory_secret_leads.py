@@ -9,6 +9,7 @@ from typing import Any, Iterator
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .ad_forensics import scan_gmsa_blobs_in_bytes
 
 ASCII_RUN_RE = re.compile(rb"[ -~]{6,256}")
 UTF16_RUN_RE = re.compile(rb"(?:[ -~]\x00){6,256}")
@@ -53,6 +54,30 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
     size = path.stat().st_size
     if size > max_file_bytes:
         return {"status": "skipped-size-cap", "size_bytes": size, "max_file_bytes": max_file_bytes, "rows": 0}
+    gmsa_secrets = []
+    gmsa_seen_offsets = set()
+    chunk_size = 4 * 1024 * 1024
+    overlap = 128 * 1024
+    with path.open("rb") as handle:
+        position = 0
+        tail = b""
+        while True:
+            chunk = handle.read(chunk_size)
+            if not chunk:
+                break
+            data = tail + chunk
+            base = position - len(tail)
+            gmsa_rows, secrets = scan_gmsa_blobs_in_bytes(data, base_offset=base)
+            for row, secret in zip(gmsa_rows, secrets):
+                if row["offset"] in gmsa_seen_offsets:
+                    continue
+                gmsa_seen_offsets.add(row["offset"])
+                rows.append(row)
+                gmsa_secrets.append(secret)
+            tail = data[-overlap:]
+            position += len(chunk)
+            if len(rows) >= max_rows:
+                break
     for offset, text, encoding in iter_binary_strings(path):
         key = (offset, text)
         if key in seen:
@@ -88,13 +113,20 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
     with rows_path.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    controlled_path = ""
+    if gmsa_secrets:
+        controlled = output_dir / "gmsa_controlled_secrets.json"
+        controlled.write_text(json.dumps(gmsa_secrets, ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled.chmod(0o600)
+        controlled_path = str(controlled)
     handoff = output_dir / "memory_secret_leads_analyst_handoff.md"
     handoff.write_text(
         "# Memory secret/context analyst handoff\n\n"
         f"- source image: `{path}`\n"
         f"- rows: `{rows_path}`\n"
         "- Password-shaped strings are masked by design. Rows provide exact offsets/hashes so the analyst can inspect bounded windows in the original evidence without publishing secrets in case JSONL.\n"
-        "- OpenSSL hints must be correlated with attachment/export evidence; padding validation in `openssl-enc` decryption is the integrity gate.\n",
+        "- OpenSSL hints must be correlated with attachment/export evidence; padding validation in `openssl-enc` decryption is the integrity gate.\n"
+        + (f"- gMSA controlled secrets: `{controlled_path}` (chmod 600)\n" if controlled_path else ""),
         encoding="utf-8",
     )
     return {
@@ -103,6 +135,8 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         "openssl_hints": sum(1 for row in rows if row["kind"] == "openssl_enc_hint"),
         "password_manager_contexts": sum(1 for row in rows if row["kind"] == "password_manager_context"),
         "password_shape_candidates": sum(1 for row in rows if row["kind"] == "memory_password_shape_candidate"),
+        "gmsa_blobs": sum(1 for row in rows if row["kind"] == "gmsa_managed_password_blob"),
+        "controlled_secrets_path": controlled_path,
         "rows_path": str(rows_path),
         "handoff_path": str(handoff),
     }

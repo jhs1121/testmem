@@ -174,3 +174,76 @@ def analyze_timeroasting(events: list[dict[str, Any]], capture_blob: bytes = b""
                 row["password_sha256"] = hashlib.sha256(hits[0].encode()).hexdigest()
             rows.append(row)
     return rows[:max_rows], cracked[:100]
+
+# ----- offline msDS-ManagedPassword blob recovery -----
+
+def parse_gmsa_managed_password_blob(data: bytes, offset: int = 0) -> dict[str, Any] | None:
+    """Parse an MSDS-MANAGEDPASSWORD_BLOB candidate without exposing secrets."""
+    import struct
+    if offset < 0 or offset + 16 > len(data):
+        return None
+    try:
+        version, reserved, length = struct.unpack_from("<HHL", data, offset)
+        current_offset, previous_offset, query_offset, unchanged_offset = struct.unpack_from("<HHHH", data, offset + 8)
+    except struct.error:
+        return None
+    if version != 1 or reserved != 0 or length < 24 or length > 65536 or offset + length > len(data):
+        return None
+    offsets = [current_offset, query_offset, unchanged_offset] + ([previous_offset] if previous_offset else [])
+    if min(offsets) < 16 or max(offsets) > length:
+        return None
+    if not (current_offset < query_offset < unchanged_offset):
+        return None
+    if previous_offset and not (current_offset < previous_offset <= query_offset):
+        return None
+    current_end = previous_offset if previous_offset else query_offset
+    current_raw = data[offset + current_offset:offset + current_end]
+    if len(current_raw) < 4 or len(current_raw) % 2:
+        return None
+    if current_raw.endswith(b"\x00\x00"):
+        password_raw = current_raw[:-2]
+    else:
+        password_raw = current_raw
+    try:
+        password = password_raw.decode("utf-16-le")
+    except UnicodeDecodeError:
+        return None
+    if not password or any(ord(char) < 32 for char in password):
+        return None
+    printable = sum(1 for char in password if 32 <= ord(char) < 127)
+    if printable / max(1, len(password)) < 0.8:
+        return None
+    nt_digest = nt_hash(password).hex()
+    return {
+        "kind": "gmsa_managed_password_blob",
+        "offset": offset,
+        "offset_hex": hex(offset),
+        "blob_length": length,
+        "current_password_utf16_length": len(password),
+        "current_password_sha256": hashlib.sha256(password.encode("utf-16-le")).hexdigest(),
+        "current_password_masked": password[:2] + "…" + password[-2:] if len(password) > 4 else "…",
+        "nt_hash_sha256": hashlib.sha256(nt_digest.encode()).hexdigest(),
+        "previous_password_present": bool(previous_offset),
+        "manual_next_step": "msDS-ManagedPassword blob structure validated. The UTF-16 password and NT hash are high-value secrets and are not printed in redacted rows; inspect the controlled export or original evidence in an authorized workflow before pass-the-hash testing.",
+    }, password, nt_digest
+
+
+def scan_gmsa_blobs_in_bytes(data: bytes, base_offset: int = 0, max_candidates: int = 100) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    secrets: list[dict[str, Any]] = []
+    for match in re.finditer(rb"\x01\x00\x00\x00", data):
+        offset = match.start()
+        parsed = parse_gmsa_managed_password_blob(data, offset)
+        if not parsed:
+            continue
+        row, password, nt_digest = parsed
+        row = dict(row)
+        row["offset"] += base_offset
+        row["offset_hex"] = hex(row["offset"])
+        if any(existing["offset"] == row["offset"] for existing in rows):
+            continue
+        rows.append(row)
+        secrets.append({"offset": row["offset"], "utf16_password": password, "nt_hash": nt_digest})
+        if len(rows) >= max_candidates:
+            break
+    return rows, secrets
