@@ -1,0 +1,11 @@
+{
+  "source": "Cryovault 2026 the-image-that-forgot public writeup pattern, reproduced as a controlled OCI image-layout fixture.",
+  "validated": [
+    "OCI image-layout index.json and sha256 blob addressing are parsed, blob digests are verified, multi-platform manifest descriptors retain OS/architecture, and immutable manifest digests are distinguished from mutable tags/indexes.",
+    "Layer tar members are replayed in order as forensic versions rather than only as a final filesystem listing.",
+    "Regular-file versions, hardlinks/symlinks, ordinary whiteouts and opaque whiteouts receive rows with manifest digest, platform, layer index, layer digest, paths, targets and hidden earlier paths.",
+    "Interesting small JSON/env/config/key/service/state files are exported byte-exactly with layer provenance. A controlled reconstruction of the public hardlink scenario preserved key-e52be7cc57 in opt/dispatch/.state/b97e8564 while proving etc/service/key-version.json was later opaque-whiteout-hidden.",
+    "Final overlay summaries resolve links and apply whiteouts, but manual rows explicitly warn that final absence does not mean historical absence and filenames/backup copies do not establish currency."
+  ],
+  "tests": "Controlled OCI layer semantics test: 1 passed under system Python."
+}

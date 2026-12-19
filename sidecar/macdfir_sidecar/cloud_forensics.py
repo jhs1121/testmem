@@ -561,6 +561,199 @@ def analyze_artifact_registry_inventory(path: Path, root: Path) -> list[dict[str
             rows.append({**latest, "kind": "gcp_artifact_registry_latest_push_lead", "severity": "high", "answer_candidate": image, "distinct_create_times": times, "manual_next_step": "Latest createTime differs from earlier inventory entries. Validate attack-window boundaries and inspect the referenced image tar/config rather than assuming latest is malicious."})
     return rows
 
+OCI_MANIFEST_MEDIA_TYPES = {
+    "application/vnd.oci.image.manifest.v1+json",
+    "application/vnd.docker.distribution.manifest.v2+json",
+}
+OCI_INDEX_MEDIA_TYPES = {
+    "application/vnd.oci.image.index.v1+json",
+    "application/vnd.docker.distribution.manifest.list.v2+json",
+}
+OCI_INTERESTING_TOKENS = ("key", "token", "secret", "password", "credential", "config", ".env", "service", "flag", "state", "backup", "internal")
+OCI_INTERESTING_SUFFIXES = (".json", ".txt", ".env", ".conf", ".config", ".yaml", ".yml", ".xml", ".ini", ".pem", ".key")
+
+
+def oci_blob_name(digest: str) -> str:
+    algorithm, _, value = str(digest).partition(":")
+    return f"blobs/{algorithm}/{value}" if algorithm and value else str(digest)
+
+
+def oci_interesting_path(path: str) -> bool:
+    lowered = path.lower()
+    return lowered.endswith(OCI_INTERESTING_SUFFIXES) or any(token in lowered for token in OCI_INTERESTING_TOKENS)
+
+
+def normalize_layer_path(name: str) -> str:
+    return str(name or "").lstrip("./").lstrip("/")
+
+
+def export_oci_content(output_dir: Path, image_label: str, layer_index: int, layer_path: str, data: bytes) -> str:
+    safe_image = re.sub(r"[^A-Za-z0-9_.-]+", "_", image_label)[:80]
+    safe_path = re.sub(r"[^A-Za-z0-9_.-]+", "_", layer_path)[:140]
+    export_dir = output_dir / "oci_layer_exports" / safe_image / f"layer_{layer_index:03d}"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    target = export_dir / safe_path
+    if not target.exists():
+        target.write_bytes(data)
+    return str(target)
+
+
+def oci_descriptor_platform(descriptor: dict[str, Any]) -> str:
+    platform = descriptor.get("platform") if isinstance(descriptor.get("platform"), dict) else {}
+    os_name = str(platform.get("os") or "")
+    arch = str(platform.get("architecture") or "")
+    variant = str(platform.get("variant") or "")
+    return "/".join(part for part in (os_name, arch, variant) if part)
+
+
+def analyze_oci_layer_semantics(path: Path, relative: str, output_dir: Path, max_file_bytes: int = 1024 * 1024, max_export_bytes: int = 100 * 1024 * 1024) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    try:
+        outer = tarfile.open(path, "r:*")
+    except Exception:
+        return rows
+    with outer:
+        names = set(outer.getnames())
+        images: list[dict[str, Any]] = []
+
+        def read_member(name: str) -> bytes | None:
+            try:
+                member = outer.extractfile(name)
+                return member.read() if member else None
+            except Exception:
+                return None
+
+        def blob_bytes(digest: str) -> bytes | None:
+            data = read_member(oci_blob_name(digest))
+            if data is not None and str(digest).startswith("sha256:") and "sha256:" + hashlib.sha256(data).hexdigest() != digest:
+                return None
+            return data
+
+        def walk_index(data: bytes, digest: str) -> None:
+            try:
+                index = json.loads(data.decode("utf-8", "replace"))
+            except Exception:
+                return
+            for descriptor in index.get("manifests") or []:
+                if not isinstance(descriptor, dict):
+                    continue
+                child_digest = str(descriptor.get("digest") or "")
+                media_type = str(descriptor.get("mediaType") or "")
+                child = blob_bytes(child_digest)
+                platform = oci_descriptor_platform(descriptor)
+                if child is None:
+                    rows.append({"kind": "oci_missing_blob", "severity": "medium", "source_file": relative, "parent_index_digest": digest, "digest": child_digest, "media_type": media_type, "manual_next_step": "OCI descriptor references a blob absent or digest-mismatched in this archive. Do not assume the missing content is empty; acquire the complete image export."})
+                    continue
+                if media_type in OCI_INDEX_MEDIA_TYPES or child.lstrip().startswith(b'{') and b'"manifests"' in child[:4096]:
+                    walk_index(child, child_digest)
+                    continue
+                try:
+                    manifest = json.loads(child.decode("utf-8", "replace"))
+                except Exception:
+                    continue
+                layers = [str(layer.get("digest") or "") for layer in manifest.get("layers") or [] if isinstance(layer, dict)]
+                images.append({"manifest_digest": child_digest, "config_digest": str(manifest.get("config", {}).get("digest") or "") if isinstance(manifest.get("config"), dict) else "", "platform": platform, "layers": layers, "media_type": media_type})
+
+        index_data = read_member("index.json")
+        if index_data:
+            walk_index(index_data, "index.json")
+        manifest_data = read_member("manifest.json")
+        if manifest_data:
+            try:
+                entries = json.loads(manifest_data.decode("utf-8", "replace"))
+            except Exception:
+                entries = []
+            if isinstance(entries, dict):
+                entries = [entries]
+            for entry_index, entry in enumerate(entries if isinstance(entries, list) else []):
+                if isinstance(entry, dict) and entry.get("Layers"):
+                    images.append({"manifest_digest": str(entry.get("Config") or f"docker-image-{entry_index}"), "config_digest": str(entry.get("Config") or ""), "platform": "", "layers": [str(layer) for layer in entry.get("Layers") or []], "repo_tags": entry.get("RepoTags") or [], "docker_archive": True})
+
+        total_exported = 0
+        for image_number, image in enumerate(images[:20]):
+            label = image.get("manifest_digest") or f"image-{image_number}"
+            rows.append({"kind": "oci_image_manifest", "source_file": relative, "image_number": image_number, "manifest_digest": image.get("manifest_digest", ""), "config_digest": image.get("config_digest", ""), "platform": image.get("platform", ""), "repo_tags": image.get("repo_tags", []), "layer_count": len(image.get("layers") or []), "manual_next_step": "Manifest digest/platform are preserved. Select the platform referenced by deployment evidence manually; a mutable tag or parent image index is not the same as the immutable image manifest digest."})
+            state: dict[str, dict[str, Any]] = {}
+            for layer_index, layer_ref in enumerate(image.get("layers") or []):
+                if image.get("docker_archive"):
+                    layer_data = read_member(layer_ref)
+                    layer_digest = layer_ref
+                else:
+                    layer_data = blob_bytes(layer_ref)
+                    layer_digest = layer_ref
+                if layer_data is None:
+                    rows.append({"kind": "oci_missing_layer", "severity": "medium", "source_file": relative, "manifest_digest": label, "layer_index": layer_index, "layer_digest": layer_digest, "manual_next_step": "Layer blob absent or digest mismatch. Historical evidence in this layer cannot be reconstructed from the supplied archive."})
+                    continue
+                try:
+                    layer_archive = tarfile.open(fileobj=io.BytesIO(layer_data), mode="r:*")
+                except Exception:
+                    rows.append({"kind": "oci_layer_parse_error", "source_file": relative, "manifest_digest": label, "layer_index": layer_index, "layer_digest": layer_digest})
+                    continue
+                with layer_archive:
+                    regular_contents: dict[str, bytes] = {}
+                    members = layer_archive.getmembers()
+                    for member in members[:20000]:
+                        member_name = normalize_layer_path(member.name)
+                        if not member_name:
+                            continue
+                        base = member_name.rsplit("/", 1)[-1]
+                        directory = member_name.rsplit("/", 1)[0] if "/" in member_name else ""
+                        if base == ".wh..wh..opq":
+                            prefix = directory.rstrip("/") + "/" if directory else ""
+                            removed = sorted(item for item in state if item.startswith(prefix))
+                            for item in removed:
+                                state.pop(item, None)
+                            rows.append({"kind": "oci_opaque_whiteout", "severity": "high", "source_file": relative, "manifest_digest": label, "platform": image.get("platform", ""), "layer_index": layer_index, "layer_digest": layer_digest, "directory": directory, "hidden_existing_paths": removed[:100], "hidden_existing_path_count": len(removed), "manual_next_step": "Opaque whiteout hides all earlier entries in this directory in the final view. Historical layer exports remain valid evidence of prior content; do not interpret final image absence as proof the data never existed."})
+                            continue
+                        if base.startswith(".wh."):
+                            target = (directory + "/" if directory else "") + base[4:]
+                            existed = target in state
+                            state.pop(target, None)
+                            rows.append({"kind": "oci_whiteout", "source_file": relative, "manifest_digest": label, "platform": image.get("platform", ""), "layer_index": layer_index, "layer_digest": layer_digest, "deleted_path": target, "existed_in_earlier_layers": existed, "manual_next_step": "Whiteout deletion preserved. Compare earlier layer versions and hardlink backing files before deciding whether content was truly erased or merely hidden from the final filesystem view."})
+                            continue
+                        entry: dict[str, Any] = {"type": "dir" if member.isdir() else "file" if member.isreg() else "hardlink" if member.islnk() else "symlink" if member.issym() else "other", "layer_index": layer_index, "size": member.size, "mode": member.mode, "mtime": member.mtime}
+                        if member.isreg():
+                            data = b""
+                            if member.size <= max_file_bytes:
+                                try:
+                                    extracted = layer_archive.extractfile(member)
+                                    data = extracted.read() if extracted else b""
+                                except Exception:
+                                    data = b""
+                            entry["sha256"] = hashlib.sha256(data).hexdigest() if data or member.size == 0 else ""
+                            if data:
+                                regular_contents[member_name] = data
+                        elif member.islnk() or member.issym():
+                            entry["link_target"] = normalize_layer_path(member.linkname)
+                            rows.append({"kind": "oci_layer_hardlink" if member.islnk() else "oci_layer_symlink", "source_file": relative, "manifest_digest": label, "platform": image.get("platform", ""), "layer_index": layer_index, "path": member_name, "link_target": entry["link_target"], "manual_next_step": "Layer link preserved. Resolve the backing target across earlier/current layers manually; hardlink indirection can preserve a historical value even when the visible path is later whiteout-hidden."})
+                        state[member_name] = entry
+                        interesting = member.isreg() and oci_interesting_path(member_name)
+                        if interesting and member.size <= max_file_bytes:
+                            data = regular_contents.get(member_name, b"")
+                            if data or member.size == 0:
+                                export_path = ""
+                                if total_exported + len(data) <= max_export_bytes:
+                                    export_path = export_oci_content(output_dir, label, layer_index, member_name, data)
+                                    total_exported += len(data)
+                                rows.append({"kind": "oci_layer_file_version", "source_file": relative, "manifest_digest": label, "platform": image.get("platform", ""), "layer_index": layer_index, "layer_digest": layer_digest, "path": member_name, "size": member.size, "sha256": hashlib.sha256(data).hexdigest(), "export_path": export_path, "text_preview": data[:2000].decode("utf-8", "replace"), "manual_next_step": "Interesting file content exported with immutable layer provenance. Use layer order, hardlink backing targets and later whiteouts to distinguish historical/current values; never infer currency from filename alone."})
+            final_interesting = []
+            for final_path, entry in state.items():
+                if entry.get("type") not in {"file", "hardlink", "symlink"} or not oci_interesting_path(final_path):
+                    continue
+                resolution_path = final_path
+                seen_links = set()
+                hops = 0
+                while hops < 8 and resolution_path in state and state[resolution_path].get("type") in {"hardlink", "symlink"} and resolution_path not in seen_links:
+                    seen_links.add(resolution_path)
+                    resolution_path = state[resolution_path].get("link_target", resolution_path)
+                    hops += 1
+                final_entry = state.get(resolution_path, entry)
+                final_interesting.append({"path": final_path, "resolved_path": resolution_path, "type": entry.get("type"), "sha256": final_entry.get("sha256", ""), "size": final_entry.get("size", 0), "layer_index": final_entry.get("layer_index", "")})
+            if final_interesting:
+                rows.append({"kind": "oci_final_interesting_file_summary", "source_file": relative, "manifest_digest": label, "platform": image.get("platform", ""), "files": final_interesting[:300], "file_count": len(final_interesting), "manual_next_step": "Final overlay view of interesting paths after applying whiteouts/links in layer order. Compare with oci_layer_file_version rows for deleted/hidden historical values."})
+    return rows
+
+
 def analyze_oci_image_tar(path: Path, root: Path, output_dir: Path) -> list[dict[str, Any]]:
     relative = str(path.relative_to(root)) if str(path).startswith(str(root)) else path.name
     rows: list[dict[str, Any]] = []
@@ -642,6 +835,7 @@ def analyze_oci_image_tar(path: Path, root: Path, output_dir: Path) -> list[dict
                 existing = []
         controlled_path.write_text(json.dumps(existing + controlled, ensure_ascii=False, indent=2), encoding="utf-8")
         controlled_path.chmod(0o600)
+    rows.extend(analyze_oci_layer_semantics(path, relative, output_dir))
     return rows
 
 
