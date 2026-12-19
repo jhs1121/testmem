@@ -1,0 +1,61 @@
+{
+  "case": "Malware-Traffic-Analysis.net 2026-09-08 XWorm infection (PAGO-ENVIO DOCUMENTOS FACTURA 4558.js)",
+  "validated_at": "2026-12-18",
+  "evidence": {
+    "js_sha256": "5ba1eee1204710adfe1963b730de79c7a8089b173e811052e7be464fc5da1a1d",
+    "archive_sha256": "9b4e654a8435d91c7f4e24e7fd844cbbb62328131b0065bc5a534c6e948c02c5",
+    "pcap": "2026-09-08-XWorm-post-infection-traffic.pcap (146 packets)"
+  },
+  "results": {
+    "js_dropper_static_decode": {
+      "stage01_decoded_template_ps1": true,
+      "stage02_reconstructed_ps1_bytes": 168910,
+      "c1_dll_sha256": "fe34be2cee9ba40f0e6ce4dc509ba85b79851ca9d08bf8a878602300486674e2",
+      "c2_client_exe_sha256": "f11eb8e1346402ece1d1fffd83da4e634b9ee25d3997d1b0d9e0e975d87c4580",
+      "powershell_base52_read_streamconfig": true,
+      "powershell_expand_xor_rotate_aes_cbc": true,
+      "javascript_custom_cipher_keyed_sbox": true,
+      "injection_target": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\RegAsm.exe",
+      "no_payload_execution": true
+    },
+    "dotnet_static_config": {
+      "hosts": "43.228.157.141",
+      "port": 7007,
+      "version_or_group": "XWorm V7.1",
+      "persistence_artifact_name": "USB.exe",
+      "config_cipher": "rijndael-ecb key=md5(mutex)[0:15]+md5(mutex)+\\x00",
+      "network_key_derivation": "md5(utf8 Settings.KEY) aes-128-ecb",
+      "secrets_withheld_from_rows": true,
+      "controlled_key_vault_export_chmod600": true
+    },
+    "network_c2_decryption": {
+      "framing": "ascii-decimal-length + NUL + ciphertext",
+      "frames_decrypted_with_key": true,
+      "info_message": {
+        "client_id": "5A72EA7AE5E7B93ED087",
+        "user": "admin",
+        "os": "Windows 11 Pro 64bit",
+        "version": "XWorm V7.1",
+        "antivirus": "Windows Defender"
+      },
+      "ping_pong_keepalives": true,
+      "server_endpoint": "43.228.157.141:7007",
+      "victim": "10.9.8.128",
+      "without_key_exports_framed_ciphertext_and_handoff": true,
+      "cross_job_controlled_key_vault_handoff": true
+    },
+    "analyst_handoff_artifacts": [
+      "stage01_decoded_template.ps1",
+      "stage02_reconstructed.ps1",
+      "payload binaries with sha256",
+      "javascript_xworm_evidence.json",
+      "ciphertext_stream.bin",
+      "frames.csv (offsets/lengths/packet indexes)",
+      "plaintext_all.bin",
+      "xworm_stream_evidence.json",
+      "ANALYST_HANDOFF.md",
+      "controlled key material chmod-600"
+    ]
+  },
+  "tests": "sidecar/tests/test_xworm_forensics.py 6 passed"
+}

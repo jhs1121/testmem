@@ -42,6 +42,7 @@ OUTPUT_TABLES = {
     "network_ray_jobs.jsonl": "network_ray_jobs",
     "network_encrypted_beacon_infrastructure.jsonl": "network_encrypted_beacon_infrastructure",
     "network_tls_infrastructure_sequences.jsonl": "network_tls_infrastructure_sequences",
+    "network_xworm_c2.jsonl": "network_xworm_c2",
     "network_meterpreter_packets.jsonl": "network_meterpreter_packets",
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",

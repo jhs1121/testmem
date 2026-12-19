@@ -1,0 +1,180 @@
+"""Synthetic tests for XWorm reverse/network forensic capabilities."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # noqa: E402
+
+from macdfir_sidecar.network_worker import analyze_xworm_tcp_streams, parse_xworm_frames  # noqa: E402
+from macdfir_sidecar.reverse_worker import powershell_base52_decode, xworm_expand_payload_actual  # noqa: E402
+
+
+def aes_ecb_encrypt(data: bytes, key: bytes) -> bytes:
+    pad = 16 - (len(data) % 16)
+    data = data + bytes([pad]) * pad
+    encryptor = Cipher(algorithms.AES(key), modes.ECB()).encryptor()
+    return encryptor.update(data) + encryptor.finalize()
+
+
+def aes_cbc_encrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
+    pad = 16 - (len(data) % 16)
+    data = data + bytes([pad]) * pad
+    encryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+    return encryptor.update(data) + encryptor.finalize()
+
+
+def make_frame(ciphertext: bytes) -> bytes:
+    return str(len(ciphertext)).encode() + b"\x00" + ciphertext
+
+
+def make_segments(direction_rows: list[tuple[int, bytes]]) -> dict:
+    """Build minimal tcp_streams-style structure: one conversation, two directions."""
+    streams: dict = {}
+    conv = ("10.0.0.5", 43.0, "1.2.3.4")
+    directions: dict = {}
+    client_dir = ("10.0.0.5", 50000, "1.2.3.4", 7007)
+    server_dir = ("1.2.3.4", 7007, "10.0.0.5", 50000)
+    seq_c = 1000
+    seq_s = 5000
+    client_segments = []
+    server_segments = []
+    index = 1
+    for src, payload in direction_rows:
+        if src == "client":
+            client_segments.append({"index": index, "seq": seq_c, "payload": payload, "timestamp": "2026-01-01T00:00:00Z"})
+            seq_c += len(payload)
+        else:
+            server_segments.append({"index": index, "seq": seq_s, "payload": payload, "timestamp": "2026-01-01T00:00:01Z"})
+            seq_s += len(payload)
+        index += 1
+    directions[client_dir] = client_segments
+    directions[server_dir] = server_segments
+    streams[conv] = directions
+    return streams
+
+
+PHRASE = "<V7PV7PV7PV7PV7P>"
+KEY = hashlib.md5(PHRASE.encode()).digest()
+DELIM = "<Xwormmm>"
+
+
+def sample_xworm_streams():
+    info_plain = f"INFO{DELIM}ABC123CLIENTID{DELIM}admin{DELIM} Windows 11 Pro 64bit{DELIM}XWorm V7.1{DELIM}15/09/2025{DELIM}False{DELIM}Windows Defender".encode()
+    rows = [
+        ("client", make_frame(aes_ecb_encrypt(info_plain, KEY))),
+        ("server", make_frame(aes_ecb_encrypt(b"PING!", KEY))),
+        ("server", make_frame(aes_ecb_encrypt(b"pong", KEY))),
+        ("client", make_frame(aes_ecb_encrypt(b"PING!", KEY))),
+    ]
+    return make_segments(rows)
+
+
+def test_parse_xworm_frames_exact_lengths():
+    frame1 = make_frame(b"A" * 32)
+    frame2 = make_frame(b"B" * 48)
+    data = frame1 + frame2
+    frames, consumed = parse_xworm_frames(data)
+    assert len(frames) == 2
+    assert frames[0]["declared_length"] == 32
+    assert frames[0]["offset"] == 0
+    assert frames[1]["offset"] == len(frame1)
+    assert consumed == len(data)
+
+
+def test_xworm_streams_decrypt_with_env_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("MACDFIR_XWORM_KEYS", PHRASE)
+    rows = analyze_xworm_tcp_streams(sample_xworm_streams(), tmp_path)
+    kinds = {row["kind"] for row in rows}
+    assert "xworm_decrypted_stream" in kinds
+    info_rows = [row for row in rows if row.get("xworm_info")]
+    assert info_rows
+    info = info_rows[0]["xworm_info"]
+    assert info["client_id"] == "ABC123CLIENTID"
+    assert info["version"] == "XWorm V7.1"
+    assert info_rows[0]["answer_candidate"] == "1.2.3.4:7007"
+    # key plaintext must never appear in rows
+    serialized = json.dumps(rows)
+    assert PHRASE not in serialized
+    assert KEY.hex() not in serialized
+    # controlled key export exists and is chmod 600
+    stream_rows = [row for row in rows if row["kind"] == "xworm_decrypted_stream"]
+    controlled = Path(stream_rows[0]["controlled_key_export"])
+    assert controlled.exists()
+    assert oct(controlled.stat().st_mode & 0o777) == "0o600"
+    assert PHRASE in controlled.read_text()
+    # plaintext exports exist
+    assert Path(stream_rows[0]["plaintext_export"]).exists()
+    assert Path(stream_rows[0]["frames_csv"]).exists()
+    assert stream_rows[0]["manual_next_step"]
+
+
+def test_xworm_streams_framed_without_key(tmp_path, monkeypatch):
+    monkeypatch.delenv("MACDFIR_XWORM_KEYS", raising=False)
+    monkeypatch.delenv("MACDFIR_XWORM_KEY_FILES", raising=False)
+    rows = analyze_xworm_tcp_streams(sample_xworm_streams(), tmp_path)
+    assert rows
+    assert all(row["kind"] == "xworm_framed_ciphertext_stream" for row in rows)
+    assert all(row["status"] == "framed_ciphertext_no_key" for row in rows)
+    assert Path(rows[0]["ciphertext_export"]).exists()
+    assert rows[0]["manual_next_step"]
+
+
+def test_xworm_streams_decrypt_from_case_vault(tmp_path, monkeypatch):
+    monkeypatch.delenv("MACDFIR_XWORM_KEYS", raising=False)
+    # simulate case layout: job output under artifacts/job_N, vault shared at artifacts/controlled_key_vault
+    artifacts = tmp_path / "artifacts"
+    vault = artifacts / "controlled_key_vault"
+    vault.mkdir(parents=True)
+    job_out = artifacts / "job_1"
+    job_out.mkdir()
+    vault_file = vault / "xworm_network_key_test.json"
+    vault_file.write_text(json.dumps({
+        "key_phrase": PHRASE,
+        "network_key_hex": KEY.hex(),
+        "delimiter": DELIM,
+        "source": "test",
+    }))
+    rows = analyze_xworm_tcp_streams(sample_xworm_streams(), job_out)
+    assert any(row["kind"] == "xworm_decrypted_stream" for row in rows)
+
+
+def test_powershell_base52_decode_roundtrip():
+    # 10 chars -> 7 big-endian bytes
+    alphabet = [chr(c) for c in range(0x41, 0x5B)] + [chr(c) for c in range(0x61, 0x7B)]
+    numeric = 123456789012345
+    digits = []
+    n = numeric
+    for _ in range(10):
+        digits.append(alphabet[n % 52])
+        n //= 52
+    text = "".join(reversed(digits))
+    decoded = powershell_base52_decode(text)
+    assert decoded == numeric.to_bytes(7, "big")
+
+
+def test_xworm_expand_payload_actual_inverts_transform():
+    key = bytes(range(32))
+    iv = bytes(range(16, 32))
+    original = b"test payload data for expansion inversion check!!" + b"x" * 7
+    # forward transform: AES-CBC encrypt then invert of the pre-transform
+    encrypted = aes_cbc_encrypt(original, key, iv)
+    # apply forward byte transform (inverse of the inversion in the function)
+    transformed = bytearray()
+    for index in range(len(encrypted)):
+        value = encrypted[index]
+        value ^= key[index % len(key)] ^ key[(index + 17) & 31]
+        rotate = (key[(index + 7) & 31] % 7) + 1
+        value = ((value << rotate) | (value >> (8 - rotate))) & 0xFF
+        value ^= iv[index & 15]
+        transformed.append(value)
+    recovered = xworm_expand_payload_actual(bytes(transformed), key, iv)
+    assert recovered == original

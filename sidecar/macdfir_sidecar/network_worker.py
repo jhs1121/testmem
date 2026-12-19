@@ -6814,6 +6814,359 @@ def tls_record_prefix_stats(data: bytes, max_records: int = 80) -> dict[str, Any
     }
 
 
+def xworm_frame_packets(segments: list[dict[str, Any]], start: int, end: int) -> list[int]:
+    """Best-effort packet indexes covering a byte range in the assembled stream."""
+    if not segments:
+        return []
+    first_seq = min(int(item.get("seq") or 0) for item in segments)
+    indexes: list[int] = []
+    for item in sorted(segments, key=lambda row: (int(row.get("seq") or 0), int(row.get("index") or 0))):
+        payload_len = len(bytes(item.get("payload") or b""))
+        segment_start = int(item.get("seq") or 0) - first_seq
+        segment_end = segment_start + payload_len
+        if segment_start < end and segment_end > start:
+            index = int(item.get("index") or 0)
+            if index and index not in indexes:
+                indexes.append(index)
+    return indexes
+
+
+def parse_xworm_frames(data: bytes) -> tuple[list[dict[str, Any]], int]:
+    """Parse ASCII decimal length + NUL + fixed-length ciphertext records."""
+    frames: list[dict[str, Any]] = []
+    position = 0
+    consumed_end = 0
+    while position + 5 <= len(data):
+        match = re.match(rb"(\d{1,8})\x00", data[position:position + 12])
+        if not match:
+            next_match = re.search(rb"\d{1,8}\x00", data[position + 1:position + 80])
+            if not next_match:
+                break
+            position += 1 + next_match.start()
+            continue
+        declared = int(match.group(1))
+        header_length = len(match.group(0))
+        body_start = position + header_length
+        body_end = body_start + declared
+        if declared < 16 or declared > 4 * 1024 * 1024 or declared % 16 or body_end > len(data):
+            next_match = re.search(rb"\d{1,8}\x00", data[position + 1:position + 80])
+            if not next_match:
+                break
+            position += 1 + next_match.start()
+            continue
+        frames.append({"offset": position, "header_length": header_length, "declared_length": declared, "ciphertext": data[body_start:body_end], "end": body_end})
+        consumed_end = body_end
+        position = body_end
+    return frames, consumed_end
+
+
+def xworm_unpad(data: bytes) -> tuple[bytes, bool]:
+    if not data:
+        return b"", False
+    pad = data[-1]
+    valid = 1 <= pad <= 16 and pad <= len(data) and data.endswith(bytes([pad]) * pad)
+    return (data[:-pad] if valid else data), valid
+
+
+def load_xworm_key_candidates(output_dir: Path) -> list[dict[str, Any]]:
+    """Load analyst/recovered XWorm keys without putting secrets in rows."""
+    candidates: list[dict[str, Any]] = []
+
+    def add_phrase(phrase: str, source: str, delimiter: str = "") -> None:
+        phrase = phrase.strip()
+        if not phrase or len(phrase) > 256:
+            return
+        key = hashlib.md5(phrase.encode("utf-8")).digest()
+        candidates.append({"key": key, "key_sha256": hashlib.sha256(key).hexdigest(), "key_phrase": phrase, "key_phrase_sha256": hashlib.sha256(phrase.encode("utf-8")).hexdigest(), "delimiter": delimiter, "source": source})
+
+    def add_hex_key(value: str, source: str, delimiter: str = "", phrase: str = "") -> None:
+        try:
+            key = bytes.fromhex(re.sub(r"\s+", "", value))
+        except ValueError:
+            return
+        if len(key) != 16:
+            return
+        candidates.append({"key": key, "key_sha256": hashlib.sha256(key).hexdigest(), "key_phrase": phrase, "key_phrase_sha256": hashlib.sha256(phrase.encode("utf-8")).hexdigest() if phrase else "", "delimiter": delimiter, "source": source})
+
+    env_values = os.environ.get("MACDFIR_XWORM_KEYS", "")
+    for item in re.split(r"[,;\n]+", env_values):
+        item = item.strip()
+        if not item:
+            continue
+        if re.fullmatch(r"[0-9a-fA-F]{32}", item):
+            add_hex_key(item, "MACDFIR_XWORM_KEYS")
+        else:
+            add_phrase(item, "MACDFIR_XWORM_KEYS")
+    for file_value in filter(None, os.environ.get("MACDFIR_XWORM_KEY_FILES", "").split(os.pathsep)):
+        path = Path(file_value).expanduser()
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("{"):
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(item, dict):
+                    if item.get("network_key_hex"):
+                        add_hex_key(str(item["network_key_hex"]), str(path), str(item.get("delimiter") or ""), str(item.get("key_phrase") or ""))
+                    elif item.get("key_phrase"):
+                        add_phrase(str(item["key_phrase"]), str(path), str(item.get("delimiter") or ""))
+                continue
+            if "=" in line:
+                name, value = line.split("=", 1)
+                name = name.strip().lower()
+                value = value.strip().strip('"\'')
+                if name in {"network_key_hex", "network_aes_key_hex", "network_aes_key_md5_phrase_hex"}:
+                    add_hex_key(value, str(path))
+                elif name in {"key_phrase", "network_key_phrase", "key"}:
+                    add_phrase(value, str(path))
+                continue
+            if re.fullmatch(r"[0-9a-fA-F]{32}", line):
+                add_hex_key(line, str(path))
+            else:
+                add_phrase(line, str(path))
+    vault_dirs = [output_dir / "controlled_key_vault"]
+    if output_dir.parent.name == "artifacts":
+        vault_dirs.append(output_dir.parent / "controlled_key_vault")
+    for vault_dir in vault_dirs:
+        if not vault_dir.is_dir():
+            continue
+        for path in sorted(vault_dir.glob("*.json")):
+            try:
+                item = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not isinstance(item, dict):
+                continue
+            if item.get("network_key_hex"):
+                add_hex_key(str(item["network_key_hex"]), str(path), str(item.get("delimiter") or ""), str(item.get("key_phrase") or ""))
+            elif item.get("key_phrase"):
+                add_phrase(str(item["key_phrase"]), str(path), str(item.get("delimiter") or ""))
+    add_phrase("<Xwormmm>", "built-in-common-xworm-default")
+    unique: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        if candidate["key_sha256"] in seen:
+            continue
+        seen.add(candidate["key_sha256"])
+        unique.append(candidate)
+    return unique
+
+
+def analyze_xworm_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 60) -> list[dict[str, Any]]:
+    """Parse and, when recovered key material exists, decrypt XWorm TCP records.
+
+    The framing itself is only a protocol hint. A family label is emitted only
+    after AES-ECB plaintext validates with XWorm markers/delimiters; otherwise
+    ciphertext and exact frame boundaries are preserved for manual key handoff.
+    """
+    rows: list[dict[str, Any]] = []
+    key_candidates = load_xworm_key_candidates(output_dir)
+    export_root = output_dir / "xworm_c2"
+    parsed_candidates: list[tuple[int, tuple[Any, ...], tuple[Any, ...], list[dict[str, Any]], bytes, bool, list[dict[str, Any]]]] = []
+    for stream_key, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments, max_bytes=20 * 1024 * 1024)
+            frames, consumed = parse_xworm_frames(data)
+            if len(frames) < 2 or consumed < 48:
+                continue
+            parsed_candidates.append((len(data), stream_key, direction, segments, data, truncated, frames))
+    parsed_candidates.sort(reverse=True, key=lambda item: item[0])
+    for size, stream_key, direction, segments, data, truncated, frames in parsed_candidates[:max_streams]:
+        src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+        timestamp = str(segments[0].get("timestamp", "")) if segments else ""
+        packet_indexes = [int(item.get("index") or 0) for item in segments if item.get("index")]
+        # The C2 side is the non-ephemeral port of the pair.
+        server_endpoint = f"{dst}:{dport}" if int(sport or 0) > int(dport or 0) else f"{src}:{sport}"
+        handoff_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{src}_{sport}_to_{dst}_{dport}_{hashlib.sha256(data).hexdigest()[:10]}")[:160]
+        handoff_dir = export_root / handoff_name
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        ciphertext_path = handoff_dir / "ciphertext_stream.bin"
+        ciphertext_path.write_bytes(data)
+        frame_meta_path = handoff_dir / "frames.csv"
+        with frame_meta_path.open("w", encoding="utf-8") as handle:
+            handle.write("frame_index,offset,declared_length,ciphertext_sha256,packet_indexes\n")
+            for index, frame in enumerate(frames, 1):
+                packet_hint = ";".join(str(value) for value in xworm_frame_packets(segments, int(frame["offset"]), int(frame["end"])))
+                handle.write(f"{index},{frame['offset']},{frame['declared_length']},{hashlib.sha256(frame['ciphertext']).hexdigest()},{packet_hint}\n")
+        best: dict[str, Any] = {"score": -1, "candidate": None, "plaintexts": []}
+        for candidate in key_candidates:
+            key = bytes(candidate.get("key") or b"")
+            plaintexts: list[dict[str, Any]] = []
+            marker_score = 0
+            valid_count = 0
+            for index, frame in enumerate(frames, 1):
+                try:
+                    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+                    decryptor = Cipher(algorithms.AES(key), modes.ECB()).decryptor()
+                    decrypted, valid = xworm_unpad(decryptor.update(frame["ciphertext"]) + decryptor.finalize())
+                except Exception:
+                    decrypted, valid = b"", False
+                printable = printable_score(decrypted[:4096]) if decrypted else 0.0
+                text = decrypted.decode("utf-8", "replace") if decrypted else ""
+                markers = sum(1 for marker in ("PING!", "pong", "INFO", "<Xwormmm>", "XWorm") if marker in text)
+                if valid:
+                    valid_count += 1
+                marker_score += markers * 3 + (2 if valid else 0) + (1 if printable > 0.75 else 0)
+                plaintexts.append({"index": index, "frame": frame, "plaintext": decrypted, "valid_padding": valid, "printable_ratio": printable})
+            score = marker_score + valid_count
+            if score > best["score"]:
+                best = {"score": score, "candidate": candidate, "plaintexts": plaintexts}
+        candidate = best.get("candidate") or {}
+        plaintexts = best.get("plaintexts") or []
+        marker_hits = sum(1 for item in plaintexts if any(marker in item["plaintext"] for marker in (b"PING!", b"pong", b"INFO", b"<Xwormmm>")))
+        valid_hits = sum(1 for item in plaintexts if item.get("valid_padding"))
+        key_validated = bool(candidate) and (marker_hits >= 2 or (marker_hits >= 1 and valid_hits >= max(2, int(len(frames) * 0.6))))
+        delimiter = str(candidate.get("delimiter") or "")
+        if key_validated and not delimiter:
+            for item in plaintexts:
+                match = re.search(rb"<[^<>\x00-\x1f]{2,64}>", bytes(item.get("plaintext") or b""))
+                if match:
+                    delimiter = match.group(0).decode("ascii", "replace")
+                    break
+        message_types: Counter[str] = Counter()
+        plaintext_dir = handoff_dir / "plaintext"
+        if key_validated:
+            plaintext_dir.mkdir(parents=True, exist_ok=True)
+            plaintext_all = bytearray()
+            for item in plaintexts:
+                plaintext = bytes(item.get("plaintext") or b"")
+                text = plaintext.decode("utf-8", "replace")
+                if delimiter:
+                    fields = [field for field in text.split(delimiter) if field]
+                else:
+                    fields = [text]
+                message_type = "unknown"
+                if fields:
+                    message_type = fields[0]
+                message_types[message_type] += 1
+                packet_hint = xworm_frame_packets(segments, int(item["frame"]["offset"]), int(item["frame"]["end"]))
+                plaintext_file = plaintext_dir / f"frame_{item['index']:04d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', message_type)[:40]}.bin"
+                plaintext_file.write_bytes(plaintext)
+                row = {
+                    "kind": "xworm_decrypted_message",
+                    "protocol": "XWorm-TCP",
+                    "status": "decrypted",
+                    "timestamp": timestamp,
+                    "src": src,
+                    "sport": sport,
+                    "dst": dst,
+                    "dport": dport,
+                    "stream_offset": item["frame"]["offset"],
+                    "declared_length": item["frame"]["declared_length"],
+                    "ciphertext_sha256": hashlib.sha256(item["frame"]["ciphertext"]).hexdigest(),
+                    "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(),
+                    "plaintext_file": str(plaintext_file),
+                    "plaintext_preview": redact_sensitive_preview(text, 1000),
+                    "message_type": message_type,
+                    "field_count": len(fields),
+                    "fields_preview": [redact_sensitive_preview(field, 200) for field in fields[:12]],
+                    "packet_indexes_hint": packet_hint[:20],
+                    "key_sha256": candidate.get("key_sha256", ""),
+                    "key_source": candidate.get("source", ""),
+                    "delimiter_sha256": hashlib.sha256(delimiter.encode("utf-8")).hexdigest() if delimiter else "",
+                    "stream_truncated": truncated,
+                    "severity": "high" if message_type in {"INFO", "DDos", "plugin", "Invoke"} else "medium",
+                    "manual_next_step": "AES-128-ECB plaintext was validated against XWorm markers and exported with exact stream offsets/frame lengths. Use packet_indexes_hint and frames.csv for packet-level corroboration; plaintext may contain victim data or commands and should be treated as case evidence.",
+                }
+                if message_type == "INFO":
+                    row["xworm_info"] = {"client_id": fields[1] if len(fields) > 1 else "", "user": fields[2] if len(fields) > 2 else "", "os": fields[3] if len(fields) > 3 else "", "version": fields[4] if len(fields) > 4 else "", "install_date": fields[5] if len(fields) > 5 else "", "antivirus": fields[-1] if fields else ""}
+                    row["answer_candidate"] = server_endpoint
+                elif message_type in {"PING!", "pong"}:
+                    row["xworm_ping"] = {"detail": fields[1] if len(fields) > 1 else "", "counter_or_size": fields[2] if len(fields) > 2 else ""}
+                rows.append(row)
+            plaintext_all_path = handoff_dir / "plaintext_all.bin"
+            joined = b"\n".join(bytes(item.get("plaintext") or b"") for item in plaintexts)
+            plaintext_all_path.write_bytes(joined)
+            controlled_path = handoff_dir / "controlled_key_material.txt"
+            controlled_path.write_text("\n".join([
+                "Controlled XWorm network key material. Do not redistribute outside the case.",
+                f"key_source={candidate.get('source', '')}",
+                f"key_phrase={candidate.get('key_phrase', '')}",
+                f"network_aes_key_hex={bytes(candidate.get('key') or b'').hex()}",
+                f"message_delimiter={delimiter}",
+            ]) + "\n", encoding="utf-8")
+            controlled_path.chmod(0o600)
+            summary_row = {
+                "kind": "xworm_decrypted_stream",
+                "protocol": "XWorm-TCP",
+                "status": "decrypted",
+                "timestamp": timestamp,
+                "src": src,
+                "sport": sport,
+                "dst": dst,
+                "dport": dport,
+                "c2_endpoint_hint": server_endpoint,
+                "stream_bytes": size,
+                "frame_count": len(frames),
+                "message_types": dict(message_types),
+                "ciphertext_sha256": hashlib.sha256(data).hexdigest(),
+                "plaintext_sha256": hashlib.sha256(joined).hexdigest(),
+                "ciphertext_export": str(ciphertext_path),
+                "plaintext_export": str(plaintext_all_path),
+                "frames_csv": str(frame_meta_path),
+                "controlled_key_export": str(controlled_path),
+                "packet_index_start": min(packet_indexes) if packet_indexes else "",
+                "packet_index_end": max(packet_indexes) if packet_indexes else "",
+                "stream_truncated": truncated,
+                "key_sha256": candidate.get("key_sha256", ""),
+                "key_source": candidate.get("source", ""),
+                "delimiter_sha256": hashlib.sha256(delimiter.encode("utf-8")).hexdigest() if delimiter else "",
+                "severity": "critical",
+                "answer_candidate": server_endpoint,
+                "manual_next_step": "Decrypted XWorm-compatible stream validated by message markers. Review plaintext_all.bin/frames.csv rather than relying on stream order alone; key plaintext is available only in the chmod-600 controlled file.",
+            }
+            rows.append(summary_row)
+        else:
+            rows.append({
+                "kind": "xworm_framed_ciphertext_stream",
+                "protocol": "TCP",
+                "protocol_hint": "xwolf-compatible-ascii-length-prefix",
+                "status": "framed_ciphertext_no_key",
+                "timestamp": timestamp,
+                "src": src,
+                "sport": sport,
+                "dst": dst,
+                "dport": dport,
+                "stream_bytes": size,
+                "frame_count": len(frames),
+                "declared_lengths": [int(frame["declared_length"]) for frame in frames[:100]],
+                "ciphertext_sha256": hashlib.sha256(data).hexdigest(),
+                "ciphertext_export": str(ciphertext_path),
+                "frames_csv": str(frame_meta_path),
+                "packet_index_start": min(packet_indexes) if packet_indexes else "",
+                "packet_index_end": max(packet_indexes) if packet_indexes else "",
+                "stream_truncated": truncated,
+                "candidate_key_count": len(key_candidates),
+                "severity": "high",
+                "answer_candidate": f"length-prefixed encrypted C2 {server_endpoint}",
+                "manual_next_step": "ASCII decimal-length/NUL framed ciphertext was exported. Recover Settings.KEY from the implant/config, use md5(utf8 phrase) as the AES-128-ECB key, then validate plaintext for XWorm markers before family attribution.",
+            })
+        evidence_path = handoff_dir / "xworm_stream_evidence.json"
+        handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+        recent_rows = [row for row in rows if row.get("src") == src and row.get("sport") == sport and row.get("dst") == dst and row.get("dport") == dport]
+        evidence_path.write_text(json.dumps({"stream": {"src": src, "sport": sport, "dst": dst, "dport": dport, "bytes": size, "truncated": truncated, "sha256": hashlib.sha256(data).hexdigest()}, "frames": [{key: (value.hex() if key == "ciphertext" else value) for key, value in frame.items()} for frame in frames], "key_validated": key_validated, "key_sha256": candidate.get("key_sha256", ""), "delimiter_sha256": hashlib.sha256(delimiter.encode("utf-8")).hexdigest() if delimiter else "", "rows": recent_rows[:300]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        handoff_path.write_text("\n".join([
+            "# XWorm TCP analyst handoff",
+            "",
+            f"Direction: `{src}:{sport} -> {dst}:{dport}`",
+            f"Frames: `{len(frames)}`; stream bytes `{size}`; truncated `{truncated}`",
+            f"Validated key: `{key_validated}`; key SHA256 `{candidate.get('key_sha256', '')}`",
+            "",
+            "Ciphertext, exact ASCII length prefixes, stream offsets, SHA256 values and packet-index hints are preserved in `frames.csv` and `xworm_stream_evidence.json`. If no key was validated, recover `Settings.KEY` from the implant and pass it via `MACDFIR_XWORM_KEYS` or a controlled-key-vault JSON.",
+        ]), encoding="utf-8")
+        for row in recent_rows:
+            row["evidence_export"] = str(evidence_path)
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def export_encrypted_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_streams: int = 120, max_bytes: int = 80 * 1024 * 1024) -> list[dict[str, Any]]:
     """Export raw encrypted TCP directions so analysts can continue offline.
 
@@ -14344,6 +14697,14 @@ def main() -> int:
     write_jsonl(output_dir / "network_encrypted_tcp_streams.jsonl", encrypted_stream_rows)
     write_jsonl(output_dir / "network_encrypted_udp_streams.jsonl", encrypted_udp_rows)
     encrypted_stream_rows.extend(encrypted_udp_rows)
+    xworm_rows = analyze_xworm_tcp_streams(tcp_streams, output_dir)
+    write_jsonl(output_dir / "network_xworm_c2.jsonl", xworm_rows)
+    for row in xworm_rows:
+        if row.get("kind") == "xworm_decrypted_stream":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "xworm_stream_decrypted", "severity": "critical", "src": row.get("src", ""), "dst": row.get("dst", ""), "dport": row.get("dport", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('frame_count')} ascii-length-prefixed AES-ECB frames decrypted via recovered Settings.KEY; plaintext/key handoff exported", "manual_next_step": row.get("manual_next_step", "")})
+        elif row.get("kind") == "xworm_framed_ciphertext_stream":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "xwolf_compatible_framed_ciphertext", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "dport": row.get("dport", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('frame_count')} ascii-decimal-length/NUL frames on {row.get('dport')}; ciphertext+frame boundaries exported for key handoff", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["xworm_framed_streams"] = len(xworm_rows)
     encrypted_beacon_rows = correlate_encrypted_beacon_infrastructure(beacon_periodicity_rows, dns_http, tls_rows, encrypted_stream_rows, output_dir)
     write_jsonl(output_dir / "network_encrypted_beacon_infrastructure.jsonl", encrypted_beacon_rows)
     tls_sequence_rows = analyze_tls_infrastructure_sequences(tls_rows, encrypted_stream_rows, output_dir)

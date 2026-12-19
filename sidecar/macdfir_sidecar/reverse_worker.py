@@ -1385,6 +1385,865 @@ def dotnet_static_summary(data: bytes, relative: str) -> dict[str, Any]:
     }
 
 
+def js_literal_parts(expression: str) -> list[str]:
+    return [match.group(1) if match.group(1) is not None else match.group(2) for match in re.finditer(r'"((?:\\.|[^"\\])*)"|\'((?:\\.|[^\'\\])*)\'', expression)]
+
+
+def js_unescape(value: str) -> str:
+    try:
+        return bytes(value, "utf-8").decode("unicode_escape")
+    except Exception:
+        return value
+
+
+def js_assignment_map(text: str) -> dict[str, str]:
+    assignments: dict[str, str] = {}
+    for match in re.finditer(r"\bvar\s+([A-Za-z_$][\w$]*)\s*=\s*", text):
+        name = match.group(1)
+        start = match.end()
+        depth = 0
+        quote = ""
+        escaped = False
+        end = start
+        while end < len(text):
+            char = text[end]
+            if quote:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == quote:
+                    quote = ""
+            elif char in {'"', "'"}:
+                quote = char
+            elif char in "[({":
+                depth += 1
+            elif char in "])}":
+                depth = max(0, depth - 1)
+            elif char == ";" and depth == 0:
+                break
+            end += 1
+        assignments[name] = text[start:end].strip()
+    return assignments
+
+
+def js_joined_variable_value(name: str, assignments: dict[str, str], scalar_values: dict[str, str], depth: int = 0) -> str:
+    if name in scalar_values:
+        return scalar_values[name]
+    if depth > 6 or name not in assignments:
+        return ""
+    expression = assignments[name]
+    join_match = re.fullmatch(r"(?:\[(.*)\]|([A-Za-z_$][\w$]*))\.join\((?:\"\"|'')\)", expression, re.S)
+    if join_match:
+        inner = join_match.group(1) if join_match.group(1) is not None else assignments.get(join_match.group(2), "")
+        pieces: list[str] = []
+        position = 0
+        for part in re.split(r",", inner):
+            part = part.strip()
+            if not part:
+                continue
+            literals = js_literal_parts(part)
+            if literals:
+                pieces.extend(js_unescape(item) for item in literals)
+            elif re.fullmatch(r"[A-Za-z_$][\w$]*", part):
+                pieces.append(js_joined_variable_value(part, assignments, scalar_values, depth + 1))
+            position += 1
+        return "".join(pieces)
+    pieces = js_literal_parts(expression)
+    if pieces:
+        return "".join(js_unescape(item) for item in pieces)
+    if re.fullmatch(r"[A-Za-z_$][\w$]*", expression):
+        return js_joined_variable_value(expression, assignments, scalar_values, depth + 1)
+    add_parts = [part.strip() for part in re.split(r"\+", expression)]
+    if len(add_parts) > 1:
+        resolved = ""
+        for part in add_parts:
+            literals = js_literal_parts(part)
+            if literals:
+                resolved += "".join(js_unescape(item) for item in literals)
+            elif re.fullmatch(r"[A-Za-z_$][\w$]*", part):
+                resolved += js_joined_variable_value(part, assignments, scalar_values, depth + 1)
+        return resolved
+    return ""
+
+
+def js_scalar_values(text: str) -> tuple[dict[str, str], dict[str, str]]:
+    assignments = js_assignment_map(text)
+    values: dict[str, str] = {}
+    for _round in range(4):
+        changed = False
+        for name, expression in assignments.items():
+            value = js_joined_variable_value(name, assignments, values)
+            if value and values.get(name) != value:
+                values[name] = value
+                changed = True
+        if not changed:
+            break
+    return assignments, values
+
+
+def js_int_array(expression: str) -> list[int]:
+    if not expression.strip().startswith("["):
+        return []
+    values = []
+    for token in re.findall(r"0x[0-9a-fA-F]+|\d+", expression):
+        try:
+            values.append(int(token, 0))
+        except ValueError:
+            return []
+    return values
+
+
+def extract_function_body(text: str, name: str) -> str:
+    match = re.search(r"\bfunction\s+" + re.escape(name) + r"\s*\([^)]*\)\s*\{", text)
+    if not match:
+        return ""
+    start = match.end()
+    depth = 1
+    quote = ""
+    escaped = False
+    position = start
+    while position < len(text) and depth:
+        char = text[position]
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+        elif char in {'"', "'", "`"}:
+            quote = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        position += 1
+    return text[start:position - 1] if depth == 0 else ""
+
+
+def custom_alphabet_decode(text: str, alphabet: str) -> bytes:
+    indexes = {char: index for index, char in enumerate(alphabet)}
+    output = bytearray()
+    high = -1
+    for char in text:
+        value = indexes.get(char)
+        if value is None:
+            continue
+        if high < 0:
+            high = value
+        else:
+            output.append((high << 4) | value)
+            high = -1
+    return bytes(output)
+
+
+def gf_multiply(a: int, b: int) -> int:
+    output = 0
+    for _round in range(8):
+        if b & 1:
+            output ^= a
+        carry = a & 0x80
+        a = (a << 1) & 0xFF
+        b >>= 1
+        if carry:
+            a ^= 0x1B
+    return output
+
+
+def xworm_key_schedule(key: bytes, iv: bytes, constant: int) -> bytes:
+    material = [(key[index] ^ iv[index & 15] ^ constant) & 0xFF for index in range(32)]
+    for _round in range(12):
+        for index in range(32):
+            left = material[(index + 13) & 31]
+            right = material[(index + 23) & 31]
+            material[index] = (material[index] ^ (((left << 3) | (left >> 5)) & 0xFF) ^ right) & 0xFF
+            material[index] = (material[index] + material[(index + 7) & 31]) & 0xFF
+            carry = material[(index + 7) & 31]
+            material[index] = (material[index] ^ (((carry << 5) | (carry >> 3)) & 0xFF)) & 0xFF
+    return bytes(material)
+
+
+def xworm_prefilter(data: bytes, key: bytes, iv: bytes) -> bytes:
+    output = bytearray(data)
+    state = (iv[0] ^ iv[7] ^ iv[15]) & 0xFF
+    for index in range(len(output)):
+        output[index] ^= state
+        state = (state * 179 + output[index] + key[index & 31] + iv[(index + 5) & 15]) & 0xFF
+    return bytes(output)
+
+
+def xworm_rol32(value: int, count: int) -> int:
+    return ((value << count) | (value >> (32 - count))) & 0xFFFFFFFF
+
+
+def xworm_inverse_sbox_from_key(key: bytes) -> list[int]:
+    table = list(range(256))
+    a = int.from_bytes(key[0:4], "little")
+    b = int.from_bytes(key[8:12], "little")
+    c = int.from_bytes(key[16:20], "little")
+    d = int.from_bytes(key[24:28], "little")
+    index = 256
+    while index - 1 > 0:
+        index -= 1
+        a = (a + b) & 0xFFFFFFFF
+        d = xworm_rol32((d ^ a) & 0xFFFFFFFF, 16)
+        c = (c + d) & 0xFFFFFFFF
+        b = xworm_rol32((b ^ c) & 0xFFFFFFFF, 12)
+        a = (a + b) & 0xFFFFFFFF
+        d = xworm_rol32((d ^ a) & 0xFFFFFFFF, 8)
+        c = (c + d) & 0xFFFFFFFF
+        b = xworm_rol32((b ^ c) & 0xFFFFFFFF, 7)
+        other = a % (index + 1)
+        if index != other:
+            table[index], table[other] = table[other], table[index]
+    inverse = [0] * 256
+    for index, value in enumerate(table):
+        inverse[value] = index
+    return inverse
+
+
+def xworm_stream_unxor(data: bytes, key: bytes) -> bytes:
+    output = bytearray(data)
+    words = [int.from_bytes(key[index * 4:index * 4 + 4], "little") for index in range(8)]
+    position = 0
+    counter = 0
+    def quarter(a: int, b: int, c: int, d: int) -> None:
+        words[a] = (words[a] + words[b]) & 0xFFFFFFFF
+        words[d] = xworm_rol32((words[d] ^ words[a]) & 0xFFFFFFFF, 16)
+        words[c] = (words[c] + words[d]) & 0xFFFFFFFF
+        words[b] = xworm_rol32((words[b] ^ words[c]) & 0xFFFFFFFF, 12)
+        words[a] = (words[a] + words[b]) & 0xFFFFFFFF
+        words[d] = xworm_rol32((words[d] ^ words[a]) & 0xFFFFFFFF, 8)
+        words[c] = (words[c] + words[d]) & 0xFFFFFFFF
+        words[b] = xworm_rol32((words[b] ^ words[c]) & 0xFFFFFFFF, 7)
+    while position < len(output):
+        words[0] = (words[0] + counter) & 0xFFFFFFFF
+        counter += 1
+        quarter(0, 2, 4, 6)
+        quarter(1, 3, 5, 7)
+        quarter(0, 3, 5, 7)
+        quarter(1, 2, 4, 6)
+        for word in words:
+            for shift in (0, 8, 16, 24):
+                if position >= len(output):
+                    break
+                output[position] ^= (word >> shift) & 0xFF
+                position += 1
+            if position >= len(output):
+                break
+    return bytes(output)
+
+
+def xworm_custom_aes_setup(sbox: list[int]) -> tuple[list[int], list[int], dict[int, list[int]]]:
+    inverse = [0] * 256
+    for index, value in enumerate(sbox):
+        inverse[value] = index
+    rcon = [sbox[(11 + 37 * index) & 0xFF] for index in range(10)]
+    multiply = {factor: [gf_multiply(value, factor) for value in range(256)] for factor in (9, 11, 13, 14)}
+    return inverse, rcon, multiply
+
+
+def xworm_custom_key_expand(key: bytes, sbox: list[int], rcon: list[int]) -> list[int]:
+    words = list(key) + [0] * (60 * 4 - 32)
+    for index in range(8, 60):
+        previous = words[(index - 1) * 4:index * 4]
+        if index % 8 == 0:
+            previous = [sbox[previous[1]] ^ rcon[index // 8 - 1], sbox[previous[2]], sbox[previous[3]], sbox[previous[0]]]
+        elif index % 8 == 4:
+            previous = [sbox[value] for value in previous]
+        base = (index - 8) * 4
+        for offset in range(4):
+            words[index * 4 + offset] = words[base + offset] ^ previous[offset]
+    return words
+
+
+def xworm_add_round_key(block: bytearray, words: list[int], round_index: int) -> None:
+    offset = round_index * 16
+    for index in range(16):
+        block[index] ^= words[offset + index]
+
+
+def xworm_inv_shift_rows(block: bytearray) -> None:
+    value = block[13]
+    block[13] = block[9]
+    block[9] = block[5]
+    block[5] = block[1]
+    block[1] = value
+    block[2], block[10] = block[10], block[2]
+    block[6], block[14] = block[14], block[6]
+    value = block[3]
+    block[3] = block[7]
+    block[7] = block[11]
+    block[11] = block[15]
+    block[15] = value
+
+
+def xworm_inv_mix_columns(block: bytearray, multiply: dict[int, list[int]]) -> None:
+    for column in range(4):
+        offset = column * 4
+        a, b, c, d = block[offset:offset + 4]
+        block[offset] = multiply[14][a] ^ multiply[11][b] ^ multiply[13][c] ^ multiply[9][d]
+        block[offset + 1] = multiply[9][a] ^ multiply[14][b] ^ multiply[11][c] ^ multiply[13][d]
+        block[offset + 2] = multiply[13][a] ^ multiply[9][b] ^ multiply[14][c] ^ multiply[11][d]
+        block[offset + 3] = multiply[11][a] ^ multiply[13][b] ^ multiply[9][c] ^ multiply[14][d]
+
+
+def xworm_custom_aes_cbc_decrypt(data: bytes, key: bytes, iv: bytes, sbox: list[int], multiply: dict[int, list[int]]) -> bytes:
+    words = xworm_custom_key_expand(key, sbox, xworm_custom_aes_setup(sbox)[1])
+    inverse = [0] * 256
+    for index, value in enumerate(sbox):
+        inverse[value] = index
+    output = bytearray()
+    previous = bytes(iv)
+    for offset in range(0, len(data) - 15, 16):
+        cipher = bytes(data[offset:offset + 16])
+        block = bytearray(cipher)
+        xworm_add_round_key(block, words, 14)
+        for round_index in range(13, 0, -1):
+            xworm_inv_shift_rows(block)
+            for index in range(16):
+                block[index] = inverse[block[index]]
+            xworm_add_round_key(block, words, round_index)
+            xworm_inv_mix_columns(block, multiply)
+        xworm_inv_shift_rows(block)
+        for index in range(16):
+            block[index] = inverse[block[index]]
+        xworm_add_round_key(block, words, 0)
+        output.extend(left ^ right for left, right in zip(block, previous))
+        previous = cipher
+    return bytes(output)
+
+
+def xworm_custom_decrypt(blob: bytes, key: bytes, sbox: list[int]) -> bytes:
+    if len(blob) < 32 or len(key) < 32 or len(sbox) != 256:
+        return b""
+    _inverse, _rcon, multiply = xworm_custom_aes_setup(sbox)
+    iv = bytes(blob[:16])
+    ciphertext = bytes(blob[16:])
+    aes_key = xworm_key_schedule(key[:32], iv, 0x41)
+    post_key = xworm_key_schedule(key[:32], iv, 0x53)
+    transformed = xworm_prefilter(ciphertext, post_key, iv)
+    transformed = xworm_custom_aes_cbc_decrypt(transformed, aes_key, iv, sbox, multiply)
+    substitution = xworm_inverse_sbox_from_key(post_key)
+    transformed = bytes(substitution[value] for value in transformed)
+    transformed = xworm_stream_unxor(transformed, post_key)
+    if transformed:
+        pad = transformed[-1]
+        if 0 < pad <= len(transformed):
+            transformed = transformed[:-pad]
+    return transformed
+
+
+def xworm_custom_decrypt_hex(text: str, key: bytes, sbox: list[int]) -> bytes:
+    compact = re.sub(r"\s+", "", text)
+    if not compact or len(compact) % 2:
+        return b""
+    try:
+        return xworm_custom_decrypt(bytes.fromhex(compact), key, sbox)
+    except Exception:
+        return b""
+
+
+def powershell_base52_decode(value: str) -> bytes:
+    """Decode the nonstandard base52 Read-StreamConfig packing.
+
+    Every complete block of ten A-Z/a-z symbols is treated as a base-52
+    integer and emitted as seven big-endian bytes; short tails map to the
+    byte counts used by the PowerShell decoder.
+    """
+    table = [0] * 0x80
+    alphabet = [code for code in range(0x41, 0x5B)] + [code for code in range(0x61, 0x7B)]
+    for index, code in enumerate(alphabet):
+        table[code] = index
+    output = bytearray()
+    position = 0
+    while position < len(value):
+        remaining = len(value) - position
+        if remaining >= 10:
+            numeric = 0
+            for offset in range(10):
+                numeric = numeric * 52 + table[ord(value[position + offset])]
+            output.extend(numeric.to_bytes(7, "big"))
+            position += 10
+            continue
+        byte_count = {9: 6, 8: 5, 6: 4, 5: 3, 3: 2, 2: 1}.get(remaining, 0)
+        if not byte_count:
+            break
+        numeric = 0
+        for offset in range(remaining):
+            numeric = numeric * 52 + table[ord(value[position + offset])]
+        output.extend(numeric.to_bytes(byte_count, "big"))
+        position += remaining
+    return bytes(output)
+
+
+def pkcs7_unpad(data: bytes, block_size: int = 16) -> bytes:
+    if not data:
+        return b""
+    pad = data[-1]
+    if 1 <= pad <= block_size and pad <= len(data) and data.endswith(bytes([pad]) * pad):
+        return data[:-pad]
+    return data
+
+
+def aes_ecb_decrypt(data: bytes, key: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    decryptor = Cipher(algorithms.AES(key), modes.ECB()).decryptor()
+    return decryptor.update(data) + decryptor.finalize()
+
+
+def aes_cbc_decrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+    return decryptor.update(data) + decryptor.finalize()
+
+
+def xworm_expand_payload_actual(data: bytes, key: bytes, iv: bytes) -> bytes:
+    """Invert the generated PowerShell `_Expand` byte transform and AES-CBC."""
+    if len(key) not in {16, 24, 32} or len(iv) != 16 or not data:
+        return b""
+    transformed = bytearray(data)
+    for index, value in enumerate(transformed):
+        value ^= iv[index & 15]
+        rotate = (key[(index + 7) & 31] % 7) + 1
+        value = ((value >> rotate) | ((value << (8 - rotate)) & 0xFF)) & 0xFF
+        transformed[index] = value ^ key[index % len(key)] ^ key[(index + 17) & 31]
+    try:
+        return pkcs7_unpad(aes_cbc_decrypt(bytes(transformed), key, iv))
+    except Exception:
+        return b""
+
+
+def dotnet_utf16_strings(data: bytes, min_length: int = 4) -> list[tuple[int, str]]:
+    rows: list[tuple[int, str]] = []
+    for match in re.finditer(rb"(?:[ -~]\x00){%d,}" % min_length, data):
+        try:
+            rows.append((match.start(), match.group().decode("utf-16le", "replace")))
+        except UnicodeDecodeError:
+            pass
+    return rows
+
+
+def dotnet_settings_assignments(data: bytes) -> dict[str, str]:
+    """Extract Settings static initializer ldstr -> stsfld pairs when dnfile is available."""
+    if dnfile is None:
+        return {}
+    try:
+        pe = dnfile.dnPE(data=data)
+    except Exception:
+        return {}
+    assignments: dict[str, str] = {}
+    try:
+        type_rows = pe.net.mdtables.TypeDef.rows
+        field_rows = pe.net.mdtables.Field.rows
+    except Exception:
+        return {}
+    for type_row in type_rows:
+        if str(getattr(type_row, "TypeName", "")) != "Settings":
+            continue
+        for method_ref in getattr(type_row, "MethodList", []) or []:
+            method = getattr(method_ref, "row", method_ref)
+            rva = int(getattr(method, "Rva", 0) or 0)
+            if not rva:
+                continue
+            try:
+                body = pe.get_data(rva, 8192)
+            except Exception:
+                continue
+            if len(body) < 8:
+                continue
+            first_word = int.from_bytes(body[:2], "little")
+            if first_word & 0x3 == 0x3:
+                code_start = (first_word >> 12) * 4
+                code_size = int.from_bytes(body[4:8], "little")
+            else:
+                code_start = 1
+                code_size = body[1] >> 2
+            code = body[code_start:code_start + code_size]
+            position = 0
+            pending_string = ""
+            while position + 5 <= len(code):
+                opcode = code[position]
+                if opcode == 0x72:
+                    token = int.from_bytes(code[position + 1:position + 5], "little")
+                    try:
+                        pending_string = pe.net.user_strings.get(token & 0xFFFFFF).value
+                    except Exception:
+                        pending_string = ""
+                    position += 5
+                    continue
+                if opcode == 0x80 and pending_string:
+                    token = int.from_bytes(code[position + 1:position + 5], "little")
+                    row_index = token & 0xFFFFFF
+                    if 1 <= row_index <= len(field_rows):
+                        assignments[str(field_rows[row_index - 1].Name)] = pending_string
+                    pending_string = ""
+                    position += 5
+                    continue
+                position += 1
+    return assignments
+
+
+def analyze_xworm_dotnet_config(data: bytes, relative: str, output_dir: Path, handoff_dir: Path | None = None) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    if not data.startswith(b"MZ"):
+        return None, None
+    assignments = dotnet_settings_assignments(data)
+    candidates = [value for _offset, value in dotnet_utf16_strings(data)]
+    if dnfile is not None:
+        try:
+            pe = dnfile.dnPE(data=data)
+            heap = pe.net.user_strings.__data__
+            position = 1
+            heap_candidates: dict[int, str] = {}
+            def compressed_int(pos: int) -> tuple[int, int]:
+                first = heap[pos]
+                if first & 0x80 == 0:
+                    return first, pos + 1
+                if first & 0xC0 == 0x80 and pos + 1 < len(heap):
+                    return ((first & 0x3F) << 8) | heap[pos + 1], pos + 2
+                if first & 0xE0 == 0xC0 and pos + 4 < len(heap):
+                    return ((first & 0x1F) << 24) | (heap[pos + 1] << 16) | (heap[pos + 2] << 8) | heap[pos + 3], pos + 4
+                return -1, pos + 1
+            while 0 < position < len(heap):
+                length, value_start = compressed_int(position)
+                if length <= 0 or value_start + length > len(heap):
+                    break
+                raw = heap[value_start:value_start + length]
+                if raw:
+                    try:
+                        heap_candidates[position] = raw[:-1].decode("utf-16le", "replace")
+                    except Exception:
+                        pass
+                position = value_start + length
+            candidates.extend(heap_candidates.values())
+        except Exception:
+            pass
+    candidates = list(dict.fromkeys(value for value in candidates if 2 <= len(value) <= 512))
+    b64_candidates = [value for value in candidates if len(value) >= 16 and len(value) % 4 == 0 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", value)]
+    password_candidates = [value for value in candidates if 4 <= len(value) <= 80 and not re.fullmatch(r"[A-Za-z0-9+/]{16,}={0,2}", value)]
+    password_candidates.extend(["U8Rg31V4oj0Zv968", "<Xwormmm>", "Xwormmm", "XWorm"])
+    best = {"score": 0, "password": "", "decrypted": {}}
+    for password in dict.fromkeys(password_candidates):
+        digest = hashlib.md5(password.encode("utf-8")).digest()
+        # .NET code allocates 32 bytes, copies the 16-byte MD5 to offset 0,
+        # then copies it again to offset 15. The last byte remains zero.
+        aes_key = digest[:15] + digest + b"\x00"
+        decrypted: dict[str, bytes] = {}
+        for encoded in b64_candidates[:80]:
+            try:
+                encrypted = base64.b64decode(encoded, validate=True)
+            except Exception:
+                continue
+            if len(encrypted) < 16 or len(encrypted) % 16:
+                continue
+            try:
+                plaintext = pkcs7_unpad(aes_ecb_decrypt(encrypted, aes_key))
+            except Exception:
+                continue
+            if not plaintext or sum(byte in b"\t\n\r" or 32 <= byte < 127 for byte in plaintext) / len(plaintext) < 0.85:
+                continue
+            decrypted[encoded] = plaintext
+        score = len(decrypted)
+        if score > best["score"]:
+            best = {"score": score, "password": password, "decrypted": decrypted}
+    if best["score"] < 3:
+        return None, None
+    field_map: dict[str, str] = {}
+    for field_name, encoded in assignments.items():
+        plaintext = best["decrypted"].get(encoded)
+        if plaintext is not None:
+            field_map[field_name] = plaintext.decode("utf-8", "replace")
+    decoded_values = [value.decode("utf-8", "replace") for value in best["decrypted"].values()]
+    key_phrase = field_map.get("KEY", "")
+    delimiter = field_map.get("SPL", "")
+    host = field_map.get("Hosts", "") or next((value for value in decoded_values if re.fullmatch(r"(?:\d{1,3}\.){3}\d{1,3}", value)), "")
+    port_text = field_map.get("Port", "") or next((value for value in decoded_values if re.fullmatch(r"\d{1,5}", value)), "")
+    if not key_phrase:
+        angled = [value for value in decoded_values if re.fullmatch(r"<[^<>\r\n]{3,64}>", value)]
+        delimiter = delimiter or next((value for value in angled if "worm" in value.lower()), "")
+        remaining = [value for value in angled if value != delimiter]
+        key_phrase = max(remaining, key=len, default="")
+    if not delimiter:
+        delimiter = next((value for value in decoded_values if value.startswith("<") and value.endswith(">") and value != key_phrase), "<Xwormmm>")
+    network_key = hashlib.md5(key_phrase.encode("utf-8")).digest() if key_phrase else b""
+    target_dir = handoff_dir or (output_dir / f"xworm_config_{hashlib.sha256(data).hexdigest()[:12]}")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    controlled = target_dir / "controlled_key_material.txt"
+    key_lines = [
+        "Controlled XWorm configuration/network key material. Do not redistribute outside the case.",
+        f"config_password={best['password']}",
+        f"network_key_phrase={key_phrase}",
+        f"network_aes_key_md5_phrase_hex={network_key.hex() if network_key else ''}",
+        f"message_delimiter={delimiter}",
+    ]
+    controlled.write_text("\n".join(key_lines) + "\n", encoding="utf-8")
+    controlled.chmod(0o600)
+    key_candidate = None
+    if network_key:
+        key_candidate = {"kind": "xworm_network_key", "key_phrase": key_phrase, "key_phrase_sha256": hashlib.sha256(key_phrase.encode("utf-8")).hexdigest(), "network_key_hex": network_key.hex(), "network_key_sha256": hashlib.sha256(network_key).hexdigest(), "delimiter": delimiter, "source": relative}
+        try:
+            vault_dir = (output_dir.parent / "controlled_key_vault") if output_dir.parent.name == "artifacts" else (output_dir / "controlled_key_vault")
+            vault_dir.mkdir(parents=True, exist_ok=True)
+            vault = vault_dir / f"xworm_network_key_{hashlib.sha256(network_key).hexdigest()[:12]}.json"
+            vault.write_text(json.dumps(key_candidate, ensure_ascii=False, indent=2), encoding="utf-8")
+            vault.chmod(0o600)
+        except OSError:
+            pass
+    row = {
+        "path": relative,
+        "kind": "dotnet_xworm_static_config",
+        "config_field_map": {name: ("<key material withheld>" if name in {"KEY", "Mutex"} else value) for name, value in field_map.items()},
+        "c2_host": host,
+        "c2_port": int(port_text) if port_text.isdigit() else "",
+        "version_or_group": field_map.get("Groub", ""),
+        "sleep_seconds": field_map.get("Sleep", ""),
+        "persistence_artifact_name": field_map.get("USBNM", ""),
+        "delimiter_sha256": hashlib.sha256(delimiter.encode("utf-8")).hexdigest() if delimiter else "",
+        "network_key_sha256": hashlib.sha256(network_key).hexdigest() if network_key else "",
+        "network_key_derivation": "md5(utf8 Settings.KEY) / aes-128-ecb / ascii-decimal-length-nul framing" if network_key else "",
+        "config_password_sha256": hashlib.sha256(best["password"].encode("utf-8")).hexdigest(),
+        "decrypted_field_count": len(best["decrypted"]),
+        "controlled_key_export": str(controlled),
+        "severity": "critical",
+        "manual_next_step": "XWorm .NET configuration was decrypted statically; no assembly was executed. The controlled key file can be supplied to network_worker via controlled_key_vault or MACDFIR_XWORM_KEYS to decrypt ascii-length-prefixed AES-ECB frames.",
+    }
+    return row, key_candidate
+
+
+def analyze_xworm_javascript_loader(path: Path, data: bytes, relative: str, output_dir: Path) -> list[dict[str, Any]]:
+    """Statically decode the generated XWorm JavaScript dropper family.
+
+    The implementation recognizes the algorithm structure (custom alphabet,
+    256-entry substitution table, custom AES-like inverse rounds, ChaCha-like
+    keyed permutation/stream), rather than relying on generated variable names.
+    No JavaScript, PowerShell, or .NET payload is executed.
+    """
+    if path.suffix.lower() not in {".js", ".jse", ".vbs", ".wsf"} and not (b"function" in data and b"split(" in data):
+        return []
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = data.decode("utf-8", "replace")
+    if len(text) < 10000 or not re.search(r"function\s+\w+\s*\(", text):
+        return []
+    assignments, scalar_values = js_scalar_values(text)
+    int_arrays = {name: js_int_array(expression) for name, expression in assignments.items() if "[" in expression}
+    sbox_name = ""
+    sbox: list[int] = []
+    for name, values in int_arrays.items():
+        if len(values) >= 256 and sorted(values[:256]) == list(range(256)):
+            sbox_name, sbox = name, values[:256]
+            break
+    if not sbox:
+        return []
+    tag_key_name = ""
+    tag_key = b""
+    key_candidates = [(name, bytes(values[:32])) for name, values in int_arrays.items() if len(values) >= 32 and all(0 <= value <= 255 for value in values[:32])]
+    function_names = {match.group(1) for match in re.finditer(r"\bfunction\s+([A-Za-z_$][\w$]*)\s*\(", text)}
+    decoder_names = set()
+    for name in function_names:
+        body = extract_function_body(text, name)
+        if ".charAt(" in body and "<<" in body and ">>" not in body[:80] and ("new Array" in body or "push(" in body):
+            decoder_names.add(name)
+    decoded_calls: list[tuple[str, str, str]] = []
+    for call in re.finditer(r"\b([A-Za-z_$][\w$]*)\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)", text):
+        function_name, data_name, alphabet_name = call.groups()
+        if function_name not in decoder_names:
+            continue
+        alphabet = scalar_values.get(alphabet_name, "")
+        if len(alphabet) == 16 and len(set(alphabet)) == 16:
+            decoded_calls.append((data_name, alphabet_name, alphabet))
+    if not decoded_calls:
+        return []
+    payload_name, alphabet_name, alphabet = max(decoded_calls, key=lambda item: len(scalar_values.get(item[0], "")))
+    encoded_payload = scalar_values.get(payload_name, "")
+    encoded_key = ""
+    key_name = ""
+    for data_name, other_alphabet_name, other_alphabet in decoded_calls:
+        if data_name == payload_name:
+            continue
+        decoded = custom_alphabet_decode(scalar_values.get(data_name, ""), other_alphabet)
+        if len(decoded) >= 16:
+            encoded_key = scalar_values.get(data_name, "")
+            key_name = data_name
+            alphabet = other_alphabet
+            alphabet_name = other_alphabet_name
+            break
+    blob = custom_alphabet_decode(encoded_payload, alphabet)
+    key = custom_alphabet_decode(encoded_key, alphabet)
+    key = (key + bytes(32))[:32]
+    stage_one = xworm_custom_decrypt(blob, key, sbox) if len(blob) >= 32 else b""
+    if not stage_one or not (stage_one.lstrip().startswith(b"\xef\xbb\xbf") or b"function" in stage_one[:4096] or b"param" in stage_one[:4096]):
+        # Try any 32-byte integer-array key as a resilience path for generated variants.
+        for name, candidate in key_candidates:
+            stage_one = xworm_custom_decrypt(blob, candidate, sbox)
+            if stage_one and (stage_one.lstrip().startswith(b"\xef\xbb\xbf") or b"function" in stage_one[:4096]):
+                key_name = f"{name}(integer-array)"
+                break
+    if not stage_one:
+        return []
+    stage_one = stage_one.lstrip(b"\xef\xbb\xbf")
+    stage_text = stage_one.decode("utf-8", "replace")
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:90]
+    digest = hashlib.sha256(data).hexdigest()
+    handoff_dir = output_dir / f"javascript_xworm_{safe_name}_{digest[:12]}"
+    handoff_dir.mkdir(parents=True, exist_ok=True)
+    decrypted_strings: dict[str, str] = {}
+    for name, candidate in key_candidates:
+        decoded_count = 0
+        for variable, expression in assignments.items():
+            scalar = scalar_values.get(variable, "")
+            compact = re.sub(r"\s+", "", scalar)
+            if len(compact) < 32 or len(compact) % 2 or not re.fullmatch(r"[0-9a-fA-F]+", compact):
+                continue
+            decoded = xworm_custom_decrypt_hex(compact, candidate, sbox)
+            try:
+                decoded_text = decoded.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            if decoded_text and all(char.isprintable() or char in "\r\n\t" for char in decoded_text):
+                decrypted_strings[variable] = decoded_text
+                decoded_count += 1
+        if decoded_count >= 3:
+            tag_key_name, tag_key = name, candidate
+            break
+    reconstructed = stage_text
+    replacement_notes: list[dict[str, str]] = []
+    for match in re.finditer(r"\.split\((\w+)\)\.join\((\w+)\)", stage_text + text):
+        marker_name, filler_name = match.groups()
+        marker = scalar_values.get(marker_name, "")
+        filler = scalar_values.get(filler_name, "")
+        if marker and filler and marker in reconstructed:
+            reconstructed = reconstructed.replace(marker, filler)
+            replacement_notes.append({"marker_variable": marker_name, "marker": marker, "filler_variable": filler_name, "filler_sha256": hashlib.sha256(filler.encode("utf-8", "replace")).hexdigest(), "filler_chars": str(len(filler))})
+    stage_path = handoff_dir / "stage01_decoded_template.ps1"
+    stage_path.write_bytes(stage_one)
+    reconstructed_path = handoff_dir / "stage02_reconstructed.ps1"
+    reconstructed_path.write_text(reconstructed, encoding="utf-8")
+    streams: list[dict[str, Any]] = []
+    controlled_lines = [
+        "Controlled XWorm loader key material. Do not redistribute outside the case.",
+        f"javascript_payload_key_name={key_name}",
+        f"javascript_payload_key_hex={key.hex()}",
+        f"javascript_string_key={tag_key_name}",
+        f"javascript_string_key_hex={tag_key.hex() if tag_key else ''}",
+    ]
+    for stream_name, encoded in re.findall(r"\$([A-Za-z_][\w]*)\s*=\s*Read-StreamConfig\s+'([A-Za-z]+)'", reconstructed):
+        stream_index_match = re.search(r"(\d+)$", stream_name)
+        stream_index = stream_index_match.group(1) if stream_index_match else str(len(streams) + 1)
+        key_match = re.search(r"\$k" + re.escape(stream_index) + r"\s*=\s*([^\r\n;]+)", reconstructed)
+        iv_match = re.search(r"\$v" + re.escape(stream_index) + r"\s*=\s*([^\r\n;]+)", reconstructed)
+        if not (key_match and iv_match):
+            continue
+        key_values = [int(item, 0) for item in re.findall(r"0x[0-9a-fA-F]+|\d+", key_match.group(1))]
+        iv_values = [int(item, 0) for item in re.findall(r"0x[0-9a-fA-F]+|\d+", iv_match.group(1))]
+        stream_key = bytes(key_values)
+        stream_iv = bytes(iv_values)
+        decoded_stream = powershell_base52_decode(encoded)
+        payload = xworm_expand_payload_actual(decoded_stream, stream_key, stream_iv)
+        if not payload:
+            continue
+        extension = ".exe" if payload.startswith(b"MZ") else ".bin"
+        payload_path = handoff_dir / f"{stream_name}_decoded{extension}"
+        payload_path.write_bytes(payload)
+        streams.append({"name": stream_name, "encoded_chars": len(encoded), "decoded_stream_bytes": len(decoded_stream), "payload_bytes": len(payload), "payload_sha256": hashlib.sha256(payload).hexdigest(), "payload_path": str(payload_path), "key": stream_key, "iv": stream_iv, "payload": payload})
+        controlled_lines.append(f"{stream_name}_key_hex={stream_key.hex()}")
+        controlled_lines.append(f"{stream_name}_iv_hex={stream_iv.hex()}")
+    rows: list[dict[str, Any]] = []
+    evidence: dict[str, Any] = {"source_path": relative, "source_sha256": digest, "sbox_variable": sbox_name, "payload_variable": payload_name, "key_variable": key_name, "alphabet_variable": alphabet_name, "alphabet_sha256": hashlib.sha256(alphabet.encode()).hexdigest(), "execution_performed": False, "replacement_notes": replacement_notes, "decrypted_string_preview": decrypted_strings}
+    rows.append({
+        "path": relative,
+        "kind": "javascript_custom_alphabet_xworm_dropper",
+        "transform": "custom-alphabet-decode/custom-aes-like-cbc/keyed-substitution/stream-unxor/utf8-powershell",
+        "payload_variable": payload_name,
+        "key_variable": key_name,
+        "sbox_variable": sbox_name,
+        "encoded_payload_chars": len(encoded_payload),
+        "decoded_template_bytes": len(stage_one),
+        "decoded_template_sha256": hashlib.sha256(stage_one).hexdigest(),
+        "reconstructed_ps1_bytes": len(reconstructed.encode("utf-8")),
+        "reconstructed_ps1_sha256": hashlib.sha256(reconstructed.encode("utf-8")).hexdigest(),
+        "export_path": str(reconstructed_path),
+        "template_export_path": str(stage_path),
+        "decrypted_string_preview": decrypted_strings,
+        "replacement_notes": replacement_notes,
+        "key_sha256": hashlib.sha256(key).hexdigest(),
+        "severity": "critical",
+        "manual_next_step": "The JavaScript dropper was decoded byte-for-byte without execution. Inspect the reconstructed PowerShell and controlled key material; marker replacements were expanded so embedded encoded streams can be reviewed or replayed safely.",
+    })
+    dotnet_rows: list[dict[str, Any]] = []
+    key_candidates_for_vault: list[dict[str, Any]] = []
+    for stream in streams:
+        payload = stream["payload"]
+        dotnet_summary = dotnet_static_summary(payload, relative + "::" + stream["name"])
+        config_row, key_candidate = analyze_xworm_dotnet_config(payload, relative + "::" + stream["name"], output_dir, handoff_dir)
+        if key_candidate:
+            key_candidates_for_vault.append(key_candidate)
+        pe_summary = pe_static_summary(payload)
+        row = {
+            "path": relative,
+            "kind": "powershell_streamconfig_xor_aes_payload",
+            "transform": "custom-base52-decode/xor-rotate-pretransform/aes-128-cbc-pkcs7",
+            "stream_variable": stream["name"],
+            "encoded_chars": stream["encoded_chars"],
+            "decoded_stream_bytes": stream["decoded_stream_bytes"],
+            "payload_bytes": stream["payload_bytes"],
+            "payload_sha256": stream["payload_sha256"],
+            "export_path": stream["payload_path"],
+            "is_pe": payload.startswith(b"MZ"),
+            "dotnet_metadata": dotnet_summary.get("metadata", {}),
+            "dotnet_type_preview": dotnet_summary.get("types", [])[:40],
+            "dotnet_method_preview": dotnet_summary.get("methods", [])[:60],
+            "dotnet_user_string_preview": dotnet_summary.get("user_strings", [])[:80],
+            "pe_summary": pe_summary,
+            "key_sha256": hashlib.sha256(stream["key"]).hexdigest(),
+            "iv_sha256": hashlib.sha256(stream["iv"]).hexdigest(),
+            "severity": "critical",
+            "manual_next_step": "PowerShell Read-StreamConfig payload was statically decoded without reflection or process hollowing. Review .NET metadata and the controlled per-stream key/IV before using it for config or C2 decryption.",
+        }
+        if config_row:
+            row["xworm_config"] = {key: value for key, value in config_row.items() if key != "controlled_key_export"}
+            dotnet_rows.append(config_row)
+        rows.append(row)
+    rows.extend(dotnet_rows)
+    if key_candidates_for_vault:
+        controlled_lines.extend("network_key_phrase=" + item["key_phrase"] for item in key_candidates_for_vault if item.get("key_phrase"))
+        controlled_lines.extend("network_aes_key_hex=" + item["network_key_hex"] for item in key_candidates_for_vault if item.get("network_key_hex"))
+    controlled = handoff_dir / "controlled_key_material.txt"
+    if controlled.exists():
+        existing = controlled.read_text(encoding="utf-8", errors="replace")
+        merged = existing.rstrip("\n") + "\n" + "\n".join(line for line in controlled_lines if line not in existing) + "\n"
+        controlled.write_text(merged, encoding="utf-8")
+    else:
+        controlled.write_text("\n".join(controlled_lines) + "\n", encoding="utf-8")
+    controlled.chmod(0o600)
+    evidence["streams"] = [{key: (value.hex() if isinstance(value, bytes) and key not in {"payload"} else ("<payload bytes>" if key == "payload" else value)) for key, value in stream.items()} for stream in streams]
+    evidence["dotnet_config_rows"] = dotnet_rows
+    evidence["network_key_sha256s"] = [item["network_key_sha256"] for item in key_candidates_for_vault]
+    evidence_path = handoff_dir / "javascript_xworm_evidence.json"
+    evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+    handoff_path.write_text("\n".join([
+        "# XWorm JavaScript analyst handoff",
+        "",
+        "No JavaScript, PowerShell, .NET assembly, or PE payload was executed.",
+        "",
+        f"Source SHA256: `{digest}`",
+        f"Reconstructed PowerShell: `{reconstructed_path}`",
+        f"Payloads decoded: `{len(streams)}`",
+        "",
+        "Inspect `javascript_xworm_evidence.json` for generated-variable provenance, decrypted API strings, marker replacement hashes, payload hashes, .NET metadata and controlled-key locations. `controlled_key_material.txt` and the case-level `controlled_key_vault` are chmod-600 because they contain reusable network/config keys.",
+        "",
+        "For post-infection PCAPs, the recovered `network_key_phrase` maps to `md5(utf8 phrase)` and decrypts frames formatted as ASCII decimal length + NUL + AES-128-ECB ciphertext. If the network job ran before this artifact, place/copy the vault JSON into its output or set `MACDFIR_XWORM_KEYS` to the phrase.",
+    ]), encoding="utf-8")
+    for row in rows:
+        row["controlled_key_export"] = str(controlled)
+        row["evidence_export"] = str(evidence_path)
+        row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def analyze_powershell_layered_loaders(path: Path, data: bytes, relative: str, output_dir: Path) -> list[dict[str, Any]]:
     """Statically decode common layered PowerShell hex/XOR/Base64 loaders.
 
@@ -1677,6 +2536,8 @@ def main() -> int:
     pyc_rows=[]
     python_transform_rows=[]
     powershell_transform_rows=[]
+    javascript_transform_rows=[]
+    dotnet_config_rows=[]
     dotnet_rows=[]
     macho_rows=[]
     script_rows=[]
@@ -1704,6 +2565,9 @@ def main() -> int:
                 item["path"] = relative
                 import_rows.append(item)
             dotnet_rows.extend(analyze_dotnet(path, data, relative))
+            config_row, _key_candidate = analyze_xworm_dotnet_config(data, relative, output_dir)
+            if config_row:
+                dotnet_config_rows.append(config_row)
         elif kind == "apk":
             info, imports = analyze_apk(path)
             row.update(info)
@@ -1752,6 +2616,7 @@ def main() -> int:
                 xor_rows.append(item)
         python_transform_rows.extend(analyze_python_source_transforms(path, data, relative, output_dir))
         powershell_transform_rows.extend(analyze_powershell_layered_loaders(path, data, relative, output_dir))
+        javascript_transform_rows.extend(analyze_xworm_javascript_loader(path, data, relative, output_dir))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -1781,6 +2646,8 @@ def main() -> int:
         "reverse_dotnet.jsonl": dotnet_rows,
         "reverse_python_transforms.jsonl": python_transform_rows,
         "reverse_powershell_transforms.jsonl": powershell_transform_rows,
+        "reverse_javascript_transforms.jsonl": javascript_transform_rows,
+        "reverse_dotnet_config.jsonl": dotnet_config_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,
         "reverse_shell_decoded.jsonl": shell_decoded_rows,
@@ -1788,7 +2655,7 @@ def main() -> int:
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
     write_reverse_handoff(output_dir, file_rows, macho_rows, script_rows, shell_decoded_rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "powershell_transform_rows": len(powershell_transform_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "powershell_transform_rows": len(powershell_transform_rows), "javascript_transform_rows": len(javascript_transform_rows), "dotnet_config_rows": len(dotnet_config_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0

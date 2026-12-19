@@ -23,6 +23,8 @@ OUTPUT_TABLES = {
     "reverse_dotnet.jsonl": ("reverse_dotnet", ".NET Assembly Metadata"),
     "reverse_python_transforms.jsonl": ("reverse_python_transforms", "Python Obfuscation Payloads"),
     "reverse_powershell_transforms.jsonl": ("reverse_powershell_transforms", "PowerShell Layered Loader Payloads"),
+    "reverse_javascript_transforms.jsonl": ("reverse_javascript_transforms", "JavaScript Loader Transforms"),
+    "reverse_dotnet_config.jsonl": ("reverse_dotnet_config", ".NET Malware Static Config"),
     "reverse_macho.jsonl": ("reverse_macho", "Mach-O Static Analysis"),
     "reverse_script_behavior.jsonl": ("reverse_script_behavior", "Script/Dropper Behavior"),
     "reverse_shell_decoded.jsonl": ("reverse_shell_decoded", "Statically Decoded Shell Payloads"),
