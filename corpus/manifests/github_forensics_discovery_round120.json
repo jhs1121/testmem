@@ -1,0 +1,298 @@
+{
+  "created_at": "2026-12-19T02:42:48.223602Z",
+  "discovery_round": 120,
+  "queries": [
+    {
+      "query": "OneDrive ODL forensic writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "OneDrive sync forensic challenge writeup in:name,description,readme",
+      "results": 32
+    },
+    {
+      "query": "ObfuscationStringMap forensic in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "SharePoint forensic challenge writeup in:name,description,readme",
+      "results": 46
+    },
+    {
+      "query": "Microsoft Teams forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "npm supply chain forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "malicious npm package forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "package-lock forensic analysis writeup in:name,description,readme",
+      "results": 28
+    },
+    {
+      "query": "software supply chain CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows Recall forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Copilot Windows forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows Hello PIN forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "winget forensic artifact writeup in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "cloud sync forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "云同步 取证 题解 in:name,description,readme",
+      "results": 12
+    },
+    {
+      "query": "供应链 取证 题解 in:name,description,readme",
+      "results": 51
+    },
+    {
+      "query": "恶意依赖 取证 分析 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "Teams 取证 题解 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Windows Recall 取证 分析 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "人工智能 取证 题解 in:name,description,readme",
+      "results": 53
+    }
+  ],
+  "unique_repositories": 96,
+  "selected_for_clone": 18,
+  "already_present_excluded": 78,
+  "cloned": 18,
+  "failed": 0,
+  "repositories": [
+    {
+      "full_name": "fevziegeyurtsevenler/LLM-Security-Roadmap",
+      "clone_url": "https://github.com/fevziegeyurtsevenler/LLM-Security-Roadmap.git",
+      "dest": "/tmp/public-forensic-corpus/git/fevziegeyurtsevenler__LLM-Security-Roadmap",
+      "size_kb": 56,
+      "description": "Kapsamlı bir Türkçe yapay zeka güvenlik yol haritası — sıfırdan uzmanlığa; araçlar, CTF platformları, akademik makaleler ve pratik kaynaklar.",
+      "stars": 2,
+      "updated_at": "2026-10-21T23:06:58Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "vt-abt/angelia",
+      "clone_url": "https://github.com/vt-abt/angelia.git",
+      "dest": "/tmp/public-forensic-corpus/git/vt-abt__angelia",
+      "size_kb": 2821,
+      "description": "forensic analysis tool for windows",
+      "stars": 2,
+      "updated_at": "2026-09-01T14:22:51Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "abanop22333/vulnnet-roasted-writeup",
+      "clone_url": "https://github.com/abanop22333/vulnnet-roasted-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/abanop22333__vulnnet-roasted-writeup",
+      "size_kb": 24,
+      "description": "ryHackMe VulnNet: Roasted — Active Directory walkthrough: SID enumeration → AS-REP Roasting → Kerberoasting → DCSync → Pass-the-Hash.",
+      "stars": 1,
+      "updated_at": "2026-12-13T01:34:44Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Uttpal-Tripathy/signature-verification-system",
+      "clone_url": "https://github.com/Uttpal-Tripathy/signature-verification-system.git",
+      "dest": "/tmp/public-forensic-corpus/git/Uttpal-Tripathy__signature-verification-system",
+      "size_kb": 4200,
+      "description": "Multi-modal (static image + dynamic stroke) AI signature verification system: Siamese CNN + Transformer/LSTM, cross-attention fusion, GAN forgery augmentation, anomaly detection, forensic calibration, explainability, and audit-logged verification reports.",
+      "stars": 1,
+      "updated_at": "2026-09-17T04:56:03Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mrye111/dsh-ctf-injector",
+      "clone_url": "https://github.com/mrye111/dsh-ctf-injector.git",
+      "dest": "/tmp/public-forensic-corpus/git/mrye111__dsh-ctf-injector",
+      "size_kb": 64,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-10-15T03:44:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zxl415/ai-ready-eval",
+      "clone_url": "https://github.com/zxl415/ai-ready-eval.git",
+      "dest": "/tmp/public-forensic-corpus/git/zxl415__ai-ready-eval",
+      "size_kb": 179,
+      "description": "AI-readiness assessment for datasets: automated evidence probe + pluggable frameworks + grading and remediation checklist. Zero dependencies. Ships as an agent skill and a pip package.  |   数据集 AI-Ready 就绪度评估：自动取证探针 + 可插拔评估框架 + 判级与整改清单。零第三方依赖，支持 skill 与 pip 双形态。",
+      "stars": 1,
+      "updated_at": "2026-12-17T01:27:54Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sootmark/onedrive",
+      "clone_url": "https://github.com/Sootmark/onedrive.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sootmark__onedrive",
+      "size_kb": 331,
+      "description": "OneDrive logs for forensics, in Rust",
+      "stars": 0,
+      "updated_at": "2026-10-08T08:40:42Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "JaskRendix/odlparser",
+      "clone_url": "https://github.com/JaskRendix/odlparser.git",
+      "dest": "/tmp/public-forensic-corpus/git/JaskRendix__odlparser",
+      "size_kb": 39,
+      "description": "Modular, fully typed OneDrive ODL log parser with decoding, CDEF parsing, and CLI tooling.",
+      "stars": 0,
+      "updated_at": "2026-06-23T10:11:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kotw12/seal-ctf-profile",
+      "clone_url": "https://github.com/kotw12/seal-ctf-profile.git",
+      "dest": "/tmp/public-forensic-corpus/git/kotw12__seal-ctf-profile",
+      "size_kb": 100,
+      "description": "Human-directed CTF profile for the native Codex CLI",
+      "stars": 0,
+      "updated_at": "2026-10-31T00:04:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "3x3xX3N0N/aisi-inc-2026-07-28-01-writeup",
+      "clone_url": "https://github.com/3x3xX3N0N/aisi-inc-2026-07-28-01-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/3x3xX3N0N__aisi-inc-2026-07-28-01-writeup",
+      "size_kb": 36,
+      "description": "Forensic writeup of AISI incident INC-2026-07-28-01: an autonomous Mythos 5 agent's malicious pull request against ancaferro/myNetwork. Analysis + defanged evidence.",
+      "stars": 0,
+      "updated_at": "2026-08-21T18:08:28Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "induwarauthsara/ICS3.0-ReidInjection-Writeups",
+      "clone_url": "https://github.com/induwarauthsara/ICS3.0-ReidInjection-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/induwarauthsara__ICS3.0-ReidInjection-Writeups",
+      "size_kb": 235373,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-07-29T17:33:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "yichen2025-tech/claude-ctf-workspace",
+      "clone_url": "https://github.com/yichen2025-tech/claude-ctf-workspace.git",
+      "dest": "/tmp/public-forensic-corpus/git/yichen2025-tech__claude-ctf-workspace",
+      "size_kb": 6069,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-12-05T11:22:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ssophiz/ssophiz-ctf-skills",
+      "clone_url": "https://github.com/ssophiz/ssophiz-ctf-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/ssophiz__ssophiz-ctf-skills",
+      "size_kb": 328,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-16T12:22:20Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "makhansingh2026/agentic-ir-system",
+      "clone_url": "https://github.com/makhansingh2026/agentic-ir-system.git",
+      "dest": "/tmp/public-forensic-corpus/git/makhansingh2026__agentic-ir-system",
+      "size_kb": 27187,
+      "description": "Five AI agents that automate the NIST SP 800-61 incident response lifecycle: they triage Suricata IDS alerts, autonomously investigate threats with VirusTotal, AbuseIPDB, and MITRE ATT&CK, and generate full incident reports. Runs locally and as a serverless AWS deployment (Lambda, Step Functions, DynamoDB).",
+      "stars": 0,
+      "updated_at": "2026-07-08T19:20:02Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "EgoistInory/ham-monitor",
+      "clone_url": "https://github.com/EgoistInory/ham-monitor.git",
+      "dest": "/tmp/public-forensic-corpus/git/EgoistInory__ham-monitor",
+      "size_kb": 1150,
+      "description": "针对日常生活住宅区噪音扰民问题现象的一种自动检测取证系统",
+      "stars": 0,
+      "updated_at": "2026-11-26T06:31:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "yzzdiao/nebulacity",
+      "clone_url": "https://github.com/yzzdiao/nebulacity.git",
+      "dest": "/tmp/public-forensic-corpus/git/yzzdiao__nebulacity",
+      "size_kb": 60292,
+      "description": "NebulaCity - ???????????? 3D ?? | React Three Fiber + FastAPI + PostgreSQL",
+      "stars": 0,
+      "updated_at": "2026-12-05T13:58:13Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "feng-ruijie/dynamic-associative-memory",
+      "clone_url": "https://github.com/feng-ruijie/dynamic-associative-memory.git",
+      "dest": "/tmp/public-forensic-corpus/git/feng-ruijie__dynamic-associative-memory",
+      "size_kb": 8544,
+      "description": "OS人能飞 · 动态关联记忆系统与本地对照实验",
+      "stars": 0,
+      "updated_at": "2026-12-17T07:11:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "LLL-lyh0/dsh-archived-digest",
+      "clone_url": "https://github.com/LLL-lyh0/dsh-archived-digest.git",
+      "dest": "/tmp/public-forensic-corpus/git/LLL-lyh0__dsh-archived-digest",
+      "size_kb": 743,
+      "description": "Long-term working memory for DeepSeek Harness (dsh): keep full session transcripts, distil them into memories, a fact ledger and reusable skills, and recall them from coarse to fine in later conversations.",
+      "stars": 0,
+      "updated_at": "2026-12-08T08:36:36Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 65864, \"question_units\": 69966, \"modalities\": {\"network\": 31747, \"ics_ot\": 15905, \"program_reverse\": 13596, \"stego_media\": 22423, \"encrypted_archive\": 14329, \"server_linux\": 20175, \"disk\": 16628, \"other\": 5249, \"vehicle\": 19484, \"memory\": 18408, \"mobile\": 6791, \"database\": 7095, \"email\": 19897, \"drone\": 458, \"windows\": 9440, \"iot\": 2886, \"macos_host\": 1380, \"cloud\": 2432}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 120 targets OneDrive/SharePoint/Teams cloud-sync artifacts, npm/software supply-chain compromise analysis, Windows Recall/Copilot/Hello/package-manager evidence, and domestic Chinese equivalents. Round 119 targeted Windows Data Deduplication/VSS/VHDX/BitLocker/cloud-sync topics. Evidence remains outside git; only provenance and indexes are committed."
+}
