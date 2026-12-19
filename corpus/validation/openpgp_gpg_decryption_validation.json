@@ -1,0 +1,19 @@
+{
+  "name": "synthetic OpenPGP private-key decryption handoff",
+  "fixture": "ephemeral generated RSA2048 key + encrypted document payload",
+  "status": "passed",
+  "tests": [
+    "direct private-key import and decrypt",
+    "metadata-only handoff without secret key",
+    "case decrypt_container integration and child plaintext import"
+  ],
+  "manual_handoff_properties": [
+    "recipient key IDs in pgp_list_only.txt",
+    "controlled isolated GNUPGHOME",
+    "private-key import hashes but no passphrases",
+    "manual gpg command shape",
+    "decrypted output path/size/SHA256/magic",
+    "no plaintext inferred unless gpg exits successfully"
+  ],
+  "notes": "Generated fixture plaintext intentionally starts with PK and includes flag{pgp_test}; decryption validated byte-for-byte. Metadata-only path preserves recipient key IDs for manual key recovery, matching Open Wound-style GPG workflows."
+}

@@ -195,6 +195,13 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             return "ad_graph_dataset", {"layout": "bloodhound_json"}
     if suffix in {".kdbx", ".kdb"}:
         return "encrypted_container", {"extension": suffix, "detection": "keepass-database-suffix", "possible_types": ["KeePass KDBX"]}
+    try:
+        head = path.read_bytes()[:4096]
+    except OSError:
+        head = b""
+    if suffix in {".gpg", ".pgp"} or b"-----BEGIN PGP MESSAGE-----" in head:
+        if b"-----BEGIN PGP PRIVATE KEY BLOCK-----" not in head and b"-----BEGIN PGP PUBLIC KEY BLOCK-----" not in head:
+            return "encrypted_container", {"extension": suffix, "detection": "openpgp-message", "possible_types": ["OpenPGP/GPG encrypted message"]}
     if suffix in {".hc", ".tc", ".vc", ".crypt", ".encrypted", ".age"} or not suffix:
         try:
             sample = path.read_bytes()[:1024 * 1024]

@@ -11,6 +11,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .age_forensics import analyze_age_file, is_age_file
 from .openssl_enc_forensics import analyze_openssl_encrypted_file, looks_like_openssl_encrypted
+from .pgp_forensics import analyze_pgp_encrypted_file, looks_like_pgp_encrypted
 from .toolchain import tool_python
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
@@ -60,12 +61,51 @@ def decrypt_container(
     The password is passed only through stdin and is never written to job results,
     audit rows, command lines, or artifact storage.
     """
-    if not password:
-        raise ValueError("必须提供加密容器口令；口令只通过 stdin 传递，不会写入案件")
     evidence = get_evidence(case_path, evidence_id)
     source = Path(evidence["path"]).expanduser().resolve()
     if not source.is_file():
         raise RuntimeError("加密容器必须是单个文件")
+    if looks_like_pgp_encrypted(source):
+        conn = connect(case_path)
+        case_id = get_case_id(conn)
+        job_id = create_job(conn, case_id, "encrypted:analyze-decrypt-pgp-file", evidence_id)
+        root = Path(case_path).expanduser().resolve()
+        output_dir = root / "artifacts" / f"job_{job_id}"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        update_job(conn, job_id, status="running", progress=20, message="解析 OpenPGP 元数据并尝试使用本地私钥解密")
+        pgp_result = analyze_pgp_encrypted_file(source, output_dir, passphrase=password or "", max_plaintext=max_decrypted_bytes)
+        rows_path = Path(str(pgp_result["rows_path"]))
+        handoff_path = Path(str(pgp_result["handoff_path"]))
+        child_id = None
+        if pgp_result.get("status") == "decrypted" and pgp_result.get("output_path"):
+            child = import_evidence(case_path, str(pgp_result["output_path"]), label=f"{evidence.get('label') or source.name} · OpenPGP明文")
+            child_id = int(child["id"])
+        artifact_ids = []
+        for artifact_type, parser, name, artifact_path, metadata in [
+            ("pgp_encrypted_file", "pgp-forensics", "OpenPGP Encrypted File Analysis", rows_path, {"pgp_status": pgp_result.get("status"), "child_evidence_id": child_id}),
+            ("analyst_handoff", "pgp-forensics", "OpenPGP Analyst Handoff", handoff_path, {"pgp_status": pgp_result.get("status")}),
+        ]:
+            cur = conn.execute(
+                "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (case_id, evidence_id, job_id, artifact_type, parser, name, 1, str(artifact_path), utc_now(), json.dumps(metadata, ensure_ascii=False)),
+            )
+            artifact_ids.append(int(cur.lastrowid))
+        conn.commit()
+        triage_summary: dict[str, Any] = {}
+        if recursive and child_id:
+            try:
+                from .triage import triage_evidence
+                child_result = triage_evidence(case_path, child_id, execute=True, depth=1)
+                triage_summary = {"category": child_result.get("category"), "artifact_count": child_result.get("artifact_count"), "errors": child_result.get("errors", [])}
+            except Exception as exc:
+                triage_summary = {"error": str(exc)[-1000:]}
+        result = {"job_id": job_id, "status": "completed", "artifact_ids": artifact_ids, "container_kind": "openpgp-message", "pgp_status": pgp_result.get("status"), "child_evidence_id": child_id, "decrypted_size_bytes": pgp_result.get("output_size", 0), "recursive_triage": triage_summary, "handoff_path": str(handoff_path), "authentication": "GnuPG secret-key decryption; plaintext not inferred unless gpg exits successfully"}
+        message = "OpenPGP 解密与分流完成" if pgp_result.get("status") == "decrypted" else "OpenPGP 元数据与人工接手包已生成"
+        update_job(conn, job_id, status="completed", progress=100, message=message, result=result)
+        audit(conn, "pgp_file.analyze", {"job_id": job_id, "pgp_status": pgp_result.get("status"), "child_evidence_id": child_id})
+        return result
+    if not password:
+        raise ValueError("必须提供加密容器口令；口令只通过 stdin 传递，不会写入案件")
     if is_age_file(source):
         conn = connect(case_path)
         case_id = get_case_id(conn)
