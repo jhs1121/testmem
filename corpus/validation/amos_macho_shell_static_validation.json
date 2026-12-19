@@ -1,0 +1,84 @@
+{
+  "validated_at": "2026-12-19T11:10:00+08:00",
+  "implementation": [
+    "Parses thin and universal Mach-O files offline, including x86_64/arm64 slices, dylibs, sections/entropy, UUIDs, signatures and low-import/high-entropy packing leads without executing samples",
+    "Statically analyzes shell/zsh droppers and resolves safe scalar assignments, printf-octal strings, arrays and arithmetic-derived values without eval or shell execution",
+    "Handles AMOS-style xxd hex -> OpenSSL AES-128-CTR -> gzip payload chains only when all parameters are statically resolved; decoded payloads are exported and recursively scanned for URLs, curl/xattr/chmod behavior and custom headers",
+    "Writes reverse_analyst_handoff.md/json with original hashes, decoded hashes, transform chain, endpoints, export filenames and manual next steps; derived key material is written only to a chmod-600 CONTROLLED_KEY file"
+  ],
+  "public_sample": {
+    "name": "Malware-Traffic-Analysis 2026-09-10 AMOS Stealer infection artifacts",
+    "path": "/tmp/mta-amos/files/2026-09-10-files-from-AMOS-Stealer-infection",
+    "archive_password": "infected_20260910 (publicly documented by MTA; used only to extract local sample zip)",
+    "validation_command": "PYTHONPATH=sidecar python3 sidecar/macdfir_sidecar/reverse_worker.py <extracted-files> /tmp/amos-reverse-final",
+    "results": {
+      "files": 8,
+      "macho_rows": 6,
+      "script_behavior_rows": 6,
+      "shell_decoded_rows": 1,
+      "errors": 0,
+      "decoded_payload_sha256": "d7019e8f9f98367542a9638a747c52c13e2cb869fecc2708b56460f27104d73a",
+      "decoded_payload_bytes": 1273,
+      "transform": "shell-var-resolution/shell-arithmetic/md5-key/xxd-reverse/aes-128-ctr/gunzip",
+      "controlled_key_file_mode": "0o600",
+      "decoded_urls": [
+        "https://kernel-87.com/zyeMb6slon_3VWVlkSkdiJurcyhY5cFNtchnavRnMgU/cleaner3/update",
+        "https://node-slate.com/api/metrics/run?event=pasted"
+      ],
+      "decoded_tmp_paths": [
+        "/tmp/.hkitfxme"
+      ],
+      "decoded_behaviors": [
+        "curl_download_to_hidden_or_tmp_file",
+        "xattr_clear_quarantine_or_metadata",
+        "chmod_executable_drop",
+        "printf_octal_string_obfuscation",
+        "shell_execution_or_command_substitution",
+        "custom_http_headers_or_c2_tokens"
+      ]
+    },
+    "macho_highlights": [
+      {
+        "path": "com.apple.accountsd/AccountsHelper",
+        "sha256": "2c35ef36023cefbd1e24699ecdd6f5d6ed63e86c83bc2bd8afc0e24a69ed8dcc",
+        "architectures": null,
+        "max_section_entropy": 7.4274,
+        "undefined_import_count": 114
+      },
+      {
+        "path": "com.apple.accountsd/AccountsHelper",
+        "sha256": "2c35ef36023cefbd1e24699ecdd6f5d6ed63e86c83bc2bd8afc0e24a69ed8dcc",
+        "architectures": null,
+        "max_section_entropy": 7.5727,
+        "undefined_import_count": 114
+      },
+      {
+        "path": "com.apple.metadata.mds/mdworker_shared",
+        "sha256": "b9c4a4007b95504bf34e18fa81142556de9cdf28f3018fdf9c42b0b559d61a4d",
+        "architectures": null,
+        "max_section_entropy": 6.3376,
+        "undefined_import_count": 103
+      },
+      {
+        "path": "com.apple.metadata.mds/mdworker_shared",
+        "sha256": "b9c4a4007b95504bf34e18fa81142556de9cdf28f3018fdf9c42b0b559d61a4d",
+        "architectures": null,
+        "max_section_entropy": 6.7812,
+        "undefined_import_count": 103
+      }
+    ]
+  },
+  "tests": {
+    "focused": "4 passed in test_reverse_macho_script.py",
+    "synthetic_integration": "validates thin Mach-O metadata, universal/packer behavior tags, AMOS-like shell behavior extraction, static AES-CTR/gzip decode byte equality, controlled key file mode 0600, and recursive URL/curl behavior extraction"
+  },
+  "cryptographic_caveats": [
+    "The OpenSSL key is deterministically derived from script contents; it is treated as controlled malware-analysis key material even though it is not a victim secret.",
+    "AES-CTR has no authentication tag. Byte equality with the compressed plaintext and coherent shell script structure validate this sample, but rows remain offline static evidence rather than proof of execution."
+  ],
+  "remaining_gaps": [
+    "Does not execute or dynamically instrument Mach-O binaries.",
+    "Does not fully decompile packed/encrypted high-entropy sections; exports offsets/entropy/imports for disassembler continuation.",
+    "Shell decoder is deliberately narrow and does not evaluate arbitrary shell syntax, command substitution, network fetches or eval."
+  ]
+}

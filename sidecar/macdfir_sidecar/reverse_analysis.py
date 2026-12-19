@@ -22,6 +22,9 @@ OUTPUT_TABLES = {
     "python_bytecode.jsonl": ("python_bytecode", "Python Bytecode Code Objects"),
     "reverse_dotnet.jsonl": ("reverse_dotnet", ".NET Assembly Metadata"),
     "reverse_python_transforms.jsonl": ("reverse_python_transforms", "Python Obfuscation Payloads"),
+    "reverse_macho.jsonl": ("reverse_macho", "Mach-O Static Analysis"),
+    "reverse_script_behavior.jsonl": ("reverse_script_behavior", "Script/Dropper Behavior"),
+    "reverse_shell_decoded.jsonl": ("reverse_shell_decoded", "Statically Decoded Shell Payloads"),
 }
 
 

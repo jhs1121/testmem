@@ -90,6 +90,7 @@ OUTPUT_TABLES = {
     "network_sliver_c2.jsonl": "network_sliver_c2",
     "network_havoc_c2.jsonl": "network_havoc_c2",
     "network_malware_family_traffic.jsonl": "network_malware_family_traffic",
+    "network_webmail_investigation.jsonl": "network_webmail_investigation",
     "network_netsupport_rat.jsonl": "network_netsupport_rat",
     "network_nbns.jsonl": "network_nbns",
     "network_browser_protocol.jsonl": "network_browser_protocol",

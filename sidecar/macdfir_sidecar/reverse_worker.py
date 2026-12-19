@@ -7,9 +7,12 @@ import hashlib
 import marshal
 import types
 import contextlib
+import ast
+import gzip
 import math
 import re
 import sys
+import struct
 import zipfile
 import zlib
 from email import policy
@@ -49,7 +52,7 @@ ASCII_RE = re.compile(rb"[ -~]{4,}")
 URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 INTERESTING_TOKENS = ("http", "ftp", "flag{", "password", "passwd", "secret", "token", "apikey", "api_key", "key", "cmd", "powershell", "bash", "curl", "wget", "socket", "connect", "xor", "decrypt", "encrypt", ".dll", ".exe", "\\", "/")
-ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ".ps1", ".bat", ".cmd", ".vbs", ".js", ".py", ".pyc", ".sh"}
+ANALYSIS_EXTENSIONS = {".exe", ".dll", ".sys", ".apk", ".elf", ".so", ".bin", ".pdf", ".docx", ".xlsx", ".pptx", ".eml", ".ics", ".ps1", ".bat", ".cmd", ".vbs", ".js", ".py", ".pyc", ".sh", ".zsh", ".plist"}
 MAX_FILE_BYTES = 100 * 1024 * 1024
 MAX_XOR_BYTES = 256 * 1024
 
@@ -138,6 +141,10 @@ def kind_for(path: Path, data: bytes) -> str:
         return "pe"
     if data.startswith(b"\x7fELF"):
         return "elf"
+    if data[:4] in {b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca", b"\xbf\xba\xfe\xca"}:
+        return "macho"
+    if suffix == ".plist":
+        return "plist"
     if suffix == ".apk" or (data.startswith(b"PK\x03\x04") and suffix == ".apk"):
         return "apk"
     if data.startswith(b"%PDF"):
@@ -282,6 +289,515 @@ def analyze_pe(path: Path, data: bytes) -> tuple[dict[str, Any], list[dict[str, 
     except Exception as exc:
         info["error"] = str(exc)[:500]
     return info, imports
+
+MACHO_CPU_TYPES = {0x01000007: "x86_64", 0x0100000C: "arm64", 0x00000007: "x86", 0x0000000C: "arm"}
+MACHO_FILE_TYPES = {1: "object", 2: "executable", 6: "dylib", 8: "bundle", 10: "dylinker", 11: "kext_bundle"}
+MACHO_DYLIB_COMMANDS = {0xC: "load_dylib", 0xD: "id_dylib", 0x18: "load_weak_dylib", 0x1F: "reexport_dylib", 0x80000018: "load_upward_dylib", 0x8000001F: "reexport_dylib"}
+MACHO_FLAG_NAMES = ((0x1, "noundefs"), (0x4, "dyldlink"), (0x2000, "twolevel"), (0x100000, "binds_to_weak"), (0x200000, "pie"), (0x400000, "dead_strippable"))
+
+
+def cstring(data: bytes, offset: int, limit: int = 512) -> str:
+    if offset < 0 or offset >= len(data):
+        return ""
+    end = data.find(b"\x00", offset, min(len(data), offset + limit))
+    if end < 0:
+        end = min(len(data), offset + limit)
+    return data[offset:end].decode("utf-8", "replace")
+
+
+def parse_macho_slice(data: bytes, base_offset: int = 0, size: int = 0) -> dict[str, Any]:
+    if base_offset + 28 > len(data):
+        return {"error": "truncated Mach-O header"}
+    magic = data[base_offset:base_offset + 4]
+    if magic in {b"\xcf\xfa\xed\xfe", b"\xcf\xfa\xed\xfe"}:
+        endian, is64 = "<", True
+    elif magic in {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe"}:
+        endian, is64 = "<", False
+    elif magic in {b"\xfe\xed\xfa\xcf"}:
+        endian, is64 = ">", True
+    elif magic in {b"\xfe\xed\xfa\xce"}:
+        endian, is64 = ">", False
+    else:
+        return {"error": "not a thin Mach-O slice"}
+    header_format = endian + ("IIIIIIII" if is64 else "IIIIIII")
+    try:
+        header = struct.unpack_from(header_format, data, base_offset)
+    except struct.error:
+        return {"error": "truncated Mach-O header fields"}
+    _, cpu_type, cpu_subtype, filetype, ncmds, sizeofcmds, flags = header[:7]
+    pos = base_offset + (32 if is64 else 28)
+    end_commands = min(len(data), pos + sizeofcmds)
+    dylibs: list[dict[str, Any]] = []
+    sections: list[dict[str, Any]] = []
+    uuid = ""
+    entry_offset = ""
+    cryptid = 0
+    symtab = None
+    code_signature = {}
+    build_version = {}
+    command_kinds: dict[str, int] = {}
+    for _index in range(min(ncmds, 2000)):
+        if pos + 8 > end_commands:
+            break
+        try:
+            cmd, cmdsize = struct.unpack_from(endian + "II", data, pos)
+        except struct.error:
+            break
+        if cmdsize < 8 or pos + cmdsize > len(data) + 8:
+            break
+        command_kinds[hex(cmd)] = command_kinds.get(hex(cmd), 0) + 1
+        if cmd in MACHO_DYLIB_COMMANDS and cmdsize >= 24:
+            try:
+                name_offset = struct.unpack_from(endian + "I", data, pos + 8)[0]
+                name = cstring(data, pos + name_offset)
+                if name and name not in [row["name"] for row in dylibs]:
+                    dylibs.append({"name": name, "command": MACHO_DYLIB_COMMANDS[cmd]})
+            except struct.error:
+                pass
+        elif cmd in {0x19, 0x1}:  # LC_SEGMENT_64 / LC_SEGMENT
+            is_segment64 = cmd == 0x19
+            try:
+                if is_segment64:
+                    seg = struct.unpack_from(endian + "16sQQQQiiII", data, pos + 8)
+                    segname, _vmaddr, _vmsize, _fileoff, _filesize, _maxprot, _initprot, nsects, _segflags = seg
+                    section_pos = pos + 72
+                    section_size = 80
+                    section_format = endian + "16s16sQQIIIIIIII"
+                else:
+                    seg = struct.unpack_from(endian + "16sIIIIiiII", data, pos + 8)
+                    segname, _vmaddr, _vmsize, _fileoff, _filesize, _maxprot, _initprot, nsects, _segflags = seg
+                    section_pos = pos + 56
+                    section_size = 68
+                    section_format = endian + "16s16sIIIIIIIII"
+                segment_name = segname.rstrip(b"\x00").decode("utf-8", "replace")
+                for section_index in range(min(nsects, 200)):
+                    if section_pos + section_size > len(data):
+                        break
+                    values = struct.unpack_from(section_format, data, section_pos)
+                    sectname = values[0].rstrip(b"\x00").decode("utf-8", "replace")
+                    secseg = values[1].rstrip(b"\x00").decode("utf-8", "replace")
+                    if is_segment64:
+                        _addr, secsize, secoffset = values[2], values[3], values[4]
+                        secflags = values[8]
+                    else:
+                        _addr, secsize, secoffset = values[2], values[3], values[4]
+                        secflags = values[8]
+                    section_bytes = data[base_offset + secoffset:base_offset + secoffset + min(secsize, 1024 * 1024)] if secoffset < len(data) else b""
+                    sections.append({"segment": secseg or segment_name, "section": sectname, "offset": base_offset + secoffset, "size": int(secsize), "entropy": entropy(section_bytes), "flags": hex(secflags)})
+                    section_pos += section_size
+            except (struct.error, ValueError):
+                pass
+        elif cmd == 0x1B and cmdsize >= 24:
+            uuid_bytes = data[pos + 8:pos + 24]
+            uuid = uuid_bytes.hex()
+        elif cmd == 0x80000028 and cmdsize >= 24:
+            try:
+                entry = struct.unpack_from(endian + "Q", data, pos + 8)[0]
+                entry_offset = hex(entry)
+            except struct.error:
+                pass
+        elif cmd in {0x21, 0x2C} and cmdsize >= 20:
+            try:
+                cryptid = struct.unpack_from(endian + "I", data, pos + 16)[0]
+            except struct.error:
+                pass
+        elif cmd == 0x2 and cmdsize >= 24:
+            try:
+                symoff, nsyms, stroff, strsize = struct.unpack_from(endian + "IIII", data, pos + 8)
+                symtab = (symoff, nsyms, stroff, strsize)
+            except struct.error:
+                pass
+        elif cmd == 0x1D and cmdsize >= 16:
+            try:
+                sigoff, sigsize = struct.unpack_from(endian + "II", data, pos + 8)
+                code_signature = {"offset": base_offset + sigoff, "size": sigsize}
+            except struct.error:
+                pass
+        elif cmd == 0x32 and cmdsize >= 24:
+            try:
+                platform, minos, sdk, ntools = struct.unpack_from(endian + "IIII", data, pos + 8)
+                build_version = {"platform": platform, "minos_raw": hex(minos), "sdk_raw": hex(sdk), "tool_count": ntools}
+            except struct.error:
+                pass
+        pos += cmdsize
+    undefined_symbols: list[str] = []
+    if symtab:
+        symoff, nsyms, stroff, strsize = symtab
+        item_size = 16 if is64 else 12
+        nlist_format = endian + ("IBBHQ" if is64 else "IBBHI")
+        for index in range(min(nsyms, 20000)):
+            item_pos = base_offset + symoff + index * item_size
+            if item_pos + item_size > len(data):
+                break
+            try:
+                values = struct.unpack_from(nlist_format, data, item_pos)
+            except struct.error:
+                break
+            n_strx, n_type, n_sect = values[0], values[1], values[2]
+            if n_strx <= 0 or n_strx >= strsize or not (n_type & 0x01) or n_sect != 0:
+                continue
+            name = cstring(data, base_offset + stroff + n_strx, 256).lstrip("_")
+            if name and name not in undefined_symbols:
+                undefined_symbols.append(name)
+    section_entropy_values = [float(row.get("entropy") or 0) for row in sections if row.get("size", 0) > 1024]
+    return {
+        "cpu_type": MACHO_CPU_TYPES.get(cpu_type, hex(cpu_type)),
+        "cpu_subtype": hex(cpu_subtype),
+        "filetype": MACHO_FILE_TYPES.get(filetype, hex(filetype)),
+        "bits": 64 if is64 else 32,
+        "flags": [name for bit, name in MACHO_FLAG_NAMES if flags & bit],
+        "ncmds": int(ncmds),
+        "dylibs": dylibs,
+        "dylib_names": [row["name"] for row in dylibs],
+        "sections": sections[:100],
+        "section_count": len(sections),
+        "uuid_hex": uuid,
+        "entry_offset": entry_offset,
+        "encrypted_cryptid": cryptid,
+        "code_signature": code_signature,
+        "build_version": build_version,
+        "undefined_imports": undefined_symbols[:1000],
+        "undefined_import_count": len(undefined_symbols),
+        "max_section_entropy": max(section_entropy_values) if section_entropy_values else 0,
+        "slice_offset": base_offset,
+        "slice_size": size,
+    }
+
+
+def analyze_macho(data: bytes) -> dict[str, Any]:
+    info: dict[str, Any] = {"macho_format": "thin", "architectures": []}
+    slices: list[tuple[int, int, str]] = []
+    if data[:4] in {b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"} and len(data) >= 8:
+        is64fat = data[:4] == b"\xca\xfe\xba\xbf"
+        nfat = struct.unpack_from(">I", data, 4)[0]
+        arch_size = 32 if is64fat else 20
+        for index in range(min(nfat, 32)):
+            pos = 8 + index * arch_size
+            if pos + arch_size > len(data):
+                break
+            if is64fat:
+                cputype, _subtype, offset, size, _align, _reserved = struct.unpack_from(">IIQQII", data, pos)
+            else:
+                cputype, _subtype, offset, size, _align = struct.unpack_from(">IIIII", data, pos)
+            slices.append((int(offset), int(size), MACHO_CPU_TYPES.get(cputype, hex(cputype))))
+        info["macho_format"] = "universal"
+    else:
+        slices.append((0, len(data), ""))
+    for offset, size, arch in slices:
+        parsed = parse_macho_slice(data, offset, size)
+        if arch and not parsed.get("cpu_type"):
+            parsed["cpu_type"] = arch
+        if not parsed.get("error"):
+            info["architectures"].append(parsed)
+    info["architecture_count"] = len(info["architectures"])
+    info["architecture_names"] = sorted({str(row.get("cpu_type", "")) for row in info["architectures"] if row.get("cpu_type")})
+    info["universal_binary"] = len(info["architectures"]) > 1
+    if info["architectures"]:
+        first = info["architectures"][0]
+        for key in ("filetype", "bits", "flags", "uuid_hex", "entry_offset", "encrypted_cryptid", "max_section_entropy"):
+            info[key] = first.get(key, "")
+        info["dylib_names"] = sorted({name for row in info["architectures"] for name in row.get("dylib_names", [])})
+        info["undefined_imports"] = sorted({name for row in info["architectures"] for name in row.get("undefined_imports", [])})[:1000]
+        info["undefined_import_count"] = len(info["undefined_imports"])
+        info["signed"] = any((row.get("code_signature") or {}).get("size") for row in info["architectures"])
+    return info
+
+
+def macho_behavior_tags(strings: list[str], info: dict[str, Any]) -> list[str]:
+    joined = "\n".join(strings).lower()
+    tags: list[str] = []
+    if info.get("universal_binary") and {"x86_64", "arm64"}.issubset(set(info.get("architecture_names", []))):
+        tags.append("universal_x86_arm64_binary")
+    if float(info.get("max_section_entropy") or 0) >= 7.2:
+        tags.append("high_entropy_or_packed_section")
+    if len(info.get("dylib_names") or []) <= 3 and int(info.get("undefined_import_count") or 0) < 80:
+        tags.append("low_import_surface_possible_packed_or_statically_linked")
+    if "launchdaemons" in joined or "launchagents" in joined:
+        tags.append("launchd_persistence_reference")
+    if any(token in joined for token in ("keychain", "bitwarden", "telegram", "filegrabber", "zsh_history", "wallets", "aws", "gcloud", "filezilla", "docker")):
+        tags.append("credential_or_data_collection_reference")
+    if any(token in joined for token in ("xattr -c", "com.apple.quarantine", "chmod +x")):
+        tags.append("quarantine_evasion_or_dropper_execution_reference")
+    if re.search(r"/api/(?:feed|bots|tasks|metrics)/", joined):
+        tags.append("stealer_c2_api_path_reference")
+    return tags
+
+
+
+def decode_printf_escapes(value: str) -> str:
+    output = bytearray()
+    index = 0
+    while index < len(value):
+        if value[index] != "\\":
+            output.extend(value[index].encode("utf-8", "replace"))
+            index += 1
+            continue
+        index += 1
+        if index >= len(value):
+            break
+        if value[index] in "01234567":
+            digits = value[index:index + 3]
+            used = 0
+            for char in digits:
+                if char in "01234567" and used < 3:
+                    used += 1
+                else:
+                    break
+            output.append(int(digits[:used], 8) & 0xFF)
+            index += used
+        elif value[index] == "x" and index + 2 < len(value):
+            try:
+                output.append(int(value[index + 1:index + 3], 16))
+                index += 3
+            except ValueError:
+                index += 1
+        else:
+            escapes = {"n": 10, "r": 13, "t": 9, "\\": 92, "'": 39, '"': 34}
+            output.append(escapes.get(value[index], ord(value[index])) & 0xFF)
+            index += 1
+    return output.decode("utf-8", "replace")
+
+
+def safe_shell_arithmetic(expression: str) -> int | None:
+    try:
+        tree = ast.parse(expression.strip(), mode="eval")
+    except SyntaxError:
+        return None
+    def walk(node: ast.AST) -> int:
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, int):
+            return int(node.value)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = walk(node.operand)
+            return value if isinstance(node.op, ast.UAdd) else -value
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod, ast.LShift, ast.RShift, ast.BitOr, ast.BitAnd, ast.BitXor)):
+            left, right = walk(node.left), walk(node.right)
+            if isinstance(node.op, ast.Add): return left + right
+            if isinstance(node.op, ast.Sub): return left - right
+            if isinstance(node.op, ast.Mult): return left * right
+            if isinstance(node.op, ast.Div): return int(left / right) if right else 0
+            if isinstance(node.op, ast.Mod): return left % right if right else 0
+            if isinstance(node.op, ast.LShift): return left << right
+            if isinstance(node.op, ast.RShift): return left >> right
+            if isinstance(node.op, ast.BitOr): return left | right
+            if isinstance(node.op, ast.BitAnd): return left & right
+            if isinstance(node.op, ast.BitXor): return left ^ right
+        raise ValueError("unsupported arithmetic")
+    try:
+        return walk(tree)
+    except Exception:
+        return None
+
+
+def parse_shell_static_variables(text: str) -> tuple[dict[str, str], dict[str, list[str]]]:
+    scalars: dict[str, str] = {}
+    arrays: dict[str, list[str]] = {}
+    for _pass in range(5):
+        changed = False
+        for match in re.finditer(r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)=(['\"])(.*?)\2\s*$", text):
+            name, _quote, value = match.groups()
+            if "$" in value:
+                value = substitute_shell_vars(value, scalars, arrays, substitute_arrays=False)
+            if name not in scalars or scalars[name] != value:
+                scalars[name] = value
+                changed = True
+        for match in re.finditer(r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)=([^\s#'\"()]+)\s*(?:#.*)?$", text):
+            name, value = match.groups()
+            if "$" not in value and len(value) <= 200 and name not in scalars:
+                scalars[name] = value
+                changed = True
+        for match in re.finditer(r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)=\$\(printf\s+(['\"])(.*?)\2\)\s*$", text):
+            name, _quote, value = match.groups()
+            decoded = decode_printf_escapes(value)
+            if name not in scalars or scalars[name] != decoded:
+                scalars[name] = decoded
+                changed = True
+        for match in re.finditer(r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)=\$\(\((.*?)\)\)\s*(?:\s+#.*)?$", text):
+            name, expression = match.groups()
+            expr = expression
+            expr = re.sub(r"\$\{#([A-Za-z_][A-Za-z0-9_]*)\}", lambda m: str(len(scalars.get(m.group(1), ""))), expr)
+            expr = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)", lambda m: scalars.get(m.group(1) or m.group(2), "0"), expr)
+            value = safe_shell_arithmetic(expr)
+            if value is not None and scalars.get(name) != str(value):
+                scalars[name] = str(value)
+                changed = True
+        for match in re.finditer(r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)=\(\s*((?:\s*['\"][^'\"]*['\"])+)\s*\)\s*$", text):
+            name, blob = match.groups()
+            values = []
+            for item in re.finditer(r"['\"]([^'\"]*)['\"]", blob):
+                values.append(substitute_shell_vars(item.group(1), scalars, arrays, substitute_arrays=False))
+            if arrays.get(name) != values:
+                arrays[name] = values
+                changed = True
+        if not changed:
+            break
+    return scalars, arrays
+
+
+def substitute_shell_vars(text: str, scalars: dict[str, str], arrays: dict[str, list[str]], substitute_arrays: bool = True) -> str:
+    if substitute_arrays:
+        text = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\[@\]\}", lambda m: "".join(arrays.get(m.group(1), [])), text)
+    text = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", lambda m: scalars.get(m.group(1), m.group(0)), text)
+    text = re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", lambda m: scalars.get(m.group(1), m.group(0)), text)
+    return text
+
+
+def static_decode_openssl_shell_payloads(text: str, output_dir: Path, relative: str) -> tuple[list[dict[str, Any]], str]:
+    """Resolve simple shell variable/hex/OpenSSL pipelines without execution.
+
+    The pattern is intentionally narrow: it only evaluates scalar assignments,
+    printf escape decoding, shell arithmetic, md5 hex digests, xxd -r -p hex
+    decoding, AES-CTR and gzip when every parameter is present in the script.
+    """
+    scalars, arrays = parse_shell_static_variables(text)
+    resolved = substitute_shell_vars(text, scalars, arrays)
+    # Resolve simple `var=$(printf '%s' "$number" | md5)` assignments.
+    for match in list(re.finditer(r"([A-Za-z_][A-Za-z0-9_]*)=\$\(\s*printf\s+['\"]%s['\"]\s+\"?([^\"|\s]+)\"?\s*\|\s*md5\s*\)", resolved)):
+        name, value = match.groups()
+        scalars[name] = hashlib.md5(value.encode()).hexdigest()
+    resolved = substitute_shell_vars(text, scalars, arrays)
+    rows: list[dict[str, Any]] = []
+    pattern = re.compile(
+        r"printf\s+['\"]%s['\"]\s+\"?([0-9A-Fa-f]{128,2000000})\"?\s*\|\s*xxd\s+-r\s+-p\s*\|\s*openssl\s+enc\s+-d\s+-aes-128-ctr\s+-K\s+\"?([0-9A-Fa-f]{32})\"?\s+-iv\s+\"?([0-9A-Fa-f]{32})\"?\s*\|\s*gunzip",
+        re.S,
+    )
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(relative).name)[:100] or "script"
+    for index, match in enumerate(pattern.finditer(resolved)):
+        hex_text, key_hex, iv_hex = match.groups()
+        try:
+            ciphertext = bytes.fromhex(hex_text)
+            compressed = aes_ctr_decrypt(ciphertext, bytes.fromhex(key_hex), bytes.fromhex(iv_hex))
+            decoded = gzip.decompress(compressed)
+        except Exception as exc:
+            rows.append({"kind": "shell_static_decode_error", "path": relative, "error": str(exc)[:300], "transform": "shell-vars/xxd-reverse/aes-128-ctr/gunzip"})
+            continue
+        digest = hashlib.sha256(decoded).hexdigest()
+        export = output_dir / f"shell_decoded_{safe_name}_{index}_{digest[:12]}.zsh"
+        export.write_bytes(decoded)
+        key_export = output_dir / f"CONTROLLED_KEY_shell_decoded_{safe_name}_{index}_{digest[:12]}.txt"
+        key_export.write_text("Controlled malware-analysis key material. Do not redistribute outside the case.\n" + key_hex + "\n", encoding="utf-8")
+        key_export.chmod(0o600)
+        rows.append({
+            "kind": "shell_static_decoded_payload",
+            "path": relative,
+            "transform": "shell-var-resolution/shell-arithmetic/md5-key/xxd-reverse/aes-128-ctr/gunzip",
+            "ciphertext_bytes": len(ciphertext),
+            "decoded_bytes": len(decoded),
+            "decoded_sha256": digest,
+            "key_sha256": hashlib.sha256(bytes.fromhex(key_hex)).hexdigest(),
+            "iv_hex": iv_hex,
+            "export_path": str(export),
+            "export_file": export.name,
+            "key_export_path": str(key_export),
+            "key_export_file": key_export.name,
+            "decoded_preview": decoded[:2500].decode("utf-8", "replace"),
+            "manual_next_step": "Payload was decoded statically without eval or shell execution. Review the exported script in a text editor/disassembler; do not execute it. Original ciphertext bytes are recoverable from the source script using the recorded transform chain.",
+        })
+    return rows, resolved
+
+
+def aes_ctr_decrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        cipher = Cipher(algorithms.AES(key), modes.CTR(iv))
+        decryptor = cipher.decryptor()
+        return decryptor.update(data) + decryptor.finalize()
+    except ImportError as exc:
+        raise RuntimeError("cryptography unavailable") from exc
+
+def analyze_shell_script_behavior(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+    suffix = path.suffix.lower()
+    if suffix not in {".sh", ".zsh", ".txt", ".command", ".plist"} and not data[:2] == b"#!":
+        return []
+    try:
+        text = data.decode("utf-8", "replace")
+    except Exception:
+        return []
+    if len(text.strip()) < 20:
+        return []
+    shell_markers = ("curl", "wget", "xattr", "chmod", "osascript", "zsh", "bash", "sh ", "launchctl", "base64", "/tmp/", "LaunchDaemon", "LaunchAgent")
+    if not any(marker in text for marker in shell_markers):
+        return []
+    shell_scalars, shell_arrays = parse_shell_static_variables(text)
+    resolved_text = substitute_shell_vars(text, shell_scalars, shell_arrays)
+    analysis_text = text + "\n" + resolved_text
+    urls = sorted(set(URL_RE.findall(analysis_text)))
+    ips = sorted(set(IP_RE.findall(analysis_text)))
+    tmp_paths = sorted(set(re.findall(r"/tmp/[A-Za-z0-9_.$/{}/-]{1,160}", analysis_text)))[:100]
+    persistence_paths = sorted(set(re.findall(r"/Library/Launch(?:Daemons|Agents)/[A-Za-z0-9_.-]+", analysis_text)))[:100]
+    behaviors: list[str] = []
+    if re.search(r"curl[^\n]*(?:-o|--output)[^\n]*(?:/tmp/|\.)", analysis_text, re.I):
+        behaviors.append("curl_download_to_hidden_or_tmp_file")
+    if re.search(r"xattr\s+(?:-[a-z]+\s+)*-?c", analysis_text, re.I):
+        behaviors.append("xattr_clear_quarantine_or_metadata")
+    if re.search(r"chmod\s+\+x", analysis_text, re.I):
+        behaviors.append("chmod_executable_drop")
+    if re.search(r"base64\s+(?:-[dD]|--decode)|openssl\s+base64\s+-d", analysis_text, re.I):
+        behaviors.append("base64_payload_decode")
+    if re.search(r"openssl\s+enc\s+-d\s+-aes", analysis_text, re.I) and "xxd" in analysis_text:
+        behaviors.append("openssl_aes_hex_payload_pipeline")
+    if re.search(r"\beval\b", analysis_text):
+        behaviors.append("eval_execute_decoded_or_expanded_payload")
+    if re.search(r"printf\s+['\"](?:\\[0-7]{3})+", analysis_text):
+        behaviors.append("printf_octal_string_obfuscation")
+    if re.search(r"(?:\|\s*(?:zsh|bash|sh)\b|`|\$\()", analysis_text):
+        behaviors.append("shell_execution_or_command_substitution")
+    if persistence_paths or "launchctl" in text.lower():
+        behaviors.append("launchd_persistence_reference")
+    if re.search(r"user-agent|user:|buildid:", analysis_text, re.I):
+        behaviors.append("custom_http_headers_or_c2_tokens")
+    if not behaviors and not urls and not tmp_paths:
+        return []
+    return [{
+        "path": relative,
+        "kind": "shell_or_launchd_script_behavior",
+        "script_sha256": hashlib.sha256(data).hexdigest(),
+        "script_size_bytes": len(data),
+        "urls": urls[:100],
+        "ips": ips[:100],
+        "tmp_paths": tmp_paths,
+        "persistence_paths": persistence_paths,
+        "behaviors": behaviors,
+        "resolved_shell_variables": len(shell_scalars),
+        "script_preview": text[:2000],
+        "manual_next_step": "Do not execute the script. Review the exact preview and any exported original evidence. Resolve variables/base64 manually or in a disposable macOS VM; network endpoints and custom headers are collection/exfiltration leads, not proof of successful compromise.",
+    }]
+
+
+def write_reverse_handoff(output_dir: Path, file_rows: list[dict[str, Any]], macho_rows: list[dict[str, Any]], script_rows: list[dict[str, Any]], shell_decoded_rows: list[dict[str, Any]] | None = None) -> None:
+    interesting_files = [row for row in file_rows if row.get("kind") in {"macho", "pe", "elf", "apk"} or row.get("macho_behavior_tags")][:200]
+    shell_decoded_rows = shell_decoded_rows or []
+    if not interesting_files and not script_rows and not shell_decoded_rows:
+        return
+    lines = ["# Reverse/static-analysis analyst handoff", "", "Static rows preserve hashes, offsets, architectures, linked libraries, section entropy and script behaviors. They are leads for manual continuation, not proof of execution. Do not execute recovered binaries or scripts outside an isolated analysis VM.", ""]
+    for row in interesting_files[:80]:
+        lines.append(f"## {row.get('path')}")
+        for key in ("kind", "sha256", "size_bytes", "macho_format", "architecture_names", "filetype", "dylib_names", "undefined_import_count", "max_section_entropy", "signed", "encrypted_cryptid", "macho_behavior_tags"):
+            if row.get(key) not in (None, "", []):
+                lines.append(f"- {key}: `{row[key]}`")
+        if row.get("manual_next_step"):
+            lines.append(f"- next: {row['manual_next_step']}")
+        lines.append("")
+    for row in script_rows[:80]:
+        lines.append(f"## script {row.get('path')}")
+        for key in ("script_sha256", "behaviors", "urls", "ips", "tmp_paths", "persistence_paths"):
+            if row.get(key) not in (None, "", []):
+                lines.append(f"- {key}: `{row[key]}`")
+        lines.append(f"- next: {row.get('manual_next_step', '')}")
+        lines.append("")
+    for row in shell_decoded_rows[:40]:
+        if row.get("kind") != "shell_static_decoded_payload":
+            continue
+        lines.append(f"## statically decoded shell payload {row.get('path')}")
+        for key in ("transform", "ciphertext_bytes", "decoded_bytes", "decoded_sha256", "iv_hex", "export_file", "key_export_file"):
+            if row.get(key) not in (None, "", []):
+                lines.append(f"- {key}: `{row[key]}`")
+        lines.append("- next: The payload was decoded statically without eval or shell execution. Open `export_file` in a text editor/disassembler and reproduce with the controlled key file only inside the case workspace; do not execute the payload.")
+        lines.append("")
+    (output_dir / "reverse_analyst_handoff.md").write_text("\n".join(lines), encoding="utf-8")
+    (output_dir / "reverse_analyst_handoff.json").write_text(json.dumps({"files": interesting_files, "scripts": script_rows, "shell_decoded": shell_decoded_rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+
  
 DOTNET_SUSPICIOUS_TOKENS = {
     "processstartinfo": "process_execution", "system.diagnostics.process": "process_execution", "powershell": "powershell_execution", "cmd.exe": "shell_execution", "frombase64string": "base64_decode", "convert.frombase64string": "base64_decode", "assembly.load": "reflection_assembly_load", "system.reflection": "reflection", "invoke-member": "reflection_invocation", "webclient": "network_download", "httpclient": "network_http", "tcpclient": "network_tcp", "downloadstring": "download_cradle", "aes": "cryptography", "rijndael": "cryptography", "des": "cryptography", "rsa": "cryptography", "registrykey": "registry_access", "servicebase": "windows_service", "setrequestnotifications": "iis_module_response_hook", "ihttpmoduleregistrationinfo": "iis_native_module_api", "onsendresponse": "iis_response_interception", "registermodule": "iis_module_registration", "virtualalloc": "memory_allocation_injection", "writeprocessmemory": "process_injection", "createremotethread": "process_injection", "marshal.copy": "memory_copy", "dllimport": "native_interop", "calli": "indirect_native_call", "xor": "possible_encoding", "decrypt": "decryption_logic", "encrypt": "encryption_logic",
@@ -598,7 +1114,8 @@ def target_files(input_path: Path) -> list[Path]:
             try:
                 with path.open("rb") as handle:
                     first = handle.read(4)
-                    include = first.startswith(b"MZ") or first in {b"\x7fELF", b"PK\x03\x04"}
+                    macho_magics = {b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca", b"\xbf\xba\xfe\xca"}
+                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics
             except OSError:
                 include = False
         if include:
@@ -673,6 +1190,9 @@ def main() -> int:
     pyc_rows=[]
     python_transform_rows=[]
     dotnet_rows=[]
+    macho_rows=[]
+    script_rows=[]
+    shell_decoded_rows=[]
     errors = []
     xor_file_budget = 20
     for path in target_files(input_path):
@@ -686,7 +1206,7 @@ def main() -> int:
             errors.append({"path": relative, "error": str(exc)[:300]})
             continue
         kind = kind_for(path, data)
-        row = {"path": relative, "kind": kind, "size_bytes": size, "entropy": entropy(data[:1024 * 1024])}
+        row = {"path": relative, "kind": kind, "size_bytes": size, "sha256": hashlib.sha256(data).hexdigest(), "entropy": entropy(data[:1024 * 1024])}
         strings = extract_strings(data)
         interesting = [value for value in strings if interesting_string(value)]
         if kind == "pe":
@@ -702,6 +1222,20 @@ def main() -> int:
             for item in imports:
                 item["path"] = relative
                 import_rows.append(item)
+        elif kind == "macho":
+            info = analyze_macho(data)
+            row.update({key: value for key, value in info.items() if key != "architectures"})
+            row["macho_behavior_tags"] = macho_behavior_tags(strings, info)
+            row["manual_next_step"] = "Mach-O metadata is static evidence only. Use slice offsets, section entropy, UUID, linked dylibs and undefined symbols to continue in a disassembler on macOS/Linux; high entropy plus low imports suggests packing/obfuscation but does not prove maliciousness."
+            for slice_index, arch in enumerate(info.get("architectures") or [], 1):
+                macho_row = {"path": relative, "sha256": row["sha256"], "slice_index": slice_index, **{key: value for key, value in arch.items() if key not in {"sections", "dylibs", "undefined_imports"}}}
+                macho_row["sections"] = arch.get("sections", [])[:30]
+                macho_row["dylib_names"] = arch.get("dylib_names", [])
+                macho_row["undefined_import_preview"] = arch.get("undefined_imports", [])[:80]
+                macho_rows.append(macho_row)
+            for arch in info.get("architectures") or []:
+                for function in (arch.get("undefined_imports") or [])[:1000]:
+                    import_rows.append({"path": relative, "dll": "macho-dynamic-symbol", "function": function, "ordinal": "", "iat": ""})
         elif kind == "python_bytecode":
             info, parsed_pyc_rows = analyze_pyc(path, data, relative, output_dir)
             row.update(info)
@@ -729,6 +1263,20 @@ def main() -> int:
                 item["path"] = relative
                 xor_rows.append(item)
         python_transform_rows.extend(analyze_python_source_transforms(path, data, relative, output_dir))
+        script_rows.extend(analyze_shell_script_behavior(path, data, relative))
+        decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
+        shell_decoded_rows.extend(decoded_shell_rows)
+        for decoded_row in decoded_shell_rows:
+            export_path = Path(str(decoded_row.get("export_path") or ""))
+            if export_path.is_file():
+                try:
+                    decoded_data = export_path.read_bytes()
+                except OSError:
+                    continue
+                for behavior_row in analyze_shell_script_behavior(export_path, decoded_data, relative + "::" + export_path.name):
+                    behavior_row["decoded_from"] = relative
+                    behavior_row["decoded_transform"] = decoded_row.get("transform", "")
+                    script_rows.append(behavior_row)
         row["string_count"] = len(strings)
         row["interesting_string_count"] = len(interesting)
         file_rows.append(row)
@@ -743,10 +1291,14 @@ def main() -> int:
         "python_bytecode.jsonl": pyc_rows,
         "reverse_dotnet.jsonl": dotnet_rows,
         "reverse_python_transforms.jsonl": python_transform_rows,
+        "reverse_macho.jsonl": macho_rows,
+        "reverse_script_behavior.jsonl": script_rows,
+        "reverse_shell_decoded.jsonl": shell_decoded_rows,
     }
     for filename, rows in tables.items():
         write_jsonl(output_dir / filename, rows)
-    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "dotnet_rows": len(dotnet_rows), "errors": len(errors)}
+    write_reverse_handoff(output_dir, file_rows, macho_rows, script_rows, shell_decoded_rows)
+    summary = {"status": "completed", "files": len(file_rows), "imports": len(import_rows), "interesting_strings": len(string_rows), "xor_candidates": len(xor_rows), "document_text_rows": len(document_rows), "rsa_rows": len(rsa_rows), "python_bytecode_rows": len(pyc_rows), "python_transform_rows": len(python_transform_rows), "dotnet_rows": len(dotnet_rows), "macho_rows": len(macho_rows), "script_behavior_rows": len(script_rows), "shell_decoded_rows": len(shell_decoded_rows), "errors": len(errors)}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "error_rows": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return 0

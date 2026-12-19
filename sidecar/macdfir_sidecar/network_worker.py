@@ -2505,6 +2505,23 @@ def extract_webshell_cryptopayloads(method: str, path: str, form: dict[str, Any]
     update_webshell_key_material(request_body[:512 * 1024], key_material)
     if request_headers:
         update_webshell_secret_tokens(str(request_headers.get("cookie", "")), key_material)
+
+    # Most HTTP traffic in large case pcaps is ordinary browsing/binary media.
+    # Default-key webshell decryption is intentionally expensive, so only spend
+    # it when the request shape or endpoint is webshell-plausible, or prior
+    # evidence supplied real key/password material. This is a performance
+    # prefilter only; it is not treated as a negative verdict.
+    endpoint_text = str(path or "").split("?", 1)[0].lower()
+    endpoint_hint = bool(re.search(r"\.(?:php|phtml|php[3457]|asp|aspx|ashx|jsp|jspx|cgi)(?:/|$)", endpoint_text)) or any(token in endpoint_text for token in ("shell", "webshell", "cmd", "command", "exec", "upload", "backdoor"))
+    form_shape = bool(form) and any(len(str(value)) >= 24 for value in form.values())
+    request_text = request_body.strip()
+    raw_request_shape = method in {"POST", "PUT", "PATCH"} and len(request_text) >= 24 and (
+        re.fullmatch(rb"[A-Za-z0-9+/=\s]+", request_text[: min(len(request_text), 512 * 1024)]) is not None
+        or printable_ratio(request_text[:4096]) < 0.70
+    )
+    dynamic_material = bool(key_material and ((key_material.get("passwords") or set()) or (key_material.get("keys") or set())))
+    if not dynamic_material and not form_shape and not raw_request_shape and not (endpoint_hint and method in {"POST", "PUT", "PATCH"}):
+        return rows
     seen_keys = set()
 
     def add_row(kind: str, direction: str, payload: bytes, key_label: str, transforms: str) -> None:
@@ -3308,7 +3325,7 @@ def analyze_portscan_behavior(tcp_syn_events: list[dict[str, Any]], tcp_synack_e
         stream_data_ports = set()
         for key in tcp_streams:
             try:
-                key_src, key_sport, key_dst, key_dport, key_proto = key
+                key_src, key_sport, key_dst, key_dport, key_proto = key[:5]
             except Exception:
                 continue
             if str(key_src) == src and str(key_dst) == dst and int(key_dport or 0) in ports:
@@ -3723,6 +3740,362 @@ def write_malware_family_handoff(rows: list[dict[str, Any]], output_dir: Path) -
         md.append("")
     (output_dir / "malware_family_analyst_handoff.md").write_text("\n".join(md), encoding="utf-8")
     (output_dir / "malware_family_analyst_handoff.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def describe_user_agent(user_agent: str) -> dict[str, str]:
+    ua = str(user_agent or "")
+    lower = ua.lower()
+    browser = ""
+    operating_system = ""
+    if "msie 6.0" in lower:
+        browser = "Internet Explorer 6"
+    elif "msie 7.0" in lower:
+        browser = "Internet Explorer 7"
+    elif "msie 8.0" in lower:
+        browser = "Internet Explorer 8"
+    elif "edg/" in lower or "edge/" in lower:
+        browser = "Microsoft Edge"
+    elif "firefox/" in lower:
+        browser = "Firefox"
+    elif "chrome/" in lower or "crios/" in lower:
+        browser = "Chrome/Chromium"
+    elif "safari/" in lower:
+        browser = "Safari"
+    if "windows nt 5.1" in lower:
+        operating_system = "Windows XP"
+    elif "windows nt 5.0" in lower:
+        operating_system = "Windows 2000"
+    elif "windows nt 6.0" in lower:
+        operating_system = "Windows Vista"
+    elif "windows nt 6.1" in lower:
+        operating_system = "Windows 7"
+    elif "windows nt 10.0" in lower or "windows nt 11.0" in lower:
+        operating_system = "Windows 10/11"
+    elif "android" in lower:
+        operating_system = "Android"
+    elif "iphone" in lower or "ipad" in lower:
+        operating_system = "iOS/iPadOS"
+    elif "mac os x" in lower or "macos" in lower:
+        operating_system = "macOS"
+    elif "linux" in lower:
+        operating_system = "Linux"
+    return {"browser": browser, "operating_system": operating_system, "user_agent": ua[:500]}
+
+
+def first_form_value(form: dict[str, Any], names: tuple[str, ...]) -> str:
+    lowered = {str(key).lower(): str(value) for key, value in (form or {}).items()}
+    for name in names:
+        if lowered.get(name):
+            return lowered[name]
+    for key, value in lowered.items():
+        if any(token in key for token in names) and value:
+            return value
+    return ""
+
+
+def supplement_single_packet_http_transactions(transactions: list[dict[str, Any]], packet_http_requests: list[dict[str, Any]], object_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Add complete HTTP requests contained in one packet when stream reassembly missed them.
+
+    Stream reconstruction is still preferred. These rows are deliberately marked
+    as packet-level evidence and deduplicated against stream rows so a capture
+    with overlapping TCP segments or sequence reuse can still preserve exact
+    form submissions for manual continuation.
+    """
+    if not packet_http_requests:
+        return transactions
+    existing_exact = set()
+    existing_broad = set()
+    for row in transactions:
+        broad = (str(row.get("src") or ""), str(row.get("sport") or ""), str(row.get("dst") or ""), str(row.get("dport") or ""), str(row.get("method") or ""), str(row.get("url") or ""))
+        existing_broad.add(broad)
+        existing_exact.add(broad + (str(row.get("request_body_sha256") or ""),))
+    added = 0
+    for item in packet_http_requests:
+        method, target, path = request_parts(str(item.get("first_line") or ""))
+        if not method or not target:
+            continue
+        headers = item.get("headers") or {}
+        body = bytes(item.get("body") or b"")
+        body, request_transforms = decode_http_body(headers, body)
+        body_sha256 = hashlib.sha256(body).hexdigest() if body else ""
+        broad = (str(item.get("src") or ""), str(item.get("sport") or ""), str(item.get("dst") or ""), str(item.get("dport") or ""), method, target)
+        if broad in existing_broad:
+            continue
+        form = parse_form_fields(headers, body)
+        row = {
+            "timestamp": item.get("timestamp", ""),
+            "src": item.get("src", ""),
+            "sport": item.get("sport", ""),
+            "dst": item.get("dst", ""),
+            "dport": item.get("dport", ""),
+            "method": method,
+            "host": headers.get("host", ""),
+            "url": target,
+            "path": path,
+            "request_headers": headers,
+            "request_body_preview": clean_text(body, BODY_PREVIEW),
+            "request_body_sha256": body_sha256,
+            "form_fields": form,
+            "status": "",
+            "response_first_line": "",
+            "location": "",
+            "content_type": "",
+            "response_body_preview": "",
+            "response_body_length": 0,
+            "request_content_decoding": request_transforms,
+            "response_content_decoding": [],
+            "response_headers": {},
+            "stream_truncated": False,
+            "packet_index_start": item.get("packet_index", ""),
+            "packet_index_end": item.get("packet_index", ""),
+            "identity_username": "",
+            "identity_idcard": "",
+            "extraction_method": "single_packet_complete_http_request",
+            "manual_next_step": "This request was complete inside one packet and is preserved independently of TCP stream reassembly. Correlate surrounding response packets manually before claiming server-side success.",
+        }
+        if object_dir is not None and method in {"POST", "PUT", "PATCH"} and body and len(body) <= 20 * 1024 * 1024:
+            request_dir = object_dir / "request_bodies"
+            request_dir.mkdir(parents=True, exist_ok=True)
+            safe_base = safe_http_object_base(str(row["host"]), path, target) or "request"
+            request_name = f"single_packet_{int(item.get('packet_index') or 0):06d}_{safe_base}.request.txt"
+            request_path = request_dir / request_name
+            try:
+                request_path.write_bytes(body)
+                row["exported_request_body"] = {"path": str(request_path), "file_name": "request_bodies/" + request_name, "size_bytes": len(body), "content_type": headers.get("content-type", ""), "host": row["host"], "url": target, "src": row["src"], "dst": row["dst"], "timestamp": row["timestamp"], "decoding": request_transforms, "direction": "request"}
+            except OSError:
+                pass
+        transactions.append(row)
+        existing_broad.add(broad)
+        existing_exact.add(broad + (body_sha256,))
+        added += 1
+    return transactions
+
+
+def analyze_webmail_investigations(transactions: list[dict[str, Any]], ip_mac_observations: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Correlate anonymous/webmail submissions with account and host fingerprints.
+
+    This does not assert a legal/real-world identity. It preserves a network
+    attribution chain: source IP/MAC, browser/OS fingerprint, exact webmail form
+    submission artifacts, then independent account identifiers observed from the
+    same endpoint. The analyst must compare account local-parts with external
+    class/personnel/tenant evidence.
+    """
+    rows: list[dict[str, Any]] = []
+    email_re = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
+    account_rows_by_src: dict[str, list[dict[str, Any]]] = {}
+    submission_rows_by_src: dict[str, list[dict[str, Any]]] = {}
+    research_rows_by_src: dict[str, list[dict[str, Any]]] = {}
+    success_rows_by_src: dict[str, list[dict[str, Any]]] = {}
+    mac_for_ip: dict[str, str] = {}
+    for ip, counter in (ip_mac_observations or {}).items():
+        try:
+            mac_for_ip[str(ip)] = str(counter.most_common(1)[0][0]) if counter else ""
+        except Exception:
+            pass
+    for transaction in transactions:
+        src = str(transaction.get("src") or "")
+        host = str(transaction.get("host") or "").lower()
+        target = str(transaction.get("url") or transaction.get("path") or "")
+        path = str(transaction.get("path") or target)
+        method = str(transaction.get("method") or "").upper()
+        form = transaction.get("form_fields") or {}
+        headers = transaction.get("request_headers") or {}
+        user_agent = str(headers.get("user-agent") or headers.get("User-Agent") or "")
+        fingerprint = describe_user_agent(user_agent)
+        response_headers = transaction.get("response_headers") or {}
+        text_for_account = unquote("\n".join(str(value) for value in (target, headers.get("cookie", ""), response_headers.get("set-cookie", ""), transaction.get("request_body_preview", ""), transaction.get("response_body_preview", ""))))
+        account_hits = []
+        account_patterns = (
+            ("google-gausr-account-parameter", r"(?i)(?:^|[?&#;\s])gausr=([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})"),
+            ("gmailchat-cookie-account", r"(?i)(?:^|[;\s])gmailchat=([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})(?:/|[;\s]|$)"),
+            ("google-calendar-ol-session-account", r"(?i)(?:^|[;\s])OL_SESSION=([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})(?:-|[;\s]|$)"),
+        )
+        for artifact_type, pattern in account_patterns:
+            for match in re.finditer(pattern, text_for_account):
+                lower_email = match.group(1).lower()
+                if lower_email.endswith((".png", ".jpg", ".gif")):
+                    continue
+                if lower_email not in [row.get("account") for row in account_hits]:
+                    account_hits.append({"account": lower_email, "artifact_type": artifact_type})
+        google_host = any(token in host for token in ("google.com", "gmail", "googlemail")) or "mail/" in path.lower() or "calendar" in path.lower()
+        if account_hits and ("google" in text_for_account.lower() or google_host):
+            for hit in account_hits[:5]:
+                row = {
+                    "kind": "webmail_account_session_evidence",
+                    "severity": "high",
+                    "timestamp": transaction.get("timestamp", ""),
+                    "src": src,
+                    "dst": transaction.get("dst", ""),
+                    "host": transaction.get("host", ""),
+                    "path": path,
+                    "method": method,
+                    "account": hit["account"],
+                    "account_local_part": hit["account"].split("@", 1)[0],
+                    "artifact_type": hit["artifact_type"],
+                    "source_mac": mac_for_ip.get(src, ""),
+                    **fingerprint,
+                    "packet_index_start": transaction.get("packet_index_start", ""),
+                    "packet_index_end": transaction.get("packet_index_end", ""),
+                    "answer_candidate": ";".join(value for value in [src, mac_for_ip.get(src, ""), hit["account"], fingerprint.get("browser", ""), fingerprint.get("operating_system", "")] if value),
+                    "manual_next_step": "Account identifier extracted from URL/cookie artifacts without storing session cookies. This identifies an account used on the endpoint, not by itself the human sender. Compare local-part/account with external class, personnel, tenant or endpoint ownership evidence and validate the exact transaction export.",
+                }
+                rows.append(row)
+                account_rows_by_src.setdefault(src, []).append(row)
+        submission_text = "\n".join([host, path, str(form)[:1000]]).lower()
+        recipient = first_form_value(form, ("to", "recipient", "rcpt", "email", "mail", "sendto"))
+        claimed_sender = first_form_value(form, ("sender", "from", "fromemail", "replyto"))
+        subject = first_form_value(form, ("subject", "title", "re"))
+        message = first_form_value(form, ("message", "body", "text", "content", "comments", "msg"))
+        service_hint = any(token in host for token in ("willselfdestruct", "sendanonymousemail", "guerrillamail", "tempmail", "temp-mail", "anonemail", "anonymousmail", "hushmail", "proton", "mail."))
+        form_shape = bool(recipient and "@" in recipient and (subject or message))
+        endpoint_hint = bool(re.search(r"/(?:send|submit|compose)(?:\.(?:php|asp|aspx|jsp|cgi))?(?:/)?$", path.split("?", 1)[0].lower()))
+        submission_shape = method in {"POST", "PUT"} and form_shape and (service_hint or endpoint_hint)
+        if submission_shape:
+            exported = transaction.get("exported_request_body") or {}
+            row = {
+                "kind": "anonymous_webmail_form_submission",
+                "severity": "critical",
+                "timestamp": transaction.get("timestamp", ""),
+                "src": src,
+                "dst": transaction.get("dst", ""),
+                "host": transaction.get("host", ""),
+                "path": path,
+                "method": method,
+                "recipient": recipient,
+                "claimed_sender": claimed_sender,
+                "subject": subject,
+                "message_text": message,
+                "message_sha256": hashlib.sha256(message.encode("utf-8", "replace")).hexdigest() if message else "",
+                "message_bytes": len(message.encode("utf-8", "replace")) if message else 0,
+                "form_field_names": sorted(str(key) for key in form)[:80],
+                "source_mac": mac_for_ip.get(src, ""),
+                **fingerprint,
+                "status": transaction.get("status", ""),
+                "response_preview": transaction.get("response_body_preview", "")[:500],
+                "request_body_export": exported.get("path", ""),
+                "request_body_sha256": "",
+                "packet_index_start": transaction.get("packet_index_start", ""),
+                "packet_index_end": transaction.get("packet_index_end", ""),
+                "answer_candidate": ";".join(value for value in [src, mac_for_ip.get(src, ""), recipient, subject] if value),
+                "manual_next_step": "This is the exact webmail submission artifact. Review exported request body and response before stating delivery success. Attribute only the network endpoint/browser/account chain; do not convert an email local-part into a person without external roster/ownership evidence.",
+            }
+            export_path = Path(str(exported.get("path") or ""))
+            try:
+                if export_path.is_file() and export_path.stat().st_size <= 20 * 1024 * 1024:
+                    row["request_body_sha256"] = hashlib.sha256(export_path.read_bytes()).hexdigest()
+            except OSError:
+                pass
+            rows.append(row)
+            submission_rows_by_src.setdefault(src, []).append(row)
+        research_hint = ("anonymous" in submission_text and ("email" in submission_text or "mail" in submission_text)) or "selfdestruct" in submission_text or "remailer" in submission_text
+        if method == "GET" and research_hint and not submission_shape:
+            row = {
+                "kind": "anonymous_email_research_activity",
+                "severity": "medium",
+                "timestamp": transaction.get("timestamp", ""),
+                "src": src,
+                "dst": transaction.get("dst", ""),
+                "host": transaction.get("host", ""),
+                "path": path,
+                "source_mac": mac_for_ip.get(src, ""),
+                **fingerprint,
+                "answer_candidate": ";".join(value for value in [src, transaction.get("host", ""), path] if value),
+                "manual_next_step": "Pre-submission research/context activity. Use it for timeline sequencing, not as independent proof of the later sender.",
+            }
+            rows.append(row)
+            research_rows_by_src.setdefault(src, []).append(row)
+    for src, submissions in sorted(submission_rows_by_src.items()):
+        submission_hosts = {str(row.get("host") or "") for row in submissions}
+        submission_times = [str(row.get("timestamp") or "") for row in submissions if row.get("timestamp")]
+        earliest = min(submission_times) if submission_times else ""
+        for transaction in transactions:
+            if str(transaction.get("src") or "") != src or str(transaction.get("host") or "") not in submission_hosts:
+                continue
+            if str(transaction.get("method") or "").upper() != "GET":
+                continue
+            path_lower = str(transaction.get("path") or "").lower()
+            if not any(token in path_lower for token in ("success", "sent", "thank")):
+                continue
+            if earliest and str(transaction.get("timestamp") or "") < earliest:
+                continue
+            row = {
+                "kind": "anonymous_webmail_submission_success_page",
+                "severity": "high",
+                "timestamp": transaction.get("timestamp", ""),
+                "src": src,
+                "dst": transaction.get("dst", ""),
+                "host": transaction.get("host", ""),
+                "path": transaction.get("path", ""),
+                "source_mac": mac_for_ip.get(src, ""),
+                **describe_user_agent(str((transaction.get("request_headers") or {}).get("user-agent") or (transaction.get("request_headers") or {}).get("User-Agent") or "")),
+                "answer_candidate": ";".join(value for value in [src, mac_for_ip.get(src, ""), transaction.get("host", ""), transaction.get("path", "")] if value),
+                "manual_next_step": "Separate success/confirmation page following an anonymous webmail POST. Use it with the exact POST export and response status before claiming successful delivery.",
+            }
+            rows.append(row)
+            success_rows_by_src.setdefault(src, []).append(row)
+    summary_rows: list[dict[str, Any]] = []
+    for src, submissions in sorted(submission_rows_by_src.items()):
+        accounts = []
+        for row in account_rows_by_src.get(src, []):
+            if row.get("account") and row["account"] not in accounts:
+                accounts.append(row["account"])
+        if not accounts:
+            continue
+        all_rows = sorted(submissions + account_rows_by_src.get(src, []) + research_rows_by_src.get(src, []) + success_rows_by_src.get(src, []), key=lambda row: str(row.get("timestamp") or ""))
+        timeline = [{"timestamp": row.get("timestamp", ""), "kind": row.get("kind", ""), "host": row.get("host", ""), "path": row.get("path", "")[:160]} for row in all_rows[:80]]
+        browsers = sorted({str(row.get("browser") or "") for row in all_rows if row.get("browser")})
+        systems = sorted({str(row.get("operating_system") or "") for row in all_rows if row.get("operating_system")})
+        uas = sorted({str(row.get("user_agent") or "") for row in all_rows if row.get("user_agent")})[:5]
+        first = submissions[0]
+        success = bool(str(first.get("status") or "").startswith("2")) or any(token in str(first.get("response_preview") or "").lower() for token in ("success", "sent", "thank")) or bool(success_rows_by_src.get(src))
+        summary_rows.append({
+            "kind": "anonymous_webmail_network_attribution_summary",
+            "severity": "critical",
+            "timestamp": first.get("timestamp", ""),
+            "first_seen": min(str(row.get("timestamp") or "") for row in all_rows if row.get("timestamp")),
+            "last_seen": max(str(row.get("timestamp") or "") for row in all_rows if row.get("timestamp")),
+            "src": src,
+            "source_mac": mac_for_ip.get(src, ""),
+            "submission_count": len(submissions),
+            "submission_hosts": sorted({str(row.get("host") or "") for row in submissions}),
+            "recipients": sorted({str(row.get("recipient") or "") for row in submissions if row.get("recipient")}),
+            "claimed_senders": sorted({str(row.get("claimed_sender") or "") for row in submissions if row.get("claimed_sender")}),
+            "subjects": sorted({str(row.get("subject") or "") for row in submissions if row.get("subject")}),
+            "message_hashes": sorted({str(row.get("message_sha256") or "") for row in submissions if row.get("message_sha256")}),
+            "account_candidates": accounts,
+            "account_local_parts": sorted({account.split("@", 1)[0] for account in accounts}),
+            "browser_fingerprints": browsers,
+            "operating_system_fingerprints": systems,
+            "user_agents": uas,
+            "research_activity_count": len(research_rows_by_src.get(src, [])),
+            "success_page_count": len(success_rows_by_src.get(src, [])),
+            "submission_success_indicated": success,
+            "timeline": timeline,
+            "request_body_exports": [row.get("request_body_export") for row in submissions if row.get("request_body_export")],
+            "answer_candidate": ";".join(value for value in [src, mac_for_ip.get(src, ""), ",".join(accounts), ",".join(browsers), ",".join(systems)] if value),
+            "attribution_confidence": "high-network-correlation" if len(accounts) == 1 and browsers else "medium-network-correlation",
+            "manual_next_step": "Network correlation is strong but not human identification. Use the exact form export to verify content/status, then compare the account local-part with external class/personnel/roster evidence and endpoint ownership before naming a person. Preserve this distinction in the final report.",
+        })
+    return rows + summary_rows
+
+
+def write_webmail_investigation_handoff(rows: list[dict[str, Any]], output_dir: Path) -> None:
+    if not rows:
+        return
+    md = ["# Webmail investigation analyst handoff", "", "These artifacts correlate network endpoint, browser fingerprint, webmail form submission and independent account identifiers. They do not by themselves prove a human identity. Exact request bodies and hashes are the primary evidence; inspect them before reporting.", ""]
+    for index, row in enumerate(rows, 1):
+        md.append(f"## {index}. {row.get('kind')}")
+        for key in ("timestamp", "first_seen", "last_seen", "src", "source_mac", "dst", "host", "path", "method", "recipient", "claimed_sender", "subject", "message_text", "message_sha256", "account", "account_candidates", "claimed_senders", "browser", "operating_system", "user_agent", "submission_success_indicated", "request_body_export", "request_body_sha256", "answer_candidate", "attribution_confidence"):
+            if row.get(key) not in (None, "", []):
+                md.append(f"- {key}: `{row[key]}`")
+        if row.get("timeline"):
+            for event in row["timeline"][:30]:
+                md.append(f"- timeline: `{event.get('timestamp', '')}` `{event.get('kind', '')}` `{event.get('host', '')}{event.get('path', '')}`")
+        if row.get("manual_next_step"):
+            md.append(f"- next: {row['manual_next_step']}")
+        md.append("")
+    (output_dir / "webmail_investigation_analyst_handoff.md").write_text("\n".join(md), encoding="utf-8")
+    (output_dir / "webmail_investigation_analyst_handoff.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
@@ -7989,6 +8362,8 @@ def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
     messages: list[dict[str, Any]] = []
     for direction, (data, truncated, first_seen) in assembled.items():
         src, sport, dst, dport = direction
+        if b"KRP\x01" not in data:
+            continue
         frames = parse_krp_frames(data)
         if not frames:
             continue
@@ -9756,6 +10131,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     "path": path,
                     "request_headers": request["headers"],
                     "request_body_preview": clean_text(request_body, BODY_PREVIEW),
+                    "request_body_sha256": hashlib.sha256(request_body).hexdigest() if request_body else "",
                     "form_fields": form,
                     "status": status,
                     "response_first_line": response_first,
@@ -10900,6 +11276,7 @@ def main() -> int:
     dns_http: list[dict[str, Any]] = []
     conversations: dict[tuple[Any, ...], dict[str, Any]] = {}
     tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    tcp_connection_states: dict[tuple[Any, ...], dict[str, Any]] = {}
     udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
     dns_answer_sources: list[dict[str, Any]] = []
     dns_query_events: list[dict[str, Any]] = []
@@ -10908,6 +11285,9 @@ def main() -> int:
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
     packet_http_posts: list[dict[str, Any]] = []
+    packet_http_requests: list[dict[str, Any]] = []
+    packet_http_request_seen: set[tuple[Any, ...]] = set()
+    packet_http_request_bytes = 0
     tcp_synack_events: list[dict[str, Any]] = []
     ipv4_id_events: list[dict[str, Any]] = []
     tcp_syn_events: list[dict[str, Any]] = []
@@ -11145,6 +11525,42 @@ def main() -> int:
                                     smtp_packet_credential_pairs.append((clean_user[-1], clean_pass[-1], utc_iso(float(packet.time)), index))
                 except Exception:
                     pass
+            if proto == "TCP" and payload.startswith(HTTP_METHODS) and len(packet_http_requests) < 20000 and packet_http_request_bytes < 100 * 1024 * 1024:
+                try:
+                    for message in http_messages(payload[:2 * 1024 * 1024]):
+                        if message["first_line"].startswith("HTTP/"):
+                            continue
+                        method_candidate = message["first_line"].split(None, 1)[0] if message["first_line"].split() else ""
+                        if method_candidate not in {"GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"}:
+                            continue
+                        try:
+                            expected_length = int(message["headers"].get("content-length", "0") or 0)
+                        except ValueError:
+                            expected_length = 0
+                        if expected_length and len(message["body"]) < expected_length:
+                            continue
+                        seen_key = (src, sport, dst, dport, tcp_seq, int(message.get("offset") or 0), message["first_line"][:120])
+                        if seen_key in packet_http_request_seen:
+                            continue
+                        packet_http_request_seen.add(seen_key)
+                        packet_http_request_bytes += len(message["body"])
+                        packet_http_requests.append({
+                            "packet_index": index,
+                            "timestamp": utc_iso(float(packet.time)),
+                            "src": src,
+                            "sport": sport,
+                            "dst": dst,
+                            "dport": dport,
+                            "tcp_seq": tcp_seq,
+                            "first_line": message["first_line"],
+                            "headers": message["headers"],
+                            "body": message["body"],
+                            "message_offset": int(message.get("offset") or 0),
+                        })
+                        if len(packet_http_requests) >= 20000:
+                            break
+                except Exception:
+                    pass
             if proto == "TCP" and payload.startswith(b"POST ") and len(packet_http_posts) < 1000:
                 try:
                     header_blob, post_body = payload.split(b"\r\n\r\n", 1)
@@ -11194,11 +11610,29 @@ def main() -> int:
             convo["packets"] += 1
             convo["bytes"] += len(packet)
             convo["last_seen"] = row["timestamp"]
+            tcp_stream_key = key
+            tcp_connection_state: dict[str, Any] | None = None
+            if proto == "TCP":
+                tcp_connection_state = tcp_connection_states.setdefault(key, {"generation": 0, "payload_seen": False, "established_seen": False})
+                syn_without_ack = "S" in flags_text and "A" not in flags_text and "R" not in flags_text
+                if syn_without_ack:
+                    syn_identity = (src, sport, dst, dport, tcp_seq)
+                    if syn_identity != tcp_connection_state.get("last_syn_identity"):
+                        if tcp_connection_state.get("payload_seen") or tcp_connection_state.get("established_seen"):
+                            tcp_connection_state["generation"] = int(tcp_connection_state.get("generation") or 0) + 1
+                            tcp_connection_state["payload_seen"] = False
+                            tcp_connection_state["established_seen"] = False
+                        tcp_connection_state["last_syn_identity"] = syn_identity
+                tcp_stream_key = key + (int(tcp_connection_state.get("generation") or 0),)
             if proto == "TCP" and not payload and "S" in flags_text and "A" not in flags_text and "R" not in flags_text:
                 tcp_syn_events.append({"timestamp": row["timestamp"], "epoch": float(packet.time), "src": src, "dst": dst, "sport": sport, "dport": dport, "packet_index": index, "window": int(packet[TCP].window), "seq": tcp_seq})
+            elif proto == "TCP" and not payload and "A" in flags_text and tcp_connection_state is not None:
+                tcp_connection_state["established_seen"] = True
             if proto == "TCP" and payload:
                 direction = (src, sport, dst, dport)
-                tcp_streams[key][direction].append({"seq": tcp_seq, "payload": payload, "timestamp": row["timestamp"], "index": index, "tcp_checksum_valid": tcp_validity})
+                if tcp_connection_state is not None:
+                    tcp_connection_state["payload_seen"] = True
+                tcp_streams[tcp_stream_key][direction].append({"seq": tcp_seq, "payload": payload, "timestamp": row["timestamp"], "index": index, "tcp_checksum_valid": tcp_validity})
                 if tcp_validity is False:
                     counts["tcp_checksum_invalid"] += 1
                 array_match = re.fullmatch(rb"\[(\d+(?:\s*,\s*\d+){3,})\]", payload.strip())
@@ -11337,6 +11771,12 @@ def main() -> int:
         if len(decoded) >= 8:
             syn_indicators.append({"timestamp": row.get("timestamp", ""), "type": "syn_burst_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "decoded_text": decoded, "burst_count": row.get("burst_count"), "destination_count": row.get("destination_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "evidence": "Pure TCP SYN retransmission burst lengths decode as ASCII in chronological order"})
     transactions, indicators, stream_stats, webshell_decoded_rows, ssh_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    transaction_count_before_packet_fallback = len(transactions)
+    transactions = supplement_single_packet_http_transactions(transactions, packet_http_requests, output_dir / "http_objects")
+    single_packet_added = len(transactions) - transaction_count_before_packet_fallback
+    stream_stats["single_packet_http_requests"] = len(packet_http_requests)
+    stream_stats["single_packet_http_transactions_added"] = single_packet_added
+    stream_stats["http_transactions"] = int(stream_stats.get("http_transactions", 0) or 0) + single_packet_added
     for row in portscan_rows:
         if row.get("kind") == "udp_portscan_behavior":
             scan_evidence = f"{row.get('udp_probe_packets')} UDP probes across {row.get('unique_destination_ports')} destination ports"
@@ -11410,6 +11850,15 @@ def main() -> int:
         indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "malware_family_traffic"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("endpoint", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('family_candidate', '')} agent={row.get('agent', row.get('browser_agents', ''))} fingerprint_fields={row.get('fingerprint_field_count', row.get('fingerprint_exfiltration_count', ''))} confidence={row.get('attribution_confidence', '')}", "manual_next_step": row.get("manual_next_step", "")})
     stream_stats["malware_family_rows"] = len(malware_family_rows)
     stream_stats["lumma_set_agent_requests"] = sum(1 for row in malware_family_rows if str(row.get("kind", "")) in {"lumma_stealer_set_agent_beacon", "lumma_stealer_set_agent_fingerprint_exfiltration"})
+    webmail_rows = analyze_webmail_investigations(transactions, ip_mac_observations)
+    if webmail_rows:
+        write_jsonl(output_dir / "network_webmail_investigation.jsonl", webmail_rows)
+        write_webmail_investigation_handoff(webmail_rows, output_dir)
+    for row in webmail_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "webmail_investigation"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("path", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"webmail investigation account={row.get('account', row.get('account_candidates', ''))} recipient={row.get('recipient', '')} subject={row.get('subject', '')} confidence={row.get('attribution_confidence', '')}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["webmail_investigation_rows"] = len(webmail_rows)
+    stream_stats["webmail_form_submissions"] = sum(1 for row in webmail_rows if row.get("kind") == "anonymous_webmail_form_submission")
+    stream_stats["webmail_attribution_summaries"] = sum(1 for row in webmail_rows if row.get("kind") == "anonymous_webmail_network_attribution_summary")
     for row in custom_control_rows:
         if row.get("kind") == "custom_control_channel_summary":
             indicators.append({"timestamp": transactions[0].get("timestamp", "") if transactions else "", "type": "downloaded_binary_control_channel_decrypted", "severity": "high", "binary_object": row.get("binary_object", ""), "port": row.get("canonical_port"), "encryption_function": row.get("encryption_function_candidate", ""), "added_users": row.get("added_user_candidates", []), "flags": row.get("flag_candidates", []), "answer_candidate": row.get("answer_candidate", ""), "evidence": "Recovered Go webshell binary constants and decrypted nonce-GCM command traffic"})
