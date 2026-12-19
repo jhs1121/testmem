@@ -1,0 +1,16 @@
+{
+  "case": "MTA 2026-04-13 XLoader infection traffic",
+  "validated_at": "2026-12-19",
+  "results": {
+    "distributed_encrypted_post_behavior": {
+      "victim": "10.4.13.101",
+      "post_count": 232,
+      "distinct_host_count": 19,
+      "uniform_body_key": "OJ",
+      "random_paths": ["/lnf2/", "/t9hc/", "/nqvf/", "/oqft/", "/vsrw/"],
+      "hosts_include": ["www.x5js8.click", "www.istrakabiinw.info", "www.cinella.life", "www.kanui.com.br"],
+      "note": "decoy-distributed C2 posting; real panel ranking guided by handoff"
+    },
+    "xor_0x20_false_positives_eliminated": true
+  }
+}

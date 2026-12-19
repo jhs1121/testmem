@@ -569,3 +569,25 @@ def test_stealer_recon_negative_browsing(tmp_path):
     from macdfir_sidecar.network_worker import analyze_stealer_recon_behavior
     dns = [{"type": "dns_query", "is_response": "0", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "www.example.com", "timestamp": "2026-01-01T00:00:01Z"}]
     assert analyze_stealer_recon_behavior(dns, [], tmp_path) == []
+
+
+def test_distributed_encrypted_post_detection(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_distributed_encrypted_post_behavior
+    txns = []
+    for i in range(8):
+        txns.append({
+            "timestamp": f"2026-01-01T00:00:0{i}Z", "src": "10.0.0.5", "dst": f"1.2.3.{i}", "method": "POST",
+            "host": f"www.decoy{i}.com", "path": f"/ab{i}x/", "request_body_preview": "OJ=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abc",
+            "status": "200",
+        })
+    rows = analyze_distributed_encrypted_post_behavior(txns, tmp_path)
+    assert len(rows) == 1
+    assert rows[0]["distinct_host_count"] == 8
+    assert rows[0]["uniform_body_shape"] is True
+    assert "OJ" in rows[0]["body_param_keys"]
+
+
+def test_distributed_post_negative_normal_posts(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_distributed_encrypted_post_behavior
+    txns = [{"timestamp": "2026-01-01T00:00:00Z", "src": "10.0.0.5", "method": "POST", "host": "api.example.com", "path": "/api/login", "request_body_preview": "user=x", "status": "200"}]
+    assert analyze_distributed_encrypted_post_behavior(txns, tmp_path) == []

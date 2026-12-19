@@ -49,6 +49,7 @@ OUTPUT_TABLES = {
     "network_rmm_infrastructure.jsonl": "network_rmm_infrastructure",
     "network_stealer_smtp_exfil.jsonl": "network_stealer_smtp_exfil",
     "network_stealer_recon_ipcheck.jsonl": "network_stealer_recon_ipcheck",
+    "network_distributed_posts.jsonl": "network_distributed_posts",
     "network_meterpreter_packets.jsonl": "network_meterpreter_packets",
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",

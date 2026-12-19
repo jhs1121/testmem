@@ -7416,6 +7416,77 @@ MESSAGING_C2_PLATFORMS = {
 }
 
 
+def analyze_distributed_encrypted_post_behavior(transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Detect Formbook/XLoader-style distributed encrypted POST behavior.
+
+    The victim posts encrypted blobs to many unrelated hosts in a short window
+    using uniform random-looking short paths (/abcd/) and consistent body
+    shapes (KEY=base64-blob). Most hosts are decoys and one is the real panel;
+    the distribution pattern itself is the evidence. No family attribution is
+    made - the behavior is the lead.
+    """
+    victims: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for txn in transactions:
+        if str(txn.get("method", "")).upper() != "POST":
+            continue
+        path = str(txn.get("path") or "")
+        if not re.fullmatch(r"/[a-z0-9]{3,5}/?", path):
+            continue
+        victims[str(txn.get("src", ""))].append(txn)
+    rows: list[dict[str, Any]] = []
+    for victim, posts in sorted(victims.items()):
+        if len(posts) < 6:
+            continue
+        posts_sorted = sorted(posts, key=lambda r: str(r.get("timestamp", "")))
+        hosts = sorted({str(p.get("host") or p.get("dst") or "") for p in posts_sorted})
+        if len(hosts) < 3:
+            continue
+        paths = sorted({str(p.get("path") or "") for p in posts_sorted})
+        # body shape consistency: param-key + base64ish blob
+        shape_hits = 0
+        body_keys: set[str] = set()
+        for post in posts_sorted[:40]:
+            body = str(post.get("request_body_preview") or "")
+            match = re.match(r"^([A-Za-z0-9_]{1,6})=([A-Za-z0-9+/=_-]{20,})", body)
+            if match:
+                shape_hits += 1
+                body_keys.add(match.group(1))
+        first_ts = str(posts_sorted[0].get("timestamp", ""))
+        last_ts = str(posts_sorted[-1].get("timestamp", ""))
+        rows.append({
+            "kind": "distributed_encrypted_post_behavior",
+            "severity": "high",
+            "timestamp": first_ts,
+            "first_seen": first_ts,
+            "last_seen": last_ts,
+            "src": victim,
+            "post_count": len(posts_sorted),
+            "distinct_host_count": len(hosts),
+            "hosts": hosts[:30],
+            "random_short_paths": paths[:20],
+            "uniform_body_shape": shape_hits >= max(3, len(posts_sorted[:40]) // 2),
+            "body_param_keys": sorted(body_keys),
+            "answer_candidate": f"distributed encrypted POSTs from {victim} to {len(hosts)} hosts ({len(posts_sorted)} posts)",
+            "manual_next_step": "Uniform short random paths plus consistent encrypted body shapes across many unrelated hosts in one window is decoy-distributed C2 posting behavior. Most hosts are innocent decoys; the real panel is usually the host with the most posts or the one answering with non-error content - compare response sizes/statuses per host. Exported request bodies carry exact ciphertext for key-holding reverse analysis.",
+        })
+    if rows:
+        handoff_dir = output_dir / "distributed_post_handoff"
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+        lines = ["# Distributed encrypted POST handoff", ""]
+        for index, row in enumerate(rows, 1):
+            evidence_path = handoff_dir / f"posts_{index:02d}_{row['src'].replace('.', '_')}.json"
+            evidence_path.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
+            row["evidence_export"] = str(evidence_path)
+            lines.append(f"- `{row['first_seen']}` `{row['src']}` {row['post_count']} posts across {row['distinct_host_count']} hosts, paths {row['random_short_paths'][:6]}")
+        lines.append("")
+        lines.append("Rank hosts by post count and response behavior; the dominant or anomalous responder is the likely real panel. Decoys typically return normal site content or errors.")
+        handoff_path.write_text("\n".join(lines), encoding="utf-8")
+        for row in rows:
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def analyze_stealer_recon_behavior(dns_rows: list[dict[str, Any]], transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
     """Detect stealer reconnaissance behavior: IP-check services and messaging
     platform API access clustered in infection windows.
@@ -15469,6 +15540,11 @@ def main() -> int:
     stream_stats["rmm_infrastructure_rows"] = len(rmm_rows)
     for row in rmm_rows[:20]:
         indicators.append({"timestamp": row.get("first_seen", ""), "type": "rmm_infrastructure_usage", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"tools {row.get('rmm_tools')}; relays {row.get('relay_instance_hosts')}; {row.get('contact_count')} contacts", "manual_next_step": row.get("manual_next_step", "")})
+    distpost_rows = analyze_distributed_encrypted_post_behavior(transactions, output_dir)
+    write_jsonl(output_dir / "network_distributed_posts.jsonl", distpost_rows)
+    stream_stats["distributed_post_rows"] = len(distpost_rows)
+    for row in distpost_rows[:20]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": "distributed_encrypted_post_behavior", "severity": row.get("severity", "high"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('post_count')} posts/{row.get('distinct_host_count')} hosts paths {row.get('random_short_paths')[:4]}", "manual_next_step": row.get("manual_next_step", "")})
     recon_rows = analyze_stealer_recon_behavior(dns_http, transactions, output_dir)
     write_jsonl(output_dir / "network_stealer_recon_ipcheck.jsonl", recon_rows)
     stream_stats["stealer_recon_rows"] = len(recon_rows)
