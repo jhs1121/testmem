@@ -33,6 +33,85 @@ def meaningful_decoded(data: bytes) -> bool:
     return alpha >= 4 and (alpha / max(1, len(text)) >= 0.35 or URL_RE.search(text) or FLAG_RE.search(text) or " " in text)
 
 
+def plaintext_quality(text: str) -> float:
+    if not text:
+        return 0.0
+    printable = sum(character.isprintable() or character in "\t\n\r" for character in text) / len(text)
+    letters = sum(character.isalpha() for character in text) / len(text)
+    spaces = text.count(" ") / len(text)
+    alpha_count = max(1, sum(character.isalpha() for character in text))
+    vowels = sum(character.lower() in "aeiou" for character in text) / alpha_count
+    common = sum(text.lower().count(word) for word in (" the ", " flag", "ctf{", "this ", " is ", "http", "password", "stage", "secret", "evidence"))
+    weird = sum((not character.isprintable()) and character not in "\t\n\r" for character in text) / len(text)
+    return printable * 3 + letters * 1.5 + spaces * 2 + min(vowels, 0.45) * 2 + common * 8 - weird * 5
+
+
+def xor_transform_candidates(data: bytes, max_candidates: int = 3) -> list[tuple[int, bytes, bool, float]]:
+    candidates = []
+    if not (4 <= len(data) <= 10000):
+        return candidates
+    for key in range(1, 256):
+        transformed = bytes(byte ^ key for byte in data)
+        if not meaningful_decoded(transformed):
+            continue
+        text = transformed.decode("latin-1", "replace")
+        rotated = codecs.decode(text, "rot_13")
+        plain_score = plaintext_quality(text)
+        rot_score = plaintext_quality(rotated)
+        use_rot = rot_score > plain_score + 4
+        output_text = rotated if use_rot else text
+        score = max(plain_score, rot_score)
+        if score >= 8:
+            candidates.append((key, output_text.encode("latin-1", "replace"), use_rot, score))
+    ranked = sorted(candidates, key=lambda item: item[3], reverse=True)
+    if len(ranked) > 1 and ranked[0][3] - ranked[-1][3] > 20:
+        return ranked[:1]
+    return ranked[:max_candidates]
+
+
+def xor_embedded_string_candidates(data: bytes, max_candidates: int = 3) -> list[tuple[int, bytes, bool, float, int]]:
+    """Brute-force one-byte XOR and score printable strings embedded in noisy data."""
+    candidates = []
+    if not (4 <= len(data) <= 1024 * 1024):
+        return candidates
+    sample = data[:8192]
+    for key in range(1, 256):
+        transformed = bytes(byte ^ key for byte in sample)
+        for match in re.finditer(rb"[\x20-\x7e\t\r\n]{12,512}", transformed):
+            fragment = match.group(0)
+            text = fragment.decode("latin-1", "replace")
+            rotated = codecs.decode(text, "rot_13")
+            plain_score = plaintext_quality(text)
+            rot_score = plaintext_quality(rotated)
+            use_rot = rot_score > plain_score + 4
+            output_text = rotated if use_rot else text
+            score = max(plain_score, rot_score)
+            if score >= 10:
+                candidates.append((key, output_text.encode("latin-1", "replace"), use_rot, score, match.start()))
+    candidates.sort(key=lambda item: item[3], reverse=True)
+    best = []
+    seen = set()
+    for candidate in candidates:
+        signature = candidate[1][:120]
+        if signature in seen:
+            continue
+        seen.add(signature)
+        best.append(candidate)
+        if len(best) >= max_candidates:
+            break
+    if len(best) > 1 and best[0][3] - best[-1][3] > 20:
+        return best[:1]
+    return best
+
+
+def add_xor_decodes(rows: list[dict[str, Any]], output_dir: Path, source: Path, offset: int, base_transform: str, encoded: str, decoded: bytes, max_rows: int) -> None:
+    for key, plaintext, used_rot13, score in xor_transform_candidates(decoded):
+        suffix = f"{base_transform}+xor-0x{key:02x}" + ("+rot13" if used_rot13 else "")
+        add_decode(rows, output_dir, source, offset, suffix, encoded, plaintext, f"Single-byte XOR brute-force candidate ranked by printable/English structure (score {score:.2f}); validate key and plaintext manually because short inputs can produce coincidental decodes.")
+        if len(rows) >= max_rows:
+            return
+
+
 def decode_binary_bits(bits: str) -> list[tuple[int, bytes]]:
     output = []
     for shift in range(8):
@@ -101,6 +180,7 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
         except ValueError:
             continue
         add_decode(rows, output_dir, path, match.start(1), "hex", match.group(1), decoded)
+        add_xor_decodes(rows, output_dir, path, match.start(1), "hex", match.group(1), decoded, max_rows)
         if len(rows) >= max_rows:
             return rows
 
@@ -111,6 +191,7 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
         except Exception:
             continue
         add_decode(rows, output_dir, path, match.start(1), "base64", token, decoded)
+        add_xor_decodes(rows, output_dir, path, match.start(1), "base64", token, decoded, max_rows)
         if len(rows) >= max_rows:
             return rows
 
@@ -125,6 +206,43 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
     if len(binary_parts) > 1:
         combined = " ".join(part.strip() for part in binary_parts if part.strip()).encode()
         add_decode(rows, output_dir, path, 0, "binary-ascii-concatenated", "", combined, "Adjacent binary fragments are joined only as an analyst convenience; inspect original spacing/offsets before treating the combined phrase as exact plaintext.")
+
+    cache_ref_times = []
+    for line in text.splitlines()[:20000]:
+        if "CACHE-REF=" in line:
+            timestamp_match = re.match(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", line)
+            if timestamp_match:
+                try:
+                    from datetime import datetime, timezone
+                    cache_ref_times.append(datetime.strptime(timestamp_match.group(1), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp())
+                except ValueError:
+                    pass
+    for line_number, line in enumerate(text.splitlines()[:20000], 1):
+        trace_match = re.search(r"X-TRACE=([A-Za-z0-9+/]{8,1000}={0,2})", line)
+        if not trace_match:
+            continue
+        token = trace_match.group(1)
+        try:
+            decoded_trace = base64.b64decode(token, validate=True)
+        except Exception:
+            continue
+        before_count = len(rows)
+        add_decode(rows, output_dir, path, text.find(line), "x-trace-base64", token, decoded_trace, "X-TRACE values often include decoys. Use timestamp ordering and nearby CACHE-REF/incident markers before selecting the operative trace.")
+        if len(rows) > before_count:
+            row = rows[-1]
+            row["kind"] = "x_trace_decode"
+            row["line_number"] = line_number
+            timestamp_match = re.match(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", line)
+            if timestamp_match:
+                row["timestamp_text"] = timestamp_match.group(1)
+                try:
+                    from datetime import datetime, timezone
+                    event_epoch = datetime.strptime(timestamp_match.group(1), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+                    row["near_cache_ref"] = any(0 <= event_epoch - marker_epoch <= 15 for marker_epoch in cache_ref_times)
+                except ValueError:
+                    pass
+        if len(rows) >= max_rows:
+            return rows
 
     for line_number, line in enumerate(text.splitlines()[:5000], 1):
         stripped = line.strip()

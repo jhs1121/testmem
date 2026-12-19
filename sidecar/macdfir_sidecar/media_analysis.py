@@ -2736,10 +2736,21 @@ try:
                                 text = item.decode("utf-8", "replace")
                                 if interesting_encoded_text(text) or re.search(r"(?:flag|ctf|key|pass|secret)", text, re.I):
                                     texts.append(text[:240])
-                            if not texts and not magic_hits:
+                            xor_candidates = []
+                            try:
+                                try:
+                                    from macdfir_sidecar.xor_encoding import xor_embedded_string_candidates
+                                except ImportError:
+                                    from xor_encoding import xor_embedded_string_candidates
+                                for xor_key, plaintext, used_rot13, xor_score, fragment_offset in xor_embedded_string_candidates(data):
+                                    xor_candidates.append({"xor_key": xor_key, "xor_key_hex": f"0x{xor_key:02x}", "used_rot13": used_rot13, "score": round(xor_score, 3), "fragment_offset": fragment_offset, "plaintext": plaintext.decode("utf-8", "replace")[:1000], "flag_candidates": re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", plaintext.decode("utf-8", "replace"))})
+                            except Exception:
+                                pass
+                            if not texts and not magic_hits and not xor_candidates:
                                 continue
-                            score = len(magic_hits) * 10 + sum(2 if re.search(r"(?:flag|ctf)\{", text, re.I) else 1 for text in texts)
+                            score = len(magic_hits) * 10 + sum(2 if re.search(r"(?:flag|ctf)\{", text, re.I) else 1 for text in texts) + len(xor_candidates) * 8
                             results.append({
+                                "xor_decoded_candidates": xor_candidates[:4],
                                 "scan_order": scan_name,
                                 "channels": channels_name,
                                 "bits": bit_count,
@@ -3254,11 +3265,21 @@ try:
                 packed_variant = np.packbits(variant_bits[:len(variant_bits) // 8 * 8]).tobytes()
                 ascii_hits = [match.group(0).decode("ascii", "replace") for match in re.finditer(rb"[A-Za-z0-9][A-Za-z0-9 _.,:;!?{}()<>|@#$%^&*+=/'\\\"-]{7,}", packed_variant[:2048])]
                 ascii_hits = [hit.strip() for hit in ascii_hits if len(hit.strip()) >= 8]
-                if not ascii_hits:
+                xor_candidates = []
+                try:
+                    try:
+                        from macdfir_sidecar.xor_encoding import xor_embedded_string_candidates
+                    except ImportError:
+                        from xor_encoding import xor_embedded_string_candidates
+                    for xor_key, plaintext, used_rot13, xor_score, fragment_offset in xor_embedded_string_candidates(packed_variant):
+                        xor_candidates.append({"xor_key": xor_key, "xor_key_hex": f"0x{xor_key:02x}", "used_rot13": used_rot13, "score": round(xor_score, 3), "fragment_offset": fragment_offset, "plaintext": plaintext.decode("utf-8", "replace")[:1000], "flag_candidates": re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", plaintext.decode("utf-8", "replace")), "manual_next_step": "Single-channel LSB payload decoded by one-byte XOR brute force over embedded printable strings. Validate payload boundaries/key manually because trailing pixel noise is not part of the message."})
+                except Exception:
+                    pass
+                if not ascii_hits and not xor_candidates:
                     continue
-                candidate = {"channel": channel_name, "bit_order": bit_order, "strings": ascii_hits[:12]}
+                candidate = {"channel": channel_name, "bit_order": bit_order, "strings": ascii_hits[:12], "xor_decoded_candidates": xor_candidates[:4]}
                 meaningful = [hit for hit in ascii_hits if re.search(r"[A-Za-z]{4,}", hit)]
-                if meaningful:
+                if meaningful or xor_candidates:
                     safe_name = os.path.basename(path).replace("/", "_")
                     candidate_path = os.path.join(output_dir, f"lsb_{channel_name}_{bit_order}_{safe_name}.bin")
                     with open(candidate_path, "wb") as handle:
@@ -3763,6 +3784,10 @@ def run_media_analysis(case_path: str, evidence_id: int, mode: str = "exif", tim
         .replace("__STEGHIDE_BIN__", repr(steghide_binary()))
     )
     runner.write_text(source, encoding="utf-8")
+    try:
+        shutil.copyfile(Path(__file__).with_name("xor_encoding.py"), output_dir / "xor_encoding.py")
+    except OSError:
+        pass
     command = [str(python), str(runner)]
     (output_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
     try:

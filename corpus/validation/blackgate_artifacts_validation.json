@@ -1,0 +1,12 @@
+{
+  "source": "https://github.com/SasinduMethsukha/BLACKGATE (public self-hosted CTF artifact generator cloned into local disposable corpus round131)",
+  "validated": [
+    "Generated deterministic per-player BLACKGATE artifacts locally without running the platform. Stage 2 pixels_dont_lie.png hides a blue-channel row-major LSB payload protected by single-byte XOR key 0xb3.",
+    "End-to-end image triage now detects single-channel XOR-obfuscated LSB embedded strings: the generated Stage 2 image produced xor_decoded_candidates with key 0xb3 and exact plaintext <BLACKGATE-STAGE2|CTF{validation_stage2}|NEXT=STAGE3>, while exporting the raw packed LSB payload for manual verification.",
+    "Stage 3 message.txt uses base64 then single-byte XOR then ROT13. Text transform scanning now brute-forces XOR over base64/hex payloads, scores English/plaintext structure, applies ROT13 when it materially improves the plaintext hypothesis, and recovered exact CTF{validation_stage3} with transform chain base64+xor-0x0f+rot13.",
+    "Stage 4 server.log contains multiple Base64 X-TRACE decoys. The scanner now decodes each X-TRACE, preserves timestamp/line/export provenance, and marks the correct incident trace near CACHE-REF; exact CTF{validation_stage4} was near_cache_ref=true while CTF{nice_try_wrong_trace} remained false.",
+    "Stage 5 nightfall_incident.pcap was already handled by network triage: HTTP response reconstruction exposed exact gateway-user warden, gateway-pass gateway-pass-validation, and flag CTF{validation_stage5} in row-level evidence."
+  ],
+  "tests": "4 text-transform focused tests passed; blue-channel XOR media triage test passed; generated BLACKGATE Stage 2/5 end-to-end triage completed with no errors.",
+  "manual_handoff": "All XOR/LSB outputs keep raw payload exports, XOR key, fragment offset, score, transform chain and caution language; they are intermediate evidence packages rather than unsupported automatic verdicts."
+}
