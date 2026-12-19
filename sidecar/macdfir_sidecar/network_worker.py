@@ -5484,6 +5484,107 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
     return rows, decoded_sources
 
 
+def network_iso_epoch(value: Any) -> float | None:
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def analyze_beacon_periodicity(tcp_streams: dict[Any, Any], udp_streams: dict[Any, Any], output_dir: Path, max_exports: int = 60) -> list[dict[str, Any]]:
+    """Detect low-and-slow periodic C2/beaconing candidates from packet timing.
+
+    This is deliberately behavioral evidence: periodicity alone is not proof of
+    malware.  Rows therefore export the exact event time series and robust
+    statistics for manual validation rather than claiming a definitive verdict.
+    """
+    candidates: list[dict[str, Any]] = []
+    export_dir = output_dir / "beacon_timeseries"
+    exported = 0
+
+    def consider(protocol: str, direction: tuple[Any, ...], events: list[dict[str, Any]]) -> None:
+        nonlocal exported
+        unique: dict[Any, dict[str, Any]] = {}
+        for event in events:
+            if not bytes(event.get("payload") or b""):
+                continue
+            key = event.get("index", event.get("timestamp"))
+            if key not in unique:
+                unique[key] = event
+        ordered = sorted(unique.values(), key=lambda item: network_iso_epoch(item.get("timestamp")) or 0.0)
+        epochs = [network_iso_epoch(item.get("timestamp")) for item in ordered]
+        pairs = [(item, epoch) for item, epoch in zip(ordered, epochs) if epoch is not None]
+        if len(pairs) < 6:
+            return
+        intervals = [pairs[index + 1][1] - pairs[index][1] for index in range(len(pairs) - 1)]
+        intervals = [value for value in intervals if 0.05 <= value <= 86400]
+        if len(intervals) < 5:
+            return
+        ordered_intervals = sorted(intervals)
+        median = ordered_intervals[len(ordered_intervals) // 2] if len(ordered_intervals) % 2 else (ordered_intervals[len(ordered_intervals) // 2 - 1] + ordered_intervals[len(ordered_intervals) // 2]) / 2
+        if median < 1.0:
+            return
+        mean = sum(intervals) / len(intervals)
+        variance = sum((value - mean) ** 2 for value in intervals) / len(intervals)
+        cv = (variance ** 0.5) / mean if mean else 999.0
+        deviations = sorted(abs(value - median) for value in intervals)
+        mad = deviations[len(deviations) // 2] if len(deviations) % 2 else (deviations[len(deviations) // 2 - 1] + deviations[len(deviations) // 2]) / 2
+        mad_ratio = mad / median if median else 999.0
+        lengths = [len(bytes(item.get("payload") or b"")) for item, _epoch in pairs]
+        length_counts: dict[int, int] = defaultdict(int)
+        for length in lengths:
+            length_counts[length] += 1
+        common_length, common_count = max(length_counts.items(), key=lambda item: item[1])
+        consistency = common_count / len(lengths)
+        # Human browsing and streaming are usually irregular.  Require fairly
+        # regular timing, and boost confidence when payload lengths repeat.
+        # Burst clusters can otherwise fake perfect regularity: several quick
+        # retries separated by long silent gaps produce a tiny MAD around the
+        # retry interval.  Require the interval mass and total observation span
+        # to be consistent with the inferred cadence.
+        tolerance = max(2.0, median * 0.35)
+        cadence_aligned = sum(1 for value in intervals if abs(value - median) <= tolerance) / len(intervals)
+        observed_span = pairs[-1][1] - pairs[0][1]
+        expected_span = median * max(1, len(pairs) - 1)
+        span_ratio = expected_span / observed_span if observed_span > 0 else 0.0
+        periodic = (cv <= 0.22 or mad_ratio <= 0.12 or (cv <= 0.36 and consistency >= 0.55)) and cadence_aligned >= 0.65 and span_ratio >= 0.45
+        if not periodic:
+            return
+        src, sport, dst, dport = direction
+        confidence = "high" if (cv <= 0.12 or mad_ratio <= 0.05) and consistency >= 0.5 else "medium"
+        csv_path = ""
+        if exported < max_exports:
+            export_dir.mkdir(parents=True, exist_ok=True)
+            csv_path = str(export_dir / f"{protocol}_{src}_{sport}_to_{dst}_{dport}.csv".replace(":", "_").replace("/", "_"))
+            with open(csv_path, "w", encoding="utf-8") as handle:
+                handle.write("packet_index,timestamp,payload_bytes\n")
+                for item, _epoch in pairs:
+                    handle.write(f"{item.get('index', '')},{item.get('timestamp', '')},{len(bytes(item.get('payload') or b''))}\n")
+            exported += 1
+        candidates.append({
+            "kind": "beacon_periodicity_candidate", "protocol": protocol, "src": src, "dst": dst, "sport": sport, "dport": dport,
+            "first_seen": pairs[0][0].get("timestamp", ""), "last_seen": pairs[-1][0].get("timestamp", ""),
+            "event_count": len(pairs), "interval_count": len(intervals), "median_interval_seconds": round(median, 4),
+            "mean_interval_seconds": round(mean, 4), "interval_coefficient_variation": round(cv, 4),
+            "median_absolute_deviation_ratio": round(mad_ratio, 4), "dominant_payload_bytes": common_length,
+            "dominant_payload_fraction": round(consistency, 4), "total_payload_bytes": sum(lengths),
+            "packet_indexes": [item.get("index", "") for item, _epoch in pairs[:200]], "payload_lengths": lengths[:200],
+            "cadence_aligned_fraction": round(cadence_aligned, 4), "observed_span_seconds": round(observed_span, 4), "expected_span_seconds": round(expected_span, 4),
+            "confidence": confidence, "timeseries_csv": csv_path,
+            "manual_next_step": "Periodic timing is behavioral evidence, not proof of a C2. Open the CSV and inspect exact packet indexes, payload sizes, endpoints, TLS/DNS metadata, jitter, capture loss and benign update/telemetry behavior before attribution. Compare intervals against configured beacon sleep/jitter only as a hypothesis.",
+        })
+
+    for _connection, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            consider("tcp", direction, segments)
+    for _connection, directions in udp_streams.items():
+        for direction, segments in directions.items():
+            consider("udp", direction, segments)
+    candidates.sort(key=lambda row: (row.get("confidence") == "high", -float(row.get("interval_coefficient_variation") or 999), -int(row.get("event_count") or 0)), reverse=True)
+    return candidates[:160]
+
+
 def parse_websocket_frames(data: bytes) -> tuple[list[dict[str, Any]], bool, int]:
     header_end = data.find(b"\r\n\r\n")
     if header_end < 0:
@@ -10597,6 +10698,10 @@ def main() -> int:
     for row in http_xor_rows:
         if row.get("status") == "repeating_xor_structured_plaintext_validated":
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "http_query_chunk_xor_exfiltration", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("path", ""), "chunk_count": row.get("chunk_count"), "record_count": row.get("record_count"), "valid_record_count": row.get("valid_record_count"), "xor_key_length": row.get("xor_key_length"), "answer_candidate": f"{row.get('valid_record_count')} exfiltrated files recovered", "evidence": "HTTP seq/total/q chunks reassembled, hex-decoded and repeating-XOR plaintext validated by multiple filename::base64 records; per-record files are exported in decoded objects"})
+    beacon_periodicity_rows = analyze_beacon_periodicity(tcp_streams, udp_streams, output_dir)
+    write_jsonl(output_dir / "network_beacon_periodicity.jsonl", beacon_periodicity_rows)
+    for beacon_row in beacon_periodicity_rows[:40]:
+        indicators.append({"timestamp": beacon_row.get("first_seen", ""), "type": "periodic_beaconing_behavior", "severity": "high" if beacon_row.get("confidence") == "high" else "medium", "src": beacon_row.get("src", ""), "dst": beacon_row.get("dst", ""), "sport": beacon_row.get("sport", ""), "dport": beacon_row.get("dport", ""), "median_interval_seconds": beacon_row.get("median_interval_seconds", ""), "event_count": beacon_row.get("event_count", ""), "answer_candidate": f"periodic {beacon_row.get('protocol')} traffic every ~{beacon_row.get('median_interval_seconds')}s", "evidence": f"CV {beacon_row.get('interval_coefficient_variation')}, dominant payload {beacon_row.get('dominant_payload_bytes')} bytes in {beacon_row.get('dominant_payload_fraction')} of events; exact time series exported", "manual_next_step": beacon_row.get("manual_next_step", "")})
     webshell_command_rows = analyze_webshell_command_chains(decoded_sources)
     encrypted_stream_rows = export_encrypted_tcp_streams(tcp_streams, output_dir)
     encrypted_udp_rows = export_encrypted_udp_streams(udp_streams, output_dir)
@@ -10669,6 +10774,7 @@ def main() -> int:
     stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
+    stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
     stream_stats["http_query_xor_exfil_rows"] = len(http_xor_rows)

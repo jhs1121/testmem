@@ -1,0 +1,14 @@
+{
+  "source": "Synthetic behavioral regression plus public C2/beaconing corpus examples; no malware family attribution is claimed.",
+  "validated": [
+    "TCP/UDP directional payload events are grouped by endpoint and deduplicated by packet index before timing analysis.",
+    "Median/mean interval, coefficient of variation, median-absolute-deviation ratio, dominant payload size and cadence-aligned fraction are exported.",
+    "Burst-cluster false positives are suppressed by requiring at least 65% cadence-aligned intervals and an observation-span ratio consistent with the inferred cadence.",
+    "Exact packet indexes, timestamps and payload lengths are exported as CSV files under beacon_timeseries for manual continuation.",
+    "An eight-event 30-second synthetic beacon is detected with high confidence while an irregular burst/quiet test flow is not flagged."
+  ],
+  "tests": "test_network_beacon_periodicity.py: 1 passed in network-tools environment.",
+  "caveats": [
+    "Periodic timing is behavioral evidence only. Benign telemetry, updates, streaming, capture loss, retransmission and scanning can all create or destroy apparent periodicity. The output intentionally requires endpoint/content validation before calling it C2."
+  ]
+}
