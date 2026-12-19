@@ -400,3 +400,4 @@
 - 内存密码管理器/加密线索补齐：内存镜像一键分流新增 KeePass/KDBX/Thunderbird/OpenSSL/PBKDF2 上下文与复杂密码形态候选扫描；候选按偏移、编码、长度、SHA256 和掩码交接，不把明文密钥复制进案件 JSONL。合成 THCON KeePass 内存场景已恢复 OpenSSL 迭代参数上下文和密码候选偏移。
 - 网络解析鲁棒性修复：非 DNS payload 命中 UDP/5353（mDNS 常用端口）时不再因 Scapy DNSQR/qname 结构缺失导致 worker 崩溃；DNS query/answer 提取均包裹异常，畸形 mDNS/UDP 流量仍可保留 payload、流和 DHCP/元数据证据。
 - KeePass KDBX 解密补齐：`.kdb/.kdbx` 识别为加密容器，windows-artifacts 一键工具链加入 pykeepass；口令经 stdin 传递，解密后导出 chmod-600 受控明文 JSON、附件目录、redacted JSONL 和人工 handoff。合成 THCON Cloud/KeePass 场景精确恢复公开 flag 候选，同时行内只保留密码长度/SHA256不落明文。
+- etcd/Kubernetes 控制面取证补齐：识别 bbolt/etcd snapshot，新增 etcd-tools 一键组件（Linux/macOS amd64+arm64 固定哈希下载）；`etcdutl snapshot restore` 后启动隔离本地 etcd，按 revision 批量恢复被覆盖/清空的历史键值，输出 redacted JSONL、chmod-600 controlled plaintext revision states、恢复数据目录和人工 handoff。真实 etcd 3.5.16 合成快照已恢复被清空的 `/cloud10/secrets/aws-creds` 历史值。

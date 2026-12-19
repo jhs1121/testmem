@@ -111,6 +111,8 @@ def sniff_binary_type(path: Path) -> str:
         return "network_capture"
     if header.startswith((b"\xa3\x95", b"\xa3\x96")) and b"FMT" in header[:64]:
         return "drone_log"
+    if len(header) >= 20 and header[16:20] == b"\xed\xda\x0c\xed":
+        return "etcd_snapshot"
     if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS" or header.startswith(b"age-encryption.org/v1\n") or header.startswith(b"-----BEGIN AGE ENCRYPTED FILE-----") or header.startswith(b"Salted__") or header.lstrip().startswith(b"U2FsdGVk"):
         return "encrypted_container"
     if iso_magic == b"CD001" or header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":

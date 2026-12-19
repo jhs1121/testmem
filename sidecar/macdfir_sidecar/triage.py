@@ -51,6 +51,7 @@ from .ethereum_forensics import run_ethereum_scan
 from .cloud_forensics import run_cloud_scan
 from .grafana_forensics import run_grafana_scan
 from .helm_forensics import run_helm_scan
+from .etcd_forensics import run_etcd_scan
 from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
@@ -136,6 +137,9 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     elif evidence_type == "helm_chart_dataset":
         category = "helm_chart_dataset"
         add("helm_scan", "Helm/K8s 云线索扫描", "识别 Chart.yaml/templates，提取 AWS key/snapshot/外部 IP/Values 依赖；密钥掩码并保留版本取证线索。", "high")
+    elif evidence_type == "etcd_snapshot":
+        category = "etcd_snapshot"
+        add("etcd_scan", "etcd/K8s 控制面快照分析", "恢复 bbolt snapshot，启动隔离本地 etcd，按 revision 恢复被覆盖/清空的历史键值并导出受控明文。", "high")
     elif evidence_type == "encrypted_container":
         category = "encrypted_container"
         add("encrypted_decrypt", "加密容器解密与明文镜像分流", "识别为 LUKS/BitLocker 或高熵 VeraCrypt/TrueCrypt 候选；提供口令后使用 cryptsetup 只读解密、导出明文镜像并递归磁盘解析。", "high")
@@ -553,6 +557,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("grafana_scan", run_grafana_scan, case_path, evidence_id)
     elif category == "helm_chart_dataset":
         attempt("helm_scan", run_helm_scan, case_path, evidence_id)
+    elif category == "etcd_snapshot":
+        attempt("etcd_scan", run_etcd_scan, case_path, evidence_id)
     elif category == "encrypted_container":
         attempted_password = bool(container_password)
         decryption = None

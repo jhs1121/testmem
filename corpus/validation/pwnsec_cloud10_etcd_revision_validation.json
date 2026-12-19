@@ -1,0 +1,9 @@
+{
+  "validated_locally": true,
+  "source_writeup": "CodeBreaker44/PwnSec-Cloud-10",
+  "fixture": "real etcd 3.5.16 server snapshot generated locally with /cloud10/config/aws and /cloud10/secrets/aws-creds overwritten to empty after a secret revision",
+  "recovered_evidence": "historical non-empty aws-creds revision recovered while current revision is empty",
+  "workflow": "bbolt magic detection -> etcdutl snapshot restore -> isolated localhost etcd -> endpoint status revision -> per-revision prefix queries -> redacted/controlled exports",
+  "secret_handling": "redacted rows mask values and retain sha256/length/revision; exact values exist only in chmod-600 controlled plaintext export",
+  "limitations": "revision scan is capped at 300 revisions by default; very large etcd databases may be slow, and valid-looking cloud credentials are not tested against live AWS automatically"
+}
