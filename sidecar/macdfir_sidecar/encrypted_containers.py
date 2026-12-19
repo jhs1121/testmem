@@ -47,6 +47,217 @@ def run_sudo(command: list[str], password_input: str | None = None, timeout: int
     )
 
 
+def parse_luks_metadata(path: Path) -> dict[str, Any]:
+    try:
+        data = path.read_bytes()[:1024 * 1024]
+    except OSError:
+        return {}
+    if not data.startswith(b"LUKS\xba\xbe") or len(data) < 592:
+        return {}
+    version = int.from_bytes(data[6:8], "big")
+    row: dict[str, Any] = {"kind": "luks_metadata", "luks_version": version}
+    if version == 1:
+        row.update({
+            "cipher_name": data[8:40].split(b"\x00", 1)[0].decode("ascii", "replace"),
+            "cipher_mode": data[40:72].split(b"\x00", 1)[0].decode("ascii", "replace"),
+            "hash_spec": data[72:104].split(b"\x00", 1)[0].decode("ascii", "replace"),
+            "payload_offset_sectors": int.from_bytes(data[104:108], "big"),
+            "key_bytes": int.from_bytes(data[108:112], "big"),
+            "mk_digest_iterations": int.from_bytes(data[164:168], "big"),
+            "uuid": data[168:208].split(b"\x00", 1)[0].decode("ascii", "replace"),
+            "keyslots": [],
+        })
+        for index in range(8):
+            base = 208 + index * 48
+            if base + 48 > len(data):
+                break
+            active = int.from_bytes(data[base:base + 4], "big")
+            row["keyslots"].append({
+                "slot": index,
+                "active_hex": hex(active),
+                "enabled": active == 0x00AC71F3,
+                "iterations": int.from_bytes(data[base + 4:base + 8], "big"),
+                "key_material_offset_sectors": int.from_bytes(data[base + 40:base + 44], "big"),
+                "strikes": int.from_bytes(data[base + 44:base + 48], "big"),
+            })
+    elif version == 2:
+        row["header_size_bytes"] = int.from_bytes(data[8:16], "big") if len(data) >= 16 else 0
+        row["sequence_id"] = int.from_bytes(data[16:24], "big") if len(data) >= 24 else 0
+        label = data[24:72].split(b"\x00", 1)[0].decode("utf-8", "replace") if len(data) >= 72 else ""
+        row["label"] = label
+        json_area = data[4096:]
+        terminator = json_area.find(b"\x00")
+        if terminator >= 0:
+            json_area = json_area[:terminator]
+        try:
+            metadata = json.loads(json_area.decode("utf-8", "replace"))
+        except Exception as exc:
+            metadata = {}
+            row["json_parse_error"] = str(exc)[:300]
+        row["json_keys"] = sorted(metadata.keys())
+        row["keyslots"] = []
+        for slot, item in sorted((metadata.get("keyslots") or {}).items()):
+            if not isinstance(item, dict):
+                continue
+            row["keyslots"].append({
+                "slot": slot,
+                "type": item.get("type"),
+                "key_size": item.get("key_size"),
+                "encryption": ((item.get("area") or {}).get("encryption") if isinstance(item.get("area"), dict) else ""),
+                "kdf_type": ((item.get("kdf") or {}).get("type") if isinstance(item.get("kdf"), dict) else ""),
+                "kdf_time": ((item.get("kdf") or {}).get("time") if isinstance(item.get("kdf"), dict) else ""),
+                "kdf_memory": ((item.get("kdf") or {}).get("memory") if isinstance(item.get("kdf"), dict) else ""),
+                "enabled": True,
+            })
+        row["segments"] = [{"type": item.get("type"), "encryption": item.get("encryption"), "sector_size": item.get("sector_size")} for item in (metadata.get("segments") or {}).values() if isinstance(item, dict)]
+    row["manual_next_step"] = "LUKS metadata is structural evidence, not decrypted content. Use it to select the correct cryptsetup/luks2john path; never brute-force large keyspaces automatically in case triage."
+    return row
+
+
+def encrypted_container_hash_converter(path: Path, kind: str) -> str:
+    if kind == "luks":
+        return "luks2john.py"
+    if kind == "bitlocker":
+        return "bitlocker2john"
+    if path.suffix.lower() in {".hc", ".tc", ".vc", ".crypt", ".encrypted", ""} or kind == "veracrypt-or-truecrypt":
+        return "truecrypt2john.py"
+    return ""
+
+
+def extract_container_password_hash(source: Path, output_dir: Path, kind: str) -> dict[str, Any]:
+    converter = encrypted_container_hash_converter(source, kind)
+    if not converter:
+        return {"attempted": False, "reason": "no converter"}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    script = "set +e\n"
+    if converter == "truecrypt2john.py":
+        # John Jumbo still ships a Python-2 era bytes/unicode bug in some
+        # builds. Patch a temporary copy inside the container; do not mutate
+        # the bundled tool or evidence.
+        script += "cp /usr/bin/truecrypt2john.py /tmp/truecrypt2john.py 2>/dev/null && sed -i 's/binascii.hexlify(header)/binascii.hexlify(header).decode()/' /tmp/truecrypt2john.py 2>/dev/null && converter=/tmp/truecrypt2john.py\n"
+    else:
+        script += f"converter={converter}\n"
+    script += "$converter " + shlex_quote("/evidence/" + source.name) + " > /work/password_hash.txt 2>/work/converter.stderr\n"
+    script += "echo rc:$? > /work/converter.rc\n"
+    command = ["docker", "run", "--rm", "-v", f"{source.parent}:/evidence:ro", "-v", f"{output_dir}:/work", john_image_for_containers(), "-c", script]
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    except Exception as exc:
+        return {"attempted": True, "converter": converter, "error": str(exc)[:300]}
+    hash_path = output_dir / "password_hash.txt"
+    stderr_path = output_dir / "converter.stderr"
+    hash_text = hash_path.read_text(encoding="utf-8", errors="replace") if hash_path.exists() else ""
+    error_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
+    if hash_text.strip():
+        try:
+            # Docker writes converter output as root. Rewrite through the case
+            # owner so chmod is enforceable before the artifact directory is
+            # retained or exported.
+            hash_bytes = hash_path.read_bytes()
+            hash_path.unlink()
+            hash_path.write_bytes(hash_bytes)
+            hash_path.chmod(0o600)
+        except OSError:
+            pass
+    return {
+        "attempted": True,
+        "converter": converter,
+        "hash_extracted": bool(hash_text.strip()),
+        "hash_sha256": hashlib.sha256(hash_text.encode()).hexdigest() if hash_text else "",
+        "hash_path": str(hash_path) if hash_text.strip() else "",
+        "converter_stderr_tail": error_text[-1000:],
+        "docker_stderr_tail": (completed.stderr or "")[-500:],
+        "manual_next_step": "The exported password hash is controlled offline-attack material (chmod 600). It is not a recovered password. Use John/hashcat deliberately with case-specific candidates, then supply a validated password to the decrypt action.",
+    }
+
+
+def john_image_for_containers() -> str:
+    try:
+        from .password_crack import john_image
+        return john_image()
+    except Exception:
+        return "macdfir/john:jumbo"
+
+
+def shlex_quote(value: str) -> str:
+    import shlex
+    return shlex.quote(value)
+
+
+def analyze_container_metadata(source: Path, output_dir: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    kind = container_kind(source)
+    rows: list[dict[str, Any]] = []
+    luks = parse_luks_metadata(source)
+    if luks:
+        rows.append(luks)
+    elif kind == "bitlocker":
+        rows.append({
+            "kind": "bitlocker_metadata_lead",
+            "signature": "-FVE-FS-",
+            "manual_next_step": "BitLocker signature recognized. Detailed VMK protector parsing is delegated to bitlocker2john/libbde/dislocker; exported hashes are controlled attack material and do not imply recovery.",
+        })
+    else:
+        rows.append({
+            "kind": "veracrypt_truecrypt_metadata_lead",
+            "detection": "high-entropy container candidate or encrypted extension",
+            "manual_next_step": "VeraCrypt/TrueCrypt has no plaintext metadata header by design. Treat outer/hidden/backup-header/PIM combinations as distinct hypotheses; absence of metadata is normal and is not evidence of absence.",
+        })
+    hash_info = extract_container_password_hash(source, output_dir, kind)
+    if hash_info.get("attempted"):
+        rows.append({"kind": "password_hash_export", **hash_info})
+    return rows, hash_info
+
+
+def run_container_metadata_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
+    evidence = get_evidence(case_path, evidence_id)
+    source = Path(evidence["path"]).expanduser().resolve()
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    job_id = create_job(conn, case_id, "encrypted:container-metadata", evidence_id)
+    root = Path(case_path).expanduser().resolve()
+    output_dir = root / "artifacts" / f"job_{job_id}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    update_job(conn, job_id, status="running", progress=30, message="提取加密容器元数据与离线攻击中间产物")
+    rows, hash_info = analyze_container_metadata(source, output_dir)
+    rows_path = output_dir / "rows.jsonl"
+    write_jsonl(rows_path, rows)
+    handoff_path = output_dir / "encrypted_container_metadata_handoff.md"
+    lines = [
+        "# Encrypted Container Metadata Analyst Handoff",
+        "",
+        f"- source: `{source}`",
+        f"- detected kind: `{container_kind(source)}`",
+        f"- rows: `{len(rows)}`",
+        "",
+        "No plaintext is inferred here. Structural metadata and password-hash exports are manual continuation evidence; hashes are controlled attack material and are not recovered passwords.",
+        "",
+    ]
+    for row in rows:
+        lines.append(f"## {row.get('kind')}")
+        for key in ("luks_version", "cipher_name", "cipher_mode", "hash_spec", "label", "header_size_bytes", "converter", "hash_extracted", "hash_path"):
+            if row.get(key) not in {None, ""}:
+                lines.append(f"- {key}: `{row.get(key)}`")
+        if row.get("keyslots"):
+            lines.append(f"- keyslots: `{json.dumps(row.get('keyslots'), ensure_ascii=False)[:1200]}`")
+        if row.get("manual_next_step"):
+            lines.append(f"- manual next step: {row.get('manual_next_step')}")
+        lines.append("")
+    handoff_path.write_text("\n".join(lines), encoding="utf-8")
+    artifact_ids = []
+    for artifact_type, name, path, count in [
+        ("encrypted_container_metadata", "Encrypted Container Metadata", rows_path, len(rows)),
+        ("analyst_handoff", "Encrypted Container Metadata Handoff", handoff_path, 1),
+    ]:
+        cur = conn.execute(
+            "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (case_id, evidence_id, job_id, artifact_type, "container-metadata", name, count, str(path), utc_now(), json.dumps({"hash_extracted": hash_info.get("hash_extracted", False)}, ensure_ascii=False)),
+        )
+        artifact_ids.append(int(cur.lastrowid))
+    conn.commit()
+    result = {"job_id": job_id, "status": "completed", "artifact_ids": artifact_ids, "rows": len(rows), "hash_extracted": bool(hash_info.get("hash_extracted")), "output_dir": str(output_dir)}
+    update_job(conn, job_id, status="completed", progress=100, message=f"完成，{len(rows)} 行容器元数据", result=result)
+    return result
+
 def decrypt_container(
     case_path: str,
     evidence_id: int,

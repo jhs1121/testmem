@@ -19,7 +19,7 @@ from .db import connect
 from .detections import scan_detections
 from .disk import extract_disk_tree, scan_disk_image
 from .drone import run_drone_scan
-from .encrypted_containers import decrypt_container
+from .encrypted_containers import decrypt_container, run_container_metadata_scan
 from .evidence import ARCHIVE_EXTENSIONS, get_evidence, import_evidence
 from .filetools import carve_evidence
 from .fragments import run_fragment_scan
@@ -569,6 +569,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "etcd_snapshot":
         attempt("etcd_scan", run_etcd_scan, case_path, evidence_id)
     elif category == "encrypted_container":
+        attempt("encrypted_container_metadata", run_container_metadata_scan, case_path, evidence_id)
         attempted_password = bool(container_password)
         decryption = None
         if container_password:

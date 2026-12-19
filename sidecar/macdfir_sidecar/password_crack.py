@@ -92,9 +92,16 @@ def crack_password(case_path: str, evidence_id: int, password: str | None = None
     candidates = zip_password_candidates(evidence_path, password, limit=500)
     candidates_path = output_dir / "candidates.txt"
     candidates_path.write_text("\n".join(candidates) + "\n", encoding="utf-8")
+    converter_command = converter
+    if converter == "truecrypt2john.py":
+        converter_command = "/tmp/truecrypt2john.patched.py"
     script = f"""
 set -eu
-{converter} {shlex.quote("/evidence/" + hash_input_name)} > /work/hash.txt 2>/work/converter.err || true
+if [ {shlex.quote(converter)} = "truecrypt2john.py" ]; then
+  cp /usr/bin/truecrypt2john.py /tmp/truecrypt2john.patched.py
+  sed -i 's/binascii.hexlify(header)/binascii.hexlify(header).decode()/' /tmp/truecrypt2john.patched.py
+fi
+{converter_command} {shlex.quote("/evidence/" + hash_input_name)} > /work/hash.txt 2>/work/converter.err || true
 if [ ! -s /work/hash.txt ]; then cat /work/converter.err >&2; exit 2; fi
 rm -f /work/john.pot /work/show.txt /work/john.log
 (timeout {int(timeout)} john --pot=/work/john.pot --wordlist=/work/candidates.txt /work/hash.txt > /work/john.log 2>&1 || true)
