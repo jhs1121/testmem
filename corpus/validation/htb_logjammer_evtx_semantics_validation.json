@@ -1,0 +1,16 @@
+{
+  "validated_locally": true,
+  "source_writeup": "phour44/htb-sherlock-logjammer",
+  "fixture": "synthetic flattened EVTX rows matching the public writeup's semantic event IDs and field values",
+  "covered_event_ids": [104, 1116, 1117, 2004, 2005, 2006, 4103, 4104, 4624, 4698, 4699, 4700, 4701, 4719],
+  "validated_facts": [
+    "firewall rule name and direction",
+    "audit policy subcategory",
+    "scheduled task name plus XML command and arguments",
+    "Defender threat/path/action fields",
+    "PowerShell ScriptBlock payload",
+    "cleared event-log channel"
+  ],
+  "manual_continuation": "full flattened event_data remains attached to each behavior row with artifact id, source file and row index",
+  "limitations": "original logjammer.zip is access-controlled through HackTheBox/CyberDefenders and was not downloaded; validation uses faithful synthetic rows rather than original evidence"
+}

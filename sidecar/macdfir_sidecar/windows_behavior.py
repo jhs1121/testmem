@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+import re
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -16,7 +17,20 @@ EVENT_ACTIONS = {
     4688: ("process", "进程创建", "medium"),
     4697: ("service", "服务安装", "high"),
     7045: ("service", "服务安装", "high"),
+    104: ("defense_evasion", "事件日志清除", "critical"),
     1102: ("defense_evasion", "审计日志清除", "critical"),
+    2004: ("network", "Windows Firewall 规则新增", "high"),
+    2005: ("network", "Windows Firewall 规则修改", "medium"),
+    2006: ("network", "Windows Firewall 规则删除", "high"),
+    4103: ("process", "PowerShell 模块/命令执行", "medium"),
+    4104: ("process", "PowerShell ScriptBlock 执行", "high"),
+    4698: ("persistence", "计划任务创建", "high"),
+    4699: ("persistence", "计划任务删除", "high"),
+    4700: ("persistence", "计划任务启用", "medium"),
+    4701: ("persistence", "计划任务禁用", "medium"),
+    4719: ("defense_evasion", "审计策略修改", "high"),
+    1116: ("malware", "Windows Defender 恶意软件检测", "critical"),
+    1117: ("malware", "Windows Defender 处置动作", "high"),
     5152: ("network", "Windows Filtering Platform 网络连接", "low"),
     5156: ("network", "网络连接允许", "low"),
 }
@@ -59,7 +73,7 @@ def evtx_behavior(artifact: dict[str, Any], rows: Iterable[tuple[int, dict[str, 
             category, action, severity = "process", "Sysmon 进程创建", "medium"
         else:
             category, action, severity = EVENT_ACTIONS[event_id]
-        subject = first_value(row, "data_TargetUserName", "data_SubjectUserName", "data_Image", "data_NewProcessName", "data_ServiceName", "computer")
+        subject = first_value(row, "data_TargetUserName", "data_SubjectUserName", "data_Image", "data_NewProcessName", "data_ServiceName", "data_RuleName", "data_TaskName", "data_Name", "data_ThreatName", "data_Path", "computer")
         details = {
             "event_id": event_id,
             "channel": row.get("channel"),
@@ -72,7 +86,27 @@ def evtx_behavior(artifact: dict[str, Any], rows: Iterable[tuple[int, dict[str, 
             "command_line": first_value(row, "data_CommandLine"),
             "parent_image": first_value(row, "data_ParentImage", "data_ParentProcessName"),
             "service": first_value(row, "data_ServiceName", "data_ServiceFileName"),
+            "firewall_rule": first_value(row, "data_RuleName", "data_Name"),
+            "firewall_direction": first_value(row, "data_Direction"),
+            "audit_subcategory": first_value(row, "data_SubcategoryName", "data_SubcategoryGuid"),
+            "task_name": first_value(row, "data_TaskName", "data_Name"),
+            "task_xml": first_value(row, "data_TaskContent", "data_TaskXml"),
+            "powershell_payload": first_value(row, "data_ScriptBlockText", "data_Payload", "data_ContextInfo"),
+            "defender_threat": first_value(row, "data_ThreatName", "data_Name"),
+            "defender_path": first_value(row, "data_Path", "data_ResourcePath"),
+            "defender_action": first_value(row, "data_ActionName", "data_Action"),
+            "cleared_channel": first_value(row, "data_Channel", "channel") if event_id in {104, 1102} else "",
         }
+        if event_id in {104, 1116, 1117, 2004, 2005, 2006, 4103, 4104, 4698, 4699, 4700, 4701, 4719}:
+            details["event_data"] = {key[5:]: value for key, value in list(row.items()) if key.startswith("data_") and value not in (None, "")}
+        if event_id in {4698, 4699, 4700, 4701} and details.get("task_xml"):
+            xml = str(details["task_xml"])
+            command = re.search(r"<Command>(.*?)</Command>", xml, re.I | re.S)
+            arguments = re.search(r"<Arguments>(.*?)</Arguments>", xml, re.I | re.S)
+            if command:
+                details["task_command"] = re.sub(r"\s+", " ", command.group(1)).strip()
+            if arguments:
+                details["task_arguments"] = re.sub(r"\s+", " ", arguments.group(1)).strip()
         details = {key: value for key, value in details.items() if value not in (None, "")}
         output.append(behavior_row(artifact, row_index, row, str(row.get("timestamp") or ""), category, action, subject, details, severity))
     return output
