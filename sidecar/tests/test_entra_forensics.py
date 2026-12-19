@@ -28,6 +28,13 @@ class EntraForensicsTests(unittest.TestCase):
         self.assertEqual(spray["target_user_count"], 8)
         self.assertEqual(spray["ip_address"], "102.89.47.13")
         self.assertIn("a.martin@nordbridge.fr", spray["target_users"])
+        summary = next(row for row in rows if row["kind"] == "entra_signin_attack_summary")
+        self.assertEqual(summary["most_common_failure_error_code"], "50126")
+        self.assertEqual(summary["top_failure_ip"], "102.89.47.13")
+        self.assertEqual(summary["target_user_count"], 8)
+        self.assertEqual(summary["first_spray_failure_time"], "2026-10-12T08:10:00Z")
+        self.assertEqual(summary["suspected_compromised_users"], ["a.martin@nordbridge.fr"])
+        self.assertEqual(summary["first_suspected_compromise"]["ip"], "102.89.47.13")
         impossible = [row for row in rows if row["kind"] == "entra_impossible_travel_lead" and row.get("user_principal_name") == "a.martin@nordbridge.fr"]
         self.assertTrue(any(row["first_signin"]["country"] == "FR" and row["second_signin"]["country"] == "NG" for row in impossible))
         self.assertTrue(any("heuristic" in row["manual_next_step"] for row in impossible))

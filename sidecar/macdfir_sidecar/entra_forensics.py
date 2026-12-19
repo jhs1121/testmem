@@ -14,6 +14,7 @@ import io
 import json
 import math
 import re
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -308,6 +309,58 @@ def analyze_entra_signin_file(path: Path, root: Path) -> list[dict[str, Any]]:
             "answer_candidate": f"password spray from {ip} against {len(users)} users",
             "manual_next_step": "Password-spray aggregation is behavioral evidence. Validate errorCode semantics, time spread, user targeting and whether a single password/few attempts pattern is present; do not treat shared corporate egress as proof by itself.",
         })
+    failure_events = []
+    success_events = []
+    for row in normalized:
+        try:
+            error_number = int(row.get("error_code") or 0)
+        except Exception:
+            error_number = 0
+        (failure_events if error_number else success_events).append(row)
+    if normalized:
+        error_counts = Counter(str(row.get("error_code") or "") for row in failure_events)
+        ip_counts = Counter(str(row.get("ip_address") or "") for row in failure_events if row.get("ip_address"))
+        ua_counts = Counter(str(row.get("user_agent") or "") for row in failure_events if row.get("user_agent"))
+        target_users = sorted({str(row.get("user_principal_name") or "") for row in failure_events if row.get("user_principal_name")})
+        spray_rows = [row for row in rows if row.get("kind") == "entra_password_spray"]
+        spray_ips = {str(row.get("ip_address") or "") for row in spray_rows}
+        burst_success_indexes = {row.get("success_record_index") for row in rows if row.get("kind") == "entra_success_after_failure_burst" and row.get("success_record_index")}
+        spray_start_dt = min((parse_time(row.get("timestamp")) for row in spray_rows if parse_time(row.get("timestamp"))), default=None)
+        first_failure_dt = min((parse_time(row.get("timestamp")) for row in failure_events if parse_time(row.get("timestamp"))), default=None)
+        compromised = []
+        for success in success_events:
+            ip = str(success.get("ip_address") or "")
+            success_time = parse_time(success.get("timestamp"))
+            explicit_burst_success = success.get("record_index") in burst_success_indexes
+            attacker_ip_success = ip in spray_ips and spray_start_dt and success_time and success_time >= spray_start_dt
+            if explicit_burst_success or attacker_ip_success:
+                compromised.append(success)
+        compromised.sort(key=lambda row: row.get("timestamp", ""))
+        first_compromise = compromised[0] if compromised else {}
+        rows.append({
+            "kind": "entra_signin_attack_summary",
+            "severity": "critical" if compromised else "high" if rows else "info",
+            "timestamp": iso(first_failure_dt) if first_failure_dt else min(str(row.get("timestamp") or "") for row in normalized),
+            "event_count": len(normalized),
+            "failure_count": len(failure_events),
+            "success_count": len(success_events),
+            "most_common_failure_error_code": error_counts.most_common(1)[0][0] if error_counts else "",
+            "failure_error_counts": dict(error_counts.most_common(20)),
+            "smart_lockout_count": error_counts.get("50053", 0),
+            "top_failure_ip": ip_counts.most_common(1)[0][0] if ip_counts else "",
+            "top_failure_ip_count": ip_counts.most_common(1)[0][1] if ip_counts else 0,
+            "failure_ip_counts": dict(ip_counts.most_common(20)),
+            "predominant_failure_user_agent": ua_counts.most_common(1)[0][0] if ua_counts else "",
+            "target_user_count": len(target_users),
+            "target_users": target_users[:200],
+            "first_failure_time": iso(first_failure_dt) if first_failure_dt else "",
+            "first_spray_failure_time": iso(spray_start_dt) if spray_start_dt else "",
+            "suspected_compromised_users": sorted({str(row.get("user_principal_name") or "") for row in compromised}),
+            "first_suspected_compromise": {"timestamp": first_compromise.get("timestamp", ""), "user": first_compromise.get("user_principal_name", ""), "ip": first_compromise.get("ip_address", ""), "app": first_compromise.get("app_display_name", ""), "record_index": first_compromise.get("record_index", "")},
+            "source_file": str(path),
+            "answer_candidate": f"error={error_counts.most_common(1)[0][0] if error_counts else ''}; ip={ip_counts.most_common(1)[0][0] if ip_counts else ''}; users={len(target_users)}; compromised={','.join(sorted({str(row.get('user_principal_name') or '') for row in compromised}))}",
+            "manual_next_step": "This aggregate is designed for analyst pivoting: validate exact ResultType/error semantics, exclude normal corporate egress, and inspect first successful events plus downstream app/resource activity before treating a user as compromised.",
+        })
     rows.sort(key=lambda row: row.get("timestamp", ""))
     return rows
 
@@ -351,4 +404,4 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
     for row in bursts[:50]:
         lines.append(f"- `{row.get('timestamp')}` `{row.get('user_principal_name')}` `{row.get('ip_address')}` failures `{row.get('failure_count')}` kind `{row.get('kind')}`")
     handoff.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
+    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
