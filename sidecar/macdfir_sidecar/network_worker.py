@@ -7848,6 +7848,10 @@ def analyze_xor_encoded_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[An
         sample = assembled[:8192]
         scored: list[tuple[float, int, bytes, list[str]]] = []
         for key in range(1, 256):
+            if key == 0x20:
+                # 0x20 only flips the ASCII case bit: plaintext mixed-case text
+                # trivially "decodes" to anchors, carrying no evidential value
+                continue
             decoded = bytes(b ^ key for b in sample)
             hits = anchor_hits(decoded)
             # confidence comes primarily from exact known-plaintext anchors;
