@@ -1,0 +1,184 @@
+{
+  "created_at": "2026-12-19T04:14:39.444189Z",
+  "discovery_round": 130,
+  "queries": [
+    {
+      "query": "dpkg postrm forensic challenge writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "maintainer script malware forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "sudoers forensic challenge linux writeup in:name,description,readme",
+      "results": 33
+    },
+    {
+      "query": "irc server forensic linux challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "nginx log forensics challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "custom database forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "regex forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "cyberpatriot ubuntu forensic image writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "cyberpatriot fedora forensic image writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "linux malware persistence forensic challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "auditd forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "sysdig forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "debian package forensic incident response in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "恶意软件 持久化 取证 题解 in:name,description,readme",
+      "results": 37
+    },
+    {
+      "query": "软件包 取证 题解 Linux in:name,description,readme",
+      "results": 35
+    },
+    {
+      "query": "隐藏字符 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "sudoers 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "日志审计 取证 题解 in:name,description,readme",
+      "results": 8
+    },
+    {
+      "query": "linux rootkit forensic writeup challenge in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 121,
+  "selected_for_clone": 8,
+  "already_present_excluded": 113,
+  "cloned": 6,
+  "failed": 2,
+  "repositories": [
+    {
+      "full_name": "Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "clone_url": "https://github.com/Pnwcomputers/ULTIMATE-CYBERSECURITY-MASTER-GUIDE.git",
+      "dest": "/tmp/public-forensic-corpus/git/Pnwcomputers__ULTIMATE-CYBERSECURITY-MASTER-GUIDE",
+      "size_kb": 550039,
+      "description": "This repository provides a centralized resource for operational cyber defense and offense, compiling Theory, Tools, Operating Procedures, and Step-by-Step Guides across various critical security domains. Content is sourced from industry-leading books and technical presentations, focusing on practical application rather than JUST theory.",
+      "stars": 229,
+      "updated_at": "2026-12-18T18:58:14Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Poarthan/mr.robot.sh-writeup",
+      "clone_url": "https://github.com/Poarthan/mr.robot.sh-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Poarthan__mr.robot.sh-writeup",
+      "size_kb": 953,
+      "description": null,
+      "stars": 5,
+      "updated_at": "2025-10-15T00:09:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cyberhacky/htb-cap-writeup",
+      "clone_url": "https://github.com/cyberhacky/htb-cap-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/cyberhacky__htb-cap-writeup",
+      "size_kb": 1242,
+      "description": "Professional penetration testing walkthrough of the Hack The Box Cap machine, covering reconnaissance, enumeration, vulnerability analysis, exploitation, privilege escalation, and reporting.",
+      "stars": 0,
+      "updated_at": "2026-08-05T01:01:04Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "C1oudfL0w0/CTF_Repo_2024",
+      "clone_url": "https://github.com/C1oudfL0w0/CTF_Repo_2024.git",
+      "dest": "/tmp/public-forensic-corpus/git/C1oudfL0w0__CTF_Repo_2024",
+      "size_kb": 3857376,
+      "description": " 2024 CTF Mainly Web Challenge Package ",
+      "stars": 0,
+      "updated_at": "2026-09-09T11:17:19Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "shamhithanvu4-web/FORENSIGHT",
+      "clone_url": "https://github.com/shamhithanvu4-web/FORENSIGHT.git",
+      "dest": "/tmp/public-forensic-corpus/git/shamhithanvu4-web__FORENSIGHT",
+      "size_kb": 0,
+      "description": "Digital Forensics & Cyber Investigation Workbench",
+      "stars": 0,
+      "updated_at": "2026-12-19T04:09:26Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Facu-caceres/Portfolio",
+      "clone_url": "https://github.com/Facu-caceres/Portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/Facu-caceres__Portfolio",
+      "size_kb": 50,
+      "description": "Personal Portfolio & Interactive CV | Junior SOC Analyst & Blue Team enthusiast | Computer Engineering @ UNLaM",
+      "stars": 0,
+      "updated_at": "2026-09-02T06:41:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zseeker0/ctf-writeups",
+      "clone_url": "https://github.com/zseeker0/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/zseeker0__ctf-writeups",
+      "size_kb": 5859,
+      "description": "TryHackMe and CTF writeups — offensive security notes, methodology and findings",
+      "stars": 0,
+      "updated_at": "2026-10-30T12:59:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "mavhezha/linux-breach-investigation",
+      "clone_url": "https://github.com/mavhezha/linux-breach-investigation.git",
+      "dest": "/tmp/public-forensic-corpus/git/mavhezha__linux-breach-investigation",
+      "size_kb": 18,
+      "description": "End-to-end DFIR investigation of a simulated Linux web server compromise across six forensic domains: logs, memory, network, disk, malware and incident timeline",
+      "stars": 0,
+      "updated_at": "2026-04-15T13:44:26Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 67521, \"question_units\": 71623, \"modalities\": {\"network\": 32479, \"ics_ot\": 16231, \"program_reverse\": 13962, \"stego_media\": 23036, \"encrypted_archive\": 14660, \"server_linux\": 20825, \"disk\": 16986, \"other\": 5354, \"vehicle\": 20009, \"memory\": 18874, \"mobile\": 6915, \"database\": 7281, \"email\": 20479, \"drone\": 463, \"windows\": 9622, \"iot\": 2918, \"macos_host\": 1412, \"cloud\": 2486}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
