@@ -1652,6 +1652,43 @@ def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata:
                 break
         if len(rows) >= 1000:
             break
+    layered_design_rows = []
+    for row in rows:
+        file_name = str(row.get("file") or "")
+        if not file_name.lower().endswith("manifest.json"):
+            continue
+        manifest_path = output_dir / file_name
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8", errors="replace")[:10 * 1024 * 1024])
+        except Exception:
+            continue
+        stack = manifest.get("stack") if isinstance(manifest, dict) else None
+        children = manifest.get("children") if isinstance(manifest, dict) else None
+        layers = stack if isinstance(stack, list) else children if isinstance(children, list) else []
+        if not layers:
+            continue
+        for layer_index, layer in enumerate(layers):
+            if not isinstance(layer, dict):
+                continue
+            rect = layer.get("rect") if isinstance(layer.get("rect"), dict) else {}
+            text = str(layer.get("content") or "")
+            external_urls = sorted(set(re.findall(r"https?://[^\s<>]+", text)))
+            layered_design_rows.append({
+                "manifest": file_name,
+                "document_name": manifest.get("name") or "",
+                "document_size": {"width": manifest.get("width"), "height": manifest.get("height"), "unit": manifest.get("unit")},
+                "layer_index": layer_index,
+                "layer_name": layer.get("name") or "",
+                "layer_type": layer.get("type") or "",
+                "visible": layer.get("visible", True),
+                "locked": layer.get("locked", False),
+                "opacity": layer.get("opacity", ""),
+                "rect": {"x": rect.get("x"), "y": rect.get("y"), "w": rect.get("w"), "h": rect.get("h"), "r": rect.get("r")},
+                "content_reference": text[:1000],
+                "external_urls": external_urls,
+                "font_name": str((layer.get("format") or {}).get("font", {}).get("name") or "") if isinstance(layer.get("format"), dict) else "",
+                "manual_next_step": "Layered design-project manifests can hide information in layer names, z-order, off-canvas rectangles, opacity/visibility flags, embedded media references and linked URLs. Do not open external links automatically; inspect extracted media layers locally and validate any URL manually in a controlled browser/session.",
+            })
     payload = {
         "archive": str(archive_path),
         "mode": metadata.get("mode", ""),
@@ -1660,6 +1697,7 @@ def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata:
         "extracted_bytes": metadata.get("extracted_bytes", 0),
         "password_used": bool(metadata.get("password_used")),
         "rows": rows,
+        "layered_design_layers": layered_design_rows,
     }
     (output_dir / "archive_analyst_handoff.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = [
@@ -1685,8 +1723,16 @@ def write_archive_analyst_handoff(output_dir: Path, payload_dir: Path, metadata:
         if row["database_or_phone"]:
             notes.append("database/mobile analysis")
         lines.append(f"| `{row['file']}` | {row['size_bytes']} | `{row['sha256']}` | {'; '.join(notes)} |")
+    if layered_design_rows:
+        lines.extend(["", "## Layered design-project layers", "", "| manifest | layer | type | visible | rect | content/url |", "|---|---|---|---|---|---|"])
+        for layer in layered_design_rows[:200]:
+            rect = layer.get("rect") or {}
+            content = str(layer.get("content_reference") or "").replace("|", "\|")[:120]
+            urls = ", ".join(layer.get("external_urls") or [])
+            lines.append(f"| `{layer.get('manifest')}` | `{layer.get('layer_index')}: {layer.get('layer_name')}` | `{layer.get('layer_type')}` | `{layer.get('visible')}` | `x={rect.get('x')} y={rect.get('y')} w={rect.get('w')} h={rect.get('h')}` | {content} {urls} |")
+        lines.extend(["", "Layer rows are structural evidence. Off-canvas/hidden/transparent layers and layer names are manual-review leads; never open linked URLs automatically."])
     (output_dir / "archive_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return {"rows": len(rows), "nested_archives": sum(1 for row in rows if row["nested_archive"])}
+    return {"rows": len(rows), "nested_archives": sum(1 for row in rows if row["nested_archive"]), "layered_design_layers": len(layered_design_rows)}
 
 
 def extract_archive(case_path: str, evidence_id: int, timeout: int = 1800, max_files: int = 20000, max_bytes: int = 100 * 1024 * 1024 * 1024, password: str | None = None) -> dict[str, Any]:

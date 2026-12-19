@@ -1,0 +1,30 @@
+{
+  "name": "Layered design/archive project validation",
+  "fixture": "public MVS 2026 ThisIsFine.pxz sample (ZIP container with manifest.json and WebP/font layers)",
+  "status": "passed",
+  "public_fixture_results": {
+    "extraction": "6 entries extracted with SHA256 hashes despite nonstandard .pxz extension",
+    "manifest": "4 layers reconstructed in z-order: three image layers named Flag??/Flag??? plus one text layer",
+    "manual_leads": "off-canvas image rectangle x=-242 and linked URL http://tiny.cc/7h5v001 preserved; warning explicitly says not to open linked URLs automatically"
+  },
+  "validated_capabilities": [
+    "layered design manifest parsing",
+    "z-order/layer name/type/visibility/opacity extraction",
+    "off-canvas rectangle preservation",
+    "embedded media reference mapping",
+    "external URL extraction without automatic opening",
+    "archive manual handoff enrichment"
+  ],
+  "manual_handoff_properties": [
+    "manifest path",
+    "document dimensions/unit",
+    "layer index/name/type/visibility/opacity",
+    "x/y/w/h/rotation rectangles",
+    "content references",
+    "external URLs",
+    "font names",
+    "media file hashes"
+  ],
+  "tests": "1 passed in focused layered archive suite",
+  "limits": "The parser inventories and correlates layers but does not yet render a flattened composite image; external links are evidence leads and must be opened manually only after authorization"
+}
