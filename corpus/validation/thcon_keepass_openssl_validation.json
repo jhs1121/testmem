@@ -1,0 +1,10 @@
+{
+  "validated_locally": true,
+  "source_writeup": "didyfridg/Writeup-THCON-2024---Keepas-si-safe",
+  "fixture": "openssl CLI generated AES-256-CBC PBKDF2-SHA256 2048-iteration salted file using the public writeup parameters",
+  "binary_salted_decrypt": "passed",
+  "base64_wrapped_decrypt": "passed",
+  "integration": "encrypted_container detection plus decrypt_container authenticated-structure decryption and child evidence import",
+  "secret_handling": "passwords are passed only as function input and are not written to artifact rows, job output, audit rows or command lines",
+  "limitations": "original memory dump/KDBX are not distributed in the writeup repository; KeePass master-password memory reconstruction and KDBX content decryption remain separate capabilities"
+}

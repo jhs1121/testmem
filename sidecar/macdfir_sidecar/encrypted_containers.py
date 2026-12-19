@@ -9,6 +9,7 @@ from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
 from .age_forensics import analyze_age_file, is_age_file
+from .openssl_enc_forensics import analyze_openssl_encrypted_file, looks_like_openssl_encrypted
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
 
@@ -99,6 +100,40 @@ def decrypt_container(
         result = {"job_id": job_id, "status": "completed", "artifact_id": artifact_id, "container_kind": "age-v1", "child_evidence_id": int(child["id"]), "decrypted_size_bytes": decrypted.stat().st_size, "recursive_triage": triage_summary, "authentication": "age file-key unwrap + header HMAC + per-chunk ChaCha20-Poly1305"}
         update_job(conn, job_id, status="completed", progress=100, message="age 文件认证解密与分流完成", result=result)
         audit(conn, "age_file.decrypt", {"job_id": job_id, "child_evidence_id": int(child["id"])})
+        return result
+    if looks_like_openssl_encrypted(source):
+        conn = connect(case_path)
+        case_id = get_case_id(conn)
+        job_id = create_job(conn, case_id, "encrypted:decrypt-openssl-file", evidence_id)
+        root = Path(case_path).expanduser().resolve()
+        output_dir = root / "artifacts" / f"job_{job_id}"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        update_job(conn, job_id, status="running", progress=20, message="验证并解密 OpenSSL salted 文件")
+        openssl_result = analyze_openssl_encrypted_file(source, output_dir, passphrase=password, max_plaintext=max_decrypted_bytes)
+        if openssl_result.get("status") != "decrypted-padding-validated":
+            error = str(openssl_result.get("error") or "OpenSSL enc 解密失败")
+            update_job(conn, job_id, status="failed", progress=100, message="OpenSSL enc 解密失败", error=error)
+            return {"job_id": job_id, "status": "failed", "error": error}
+        decrypted = Path(str(openssl_result["output_path"]))
+        child = import_evidence(case_path, str(decrypted), label=f"{evidence.get('label') or source.name} · OpenSSL明文")
+        rows_path = Path(str(openssl_result["rows_path"]))
+        cur = conn.execute(
+            "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (case_id, evidence_id, job_id, "openssl_enc_decrypted_file", "openssl-enc-forensics", "OpenSSL enc Authenticated-Structure Decryption", 1, str(rows_path), utc_now(), json.dumps({"child_evidence_id": int(child["id"]), "metadata": openssl_result.get("metadata")}, ensure_ascii=False)),
+        )
+        conn.commit()
+        artifact_id = int(cur.lastrowid)
+        triage_summary: dict[str, Any] = {}
+        if recursive:
+            try:
+                from .triage import triage_evidence
+                child_result = triage_evidence(case_path, int(child["id"]), execute=True, depth=1)
+                triage_summary = {"category": child_result.get("category"), "artifact_count": child_result.get("artifact_count"), "errors": child_result.get("errors", [])}
+            except Exception as exc:
+                triage_summary = {"error": str(exc)[-1000:]}
+        result = {"job_id": job_id, "status": "completed", "artifact_id": artifact_id, "container_kind": "openssl-enc", "child_evidence_id": int(child["id"]), "decrypted_size_bytes": decrypted.stat().st_size, "recursive_triage": triage_summary, "authentication": "PBKDF2-HMAC-SHA256 plus AES-CBC PKCS7 padding validation"}
+        update_job(conn, job_id, status="completed", progress=100, message="OpenSSL 文件解密与分流完成", result=result)
+        audit(conn, "openssl_enc.decrypt", {"job_id": job_id, "child_evidence_id": int(child["id"])})
         return result
     if os.name != "posix" or not shutil.which("cryptsetup"):
         raise RuntimeError("当前环境缺少 cryptsetup；macOS 上建议安装 VeraCrypt 后使用原生挂载，Linux 一键环境使用 cryptsetup")
