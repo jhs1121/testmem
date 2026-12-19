@@ -1,0 +1,16 @@
+{
+  "source": "Nascon 2025 public Forensics/Timemachine challenge MFT and its published challenge.yml/writeup.",
+  "validated": [
+    "MFT parsing now preserves $STANDARD_INFORMATION and $FILE_NAME timestamps separately instead of collapsing them into one preferred timestamp set.",
+    "Timestamp-discrepancy analysis compares created/modified/MFT-modified/accessed times across both attributes and preserves every mismatch plus record number and raw 1024-byte record offset.",
+    "Copy-like noise is intentionally not promoted as a timestomping finding when created times agree but copied content modification times differ; this prioritizes high-precision leads and leaves ambiguous rows in the full MFT table.",
+    "Nascon challenge.$MFT yields exactly one high-confidence discrepancy: cover.txt record 39 at offset 39936, $STANDARD_INFORMATION created 1980-01-01T07:00:00+00:00 versus $FILE_NAME created 2025-03-21T20:55:15.972632+00:00.",
+    "The emitted answer candidate is exactly the published flag content `01/01/1980 07:00:00 AM` while the row still labels it an investigative lead rather than proof."
+  ],
+  "tests": "test_mft_timestomp.py: 2 passed in windows-artifacts venv, including exact public fixture validation.",
+  "caveats": [
+    "$STANDARD_INFORMATION/$FILE_NAME divergence can have legitimate explanations and is not standalone proof of timestomping.",
+    "A copy or restore can preserve old content modification timestamps while updating creation timestamps; those ambiguous profiles remain visible in windows_mft_entries.jsonl but are not promoted as high-confidence anomalies.",
+    "Raw-record offset assumes the standard 1024-byte MFT record size represented by the parsed fixture; validate record size and fixup before manual hex interpretation."
+  ]
+}

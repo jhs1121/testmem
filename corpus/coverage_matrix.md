@@ -58,7 +58,7 @@
 | memory | 412 | Volatility 2/3、MemProcFS、MemNixFS，自定义符号目录随证据自动发现；Linux AltView 自定义内核样本 Volatility 3 `linux.pslist` 127 行；Volatility 2 legacy fallback 已接入，VirtualBox ELF dump 在 Volatility 3 进程为空时可用 Win7SP1x64 恢复 38 行进程 |
 | server_linux | 631 | systemd、cron、fstab、账号、auth.log、nginx、shell 历史、Docker container/compose、.env/PHP 配置、MySQL 配置/binlog 索引提取；MySQL/k8s 深度重建仍不足 |
 | program_reverse | 316 | PE/APK imports/组件/权限/sections、可疑字符串和 XOR 候选；深度反汇编/调试仍不足 |
-| windows | 315 | EVTX、注册表、浏览器历史/下载/Cookie/登录凭据加密材料/自动填充/书签、LNK 目标路径/参数/时间戳/卷序列号、UserAssist ROT13 程序名/运行次数候选、TypedURLs、MAM/LZXPRESS 解压 Prefetch 程序名/hash/精确运行次数与8次执行时间、Recycle.Bin `$I` 原路径/删除时间/`$R` 配对哈希、Amcache 程序清单、ShimCache 执行新近顺序、ShellBags 文件夹浏览路径、JumpLists 最近/固定打开文件、RunMRU/TypedPaths/RecentDocs/OpenSaveMRU/USB/MountedDevices 注册表活动、SRUM/ESE 应用资源与网络用量、NTFS `$MFT` 全路径/删除标记/时间戳、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
+| windows | 315 | EVTX、注册表、浏览器历史/下载/Cookie/登录凭据加密材料/自动填充/书签、LNK 目标路径/参数/时间戳/卷序列号、UserAssist ROT13 程序名/运行次数候选、TypedURLs、MAM/LZXPRESS 解压 Prefetch 程序名/hash/精确运行次数与8次执行时间、Recycle.Bin `$I` 原路径/删除时间/`$R` 配对哈希、Amcache 程序清单、ShimCache 执行新近顺序、ShellBags 文件夹浏览路径、JumpLists 最近/固定打开文件、RunMRU/TypedPaths/RecentDocs/OpenSaveMRU/USB/MountedDevices 注册表活动、SRUM/ESE 应用资源与网络用量、NTFS `$MFT` 全路径/删除标记/SI-FN 双时间戳与高精度 timestomp 线索、USN Journal 创建/删除/重命名/关闭事件及 MFT 路径关联、行为摘要、检测规则已覆盖 |
 | mobile | 325 | iOS/Android 通用解析、Android Live Data/dumpsys/usage_stats 事件提取、androguard 4.1.4 APK 静态分析（manifest/权限/组件/证书/文件/DEX URL、IP、域名、凭据、flag 线索）、Android `.ab` 解包、SQLite/WAL deflate carving、plist/protobuf 解码已覆盖；真实 `Misc-maze_game.apk` 与 `app-debug.apk` 端到端无错误；国产应用语义仍需扩展 |
 | database | 197 | SQLite 全表提取已覆盖并用 SQLite forensic corpus 批量验证；MySQL binlog 事件/QUERY SQL/表映射/行事件可见字符串已可解析；`.ibd` 页级恢复仍不足 |
 
@@ -139,6 +139,7 @@
 - Digital Corpora Android 6 physical image：`data.img`（12.35GB）扫描 8,000 个文件系统条目，批量重建 1,000 个文件/55MB 到 `data/data` 结构；ALEAPP 在重建树上提取 13 个 artifact/160 行（Google 账号、密码管理器、Chromium Cookie、FCM、安装应用等），移动应用 SQLite 扫描 74 个数据库/420 张表/1,176 行语义记录；同时修复 WAL raw-deflate 扫描在大镜像上的无界耗时，扫描降到约 13 秒。
 
 - Digital Corpora File Types NTFS：`NTFS.zip` 一键解包后自动识别独立 `$MFT`/`$MFTMirr`，新增 MFT parser 提取 5,792 条记录（ allocated/deleted、文件名、父记录号、四套时间戳、大小和属性类型）。
+- Nascon 2025 `Timemachine`：MFT 现在分离 `$STANDARD_INFORMATION` 与 `$FILE_NAME` 四组时间戳，并输出 `windows_mft_timestomp.jsonl`；公开 `challenge.$MFT` 精确定位 cover.txt record 39/offset 39936，恢复公开答案 `01/01/1980 07:00:00 AM`。复制文件造成的普通 modified 时间不一致性不会误报为高置信 timestomp。结果见 `corpus/validation/ntfs_timestomp_validation.json`。
 - Digital Corpora SQLite forensic corpus v2：`sqlite_forensic_corpus_v2.0.zip` 一键递归识别 20 个 `.db` 子证据并全部完成结构化提取，未出现解析错误。
 
 - 合成 split ZIP：`split.z01/.z02/.z03/.zip` 无论选择末端 `.zip` 还是首段 `.z01` 都自动调用 7-Zip 成功恢复完整 3MB 文件；`.aff` 现在正确归类为磁盘镜像。

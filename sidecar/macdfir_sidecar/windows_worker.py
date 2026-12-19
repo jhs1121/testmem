@@ -2741,6 +2741,14 @@ def flatten_mft_entry(raw: str, source: Path) -> dict[str, Any]:
         "modified": filename.get("modified") or standard.get("modified"),
         "mft_modified": filename.get("mft_modified") or standard.get("mft_modified"),
         "accessed": filename.get("accessed") or standard.get("accessed"),
+        "filename_created": filename.get("created"),
+        "filename_modified": filename.get("modified"),
+        "filename_mft_modified": filename.get("mft_modified"),
+        "filename_accessed": filename.get("accessed"),
+        "standard_created": standard.get("created"),
+        "standard_modified": standard.get("modified"),
+        "standard_mft_modified": standard.get("mft_modified"),
+        "standard_accessed": standard.get("accessed"),
         "file_flags": filename.get("flags") or standard.get("file_flags"),
         "attribute_types": attribute_types,
         "valid_fixup": item.get("valid_fixup"),
@@ -2801,6 +2809,14 @@ def parse_mft_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str
                 "modified": iso_value(getattr(filename, "modified", None) or getattr(standard, "modified", None)),
                 "mft_modified": iso_value(getattr(filename, "mft_modified", None) or getattr(standard, "mft_modified", None)),
                 "accessed": iso_value(getattr(filename, "accessed", None) or getattr(standard, "accessed", None)),
+                "filename_created": iso_value(getattr(filename, "created", None)),
+                "filename_modified": iso_value(getattr(filename, "modified", None)),
+                "filename_mft_modified": iso_value(getattr(filename, "mft_modified", None)),
+                "filename_accessed": iso_value(getattr(filename, "accessed", None)),
+                "standard_created": iso_value(getattr(standard, "created", None)),
+                "standard_modified": iso_value(getattr(standard, "modified", None)),
+                "standard_mft_modified": iso_value(getattr(standard, "mft_modified", None)),
+                "standard_accessed": iso_value(getattr(standard, "accessed", None)),
                 "file_flags": getattr(filename, "flags", None) or getattr(standard, "file_flags", None),
                 "attribute_types": attribute_types,
                 "valid_fixup": getattr(entry, "valid_fixup", None),
@@ -2811,6 +2827,89 @@ def parse_mft_file(path: Path, max_rows: int) -> tuple[list[dict[str, Any]], str
     except Exception as exc:
         error = str(exc)[-1000:]
     return rows, error
+
+
+def parse_mft_datetime(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def ctf_display_datetime(value: datetime) -> str:
+    return value.strftime("%d/%m/%Y %I:%M:%S %p")
+
+
+def analyze_mft_timestamp_discrepancies(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    findings: list[dict[str, Any]] = []
+    for row in rows:
+        comparisons = []
+        strongest = None
+        strongest_delta = 0.0
+        for field in ("created", "modified", "mft_modified", "accessed"):
+            standard_time = parse_mft_datetime(row.get(f"standard_{field}"))
+            filename_time = parse_mft_datetime(row.get(f"filename_{field}"))
+            if not standard_time or not filename_time:
+                continue
+            delta = abs((standard_time - filename_time).total_seconds())
+            if delta <= 1:
+                continue
+            comparison = {
+                "field": field,
+                "standard_time": standard_time.isoformat(),
+                "filename_time": filename_time.isoformat(),
+                "delta_seconds": delta,
+            }
+            comparisons.append(comparison)
+            if field == "created" or standard_time.year < 1995 or delta > 365 * 24 * 3600:
+                if delta > strongest_delta or strongest is None:
+                    strongest = comparison
+                    strongest_delta = delta
+        if not comparisons:
+            continue
+        created_comparison = next((item for item in comparisons if item["field"] == "created"), None)
+        selected = created_comparison or strongest or max(comparisons, key=lambda item: item["delta_seconds"])
+        extreme = parse_mft_datetime(selected.get("standard_time"))
+        high_confidence = bool(created_comparison and created_comparison["delta_seconds"] > 30 * 24 * 3600) or bool(extreme and extreme.year < 1995)
+        if not created_comparison and not (extreme and extreme.year < 1995):
+            continue
+        record_number = row.get("record_number")
+        record_offset = int(record_number) * 1024 if isinstance(record_number, int) else None
+        standard_dt = parse_mft_datetime(selected.get("standard_time"))
+        filename_dt = parse_mft_datetime(selected.get("filename_time"))
+        finding = {
+            "type": "ntfs_timestamp_attribute_discrepancy",
+            "kind": "ntfs_timestamp_attribute_discrepancy",
+            "severity": "high" if high_confidence else "medium",
+            "record_number": record_number,
+            "record_offset": record_offset,
+            "path": row.get("path"),
+            "name": row.get("name"),
+            "allocated": row.get("allocated"),
+            "deleted": row.get("deleted"),
+            "selected_field": selected["field"],
+            "standard_time": selected["standard_time"],
+            "filename_time": selected["filename_time"],
+            "delta_seconds": selected["delta_seconds"],
+            "all_differences": comparisons,
+            "standard_created": row.get("standard_created"),
+            "filename_created": row.get("filename_created"),
+            "source_file": row.get("source_file"),
+            "manual_next_step": "Both NTFS timestamp attributes are preserved because $STANDARD_INFORMATION and $FILE_NAME can legitimately diverge after normal file operations. Inspect the raw 1024-byte MFT record at record_offset, validate fixup/sequence and USN activity, and treat this as a timestomping lead rather than proof. Created-time divergence, epoch-like years, or large discontinuities are stronger indicators than ordinary modified/accessed drift.",
+        }
+        if standard_dt and high_confidence:
+            finding["answer_candidate"] = ctf_display_datetime(standard_dt)
+            finding["answer_candidate_iso"] = standard_dt.isoformat()
+        if standard_dt and filename_dt:
+            finding["temporal_direction"] = "standard-earlier-than-filename" if standard_dt < filename_dt else "standard-later-than-filename"
+        findings.append(finding)
+    findings.sort(key=lambda item: (item.get("severity") != "high", -float(item.get("delta_seconds") or 0)))
+    return findings
 
 
 USN_REASONS = [
@@ -4723,6 +4822,7 @@ def main() -> int:
         "browser_behavior": output_dir / "browser_behavior_analysis.jsonl",
         "bookmarks": output_dir / "browser_bookmarks.jsonl",
         "mft": output_dir / "windows_mft_entries.jsonl",
+        "mft_timestomp": output_dir / "windows_mft_timestomp.jsonl",
         "mft_slack": output_dir / "windows_mft_slack.jsonl",
         "usn": output_dir / "windows_usn_journal.jsonl",
         "registry_logs": output_dir / "windows_registry_transaction_logs.jsonl",
@@ -4775,7 +4875,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "mft_slack": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0, "print_spool": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "mft_timestomp": 0, "mft_slack": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0, "onedrive_sync": 0, "recall": 0, "teams": 0, "winhello": 0, "print_spool": 0}
     sources: list[dict[str, Any]] = []
     all_mft_slack_rows: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
@@ -4933,6 +5033,8 @@ def main() -> int:
         else:
             rows, error = parse_mft_file(path, max_rows)
             row_counts["mft"] += append_jsonl(output_paths["mft"], iter(rows))
+            timestomp_rows = analyze_mft_timestamp_discrepancies(rows)
+            row_counts["mft_timestomp"] += append_jsonl(output_paths["mft_timestomp"], iter(timestomp_rows))
             slack_rows, slack_error = parse_mft_slack_file(path, output_dir)
             row_counts["mft_slack"] += append_jsonl(output_paths["mft_slack"], iter(slack_rows))
             all_mft_slack_rows.extend(slack_rows)
@@ -5181,6 +5283,7 @@ def main() -> int:
         "browser_cache.jsonl": row_counts["browser_cache"],
         "browser_extensions.jsonl": row_counts["browser_extensions"],
         "windows_mft_entries.jsonl": row_counts["mft"],
+        "windows_mft_timestomp.jsonl": row_counts["mft_timestomp"],
         "windows_mft_slack.jsonl": row_counts["mft_slack"],
         "windows_mft_slack_handoff.jsonl": 1 if mft_slack_handoff.get("generated") else 0,
         "windows_usn_journal.jsonl": row_counts["usn"],
@@ -5227,6 +5330,7 @@ def main() -> int:
         "browser_cache_rows": row_counts["browser_cache"],
         "browser_extension_rows": row_counts["browser_extensions"],
         "mft_entries": row_counts["mft"],
+        "mft_timestomp_rows": row_counts["mft_timestomp"],
         "mft_slack_rows": row_counts["mft_slack"],
         "mft_slack_handoff_md": str(output_dir / "windows_mft_slack_handoff.md") if mft_slack_handoff.get("generated") else "",
         "usn_records": row_counts["usn"],
