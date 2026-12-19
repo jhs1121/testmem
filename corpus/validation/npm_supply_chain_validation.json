@@ -1,0 +1,23 @@
+{
+  "name": "GCSB Trust and Betrayal npm supply-chain synthetic validation",
+  "fixture": "synthetic package/package-lock/node_modules modeled on public writeup answers",
+  "status": "passed",
+  "validated_answers": {
+    "malicious_file": "setup.js",
+    "malicious_package": "simple-crypto-js",
+    "top_level_dependency": "axios via lockfile dependent_packages/supply_chain_hypothesis",
+    "exfiltration_or_payload_domain": "rustf.htb",
+    "vbscript_filename": "6202033.vbs cleanup line",
+    "persistence_key": "HKU\\...\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\MicrosoftUpdate"
+  },
+  "manual_handoff_properties": [
+    "exact script hash/path/line numbers",
+    "network indicators",
+    "registry persistence strings",
+    "base64 decoded previews when present",
+    "package-lock dependency/dependent relationship",
+    "lifecycle postinstall command",
+    "warning that static rows are leads not proof of execution"
+  ],
+  "tests": "2 passed in test_supplychain_forensics.py including windows_worker integration"
+}

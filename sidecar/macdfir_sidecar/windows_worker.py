@@ -90,6 +90,14 @@ except ImportError:
         scan_dedup_chunkstore = None
 
 try:
+    from .supplychain_forensics import scan_npm_supply_chain
+except ImportError:
+    try:
+        from supplychain_forensics import scan_npm_supply_chain
+    except ImportError:
+        scan_npm_supply_chain = None
+
+try:
     from .browser_cache import scan_browser_caches
 except ImportError:
     try:
@@ -4649,6 +4657,7 @@ def main() -> int:
         "tasks": output_dir / "windows_scheduled_tasks.jsonl",
         "autostart": output_dir / "windows_autostart_persistence.jsonl",
         "dedup": output_dir / "windows_dedup_reconstruction.jsonl",
+        "npm_supply_chain": output_dir / "windows_npm_supply_chain.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4671,7 +4680,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0, "npm_supply_chain": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4930,6 +4939,31 @@ def main() -> int:
         except Exception as exc:
             errors.append({"path": str(input_path), "error": f"dedup reconstruction failed: {exc}"[:500]})
 
+    npm_supply_summary: dict[str, Any] = {}
+    if scan_npm_supply_chain is not None and input_path.is_dir():
+        try:
+            has_npm_layout = (input_path / "node_modules").is_dir() or (input_path / "package.json").is_file()
+            if not has_npm_layout:
+                checked = 0
+                for path in input_path.rglob("*"):
+                    checked += 1
+                    if checked > 2000:
+                        break
+                    try:
+                        depth = len(path.relative_to(input_path).parts)
+                    except ValueError:
+                        continue
+                    if depth > 6:
+                        continue
+                    if path.name in {"package.json", "package-lock.json", "npm-shrinkwrap.json"} or (path.is_dir() and path.name == "node_modules"):
+                        has_npm_layout = True
+                        break
+            if has_npm_layout:
+                npm_rows, npm_supply_summary = scan_npm_supply_chain(input_path, output_dir / "npm_supply_chain")
+                row_counts["npm_supply_chain"] += append_jsonl(output_paths["npm_supply_chain"], iter(npm_rows))
+        except Exception as exc:
+            errors.append({"path": str(input_path), "error": f"npm supply-chain scan failed: {exc}"[:500]})
+
     dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
     if dpapi_chromium_handoff.get("generated"):
         handoff_rows = [dpapi_chromium_handoff]
@@ -4971,6 +5005,7 @@ def main() -> int:
         "windows_leveldb_records.jsonl": row_counts["leveldb"],
         "windows_wechat_media.jsonl": row_counts["wechat_dat"],
         "windows_dedup_reconstruction.jsonl": row_counts["dedup"],
+        "windows_npm_supply_chain.jsonl": row_counts["npm_supply_chain"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -5025,6 +5060,9 @@ def main() -> int:
         "dedup_reparse_records": dedup_summary.get("reparse_records", 0),
         "dedup_recovered_files": dedup_summary.get("recovered_files", 0),
         "dedup_handoff_md": dedup_summary.get("handoff_md", ""),
+        "npm_supply_chain_rows": row_counts["npm_supply_chain"],
+        "npm_supply_chain_high_risk_rows": npm_supply_summary.get("high_risk_rows", 0),
+        "npm_supply_chain_handoff_md": npm_supply_summary.get("handoff_md", ""),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),

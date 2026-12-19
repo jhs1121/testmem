@@ -49,6 +49,7 @@ OUTPUT_TABLES = {
     "windows_scheduled_tasks.jsonl": ("windows_scheduled_tasks", "Windows Scheduled Task Analysis"),
     "windows_autostart_persistence.jsonl": ("windows_autostart_persistence", "Windows Autostart Persistence Analysis"),
     "windows_dedup_reconstruction.jsonl": ("windows_dedup_reconstruction", "Windows Data Deduplication Reconstruction"),
+    "windows_npm_supply_chain.jsonl": ("windows_npm_supply_chain", "npm Supply Chain Analysis"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),
