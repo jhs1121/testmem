@@ -993,6 +993,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         ext4_dir = output_dir / "ext4_forensics"
         artifact_rows.extend([
             ("ext4_inode_crtime", "ext4 Inode/crtime Forensics", ext4_dir / "ext4_inode_crtime_rows.jsonl", int(ext4_summary.get("inodes_indexed") or 0), "ext4-forensics"),
+            ("ext4_extended_attributes", "ext4 Extended Attributes", ext4_dir / "ext4_xattr_rows.jsonl", int(ext4_summary.get("xattr_rows") or 0), "ext4-forensics"),
             ("ext4_crtime_covert_channel", "ext4 crtime Covert Channel", ext4_dir / "ext4_crtime_covert_channel.jsonl", int(ext4_summary.get("chronoglyph_rows") or 0), "ext4-forensics"),
             ("ext4_unallocated_carved_objects", "ext4 Unallocated zlib/git Object Carving", ext4_dir / "ext4_unallocated_carved_objects.jsonl", int(ext4_summary.get("unallocated_carved_objects") or 0), "ext4-forensics"),
             ("analyst_handoff", "ext4 Analyst Handoff", ext4_dir / "ext4_analyst_handoff.md", 1, "ext4-forensics"),

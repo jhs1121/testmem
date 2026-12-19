@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import struct
 import zlib
 from pathlib import Path
@@ -133,6 +134,75 @@ class Ext4Image:
             _logical, length, high, low = struct.unpack_from("<IHHI", block_area, 12 + 12 * index)
             blocks.append(((high << 32) | low, length))
         return blocks
+
+    def parse_xattr_entries(self, area: bytes, value_base_offset: int, inode: int, storage_kind: str) -> list[dict[str, Any]]:
+        entries = []
+        position = 0
+        for _ in range(64):
+            if position + 16 > len(area):
+                break
+            name_len = area[position]
+            if name_len == 0:
+                break
+            name_index = area[position + 1]
+            value_offs = struct.unpack_from("<H", area, position + 2)[0]
+            value_inum = struct.unpack_from("<I", area, position + 4)[0]
+            value_size = struct.unpack_from("<I", area, position + 8)[0]
+            name_start = position + 16
+            name_end = name_start + name_len
+            if name_end > len(area):
+                break
+            name = area[name_start:name_end].decode("utf-8", "replace")
+            prefixes = {1: "user.", 2: "system.posix_acl_access", 3: "system.posix_acl_default", 4: "trusted.", 6: "security.", 7: "system.", 8: "system.richacl"}
+            prefix = prefixes.get(name_index, f"index{name_index}.")
+            full_name = name if name_index in {2, 3, 8} else prefix + name
+            value = b""
+            value_source = ""
+            if value_inum:
+                value_source = f"external-value-inode-{value_inum}"
+            elif value_size:
+                start = value_base_offset + value_offs
+                end = start + value_size
+                if 0 <= start < len(self.data) and end <= len(self.data):
+                    value = self.data[start:end]
+                    value_source = "inline-value-area"
+            entries.append({
+                "inode": inode,
+                "storage_kind": storage_kind,
+                "attribute": full_name,
+                "attribute_name": name,
+                "name_index": name_index,
+                "value_size": value_size,
+                "value_offset": value_offs,
+                "value_inum": value_inum,
+                "value_source": value_source,
+                "value": value,
+            })
+            position = (name_end + 3) & ~3
+        return entries
+
+    def inode_xattrs(self, inode: int) -> list[dict[str, Any]]:
+        try:
+            inode_offset = self.inode_offset(inode)
+        except Exception:
+            return []
+        inode_data = self.data[inode_offset:inode_offset + self.inode_size]
+        if len(inode_data) < 128:
+            return []
+        output = []
+        extra_isize = struct.unpack_from("<H", inode_data, 0x80)[0] if self.inode_size >= 0x84 else 0
+        body_start = 128 + extra_isize
+        body_start = (body_start + 3) & ~3
+        if body_start + 4 <= len(inode_data) and struct.unpack_from("<I", inode_data, body_start)[0] == 0xEA020000:
+            entries = self.parse_xattr_entries(inode_data[body_start + 4:], inode_offset + body_start + 4, inode, "inode-body")
+            output.extend(entries)
+        file_acl_low = struct.unpack_from("<I", inode_data, 0x68)[0] if len(inode_data) >= 0x6c else 0
+        if file_acl_low:
+            block_start = file_acl_low * self.block_size
+            block = self.data[block_start:block_start + self.block_size]
+            if len(block) >= 32 and struct.unpack_from("<I", block, 0)[0] == 0xEA020000:
+                output.extend(self.parse_xattr_entries(block[32:], block_start + 32, inode, "external-block"))
+        return output
 
     def allocated_block_numbers(self) -> set[int]:
         allocated: set[int] = set()
@@ -327,6 +397,37 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         rows.append(row)
         rows_by_inode[inode] = row
     write_jsonl(output_dir / "ext4_inode_crtime_rows.jsonl", rows)
+    xattr_rows: list[dict[str, Any]] = []
+    xattr_export_dir = output_dir / "ext4_xattr_exports"
+    for inode in sorted(rows_by_inode):
+        try:
+            for item in fs.inode_xattrs(inode):
+                value = bytes(item.pop("value", b""))
+                if not item.get("attribute") or not value:
+                    continue
+                xattr_export_dir.mkdir(exist_ok=True)
+                digest = hashlib.sha256(value).hexdigest()
+                export_name = f"inode-{inode}-" + re.sub(r"[^A-Za-z0-9_.-]+", "_", str(item.get("attribute")))[:100] + f"-{digest[:12]}.bin"
+                export_path = xattr_export_dir / export_name
+                export_path.write_bytes(value)
+                preview = ""
+                try:
+                    decoded = value.decode("utf-8")
+                    if sum(character.isprintable() or character in "\t\r\n" for character in decoded) / max(1, len(decoded)) > 0.85:
+                        preview = decoded[:1000]
+                except UnicodeDecodeError:
+                    pass
+                xattr_rows.append({
+                    "kind": "ext4_extended_attribute",
+                    **item,
+                    "sha256": digest,
+                    "exported_path": str(export_path),
+                    "text_preview": preview,
+                    "manual_next_step": "Parsed directly from ext4 inode-body or external xattr blocks in the image, so unlike icat extraction this preserves xattrs. Correlate inode numbers with fls/debugfs paths manually; xattr value bytes are exported exactly but ACL/security attributes may be binary structures rather than hidden text.",
+                })
+        except Exception:
+            pass
+    write_jsonl(output_dir / "ext4_xattr_rows.jsonl", xattr_rows)
     unallocated, unallocated_size, unallocated_truncated = fs.unallocated_bytes(max_unallocated)
     unallocated_path = output_dir / "ext4_unallocated_blocks.bin"
     unallocated_path.write_bytes(unallocated)
@@ -374,6 +475,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "unallocated_export": str(unallocated_path),
         "unallocated_bytes": unallocated_size,
         "unallocated_truncated": unallocated_truncated,
+        "xattr_rows": len(xattr_rows),
         "unallocated_carved_objects": len(carved_rows),
         "git_objects_carved": sum(1 for row in carved_rows if row.get("object_kind", "").startswith("git_")),
         "chronoglyph_status": chronoglyph.get("status"),
@@ -387,6 +489,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         f"- inode rows: `ext4_inode_crtime_rows.jsonl` ({len(rows)} rows)",
         f"- unallocated blocks: `{unallocated_path}` ({unallocated_size} bytes)",
         f"- carved zlib/git objects: `{len(carved_rows)}` rows in `ext4_unallocated_carved_objects.jsonl`",
+        f"- extended attributes: `{len(xattr_rows)}` rows in `ext4_xattr_rows.jsonl`",
         f"- Chronoglyph status: `{chronoglyph.get('status')}`",
         "",
         "Inode rows preserve raw crtime extra values and inode offsets. Unallocated bytes are concatenated free blocks for manual zlib/git-object carving; block ordering is filesystem order, not proof of original file continuity.",

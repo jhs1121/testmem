@@ -1,10 +1,11 @@
 {
   "name": "Linux extended-attribute hidden-data validation",
   "date": "2026-12-19",
-  "status": "validated_live_filesystem_xattrs",
+  "status": "validated_live_filesystem_and_ext4_image_xattrs",
   "public_corpus_lead": "Blue-Robin-Taken/lukshBoeingImagePracticeWriteup (cloned in round128) documents a CyberPatriot-style Linux forensic question where message.txt appears wrong but the answer is stored in extended metadata and revealed with getfattr. The referenced Google Drive image was not downloaded or bypassed.",
   "validated": "MacDFIR now scans file and directory evidence with os.listxattr/os.getxattr, exports every extended attribute byte-for-byte, records owner path/name/size/truncation/SHA256, decodes text/base64/hex hypotheses, and registers an extended-attribute analyst handoff. A synthetic reproduction using user.comment=\"unauthorized user deleted\" and a base64 xattr validates exact export and decoding.",
   "manual_handoff_properties": "Rows and handoff explicitly warn that xattrs are fragile evidence often stripped by ZIP/tar copying, cloud sync and extraction workflows. Analysts must establish acquisition provenance before treating them as source-system evidence.",
-  "remaining_gap": "Current Sleuth Kit icat filesystem-tree extraction copies file content but does not preserve ext4/NTFS xattrs, so this scanner is reliable on original mounted/acquired directory evidence but not sufficient for xattrs inside raw disk images. Direct ext4 i_file_acl/inode-inline xattr parsing remains a high-value follow-up.",
-  "tests": "2 passed focused xattr tests"
+  "remaining_gap": "Inline inode-body xattrs are validated. External xattr blocks and value-inum references are implemented structurally but not yet validated against a large-value fixture. ext4 scan currently expects a raw ext4 volume image; partitioned-disk xattr extraction still depends on correct partition slicing/offset handling. NTFS extended attributes are a separate mechanism.",
+  "tests": "3 passed focused ext4-image xattr and live-filesystem xattr tests",
+  "ext4_image_validation": "A synthetic 10MiB ext4 image was generated with mkfs.ext4/debugfs, message.txt was assigned user.comment=\"unauthorized user deleted\", and MacDFIR parsed the inode-body xattr directly from the raw image: inode 12, storage_kind inode-body, exact 25-byte value, SHA256 264fee53f7246271040481265f9d129b2ce2ddfcb29e4dd7996e3396827752df. The value is exported byte-for-byte and registered as ext4_extended_attributes."
 }
