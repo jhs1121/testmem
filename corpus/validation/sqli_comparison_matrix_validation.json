@@ -1,0 +1,10 @@
+{
+  "source": "Public network-forensics feature-gap review (SQL blind/binary injection workflows) and controlled synthetic comparison traffic.",
+  "validated": [
+    "Decoded URL/body expressions using substr/substring/mid numeric comparisons are extracted into network_sqli_comparisons.jsonl with character position, operator, threshold, exact expression, host/URL/endpoints, packet range, response status and response length.",
+    "A CSV matrix is exported under sqli_intermediates/ so analysts can sort/filter hundreds of encoded comparisons without manually decoding URLs.",
+    "Rows intentionally expose oracle_key=status/response-length and warn that truth polarity must be independently confirmed; the product does not over-claim recovered characters.",
+    "Controlled five-comparison validation extracted all five rows, grouped them into one character matrix, preserved two oracle classes and exported the CSV."
+  ],
+  "tests": "SQLi matrix focused test: 1 passed in network-tools environment."
+}

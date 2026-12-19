@@ -26,7 +26,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, unquote_to_bytes, urlsplit
+from urllib.parse import parse_qs, parse_qsl, unquote, unquote_to_bytes, urlsplit
 
 from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
 from scapy.layers.l2 import Ether
@@ -1395,6 +1395,113 @@ def parse_iec104_stream(data: bytes) -> list[dict[str, Any]]:
             row["u_function"] = control[0] & 0xFC
         rows.append(row)
     return rows
+
+
+SQLI_COMPARISON_RE = re.compile(
+    r"(?is)(?:substr|substring|mid)\s*\(([^\r\n]{0,240}?)\)\s*\)?\s*(>=|<=|>|<|=)\s*(\d{1,3})"
+)
+SQLI_ARGUMENTS_RE = re.compile(r",\s*(\d{1,6})\s*,\s*(\d{1,3})\s*$")
+
+
+def analyze_sql_injection_patterns(transactions: list[dict[str, Any]], output_dir: Path, max_rows: int = 20000) -> list[dict[str, Any]]:
+    """Extract boolean/binary SQL-injection comparison matrices.
+
+    Captures rarely contain a trustworthy oracle label, so this intentionally
+    emits the exact decoded expression, character position, operator, threshold,
+    response length/status and packet context. Analysts can pivot on response
+    length/status and reconstruct characters without re-parsing hundreds of
+    encoded URLs manually.
+    """
+    rows: list[dict[str, Any]] = []
+    grouped: dict[tuple[str, int, int], dict[str, Any]] = {}
+    export_dir = output_dir / "sqli_intermediates"
+    for transaction in transactions:
+        url = str(transaction.get("url") or transaction.get("path") or "")
+        decoded_url = unquote(url)
+        sources = [("url", decoded_url)]
+        body_preview = str(transaction.get("request_body_preview") or "")
+        if body_preview:
+            sources.append(("request-body-preview", unquote(body_preview)))
+        for source, text in sources:
+            for match in SQLI_COMPARISON_RE.finditer(text):
+                if len(rows) >= max_rows:
+                    break
+                arguments = SQLI_ARGUMENTS_RE.search(match.group(1))
+                if not arguments:
+                    continue
+                position = int(arguments.group(1))
+                length = int(arguments.group(2))
+                operator = match.group(2)
+                threshold = int(match.group(3))
+                response_length = int(transaction.get("response_body_length") or 0)
+                status = str(transaction.get("status") or "")
+                expression = match.group(0)[:500]
+                row = {
+                    "kind": "sqli_boolean_comparison",
+                    "timestamp": transaction.get("timestamp", ""),
+                    "src": transaction.get("src", ""),
+                    "dst": transaction.get("dst", ""),
+                    "host": transaction.get("host", ""),
+                    "url": url[:1000],
+                    "source": source,
+                    "character_position": position,
+                    "character_length": length,
+                    "operator": operator,
+                    "threshold": threshold,
+                    "response_status": status,
+                    "response_body_length": response_length,
+                    "oracle_key": f"{status}/{response_length}",
+                    "packet_index_start": transaction.get("packet_index_start", ""),
+                    "packet_index_end": transaction.get("packet_index_end", ""),
+                    "decoded_expression": expression,
+                    "manual_next_step": "Use oracle_key (status/response length) as the boolean oracle. Sort/filter by character_position and inspect the binary-search threshold convergence for true responses; do not infer a character unless the true/false response class is independently confirmed.",
+                }
+                rows.append(row)
+                key = (str(transaction.get("host") or "") + "|" + str(transaction.get("path") or ""), position, length)
+                group = grouped.setdefault(key, {"host": transaction.get("host", ""), "path": transaction.get("path", ""), "character_position": position, "character_length": length, "oracle_keys": set(), "gt_thresholds": [], "lt_thresholds": [], "eq_thresholds": [], "comparisons": 0, "statuses": set(), "response_lengths": set()})
+                group["comparisons"] += 1
+                group["oracle_keys"].add(row["oracle_key"])
+                group["statuses"].add(status)
+                group["response_lengths"].add(response_length)
+                if operator in {">", ">="}:
+                    group["gt_thresholds"].append(threshold)
+                elif operator in {"<", "<="}:
+                    group["lt_thresholds"].append(threshold)
+                else:
+                    group["eq_thresholds"].append(threshold)
+    for row in rows:
+        key = (str(row.get("host") or "") + "|" + str(urlsplit(str(row.get("url") or "")).path), int(row["character_position"]), int(row["character_length"]))
+    summary_rows = []
+    for group in grouped.values():
+        gt_values = sorted(set(group.pop("gt_thresholds")))
+        lt_values = sorted(set(group.pop("lt_thresholds")))
+        eq_values = sorted(set(group.pop("eq_thresholds")))
+        group["oracle_keys"] = sorted(group["oracle_keys"])
+        group["statuses"] = sorted(group["statuses"])
+        group["response_lengths"] = sorted(group["response_lengths"])
+        group["gt_thresholds"] = gt_values[:200]
+        group["lt_thresholds"] = lt_values[:200]
+        group["eq_thresholds"] = eq_values[:200]
+        if gt_values and lt_values:
+            group["bounded_ascii_range"] = [min(lt_values) - 1 if min(lt_values) else "", max(gt_values) + 1]
+        else:
+            group["bounded_ascii_range"] = []
+        group["kind"] = "sqli_character_comparison_matrix"
+        group["manual_next_step"] = "This matrix preserves the observed comparison thresholds but not the oracle truth label because response-size polarity is ambiguous. First identify which oracle_key means true, then converge lower/upper thresholds; bounded_ascii_range is structural and must not be treated as a recovered character by itself."
+        summary_rows.append(group)
+    if rows or summary_rows:
+        export_dir.mkdir(parents=True, exist_ok=True)
+        csv_path = export_dir / "sqli_comparison_matrix.csv"
+        with csv_path.open("w", encoding="utf-8", newline="") as handle:
+            handle.write("timestamp,host,url,source,character_position,operator,threshold,oracle_key,response_status,response_body_length,packet_index_start,packet_index_end,decoded_expression\n")
+            for row in rows:
+                values = [row.get(key, "") for key in ("timestamp", "host", "url", "source", "character_position", "operator", "threshold", "oracle_key", "response_status", "response_body_length", "packet_index_start", "packet_index_end", "decoded_expression")]
+                handle.write(",".join('"' + str(value).replace('"', '""') + '"' for value in values) + "\n")
+        for row in rows[:2000]:
+            row["matrix_csv"] = str(csv_path)
+        for row in summary_rows[:2000]:
+            row["matrix_csv"] = str(csv_path)
+    return rows + summary_rows
 
 
 GTP_MESSAGE_TYPES = {
@@ -7615,6 +7722,10 @@ def main() -> int:
         if ports:
             indicators.append({"timestamp": next((row["first_seen"] for row in service_rows if row["server"] == server), ""), "type": "open_service_ports", "severity": "medium", "server": server, "ports": ports, "answer_candidate": ",".join(str(port) for port in ports), "evidence": "TCP SYN-ACK responses"})
     write_jsonl(output_dir / "network_service_inference.jsonl", service_rows)
+    sqli_rows = analyze_sql_injection_patterns(transactions, output_dir)
+    if sqli_rows:
+        write_jsonl(output_dir / "network_sqli_comparisons.jsonl", sqli_rows)
+    stream_stats["sqli_comparison_rows"] = len(sqli_rows)
     write_jsonl(indicators_path, indicators)
     write_network_analyst_handoff(output_dir, transactions, decoded_rows, indicators, webshell_command_rows, custom_control_rows, tls_rows, kerberos_rows, vault_sync_rows, encrypted_stream_rows)
     wifi_summary_rows = wifi_tracker.summaries()
