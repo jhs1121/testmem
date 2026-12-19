@@ -5439,14 +5439,6 @@ def ber_read_tlv(data: bytes, offset: int = 0) -> tuple[dict[str, Any], int]:
     return {"tag": tag, "offset": offset, "length": length, "content_offset": content_offset, "end": end, "content": data[content_offset:end]}, end
 
 
-def ber_children(tlv: dict[str, Any]) -> list[dict[str, Any]]:
-    children = []
-    cursor = tlv["content_offset"]
-    # Children offsets need the original backing content, so callers pass full
-    # content only through this helper as encoded bytes.
-    raise NotImplementedError
-
-
 def parse_ber_sequence_content(content: bytes, base_offset: int = 0) -> list[dict[str, Any]]:
     rows = []
     cursor = 0
@@ -5473,6 +5465,27 @@ def ldap_text_strings(data: bytes, limit: int = 20) -> list[str]:
         if len(values) >= limit:
             break
     return values
+
+
+def parse_arp_frame(frame: bytes) -> dict[str, Any] | None:
+    if len(frame) < 14 + 28 or frame[12:14] != b"\x08\x06":
+        return None
+    arp = frame[14:42]
+    htype, ptype, hlen, plen, opcode = struct.unpack("!HHBBH", arp[:8])
+    if htype != 1 or ptype != 0x0800 or hlen != 6 or plen != 4:
+        return None
+    def mac(value: bytes) -> str:
+        return ":".join(f"{byte:02x}" for byte in value)
+    return {
+        "operation": {1: "request", 2: "reply"}.get(opcode, f"opcode-{opcode}"),
+        "opcode": opcode,
+        "sender_mac": mac(arp[8:14]),
+        "sender_ip": ".".join(str(byte) for byte in arp[14:18]),
+        "target_mac": mac(arp[18:24]),
+        "target_ip": ".".join(str(byte) for byte in arp[24:28]),
+        "gratuitous": arp[14:18] == arp[24:28],
+        "manual_next_step": "ARP evidence is link-local identity/scanning context, not proof of higher-layer compromise. Correlate repeated requests, replies and DHCP/DNS hostnames before assigning victim or attacker roles.",
+    }
 
 
 def parse_ldap_messages(data: bytes, max_messages: int = 1000) -> list[dict[str, Any]]:
@@ -7178,6 +7191,7 @@ def main() -> int:
     mssntp_events: list[dict[str, Any]] = []
     dhcp_rows: list[dict[str, Any]] = []
     gtp_rows: list[dict[str, Any]] = []
+    arp_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -7209,6 +7223,12 @@ def main() -> int:
             ip = packet.getlayer(IP) or packet.getlayer(IPv6)
             if not ip:
                 counts["non_ip"] += 1
+                raw_frame_for_arp = bytes(packet)
+                arp_row = parse_arp_frame(raw_frame_for_arp)
+                if arp_row:
+                    arp_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index})
+                    arp_rows.append(arp_row)
+                    counts["arp"] += 1
                 layer2_row = parse_layer2_ics_frame(bytes(packet))
                 if layer2_row:
                     layer2_row["timestamp"] = utc_iso(float(packet.time))
@@ -8338,6 +8358,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_capture_metadata.jsonl", metadata_rows)
     write_jsonl(output_dir / "network_dhcp.jsonl", dhcp_rows)
     write_jsonl(output_dir / "network_gtp.jsonl", gtp_rows)
+    write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -8366,6 +8387,7 @@ def main() -> int:
         "mssntp_events": len(mssntp_events),
         "dhcp_messages": len(dhcp_rows),
         "gtp_messages": len(gtp_rows),
+        "arp_messages": len(arp_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",

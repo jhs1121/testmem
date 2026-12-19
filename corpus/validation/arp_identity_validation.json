@@ -1,0 +1,9 @@
+{
+  "source": "Public network forensic feature-gap review and controlled synthetic ARP frame.",
+  "validated": [
+    "ARP request/reply frames now produce network_arp.jsonl rows with timestamp, packet index, opcode, sender/target MAC/IP and gratuitous flag.",
+    "Rows explicitly frame ARP as link-local identity/scanning context and require DHCP/DNS correlation before victim/attacker attribution.",
+    "Controlled Ethernet/ARP request recovered sender MAC 00:11:22:33:44:55, sender IP 10.0.0.2 and target IP 10.0.0.1 exactly."
+  ],
+  "tests": "ARP focused test: 1 passed in network-tools environment."
+}
