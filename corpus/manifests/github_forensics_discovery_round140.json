@@ -1,0 +1,191 @@
+{
+  "created_at": "2026-12-19T05:38:57.942475Z",
+  "discovery_round": 140,
+  "queries": [
+    {
+      "query": "satellite signal forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "ADS-B forensic challenge writeup in:name,description,readme",
+      "results": 26
+    },
+    {
+      "query": "AIS maritime signal forensic challenge writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "GPS forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "SDR signal forensic CTF writeup in:name,description,readme",
+      "results": 81
+    },
+    {
+      "query": "smart meter forensic challenge writeup in:name,description,readme",
+      "results": 51
+    },
+    {
+      "query": "medical device forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "DICOM forensic challenge writeup in:name,description,readme",
+      "results": 18
+    },
+    {
+      "query": "hospital forensic challenge writeup in:name,description,readme",
+      "results": 49
+    },
+    {
+      "query": "aviation forensic dataset challenge writeup in:name,description,readme",
+      "results": 30
+    },
+    {
+      "query": "maritime forensic dataset challenge writeup in:name,description,readme",
+      "results": 17
+    },
+    {
+      "query": "PLC smart grid forensic challenge writeup in:name,description,readme",
+      "results": 31
+    },
+    {
+      "query": "无线信号 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "卫星 取证 题解 in:name,description,readme",
+      "results": 17
+    },
+    {
+      "query": "医疗设备 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "智能电表 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "航空 取证 题解 in:name,description,readme",
+      "results": 12
+    },
+    {
+      "query": "船舶 AIS 取证 题解 in:name,description,readme",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 89,
+  "selected_for_clone": 9,
+  "already_present_excluded": 80,
+  "cloned": 8,
+  "failed": 1,
+  "repositories": [
+    {
+      "full_name": "hackthebox/university-ctf-2025",
+      "clone_url": "https://github.com/hackthebox/university-ctf-2025.git",
+      "dest": "/tmp/public-forensic-corpus/git/hackthebox__university-ctf-2025",
+      "size_kb": 9795,
+      "description": "Official writeups for University CTF 2025: Tinsel Trouble",
+      "stars": 3,
+      "updated_at": "2026-07-09T02:56:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ljx1608/ctfarchive-sctf-3.0",
+      "clone_url": "https://github.com/ljx1608/ctfarchive-sctf-3.0.git",
+      "dest": "/tmp/public-forensic-corpus/git/ljx1608__ctfarchive-sctf-3.0",
+      "size_kb": 471055,
+      "description": "Archive of Sieberrsec CTF 3.0",
+      "stars": 2,
+      "updated_at": "2022-05-16T14:12:47Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "dimitrisv2005/Spooky-CTF-2026",
+      "clone_url": "https://github.com/dimitrisv2005/Spooky-CTF-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/dimitrisv2005__Spooky-CTF-2026",
+      "size_kb": 42633,
+      "description": "Writeups for the challenges our team DuthFryers solved during SpookyCTF 2026",
+      "stars": 1,
+      "updated_at": "2026-11-10T22:54:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "michaaelkys/CTF-Unit7000-GDG-writeups",
+      "clone_url": "https://github.com/michaaelkys/CTF-Unit7000-GDG-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/michaaelkys__CTF-Unit7000-GDG-writeups",
+      "size_kb": 1427,
+      "description": "This is one of the requirements for Unit 7000 Dev Fest 26 CTF",
+      "stars": 0,
+      "updated_at": "2026-11-30T04:54:06Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Aafan-786/cybercell-ctf-writeup",
+      "clone_url": "https://github.com/Aafan-786/cybercell-ctf-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Aafan-786__cybercell-ctf-writeup",
+      "size_kb": 5,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-21T06:56:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "statick88/ctf-evilsec-2026",
+      "clone_url": "https://github.com/statick88/ctf-evilsec-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/statick88__ctf-evilsec-2026",
+      "size_kb": 13128,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-09T16:18:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "MonochromeV1/LatihanCTF",
+      "clone_url": "https://github.com/MonochromeV1/LatihanCTF.git",
+      "dest": "/tmp/public-forensic-corpus/git/MonochromeV1__LatihanCTF",
+      "size_kb": 969,
+      "description": "Latihan CTF by Claude",
+      "stars": 0,
+      "updated_at": "2026-09-30T03:09:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "SwarajBhattacharjee/operation-phantom-swipe",
+      "clone_url": "https://github.com/SwarajBhattacharjee/operation-phantom-swipe.git",
+      "dest": "/tmp/public-forensic-corpus/git/SwarajBhattacharjee__operation-phantom-swipe",
+      "size_kb": 27,
+      "description": "Digital-forensics-lab-1",
+      "stars": 0,
+      "updated_at": "2026-08-20T18:32:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rahulpol813-design/system-architecture-writeups",
+      "clone_url": "https://github.com/rahulpol813-design/system-architecture-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/rahulpol813-design__system-architecture-writeups",
+      "size_kb": 27,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-06-14T18:12:39Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68266, \"question_units\": 72368, \"modalities\": {\"network\": 32964, \"ics_ot\": 16388, \"program_reverse\": 14122, \"stego_media\": 23461, \"encrypted_archive\": 14973, \"server_linux\": 21169, \"disk\": 17182, \"other\": 5377, \"vehicle\": 20164, \"memory\": 19056, \"mobile\": 6960, \"database\": 7432, \"email\": 20754, \"drone\": 465, \"windows\": 9714, \"iot\": 2925, \"macos_host\": 1411, \"cloud\": 2538}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
