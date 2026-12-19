@@ -67,6 +67,7 @@ from .sqldump import run_sqldump_parse
 from .tabular import run_tabular_scan
 from .unifiedlogs import run_unifiedlogs
 from .vehicle import run_vehicle_scan
+from .vmware_forensics import run_vmware_scan
 from .fit_forensics import run_fit_scan
 from .rdp_cache_forensics import run_rdp_cache_scan
 from .volatility import run_profile
@@ -85,7 +86,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
     def add(action: str, title: str, reason: str, priority: str = "medium") -> None:
         recommendations.append({"action": action, "title": title, "reason": reason, "priority": priority})
 
-    if evidence_type == "memory_image":
+    if evidence_type in {"vmware_config", "vmware_checkpoint_metadata", "vmware_encrypted_checkpoint"}:
+        category = "vmware"
+        add("vmware_scan", "VMware 快照/加密内存取证", "解析 VMX PBKDF2 验证器、提取 hashcat/john 哈希、HMAC 验证密码、解密 encobj 并展开 VMware 压缩 checkpoint，输出受控密钥和同 basename 的 vmsn/vmem 交接包。", "high")
+    elif evidence_type == "memory_image":
         category = "memory"
         add("memory_carve", "内存反取证雕刻", "扫描 EPROCESS-like 记录、DKOM unlink/self-link、ROOT 标记 XOR payload，补充 Volatility 对破坏或训练型内存镜像的覆盖。", "high")
         add("memory_secret_leads", "内存密码管理器/加密线索", "扫描 KeePass/Thunderbird/OpenSSL/PBKDF2 上下文和复杂密码形态候选，按偏移交接人工继续验证。", "high")
@@ -370,7 +374,9 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         except Exception as exc:
             result["errors"].append({"action": "media_hidden_payload_triage", "error": str(exc)[-500:]})
 
-    if category == "memory":
+    if category == "vmware":
+        attempt("vmware_scan", run_vmware_scan, case_path, evidence_id)
+    elif category == "memory":
         selected_profile = memory_profile or "auto"
         result["memory_profile"] = selected_profile
         attempt("memory_carve", run_memory_carve, case_path, evidence_id)

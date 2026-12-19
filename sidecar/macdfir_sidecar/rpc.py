@@ -66,6 +66,7 @@ from .toolchain import install_all, install_tool, list_tools
 from .triage import triage_and_report, triage_evidence
 from .unifiedlogs import run_unifiedlogs
 from .vehicle import run_vehicle_scan
+from .vmware_forensics import run_vmware_scan
 from .volatility import artifact_rows, detect_memory_profile, discover_plugins, plugin_help, run_plugin, run_profile
 from .volatility2 import detect_profile as detect_vol2_profile
 from .volatility2 import discover as discover_vol2_plugins
@@ -216,6 +217,7 @@ METHODS: dict[str, Handler] = {
     "competition.export_answers": export_answer_sheet,
     "harmonyos.scan": run_harmonyos_scan,
     "vehicle.scan": run_vehicle_scan,
+    "vmware.scan": run_vmware_scan,
     "office.scan": run_office_scan,
     "firmware.scan": run_firmware_scan,
     "binary.scan": run_binary_scan,

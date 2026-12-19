@@ -1,6 +1,6 @@
 # 数证杯与国际公开赛题能力覆盖矩阵
 
-> 最新索引规模：**68,766 个条目 / 72,868 个题目或挑战单元**，覆盖 **3,963 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
+> 最新索引规模：**68,889 个条目 / 72,991 个题目或挑战单元**，覆盖 **3,970 个比赛/组织/远程数据集来源**。其中 XD Forensics Wiki 收录 36 个国内赛事公开题解，折算 3,284 道题；CyberDefenders BlueYard Labs 元数据索引 271 个实验；Internet Archive DFIR 索引扩至 56 个远程数据集；第39轮加入 165 个云/移动/macOS/无人机/逆向/恶意软件/Linux 题解仓库；第40轮再加入 192 个云 incident response、移动采集、Cellebrite/UFED、iOS/Android/macOS artifact 解析相关公开仓库。
 
 本矩阵来自两类来源：
 
@@ -407,6 +407,8 @@
 - 多阶段比赛链式人工接手证据补强：UDP `FRAME/CHUNK/SEQ/PKT` 编号分片会按序重组并对每个累计前缀独立解码，避免把后续遥测帧误拼进 flag；TCP 大端 `sequence+length` 二进制块会输出缺失序号、逐块 manifest、拼接密文和 crib-drag repeating-XOR 解密候选。CipherNex-301 真实公开样本已恢复 Stage2 flag、Stage3 `--audio-pass`、Stage5 steghide payload，并把 Stage7 两路互补 pcap 的缺失偶/奇 chunk 明确导出供人工合并；另恢复 XOR key `9a4f7c2b1e8d`、token 和 Stage7 flag。见 `corpus/validation/ciphernex301_chain_intermediates_validation.json`。
 - SOCKS 代理隧道取证补齐：解析 SOCKS5 方法协商、用户名口令认证（口令只输出长度/SHA256，不落明文）、CONNECT/BIND/UDP-ASSOCIATE 目标、SOCKS4/SOCKS4a、服务端 reply 成功与否；配对后才标记成功隧道，并分别导出握手后的 client/server payload、哈希、magic 和 printable strings 供人工续判。合成端到端验证见 `corpus/validation/socks_tunnel_forensics_validation.json`。
 - 云对象存储取证补齐 bucket policy + object index 关联：精确匹配 AWS wildcard 前缀，识别 `public*` 非目录边界导致的匿名可读前缀碰撞、敏感 backup/internal/private 对象、无条件 Deny 覆盖；NCTF 2026 leaky-prefix 精确区分 `assets/public-backup/db-snapshot-note.txt` 可匿名读取而 `internal/old-ctf-note.txt` 不可读，避免误选内部蜜罐 flag。
+- QUIC Initial 无 keylog 解密补齐：按 RFC9001/9369 从公开盐+DCID 派生 v1/v2/draft-29 Initial keys，去 AES-128 header protection、AES-GCM 解密 CRYPTO、按 offset 重组 TLS ClientHello，导出 crypto-stream/client-hello 原始字节、SNI/ALPN/JA3、包号/CID/端点和人工接手包；公开 fnet 样本精确恢复 `quic.example.org`、`cdn.example.org` 和 `h3`。结果见 `corpus/validation/quic_initial_decryption_validation.json`。
+- VMware 加密虚拟机内存/快照取证补齐：解析 VMX keySafe PBKDF2-HMAC-SHA1 验证器并导出 hashcat 27400/John vmx 格式；密码只经 HMAC 在内存中验证、不落明文，恢复 dataFileKey 后解密 `.vmem/.vmsn/.vmss/.nvram` encobj 页面并流式展开 VMware checkpoint LZ 压缩块，自动生成 chmod-600 受控密钥、配对 vmsn/vmem 和人工接手包。公开 VMX/合成 encobj 验证见 `corpus/validation/vmware_encrypted_memory_forensics_validation.json`。
 - AWS CloudTrail 云控制面/数据面取证补齐：自动识别 AWSLogs 目录和 `.json.gz`，规范化 264 条公开事件并保留源文件哈希/eventID/raw-record hash/脱敏请求响应；公开 credential-compromise 案例精确关联 ci-build 创建并赋权 lab-ops-sync、被拒绝的 StopLogging、lab-ops-sync 对 `exports/customers` 的 64 次敏感读取，输出 critical provisioned-identity chain 和 CloudTrail analyst handoff。结果见 `corpus/validation/aws_cloudtrail_forensics_validation.json`。
 - NCTF 2026 小批量端到端验证：auth.log 噪声中按同源失败次数 + password 成功 + 同 PID USER_CMD 关联恢复命令；ZIP 中央目录外 orphan local header CRC 验证导出；全零 PNG magic 依据首个 IHDR 结构修复并解压 zTXt；多层 tar/gzip/zip 递归分流；strings-lie 明文假 flag 标记为 decoy 并导出 .rodata hex/objdump 供人工重建真 flag。
 - SQLite WAL 取证升级为证据安全 + 历史快照：直接解析 WAL header/frame salt 与累计 checksum，按 commit overlay 重建历史数据库，导出每个快照的 capped 表行 JSONL；通用 SQLite 提取先复制 db/wal/shm 再打开，避免 sqlite3 checkpoint 破坏原始 WAL。合成三提交验证可恢复已删除行：commit2 含 first、commit4 删除后不含 first，原始 WAL 字节不变。该能力直接覆盖 CryoVault “每个 WAL commit 重建快照/不打开原库”的核心取证要求。

@@ -1,0 +1,44 @@
+{
+  "validated_at": "2026-12-18",
+  "scope": "VMware VMX encryption metadata, password-to-dataFileKey chain, encobj page decryption, compressed checkpoint flattening, analyst handoff",
+  "public_corpus": [
+    {
+      "repository": "archidote/VM-Password-Extractor",
+      "path": "/tmp/public-forensic-corpus/git/archidote__VM-Password-Extractor/assets/vmware/encrypted-vmx-file-example-PBKDF2-HMAC-SHA1-and-AES-256-CBC.vmx",
+      "display_name": "ubuntu",
+      "kdf": "PBKDF2-HMAC-SHA-1",
+      "rounds": 10000,
+      "salt_hex": "3e86b0b032c54a4b8b2c211caad9517f",
+      "published_training_password": "password",
+      "recovered_datafile_key_sha256": "9b18d0e5efdf8ca03da8e04aff339d770d1fdc21b488ebd5f9c0be501f966113",
+      "hashcat_mode": 27400
+    },
+    {
+      "repository": "heeeyaaaa/vmem-decrypt",
+      "purpose": "independent format reference for keySafe unwrap, encobj layout and checkpoint LZ compression"
+    }
+  ],
+  "exact_validations": [
+    "Public VMX password recovery is proven by keySafe HMAC validation and recovers the expected config containing dataFileKey; the plaintext password is never written to rows or reports.",
+    "Synthetic encobj fixtures generated with the recovered public dataFileKey decrypt page-for-page back to exact plaintext and trim to the logical size in the plaintext encobj header.",
+    "A hand-crafted compressed checkpoint block using literal plus overlapping backward copy expands exactly; raw stored blocks also expand exactly.",
+    "Encrypted .vmem files are detected as vmware_encrypted_checkpoint before generic memory/disk extension routing; .vmx files are detected as vmware_config.",
+    "Case scans register vmware_forensics artifacts, controlled chmod-600 key material, JSONL rows and vmware_analyst_handoff.md; if a flattened .vmem and paired .vmsn are both produced, the flattened memory is imported as child evidence for normal memory analysis; the synthetic end-to-end fixture proves encrypted checkpoint -> AES-CBC page decrypt -> overlapping-copy LZ flatten -> exact same-basename vmsn pairing."
+  ],
+  "analyst_handoff_properties": [
+    "hashcat/john VMX verifier formats are exported without requiring the analyst to reverse the keySafe syntax manually.",
+    "correct password recovery is authenticated by HMAC; wrong candidates are indistinguishable from unsupported formats only at the candidate level and are counted, never logged as plaintext.",
+    "encobj source metadata records magic/version/page layout/logical size/file size, and decrypted outputs record bytes/pages/path/hash.",
+    "handoff warns that flattened .vmem is concatenated checkpoint memory, not itself proof of physical-address continuity; same-basename decrypted .vmsn is required for Volatility's VMware memory-region layer."
+  ],
+  "caveats": [
+    "No large public encrypted VMware memory image was found in the current corpus, so end-to-end Volatility analysis of a real encrypted victim VM remains unvalidated.",
+    "encobj page MAC bytes are preserved in source evidence but are not currently used as independent authenticity proof.",
+    "The streaming LZ decoder implements the documented VMware checkpoint grammar; unusually new checkpoint codec versions may need manual inspection.",
+    "Nested-virtualization, suspended-disk state and non-VMware hypervisor memory formats are out of scope."
+  ],
+  "tests": [
+    "sidecar/tests/test_vmware_forensics.py: 6 passed",
+    "sidecar/tests/test_triage_routing.py: 1 passed"
+  ]
+}

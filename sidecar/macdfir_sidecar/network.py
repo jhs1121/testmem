@@ -65,6 +65,7 @@ OUTPUT_TABLES = {
     "network_pcapng_metadata.jsonl": "network_pcapng_metadata",
     "network_postgres_protocol.jsonl": "network_postgres_protocol",
     "network_quic_long_headers.jsonl": "network_quic_long_headers",
+    "network_quic_initial_decryption.jsonl": "network_quic_initial_decryption",
     "network_raw_tcp_files.jsonl": "network_raw_tcp_files",
     "network_rdp_protocol.jsonl": "network_rdp_protocol",
     "network_rtp_media.jsonl": "network_rtp_media",

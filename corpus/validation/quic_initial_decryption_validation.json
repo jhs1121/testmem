@@ -1,0 +1,37 @@
+{
+  "validated_at": "2026-12-19",
+  "scope": "QUIC v1/v2/draft-29 long-header Initial public-key decryption, CRYPTO stream reassembly, ClientHello metadata extraction, analyst handoff",
+  "public_fixture": {
+    "repository": "fnet",
+    "path": "/tmp/public-forensic-corpus/git/fnet/tests/data/quic.pcap",
+    "packets": 2,
+    "versions": [
+      "0x00000001 QUIC v1",
+      "0x6b3343cf QUIC v2"
+    ]
+  },
+  "exact_validations": [
+    "Both public fixture Initial packets authenticate under client keys after RFC9001/9369 HKDF derivation, AES-128-ECB header-protection removal and AES-128-GCM payload decryption.",
+    "Reassembled complete CRYPTO streams parse as TLS ClientHello messages.",
+    "Exact recovered server names are quic.example.org and cdn.example.org.",
+    "Exact recovered ALPN for both connections is h3.",
+    "Both client Initial packet numbers are zero; crypto ranges start at offset zero and are complete.",
+    "Network worker emits network_quic_initial_decryption.jsonl, per-connection crypto-stream/client-hello binary exports with SHA256, quic_initial_analyst_handoff.md, and summary counts quic_initial_decrypted_connections=2 / quic_initial_clienthellos=2.",
+    "The output is registered in OUTPUT_TABLES so it becomes a case artifact rather than only a file on disk."
+  ],
+  "analyst_handoff_properties": [
+    "Rows preserve packet indexes, timestamps, endpoints, DCID/SCID, role, packet number, plaintext SHA256, CRYPTO offset ranges and export paths.",
+    "Exports let the analyst inspect the exact TLS ClientHello bytes in Wireshark or another TLS parser.",
+    "Handoff explicitly states that public Initial keys do not decrypt Handshake/0-RTT/1-RTT traffic and that keylog or endpoint keys are still needed for application content."
+  ],
+  "caveats": [
+    "Server Initials using a new DCID require original-DCID connection correlation and are not yet fully tracked across coalesced datagrams.",
+    "Handshake/1-RTT packet protection, key rotation and connection-ID migration remain unimplemented.",
+    "The public fixture uses compact synthetic ClientHello objects; broader real-browser QUIC captures still need validation."
+  ],
+  "tests": [
+    "sidecar/tests/test_network_quic_initial.py: 2 passed under network-tools venv",
+    "sidecar/tests/test_network_output_registration.py: 1 passed",
+    "pre-change full suite: 413 passed, 53 skipped, 2 warnings, 4 subtests passed"
+  ]
+}

@@ -86,6 +86,11 @@ try:
 except ImportError:
     from binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
 
+try:
+    from .quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
+except ImportError:
+    from quic_initial_forensics import analyze_quic_initial_events, write_handoff as write_quic_initial_handoff
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
@@ -9616,6 +9621,7 @@ def main() -> int:
     sip_rows: list[dict[str, Any]] = []
     numbered_frame_events: list[dict[str, Any]] = []
     binary_chunk_events: list[dict[str, Any]] = []
+    quic_initial_events: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -9769,6 +9775,8 @@ def main() -> int:
                     quic_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport})
                     quic_rows.append(quic_row)
                     counts["quic"] += 1
+            if proto == "UDP" and len(payload) >= 32 and payload[0] & 0xC0 == 0xC0:
+                quic_initial_events.append({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport, "payload": payload})
             if proto == "UDP" and payload and (sport in {2123, 2152} or dport in {2123, 2152}):
                 gtp_row = parse_gtp_udp_payload(payload)
                 if gtp_row:
@@ -10111,6 +10119,13 @@ def main() -> int:
     indicators.extend(numbered_frame_rows)
     binary_chunk_rows = analyze_binary_chunk_events(binary_chunk_events, output_dir)
     indicators.extend(binary_chunk_rows)
+    quic_initial_rows = analyze_quic_initial_events(quic_initial_events, output_dir, parse_tls_client_hello)
+    for row in quic_initial_rows:
+        if row.get("server_name"):
+            first_packet = (row.get("packets") or [{}])[0]
+            indicators.append({"timestamp": first_packet.get("timestamp", ""), "type": "quic_initial_client_hello_recovered", "severity": "high", "src": first_packet.get("src", ""), "dst": first_packet.get("dst", ""), "answer_candidate": row.get("server_name", ""), "evidence": "QUIC Initial CRYPTO stream decrypted with publicly derived RFC9001 keys; ALPN " + "/".join(row.get("alpn") or [])})
+    if quic_initial_rows:
+        write_quic_initial_handoff(quic_initial_rows, output_dir)
     dns_by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
     dns_single_char_groups: dict[tuple[str, str, str], list[str]] = defaultdict(list)
     dns_encoded_payloads: list[dict[str, Any]] = []
@@ -11083,6 +11098,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_gtp.jsonl", gtp_rows)
     write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
     write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
+    write_jsonl(output_dir / "network_quic_initial_decryption.jsonl", quic_initial_rows)
     write_jsonl(output_dir / "network_wireguard.jsonl", wireguard_rows)
     bluetooth_acl_rows, bluetooth_acl_stats = analyze_bluetooth_acl_payloads(bluetooth_acl_events, output_dir / "bluetooth_acl_payloads") if bluetooth_acl_events else ([], {"acl_payload_events": 0, "att_values": 0, "acl_payload_groups": 0})
     write_jsonl(output_dir / "network_bluetooth_hci.jsonl", bluetooth_rows)
@@ -11132,6 +11148,8 @@ def main() -> int:
         "gtp_messages": len(gtp_rows),
         "arp_messages": len(arp_rows),
         "quic_long_headers": len(quic_rows),
+        "quic_initial_decrypted_connections": sum(1 for row in quic_initial_rows if row.get("client_hello_parsed")),
+        "quic_initial_clienthellos": sum(1 for row in quic_initial_rows if row.get("server_name")),
         "wireguard_messages": len(wireguard_rows),
         "bluetooth_hci_frames": len(bluetooth_rows),
         "bluetooth_acl_payload_events": int(bluetooth_acl_stats.get("acl_payload_events", 0)),

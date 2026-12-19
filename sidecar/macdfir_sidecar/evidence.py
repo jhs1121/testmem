@@ -98,6 +98,8 @@ def sniff_binary_type(path: Path) -> str:
         return "media_file"
     if len(header) >= 12 and header[4:8] == b"ftyp" and any(brand in header[8:32] for brand in (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1")):
         return "media_file"
+    if len(header) >= 4 and int.from_bytes(header[:4], "little") == 0x8943DD9E:
+        return "vmware_encrypted_checkpoint"
     if header.startswith(b"regf"):
         return "windows_registry_hive"
     if len(header) >= 512:
@@ -303,6 +305,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "ransomware_encrypted_file", {"extension": suffix}
     if suffix in NETWORK_EXTENSIONS:
         return "network_capture", {"extension": suffix}
+    if suffix == ".vmx":
+        return "vmware_config", {"extension": suffix}
+    if suffix in {".vmsn", ".nvram"}:
+        return "vmware_checkpoint_metadata", {"extension": suffix}
     if suffix in MEMORY_EXTENSIONS:
         return "memory_image", {"extension": suffix}
     if suffix in DISK_EXTENSIONS:
