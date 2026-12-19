@@ -4994,6 +4994,25 @@ def tls13_key_iv(secret: bytes) -> tuple[bytes, bytes, str]:
     return key, iv, "aes-256-gcm-sha384" if len(secret) == 48 else "aes-128-gcm-sha256"
 
 
+def tls13_key_iv_candidates(secret: bytes) -> list[tuple[bytes, bytes, str]]:
+    """Derive the valid TLS1.3 AEAD candidates for a traffic-secret size.
+
+    TLS1.3 AES-128-GCM and ChaCha20-Poly1305 both use SHA-256-sized traffic
+    secrets, but their key lengths differ. Because HKDF-Expand-Label encodes
+    the requested output length, a 32-byte ChaCha key is not merely a padded or
+    truncated AES-128 key; it must be derived separately.
+    """
+    iv = tls13_hkdf_expand_label(secret, "iv", b"", 12)
+    if len(secret) == 48:
+        return [(tls13_hkdf_expand_label(secret, "key", b"", 32), iv, "aes-256-gcm-sha384")]
+    if len(secret) != 32:
+        return []
+    return [
+        (tls13_hkdf_expand_label(secret, "key", b"", 16), iv, "aes-128-gcm-sha256"),
+        (tls13_hkdf_expand_label(secret, "key", b"", 32), iv, "chacha20-poly1305-sha256"),
+    ]
+
+
 def tls13_parse_records(data: bytes) -> tuple[list[dict[str, Any]], bool]:
     pos = 0
     records: list[dict[str, Any]] = []
@@ -5120,11 +5139,18 @@ def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                 if not label.startswith(role_prefix):
                     continue
                 secret = bytes(entry.get("secret") or b"")
-                key, iv, algorithm = tls13_key_iv(secret)
-                aeads = [AESGCM(key)]
-                if len(secret) == 32:
-                    aeads.append(ChaCha20Poly1305(key))
-                key_candidates.append({"label": label, "aeads": aeads, "iv": iv, "algorithm": algorithm, "sequence": 0})
+                aeads = []
+                algorithms = []
+                iv = b""
+                for key, candidate_iv, algorithm in tls13_key_iv_candidates(secret):
+                    iv = candidate_iv
+                    algorithms.append(algorithm)
+                    try:
+                        aeads.append((AESGCM(key) if algorithm.startswith("aes-") else ChaCha20Poly1305(key), algorithm))
+                    except Exception:
+                        continue
+                if aeads:
+                    key_candidates.append({"label": label, "aeads": aeads, "iv": iv, "algorithm": algorithms[0], "sequence": 0})
             if not key_candidates:
                 continue
             failures = 0
@@ -5134,14 +5160,14 @@ def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                 selected_algorithm = ""
                 # First try the expected next sequence under each traffic secret.
                 for candidate in key_candidates:
-                    for aead in candidate["aeads"]:
+                    for aead, aead_algorithm in candidate["aeads"]:
                         try:
                             candidate_plain = aead.decrypt(tls13_record_nonce(candidate["iv"], candidate["sequence"]), bytes(record["payload"]), bytes(record["header"]))
                         except Exception:
                             continue
                         plaintext = candidate_plain
                         selected = candidate
-                        selected_algorithm = "chacha20-poly1305" if aead is candidate["aeads"][-1] and len(candidate["aeads"]) > 1 else candidate["algorithm"]
+                        selected_algorithm = aead_algorithm
                         break
                     if plaintext is not None:
                         break
@@ -5152,14 +5178,14 @@ def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                         for sequence in range(0, min(candidate["sequence"] + 8, 256)):
                             if sequence == candidate["sequence"]:
                                 continue
-                            for aead in candidate["aeads"]:
+                            for aead, aead_algorithm in candidate["aeads"]:
                                 try:
                                     candidate_plain = aead.decrypt(tls13_record_nonce(candidate["iv"], sequence), bytes(record["payload"]), bytes(record["header"]))
                                 except Exception:
                                     continue
                                 plaintext = candidate_plain
                                 selected = candidate
-                                selected_algorithm = "chacha20-poly1305" if aead is candidate["aeads"][-1] and len(candidate["aeads"]) > 1 else candidate["algorithm"]
+                                selected_algorithm = aead_algorithm
                                 candidate["sequence"] = sequence
                                 break
                             if plaintext is not None:
