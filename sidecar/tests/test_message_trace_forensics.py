@@ -63,6 +63,11 @@ class MessageTraceForensicsTests(unittest.TestCase):
             self.assertEqual(chain["mail_access_count"], 24)
             phases = [item["phase"] for item in chain["correlated_sequence"]]
             self.assertLess(phases.index("spoofed payment email"), phases.index("OAuth consent"))
+            self.assertEqual(chain["payment_safety_lead"], "do-not-release-until-independent-verification")
+            self.assertEqual(chain["attacker_ip_context"]["classification"], "documentation")
+            self.assertTrue(chain["attacker_ip_context"]["is_documentation_range"])
+            self.assertTrue(any("revoke OAuth consent/grants for MailSync Pro" in item for item in chain["recommended_containment"]))
+            self.assertTrue(any("place the payment on hold" in item for item in chain["recommended_containment"]))
             burst = next(row for row in rows if row["kind"] == "entra_success_after_failure_burst")
             self.assertEqual(burst["failure_count"], 4)
             initial = next((row for row in rows if row["kind"] == "entra_initial_access_compromise_lead"), None)

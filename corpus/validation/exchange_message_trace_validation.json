@@ -9,7 +9,8 @@
     "onedrive_sharepoint": "Supplier_Master_Bank_Details.xlsx sharing/access/download rows preserved",
     "cross_log_chain": "one critical cloud_bec_attack_chain links user, attacker IP, MailSync Pro and forwarding address",
     "correlated_exfiltration_sequence": "attack chain now includes Supplier_Master_Bank_Details.xlsx/Vendor_Payments_Q3.xlsx/Updated_Beneficiary.xlsx filenames, AnonymousLinkCreated/SharingInvitationCreated operations and external supplier-master delivery to secure-mailbox-inbox.com",
-    "full_investigation_reconstruction": "BEC chain now enumerates persistence mechanisms (strong-auth modification, MailSync Pro OAuth consent, inbox forwarding), 24 MailItemsAccessed events, cleanup operations FileDeleted/MoveToDeletedItems/SoftDelete and a timestamp-ordered 49-event correlated sequence including credential attack, mailbox/file access, sharing, external delivery, spoofed payment email and anti-forensic cleanup"
+    "full_investigation_reconstruction": "BEC chain now enumerates persistence mechanisms (strong-auth modification, MailSync Pro OAuth consent, inbox forwarding), 24 MailItemsAccessed events, cleanup operations FileDeleted/MoveToDeletedItems/SoftDelete and a timestamp-ordered 49-event correlated sequence including credential attack, mailbox/file access, sharing, external delivery, spoofed payment email and anti-forensic cleanup",
+    "decision_and_attribution_support": "BEC chain now gives cautious attribution language, classifies 203.0.113.66 as documentation-range evidence, recommends do-not-release-until-independent-verification and enumerates eight evidence-specific containment actions including payment hold, session/token revocation, auth-method review, inbox-rule removal, MailSync Pro OAuth revocation, link disablement and preservation"
   },
   "validated_capabilities": [
     "message trace CSV parsing",
@@ -25,7 +26,10 @@
     "attack-chain enrichment with file access, sharing and external message delivery evidence",
     "persistence-mechanism enumeration",
     "cleanup/anti-forensic operation extraction",
-    "timestamp-ordered BEC attack-chain reconstruction"
+    "timestamp-ordered BEC attack-chain reconstruction",
+    "IP egress attribution caveats and documentation-range classification",
+    "payment-release decision support",
+    "evidence-specific containment recommendations"
   ],
   "manual_handoff_properties": [
     "MessageId",
@@ -38,6 +42,6 @@
     "external recipient aggregates",
     "exact signin/audit record references in attack chain"
   ],
-  "tests": "15 passed + 4 subtests in combined focused cloud suite",
+  "tests": "3 passed in focused RedHat end-to-end suite",
   "limits": "Message trace proves delivery metadata, not content or sender intent; internal-domain inference and cross-log attack-chain rows are leads requiring analyst validation"
 }

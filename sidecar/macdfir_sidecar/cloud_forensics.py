@@ -6,6 +6,7 @@ import io
 import json
 import tarfile
 import re
+import ipaddress
 from email.utils import parsedate_to_datetime
 import shutil
 from pathlib import Path
@@ -644,6 +645,18 @@ def analyze_oci_image_tar(path: Path, root: Path, output_dir: Path) -> list[dict
     return rows
 
 
+def ip_context(value: Any) -> dict[str, Any]:
+    text = str(value or "")
+    try:
+        ip = ipaddress.ip_address(text)
+    except Exception:
+        return {"ip": text, "valid": False}
+    documentation_networks = (ipaddress.ip_network("192.0.2.0/24"), ipaddress.ip_network("198.51.100.0/24"), ipaddress.ip_network("203.0.113.0/24"), ipaddress.ip_network("2001:db8::/32"))
+    documentation = any(ip in network for network in documentation_networks)
+    classification = "global" if ip.is_global else "documentation" if documentation else "loopback" if ip.is_loopback else "reserved" if ip.is_reserved else "private" if ip.is_private else "non-global"
+    return {"ip": text, "valid": True, "classification": classification, "is_global": bool(ip.is_global), "is_private": bool(ip.is_private), "is_reserved": bool(ip.is_reserved), "is_documentation_range": documentation}
+
+
 def sequence_time_key(value: Any) -> str:
     text = str(value or "")
     try:
@@ -883,6 +896,19 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 "cleanup_record_indexes": [row.get("record_index") for row in cleanup_rows[:50]],
                 "mail_access_count": len(mail_access_rows),
                 "correlated_sequence": correlated_sequence,
+                "attacker_ip_context": ip_context(ip),
+                "attribution_assessment": "IP geolocation identifies the network egress location observed in telemetry, not the attacker's physical location or nationality. VPNs, proxies, Tor, cloud egress, compromised infrastructure and inaccurate geolocation databases prevent stronger attribution without external infrastructure evidence.",
+                "payment_safety_lead": "do-not-release-until-independent-verification" if any(row.get("kind") == "email_strong_spoofing_indicator" for row in related_email_headers) else "requires-analyst-review",
+                "recommended_containment": [step for step in [
+                    "place the payment on hold and verify beneficiary changes through a previously known independent channel",
+                    "revoke sign-in sessions and refresh tokens, then reset the account password",
+                    "review and remove unauthorized strong-authentication methods" if auth_method_rows else "",
+                    "remove malicious inbox rules and audit hidden/deleted messages" if related_rules else "",
+                    f"revoke OAuth consent/grants for {consent.get('oauth_app_display_name')}" if consent and consent.get("oauth_app_display_name") else "",
+                    "disable anonymous/shared links and confirm accessed files did not leave the tenant" if any(row.get("kind") == "m365_sharing_event" for row in related_file_events) else "",
+                    "preserve sign-in, unified audit, message trace, mailbox and original email evidence before remediation",
+                    "block or monitor the observed infrastructure only after scoping legitimate use" if ip else "",
+                ] if step],
                 "related_inbox_rule_record_indexes": [row.get("record_index") for row in related_rules[:20]],
                 "related_file_event_record_indexes": [row.get("record_index") for row in related_file_events[:50]],
                 "file_names": sorted({str(row.get("source_file_name") or "") for row in related_file_events if row.get("source_file_name")}),
