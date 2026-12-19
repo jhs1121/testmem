@@ -4,6 +4,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import pytest
+
+pytest.importorskip("scapy")
 from macdfir_sidecar.network_worker import analyze_sql_injection_patterns
 
 
