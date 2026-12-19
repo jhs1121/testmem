@@ -5529,6 +5529,42 @@ def parse_smb2_netbios_messages(data: bytes, max_messages: int = 1000) -> list[d
         }
         if command in {3, 5, 8, 9, 14, 16, 17} or row["body_strings_utf16le"]:
             row["file_or_share_leads"] = row["body_strings_utf16le"] + [value for value in row["body_strings_ascii"] if "\\" in value or "." in value]
+        try:
+            if command == 5 and not row["is_response"] and len(body) >= 48:
+                name_offset = int.from_bytes(body[44:46], "little")
+                name_length = int.from_bytes(body[46:48], "little")
+                absolute = smb_offset + name_offset
+                if 64 <= name_offset < frame_end - smb_offset and absolute + name_length <= frame_end:
+                    row["create_filename"] = data[absolute:absolute + name_length].decode("utf-16le", "replace").rstrip("\x00")
+                    row["create_filename_offset"] = absolute
+            elif command == 5 and row["is_response"] and len(body) >= 76:
+                row["file_id"] = body[60:76].hex()
+            elif command == 8 and not row["is_response"] and len(body) >= 32:
+                row["file_offset"] = int.from_bytes(body[8:16], "little")
+                row["file_id"] = body[16:32].hex()
+                row["requested_length"] = int.from_bytes(body[4:8], "little")
+            elif command == 9 and not row["is_response"] and len(body) >= 32:
+                data_offset = int.from_bytes(body[2:4], "little")
+                data_length = int.from_bytes(body[4:8], "little")
+                row["file_offset"] = int.from_bytes(body[8:16], "little")
+                row["file_id"] = body[16:32].hex()
+                absolute = smb_offset + data_offset
+                if data_offset >= 64 and absolute + data_length <= frame_end and data_length <= 64 * 1024 * 1024:
+                    payload = data[absolute:absolute + data_length]
+                    row["data_payload"] = payload
+                    row["data_length"] = data_length
+                    row["data_sha256"] = hashlib.sha256(payload).hexdigest()
+            elif command == 8 and row["is_response"] and len(body) >= 8:
+                data_offset = body[2]
+                data_length = int.from_bytes(body[4:8], "little")
+                absolute = smb_offset + data_offset
+                if data_offset >= 64 and absolute + data_length <= frame_end and data_length <= 64 * 1024 * 1024:
+                    payload = data[absolute:absolute + data_length]
+                    row["data_payload"] = payload
+                    row["data_length"] = data_length
+                    row["data_sha256"] = hashlib.sha256(payload).hexdigest()
+        except Exception as exc:
+            row["semantic_parse_error"] = str(exc)[:200]
         rows.append(row)
         cursor = frame_end
     return rows
@@ -5536,7 +5572,7 @@ def parse_smb2_netbios_messages(data: bytes, max_messages: int = 1000) -> list[d
 
 def analyze_smb_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    exported = 0
+    payloads: dict[int, bytes] = {}
     for direction, (data, truncated, first_seen) in assembled.items():
         src, sport, dst, dport = direction
         if not ({sport, dport} & {139, 445}) or not data:
@@ -5554,13 +5590,101 @@ def analyze_smb_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
                 stream_export_path.write_bytes(data)
             stream_export = str(stream_export_path)
         for message in parsed[:1000]:
+            message = dict(message)
+            payload = message.pop("data_payload", b"")
             row = {"kind": "smb2_message", "timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, "stream_export": stream_export, **message}
+            if payload:
+                payloads[id(row)] = payload
+                row["data_payload_size"] = len(payload)
             if message.get("command") in {"tree-connect", "create", "read", "write", "query-directory"}:
                 row["kind"] = "smb2_file_activity"
                 row["answer_candidate"] = ";".join(message.get("file_or_share_leads", [])[:3])
-            row["manual_next_step"] = "SMB2 framing/opcodes and filename/share string leads are preserved with exact raw stream export. This is not semantic file reassembly: validate dialect, signing/encryption, FileID mappings and message credits manually before reconstructing transferred files. SMB3 encrypted payloads cannot be decoded from framing alone."
+            row["manual_next_step"] = "SMB2 framing/opcodes and filename/share string leads are preserved with exact raw stream export. Semantic write/read recovery below is best-effort for unencrypted SMB2; validate dialect, signing/encryption, FileID mappings and contiguity before treating a reconstructed file as complete."
             rows.append(row)
-            exported += 1
+
+    create_requests = {row.get("message_id"): row for row in rows if row.get("command") == "create" and not row.get("is_response") and row.get("create_filename")}
+    read_requests = {row.get("message_id"): row for row in rows if row.get("command") == "read" and not row.get("is_response") and row.get("file_id")}
+    file_names: dict[tuple[Any, Any, str], str] = {}
+    for row in rows:
+        if row.get("command") == "create" and row.get("is_response") and row.get("file_id"):
+            request = create_requests.get(row.get("message_id"))
+            if request:
+                row["create_filename"] = request.get("create_filename", "")
+                key = (row.get("session_id"), row.get("tree_id"), str(row.get("file_id")))
+                file_names[key] = str(row["create_filename"])
+        elif row.get("command") == "read" and row.get("is_response"):
+            request = read_requests.get(row.get("message_id"))
+            if request:
+                row["file_id"] = request.get("file_id", "")
+                row["file_offset"] = request.get("file_offset", 0)
+    for row in rows:
+        key = (row.get("session_id"), row.get("tree_id"), str(row.get("file_id") or ""))
+        if key[2] and key in file_names:
+            row["resolved_filename"] = file_names[key]
+    chunks: dict[tuple[Any, Any, str], list[tuple[int, bytes, dict[str, Any]]]] = {}
+    for row in rows:
+        payload = payloads.get(id(row), b"")
+        if not payload or not row.get("file_id"):
+            continue
+        key = (row.get("session_id"), row.get("tree_id"), str(row.get("file_id")))
+        chunks.setdefault(key, []).append((int(row.get("file_offset") or 0), payload, row))
+    if object_dir is not None and chunks:
+        reconstruct_dir = object_dir / "smb_reconstructed_files"
+        chunk_dir = reconstruct_dir / "chunks"
+        chunk_dir.mkdir(parents=True, exist_ok=True)
+        for key, items in chunks.items():
+            items.sort(key=lambda item: item[0])
+            filename = file_names.get(key, "")
+            safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename or ("fileid-" + key[2][:16]))[:120] or "smb-file"
+            chunk_exports = []
+            for index, (offset, payload, source_row) in enumerate(items[:200]):
+                digest = hashlib.sha256(payload).hexdigest()
+                chunk_path = chunk_dir / f"{safe_name}.{index:03d}.{offset:x}.{digest[:10]}.bin"
+                if not chunk_path.exists():
+                    chunk_path.write_bytes(payload)
+                chunk_exports.append({"offset": offset, "size_bytes": len(payload), "sha256": digest, "export_path": str(chunk_path), "command": source_row.get("command", "")})
+            contiguous = bytearray()
+            cursor = 0
+            complete = True
+            overlap_or_gap = ""
+            for offset, payload, _ in items:
+                if offset > cursor:
+                    complete = False
+                    overlap_or_gap = f"gap at {offset:#x}; next expected {cursor:#x}"
+                    break
+                overlap = cursor - offset
+                if overlap > len(payload):
+                    continue
+                contiguous.extend(payload[overlap:])
+                cursor += len(payload) - overlap
+                if len(contiguous) > 64 * 1024 * 1024:
+                    complete = False
+                    overlap_or_gap = "reconstruction size cap reached"
+                    break
+            export_path = ""
+            digest = hashlib.sha256(bytes(contiguous)).hexdigest() if contiguous else ""
+            if complete and contiguous:
+                export = reconstruct_dir / f"{safe_name}.{digest[:12]}.bin"
+                if not export.exists():
+                    export.write_bytes(bytes(contiguous))
+                export_path = str(export)
+            rows.append({
+                "kind": "smb2_reconstructed_file",
+                "timestamp": next((item[2].get("timestamp", "") for item in items), ""),
+                "file_id": key[2],
+                "session_id": key[0],
+                "tree_id": key[1],
+                "resolved_filename": filename,
+                "chunk_count": len(items),
+                "chunk_exports": chunk_exports[:200],
+                "reconstructed_size": len(contiguous),
+                "reconstructed_sha256": digest,
+                "export_path": export_path,
+                "contiguous": bool(complete and contiguous),
+                "contiguity_error": overlap_or_gap,
+                "answer_candidate": filename,
+                "manual_next_step": "SMB chunks are byte-exact exports keyed by FileID/offset. contiguous=true means observed chunks concatenate from offset zero without gaps in this capture; it is not proof the original file was fully transferred. Validate create/close status, encryption and missing packets before final attribution.",
+            })
     return rows
 
 

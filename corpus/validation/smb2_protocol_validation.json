@@ -4,7 +4,10 @@
     "NetBIOS-framed SMB2 messages on 139/445 now produce rows with command opcode, direction flag, status field, message/tree/session IDs, frame size and byte-exact raw stream export.",
     "ASCII and UTF-16LE filename/share leads are extracted for tree-connect/create/read/write/query-directory style messages.",
     "Rows explicitly state this is not semantic file reassembly and require dialect/signing/encryption/FileID validation; SMB3 encrypted payloads are not falsely claimed as decoded.",
-    "Controlled CREATE frame recovered UTF-16LE \\\\SECRET\\loot.txt and preserved the exact stream bytes."
+    "Controlled CREATE frame recovered UTF-16LE \\\\SECRET\\loot.txt and preserved the exact stream bytes.",
+    "Unencrypted SMB2 CREATE requests now parse NameOffset/NameLength exactly; CREATE responses recover FileID; READ/WRITE requests recover FileID/file offsets and exact data payloads where the documented header-relative data offset validates.",
+    "CREATE request/response pairs are correlated by message ID to resolve FileID -> filename; READ responses are correlated with their requesting FileID/offset. WRITE/READ chunks are exported individually with offset/SHA256 and reconstruct only when contiguous from offset zero.",
+    "Controlled CREATE+WRITE chain resolved loot.txt through a 16-byte FileID and reconstructed flag{smb-file-reconstruction} byte-exactly, while reconstructed rows still warn that contiguity is not proof the original file was fully transferred."
   ],
-  "tests": "SMB2 focused test: 1 passed in network-tools environment."
+  "tests": "SMB2 focused tests: 2 passed in network-tools environment."
 }
