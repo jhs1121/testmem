@@ -200,6 +200,35 @@ def scan_git_repo(git_dir: Path, output: dict[str, list[dict[str, Any]]], max_un
     return {"repo": repo_name, "git_dir": str(git_dir), "commits": len(commits), "refs": len(refs), "unreachable_objects": unreachable_count}
 
 
+def find_git_bundles(root: Path, max_bundles: int = 20) -> list[Path]:
+    if root.is_file() and root.suffix.lower() == ".bundle":
+        return [root]
+    if not root.is_dir():
+        return []
+    bundles = []
+    for candidate in sorted(root.rglob("*.bundle")):
+        if len(bundles) >= max_bundles:
+            break
+        if candidate.is_file() and candidate.stat().st_size < 512 * 1024 * 1024:
+            bundles.append(candidate)
+    return bundles
+
+
+def bundle_list_heads(bundle_path: Path) -> list[dict[str, str]]:
+    try:
+        result = subprocess.run(["git", "bundle", "list-heads", str(bundle_path)], text=True, capture_output=True, timeout=30)
+    except Exception as exc:
+        return [{"error": str(exc)[:300]}]
+    rows = []
+    for line in result.stdout.splitlines():
+        parts = line.strip().split(None, 1)
+        if len(parts) == 2:
+            rows.append({"object": parts[0], "ref": parts[1]})
+    if result.returncode != 0:
+        rows.append({"error": (result.stderr or result.stdout)[-500:]})
+    return rows
+
+
 def scan_git_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     output: dict[str, list[dict[str, Any]]] = {
@@ -212,12 +241,46 @@ def scan_git_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         "git_worktree_diffs.jsonl": [],
         "git_hooks.jsonl": [],
         "git_hook_analysis.jsonl": [],
+        "git_bundles.jsonl": [],
     }
     output["_export_dir"] = output_dir / "exports"
     output["_export_dir"].mkdir(parents=True, exist_ok=True)
     repo_summaries = []
     errors = []
-    for git_dir in find_git_dirs(root_path):
+    bundle_git_dirs: list[Path] = []
+    for bundle_path in find_git_bundles(root_path):
+        heads = bundle_list_heads(bundle_path)
+        bundle_row = {"bundle": str(bundle_path), "size_bytes": bundle_path.stat().st_size, "sha256": hashlib.sha256(bundle_path.read_bytes()).hexdigest() if bundle_path.stat().st_size < 64 * 1024 * 1024 else "", "refs": heads, "manual_next_step": "Git bundles can carry hidden refs not present in the receiving repository. list-heads refs are preserved; bundle refs are fetched into a no-checkout inspection repository inside the artifact output purely for object inspection, without executing repository content."}
+        clone_target = output_dir / "bundle_repos" / ("".join(char if char.isalnum() or char in "._-" else "_" for char in bundle_path.stem) or "bundle")
+        try:
+            clone_target.parent.mkdir(parents=True, exist_ok=True)
+            if not clone_target.exists():
+                clone_target.mkdir(parents=True, exist_ok=True)
+                init_result = subprocess.run(["git", "init", "--quiet", str(clone_target)], text=True, capture_output=True, timeout=30)
+                fetch_errors = []
+                fetched_refs = []
+                for ref_index, head in enumerate([row for row in heads if row.get("ref")][:30]):
+                    destination = f"refs/bundle/{ref_index}"
+                    fetch = subprocess.run(["git", "-C", str(clone_target), "fetch", "--quiet", "--no-tags", str(bundle_path), f"{head['ref']}:{destination}"], text=True, capture_output=True, timeout=60)
+                    if fetch.returncode == 0:
+                        fetched_refs.append({"source_ref": head["ref"], "inspection_ref": destination, "object": head.get("object", "")})
+                    else:
+                        fetch_errors.append({"ref": head["ref"], "error": (fetch.stderr or fetch.stdout)[-500:]})
+                bundle_row["clone_returncode"] = init_result.returncode if init_result.returncode else (1 if fetch_errors and not fetched_refs else 0)
+                bundle_row["clone_error"] = (init_result.stderr or "")[-800:]
+                bundle_row["fetched_refs"] = fetched_refs
+                bundle_row["fetch_errors"] = fetch_errors[:10]
+            if (clone_target / ".git").is_dir():
+                bundle_git_dirs.append(clone_target / ".git")
+                bundle_row["inspected_git_dir"] = str(clone_target / ".git")
+        except Exception as exc:
+            bundle_row["clone_error"] = str(exc)[:500]
+        output["git_bundles.jsonl"].append(bundle_row)
+    git_dirs = find_git_dirs(root_path)
+    for extra in bundle_git_dirs:
+        if extra not in git_dirs:
+            git_dirs.append(extra)
+    for git_dir in git_dirs:
         try:
             repo_summaries.append(scan_git_repo(git_dir, output))
         except Exception as exc:
@@ -254,7 +317,7 @@ def run_git_forensics(case_path: str, evidence_id: int, timeout: int = 900) -> d
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
     artifacts = []
     total_rows = 0
-    for filename, name in [("git_commits.jsonl", "Git Commits"), ("git_patches.jsonl", "Git Patches"), ("git_refs.jsonl", "Git Refs"), ("git_reflog.jsonl", "Git Reflog"), ("git_objects.jsonl", "Git Objects"), ("git_worktree_status.jsonl", "Git Worktree Status"), ("git_worktree_diffs.jsonl", "Git Worktree Diffs"), ("git_hooks.jsonl", "Git Hooks"), ("git_hook_analysis.jsonl", "Git Hook Static Analysis")]:
+    for filename, name in [("git_commits.jsonl", "Git Commits"), ("git_patches.jsonl", "Git Patches"), ("git_refs.jsonl", "Git Refs"), ("git_reflog.jsonl", "Git Reflog"), ("git_objects.jsonl", "Git Objects"), ("git_worktree_status.jsonl", "Git Worktree Status"), ("git_worktree_diffs.jsonl", "Git Worktree Diffs"), ("git_hooks.jsonl", "Git Hooks"), ("git_hook_analysis.jsonl", "Git Hook Static Analysis"), ("git_bundles.jsonl", "Git Bundles/Hidden Refs")]:
         table_path = output_dir / filename
         with table_path.open("r", encoding="utf-8", errors="replace") as handle:
             row_count = sum(1 for line in handle if line.strip())

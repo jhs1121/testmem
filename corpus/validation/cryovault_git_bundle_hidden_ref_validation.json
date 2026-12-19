@@ -1,0 +1,9 @@
+{
+  "validated_locally": true,
+  "scenario": "synthetic git bundle containing only refs/hidden/drops/final",
+  "hidden_ref_recovered": true,
+  "hidden_file_fragment_recovered": true,
+  "safety": "bundle objects are fetched into a no-checkout inspection repository in the artifact output; no worktree checkout and no repository content execution",
+  "manual_continuation": "git_bundles.jsonl preserves original bundle sha256, list-heads object/ref pairs, fetch mapping and inspection git dir; git_patches.jsonl contains recovered patch content",
+  "limitations": "age/pyrage decryption is not implemented automatically; annotated-tag semantic attribution remains analyst validation even though objects are exported"
+}
