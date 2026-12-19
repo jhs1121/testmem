@@ -1,0 +1,15 @@
+{
+  "validated_locally": true,
+  "real_source": "dexisworking/Project_Helix_Write-up C/Windows/System32/Tasks",
+  "real_results": {
+    "task_rows": 245,
+    "actions_extracted": 245,
+    "comhandler_tasks": 151,
+    "high_or_critical_rows": 0,
+    "noise_control": "standard %windir%\\System32 rundll32 tasks are informational rather than medium leads"
+  },
+  "synthetic_results": {
+    "powershell_encoded_logon_task": "critical"
+  },
+  "limitations": "task XML does not prove execution; binary/script existence, hash/signature, arguments and Task Scheduler event log correlation remain manual continuation"
+}

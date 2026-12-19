@@ -4416,6 +4416,103 @@ def extract_service_analysis_rows(registry_jsonl: Path, max_rows: int = 50000) -
         })
     return rows
 
+def scan_scheduled_task_files(root: Path, max_files: int = 1000) -> list[dict[str, Any]]:
+    import xml.etree.ElementTree as ET
+    rows: list[dict[str, Any]] = []
+    candidates: list[Path] = []
+    if root.is_file():
+        candidates = [root]
+    elif root.is_dir():
+        for path in sorted(root.rglob("*")):
+            if len(candidates) >= max_files:
+                break
+            if not path.is_file() or path.stat().st_size > 2 * 1024 * 1024 or path.stat().st_size == 0:
+                continue
+            lowered = str(path).lower().replace("\\", "/")
+            # Microsoft task files are commonly extensionless under System32/Tasks.
+            if "/system32/tasks" in lowered or path.suffix.lower() in {".xml", ".task"}:
+                candidates.append(path)
+    def texts(element: Any, local_name: str) -> list[str]:
+        return [str(item.text or "").strip() for item in element.iter() if item.tag.rsplit("}", 1)[-1].lower() == local_name.lower() and str(item.text or "").strip()]
+
+    def first_text(element: Any, local_name: str) -> str:
+        values = texts(element, local_name)
+        return values[0] if values else ""
+    for path in candidates:
+        try:
+            head = path.read_bytes()[:4096]
+            if b"<Task" not in head and b"<task" not in head and b"<\x00T\x00" not in head and not head.startswith((b"\xff\xfe", b"\xfe\xff")):
+                continue
+            tree = ET.parse(path)
+            task = tree.getroot()
+        except Exception:
+            continue
+        if task.tag.rsplit("}", 1)[-1].lower() != "task":
+            continue
+        actions: list[dict[str, str]] = []
+        for action in task.iter():
+            action_tag = action.tag.rsplit("}", 1)[-1].lower()
+            if action_tag == "exec":
+                command = first_text(action, "command")
+                arguments = first_text(action, "arguments")
+                working_dir = first_text(action, "workingdirectory")
+                actions.append({"action_type": "exec", "command": command, "arguments": arguments, "working_directory": working_dir})
+            elif action_tag == "comhandler":
+                class_id = first_text(action, "classid")
+                data_text = first_text(action, "data")
+                actions.append({"action_type": "comhandler", "command": class_id, "arguments": data_text, "working_directory": ""})
+        combined = " ".join((item.get("command", "") + " " + item.get("arguments", "")) for item in actions)
+        lowered_combined = combined.lower()
+        reasons: list[str] = []
+        severity = "info"
+        high_risk_location = any(token in lowered_combined for token in ("\\temp\\", "\\users\\public\\", "\\downloads\\", "\\recycler\\", "$recycle.bin"))
+        appdata_location = any(token in lowered_combined for token in ("\\appdata\\", "\\programdata\\"))
+        if high_risk_location:
+            reasons.append("task_binary_or_script_in_high_risk_user_writable_location")
+            severity = "critical"
+        elif appdata_location:
+            reasons.append("task_binary_or_script_in_user_or_machine_writable_application_location")
+            severity = "medium"
+        if any(token in lowered_combined for token in ("powershell", "pwsh")) and any(token in lowered_combined for token in ("-enc", "-ec ", "frombase64string", "downloadstring", "invoke-expression", "iex", "hidden", "bypass", "http://", "https://")):
+            reasons.append("powershell_encoded_download_or_cradle")
+            severity = "critical"
+        elif any(token in lowered_combined for token in ("powershell", "cmd.exe", "mshta", "rundll32", "regsvr32", "wscript", "cscript", "certutil", "bitsadmin")):
+            trusted_system_action = any(token in lowered_combined for token in ("%windir%\\system32\\", "%systemroot%\\system32\\", "c:\\windows\\system32\\")) and not any(token in lowered_combined for token in ("http://", "https://", "\\temp\\", "\\appdata\\", "\\users\\public\\", ".ps1", ".vbs", ".js"))
+            if not trusted_system_action:
+                reasons.append("script_or_lolbin_task_action")
+                if severity == "info":
+                    severity = "medium"
+        if any(item.get("action_type") == "comhandler" for item in actions):
+            reasons.append("com_handler_task_action")
+        triggers = []
+        for trigger_name in ("BootTrigger", "LogonTrigger", "TimeTrigger", "CalendarTrigger", "EventTrigger", "RegistrationTrigger", "SessionStateChangeTrigger"):
+            if any(item.tag.rsplit("}", 1)[-1].lower() == trigger_name.lower() for item in task.iter()):
+                triggers.append(trigger_name)
+        if any(trigger in triggers for trigger in ("BootTrigger", "LogonTrigger")) and severity == "info":
+            reasons.append("boot_or_logon_persistence_trigger")
+        principals = texts(task, "userid") + texts(task, "logon type") + texts(task, "logontype")
+        author = first_text(task, "author")
+        description = first_text(task, "description")
+        date = first_text(task, "date")
+        uri = first_text(task, "uri")
+        rows.append({
+            "record_type": "windows_scheduled_task",
+            "severity": severity,
+            "source_file": str(path),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "task_uri": uri,
+            "author": author,
+            "description": description[:1000],
+            "registration_date": date,
+            "principals": principals[:10],
+            "triggers": triggers,
+            "actions": actions,
+            "analysis_reasons": reasons,
+            "answer_candidate": combined[:1000] or uri,
+            "manual_next_step": "Task XML parsed offline. Validate action binary/script existence, hash/signature, arguments, principal, trigger and Task Scheduler event IDs 106/140/141/200/201 before declaring malicious persistence.",
+        })
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -4458,6 +4555,7 @@ def main() -> int:
         "iis": output_dir / "windows_iis_analysis.jsonl",
         "com": output_dir / "windows_com_analysis.jsonl",
         "services": output_dir / "windows_service_analysis.jsonl",
+        "tasks": output_dir / "windows_scheduled_tasks.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4480,7 +4578,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4722,6 +4820,9 @@ def main() -> int:
     service_rows = extract_service_analysis_rows(output_paths["registry"])
     row_counts["services"] += append_jsonl(output_paths["services"], iter(service_rows))
 
+    task_rows = scan_scheduled_task_files(input_path)
+    row_counts["tasks"] += append_jsonl(output_paths["tasks"], iter(task_rows))
+
     dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
     if dpapi_chromium_handoff.get("generated"):
         handoff_rows = [dpapi_chromium_handoff]
@@ -4808,6 +4909,8 @@ def main() -> int:
         "com_high_risk_rows": sum(1 for row in com_rows if row.get("severity") in {"high", "critical"}),
         "service_analysis_rows": row_counts["services"],
         "service_high_risk_rows": sum(1 for row in service_rows if row.get("severity") in {"high", "critical"}),
+        "scheduled_task_rows": row_counts["tasks"],
+        "scheduled_task_high_risk_rows": sum(1 for row in task_rows if row.get("severity") in {"high", "critical"}),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),
