@@ -5480,6 +5480,152 @@ def analyze_ics_covert_channels(ics_rows: list[dict[str, Any]]) -> list[dict[str
     return deduped
 
 
+# ----- DCE/RPC / LSARPC / DRSUAPI forensic extraction -----
+
+def dcerpc_uuid_bytes(value: str) -> bytes:
+    import uuid
+    return uuid.UUID(value).bytes_le
+
+
+RPC_INTERFACES = {
+    dcerpc_uuid_bytes("e3514235-4b06-11d1-ab04-00c04fc2dcd2").hex(): ("drsuapi", "MS-DRSR Directory Replication Service"),
+    dcerpc_uuid_bytes("12345778-1234-abcd-ef00-0123456789ab").hex(): ("lsarpc", "LSA policy interface"),
+    dcerpc_uuid_bytes("12345778-1234-abcd-ef00-0123456789ac").hex(): ("samr", "Security Account Manager interface"),
+}
+RPC_TYPE_NAMES = {0: "request", 2: "response", 3: "fault", 11: "bind", 12: "bind_ack", 14: "alter_context", 15: "alter_context_response"}
+DRSUAPI_OPNUMS = {0: "DRSBind", 1: "DRSUnbind", 2: "DRSReplicaSync", 3: "DRSGetNCChanges", 4: "DRSUpdateRefs", 8: "DRSReplicaAdd", 10: "DRSReplicaModify"}
+LSARPC_OPNUMS = {0: "LsarClose", 6: "LsarOpenPolicy", 7: "LsarQueryInformationPolicy", 14: "LsarLookupNames", 15: "LsarLookupSids", 44: "LsarOpenPolicy2", 57: "LsarLookupNames3", 58: "LsarLookupSids2"}
+SAMR_OPNUMS = {13: "SamrLookupNamesInDomain", 16: "SamrQueryInformationUser", 32: "SamrEnumerateUsersInDomain", 34: "SamrOpenUser", 62: "SamrQueryDisplayInformation"}
+
+
+def scan_dcerpc_payload(data: bytes, src: str, sport: Any, dst: str, dport: Any, timestamp: str, packet_hint: Any = "") -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    offset = 0
+    while offset + 16 <= len(data) and len(rows) < 200:
+        if data[offset] != 5:
+            next_pos = data.find(b"\x05", offset + 1)
+            if next_pos < 0:
+                break
+            offset = next_pos
+            continue
+        endian = data[offset + 4]
+        if endian not in {0x10, 0x00}:
+            offset += 1
+            continue
+        byteorder = "little" if endian == 0x10 else "big"
+        frag_len = int.from_bytes(data[offset + 8:offset + 10], byteorder)
+        auth_len = int.from_bytes(data[offset + 10:offset + 12], byteorder)
+        if frag_len < 16 or frag_len > 128 * 1024 or offset + frag_len > len(data):
+            offset += 1
+            continue
+        pdu_type = data[offset + 2]
+        call_id = int.from_bytes(data[offset + 12:offset + 16], byteorder)
+        pdu = data[offset:offset + frag_len]
+        interface = ""
+        interface_name = ""
+        interface_uuid = ""
+        if pdu_type in {11, 14}:
+            for raw, (short_name, long_name) in RPC_INTERFACES.items():
+                position = pdu.find(bytes.fromhex(raw))
+                if 16 <= position < min(len(pdu), 256):
+                    interface = short_name
+                    interface_name = long_name
+                    interface_uuid = raw
+                    break
+        opnum = None
+        operation = ""
+        if pdu_type == 0 and len(pdu) >= 24:
+            opnum = int.from_bytes(pdu[22:24], byteorder)
+        rows.append({
+            "kind": "dcerpc_pdu",
+            "timestamp": timestamp,
+            "packet_index": packet_hint,
+            "src": src,
+            "sport": sport,
+            "dst": dst,
+            "dport": dport,
+            "pdu_offset": offset,
+            "pdu_type": RPC_TYPE_NAMES.get(pdu_type, str(pdu_type)),
+            "pdu_type_number": pdu_type,
+            "call_id": call_id,
+            "fragment_length": frag_len,
+            "auth_length": auth_len,
+            "interface": interface,
+            "interface_name": interface_name,
+            "interface_uuid_le_hex": interface_uuid,
+            "opnum": opnum if opnum is not None else "",
+            "operation": operation,
+            "stub_sha256": hashlib.sha256(pdu[16:]).hexdigest() if len(pdu) > 16 else "",
+            "stub_preview_hex": pdu[16:80].hex(),
+            "manual_next_step": "DCE/RPC PDU metadata only. Interface binding establishes context, but opnum semantics and encrypted/signing state must be correlated with bind flags, authentication level and subsequent responses before alleging replication or account enumeration.",
+        })
+        offset += frag_len
+    return rows
+
+
+def analyze_dcerpc_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    bound_interfaces: dict[tuple[Any, ...], str] = {}
+    for key, directions in streams.items():
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            if len(data) < 16 or len(data) > 128 * 1024 * 1024:
+                continue
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            first_seen = min((str(item.get("timestamp", "")) for item in segments), default="")
+            first_index = min((item.get("index", "") for item in segments), default="")
+            local_rows = scan_dcerpc_payload(data, src, sport, dst, dport, first_seen, first_index)
+            interface = ""
+            for row in local_rows:
+                if row.get("interface"):
+                    interface = str(row["interface"])
+                    break
+            if interface:
+                bound_interfaces[key] = interface
+            for row in local_rows:
+                if not row.get("interface") and interface:
+                    row["interface"] = interface
+                    row["interface_name"] = dict((short, long) for _raw, (short, long) in RPC_INTERFACES.items()).get(interface, "")
+                opnum = row.get("opnum")
+                if row.get("pdu_type") == "request" and isinstance(opnum, int):
+                    if row.get("interface") == "drsuapi":
+                        row["operation"] = DRSUAPI_OPNUMS.get(opnum, f"drsuapi_opnum_{opnum}")
+                    elif row.get("interface") == "lsarpc":
+                        row["operation"] = LSARPC_OPNUMS.get(opnum, f"lsarpc_opnum_{opnum}")
+                    elif row.get("interface") == "samr":
+                        row["operation"] = SAMR_OPNUMS.get(opnum, f"samr_opnum_{opnum}")
+                row["stream_truncated"] = bool(truncated)
+            rows.extend(local_rows)
+    summary_rows = []
+    for key, interface in bound_interfaces.items():
+        relevant = [row for row in rows if tuple((row.get("src"), row.get("sport"), row.get("dst"), row.get("dport"))) in [tuple(item) for item in [key] if len(item) >= 4] or tuple((row.get("dst"), row.get("dport"), row.get("src"), row.get("sport"))) == tuple(key[:4])]
+    getnc = [row for row in rows if row.get("interface") == "drsuapi" and row.get("opnum") == 3]
+    if getnc:
+        first = getnc[0]
+        summary_rows.append({
+            "kind": "drsuapi_getncchanges_pattern",
+            "timestamp": first.get("timestamp", ""),
+            "src": first.get("src", ""),
+            "dst": first.get("dst", ""),
+            "request_count": len(getnc),
+            "answer_candidate": "possible DCSync/DRSGetNCChanges replication",
+            "manual_next_step": "DRSGetNCChanges opnum 3 is a strong replication-traffic lead but not alone proof of credential theft. Validate DRSBind context, replication access rights, response sizes, source host role and directory object GUIDs before attribution.",
+        })
+    lookup = [row for row in rows if row.get("interface") in {"lsarpc", "samr"} and row.get("operation") in {"LsarLookupNames", "LsarLookupSids", "LsarLookupNames3", "LsarLookupSids2", "SamrLookupNamesInDomain", "SamrEnumerateUsersInDomain", "SamrQueryDisplayInformation"}]
+    if len(lookup) >= 5:
+        first = lookup[0]
+        summary_rows.append({
+            "kind": "lsa_samr_account_enumeration_pattern",
+            "timestamp": first.get("timestamp", ""),
+            "src": first.get("src", ""),
+            "dst": first.get("dst", ""),
+            "lookup_request_count": len(lookup),
+            "operations": sorted({str(row.get("operation")) for row in lookup}),
+            "manual_next_step": "Repeated LSA/SAMR lookup operations are consistent with account or RID enumeration. Reconstruct names/RIDs from stub bytes offline; opnum frequency alone is not proof of successful enumeration.",
+        })
+    return rows + summary_rows
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print("usage: network_worker.py input.pcap output_dir", file=sys.stderr)
@@ -5791,6 +5937,7 @@ def main() -> int:
                 dport = int.from_bytes(assembled[2:4], "big")
                 fragmented_udp_payloads.append({"kind": "ipv4_fragmented_udp", "protocol": "UDP", "src": src, "dst": dst, "sport": sport, "dport": dport, "ip_id": ip_id, "fragment_count": len(fragments), "payload": payload})
                 counts["reassembled_ipv4_fragments"] += len(fragments)
+
     syn_burst_rows = analyze_syn_burst_covert(tcp_syn_events)
     write_jsonl(output_dir / "network_syn_burst_covert.jsonl", syn_burst_rows)
     syn_indicators: list[dict[str, Any]] = []
@@ -6485,6 +6632,13 @@ def main() -> int:
     write_jsonl(output_dir / "network_webshell_command_chains.jsonl", webshell_command_rows)
     write_jsonl(output_dir / "network_custom_control_channel.jsonl", custom_control_rows)
     write_jsonl(output_dir / "network_tls_sessions.jsonl", tls_rows)
+    dcerpc_rows = analyze_dcerpc_streams(tcp_streams)
+    write_jsonl(output_dir / "network_dcerpc.jsonl", dcerpc_rows)
+    for row in dcerpc_rows:
+        if row.get("kind") == "drsuapi_getncchanges_pattern":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "drsuapi_getncchanges_pattern", "severity": "critical", "src": row.get("src", ""), "dst": row.get("dst", ""), "request_count": row.get("request_count", 0), "answer_candidate": row.get("answer_candidate", ""), "evidence": "MS-DRSR interface bind plus DRSGetNCChanges opnum 3 requests; raw PDU/stub hashes exported for manual reconstruction"})
+        elif row.get("kind") == "lsa_samr_account_enumeration_pattern":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "lsa_samr_account_enumeration_pattern", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "lookup_request_count": row.get("lookup_request_count", 0), "answer_candidate": "possible RID/account enumeration", "evidence": "Repeated LSA/SAMR lookup opnums after interface bind; stub bytes require manual reconstruction"})
     write_jsonl(output_dir / "network_kerberos.jsonl", kerberos_rows)
     decoded_rows, decoded_exports = export_decoded_payloads(decoded_sources, output_dir)
     seen_decoded_flags: set[str] = set()

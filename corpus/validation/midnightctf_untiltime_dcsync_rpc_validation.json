@@ -1,0 +1,8 @@
+{
+  "validated_locally": true,
+  "source_writeup_target": "MidnightCTF Until Time / AD replication traffic scenario",
+  "fixture": "synthetic TCP/445 DCE/RPC bind to MS-DRSR followed by request opnum 3 DRSGetNCChanges",
+  "recovered_rows": ["drsuapi bind interface uuid", "DRSGetNCChanges request opnum", "drsuapi_getncchanges_pattern attack indicator"],
+  "manual_continuation": "rows preserve endpoint, stream, call-id, fragment/auth lengths, stub sha256, stub preview and explicit warning that opnum alone is not proof of credential theft",
+  "limitations": "does not reconstruct encrypted or signed DRS stubs, object GUIDs, secrets, LSARPC names or RID values; those remain manual/offline reconstruction leads"
+}
