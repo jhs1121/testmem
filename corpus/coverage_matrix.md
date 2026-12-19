@@ -404,3 +404,4 @@
 - S3 对象版本反取证补齐：解析 `list-object-versions` JSON，提取非 latest 版本、delete marker、VersionId/时间/大小/ETag，自动导出本地保存的历史对象到 `exported_object_versions/`；合成 Cloud 10 `templates/NOTES.txt` 旧版本场景已恢复隐藏 snapshotHandle 线索。
 - AD/WMI Windows 事件语义扩展：新增 4662/5136/5141 目录复制与对象修改、Kerberos 4768-4771/NTLM4776、账号/组变更、SIDHistory、4780 高权限 ACL，以及 WMI 5857-5861 永久事件订阅；保留完整 event_data、SPN、对象 DN、ACL/属性、WMI namespace/query/consumer，支撑 DCSync、Roasting 和 WMI persistence 人工研判。
 - gMSA 离线密钥恢复补齐：内存扫描新增 MSDS-MANAGEDPASSWORD_BLOB 结构识别（版本/偏移/UTF-16 可打印性校验），恢复当前密码 UTF-16、纯 Python MD4 NT hash；redacted 行只给偏移/长度/掩码/哈希，精确秘密只写 chmod-600 `gmsa_controlled_secrets.json`。合成 HTB Logging 风格 blob 已验证恢复 NT hash `fbeb47c9…`。
+- BloodHound/AD 攻击图取证补齐：识别单文件或目录中的 BloodHound/SharpHound JSON，提取对象、SPN/admincount、ACE 控制关系和显式 edge；重点标记 ReadGMSAPassword、WriteDacl/WriteOwner/GenericAll/DCSync/AdminTo 等危险权利及 Domain Admins/DC/krbtgt 高价值目标，输出可审计 JSONL 和人工 handoff。

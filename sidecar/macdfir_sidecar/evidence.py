@@ -154,6 +154,9 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             from .cloud_forensics import looks_like_cloud_dataset
             from .grafana_forensics import looks_like_grafana_dataset
             from .helm_forensics import looks_like_helm_chart
+            from .ad_graph_forensics import looks_like_ad_graph_dataset
+            if looks_like_ad_graph_dataset(path):
+                return "ad_graph_dataset", {"layout": "bloodhound_json"}
             if looks_like_helm_chart(path):
                 return "helm_chart_dataset", {"layout": "helm_chart"}
             if looks_like_grafana_dataset(path):
@@ -186,6 +189,10 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return sniffed, metadata
     suffix = path.suffix.lower()
     lowered_name = path.name.lower()
+    if suffix == ".json":
+        from .ad_graph_forensics import looks_like_bloodhound_json
+        if looks_like_bloodhound_json(path):
+            return "ad_graph_dataset", {"layout": "bloodhound_json"}
     if suffix in {".kdbx", ".kdb"}:
         return "encrypted_container", {"extension": suffix, "detection": "keepass-database-suffix", "possible_types": ["KeePass KDBX"]}
     if suffix in {".hc", ".tc", ".vc", ".crypt", ".encrypted", ".age"} or not suffix:
