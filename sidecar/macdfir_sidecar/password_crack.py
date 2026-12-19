@@ -4,6 +4,7 @@ import hashlib
 import json
 import shlex
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,93 @@ def converter_for(path: Path) -> str:
     return CONVERTERS.get(path.suffix.lower(), "")
 
 
+def decrypt_veracrypt_header_candidate(header: bytes, password: str, iterations: int) -> dict[str, Any] | None:
+    """Validate a VeraCrypt SHA512/AES-XTS header candidate offline.
+
+    This deliberately covers the common non-system VeraCrypt SHA512+AES-XTS
+    construction. Magic validation prevents wrong-password false positives;
+    unsupported cascades/hash algorithms simply produce no candidate rather than
+    a misleading success.
+    """
+    if len(header) != 512 or not password:
+        return None
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    except Exception:
+        return None
+    try:
+        key = hashlib.pbkdf2_hmac("sha512", password.encode("utf-8", "surrogatepass"), header[:64], int(iterations), 64)
+        decryptor = Cipher(algorithms.AES(key), modes.XTS(b"\x00" * 16)).decryptor()
+        plain = decryptor.update(header[64:]) + decryptor.finalize()
+    except Exception:
+        return None
+    if not plain.startswith(b"VERA"):
+        return None
+    return {
+        "magic": "VERA",
+        "header_version": int.from_bytes(plain[4:6], "big") if len(plain) >= 6 else 0,
+        "driver_version": int.from_bytes(plain[6:8], "big") if len(plain) >= 8 else 0,
+        "pbkdf2_hash": "sha512",
+        "iterations": int(iterations),
+        "cipher_hypothesis": "aes-xts",
+    }
+
+
+def crack_veracrypt_candidates(path: Path, candidates: list[str], pim: int | None = None, max_candidates: int = 500) -> dict[str, Any] | None:
+    try:
+        blob_size = path.stat().st_size
+    except OSError:
+        return None
+    if blob_size < 512 or blob_size % 512:
+        return None
+    offsets = []
+    labels = []
+    try:
+        with path.open("rb") as handle:
+            outer = handle.read(512)
+            handle.seek(65536)
+            hidden = handle.read(512)
+            handle.seek(max(0, blob_size - 512))
+            backup = handle.read(512)
+    except OSError:
+        return None
+    for label, header in (("outer", outer), ("hidden", hidden), ("backup-header", backup)):
+        if len(header) == 512 and header not in [item[1] for item in offsets]:
+            offsets.append((label, header))
+            labels.append(label)
+    iteration_sets = []
+    if pim is not None:
+        iteration_sets.append((int(pim), 15000 + int(pim) * 1000))
+    else:
+        # PIM 1 is common in public test fixtures and inexpensive; the default
+        # SHA512 count is expensive, so it is only tried for a small first set.
+        iteration_sets.extend([(1, 16000), (None, 500000)])
+    started = time.monotonic()
+    tested = 0
+    default_candidate_limit = min(len(candidates), max_candidates)
+    for password in candidates[:max_candidates]:
+        if not password or len(password) > 256:
+            continue
+        for pim_value, iterations in iteration_sets:
+            # Do not multiply expensive default-PIM work across hundreds of
+            # candidates; this fast path is intended for CTF/test dictionaries.
+            if pim_value is None and tested >= min(default_candidate_limit, 8) * 3:
+                continue
+            for label, header in offsets:
+                tested += 1
+                metadata = decrypt_veracrypt_header_candidate(header, password, iterations)
+                if metadata:
+                    return {
+                        "password": password,
+                        "volume_mode": label,
+                        "pim": pim_value,
+                        "candidates_tested": tested,
+                        "elapsed_seconds": round(time.monotonic() - started, 3),
+                        **metadata,
+                    }
+    return None
+
+
 def parse_john_show(text: str) -> str:
     for line in text.splitlines():
         if not line or line.startswith("0 password") or "password hashes cracked" in line:
@@ -92,6 +180,34 @@ def crack_password(case_path: str, evidence_id: int, password: str | None = None
     candidates = zip_password_candidates(evidence_path, password, limit=500)
     candidates_path = output_dir / "candidates.txt"
     candidates_path.write_text("\n".join(candidates) + "\n", encoding="utf-8")
+    if converter == "truecrypt2john.py":
+        vc_hit = crack_veracrypt_candidates(evidence_path, candidates)
+        if vc_hit:
+            password_value = str(vc_hit.pop("password"))
+            redacted_result = {
+                "output_dir": str(output_dir),
+                "candidates": len(candidates),
+                "converter": "builtin-veracrypt-sha512-aes-xts-validator",
+                "mask": "",
+                "cracked": True,
+                "password_sha256": hashlib.sha256(password_value.encode()).hexdigest(),
+                "passwords_redacted": True,
+                "volume_mode": vc_hit.get("volume_mode"),
+                "pim": vc_hit.get("pim"),
+                "pbkdf2_hash": vc_hit.get("pbkdf2_hash"),
+                "iterations": vc_hit.get("iterations"),
+                "cipher_hypothesis": vc_hit.get("cipher_hypothesis"),
+                "header_version": vc_hit.get("header_version"),
+                "authentication": "VeraCrypt header magic/version validated after PBKDF2-HMAC-SHA512 and AES-XTS decryption; unsupported cascades are not claimed",
+            }
+            result = {**redacted_result, "password": password_value, "hidden": vc_hit.get("volume_mode") == "hidden", "backup_header": vc_hit.get("volume_mode") == "backup-header", "pim": vc_hit.get("pim")}
+            update_job(conn, job_id, status="completed", progress=100, message="VeraCrypt 口令离线验证成功", result=redacted_result)
+            audit(conn, "password.crack", {"job_id": job_id, "cracked": True, "method": "builtin-veracrypt-validator"})
+            try:
+                candidates_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return {"job_id": job_id, "status": "completed", **result}
     converter_command = converter
     if converter == "truecrypt2john.py":
         converter_command = "/tmp/truecrypt2john.patched.py"
