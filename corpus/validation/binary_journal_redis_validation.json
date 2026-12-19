@@ -1,0 +1,15 @@
+{
+  "sources": [
+    "krishnagokul8778-debug/offensive-security-writeups Linux Hard Level 41 public writeup (binary journal reconstruction)",
+    "krishnagokul8778-debug/offensive-security-writeups Linux hard Redis persistence/traffic workflow reference",
+    "fnet public network-analysis feature catalogue used as a capability-gap reference"
+  ],
+  "validated": [
+    "Implemented generic fixed-size binary journal reconstruction: exact-multiple record sizes, constant prefix/magic validation, aligned big/little-endian monotonic sequence inference, sequence-gap detection against sibling TX/SEQ text logs, per-record carving, padding-byte anomaly detection, XOR candidate decoding, raw/bin/decoded exports and analyst handoff.",
+    "Controlled BLACKGATE-like unit fixture validated exact layout: 64-byte records, deadbeef magic, big-endian sequence at offset 4, missing TX_0003, common zero padding versus anomalous 0xdc padding, XOR key 0xdc and exact CTF{journal-gap-test} plaintext recovery.",
+    "Implemented Redis RESP stream reconstruction for TCP/6379: commands such as AUTH/SELECT/GET/SET/CONFIG/EVAL are decoded with argument positions and high-risk severity, server response values are exported in order, raw directional byte streams are preserved, and manual pairing caveats under pipelining are explicit.",
+    "Controlled Redis unit fixture parsed AUTH secret-pass, SELECT database 2, SET key hidden-value and three OK response values."
+  ],
+  "tests": "binary journal/text transform/media bitplane focused tests: 7 passed; Redis focused test under network-tools environment: 1 passed.",
+  "manual_handoff": "Binary journal rows preserve record offset, sequence, raw record path, decoded export path, padding evidence and sequence-gap context. Redis rows preserve endpoint tuple, command index, raw stream export and explicit response-pairing caveats."
+}

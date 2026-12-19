@@ -5033,6 +5033,164 @@ def analyze_cobaltstrike_objects(object_rows: list[dict[str, Any]], max_files: i
     return rows
 
 
+def parse_resp_values(data: bytes, max_values: int = 1000) -> list[Any]:
+    values = []
+    pos = 0
+
+    def read_line(cursor: int) -> tuple[bytes, int] | None:
+        end = data.find(b"\r\n", cursor)
+        if end < 0:
+            return None
+        return data[cursor:end], end + 2
+
+    def parse_at(cursor: int) -> tuple[Any, int] | None:
+        if cursor >= len(data):
+            return None
+        prefix = data[cursor:cursor + 1]
+        if prefix in {b"+", b"-", b":"}:
+            line = read_line(cursor + 1)
+            if not line:
+                return None
+            raw, end = line
+            if prefix == b":":
+                try:
+                    return int(raw), end
+                except ValueError:
+                    return raw.decode("utf-8", "replace"), end
+            return raw.decode("utf-8", "replace"), end
+        if prefix == b"$":
+            line = read_line(cursor + 1)
+            if not line:
+                return None
+            raw_len, start = line
+            try:
+                length = int(raw_len)
+            except ValueError:
+                return None
+            if length < 0:
+                return None, start
+            if length > 10 * 1024 * 1024 or start + length + 2 > len(data):
+                return None
+            return data[start:start + length], start + length + 2
+        if prefix == b"*":
+            line = read_line(cursor + 1)
+            if not line:
+                return None
+            raw_count, start = line
+            try:
+                count = int(raw_count)
+            except ValueError:
+                return None
+            if count < 0:
+                return None, start
+            if count > 1000:
+                return None
+            items = []
+            inner = start
+            for _ in range(count):
+                parsed = parse_at(inner)
+                if parsed is None:
+                    return None
+                item, inner = parsed
+                items.append(item)
+            return items, inner
+        # Inline command fallback: READ until CRLF and split printable tokens.
+        line = read_line(cursor)
+        if not line:
+            return None
+        raw, end = line
+        if raw and all(byte in b"\t" or 32 <= byte < 127 for byte in raw):
+            return raw.decode("utf-8", "replace").split(), end
+        return None
+
+    while pos < len(data) and len(values) < max_values:
+        parsed = parse_at(pos)
+        if parsed is None:
+            break
+        value, pos = parsed
+        values.append(value)
+    return values
+
+
+def resp_text(value: Any, max_bytes: int = 2000) -> str:
+    if isinstance(value, bytes):
+        return value[:max_bytes].decode("utf-8", "replace")
+    if isinstance(value, list):
+        return " ".join(resp_text(item, 300) for item in value[:40])[:max_bytes]
+    return str(value)[:max_bytes]
+
+
+def analyze_redis_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    redis_directions = {direction: value for direction, value in assembled.items() if int(direction[1] or 0) == 6379 or int(direction[3] or 0) == 6379}
+    stream_dir = None
+    if object_dir is not None and redis_directions:
+        stream_dir = object_dir / "redis_streams"
+        stream_dir.mkdir(parents=True, exist_ok=True)
+    for direction, (data, truncated, first_seen) in redis_directions.items():
+        src, sport, dst, dport = direction
+        client_side = int(dport or 0) == 6379
+        values = parse_resp_values(data)
+        if not values:
+            continue
+        export_path = ""
+        if stream_dir is not None:
+            digest = hashlib.sha256(data).hexdigest()
+            export = stream_dir / f"redis-{src}-{sport}-to-{dst}-{dport}-{digest[:12]}.bin"
+            if not export.exists():
+                export.write_bytes(data)
+            export_path = str(export)
+        if client_side:
+            for index, value in enumerate(values[:500]):
+                parts = value if isinstance(value, list) else []
+                if not parts:
+                    continue
+                command = resp_text(parts[0], 100).upper()
+                arguments = [resp_text(part, 500) for part in parts[1:20]]
+                interesting = command in {"AUTH", "SELECT", "GET", "SET", "HGET", "HGETALL", "KEYS", "CONFIG", "SAVE", "BGSAVE", "FLUSHALL", "FLUSHDB", "EVAL", "EVALSHA"}
+                rows.append({
+                    "timestamp": first_seen,
+                    "type": "redis_command",
+                    "severity": "high" if command in {"AUTH", "CONFIG", "FLUSHALL", "FLUSHDB", "EVAL", "EVALSHA"} else "medium" if interesting else "info",
+                    "src": src,
+                    "dst": dst,
+                    "sport": sport,
+                    "dport": dport,
+                    "command": command,
+                    "arguments": arguments,
+                    "key": arguments[0] if arguments else "",
+                    "database_index": arguments[0] if command == "SELECT" and arguments else "",
+                    "command_index": index,
+                    "truncated": truncated,
+                    "stream_export": export_path,
+                    "evidence": f"{command} {' '.join(arguments)}"[:1000],
+                    "manual_next_step": "RESP command decoded from reassembled TCP stream. Responses are parsed separately and exact pairing can be ambiguous under pipelining; use command_index, endpoints and raw stream export for manual continuation.",
+                })
+        else:
+            interesting_values = []
+            for value in values[:500]:
+                text = resp_text(value, 1000)
+                if text:
+                    interesting_values.append(text)
+            if interesting_values:
+                rows.append({
+                    "timestamp": first_seen,
+                    "type": "redis_response_values",
+                    "severity": "medium",
+                    "src": src,
+                    "dst": dst,
+                    "sport": sport,
+                    "dport": dport,
+                    "value_count": len(values),
+                    "values": interesting_values[:100],
+                    "truncated": truncated,
+                    "stream_export": export_path,
+                    "evidence": "\n".join(interesting_values[:20])[:1000],
+                    "manual_next_step": "Redis server-side RESP values exported as ordered response candidates. Pair manually with client command_index because pipelining/errors can shift one-to-one assumptions.",
+                })
+    return rows
+
+
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
@@ -5301,6 +5459,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             src, sport, dst, dport = direction
             if sport == 6379 or dport == 6379:
                 indicators.append({"timestamp": first_seen, "type": "redis_traffic", "severity": "high", "src": src, "dst": dst, "sport": sport, "dport": dport, "evidence": clean_text(data, 500)})
+        redis_rows = analyze_redis_streams(assembled, object_dir)
+        indicators.extend(redis_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
