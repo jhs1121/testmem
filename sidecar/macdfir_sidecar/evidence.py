@@ -315,6 +315,15 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "disk_image", {"extension": suffix, **metadata}
     if suffix == ".sql" or lowered_name.endswith(".sql.gz"):
         return "sqldump_database", {"extension": suffix, "compressed": lowered_name.endswith(".sql.gz")}
+    if suffix == ".fit":
+        return "fitness_activity", {"extension": suffix, "detection": "fit-extension"}
+    try:
+        with path.open("rb") as handle:
+            fit_head = handle.read(14)
+        if len(fit_head) >= 12 and fit_head[8:12] == b".FIT":
+            return "fitness_activity", {"extension": suffix, "detection": "garmin-fit-signature"}
+    except OSError:
+        pass
     if suffix in {".tlog", ".ulg"}:
         return "drone_log", {"extension": suffix}
     if suffix in {".log", ".asc", ".trc", ".txt"}:

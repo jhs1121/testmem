@@ -67,6 +67,7 @@ from .sqldump import run_sqldump_parse
 from .tabular import run_tabular_scan
 from .unifiedlogs import run_unifiedlogs
 from .vehicle import run_vehicle_scan
+from .fit_forensics import run_fit_scan
 from .volatility import run_profile
 from .volatility2 import run_quick as run_vol2_quick
 from .windows_artifacts import run_windows_artifact_scan
@@ -219,6 +220,10 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "drone_uav"
         add("drone_scan", "无人机遥测/飞行日志解析", "解析 ArduPilot DataFlash 文本、MAVLink tlog GPS/姿态/电池/状态消息、PX4 ULog 元数据面和明文 DJI/CSV/JSON 坐标。", "high")
         add("ioc", "飞控日志 IOC/flag 提取", "对日志文本、坐标上下文和可见字符串执行 flag、密钥、URL、IP 和设备标识扫描。", "medium")
+    elif evidence_type == "fitness_activity":
+        category = "fitness_activity"
+        add("fit_scan", "FIT 运动手表/健身轨迹解析", "动态解析 Garmin FIT 定义/数据消息、时间戳、心率、速度、海拔和 GPS record；导出 CSV 与 SVG 轨迹供人工地理研判。", "high")
+        add("ioc", "FIT 原始字节 IOC/flag 提取", "扫描设备序列号、字符串、URL、密钥和 flag 线索。", "medium")
     elif evidence_type == "harmonyos_backup":
         category = "mobile_harmonyos"
         add("harmonyos_scan", "HarmonyOS 备份/vault 解析", "解析 .info.json、kvdb/rdb 目录规模、vault_prefs password_hash，并按已知 .tb XOR 算法尝试恢复加密文件；SQLite 数据库继续由移动应用扫描递归处理。", "high")
@@ -475,6 +480,8 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("vehicle_scan", run_vehicle_scan, case_path, evidence_id)
     elif category == "drone_uav":
         attempt("drone_scan", run_drone_scan, case_path, evidence_id)
+    elif category == "fitness_activity":
+        attempt("fit_scan", run_fit_scan, case_path, evidence_id)
     elif category == "mobile_harmonyos":
         attempt("harmonyos_scan", run_harmonyos_scan, case_path, evidence_id)
         attempt("mobile_app_scan", run_mobile_app_scan, case_path, evidence_id)
