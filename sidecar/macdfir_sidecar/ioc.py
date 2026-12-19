@@ -31,6 +31,7 @@ PATTERNS: dict[str, bytes] = {
     "aws_access_key": rb"\bAKIA[0-9A-Z]{16}\b",
     "github_token": rb"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,255}\b",
     "slack_token": rb"\bxox[baprs]-[A-Za-z0-9-]{10,120}\b",
+    "password_assignment": rb"(?:--)?[A-Za-z0-9_.-]*(?:pass|passwd|pwd|password)[A-Za-z0-9_.-]*\s*[=:]\s*([\x21-\x7e]{3,120})",
     "flag": rb"\b(?:[A-Za-z0-9_]*(?:ctf|CTF|flag|FLAG)[A-Za-z0-9_]*|[A-Z0-9_]{2,32}|[A-Za-z0-9_]{2,32}(?=\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{8,160}\}))\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}",
 }
 COMPILED = {name: re.compile(pattern) for name, pattern in PATTERNS.items()}
@@ -233,7 +234,9 @@ def scan_bytes(data: bytes) -> Counter[tuple[str, str]]:
     found: Counter[tuple[str, str]] = Counter()
     for name, pattern in COMPILED.items():
         for match in pattern.finditer(data):
-            value = match.group(0).decode("utf-8", "replace")
+            value = (match.group(1) if name == "password_assignment" else match.group(0)).decode("utf-8", "replace").strip("'\"`")
+            if name == "password_assignment" and (len(value) < 3 or value.lower() in {"required", "unknown", "none", "true", "false", "password"}):
+                continue
             if name == "btc_address" and not valid_btc_address(value):
                 continue
             if name == "id_card_cn" and not valid_cn_id_card(value):
@@ -388,6 +391,7 @@ HIGHLIGHT_SCORES = {
     "aws_access_key": 90,
     "github_token": 90,
     "slack_token": 88,
+    "password_assignment": 84,
     "jwt": 82,
     "btc_address": 20,
     "id_card_cn": 24,
@@ -455,7 +459,7 @@ def competition_highlights(case_path: str, limit: int = 200) -> dict[str, Any]:
         "items": truncated,
         "scanned_artifacts": scanned_artifacts,
         "flag_count": sum(1 for item in highlights if item["type"] == "flag"),
-        "secret_count": sum(1 for item in highlights if item["type"] in {"private_key", "aws_access_key", "github_token", "slack_token", "jwt", "bitlocker_recovery_key"}),
+        "secret_count": sum(1 for item in highlights if item["type"] in {"private_key", "aws_access_key", "github_token", "slack_token", "jwt", "bitlocker_recovery_key", "password_assignment"}),
     }
 
 

@@ -1,0 +1,20 @@
+{
+  "source": "CipherNex-301 public multi-stage CTF repository artifacts: telemetry_burst.pcap, ground_station.raw, downlink_carrier.wav, c2_stream_01.pcap, c2_stream_02.pcap.",
+  "validated": [
+    "Stage 2 telemetry_burst.pcap produces one numbered_frame_reassembly row covering six UDP FRAME records at packet indexes 13, 18, 26, 32, 40 and 47. Numeric ordering plus cumulative-prefix decoding recovers the exact public flag CIPHERNEX{fragmented_udp_burst_recovered}; frame 6 remains separately decoded as telemetry rather than being forced into the flag blob.",
+    "Numbered-frame exports preserve ordered encoded fragments and each decoded candidate as separate files with SHA256, endpoint, packet-index and missing-sequence metadata, enabling manual continuation even when no flag regex is present.",
+    "Stage 3 synthetic ground_station.raw IOC scanning extracts the exact password assignment N0rthSt4r_St3g0_K3y!99 from --audio-pass= without including the label or trailing binary bytes, in addition to the exact memory flag CIPHERNEX{volatile_memory_forensics_extracted}.",
+    "The recovered Stage 3 password manually validates the Stage 5 steghide WAV. steghide exits 0 and exports a 466-byte payload containing the exact public flag CIPHERNEX{audio_subcarrier_stego_recovered}, SSH target, username and controlled credential evidence. Password-assignment IOC extraction and steghide clue parsing now understand --*-pass=/PASS= style assignments.",
+    "Stage 7 c2_stream_01.pcap yields 8 big-endian sequence/length chunks, exactly 110 ordered ciphertext bytes, missing odd sequences 1,3,5,7,9,11,13 and an ordered-ciphertext export plus chunk manifest.",
+    "Stage 7 c2_stream_02.pcap yields the complementary 7 chunks, exactly 98 ordered ciphertext bytes, missing even sequences 2,4,6,8,10,12 and its own export/manifest. This is a deliberate manual-handoff boundary: the product proves the captures are complementary and exports precise chunk state rather than pretending either file alone is complete.",
+    "When the complementary exported chunk bodies are manually merged by sequence, crib-drag repeating-XOR cryptanalysis recovers key 9a4f7c2b1e8d and plaintext containing AUTHORIZATION_TOKEN NX-ALPHA-9092 plus exact public flag CIPHERNEX{c2_reordered_protocol_unlocked}.",
+    "network_binary_chunk_reassembly.jsonl and network_numbered_frame_reassembly.jsonl are registered as case-ingestible artifacts."
+  ],
+  "tests": "test_network_numbered_frames.py, test_network_binary_chunks.py and test_ioc_rot13.py pass; exact public pcaps were run end-to-end through network_worker.",
+  "caveats": [
+    "TCP segmentation is not a protocol boundary. Big-endian chunk parsing is intentionally conservative and the manifest/missing sequence list must be reviewed before trusting concatenation.",
+    "A numeric wrapper establishes ordering evidence, not proof that every frame belongs to one logical message; cumulative prefixes are exported as alternatives for that reason.",
+    "Crib-drag XOR recovery is a cryptanalytic lead. Key provenance and plaintext structure require analyst validation, and it cannot succeed when chunks are missing.",
+    "Password-assignment IOC rows are controlled plaintext evidence because they are required for analyst continuation; derived artifact access must remain case-restricted."
+  ]
+}

@@ -24,3 +24,10 @@ def test_nested_base64_json_flag_is_recovered():
     outer = base64.b64encode(b'{"value":"' + inner + b'"}')
     found = scan_bytes(b'payload="' + outer + b'"')
     assert found[("flag", "swampCTF{1pf5-b453d-d474b453}")] == 1
+
+
+def test_password_assignment_ioc_extracts_value_without_label():
+    found = scan_bytes(b"--audio-pass=N0rthSt4r_St3g0_K3y!99\x00--flag=CIPHERNEX{volatile_memory_forensics_extracted}\x00")
+    assert found[("password_assignment", "N0rthSt4r_St3g0_K3y!99")] == 1
+    assert ("password_assignment", "--flag") not in found
+    assert found[("flag", "CIPHERNEX{volatile_memory_forensics_extracted}")] == 1

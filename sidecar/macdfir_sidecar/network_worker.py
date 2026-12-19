@@ -76,6 +76,16 @@ try:
 except ImportError:
     from socks_forensics import analyze_socks_streams
 
+try:
+    from .numbered_frame_forensics import analyze_numbered_frame_events
+except ImportError:
+    from numbered_frame_forensics import analyze_numbered_frame_events
+
+try:
+    from .binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
+except ImportError:
+    from binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
@@ -9604,6 +9614,8 @@ def main() -> int:
     bluetooth_rows: list[dict[str, Any]] = []
     bluetooth_acl_events: list[dict[str, Any]] = []
     sip_rows: list[dict[str, Any]] = []
+    numbered_frame_events: list[dict[str, Any]] = []
+    binary_chunk_events: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -9731,6 +9743,14 @@ def main() -> int:
                     icmp_unreachable_events.append({"timestamp": utc_iso(float(packet.time)), "epoch": float(packet.time), "scanner": str(inner_ip.src), "target": str(inner_ip.dst), "inner_dport": int(inner_udp.dport), "inner_sport": int(inner_udp.sport), "packet_index": index})
                 except Exception:
                     pass
+            if proto == "TCP" and 10 <= len(payload) <= 1024 * 1024:
+                declared_length = int.from_bytes(payload[4:8], "big")
+                if declared_length and declared_length <= len(payload) - 8 and declared_length <= 4 * 1024 * 1024:
+                    parsed_chunks, _trailing = parse_binary_chunks(payload)
+                    if parsed_chunks:
+                        binary_chunk_events.append({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport, "payload": payload})
+            if proto == "UDP" and payload and payload.startswith((b"FRAME:", b"CHUNK:", b"SEQ:", b"PKT:")):
+                numbered_frame_events.append({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport, "payload": payload})
             if proto == "UDP" and payload and (sport in {5060, 5061} or dport in {5060, 5061}):
                 sip_row = parse_sip_message(payload)
                 if sip_row:
@@ -10087,6 +10107,10 @@ def main() -> int:
     if len(layer2_ics_rows) >= 100 and any(row.get("protocol") == "goose" for row in layer2_ics_rows):
         indicators.append({"timestamp": layer2_ics_rows[0].get("timestamp", ""), "type": "possible_goose_storm_or_injection", "severity": "high", "evidence": f"{len(layer2_ics_rows)} layer2 ICS frames"})
     indicators.extend(ics_indicators)
+    numbered_frame_rows = analyze_numbered_frame_events(numbered_frame_events, output_dir)
+    indicators.extend(numbered_frame_rows)
+    binary_chunk_rows = analyze_binary_chunk_events(binary_chunk_events, output_dir)
+    indicators.extend(binary_chunk_rows)
     dns_by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
     dns_single_char_groups: dict[tuple[str, str, str], list[str]] = defaultdict(list)
     dns_encoded_payloads: list[dict[str, Any]] = []
@@ -11064,6 +11088,8 @@ def main() -> int:
     write_jsonl(output_dir / "network_bluetooth_hci.jsonl", bluetooth_rows)
     write_jsonl(output_dir / "network_bluetooth_acl_payloads.jsonl", bluetooth_acl_rows)
     write_jsonl(output_dir / "network_ssh_sessions.jsonl", ssh_rows)
+    write_jsonl(output_dir / "network_numbered_frame_reassembly.jsonl", numbered_frame_rows)
+    write_jsonl(output_dir / "network_binary_chunk_reassembly.jsonl", binary_chunk_rows)
     write_jsonl(output_dir / "network_sip_signaling.jsonl", sip_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)

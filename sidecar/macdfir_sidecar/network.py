@@ -72,6 +72,8 @@ OUTPUT_TABLES = {
     "network_sip_tcp.jsonl": "network_sip_tcp",
     "network_smb2_protocol.jsonl": "network_smb2_protocol",
     "network_socks_tunnels.jsonl": "network_socks_tunnels",
+    "network_numbered_frame_reassembly.jsonl": "network_numbered_frame_reassembly",
+    "network_binary_chunk_reassembly.jsonl": "network_binary_chunk_reassembly",
     "network_sqli_comparisons.jsonl": "network_sqli_comparisons",
     "network_ssh_sessions.jsonl": "network_ssh_sessions",
     "network_syn_burst_covert.jsonl": "network_syn_burst_covert",

@@ -1309,10 +1309,12 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
         for frag_match in re.finditer(r"(?:\[frag-(\d+)\]|frag-(\d+)\s*=)\s*[:=]?\s*([0-9a-fA-F]{8,128})", text, re.IGNORECASE):
             position = int(frag_match.group(1) or frag_match.group(2))
             positioned_fragments.setdefault(position, frag_match.group(3).lower())
-        for match in re.finditer(r"(?:password|passphrase|secret(?:\s+key)?|密钥|密码|口令)\s*(?:is|为|是|:|：|=)?\s*[`'\"]?([^\s`'\"，。；;]{3,120})", text, re.IGNORECASE):
+        for match in re.finditer(r"(?:password|passphrase|secret(?:\s+key)?|密钥|密码|口令)\s*(?:is|为|是|:|：|=)?\s*[`'\"]?([^\s\x00-\x1f`'\"，。；;]{3,120})", text, re.IGNORECASE):
             token = match.group(1)
             if token.lower() not in {"password", "required", "unknown", "none", "true", "false"}:
                 add(token)
+        for match in re.finditer(r"(?:--)?[A-Za-z0-9_.-]*(?:pass|passwd|pwd|password)[A-Za-z0-9_.-]*\s*[=:]\s*[`'\"]?([^\s\x00-\x1f`'\"，。；;]{3,120})", text, re.IGNORECASE):
+            add(match.group(1))
         # OCR artifacts often contain a visual password as a bare word rather
         # than a "Password: ..." label. Parse OCR rows structurally and add
         # compact tokens after explicit password hits, keeping the total bounded.
@@ -1330,6 +1332,8 @@ def artifact_password_candidates(case_path: str, limit: int = 80) -> list[str]:
                 for key in ("archive_password_candidate", "password_md5", "derived_password"):
                     if structured_row.get(key):
                         add(str(structured_row[key]))
+                if structured_row.get("type") == "password_assignment" and structured_row.get("value"):
+                    add(str(structured_row["value"]))
                 for key in ("archive_password_candidates", "password_md5_candidates", "derived_passwords"):
                     values = structured_row.get(key)
                     if isinstance(values, list):

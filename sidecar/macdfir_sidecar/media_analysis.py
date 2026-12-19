@@ -2804,7 +2804,9 @@ try:
             pass
         import re as local_re
         for text in combined:
-            for match in local_re.finditer(r"(?:password|passphrase|secret(?:\s+key)?)\s*(?:is|:|=)\s*([^\s,;)\]]+)", str(text), local_re.I):
+            for match in local_re.finditer(r"(?:password|passphrase|secret(?:\s+key)?)\s*(?:is|:|=)\s*([^\s\x00-\x1f,;)\]]+)", str(text), local_re.I):
+                add(match.group(1), "explicit-clue")
+            for match in local_re.finditer(r"(?:--)?[A-Za-z0-9_.-]*(?:pass|passwd|pwd|password)[A-Za-z0-9_.-]*\s*[=:]\s*([^\s\x00-\x1f,;)\]]+)", str(text), local_re.I):
                 add(match.group(1), "explicit-clue")
         for text in ocr_texts or []:
             for match in local_re.finditer(r"\b[A-Za-z][A-Za-z0-9_@#%^+=.-]{2,40}\b", str(text)):
