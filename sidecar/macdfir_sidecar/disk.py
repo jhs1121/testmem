@@ -844,6 +844,74 @@ def analyze_vss_snapshots(analysis_path: Path, output_dir: Path, vss_rows: list[
         "errors": errors,
     }
 
+def analyze_apple_corestorage(image_path: Path, partition_results: list[dict[str, Any]], filesystem_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Expose legacy Apple CoreStorage/FileVault reconstruction leads without claiming decryption."""
+    rows: list[dict[str, Any]] = []
+    apple_dir = output_dir / "apple_corestorage"
+    corestorage_partitions = []
+    for partition in partition_results:
+        description = str(partition.get("description") or "")
+        raw = str(partition.get("raw") or "")
+        combined = (description + " " + raw).lower()
+        if "corestorage" in combined or "core storage" in combined or "apple_corestorage" in combined:
+            corestorage_partitions.append(partition)
+    for index, partition in enumerate(corestorage_partitions[:20]):
+        try:
+            offset = int(partition.get("offset_sectors") or 0) * 512
+            length = int(partition.get("length_sectors") or 0) * 512
+        except Exception:
+            continue
+        if offset < 0 or length <= 0:
+            continue
+        sample_size = min(length, 1024 * 1024)
+        apple_dir.mkdir(parents=True, exist_ok=True)
+        sample_path = apple_dir / f"corestorage-partition-{partition.get('offset_sectors')}-first1m.bin"
+        try:
+            with image_path.open("rb") as handle:
+                handle.seek(offset)
+                sample = handle.read(sample_size)
+            sample_path.write_bytes(sample)
+        except OSError:
+            continue
+        ascii_strings = [match.group(0).decode("latin-1", "replace") for match in list(re.finditer(rb"[\x20-\x7e]{8,160}", sample[:256 * 1024]))[:100]]
+        rows.append({
+            "kind": "apple_corestorage_partition",
+            "offset_sectors": partition.get("offset_sectors"),
+            "byte_offset": offset,
+            "length_sectors": partition.get("length_sectors"),
+            "size_bytes": length,
+            "description": partition.get("description", ""),
+            "sample_export": str(sample_path),
+            "sample_sha256": hashlib.sha256(sample).hexdigest(),
+            "ascii_leads": ascii_strings[:80],
+            "manual_next_step": "Legacy Apple CoreStorage/Fusion Drive partition detected. This first-1MiB byte-exact sample is only reconstruction evidence: locate the CoreStorage metadata, physical-volume UUIDs and logical-volume block mapping before attempting decryption. If this is a Fusion Drive, correlate the matching CoreStorage partition on the other disk image rather than treating either half as a complete volume.",
+        })
+    key_name_rows = []
+    for row in filesystem_rows:
+        path_text = str(row.get("path") or "")
+        lowered = path_text.lower()
+        if any(token in lowered for token in ("encryptedroot.plist.wipekey", ".fvault_key", "filevault", "fvault", "recovery key")):
+            key_name_rows.append({"path": path_text, "inode": row.get("inode", ""), "partition_offset": row.get("partition_offset"), "deleted": bool(row.get("deleted"))})
+    for item in key_name_rows[:200]:
+        rows.append({
+            "kind": "apple_filevault_key_material_lead",
+            **item,
+            "manual_next_step": "Potential FileVault recovery/key-unwrap material identified by filesystem path. Extract the exact file by inode before use; a recovery key or EncryptedRoot.plist.wipekey is credential material and must be handled as controlled evidence.",
+        })
+    if len(corestorage_partitions) >= 2:
+        rows.append({"kind": "apple_corestorage_multi_partition_lead", "count": len(corestorage_partitions), "manual_next_step": "Multiple CoreStorage partitions are present. Determine whether they are separate volumes or physical members of one Fusion Drive by comparing CoreStorage metadata/UUIDs before reconstructing logical block mappings."})
+    if rows:
+        apple_dir.mkdir(parents=True, exist_ok=True)
+        lines = ["# Apple CoreStorage/FileVault analyst handoff", ""]
+        for row in rows:
+            lines.append(f"- `{row.get('kind')}`: {row.get('description') or row.get('path') or row.get('count')}")
+            if row.get("sample_export"):
+                lines.append(f"  - sample `{row['sample_export']}` sha256 `{row.get('sample_sha256')}`")
+            lines.append(f"  - {row.get('manual_next_step', '')}")
+        (apple_dir / "apple_corestorage_analyst_handoff.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return rows
+
+
 def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_rows: int = 100000) -> dict[str, Any]:
     evidence = get_evidence(case_path, evidence_id)
     evidence_path = Path(evidence["path"]).expanduser().resolve()
@@ -924,6 +992,16 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         else:
             errors.extend(apfs_errors)
 
+    apple_rows = []
+    try:
+        apple_rows = analyze_apple_corestorage(analysis_path, partition_results, rows, output_dir)
+    except Exception:
+        apple_rows = []
+    apple_path = output_dir / "disk_apple_corestorage.jsonl"
+    with apple_path.open("w", encoding="utf-8") as handle:
+        for row in apple_rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
     hidden_rows = []
     try:
         hidden_rows = analyze_extended_partition_chain(analysis_path)
@@ -1003,6 +1081,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         ("disk_partitions", "Disk Partitions", partitions_path, len(partition_results), "sleuthkit"),
         ("disk_files", "Disk Filesystem Entries", files_path, len(rows), "sleuthkit"),
         ("disk_hidden_data", "Disk Hidden/Partition-Channel Data", hidden_path, len(hidden_rows), "sleuthkit"),
+        ("apple_corestorage_filevault", "Apple CoreStorage/FileVault Leads", apple_path, len(apple_rows), "builtin"),
     ]
     if vss_result.get("stores"):
         artifact_rows.extend([
@@ -1058,6 +1137,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         "output_dir": str(output_dir),
         "conversion": conversion,
         "qnxprobe": qnxprobe_result,
+        "apple_corestorage_rows": len(apple_rows),
         "ext4_forensics": ext4_summary,
         "vss_forensics": vss_result,
     }

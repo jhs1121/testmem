@@ -6333,6 +6333,90 @@ def analyze_rtp_udp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...],
     return rows
 
 
+def parse_pcapng_options(data: bytes, endian: str) -> dict[int, list[bytes]]:
+    options: dict[int, list[bytes]] = defaultdict(list)
+    offset = 0
+    while offset + 4 <= len(data):
+        code, length = struct.unpack(endian + "HH", data[offset:offset + 4])
+        offset += 4
+        if code == 0:
+            break
+        value = data[offset:offset + length]
+        if len(value) < length:
+            break
+        options[code].append(value)
+        offset += (length + 3) & ~3
+    return options
+
+
+def parse_pcapng_metadata(path: Path, output_dir: Path) -> list[dict[str, Any]]:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return []
+    if len(data) < 12 or data[:4] != b"\x0a\x0d\x0d\x0a":
+        return []
+    rows: list[dict[str, Any]] = []
+    keylog_parts: list[bytes] = []
+    offset = 0
+    block_index = 0
+    endian = "<"
+    while offset + 12 <= len(data) and block_index < 100000:
+        block_type_le, total_le = struct.unpack("<II", data[offset:offset + 8])
+        block_type_be, total_be = struct.unpack(">II", data[offset:offset + 8])
+        if block_type_le == 0x0A0D0D0A:
+            bom = data[offset + 8:offset + 12]
+            if bom == b"\x4d\x3c\x2b\x1a":
+                endian = "<"
+            elif bom == b"\x1a\x2b\x3c\x4d":
+                endian = ">"
+            block_type, total_length = block_type_le, total_le
+        else:
+            block_type, total_length = (block_type_le, total_le) if endian == "<" else (block_type_be, total_be)
+        if total_length < 12 or total_length > len(data) - offset or total_length > 512 * 1024 * 1024:
+            break
+        body = data[offset + 8:offset + total_length - 4]
+        comments: list[str] = []
+        if block_type == 0x0A0D0D0A and len(body) >= 16:
+            options = parse_pcapng_options(body[16:], endian)
+            comments = [value.decode("utf-8", "replace") for value in options.get(1, [])]
+        elif block_type == 1 and len(body) >= 8:
+            options = parse_pcapng_options(body[8:], endian)
+            comments = [value.decode("utf-8", "replace") for value in options.get(1, [])]
+        elif block_type == 6 and len(body) >= 20:
+            try:
+                captured_length = struct.unpack(endian + "I", body[12:16])[0]
+                option_start = 20 + ((captured_length + 3) & ~3)
+                if option_start <= len(body):
+                    options = parse_pcapng_options(body[option_start:], endian)
+                    comments = [value.decode("utf-8", "replace") for value in options.get(1, [])]
+            except Exception:
+                pass
+        if comments:
+            rows.append({"kind": "pcapng_comment", "block_index": block_index, "block_type": block_type, "comments": comments[:20], "manual_next_step": "PCAPNG comments are capture metadata and may contain challenge-specific decryption state such as initial packet numbers or endpoints. Preserve them exactly before reconstructing QUIC/TLS state."})
+        if block_type == 10 and len(body) >= 8:
+            try:
+                secret_type, secret_length = struct.unpack(endian + "II", body[:8])
+                secret = body[8:8 + secret_length]
+            except Exception:
+                secret_type, secret = 0, b""
+            if secret:
+                keylog_parts.append(secret)
+                lines = secret.decode("utf-8", "replace").splitlines()
+                secret_labels = sorted({line.split()[0] for line in lines if line.split()})[:30]
+                client_randoms = sorted({line.split()[1] for line in lines if len(line.split()) >= 3 and len(line.split()[1]) >= 16})[:100]
+                rows.append({"kind": "pcapng_decryption_secrets", "block_index": block_index, "secret_type_hex": f"0x{secret_type:08x}", "secret_bytes": len(secret), "secret_labels": secret_labels, "client_randoms": client_randoms, "secret_sha256": hashlib.sha256(secret).hexdigest(), "manual_next_step": "Decryption Secrets Block extracted. The exported keylog can be supplied to Wireshark or a custom QUIC/TLS decoder; client_random values identify connections but secrets themselves are sensitive controlled evidence."})
+        offset += total_length
+        block_index += 1
+    if keylog_parts:
+        export = output_dir / "pcapng_decryption_secrets.keylog"
+        export.write_bytes(b"".join(part if part.endswith(b"\n") else part + b"\n" for part in keylog_parts))
+        for row in rows:
+            if row.get("kind") == "pcapng_decryption_secrets":
+                row["keylog_export"] = str(export)
+    return rows
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print("usage: network_worker.py input.pcap output_dir", file=sys.stderr)
@@ -6373,6 +6457,9 @@ def main() -> int:
     if converted:
         capture_path, conversion_stats = converted
         counts.update(conversion_stats)
+    pcapng_metadata_rows = parse_pcapng_metadata(capture_path, output_dir)
+    if pcapng_metadata_rows:
+        write_jsonl(output_dir / "network_pcapng_metadata.jsonl", pcapng_metadata_rows)
     with PcapReader(str(capture_path)) as reader:
         for index, packet in enumerate(reader):
             counts["packets"] += 1
@@ -7503,6 +7590,8 @@ def main() -> int:
         "top_ip_endpoints": [{"address": address, "packets": count} for address, count in ip_endpoint_counts.most_common(20)],
         "manual_next_step": "Endpoint counts are packet-frequency statistics, not proof of victim/attacker roles. Use OUI lookup externally for link-layer manufacturer attribution and correlate hostnames from DHCP/NetBIOS/DNS rows before answering victim identification questions.",
     }]
+    if pcapng_metadata_rows:
+        metadata_rows.extend(pcapng_metadata_rows)
     write_jsonl(output_dir / "network_capture_metadata.jsonl", metadata_rows)
     write_jsonl(output_dir / "network_dhcp.jsonl", dhcp_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
@@ -7527,6 +7616,8 @@ def main() -> int:
         "fiveview_records": int(counts["fiveview_records"]),
         "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
         "capture_duration_seconds": metadata_rows[0]["duration_seconds"],
+        "pcapng_decryption_secret_blocks": sum(1 for row in pcapng_metadata_rows if row.get("kind") == "pcapng_decryption_secrets"),
+        "pcapng_comment_blocks": sum(1 for row in pcapng_metadata_rows if row.get("kind") == "pcapng_comment"),
         "tcp_streams": len(tcp_streams),
         "mssntp_events": len(mssntp_events),
         "dhcp_messages": len(dhcp_rows),

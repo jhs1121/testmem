@@ -1442,6 +1442,43 @@ try:
         ext = os.path.splitext(path)[1].lower().lstrip(".")
         return {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "gif": "gif", "bmp": "bmp", "webp": "webp", "wav": "wav", "mp3": "mp3", "flac": "flac", "ogg": "ogg", "mp4": "mp4", "mov": "mp4", "avi": "avi", "mkv": "mkv", "webm": "webm", "zip": "zip", "pdf": "pdf"}.get(ext, ext or "unknown")
 
+    def export_png_idat_stream(data, source_path, output_dir):
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            return {}
+        parts = []
+        offset = 8
+        chunk_count = 0
+        while offset + 12 <= len(data) and chunk_count < 2000:
+            try:
+                length = struct.unpack(">I", data[offset:offset + 4])[0]
+                ctype = data[offset + 4:offset + 8]
+            except Exception:
+                break
+            payload = data[offset + 8:offset + 8 + length]
+            if len(payload) != length:
+                break
+            if ctype == b"IDAT":
+                parts.append(payload)
+            offset += 12 + length
+            chunk_count += 1
+            if ctype == b"IEND":
+                break
+        if not parts:
+            return {}
+        joined = b"".join(parts)
+        export_dir = os.path.join(output_dir, "png_compression_intermediates")
+        os.makedirs(export_dir, exist_ok=True)
+        export = os.path.join(export_dir, os.path.splitext(os.path.basename(str(source_path)))[0] + ".idat.zlib")
+        with open(export, "wb") as export_handle:
+            export_handle.write(joined)
+        result = {"png_idat_parts": len(parts), "png_idat_compressed_size": len(joined), "png_idat_export": export, "png_idat_sha256": hashlib.sha256(joined).hexdigest()}
+        try:
+            decompressed = zlib.decompress(joined)
+            result["png_idat_decompressed_size"] = len(decompressed)
+        except Exception as exc:
+            result["png_idat_decompress_error"] = str(exc)[:200]
+        return result
+
     def png_text_chunks(data):
         import struct
         import zlib
@@ -1750,6 +1787,14 @@ try:
                     combined_texts.append(chunk.get("text") or "")
             if text_chunks:
                 row["png_text_chunks"] = text_chunks[:20]
+            try:
+                row.update(export_png_idat_stream(data, path, output_dir))
+                software_text = "\n".join(str(item.get("text") or "") for item in text_chunks if str(item.get("keyword") or "").lower() == "software")
+                if "dfl-stitch" in software_text.lower() or "equivalent-match" in software_text.lower():
+                    row["png_deflate_covert_channel_lead"] = True
+                    row["manual_next_step"] = "PNG metadata names a custom DEFLATE compressor/equivalent-match mode. The concatenated IDAT zlib stream has been exported byte-for-byte; inspect LZ77 match-distance parity and sync-flush padding bits manually because normal decoders discard those representational choices."
+            except Exception:
+                pass
         try:
             with Image.open(path) as image:
                 row["width"] = image.width

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import binascii
+import hashlib
 import json
 import re
 import zlib
@@ -66,7 +67,7 @@ def interesting_bytes(data: bytes) -> bool:
     return bool(FLAG_RE.search(text) or any(token.lower() in text.lower() for token in ["part1", "part2", "part3", "password", "secret", "hidden", "flag", "key", "token"]))
 
 
-def scan_pdf(path: Path) -> dict[str, Any]:
+def scan_pdf(path: Path, export_dir: Path | None = None) -> dict[str, Any]:
     data = path.read_bytes()
     rows: list[dict[str, Any]] = []
     eof_count = data.count(b"%%EOF")
@@ -175,6 +176,68 @@ def scan_pdf(path: Path) -> dict[str, Any]:
                 break
             rows.append({"kind": "pdf_invisible_text_marker", "file": str(path), "source": source, "context_hex": blob[max(0, position - 500):position + 4].hex(), "severity": "high"})
             start = position + 4
+    # Revision/xref integrity: physical object bytes are not live merely because
+    # they remain in the file. Preserve trailing damaged updates and flag objects
+    # that the latest xref marks free while later content still references them.
+    try:
+        if export_dir is not None:
+            export_dir.mkdir(parents=True, exist_ok=True)
+        eof_positions = [match.end() for match in re.finditer(rb"%%EOF", data)]
+        trailing = data[eof_positions[-1]:] if eof_positions else b""
+        if len(trailing.strip()) >= 32:
+            trailing_export = ""
+            if export_dir is not None:
+                trailing_path = export_dir / (path.stem + ".trailing-update.bin")
+                trailing_path.write_bytes(trailing)
+                trailing_export = str(trailing_path)
+            rows.append({"kind": "pdf_trailing_revision_data", "file": str(path), "offset": eof_positions[-1] if eof_positions else 0, "size": len(trailing), "sha256": hashlib.sha256(trailing).hexdigest(), "export_path": trailing_export, "objects_after_last_eof": len(re.findall(rb"(?m)^\s*\d+\s+\d+\s+obj\b", trailing)), "manual_next_step": "Bytes after the last EOF can be a damaged final incremental update. This export preserves them exactly; rebuild xref/trailer state manually instead of letting scan-based repair resurrect deleted objects."})
+        xref_entries: dict[int, dict[str, Any]] = {}
+        for xref_match in re.finditer(rb"(?m)^xref\s*\r?\n", data):
+            position = xref_match.start()
+            cursor = xref_match.end()
+            while cursor < len(data):
+                header = re.match(rb"\s*(\d+)\s+(\d+)\s*\r?\n", data[cursor:cursor + 80])
+                if not header:
+                    break
+                first, count = int(header.group(1)), int(header.group(2))
+                cursor += header.end()
+                if count > 100000:
+                    break
+                valid = True
+                for index in range(count):
+                    entry_match = re.match(rb"(\d{10})\s+(\d{5})\s+([fn])[ \t]*(?:\r\n|\n|\r)", data[cursor:cursor + 32])
+                    if not entry_match:
+                        valid = False
+                        break
+                    xref_entries[first + index] = {"offset": int(entry_match.group(1)), "generation": int(entry_match.group(2)), "state": entry_match.group(3).decode(), "xref_offset": position}
+                    cursor += entry_match.end()
+                if not valid:
+                    break
+        physical_objects = []
+        for object_match in re.finditer(rb"(?m)^\s*(\d+)\s+(\d+)\s+obj\b", data):
+            object_number = int(object_match.group(1))
+            end = data.find(b"endobj", object_match.end())
+            physical_objects.append((object_number, object_match.start(), end + 6 if end >= 0 else min(len(data), object_match.end() + 4096)))
+        resurrected = []
+        for object_number, start, end in physical_objects[:5000]:
+            state = xref_entries.get(object_number, {}).get("state")
+            if state != "f":
+                continue
+            reference_pattern = rb"(?<!\d)" + str(object_number).encode() + rb"\s+0\s+R"
+            references = len(re.findall(reference_pattern, data))
+            if not references:
+                continue
+            blob = data[start:end]
+            export_path = ""
+            if export_dir is not None:
+                object_path = export_dir / (path.stem + f".free-object-{object_number}.bin")
+                object_path.write_bytes(blob[:2 * 1024 * 1024])
+                export_path = str(object_path)
+            resurrected.append({"object": object_number, "offset": start, "references": references, "size": len(blob), "sha256": hashlib.sha256(blob).hexdigest(), "export_path": export_path, "xref_offset": xref_entries.get(object_number, {}).get("xref_offset", 0)})
+        if resurrected:
+            rows.append({"kind": "pdf_free_object_resurrection_risk", "file": str(path), "objects": resurrected[:200], "count": len(resurrected), "severity": "high", "manual_next_step": "These objects are marked free in the parsed xref state but are still physically present and referenced. Scan-based PDF repair may resurrect decoy overlays/deleted content; inspect the exported object bytes and compare against the live xref chain before trusting rendered output."})
+    except Exception as exc:
+        rows.append({"kind": "pdf_revision_analysis_error", "file": str(path), "error": str(exc)[:300]})
     embedded_names = sorted({match.group(1).decode("utf-8", "replace") for match in re.finditer(rb"/(?:F|UF|Desc)\s*\(([^)]{1,300})\)", data)})
     if embedded_names:
         rows.append({"kind": "pdf_embedded_file_names", "file": str(path), "names": embedded_names[:200]})
@@ -223,7 +286,7 @@ def run_pdf_scan(case_path: str, evidence_id: int, max_files: int = 500) -> dict
         if not all_rows and not output.exists():
             for path in files:
                 try:
-                    result = scan_pdf(path)
+                    result = scan_pdf(path, Path(args.rows_output).resolve().parent / "pdf_revision_exports")
                 except Exception as exc:
                     all_rows.append({"kind": "pdf_error", "file": str(path), "error": str(exc)})
                     continue

@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "hax1ng/Cryovault-2026-Quals public writeups cloned in GitHub discovery round133",
+    "hax1ng/Kaspersky-CTF-2026 public writeups cloned in GitHub discovery round133"
+  ],
+  "validated": [
+    "PNG compression-steganography handoff: media analysis now exports concatenated IDAT bytes byte-for-byte as .idat.zlib with part count, compressed/decompressed sizes and SHA256. If PNG Software metadata names dfl-stitch/equivalent-match mode, the row explicitly directs manual review of LZ77 match-distance parity and sync-flush padding bits, matching the Cryovault Lossless Not Harmless technique.",
+    "PCAPNG decryption-state handoff: network analysis now parses PCAPNG block structure, extracts section/interface/enhanced-packet comments and Decryption Secrets Blocks, exports a combined .keylog, indexes secret labels and client_random values, and preserves capture comments such as largest_client_pn/largest_server_pn needed for manual QUIC reconstruction.",
+    "PDF damaged-revision handoff: PDF analysis now exports bytes after the last EOF, parses classic xref entries, identifies physically present objects that are marked free yet still referenced, exports those object bytes, and warns that scan-based repair can resurrect decoy overlays. This directly addresses the Cryovault Alphabet That Wasnt There trap even though full Type3 shape decoding remains manual.",
+    "Legacy Apple FileVault/CoreStorage handoff: disk scanning now detects Apple CoreStorage partition descriptions, exports first-1MiB partition samples with hashes and ASCII metadata leads, flags potential .fvault_key/EncryptedRoot.plist.wipekey paths, and explains Fusion Drive multi-disk correlation without claiming unsupported decryption."
+  ],
+  "tests": "PNG IDAT end-to-end media test passed; PCAPNG metadata focused test passed in network-tools environment; PDF revision and Apple CoreStorage unit tests passed.",
+  "manual_handoff": "These features intentionally produce intermediate evidence rather than unsupported final answers: exported compressed streams/keylogs/trailing PDF updates/free objects/CoreStorage samples all carry provenance, hashes and next-step warnings."
+}

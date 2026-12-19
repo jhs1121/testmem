@@ -23,7 +23,7 @@ def main() -> int:
     incremental = 0
     for path in files:
         try:
-            result = scan_pdf(path)
+            result = scan_pdf(path, Path(args.rows_output).resolve().parent / "pdf_revision_exports")
         except Exception as exc:
             rows.append({"kind": "pdf_error", "file": str(path), "error": str(exc)})
             continue
