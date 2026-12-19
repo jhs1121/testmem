@@ -1,0 +1,28 @@
+{
+  "competition": "MCSC 2026",
+  "challenge": "Bitcoin_Is_Unbreakable",
+  "sample": "Blockchain/Bitcoin_Is_Unbreakable/transactions.hex",
+  "validation_type": "bitcoin_legacy_transaction_ecdsa_nonce_reuse",
+  "public_fixture": true,
+  "result": {
+    "lines_seen": 10000,
+    "transactions_parsed": 10000,
+    "signatures": 20000,
+    "parse_errors": 0,
+    "nonce_reuse_pairs": 1,
+    "verified_private_key_recoveries": 1,
+    "reuse_location": {
+      "line": 7167,
+      "input_indexes": [0, 1]
+    },
+    "answer_candidate_sha256": "824f1a8af9ef27dd9f1c5476ed3f91378a33185793d97ca6f30de3bfc15b61ad",
+    "answer_candidate_length": 66
+  },
+  "intermediate_artifacts": [
+    "bitcoin_transaction_analysis.jsonl",
+    "bitcoin_analyst_handoff.md",
+    "bitcoin_analyst_handoff.json"
+  ],
+  "manual_continuation": "Rows retain exact transaction line, input index, txid, r/s/z reconstruction metadata and public-key verification status. Recovered key material is not republished here; analysts validate the algebraic key against scriptSig public keys before use.",
+  "notes": "Pure-Python RIPEMD-160 fallback supports OpenSSL builds without the legacy digest. SIGHASH_ALL legacy non-witness transactions are modeled; segwit/non-P2PKH scripts remain manual."
+}

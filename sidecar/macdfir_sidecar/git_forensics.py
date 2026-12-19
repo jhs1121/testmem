@@ -9,6 +9,7 @@ from typing import Any
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .shell_malware import analyze_shell_hook_content
 
 MAX_OBJECT_CHARS = 100_000
 
@@ -152,6 +153,13 @@ def scan_git_repo(git_dir: Path, output: dict[str, list[dict[str, Any]]], max_un
                 except OSError:
                     exported = ""
             text_preview = data[:MAX_OBJECT_CHARS].decode("utf-8", "replace")
+            hook_analysis_rows = analyze_shell_hook_content(data, str(hook_path))
+            for analysis_row in hook_analysis_rows:
+                analysis_row["repo"] = repo_name
+                analysis_row["hook"] = hook_path.name
+                analysis_row["hook_sha256"] = hashlib.sha256(data).hexdigest()
+                analysis_row["export_path"] = exported
+            output["git_hook_analysis.jsonl"].extend(hook_analysis_rows)
             output["git_hooks.jsonl"].append({
                 "repo": repo_name,
                 "hook": hook_path.name,
@@ -203,6 +211,7 @@ def scan_git_root(root_path: Path, output_dir: Path) -> dict[str, Any]:
         "git_worktree_status.jsonl": [],
         "git_worktree_diffs.jsonl": [],
         "git_hooks.jsonl": [],
+        "git_hook_analysis.jsonl": [],
     }
     output["_export_dir"] = output_dir / "exports"
     output["_export_dir"].mkdir(parents=True, exist_ok=True)
@@ -245,7 +254,7 @@ def run_git_forensics(case_path: str, evidence_id: int, timeout: int = 900) -> d
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-2000:]}
     artifacts = []
     total_rows = 0
-    for filename, name in [("git_commits.jsonl", "Git Commits"), ("git_patches.jsonl", "Git Patches"), ("git_refs.jsonl", "Git Refs"), ("git_reflog.jsonl", "Git Reflog"), ("git_objects.jsonl", "Git Objects"), ("git_worktree_status.jsonl", "Git Worktree Status"), ("git_worktree_diffs.jsonl", "Git Worktree Diffs"), ("git_hooks.jsonl", "Git Hooks")]:
+    for filename, name in [("git_commits.jsonl", "Git Commits"), ("git_patches.jsonl", "Git Patches"), ("git_refs.jsonl", "Git Refs"), ("git_reflog.jsonl", "Git Reflog"), ("git_objects.jsonl", "Git Objects"), ("git_worktree_status.jsonl", "Git Worktree Status"), ("git_worktree_diffs.jsonl", "Git Worktree Diffs"), ("git_hooks.jsonl", "Git Hooks"), ("git_hook_analysis.jsonl", "Git Hook Static Analysis")]:
         table_path = output_dir / filename
         with table_path.open("r", encoding="utf-8", errors="replace") as handle:
             row_count = sum(1 for line in handle if line.strip())

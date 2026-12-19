@@ -20,6 +20,7 @@ OUTPUT_TABLES = {
     "browser_credentials.jsonl": ("browser_credentials", "Browser Credential Metadata"),
     "browser_autofill.jsonl": ("browser_autofill", "Browser Autofill"),
     "browser_transform_decodings.jsonl": ("browser_transform_decodings", "Browser Transform Decodings"),
+    "browser_behavior_analysis.jsonl": ("browser_behavior_analysis", "Browser Behavior Analysis"),
     "browser_bookmarks.jsonl": ("browser_bookmarks", "Browser Bookmarks"),
     "browser_cache.jsonl": ("browser_cache", "Browser Cache Entries"),
     "browser_extensions.jsonl": ("browser_extensions", "Browser Extensions"),

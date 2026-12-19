@@ -1,34 +1,34 @@
 # 公开取证题库索引摘要
 
-- 索引条目：62986
-- 题目/挑战单元：67088
-- 比赛/组织数：3674
-- 附件文件数：8715272
-- 附件体量：2798.34 GiB
-- 仅外链附件的挑战：5600
+- 索引条目：63912
+- 题目/挑战单元：68014
+- 比赛/组织数：3709
+- 附件文件数：8726229
+- 附件体量：2799.35 GiB
+- 仅外链附件的挑战：5616
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 30172 |
-| stego_media | 21456 |
-| server_linux | 19281 |
-| email | 19009 |
-| vehicle | 18547 |
-| memory | 17645 |
-| disk | 15982 |
-| ics_ot | 15504 |
-| encrypted_archive | 13750 |
-| program_reverse | 13047 |
-| windows | 9201 |
-| database | 6883 |
-| mobile | 6620 |
-| other | 5126 |
-| iot | 2742 |
-| cloud | 2338 |
-| macos_host | 1355 |
-| drone | 444 |
+| network | 30571 |
+| stego_media | 21819 |
+| server_linux | 19650 |
+| email | 19348 |
+| vehicle | 18955 |
+| memory | 17914 |
+| disk | 16220 |
+| ics_ot | 15660 |
+| encrypted_archive | 14025 |
+| program_reverse | 13286 |
+| windows | 9244 |
+| database | 6957 |
+| mobile | 6681 |
+| other | 5175 |
+| iot | 2771 |
+| cloud | 2368 |
+| macos_host | 1358 |
+| drone | 451 |
 
 ## 年份分布
 
@@ -65,42 +65,42 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 57593 |
+|  | 58519 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 921512 |
-| py | 44618 |
-| png | 44348 |
-| json | 43358 |
-| no_extension | 20848 |
-| txt | 14925 |
-| ts | 13395 |
-| js | 9838 |
-| yml | 9044 |
-| sh | 6466 |
-| html | 5353 |
-| zip | 5292 |
-| rs | 4472 |
-| webp | 3737 |
-| yaml | 3686 |
-| php | 3663 |
+| md | 931025 |
+| py | 46320 |
+| png | 45528 |
+| json | 43523 |
+| no_extension | 21008 |
+| txt | 15328 |
+| ts | 13401 |
+| js | 9904 |
+| yml | 9079 |
+| sh | 6539 |
+| html | 5445 |
+| zip | 5368 |
+| rs | 4955 |
+| webp | 3841 |
+| yaml | 3698 |
+| php | 3692 |
+| jpg | 3586 |
 | tsx | 3512 |
-| jpg | 3496 |
-| pdf | 2775 |
-| csv | 2710 |
-| toml | 2704 |
+| pdf | 2802 |
+| csv | 2759 |
+| toml | 2750 |
 | pbf | 2304 |
-| c | 2094 |
-| h | 2084 |
+| c | 2157 |
+| h | 2088 |
 | mjs | 2050 |
 | smali | 1993 |
-| css | 1690 |
-| go | 1572 |
-| svg | 1468 |
-| jsonl | 1404 |
+| css | 1720 |
+| go | 1573 |
+| svg | 1522 |
+| jsonl | 1408 |
 
 ## 挑战数最多的来源
 
@@ -132,7 +132,7 @@
 | hackthebox | 271 |
 | jon-brandy__hackthebox | 271 |
 | ffffffff0x__1earn | 268 |
+| setyanoegraha__hackmyvm-writeups | 257 |
 | I-am-p0wer__CTF-Writeups | 234 |
 | OwlRC__tryhackme-learning-notes | 221 |
 | 0xAldoLim__skills | 220 |
-| 1720198650__dsh-cognition-engine | 217 |

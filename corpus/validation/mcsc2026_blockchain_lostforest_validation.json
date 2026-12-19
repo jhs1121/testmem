@@ -1,0 +1,28 @@
+{
+  "competition": "MCSC 2026",
+  "challenge": "lost forest",
+  "sample": "Blockchain/lost_forest/lost_forest.zip",
+  "validation_type": "ethereum_mempool_trace_manual_intermediate",
+  "public_fixture": true,
+  "result": {
+    "dataset_detected": true,
+    "zip_recursive_triage_no_errors": true,
+    "zip_recursive_child_category": "blockchain_ethereum",
+    "zstd_members_decompressed": true,
+    "rows": 525,
+    "mempool_transactions": 48,
+    "traces": 73,
+    "trace_calls": 470,
+    "addresses": 142,
+    "selectors": 12
+  },
+  "intermediate_artifacts": [
+    "ethereum_forensics.jsonl",
+    "ethereum_address_summary.jsonl",
+    "ethereum_analyst_handoff.md",
+    "ethereum_analyst_handoff.json",
+    "decompressed_zst/*"
+  ],
+  "manual_continuation": "The product exports pending transaction sender/nonce/gas/value/selector/ABI-word rows and flattened CREATE2/CALL trace rows with exact source file, block, tx hash and tx index. It intentionally does not claim semantic ABI decoding or automatic cold-wallet attribution; those remain analyst continuation tasks.",
+  "notes": "Known selectors such as Uniswap V3 callback/swap, AAVE flashLoan and ERC20 transfer/approve are labeled; unknown selectors retain raw 32-byte words for manual reverse engineering."
+}

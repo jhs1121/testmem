@@ -147,6 +147,16 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         lowered_relative = {name.lower() for name in names}
         if any(name.endswith("/.info.json") or name == ".info.json" or "/data/storage/el2/" in name or "/haps/" in name for name in lowered_relative):
             return "harmonyos_backup", {"layout": "harmonyos_backup"}
+        try:
+            from .ethereum_forensics import looks_like_ethereum_dataset
+            if looks_like_ethereum_dataset(path):
+                return "ethereum_forensic_dataset", {"layout": "ethereum_dataset"}
+            nested_candidates = [child for child in path.iterdir() if child.is_dir()][:8]
+            for child in nested_candidates:
+                if looks_like_ethereum_dataset(child):
+                    return "ethereum_forensic_dataset", {"layout": "ethereum_dataset", "nested_dataset_root": child.name}
+        except Exception:
+            pass
         if "System/Library" in names or "private/var" in names:
             return "macos_filesystem", {"layout": "filesystem"}
         if path.suffix.lower() == ".logarchive" or {"Info.plist", "timesync", "dsc"}.issubset(names):
@@ -202,6 +212,13 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return "windows_registry_hive", {"filename": path.name}
     if suffix in {".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".wps", ".et", ".dps", ".doc", ".xls", ".ppt", ".odt", ".ods", ".odp"}:
         return "office_document", {"extension": suffix}
+    if suffix == ".hex":
+        try:
+            from .blockchain_forensics import looks_like_bitcoin_transaction_export
+            if looks_like_bitcoin_transaction_export(path):
+                return "bitcoin_transaction_export", {"extension": suffix, "detection": "legacy-transaction-lines"}
+        except Exception:
+            pass
     if suffix in {".uf2", ".hex"}:
         return "firmware_image", {"extension": suffix}
     if suffix in {".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".pyc"}:

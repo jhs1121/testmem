@@ -1,0 +1,45 @@
+{
+  "competition": "MCSC 2026",
+  "challenge": "FREELANCED",
+  "sample": "forensics/Freelanced/webapp.zip",
+  "validation_type": "winzip_aes_git_hook_static_malware_analysis",
+  "public_fixture": true,
+  "archive": {
+    "sha256": "0dd919bad0a504af814267b6f7dd04098e016b5f6da8ed1d1b3e94dfb8053797",
+    "format": "WinZip AES",
+    "correct_password_verified": true,
+    "verification": "independent member verifiers plus AES-CTR/HMAC-SHA1 authentication; plaintext password intentionally not recorded",
+    "threekids_false_positive_rejected": true,
+    "extracted_files": 116
+  },
+  "git_hook": {
+    "path": "WEBAPP_REPO_FREELANCE_MISSION_N44/.git/hooks/pre-commit",
+    "sha256": "92bae7849c1e348cb74cc8ef3061c18fceef4d2590a3efccba9ea56a10abdc22",
+    "size_bytes": 54403,
+    "static_analysis_rows": 20,
+    "detected_behaviors": [
+      "stock Git sample comment camouflage",
+      "Discord bot exfiltration",
+      "hex/ROT13 token reconstruction",
+      "base64 channel-id reconstruction",
+      "OpenSSL AES-256-CBC SHA512 salted encryption",
+      "gzip+base64 transport encoding",
+      "1900-character chunked exfiltration",
+      "targeted document/database extension collection",
+      "masked seven-character key prefix",
+      "shred anti-forensic cleanup"
+    ],
+    "bot_token_length": 72,
+    "bot_token_sha256": "c173ed25e5d0a4b7516ec873256fddc0e60ab62e1f8e76b8b7e96ec250119f2c",
+    "bot_token_plaintext_recorded": false
+  },
+  "intermediate_artifacts": [
+    "archive analyst handoff",
+    "exported pre-commit hook",
+    "git_hooks.jsonl",
+    "git_hook_analysis.jsonl",
+    "git_worktree_diffs.jsonl"
+  ],
+  "manual_continuation": "The analyst can continue from the exported hook and static rows: reassemble fixed-size Discord chunks, then base64 decode, gunzip, and OpenSSL AES-256-CBC/SHA512 decrypt. Full key recovery requires victim system_id, architecture and collection timestamp; the masked seven-character prefix is explicitly not treated as the full key.",
+  "notes": "The analysis never executes the hook and does not contact Discord."
+}

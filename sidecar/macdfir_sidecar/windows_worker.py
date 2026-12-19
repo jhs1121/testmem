@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 ARRDIPI_VENDOR = Path(__file__).resolve().parents[1] / "vendor" / "arrdipi_codec"
 if ARRDIPI_VENDOR.exists() and str(ARRDIPI_VENDOR) not in sys.path:
@@ -37,6 +37,11 @@ except ImportError:
     olefile = None
 
 logging.getLogger("regipy.utils").setLevel(logging.CRITICAL)
+
+try:
+    from .browser_behavior import analyze_browser_behavior, analyze_browser_behavior_files
+except ImportError:
+    from browser_behavior import analyze_browser_behavior, analyze_browser_behavior_files
 
 try:
     from .shellitems import join_path as join_shell_path, parse_item as parse_shell_item, iso_local as shell_iso_local, KNOWN_FOLDERS as SHELL_KNOWN_FOLDERS
@@ -3639,6 +3644,7 @@ def extract_rdp_event_rows(evtx_jsonl: Path, max_rows: int = 20000) -> list[dict
 
 
 
+
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
         print("usage: windows_worker.py input_path output_dir [max_rows_per_source]", file=sys.stderr)
@@ -3657,6 +3663,7 @@ def main() -> int:
         "credentials": output_dir / "browser_credentials.jsonl",
         "autofill": output_dir / "browser_autofill.jsonl",
         "browser_transforms": output_dir / "browser_transform_decodings.jsonl",
+        "browser_behavior": output_dir / "browser_behavior_analysis.jsonl",
         "bookmarks": output_dir / "browser_bookmarks.jsonl",
         "mft": output_dir / "windows_mft_entries.jsonl",
         "usn": output_dir / "windows_usn_journal.jsonl",
@@ -3695,7 +3702,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -3910,6 +3917,9 @@ def main() -> int:
     browser_transform_rows = analyze_browser_transform_decodings(output_paths)
     row_counts["browser_transforms"] += append_jsonl(output_paths["browser_transforms"], iter(browser_transform_rows))
 
+    browser_behavior_rows = analyze_browser_behavior_files(output_paths)
+    row_counts["browser_behavior"] = append_jsonl(output_paths["browser_behavior"], iter(browser_behavior_rows))
+
     rdp_event_rows = extract_rdp_event_rows(output_paths["evtx"])
     append_jsonl(output_dir / "windows_rdp_events.jsonl", iter(rdp_event_rows))
 
@@ -3926,6 +3936,7 @@ def main() -> int:
         "browser_credentials.jsonl": row_counts["credentials"],
         "browser_autofill.jsonl": row_counts["autofill"],
         "browser_transform_decodings.jsonl": row_counts["browser_transforms"],
+        "browser_behavior_analysis.jsonl": row_counts["browser_behavior"],
         "browser_bookmarks.jsonl": row_counts["bookmarks"],
         "browser_cache.jsonl": row_counts["browser_cache"],
         "browser_extensions.jsonl": row_counts["browser_extensions"],
@@ -3961,6 +3972,9 @@ def main() -> int:
         "browser_autofill_rows": row_counts["autofill"],
         "browser_transform_rows": row_counts["browser_transforms"],
         "browser_transform_validated_rows": sum(1 for row in browser_transform_rows if row.get("answer_candidate")),
+        "browser_behavior_rows": row_counts["browser_behavior"],
+        "browser_behavior_anomaly_rows": sum(1 for row in browser_behavior_rows if row.get("kind") == "browser_anomaly"),
+        "browser_high_risk_rows": sum(1 for row in browser_behavior_rows if row.get("kind") in {"browser_history_risk", "browser_download_risk"}),
         "browser_bookmark_rows": row_counts["bookmarks"],
         "browser_cache_rows": row_counts["browser_cache"],
         "browser_extension_rows": row_counts["browser_extensions"],

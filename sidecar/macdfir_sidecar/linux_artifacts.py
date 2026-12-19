@@ -23,8 +23,10 @@ try:
     from .browser_extensions import scan_browser_extensions
     from .browser_bookmarks import scan_chromium_bookmarks
     from .mobile_apps import parse_mobile_browser_database
+    from .browser_behavior import analyze_browser_behavior
 except ImportError:
     scan_browser_caches = scan_browser_extensions = scan_chromium_bookmarks = parse_mobile_browser_database = None
+    analyze_browser_behavior = None
 
 SYSLOG_TS = re.compile(r"^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+(.*)$")
 AUTH_EVENT = re.compile(r"(Accepted|Failed)\s+(password|publickey|keyboard-interactive/pam)\s+for\s+(?:invalid user\s+)?(\S+)\s+from\s+([0-9a-fA-F:.]+)")
@@ -52,6 +54,7 @@ LINUX_TABLES = {
     "linux_browser_extensions.jsonl": ("linux_browser_extensions", "Linux Browser Extensions"),
     "linux_browser_bookmarks.jsonl": ("linux_browser_bookmarks", "Linux Browser Bookmarks"),
     "linux_browser_sqlite.jsonl": ("linux_browser_sqlite", "Linux Browser SQLite Records"),
+    "linux_browser_behavior.jsonl": ("linux_browser_behavior", "Linux Browser Behavior Analysis"),
     "linux_journal.jsonl": ("linux_journal", "Linux systemd Journal Entries"),
     "linux_audit.jsonl": ("linux_audit", "Linux auditd Events"),
     "linux_ssh.jsonl": ("linux_ssh", "Linux SSH Keys and Configuration"),
@@ -942,6 +945,40 @@ def parse_lastlog_file(path: Path, passwd_text: str = "", max_rows: int = 2000) 
     return rows[:max_rows]
 
 
+def linux_browser_behavior_rows(browser_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if analyze_browser_behavior is None:
+        return []
+    history: list[dict[str, Any]] = []
+    cookies: list[dict[str, Any]] = []
+    downloads: list[dict[str, Any]] = []
+    for row in browser_rows:
+        record_type = str(row.get("record_type") or "")
+        if "cookie" in record_type:
+            cookies.append({
+                "browser": row.get("browser") or ("firefox" if "firefox" in record_type else "chromium"),
+                "host_key": row.get("host_key") or row.get("host") or "",
+                "name": row.get("name") or "",
+                "expires": row.get("expires") or row.get("expires_time_utc") or row.get("expiry_utc") or "",
+                "last_access": row.get("last_access") or row.get("last_access_time_utc") or row.get("last_accessed_utc") or "",
+                "is_secure": row.get("is_secure") if "is_secure" in row else row.get("secure"),
+                "source_file": row.get("source_file") or row.get("database") or "",
+            })
+        elif row.get("url") and any(token in record_type for token in ("visit", "history")):
+            history.append({
+                "browser": row.get("browser") or ("firefox" if "firefox" in record_type else "chromium"),
+                "timestamp": row.get("timestamp") or row.get("visit_time_utc") or row.get("last_visit_time_utc") or "",
+                "url": row.get("url") or "",
+                "title": row.get("title") or "",
+                "visit_count": row.get("visit_count") or "",
+                "typed_count": row.get("typed_count") or "",
+                "source_file": row.get("source_file") or row.get("database") or "",
+            })
+    rows = analyze_browser_behavior(history, downloads, cookies)
+    for row in rows:
+        row["record_type"] = "linux_" + str(row.get("kind") or "browser_behavior")
+    return rows
+
+
 def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 * 1024 * 1024) -> dict[str, Any]:
     root_path = root_path.expanduser().resolve()
     tables: dict[str, list[dict[str, Any]]] = {filename: [] for filename in LINUX_TABLES}
@@ -1453,6 +1490,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
                 tables["linux_journal.jsonl"].append({"record_type":"systemd_journal_error","journal_file":relative,"error":(proc.stderr or proc.stdout)[:400],"manual_next_step":"journalctl could not decode this journal file; retain it for version-matched systemd analysis."})
         except Exception as exc:
             tables["linux_journal.jsonl"].append({"record_type":"systemd_journal_error","journal_file":relative,"error":str(exc)[:400]})
+    tables["linux_browser_behavior.jsonl"].extend(linux_browser_behavior_rows(tables.get("linux_browser_sqlite.jsonl", [])))
     tables["linux_server_indicators.jsonl"].append({**indicators, "root_path": str(root_path)})
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_counts={filename.removesuffix(".jsonl"):len(rows) for filename,rows in tables.items() if rows}

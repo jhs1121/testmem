@@ -43,6 +43,8 @@ from .ransomware import run_ransomware_analysis
 from .office import run_office_scan
 from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
+from .blockchain_forensics import run_blockchain_scan
+from .ethereum_forensics import run_ethereum_scan
 from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
@@ -170,6 +172,13 @@ def recommendations_for(evidence: dict[str, Any]) -> tuple[str, list[dict[str, s
         category = "firmware_image"
         add("firmware_scan", "固件静态分析", "解析 UF2/Intel HEX/RAW 固件，恢复镜像、识别内嵌文件系统/压缩包/ELF/图片、加密常数、熵区域和敏感字符串。", "high")
         add("ioc", "固件字符串 IOC/flag 提取", "扫描固件字符串中的 URL、IP、token、密钥、flag、UART/JTAG/版本信息。", "high")
+    elif evidence_type == "bitcoin_transaction_export":
+        category = "blockchain_bitcoin"
+        add("blockchain_scan", "Bitcoin 交易/ECDSA nonce 重用分析", "解析 legacy 交易输入输出、重建 SIGHASH_ALL preimage、检测相同 r 值并用公钥验证代数恢复的私钥；输出行级交接证据。", "high")
+        add("ioc", "交易文本 IOC/flag 提取", "扫描交易导出中的哈希、地址、flag 与密钥模式。", "medium")
+    elif evidence_type == "ethereum_forensic_dataset":
+        category = "blockchain_ethereum"
+        add("ethereum_scan", "Ethereum mempool/trace/ABI 中间证据分析", "解压 zst 数据，结构化 mempool 交易、trace/call 树、selector、32 字节 ABI word、CREATE2/地址频次；供人工推断 MEV/冷钱包，不冒充语义 ABI 解码。", "high")
     elif evidence_type == "office_document":
         category = "office_document"
         add("office_scan", "Office/WPS 隐藏内容分析", "解析 OOXML/OLE 元数据、隐藏工作表/行列/文字、批注、修订、外部链接、嵌入对象和 WPS Shape 点阵编码。", "high")
@@ -390,6 +399,10 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         attempt("binary_scan", run_binary_scan, case_path, evidence_id)
     elif category == "firmware_image":
         attempt("firmware_scan", run_firmware_scan, case_path, evidence_id)
+    elif category == "blockchain_bitcoin":
+        attempt("blockchain_scan", run_blockchain_scan, case_path, evidence_id)
+    elif category == "blockchain_ethereum":
+        attempt("ethereum_scan", run_ethereum_scan, case_path, evidence_id)
     elif category == "office_document":
         attempt("office_scan", run_office_scan, case_path, evidence_id)
     elif category == "vehicle_can":

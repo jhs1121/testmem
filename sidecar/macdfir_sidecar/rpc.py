@@ -17,6 +17,7 @@ from .db import connect, create_case, row_to_dict
 from .detections import scan_detections
 from .disk import extract_disk_file, extract_disk_tree, scan_disk_image
 from .encrypted_containers import decrypt_container
+from .ethereum_forensics import run_ethereum_scan
 from .evidence import import_evidence, list_evidence, remove_evidence, verify_evidence
 from .filetools import carve_evidence, extract_strings, file_entropy, read_hex, sqlite_query, sqlite_tables
 from .findings import add_finding, delete_finding, list_findings
@@ -45,6 +46,7 @@ from .ransomware import run_ransomware_analysis
 from .office import run_office_scan
 from .firmware import run_firmware_scan
 from .binary_forensics import run_binary_scan
+from .blockchain_forensics import run_blockchain_scan
 from .offlinepack import export_toolchain_package, import_toolchain_package
 from .password_crack import crack_password, crack_sam_nt_hashes
 from .plist_scan import run_plist_scan
@@ -192,6 +194,7 @@ METHODS: dict[str, Handler] = {
     "password.crack": crack_password,
     "password.crack_sam": crack_sam_nt_hashes,
     "encrypted.decrypt": decrypt_container,
+    "ethereum.scan": run_ethereum_scan,
     "sqlcipher.decrypt": run_sqlcipher_decrypt,
     "sqldump.parse": run_sqldump_parse,
     "tabular.scan": run_tabular_scan,
@@ -205,6 +208,7 @@ METHODS: dict[str, Handler] = {
     "office.scan": run_office_scan,
     "firmware.scan": run_firmware_scan,
     "binary.scan": run_binary_scan,
+    "blockchain.scan": run_blockchain_scan,
     "ransomware.analyze": run_ransomware_analysis,
     "zeek.scan": run_zeek_scan,
     "mysql.scan": run_mysql_forensics,

@@ -376,3 +376,8 @@
 - Python 混淆恶意脚本第一层解包已补：识别长 hex 编码 zlib payload，导出 hex-decode/zlib-decompress 原始字节、字符串和 exec/marshal/pickle 标记；MCSC AUTOPOSSIBLE 恶意脚本 4,943→81,417 字节解包验证通过，人工可继续做沙箱 AST/pickle hook。
 - WinZip AES 口令验证已补：无需调用 zip2john，解析 AE 扩展字段后直接用 PBKDF2-HMAC-SHA1 校验 password verifier，并可结合案件/email/README/challenge 上下文生成任务名、用户名、日期、编号、leet/case 变体候选；候选只在内存中使用，不落盘，适合交付类加密 ZIP 的人工接手链路。
 - Git hooks 供应链/投毒中间证据已补：扫描 `.git/hooks` 中非 sample 钩子，导出原文、SHA256、可执行位、与同名 `.sample` 的差异和内容预览；解决恶意 hook 不进入正常 worktree diff 的取证盲区（MCSC FREELANCED 题型）。
+- 浏览器行为分析已补：跨 History/Cookies/Downloads 输出 cookie 分类、历史清除但 Cookie 存活、5 分钟爆发访问、僵尸 Cookie、裸 IP/HTTP/粘贴站/文件共享站、危险下载和可执行文件下载风险；每行保留 source_file/domain/URL 与人工 pivot 建议。
+- Linux/移动 Chromium/Firefox 浏览器行为分析已复用：Linux root 扫描会把混合 browser SQLite 行规范化后输出 `linux_browser_behavior.jsonl`，同样覆盖历史清除 Cookie 存活、爆发访问、裸 IP/HTTP 风险、Cookie 分类与人工 pivot 建议。
+- Bitcoin legacy 交易取证已补：解析 raw transaction export、输入/输出/scriptSig DER 签名、重建 SIGHASH_ALL preimage、检测 ECDSA nonce 重用并尝试低 s 符号组合；只有私钥候选经 secp256k1 公钥精确验证才标记恢复，交接包含 line/input/txid、r/s/z 和手工复核步骤。MCSC 2026 `Bitcoin_Is_Unbreakable` 10,000 笔交易/20,000 个签名中唯一位于 7167 行两个输入的 nonce-reuse 对已验证。
+- Ethereum/MEV 中间证据分析已补：识别 mempool/traces/blocks 数据集，解压 `.zst`，结构化 pending transaction、nonce/gas/value、selector、32 字节 ABI word、CREATE2/CALL 扁平调用树、地址频次和 block index；MCSC 2026 `lost forest` 导出 48 条 mempool、73 条 trace、470 个调用行和人工交接包，但不冒充自动 ABI/冷钱包归因。
+- Git hook 恶意 shell 静态分析已补：识别样本注释伪装、Discord bot 外传、hex/base64/ROT13 变量重组、OpenSSL AES-256-CBC+SHA512+gzip+base64 链路、1900 字符分块、目标扩展名、masked key 和 shred 反取证；密钥/token 以长度+哈希+脱敏形式记录，不执行 hook、不联系 Discord。MCSC 2026 FREELANCED 真实 WinZip AES 解包后检出 54,403 字节 pre-commit implant 和 20 行结构化行为。
