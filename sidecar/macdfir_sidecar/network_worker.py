@@ -9393,6 +9393,63 @@ def main() -> int:
                 continue
             meta = query_channel_meta.get(suffix, {})
             decoded_sources.append({"kind": f"dns_query_sequence_{encoding}", "protocol": "DNS", "name": suffix, "src": meta.get("src", ""), "dst": meta.get("dst", ""), "timestamp": meta.get("timestamp", ""), "sequence_count": len(chunks), "sequences": ordered_sequences, "payload": combined})
+    # Unsequenced DNS tunnels carry one complete encoded label per query and
+    # rely on transport metadata for order. Preserve timestamp and transaction-ID
+    # order as separate hypotheses because capture/frame order is not evidence of
+    # sender intent.
+    unordered_dns_groups: dict[tuple[str, str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in dns_http:
+        if row.get("type") != "dns_query":
+            continue
+        query = str(row.get("query") or "").rstrip(".")
+        first, separator, suffix = query.partition(".")
+        if not separator or not suffix or not first:
+            continue
+        encoding = ""
+        lowered = first.lower()
+        if len(first) >= 2 and len(first) <= 120 and len(first) % 2 == 0 and re.fullmatch(r"[0-9a-fA-F]+", first):
+            encoding = "hex"
+        elif len(first) >= 8 and len(first) <= 120 and re.fullmatch(r"[A-Za-z2-7]+", first):
+            encoding = "base32"
+        if encoding == "base32" and re.fullmatch(r"\d{1,3}[A-Za-z2-7]{6,120}", first):
+            continue
+        if encoding:
+            unordered_dns_groups[(suffix, encoding, str(row.get("src") or ""), str(row.get("dst") or ""))].append({"label": lowered if encoding == "base32" else first.lower(), "timestamp": str(row.get("timestamp") or ""), "dns_id": int(row.get("dns_id") or 0), "packet_index": int(row.get("packet_index") or 0), "query": query})
+    for (suffix, encoding, src, dst), events in sorted(unordered_dns_groups.items()):
+        unique = []
+        seen_queries = set()
+        for event in sorted(events, key=lambda item: (item["packet_index"], item["timestamp"])):
+            if event["query"] not in seen_queries:
+                seen_queries.add(event["query"])
+                unique.append(event)
+        if len(unique) < 2:
+            continue
+        for order_name, ordered in (
+            ("timestamp", sorted(unique, key=lambda item: (item["timestamp"], item["packet_index"]))),
+            ("dns-transaction-id", sorted(unique, key=lambda item: (item["dns_id"], item["packet_index"]))),
+        ):
+            chunks = []
+            valid = True
+            for event in ordered:
+                token = event["label"]
+                try:
+                    if encoding == "hex":
+                        chunks.append(bytes.fromhex(token))
+                    else:
+                        chunks.append(base64.b32decode(token.upper() + "=" * (-len(token) % 8), casefold=True))
+                except Exception:
+                    valid = False
+                    break
+            if not valid:
+                continue
+            combined = b"".join(chunks)
+            if len(combined) < 5:
+                continue
+            printable_ratio_value = sum(byte in printable_bytes for byte in combined[:4096]) / max(1, min(len(combined), 4096))
+            magic = any(combined.startswith(value) for value in (b"PK\x03\x04", b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"SQLite format 3\x00"))
+            if printable_ratio_value < 0.8 and not magic:
+                continue
+            decoded_sources.append({"kind": f"dns_query_unsequenced_{encoding}_{order_name}_ordered", "protocol": "DNS", "name": suffix, "src": src, "dst": dst, "timestamp": ordered[0].get("timestamp", ""), "fragment_count": len(ordered), "order_hypothesis": order_name, "dns_ids": [event["dns_id"] for event in ordered], "packet_indexes": [event["packet_index"] for event in ordered], "payload": combined, "order_manual_caveat": "Unsequenced DNS fragments were concatenated using a transport-metadata ordering hypothesis. Validate timestamp vs transaction-ID order and duplicate/retransmission handling manually; neither ordering is inherent proof of sender intent."})
     def decode_aont1_document(text: str) -> tuple[bytes, dict[str, Any]] | None:
         """Decode the compact AONT construction used by hostile-telemetry pcaps.
 

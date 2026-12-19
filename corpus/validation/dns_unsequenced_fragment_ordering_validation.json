@@ -1,0 +1,10 @@
+{
+  "source": "TUCTF 2026 DNS-Exfiltration public writeup pattern, reproduced as a controlled capture with out-of-order frame placement and timestamps.",
+  "validated": [
+    "Complete hex/base32 first-label DNS fragments without explicit sequence prefixes are grouped by parent suffix/source/destination.",
+    "Timestamp and DNS transaction-ID concatenation are exported as separate explicit ordering hypotheses rather than silently trusting capture frame order.",
+    "Accidental hexadecimal chunks beginning with decimal digits are no longer misclassified as sequence-prefixed base32 fragments; explicit sequence handling remains compatible with the patient-exfil validation.",
+    "Controlled out-of-order fragments decoded exactly to TUCTF{wow_d0n1_yo3_l0V3_w1R3s@rk} using timestamp order; rows preserve fragment count, packet indexes, DNS IDs, endpoint metadata and ordering caveats."
+  ],
+  "tests": "Controlled unsequenced DNS test and public indexed base32 regression: 2 passed in network-tools environment."
+}
