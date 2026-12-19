@@ -13,7 +13,8 @@
     "irmind_directory_audit_diagnostic": "diagnostic NDJSON properties unwrapped; Add service principal credentials actor analyst@example.invalid / 203.0.113.77 and KeyDescription synthetic-key preserved",
     "redhat_bec_custom_csv": "custom CSV schema parsed; GH→NL impossible travel and 4 failures then success for kwabena.mensah from 203.0.113.66 recovered",
     "redhat_initial_access": "entra_initial_access_compromise_lead reconstructs 4 failures from 203.0.113.66 beginning 2026-07-14T08:30:11Z, success at 08:43:15Z, baseline 198.51.100.20/Ghana and device change; the BEC chain carries these indexes and explicitly notes logs cannot prove how the password was first obtained",
-    "quiet_identity_session_reuse_writeup": "Hunt 08 public writeup pattern implemented as entra_session_token_reuse_expansion: one sessionId expanding across 3+ applications is preserved with application count/list, single-factor status, CA statuses, incoming token types and record indexes; validation fixture reproduces the public 005d431a session across 5 apps from 103.69.224.136"
+    "quiet_identity_session_reuse_writeup": "Hunt 08 public writeup pattern implemented as entra_session_token_reuse_expansion: one sessionId expanding across 3+ applications is preserved with application count/list, single-factor status, CA statuses, incoming token types and record indexes; validation fixture reproduces the public 005d431a session across 5 apps from 103.69.224.136",
+    "foci_token_reuse": "entra_foci_token_reuse_lead implemented: refreshToken/PRT evidence plus appId/resourceId fan-out across 2+ clients/resources is classified separately from generic same-session SSO expansion; validation reproduces five client/resource transitions under the public Hunt-style session"
   },
   "validated_capabilities": [
     "Graph signIn JSON arrays and value-wrapped exports",
@@ -42,7 +43,9 @@
     "baseline sign-in IP/country/device comparison",
     "credential-attack evidence linkage in BEC chains",
     "session/token reuse cross-application expansion detection",
-    "sessionId, incoming token type and Conditional Access status preservation"
+    "sessionId, incoming token type and Conditional Access status preservation",
+    "FOCI/token-family reuse leads",
+    "appId/resourceId/tokenIssuer/home-account preservation"
   ],
   "manual_handoff_properties": [
     "record index/line",

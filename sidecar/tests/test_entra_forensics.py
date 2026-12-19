@@ -109,6 +109,9 @@ class EntraForensicsTests(unittest.TestCase):
                 "appDisplayName": app,
                 "authenticationRequirement": "singleFactorAuthentication",
                 "conditionalAccessStatus": "notApplied",
+                "appId": f"client-app-{index}",
+                "resourceId": f"resource-{index}",
+                "incomingTokenType": "refreshToken",
             })
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "session.json"
@@ -120,6 +123,10 @@ class EntraForensicsTests(unittest.TestCase):
             self.assertTrue(row["single_factor_authentication"])
             self.assertIn("notApplied", row["conditional_access_statuses"])
             self.assertIn("not proof", row["manual_next_step"])
+            foci = next(row for row in rows if row["kind"] == "entra_foci_token_reuse_lead")
+            self.assertEqual(len(foci["app_ids"]), 5)
+            self.assertEqual(foci["session_id"], "005d431a-380b-1f5e-e554-16d5010dc28e")
+            self.assertIn("not proof", foci["manual_next_step"])
 
     def test_file_detection_and_cloud_scan_integration(self):
         if not PHOENIX.exists():

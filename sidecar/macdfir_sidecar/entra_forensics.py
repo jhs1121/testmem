@@ -211,7 +211,12 @@ def signin_row(record: dict[str, Any], path: Path, root: Path, index: int, line:
         "user_display_name": record.get("userDisplayName", ""),
         "user_id": record.get("userId", ""),
         "app_display_name": record.get("appDisplayName", ""),
+        "app_id": record.get("appId", ""),
         "resource_display_name": record.get("resourceDisplayName", ""),
+        "resource_id": record.get("resourceId", ""),
+        "token_issuer_type": record.get("tokenIssuerType", ""),
+        "home_account_id": record.get("homeAccountId", ""),
+        "original_request_id": record.get("originalRequestId", ""),
         "ip_address": record.get("ipAddress", ""),
         "client_app_used": client,
         "user_agent": record.get("userAgent", ""),
@@ -418,6 +423,28 @@ def analyze_entra_signin_file(path: Path, root: Path) -> list[dict[str, Any]]:
             "answer_candidate": f"session {session_id} expanded to {len(apps)} apps from {ip}",
             "manual_next_step": "Same-session cross-application expansion is a token/session-reuse investigative lead, not proof of theft. Validate sessionId semantics, CA policy status, token type, device continuity and whether legitimate single-sign-on can explain the applications before containment.",
         })
+        token_text = " ".join(incoming_tokens).lower()
+        app_ids = sorted({str(row.get("app_id") or "") for row in events if row.get("app_id")})
+        resource_ids = sorted({str(row.get("resource_id") or "") for row in events if row.get("resource_id")})
+        foci_token_evidence = any(token in token_text for token in ("refreshtoken", "primaryrefreshtoken", "prt")) or any("refresh" in str(row.get("incoming_token_type") or "").lower() for row in events)
+        if foci_token_evidence and (len(app_ids) >= 2 or len(resource_ids) >= 2):
+            rows.append({
+                "kind": "entra_foci_token_reuse_lead",
+                "severity": "critical",
+                "timestamp": min(str(row.get("timestamp") or "") for row in events),
+                "user_principal_name": user,
+                "ip_address": ip,
+                "session_id": session_id,
+                "application_count": len(apps),
+                "applications": apps,
+                "app_ids": app_ids,
+                "resource_ids": resource_ids,
+                "incoming_token_types": incoming_tokens,
+                "record_indexes": [row.get("record_index") for row in sorted(events, key=lambda item: item.get("timestamp", ""))[:100]],
+                "source_file": str(path),
+                "answer_candidate": f"possible FOCI refresh-token reuse across {len(app_ids) or len(resource_ids)} clients/resources",
+                "manual_next_step": "FOCI/token-family reuse is a specialized hypothesis. Validate incomingTokenType, appId/resourceId transitions, device/session continuity and Microsoft token semantics; ordinary SSO can also span applications and is not proof of token theft.",
+            })
     failure_events = []
     success_events = []
     for row in normalized:
@@ -513,7 +540,7 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
     for row in bursts[:50]:
         lines.append(f"- `{row.get('timestamp')}` `{row.get('user_principal_name')}` `{row.get('ip_address')}` failures `{row.get('failure_count')}` kind `{row.get('kind')}`")
     handoff.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "initial_access_rows": sum(1 for row in rows if row.get("kind") == "entra_initial_access_compromise_lead"), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "session_reuse_rows": sum(1 for row in rows if row.get("kind") == "entra_session_token_reuse_expansion"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
+    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "initial_access_rows": sum(1 for row in rows if row.get("kind") == "entra_initial_access_compromise_lead"), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "session_reuse_rows": sum(1 for row in rows if row.get("kind") == "entra_session_token_reuse_expansion"), "foci_token_reuse_rows": sum(1 for row in rows if row.get("kind") == "entra_foci_token_reuse_lead"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
 
 DIRECTORY_CRITICAL_OPERATIONS = {
     "add service principal credentials", "add owner to service principal", "add owner to application",
