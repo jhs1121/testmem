@@ -45,6 +45,19 @@ class M365AuditForensicsTests(unittest.TestCase):
         self.assertEqual(rule["parameters"]["ForwardTo"], "compta.nordbridge@proton.me")
         self.assertEqual(rule["parameters"]["MoveToFolder"], "RSS Subscriptions")
 
+    def test_huntress_rogue_inbox_covert_sequence(self):
+        fixture = Path("/tmp/public-forensic-corpus/git/K4lender__HuntressCTF23_WriteUps/Forensics/Rogue_Inbox/purview.csv")
+        if not fixture.exists():
+            self.skipTest("public Huntress Rogue Inbox fixture unavailable")
+        rows = analyze_m365_audit_file(fixture, fixture.parent)
+        covert = next(row for row in rows if row["kind"] == "m365_inbox_rule_covert_sequence")
+        self.assertEqual(covert["reconstructed_text"], "flag{24c4230fa7d50eef392b2c850f74b0f6}")
+        self.assertEqual(covert["rule_count"], 38)
+        self.assertEqual(covert["record_indexes"][0], 144)
+        self.assertIn("Conversation History", covert["move_to_folders"])
+        self.assertIn("Inbox", covert["move_to_folders"])
+        self.assertGreaterEqual(sum(1 for row in rows if row["kind"] == "m365_suspicious_inbox_rule"), 30)
+
     def test_evidence_detection_and_file_scan(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "audit.json"

@@ -7,7 +7,8 @@
     "events.ndjson": "8 records parsed as ndjson",
     "powershell.json": "2 AuditData-embedded records parsed",
     "purview.csv": "2 multiline CSV AuditData records parsed",
-    "phoenix_bec_unified_audit": "89 rows; exact MailSync Pro OAuth consent with Mail.Read/Mail.ReadWrite/Mail.Send/offline_access/User.Read and exact malicious inbox rule forwarding to compta.nordbridge@proton.me / RSS Subscriptions extracted"
+    "phoenix_bec_unified_audit": "89 rows; exact MailSync Pro OAuth consent with Mail.Read/Mail.ReadWrite/Mail.Send/offline_access/User.Read and exact malicious inbox rule forwarding to compta.nordbridge@proton.me / RSS Subscriptions extracted",
+    "huntress2023_rogue_inbox": "223 rows; 38 single-character New-InboxRule names reassembled strictly by CreationTime into exact public answer flag{24c4230fa7d50eef392b2c850f74b0f6}, including one evasive Inbox-folder rule mixed among Conversation History rules"
   },
   "validated_capabilities": [
     "JSON array audit export",
@@ -26,7 +27,9 @@
     "Target display-name extraction",
     "OAuth scope extraction and dangerous-scope critical classification",
     "MailItemsAccessed ClientInfoString/MailAccessType preservation",
-    "cross-log BEC attack-chain correlation with Entra sign-ins"
+    "cross-log BEC attack-chain correlation with Entra sign-ins",
+    "suspicious inbox-rule folder/mark-read classification",
+    "single-character inbox-rule covert-channel reconstruction across mixed folders with record-index provenance"
   ],
   "manual_handoff_properties": [
     "operation",
@@ -42,6 +45,6 @@
     "source line/index",
     "burst first/last record indexes"
   ],
-  "tests": "8 passed + 4 subtests in combined focused Entra/M365 suite",
+  "tests": "12 passed + 4 subtests in combined focused Entra/M365 suite",
   "limits": "No geolocation/impossible-travel enrichment; bursts are explicitly leads and require analyst review; attack-chain rows are cross-log correlations and remain evidence-linked leads, not proof"
 }

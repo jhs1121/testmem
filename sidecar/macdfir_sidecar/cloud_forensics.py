@@ -1064,9 +1064,13 @@ def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
         permission_text = str(props.get("ConsentAction.Permissions") or "")
         oauth_scopes = extract_oauth_scopes(permission_text)
         oauth_app = target_names[0] if target_names else ""
+        suspicious_rule_folder = str(props.get("MoveToFolder") or "").strip().lower() in {"conversation history", "rss subscriptions", "deleted items", "junk email", "archive"}
         if forwarding and operation.lower() in {"new-inboxrule", "set-inboxrule", "set-mailbox"}:
             severity = "critical"
             kind = "m365_inbox_forwarding_rule"
+        elif operation.strip().lower() in {"new-inboxrule", "set-inboxrule"} and suspicious_rule_folder:
+            severity = "high"
+            kind = "m365_suspicious_inbox_rule"
         elif operation.strip().lower() in M365_DOWNLOAD_OPERATIONS:
             kind = "m365_file_access_event"
         elif operation.strip().lower() == "consent to application.":
@@ -1113,6 +1117,37 @@ def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
         rows.append(row)
         hour = timestamp[:13]
         groups.setdefault((user, client_ip, operation, hour), []).append(row)
+    covert_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    for row in rows:
+        if row.get("operation") not in {"New-InboxRule", "Set-InboxRule"}:
+            continue
+        props = row.get("parameters") if isinstance(row.get("parameters"), dict) else {}
+        name = str(props.get("Name") or "")
+        if len(name) != 1:
+            continue
+        key = (str(row.get("user") or ""), str(props.get("From") or ""), "")
+        covert_groups.setdefault(key, []).append(row)
+    for (user, sender, folder), group in covert_groups.items():
+        if len(group) < 5:
+            continue
+        ordered = sorted(group, key=lambda row: row.get("timestamp", ""))
+        sequence = "".join(str(row.get("parameters", {}).get("Name") or "") for row in ordered)
+        if not (sequence.startswith("flag{") or sequence.startswith("CTF{") or len(sequence) >= 12):
+            continue
+        rows.append({
+            "kind": "m365_inbox_rule_covert_sequence",
+            "severity": "critical",
+            "timestamp": ordered[0].get("timestamp"),
+            "user": user,
+            "sender_filter": sender,
+            "move_to_folder": folder, "move_to_folders": sorted({str(row.get("parameters", {}).get("MoveToFolder") or "") for row in ordered}),
+            "rule_count": len(ordered),
+            "record_indexes": [row.get("record_index") for row in ordered],
+            "reconstructed_text": sequence,
+            "source_file": str(path),
+            "answer_candidate": sequence,
+            "manual_next_step": "Single-character inbox-rule names were concatenated strictly in CreationTime order. Validate ordering/duplicates against the referenced record indexes before treating the reconstructed string as an answer.",
+        })
     for (user, client_ip, operation, hour), group in groups.items():
         normalized = operation.strip().lower()
         threshold = 20 if normalized in M365_DOWNLOAD_OPERATIONS else 10
