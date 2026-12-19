@@ -820,7 +820,8 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     for consent in oauth_consents[:20]:
         user = str(consent.get("user") or "")
         ip = str(consent.get("client_ip") or "")
-        related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and ((row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst"})) or (ip and row.get("kind") == "entra_password_spray" and row.get("ip_address") == ip and user in row.get("target_users", [])))]
+        related_signins = [row for row in rows if str(row.get("kind", "")).startswith("entra_") and ((row.get("user_principal_name") == user and (not ip or row.get("ip_address") in {"", ip, row.get("attacker_ip")} or row.get("kind") in {"entra_impossible_travel_lead", "entra_success_after_failure_burst", "entra_initial_access_compromise_lead"})) or (ip and row.get("kind") == "entra_password_spray" and row.get("ip_address") == ip and user in row.get("target_users", [])))]
+        initial_access_rows = [row for row in related_signins if row.get("kind") == "entra_initial_access_compromise_lead"]
         related_rules = [row for row in rows if row.get("kind") == "m365_inbox_forwarding_rule" and row.get("user") == user]
         related_file_events = [row for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("user") == user and (row.get("source_file_name") or row.get("kind") in {"m365_file_access_event", "m365_sharing_event"})]
         forwarding_targets = {str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if isinstance(rule.get("parameters"), dict)}
@@ -837,6 +838,11 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
                 "oauth_scopes": consent.get("oauth_scopes"),
                 "forwarding_addresses": sorted({str(rule.get("parameters", {}).get("ForwardTo") or rule.get("parameters", {}).get("ForwardingSmtpAddress") or "") for rule in related_rules if rule.get("parameters")}),
                 "related_entra_record_indexes": [row.get("record_index") for row in related_signins[:50]],
+                "initial_access_record_indexes": sorted({idx for row in initial_access_rows[:20] for idx in ([row.get("success_record_index")] + list(row.get("failure_record_indexes") or [])) if idx}),
+                "initial_access_failures": sum(int(row.get("failure_count") or 0) for row in initial_access_rows),
+                "initial_access_first_time": min((str(row.get("first_failure_time") or "") for row in initial_access_rows), default=""),
+                "baseline_signin_ips": sorted({str(row.get("baseline_ip") or "") for row in initial_access_rows if row.get("baseline_ip")}),
+                "device_changed_from_baseline": any(bool(row.get("device_changed_from_baseline")) for row in initial_access_rows),
                 "related_inbox_rule_record_indexes": [row.get("record_index") for row in related_rules[:20]],
                 "related_file_event_record_indexes": [row.get("record_index") for row in related_file_events[:50]],
                 "file_names": sorted({str(row.get("source_file_name") or "") for row in related_file_events if row.get("source_file_name")}),

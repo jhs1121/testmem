@@ -11,7 +11,8 @@
     "phoenix_attack_summary": "summary answers core pivot questions: dominant error 50126, top IP 102.89.47.13, 8 targets, spray start 2026-10-12T08:10:00Z, sole suspected compromise a.martin@nordbridge.fr at 08:33 from attacker IP",
     "atlantiraptor_directory_audits": "12 directory audit records parsed; Global Administrator assignment, service-principal credential addition, conditional-access weakening and federation change classified critical",
     "irmind_directory_audit_diagnostic": "diagnostic NDJSON properties unwrapped; Add service principal credentials actor analyst@example.invalid / 203.0.113.77 and KeyDescription synthetic-key preserved",
-    "redhat_bec_custom_csv": "custom CSV schema parsed; GH→NL impossible travel and 4 failures then success for kwabena.mensah from 203.0.113.66 recovered"
+    "redhat_bec_custom_csv": "custom CSV schema parsed; GH→NL impossible travel and 4 failures then success for kwabena.mensah from 203.0.113.66 recovered",
+    "redhat_initial_access": "entra_initial_access_compromise_lead reconstructs 4 failures from 203.0.113.66 beginning 2026-07-14T08:30:11Z, success at 08:43:15Z, baseline 198.51.100.20/Ghana and device change; the BEC chain carries these indexes and explicitly notes logs cannot prove how the password was first obtained"
   },
   "validated_capabilities": [
     "Graph signIn JSON arrays and value-wrapped exports",
@@ -35,7 +36,10 @@
     "external guest/dynamic group/password-security-info audit leads",
     "device-code authentication flow sign-in classification",
     "custom CSV Date/UserPrincipalName/IPAddress/Status normalization",
-    "four-failure same-IP success burst detection"
+    "four-failure same-IP success burst detection",
+    "initial-access compromise lead generation",
+    "baseline sign-in IP/country/device comparison",
+    "credential-attack evidence linkage in BEC chains"
   ],
   "manual_handoff_properties": [
     "record index/line",
@@ -51,6 +55,6 @@
     "paired impossible-travel record references",
     "burst failure/success record indexes"
   ],
-  "tests": "15 passed + 4 subtests in combined focused cloud suite",
+  "tests": "10 passed in focused Entra/message-trace suite",
   "limits": "Impossible travel is explicitly heuristic because VPN/egress/incomplete geolocation can cause false positives; parser does not prove downstream mailbox access without Unified Audit correlation; suspected compromise excludes benign same-user corporate-IP successes and requires attacker-IP success or failure-burst-linked success; directory audit high severity is investigation priority, not proof of malicious intent"
 }

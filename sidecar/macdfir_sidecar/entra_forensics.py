@@ -307,6 +307,47 @@ def analyze_entra_signin_file(path: Path, root: Path) -> list[dict[str, Any]]:
             "answer_candidate": f"{len(failures)} failures then success for {user} from {ip}" if success else f"{len(failures)} failures for {user} from {ip}",
             "manual_next_step": "Failure bursts followed by success are strong investigation leads, but verify whether failures are password errors, MFA denial/interruption, client misconfiguration or conditional access blocks using exact errorCode/failureReason.",
         })
+        if success:
+            first_failure_time = min(parse_time(row.get("timestamp")) for row in failures if parse_time(row.get("timestamp")))
+            prior_successes = []
+            for candidate in normalized:
+                if candidate.get("user_principal_name") != user:
+                    continue
+                try:
+                    if int(candidate.get("error_code") or 0) != 0:
+                        continue
+                except Exception:
+                    continue
+                candidate_time = parse_time(candidate.get("timestamp"))
+                if candidate_time and first_failure_time and candidate_time < first_failure_time:
+                    prior_successes.append(candidate)
+            baseline = sorted(prior_successes, key=lambda row: row.get("timestamp", ""))[-1] if prior_successes else {}
+            success_device = success.get("device_detail") if isinstance(success.get("device_detail"), dict) else {}
+            baseline_device = baseline.get("device_detail") if isinstance(baseline.get("device_detail"), dict) else {}
+            device_changed = bool(success_device and baseline_device and success_device != baseline_device)
+            rows.append({
+                "kind": "entra_initial_access_compromise_lead",
+                "severity": "critical",
+                "timestamp": success.get("timestamp"),
+                "user_principal_name": user,
+                "attacker_ip": ip,
+                "attacker_country": success.get("country"),
+                "attacker_device": success_device,
+                "failure_count": len(failures),
+                "first_failure_time": iso(first_failure_time) if first_failure_time else failures[0].get("timestamp"),
+                "failure_record_indexes": [row.get("record_index") for row in failures[:50]],
+                "success_record_index": success.get("record_index"),
+                "baseline_ip": baseline.get("ip_address", ""),
+                "baseline_country": baseline.get("country", ""),
+                "baseline_device": baseline_device,
+                "baseline_record_index": baseline.get("record_index", ""),
+                "ip_changed_from_baseline": bool(baseline.get("ip_address") and baseline.get("ip_address") != ip),
+                "country_changed_from_baseline": bool(baseline.get("country") and baseline.get("country") != success.get("country")),
+                "device_changed_from_baseline": device_changed,
+                "source_file": str(path),
+                "answer_candidate": f"{user} compromised from {ip} at {success.get('timestamp')}",
+                "manual_next_step": "This is the strongest sign-in-only initial-access lead: repeated failures from one IP followed by success that differs from the user's baseline. Logs do not reveal how the password was originally obtained; distinguish password guessing/phishing/reuse only if error codes, auth details or external evidence support it.",
+            })
     spray_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for row in normalized:
         try:
@@ -431,7 +472,7 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
     for row in bursts[:50]:
         lines.append(f"- `{row.get('timestamp')}` `{row.get('user_principal_name')}` `{row.get('ip_address')}` failures `{row.get('failure_count')}` kind `{row.get('kind')}`")
     handoff.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
+    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "initial_access_rows": sum(1 for row in rows if row.get("kind") == "entra_initial_access_compromise_lead"), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
 
 DIRECTORY_CRITICAL_OPERATIONS = {
     "add service principal credentials", "add owner to service principal", "add owner to application",
