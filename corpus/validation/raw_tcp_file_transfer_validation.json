@@ -1,0 +1,10 @@
+{
+  "source": "tinhatinh/CTFWU CDCTF 2026 diggity-network public fixture network_traffic_with_a_flag_in_there.pcapng",
+  "validated": [
+    "Raw non-HTTP TCP streams are sequence-reassembled and scanned for file magic at the stream start even when no HTTP/TLS protocol layer exists.",
+    "PNG/JPEG/ZIP/PDF/gzip/SQLite/GIF/RIFF/7z/RAR/ELF/PE candidates are exported byte-exactly with endpoints, packet indexes/counts, stream truncation, magic offset, boundary method, size and SHA256.",
+    "The public 59-frame netcat PNG transfer was reconstructed as 98,061 bytes across 30 payloads with SHA256 540817516af01796883ddd5a2cc490e012422cc17d3698ba60c51ae1247fb689, byte-identical to the writeup reference recovered_flag.png.",
+    "Manual visual/content inspection remains explicit: the product supplies the exact PNG intermediate rather than claiming automated transcription of the handwritten flag."
+  ],
+  "tests": "Public diggity-network end-to-end test: 1 passed in network-tools environment."
+}

@@ -5647,6 +5647,119 @@ def analyze_krp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]
     return rows
 
 
+RAW_TCP_FILE_MAGICS: list[tuple[bytes, str, str]] = [
+    (b"\x89PNG\r\n\x1a\n", "png", ".png"),
+    (b"\xff\xd8\xff", "jpeg", ".jpg"),
+    (b"PK\x03\x04", "zip", ".zip"),
+    (b"%PDF-", "pdf", ".pdf"),
+    (b"\x1f\x8b\x08", "gzip", ".gz"),
+    (b"SQLite format 3\x00", "sqlite", ".sqlite"),
+    (b"GIF87a", "gif", ".gif"),
+    (b"GIF89a", "gif", ".gif"),
+    (b"RIFF", "riff", ".bin"),
+    (b"7z\xbc\xaf\x27\x1c", "7z", ".7z"),
+    (b"Rar!\x1a\x07", "rar", ".rar"),
+    (b"\x7fELF", "elf", ".elf"),
+    (b"MZ", "pe", ".exe"),
+]
+
+
+def raw_tcp_magic(data: bytes, scan_bytes: int = 4) -> tuple[str, str, int]:
+    for magic, kind, extension in RAW_TCP_FILE_MAGICS:
+        offset = data[:scan_bytes + len(magic)].find(magic)
+        if 0 <= offset < scan_bytes:
+            return kind, extension, offset
+    return "", "", -1
+
+
+def raw_tcp_format_extent(data: bytes, offset: int, kind: str) -> int:
+    remaining = len(data) - offset
+    if kind == "png":
+        end = data.find(b"IEND", offset + 8)
+        if end >= 0:
+            return min(remaining, end + 8 - offset)
+    elif kind == "jpeg":
+        end = data.find(b"\xff\xd9", offset + 2)
+        if end >= 0:
+            return min(remaining, end + 2 - offset)
+    elif kind == "zip":
+        end = data.find(b"PK\x05\x06", offset + 4)
+        if end >= 0 and end + 22 <= len(data):
+            comment = int.from_bytes(data[end + 20:end + 22], "little")
+            return min(remaining, end + 22 + comment - offset)
+    elif kind == "gzip":
+        try:
+            decoder = zlib.decompressobj(31)
+            chunk = data[offset:]
+            decoder.decompress(chunk)
+            consumed = len(chunk) - len(decoder.unused_data)
+            if consumed > 10:
+                return min(remaining, consumed)
+        except Exception:
+            pass
+    elif kind == "pdf":
+        end = data.rfind(b"%%EOF")
+        if end >= offset:
+            line_end = data.find(b"\n", end)
+            return min(remaining, (line_end + 1 if line_end >= 0 else end + 5) - offset)
+    return remaining
+
+
+def analyze_raw_tcp_file_transfers(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None, max_exports: int = 80, max_bytes: int = 200 * 1024 * 1024) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    total_bytes = 0
+    export_dir = object_dir / "raw_tcp_files" if object_dir is not None else None
+    for key, directions in tcp_streams.items():
+        assembled: dict[tuple[Any, ...], tuple[bytes, bool, str, list[dict[str, Any]]]] = {}
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            first_seen = min((item["timestamp"] for item in segments), default="")
+            assembled[direction] = (data, truncated, first_seen, segments)
+        for direction, (data, truncated, first_seen, segments) in assembled.items():
+            if len(data) < 32 or len(rows) >= max_exports or total_bytes >= max_bytes:
+                continue
+            kind, extension, magic_offset = raw_tcp_magic(data[:4096])
+            if not kind or magic_offset < 0:
+                continue
+            extent = raw_tcp_format_extent(data, magic_offset, kind)
+            payload = data[magic_offset:magic_offset + extent]
+            if len(payload) < 32:
+                continue
+            indexes = [int(item.get("index") or 0) for item in segments if item.get("index")]
+            digest = hashlib.sha256(payload).hexdigest()
+            src, sport, dst, dport = direction
+            export_path = ""
+            if export_dir is not None and total_bytes + len(payload) <= max_bytes:
+                export_dir.mkdir(parents=True, exist_ok=True)
+                safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{src}-{sport}-to-{dst}-{dport}-{digest[:12]}")[:160] + extension
+                target = export_dir / safe
+                if not target.exists():
+                    target.write_bytes(payload)
+                export_path = str(target)
+                total_bytes += len(payload)
+            rows.append({
+                "kind": "raw_tcp_file_transfer",
+                "timestamp": first_seen,
+                "src": src,
+                "sport": sport,
+                "dst": dst,
+                "dport": dport,
+                "stream_truncated": truncated,
+                "file_type": kind,
+                "magic_offset_in_stream": magic_offset,
+                "stream_bytes": len(data),
+                "exported_bytes": len(payload),
+                "sha256": digest,
+                "packet_index_start": min(indexes) if indexes else "",
+                "packet_index_end": max(indexes) if indexes else "",
+                "packet_count": len(indexes),
+                "export_path": export_path,
+                "boundary_method": "format-aware-end" if len(payload) < len(data) - magic_offset else "stream-end",
+                "manual_next_step": "Raw TCP payloads were sequence-reassembled and a file-magic-bearing export was carved without assuming HTTP/TLS. Open the exported file manually for visual/content inspection; validate gaps/retransmissions, stream truncation and format end boundaries before treating it as the complete original file.",
+            })
+    return rows
+
+
 SIP_METHODS = {"INVITE", "ACK", "BYE", "CANCEL", "REGISTER", "OPTIONS", "MESSAGE", "INFO", "SUBSCRIBE", "NOTIFY", "REFER"}
 
 
@@ -8484,6 +8597,10 @@ def main() -> int:
         if len(decoded) >= 8:
             syn_indicators.append({"timestamp": row.get("timestamp", ""), "type": "syn_burst_covert_channel", "severity": "high" if flag_match else "medium", "src": row.get("src", ""), "decoded_text": decoded, "burst_count": row.get("burst_count"), "destination_count": row.get("destination_count"), "answer_candidate": flag_match.group(0) if flag_match else "", "evidence": "Pure TCP SYN retransmission burst lengths decode as ASCII in chronological order"})
     transactions, indicators, stream_stats, webshell_decoded_rows = analyze_http_streams(tcp_streams, output_dir / "http_objects")
+    raw_tcp_file_rows = analyze_raw_tcp_file_transfers(tcp_streams, output_dir / "raw_tcp_file_objects")
+    if raw_tcp_file_rows:
+        write_jsonl(output_dir / "network_raw_tcp_files.jsonl", raw_tcp_file_rows)
+    stream_stats["raw_tcp_file_transfers"] = len(raw_tcp_file_rows)
     indicators.extend(syn_indicators)
     identity_rows = []
     for transaction in transactions:
@@ -9027,6 +9144,15 @@ def main() -> int:
             if object_path.is_file() and object_path.stat().st_size <= 20 * 1024 * 1024:
                 try:
                     decoded_sources.append({"kind": "http_object", "file_name": object_path.name, "payload": object_path.read_bytes()})
+                except OSError:
+                    pass
+    for raw_file_row in raw_tcp_file_rows:
+        export_value = str(raw_file_row.get("export_path") or "")
+        if export_value:
+            export_path = Path(export_value)
+            if export_path.is_file() and export_path.stat().st_size <= 20 * 1024 * 1024:
+                try:
+                    decoded_sources.append({"kind": "raw_tcp_file_transfer", "file_name": export_path.name, "src": raw_file_row.get("src"), "dst": raw_file_row.get("dst"), "timestamp": raw_file_row.get("timestamp"), "payload": export_path.read_bytes()})
                 except OSError:
                     pass
     indexed_dns: dict[int, str] = {}
