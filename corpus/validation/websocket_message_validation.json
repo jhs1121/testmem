@@ -1,0 +1,11 @@
+{
+  "source": "Public fnet tests/data/websocket.pcap fixture.",
+  "validated": [
+    "HTTP Upgrade detection and post-handshake WebSocket frame parsing from reassembled TCP streams.",
+    "Client mask removal, text/binary/control opcodes, FIN/continuation fragmentation, ping frames and server unmasked messages.",
+    "permessage-deflate RSV1 payloads inflated using raw DEFLATE with RFC7692 trailing empty-block restoration while preserving pre-decompression wire payload exports.",
+    "Public fixture recovered exact flag{ws_text}, bin:flag{ws_fragment}, compressed flag{ws_deflate}, and server welcome text.",
+    "Rows preserve endpoints, packet timestamps, opcode, masking, compression, wire/body hashes, fragmentation count, truncation status, byte-exact exports and analyst continuation caveats."
+  ],
+  "tests": "test_network_websocket.py: 1 passed in network-tools environment."
+}

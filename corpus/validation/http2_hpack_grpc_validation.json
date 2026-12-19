@@ -1,0 +1,11 @@
+{
+  "source": "Public fnet tests/data/http2_deep.pcap fixture.",
+  "validated": [
+    "HTTP/2 client preface detection and frame parsing across both directions of two independent TCP connections.",
+    "HPACK static/dynamic decoding via the pure-Python hpack dependency, including request paths, authority, authorization, response status, cookies and gRPC headers.",
+    "DATA frames concatenated per stream and direction with byte-exact wire exports, SHA256, stream IDs, endpoints and truncation/HPACK manual caveats.",
+    "gRPC compressed-flag plus exact-length envelopes are unwrapped only when validated; protobuf message bytes remain available for manual decoding.",
+    "Public fixture recovered exact flag{http2_deep}, flag{http2_body}, flag{http2_response}, and flag{grpc}."
+  ],
+  "tests": "test_network_http2.py: 1 passed in network-tools environment."
+}

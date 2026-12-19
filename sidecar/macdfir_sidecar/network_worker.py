@@ -34,6 +34,11 @@ from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
 from scapy.layers.l2 import Ether
 
 try:
+    from hpack import Decoder as HpackDecoder
+except Exception:
+    HpackDecoder = None
+
+try:
     from .ad_forensics import analyze_timeroasting, parse_mssntp_event
 except ImportError:
     from ad_forensics import analyze_timeroasting, parse_mssntp_event
@@ -4746,6 +4751,291 @@ def export_encrypted_udp_streams(udp_streams: dict[tuple[Any, ...], dict[tuple[A
     return rows
 
 
+HTTP2_PREFACE = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
+HTTP2_FRAME_TYPES = {
+    0: "DATA", 1: "HEADERS", 2: "PRIORITY", 3: "RST_STREAM", 4: "SETTINGS",
+    5: "PUSH_PROMISE", 6: "PING", 7: "GOAWAY", 8: "WINDOW_UPDATE", 9: "CONTINUATION",
+}
+
+
+def http2_strip_padding(payload: bytes, flags: int) -> bytes:
+    if not flags & 0x8 or not payload:
+        return payload
+    pad_len = payload[0]
+    if pad_len >= len(payload):
+        return b""
+    return payload[1:len(payload) - pad_len]
+
+
+def parse_http2_direction(data: bytes, src: str, sport: int, dst: str, dport: int, timestamp: str, require_preface: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    preface_at = data.find(HTTP2_PREFACE)
+    if require_preface and preface_at < 0:
+        return [], {"valid": False}
+    pos = preface_at + len(HTTP2_PREFACE) if preface_at >= 0 else 0
+    events: list[dict[str, Any]] = []
+    stats: dict[str, Any] = {"valid": False, "preface": preface_at >= 0, "frames": 0, "malformed_frames": 0, "truncated": False}
+    decoder = HpackDecoder() if HpackDecoder is not None else None
+    pending_header = b""
+    pending_stream = 0
+    while pos + 9 <= len(data):
+        length = int.from_bytes(data[pos:pos + 3], "big")
+        frame_type = data[pos + 3]
+        flags = data[pos + 4]
+        stream_id = int.from_bytes(data[pos + 5:pos + 9], "big") & 0x7fffffff
+        pos += 9
+        if pos + length > len(data):
+            stats["truncated"] = True
+            break
+        payload = data[pos:pos + length]
+        pos += length
+        stats["frames"] += 1
+        if frame_type not in HTTP2_FRAME_TYPES or length > 16 * 1024 * 1024:
+            stats["malformed_frames"] += 1
+            if stats["malformed_frames"] > 4 and not events:
+                return [], stats
+            continue
+        if frame_type == 1:
+            block = http2_strip_padding(payload, flags)
+            if flags & 0x20 and len(block) >= 5:
+                block = block[5:]
+            pending_header = block
+            pending_stream = stream_id
+            if flags & 0x4 and pending_header:
+                headers = []
+                error = ""
+                if decoder is not None:
+                    try:
+                        headers = [(str(name), str(value)) for name, value in decoder.decode(pending_header)]
+                    except Exception as exc:
+                        error = str(exc)[:240]
+                else:
+                    error = "hpack dependency unavailable"
+                events.append({"kind": "http2_headers", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": timestamp, "stream_id": stream_id, "headers": headers, "header_count": len(headers), "end_stream": bool(flags & 0x1), "hpack_error": error})
+                pending_header = b""
+        elif frame_type == 9 and pending_header and stream_id == pending_stream:
+            pending_header += payload
+            if flags & 0x4:
+                headers = []
+                error = ""
+                if decoder is not None:
+                    try:
+                        headers = [(str(name), str(value)) for name, value in decoder.decode(pending_header)]
+                    except Exception as exc:
+                        error = str(exc)[:240]
+                else:
+                    error = "hpack dependency unavailable"
+                events.append({"kind": "http2_headers", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": timestamp, "stream_id": stream_id, "headers": headers, "header_count": len(headers), "end_stream": bool(flags & 0x1), "hpack_error": error, "continued": True})
+                pending_header = b""
+        elif frame_type == 0:
+            body = http2_strip_padding(payload, flags)
+            if body:
+                events.append({"kind": "http2_data_frame", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": timestamp, "stream_id": stream_id, "payload": body, "data_bytes": len(body), "end_stream": bool(flags & 0x1)})
+        elif frame_type in {3, 4, 6, 7, 8}:
+            events.append({"kind": "http2_control_frame", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": timestamp, "stream_id": stream_id, "frame_type": HTTP2_FRAME_TYPES.get(frame_type, str(frame_type)), "flags": flags, "payload_sha256": hashlib.sha256(payload).hexdigest() if payload else "", "payload_bytes": len(payload)})
+    if pos < len(data) and len(data) - pos >= 9:
+        stats["truncated"] = True
+    stats["valid"] = bool(events) and stats["frames"] >= 1 and (stats["preface"] or stats["malformed_frames"] == 0)
+    return events, stats
+
+
+def parse_websocket_frames(data: bytes) -> tuple[list[dict[str, Any]], bool, int]:
+    header_end = data.find(b"\r\n\r\n")
+    if header_end < 0:
+        return [], False, 0
+    pos = header_end + 4
+    frames: list[dict[str, Any]] = []
+    incomplete = False
+    consumed = pos
+    while pos + 2 <= len(data):
+        first = data[pos]
+        second = data[pos + 1]
+        fin = bool(first & 0x80)
+        rsv1 = bool(first & 0x40)
+        opcode = first & 0x0f
+        masked = bool(second & 0x80)
+        length = second & 0x7f
+        cursor = pos + 2
+        if length == 126:
+            if cursor + 2 > len(data):
+                incomplete = True
+                break
+            length = int.from_bytes(data[cursor:cursor + 2], "big")
+            cursor += 2
+        elif length == 127:
+            if cursor + 8 > len(data):
+                incomplete = True
+                break
+            length = int.from_bytes(data[cursor:cursor + 8], "big")
+            cursor += 8
+        mask_key = b""
+        if masked:
+            if cursor + 4 > len(data):
+                incomplete = True
+                break
+            mask_key = data[cursor:cursor + 4]
+            cursor += 4
+        if length > 64 * 1024 * 1024:
+            incomplete = True
+            break
+        if cursor + length > len(data):
+            incomplete = True
+            break
+        payload = data[cursor:cursor + length]
+        if masked:
+            payload = bytes(value ^ mask_key[index % 4] for index, value in enumerate(payload))
+        if opcode not in {0, 1, 2, 8, 9, 10}:
+            break
+        frames.append({"fin": fin, "rsv1": rsv1, "opcode": opcode, "masked": masked, "payload": payload, "frame_offset": pos, "wire_bytes": cursor + length - pos})
+        pos = cursor + length
+        consumed = pos
+    return frames, incomplete, consumed
+
+
+def websocket_inflate(payload: bytes) -> tuple[bytes, str]:
+    candidate = payload if payload.endswith(b"\x00\x00\xff\xff") else payload + b"\x00\x00\xff\xff"
+    try:
+        inflater = zlib.decompressobj(-zlib.MAX_WBITS)
+        plain = inflater.decompress(candidate, 64 * 1024 * 1024)
+        plain += inflater.flush()
+        if plain:
+            return plain, "permessage-deflate-inflated"
+    except Exception:
+        pass
+    return b"", "permessage-deflate-inflate-failed"
+
+
+def analyze_websocket_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    export_dir = output_dir / "websocket_messages"
+    exported = 0
+    for connection_key, directions in tcp_streams.items():
+        upgrade_seen = False
+        for direction, segments in directions.items():
+            assembled, _truncated = assemble_segments(segments)
+            if b"upgrade: websocket" in assembled[:8192].lower() or b"sec-websocket-key" in assembled[:8192].lower():
+                upgrade_seen = True
+                break
+        if not upgrade_seen:
+            continue
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments)
+            frames, incomplete, consumed = parse_websocket_frames(assembled)
+            if not frames:
+                continue
+            src, sport, dst, dport = direction
+            messages: list[dict[str, Any]] = []
+            current: dict[str, Any] | None = None
+            for frame in frames:
+                opcode = int(frame["opcode"])
+                if opcode in {1, 2}:
+                    if current:
+                        messages.append(current)
+                    current = {"opcode": opcode, "parts": [bytes(frame["payload"])], "frame_count": 1, "compressed": bool(frame["rsv1"]), "first_frame_offset": frame["frame_offset"]}
+                    if frame["fin"]:
+                        messages.append(current)
+                        current = None
+                elif opcode == 0 and current:
+                    current["parts"].append(bytes(frame["payload"]))
+                    current["frame_count"] += 1
+                    if frame["fin"]:
+                        messages.append(current)
+                        current = None
+                elif opcode in {8, 9, 10}:
+                    messages.append({"opcode": opcode, "parts": [bytes(frame["payload"])], "frame_count": 1, "compressed": False, "control": True, "first_frame_offset": frame["frame_offset"]})
+            if current:
+                messages.append(current)
+            for message_index, message in enumerate(messages):
+                payload = b"".join(message["parts"])
+                encoding = "plain"
+                body = payload
+                if message.get("compressed"):
+                    inflated, encoding = websocket_inflate(payload)
+                    if inflated:
+                        body = inflated
+                opcode = int(message["opcode"])
+                opcode_name = {0: "continuation", 1: "text", 2: "binary", 8: "close", 9: "ping", 10: "pong"}.get(opcode, str(opcode))
+                export_path = ""
+                if exported < 150 and payload and not message.get("control"):
+                    export_dir.mkdir(parents=True, exist_ok=True)
+                    safe = f"ws_{str(src).replace(':', '_')}_{sport}_to_{str(dst).replace(':', '_')}_{dport}_msg{message_index}.bin"
+                    candidate = export_dir / safe
+                    candidate.write_bytes(payload)
+                    export_path = str(candidate)
+                    exported += 1
+                row = {"kind": "websocket_message", "protocol": "WebSocket", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": segments[0].get("timestamp", ""), "message_index": message_index, "opcode": opcode, "opcode_name": opcode_name, "frame_count": message.get("frame_count", 1), "masked": any(frame.get("masked") for frame in frames), "compressed": bool(message.get("compressed")), "compression_result": encoding if message.get("compressed") else "", "wire_bytes": len(payload), "payload_bytes": len(body), "payload_sha256": hashlib.sha256(payload).hexdigest(), "body_sha256": hashlib.sha256(body).hexdigest(), "exported_path": export_path, "stream_truncated": truncated, "frame_parse_incomplete": incomplete, "connection_key": repr(connection_key), "manual_next_step": "WebSocket payloads are reassembled after HTTP Upgrade using TCP byte-stream order, frame FIN/opcode state, masking and permessage-deflate RSV1. Exported files preserve the original compressed/masked-decoded wire payload before decompression; review fragmentation, extensions negotiated in the Upgrade headers, capture truncation and control-frame interleaving before treating text as a complete application message."}
+                rows.append(row)
+                if body and opcode in {1, 2}:
+                    decoded_sources.append({"kind": f"websocket_{opcode_name}_message", "protocol": "WebSocket", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": row["timestamp"], "payload": body, "exported_path": export_path})
+    return rows, decoded_sources
+
+
+def analyze_http2_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    body_dir = output_dir / "http2_bodies"
+    exported = 0
+    for connection_key, directions in tcp_streams.items():
+        direction_events: dict[Any, list[dict[str, Any]]] = {}
+        direction_stats: dict[Any, dict[str, Any]] = {}
+        has_preface = False
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments)
+            if HTTP2_PREFACE in assembled:
+                has_preface = True
+        if not has_preface:
+            continue
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments)
+            src, sport, dst, dport = direction
+            events, stats = parse_http2_direction(assembled, str(src), int(sport), str(dst), int(dport), segments[0].get("timestamp", ""), require_preface=False)
+            if not stats.get("valid"):
+                continue
+            stats["stream_truncated"] = truncated
+            direction_events[direction] = events
+            direction_stats[direction] = stats
+        if not direction_events:
+            continue
+        connection_label = repr(connection_key)
+        for direction, events in direction_events.items():
+            src, sport, dst, dport = direction
+            grouped_data: dict[int, list[dict[str, Any]]] = defaultdict(list)
+            for event in events:
+                if event.get("kind") == "http2_data_frame":
+                    grouped_data[int(event.get("stream_id") or 0)].append(event)
+                    continue
+                row = {key: value for key, value in event.items() if key != "payload"}
+                row["connection_key"] = connection_label
+                rows.append(row)
+                if event.get("kind") == "http2_headers" and event.get("headers"):
+                    header_text = "\n".join(f"{name}: {value}" for name, value in event.get("headers", []))
+                    decoded_sources.append({"kind": "http2_header_block", "protocol": "HTTP2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": event.get("timestamp", ""), "stream_id": event.get("stream_id"), "payload": header_text.encode("utf-8", "replace")})
+            for stream_id, frames in sorted(grouped_data.items()):
+                payload = b"".join(bytes(event.get("payload") or b"") for event in frames)
+                if not payload:
+                    continue
+                body = payload
+                grpc_message = b""
+                grpc_wire_bytes = len(payload)
+                if len(payload) >= 5 and payload[0] in {0, 1}:
+                    declared = int.from_bytes(payload[1:5], "big")
+                    if declared == len(payload) - 5:
+                        grpc_message = payload[5:]
+                        body = grpc_message
+                export_path = ""
+                if exported < 100 and len(payload) <= 80 * 1024 * 1024:
+                    body_dir.mkdir(parents=True, exist_ok=True)
+                    safe = f"h2_{str(src).replace(':', '_')}_{sport}_to_{str(dst).replace(':', '_')}_{dport}_stream{stream_id}.bin"
+                    candidate = body_dir / safe
+                    candidate.write_bytes(payload)
+                    export_path = str(candidate)
+                    exported += 1
+                row = {"kind": "http2_stream_data", "protocol": "HTTP2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": frames[0].get("timestamp", ""), "stream_id": stream_id, "frame_count": len(frames), "wire_bytes": len(payload), "body_bytes": len(body), "grpc_framed": bool(grpc_message), "grpc_wire_bytes": grpc_wire_bytes if grpc_message else "", "sha256": hashlib.sha256(payload).hexdigest(), "exported_path": export_path, "end_stream": any(event.get("end_stream") for event in frames), "connection_key": connection_label, "manual_next_step": "HTTP/2 DATA frames are concatenated per direction and stream after TCP reassembly. HPACK state, padding, flow-control ordering and truncated captures should be reviewed before treating this as the complete application object; gRPC envelopes are unwrapped only when compressed-flag plus exact length framing validates."}
+                rows.append(row)
+                decoded_sources.append({"kind": "http2_data_body", "protocol": "HTTP2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": frames[0].get("timestamp", ""), "stream_id": stream_id, "payload": body, "exported_path": export_path})
+    return rows, decoded_sources
+
+
 def write_network_analyst_handoff(output_dir: Path, transactions: list[dict[str, Any]], decoded_rows: list[dict[str, Any]], indicators: list[dict[str, Any]], webshell_rows: list[dict[str, Any]], custom_control_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]] | None = None, kerberos_rows: list[dict[str, Any]] | None = None, vault_sync_rows: list[dict[str, Any]] | None = None, encrypted_stream_rows: list[dict[str, Any]] | None = None) -> None:
     """Write a compact handoff bundle for manual analyst continuation."""
     def rel(path_value: str) -> str:
@@ -8768,6 +9058,18 @@ def main() -> int:
     if rtp_rows:
         write_jsonl(output_dir / "network_rtp_media.jsonl", rtp_rows)
     stream_stats["rtp_media_streams"] = len(rtp_rows)
+    http2_rows, http2_decoded_sources = analyze_http2_streams(tcp_streams, output_dir)
+    if http2_rows:
+        write_jsonl(output_dir / "network_http2_streams.jsonl", http2_rows)
+    stream_stats["http2_stream_rows"] = len(http2_rows)
+    stream_stats["http2_header_blocks"] = sum(1 for row in http2_rows if row.get("kind") == "http2_headers")
+    stream_stats["http2_data_streams"] = sum(1 for row in http2_rows if row.get("kind") == "http2_stream_data")
+    websocket_rows, websocket_decoded_sources = analyze_websocket_streams(tcp_streams, output_dir)
+    if websocket_rows:
+        write_jsonl(output_dir / "network_websocket_messages.jsonl", websocket_rows)
+    stream_stats["websocket_messages"] = len(websocket_rows)
+    stream_stats["websocket_text_messages"] = sum(1 for row in websocket_rows if row.get("opcode") == 1)
+    stream_stats["websocket_compressed_messages"] = sum(1 for row in websocket_rows if row.get("compressed"))
     indicators.extend(syn_indicators)
     identity_rows = []
     for transaction in transactions:
@@ -8930,6 +9232,8 @@ def main() -> int:
     stream_stats["attack_indicators"] = len(indicators)
     decoded_sources: list[dict[str, Any]] = []
     decoded_sources.extend(webshell_decoded_rows)
+    decoded_sources.extend(http2_decoded_sources)
+    decoded_sources.extend(websocket_decoded_sources)
     decoded_sources.extend(dns_encoded_payloads)
     for row in syn_burst_rows:
         if row.get("kind") == "syn_burst_covert_channel_summary" and row.get("decoded_text"):
@@ -9804,6 +10108,12 @@ def main() -> int:
         "pcapng_decryption_secret_blocks": sum(1 for row in pcapng_metadata_rows if row.get("kind") == "pcapng_decryption_secrets"),
         "pcapng_comment_blocks": sum(1 for row in pcapng_metadata_rows if row.get("kind") == "pcapng_comment"),
         "tcp_streams": len(tcp_streams),
+        "http2_stream_rows": int(stream_stats.get("http2_stream_rows", 0)),
+        "http2_header_blocks": int(stream_stats.get("http2_header_blocks", 0)),
+        "http2_data_streams": int(stream_stats.get("http2_data_streams", 0)),
+        "websocket_messages": int(stream_stats.get("websocket_messages", 0)),
+        "websocket_text_messages": int(stream_stats.get("websocket_text_messages", 0)),
+        "websocket_compressed_messages": int(stream_stats.get("websocket_compressed_messages", 0)),
         "mssntp_events": len(mssntp_events),
         "dhcp_messages": len(dhcp_rows),
         "gtp_messages": len(gtp_rows),
