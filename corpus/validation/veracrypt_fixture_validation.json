@@ -1,0 +1,11 @@
+{
+  "source": "Public LovelyCarve encrypted-container fixtures at /tmp/public-forensic-corpus/git/gagami__LovelyCarve/src-tauri/tests/data/encrypted/; password/PIM are public test metadata (lovelycarve-test, PIM 1).",
+  "validated": [
+    "veracrypt.hc opened successfully through cryptsetup using the public password and PIM 1, producing a controlled byte-for-byte decrypted-container.raw export of exactly 65,536 bytes.",
+    "The plaintext export is a standalone FAT12 filesystem (OEM LCFIXTUR, label ENCRYPTTEST) rather than memory evidence.",
+    "A product classification bug exposed by this validation is fixed: FAT12 boot sectors are now recognized as disk_image even when the controlled export uses a .raw filename, allowing recursive disk extraction instead of incorrect memory analysis.",
+    "Recursive triage of the fixed FAT12 export completed as disk evidence with no triage errors."
+  ],
+  "tests": "FAT12 detection regression test: 1 passed.",
+  "manual_handoff": "The encrypted-container handoff already states that plaintext exports are controlled evidence and that hidden/backup/PIM hypotheses must be documented rather than treating one decryption as exhaustive."
+}

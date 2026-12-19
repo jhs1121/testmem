@@ -115,7 +115,7 @@ def sniff_binary_type(path: Path) -> str:
         return "etcd_snapshot"
     if header.startswith(b"LUKS\xba\xbe") or header.startswith(b"-FVE-FS-") or header[3:11] == b"-FVE-FS" or header.startswith(b"age-encryption.org/v1\n") or header.startswith(b"-----BEGIN AGE ENCRYPTED FILE-----") or header.startswith(b"Salted__") or header.lstrip().startswith(b"U2FsdGVk"):
         return "encrypted_container"
-    if iso_magic == b"CD001" or header[3:11] == b"NTFS    " or header[54:62] == b"FAT16   " or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
+    if iso_magic == b"CD001" or header[3:11] == b"NTFS    " or header[54:62] in {b"FAT12   ", b"FAT16   "} or header[82:90] == b"FAT32   " or ext_superblock == b"\x53\xef":
         return "disk_image"
     if len(header) >= 512 and header[512:520] == b"EFI PART":
         return "disk_image"
