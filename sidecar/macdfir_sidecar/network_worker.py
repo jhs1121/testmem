@@ -27,6 +27,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, unquote_to_bytes, urlsplit
 
 from scapy.all import DNS, ICMP, IP, IPv6, Raw, TCP, UDP, PcapReader, conf
+from scapy.layers.l2 import Ether
 
 try:
     from .ad_forensics import analyze_timeroasting, parse_mssntp_event
@@ -5411,6 +5412,10 @@ def main() -> int:
     smtp_packet_credential_pairs: list[tuple[str, str, str, int]] = []
     mssntp_events: list[dict[str, Any]] = []
     counts = defaultdict(int)
+    mac_endpoint_counts: Counter[str] = Counter()
+    ip_endpoint_counts: Counter[str] = Counter()
+    first_packet_timestamp = None
+    last_packet_timestamp = None
     wifi_tracker = WifiCaptureTracker()
 
     capture_path = input_path
@@ -5421,6 +5426,16 @@ def main() -> int:
     with PcapReader(str(capture_path)) as reader:
         for index, packet in enumerate(reader):
             counts["packets"] += 1
+            packet_time = float(packet.time)
+            if first_packet_timestamp is None:
+                first_packet_timestamp = packet_time
+            last_packet_timestamp = packet_time
+            try:
+                if Ether in packet:
+                    mac_endpoint_counts[str(packet[Ether].src)] += 1
+                    mac_endpoint_counts[str(packet[Ether].dst)] += 1
+            except Exception:
+                pass
             ip = packet.getlayer(IP) or packet.getlayer(IPv6)
             if not ip:
                 counts["non_ip"] += 1
@@ -5445,6 +5460,8 @@ def main() -> int:
                 continue
             src = str(ip.src)
             dst = str(ip.dst)
+            ip_endpoint_counts[src] += 1
+            ip_endpoint_counts[dst] += 1
             if isinstance(ip, IP) and (int(getattr(ip, "frag", 0) or 0) or "MF" in str(getattr(ip, "flags", ""))):
                 try:
                     fragment_key = (src, dst, int(getattr(ip, "id", 0) or 0), int(getattr(ip, "proto", 0) or 0))
@@ -6470,6 +6487,17 @@ def main() -> int:
     usb_hid_rows = finalize_usb_hid_streams(usb_hid_reports)
     usb_mouse_rows = finalize_usb_mouse_streams(usb_mouse_reports, output_dir)
     ics_covert_rows = analyze_ics_covert_channels(ics_rows)
+    metadata_rows = [{
+        "kind": "capture_metadata",
+        "packet_count": int(counts["packets"]),
+        "first_timestamp": utc_iso(first_packet_timestamp) if first_packet_timestamp is not None else "",
+        "last_timestamp": utc_iso(last_packet_timestamp) if last_packet_timestamp is not None else "",
+        "duration_seconds": round(max(0.0, (last_packet_timestamp or 0) - (first_packet_timestamp or 0)), 6) if first_packet_timestamp is not None else 0,
+        "top_mac_endpoints": [{"address": address, "packets": count} for address, count in mac_endpoint_counts.most_common(20)],
+        "top_ip_endpoints": [{"address": address, "packets": count} for address, count in ip_endpoint_counts.most_common(20)],
+        "manual_next_step": "Endpoint counts are packet-frequency statistics, not proof of victim/attacker roles. Use OUI lookup externally for link-layer manufacturer attribution and correlate hostnames from DHCP/NetBIOS/DNS rows before answering victim identification questions.",
+    }]
+    write_jsonl(output_dir / "network_capture_metadata.jsonl", metadata_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -6491,6 +6519,7 @@ def main() -> int:
         "wpa_passwords_validated": sum(1 for row in wifi_summary_rows if row.get("password_cracked")),
         "fiveview_records": int(counts["fiveview_records"]),
         "capture_format": "5view-converted" if counts["fiveview_records"] else "pcap",
+        "capture_duration_seconds": metadata_rows[0]["duration_seconds"],
         "tcp_streams": len(tcp_streams),
         "mssntp_events": len(mssntp_events),
         "timeroast_rows": len(timeroast_rows),
