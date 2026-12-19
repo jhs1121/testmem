@@ -1,0 +1,36 @@
+{
+  "case": "MTA 2026 fresh six-sample batch validation (end-to-end pipeline)",
+  "validated_at": "2026-12-19",
+  "pipeline": "network_worker.py + reverse_worker.py direct runs on extracted samples",
+  "results": {
+    "guildma_astaroth": {
+      "tls_infrastructure_sequence": "sistema-ekg3h4htc0h0ggdh.canadacentral-01.azurewebsites.net -> static.50.121.238.62.clients.your-server.de -> plosancol.aguamammillaria.cfd -> crironxil.aguasedum.cfd -> web.whatsapp.net propagation",
+      "cmd_splicing_url": "httPs://plosancol.aguamammillaria.cfd/?1/_x",
+      "abused_tooling": ["wppconnect_whatsapp_automation (wa.js)", "webdriver_browser_automation (msedgedriver.exe)"]
+    },
+    "screenconnect": {
+      "rmm_relay": "instance-udppxf-relay.screenconnect.com",
+      "victim": "10.9.14.101"
+    },
+    "smartapesg_meshagent": {
+      "meshagent_c2": "wss://maroonexpedition.tech:443/agent.ashx",
+      "unidentified_rat_beacon": "144.124.242.171:443 periodic 20.15s",
+      "sideloading_directory": "Users-Admin-Documents-249368652201187620 (WinWrapIDE.exe + 15 DLLs)"
+    },
+    "coruna_ios_exploit": {
+      "hidden_iframe_chain": "auukk.com -> www.8itk5k-3n302ot5eo.store",
+      "exfil_config_markers": ["__LAB_EXFIL_DOMAIN__", "LDY_CONFIG", "exfilDomain"]
+    },
+    "essential_macos_stealer": {
+      "blockchain_rpc_burst": "10.11.11.51 - 8 BNB/BSC testnet RPC hosts",
+      "applescript_decode": "2 layers, exact contract 0x3445fB8Df432320251f611e691fe6B0C6664C960, plist com.Apple.qbowdhgjgedxxrhw.plist, chainlist bootstrap",
+      "case_evasion_label": "com.Apple.* capital-A detection added"
+    },
+    "downthedrain": {
+      "clickfix_panel_chain": "64 credential exfil POSTs, 43 telemetry events, websocket upgrade, payload source http://2.56.127.220/4de0614531e839",
+      "launchd_plists_critical": ["com.apple.softwareupdate.agent", "com.apple.softwareupdated"],
+      "macho_tags": ["pam_linked_system_password_prompt_capability", "security_framework_keychain_access_capability"]
+    }
+  },
+  "full_test_suite": "595 passed, 10 skipped"
+}
