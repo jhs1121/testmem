@@ -1,0 +1,11 @@
+{
+  "source": "tinhatinh/CTFWU H7CTF 2026 Quals deep-freeze public locked PDF/writeup values, with controlled memory reconstruction because the 1.4GB compressed memory image is not distributed in the writeup repository.",
+  "validated": [
+    "IV-prefixed AES-CBC locked files (.locked/.enc/.encrypted) can be correlated with nearby memory files even when no EVTX/C2 key material exists.",
+    "The scanner locates the ciphertext IV in memory, tests raw 16/24/32-byte key windows in bounded allocation-proximity neighborhoods, uses the first CBC block as a known-structure oracle, then requires full PKCS7 validity and plaintext magic/EOF structure before exporting plaintext.",
+    "Using the public locked Q3_patient_records.pdf.locked, public IV/key/writeup reference and a controlled 12KB memory reconstruction placing the key -2064 bytes before the IV, MacDFIR recovered a byte-identical 647-byte PDF containing H7CTF{bf3a8e98115450c654b4}.",
+    "Rows preserve memory/locked file paths, IV hit count and offsets, key offset, key-IV distance, key length/hash only, tested-candidate count, plaintext hash/size/type/export, PKCS7 validity and LiME region mapping metadata. Raw key bytes are never written to rows.",
+    "LiME region headers are parsed for virtual-address mapping when present; compressed .zst images are supported up to the local scan cap through zstd decompression, while oversized inputs are explicitly preserved as manual intermediates rather than silently ignored."
+  ],
+  "tests": "Deep-freeze controlled end-to-end test: 1 passed in windows-artifacts environment after pytest installation."
+}

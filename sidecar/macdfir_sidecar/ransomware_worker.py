@@ -113,6 +113,146 @@ def aes_ctr_decrypt(ciphertext: bytes, key: bytes, nonce: bytes) -> bytes:
     return cipher.decrypt(ciphertext)
 
 
+COMMON_PLAINTEXT_MAGICS = (b"%PDF-", b"PK\x03\x04", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"SQLite format 3\x00", b"{", b"[")
+
+
+def pkcs7_unpad(data: bytes) -> bytes | None:
+    if not data or len(data) % 16:
+        return None
+    padding = data[-1]
+    if padding < 1 or padding > 16 or len(data) < padding:
+        return None
+    if data[-padding:] != bytes([padding]) * padding:
+        return None
+    return data[:-padding]
+
+
+def parse_lime_regions(data: bytes) -> list[dict]:
+    regions = []
+    offset = 0
+    while offset + 32 <= len(data) and data[offset:offset + 4] == b"LiME":
+        try:
+            _magic, version, start, end, _reserved = struct.unpack_from("<IIQQQ", data, offset)
+        except struct.error:
+            break
+        if end < start or start > 0x0000FFFFFFFFFFFF:
+            break
+        data_start = offset + 32
+        data_end = data_start + (end - start + 1)
+        if data_end > len(data):
+            break
+        regions.append({"file_offset_start": data_start, "file_offset_end": data_end - 1, "virtual_start": start, "virtual_end": end, "version": version, "bytes": end - start + 1})
+        offset = data_end
+    return regions
+
+
+def lime_virtual_offset(regions: list[dict], file_offset: int) -> str:
+    for region in regions:
+        if int(region["file_offset_start"]) <= file_offset <= int(region["file_offset_end"]):
+            return hex(int(region["virtual_start"]) + file_offset - int(region["file_offset_start"]))
+    return ""
+
+
+def memory_candidate_files(files: list[Path], encrypted_files: list[Path]) -> list[Path]:
+    encrypted_paths = {path.resolve() for path in encrypted_files}
+    extensions = {".raw", ".mem", ".lime", ".dmp", ".dump", ".avml", ".zst"}
+    return [path for path in files if path.resolve() not in encrypted_paths and (path.suffix.lower() in extensions or path.name.lower().endswith((".lime.zst", ".raw.zst", ".mem.zst")))]
+
+
+def load_memory_image(path: Path, output_dir: Path, max_bytes: int = 2 * 1024 * 1024 * 1024) -> tuple[bytes, str]:
+    if path.name.lower().endswith(".zst"):
+        if path.stat().st_size > max_bytes:
+            return b"", "compressed input exceeds local recovery scan cap; decompress externally and rescan as raw memory"
+        import subprocess
+        completed = subprocess.run(["zstd", "-q", "-d", "-c", str(path)], capture_output=True, timeout=600)
+        if completed.returncode != 0:
+            return b"", "zstd decompression failed; decompress externally and rescan as raw memory"
+        if len(completed.stdout) > max_bytes:
+            spill = output_dir / f"{path.stem}.decompressed-memory.bin"
+            spill.write_bytes(completed.stdout)
+            return b"", f"decompressed memory is {len(completed.stdout)} bytes and exceeds the in-memory scan cap; preserved at {spill} for manual/external scanning"
+        return completed.stdout, "zstd-decompressed"
+    if path.stat().st_size > max_bytes:
+        return b"", "memory image exceeds local recovery scan cap; carve process memory or scan externally, then place the smaller dump beside the locked file"
+    return path.read_bytes(), "direct"
+
+
+def plausible_locked_plaintext(data: bytes) -> tuple[bool, str]:
+    if data.startswith(b"%PDF-"):
+        return (b"%%EOF" in data[-2048:] or b"xref" in data or len(data) < 2048), "pdf"
+    if data.startswith(b"PK\x03\x04"):
+        return True, "zip"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return data.endswith(b"IEND\xaeB`\x82") or len(data) > 64, "png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return len(data) > 64, "jpeg"
+    if data.startswith(b"SQLite format 3\x00"):
+        return len(data) >= 100, "sqlite"
+    text = data[:4096].decode("utf-8", "ignore")
+    if text.lstrip().startswith(("{", "[")):
+        return True, "json-or-text"
+    return False, "unknown"
+
+
+def recover_memory_aes_keys(memory: bytes, ciphertext: bytes, memory_path: Path, encrypted_path: Path, output_dir: Path, radius: int = 8192, max_hits: int = 64) -> list[dict]:
+    rows = []
+    if len(ciphertext) < 48 or len(ciphertext) % 16:
+        return [{"kind": "memory_locked_file_key_recovery", "encrypted_file": str(encrypted_path), "memory_file": str(memory_path), "decrypted": False, "error": "locked input is smaller than IV plus two AES blocks or is not AES-CBC block aligned", "manual_next_step": "Confirm the ransomware format. This recovery path expects IV-prefixed AES-CBC with PKCS7 padding, not a proven property of every .locked file."}]
+    iv = ciphertext[:16]
+    body = ciphertext[16:]
+    first_block = body[:16]
+    regions = parse_lime_regions(memory)
+    hits = []
+    cursor = 0
+    while len(hits) < max_hits:
+        hit = memory.find(iv, cursor)
+        if hit < 0:
+            break
+        hits.append(hit)
+        cursor = hit + 1
+    if not hits:
+        return [{"kind": "memory_locked_file_key_recovery", "encrypted_file": str(encrypted_path), "memory_file": str(memory_path), "decrypted": False, "iv_occurrences": 0, "lime_regions": len(regions), "manual_next_step": "The ciphertext IV was not found in this memory input. Verify the memory image belongs to the infected host/process and that the locked file uses an IV prefix; scan process memory or page cache externally if whole-memory capture is too large."}]
+    tested = 0
+    for hit in hits:
+        start = max(0, hit - radius)
+        end = min(len(memory), hit + len(iv) + radius)
+        window = memory[start:end]
+        for key_length in (32, 24, 16):
+            if len(window) < key_length:
+                continue
+            for rel in range(0, len(window) - key_length + 1):
+                candidate = window[rel:rel + key_length]
+                if not candidate or len(set(candidate)) < 8:
+                    continue
+                tested += 1
+                try:
+                    probe = AES.new(candidate, AES.MODE_ECB).decrypt(first_block)
+                except Exception:
+                    continue
+                first_plain = bytes(a ^ b for a, b in zip(probe, iv))
+                if not any(first_plain.startswith(magic[: min(len(magic), 8)]) for magic in COMMON_PLAINTEXT_MAGICS):
+                    continue
+                try:
+                    plaintext_padded = AES.new(candidate, AES.MODE_CBC, iv).decrypt(body)
+                except Exception:
+                    continue
+                plaintext = pkcs7_unpad(plaintext_padded)
+                if plaintext is None:
+                    continue
+                plausible, plaintext_type = plausible_locked_plaintext(plaintext)
+                if not plausible:
+                    continue
+                file_offset = start + rel
+                safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", encrypted_path.name)
+                if safe.lower().endswith(".locked"):
+                    safe = safe[:-7]
+                export = output_dir / f"memory_recovered_{safe}"
+                export.write_bytes(plaintext)
+                rows.append({"kind": "memory_locked_file_key_recovery", "encrypted_file": str(encrypted_path), "memory_file": str(memory_path), "decrypted": True, "iv_occurrences": len(hits), "iv_hit_file_offset": hit, "key_file_offset": file_offset, "key_virtual_offset": lime_virtual_offset(regions, file_offset), "iv_hit_virtual_offset": lime_virtual_offset(regions, hit), "key_iv_distance_bytes": file_offset - hit, "key_length": key_length, "key_sha256": hashlib.sha256(candidate).hexdigest(), "key_fingerprint_sha256": hashlib.sha256(candidate).hexdigest()[:16], "key_candidates_tested": tested, "plaintext_type": plaintext_type, "plaintext_size": len(plaintext), "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "plaintext_export": str(export), "pkcs7_valid": True, "lime_regions": len(regions), "manual_next_step": "AES-CBC key recovery used the ciphertext IV co-location and a known plaintext-structure oracle. Key bytes are not written to rows. Validate plaintext padding/magic/EOF, LiME region mapping, IV/key allocation context and malware source before treating the recovery as attribution."})
+                return rows
+    return [{"kind": "memory_locked_file_key_recovery", "encrypted_file": str(encrypted_path), "memory_file": str(memory_path), "decrypted": False, "iv_occurrences": len(hits), "key_candidates_tested": tested, "lime_regions": len(regions), "manual_next_step": "IV co-location windows did not yield a structurally valid AES-CBC plaintext. Expand the radius, acquire process memory closer to the encryption time, inspect malware source for key derivation/erasure, or scan raw memory externally with aeskeyfind-style key-schedule validation."}]
+
+
 def scan_plaintext(path: Path) -> dict:
     data = path.read_bytes()
     row = {"plaintext_size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
@@ -158,7 +298,7 @@ def main() -> int:
     files = [target] if target.is_file() else sorted(path for path in target.rglob("*") if path.is_file())
     evtx_files = [path for path in files if path.suffix.lower() == ".evtx"]
     pcap_files = [path for path in files if path.suffix.lower() in {".pcap", ".pcapng", ".cap"}]
-    encrypted_files = [path for path in files if path.name.lower().endswith((".enc", ".encrypted"))]
+    encrypted_files = [path for path in files if path.name.lower().endswith((".enc", ".encrypted", ".locked"))]
     hostnames = []
     host_sources = {}
     for path in evtx_files[:20]:
@@ -224,11 +364,26 @@ def main() -> int:
             break
         row["decrypted"] = decrypted
         decrypt_rows.append(row)
+    memory_recovery_rows = []
+    memory_files = memory_candidate_files(files, encrypted_files)
+    for encrypted in encrypted_files[:args.max_files]:
+        if any(row.get("encrypted_file") == str(encrypted) and row.get("decrypted") for row in decrypt_rows):
+            continue
+        ciphertext = encrypted.read_bytes()
+        for memory_path in memory_files[:10]:
+            memory, memory_status = load_memory_image(memory_path, output_dir)
+            if memory:
+                memory_recovery_rows.extend(recover_memory_aes_keys(memory, ciphertext, memory_path, encrypted, output_dir))
+            else:
+                memory_recovery_rows.append({"kind": "memory_locked_file_key_recovery", "encrypted_file": str(encrypted), "memory_file": str(memory_path), "decrypted": False, "error": memory_status, "manual_next_step": "Memory input could not be scanned locally. Use the preserved/decompressed image or process-memory carve manually; the required oracle is IV co-location plus structurally valid AES-CBC plaintext."})
+            if any(row.get("decrypted") for row in memory_recovery_rows if row.get("encrypted_file") == str(encrypted)):
+                break
     rows = []
-    rows.append({"kind": "ransomware_summary", "target": str(target), "evtx_files": len(evtx_files), "pcap_files": len(pcap_files), "encrypted_files": len(encrypted_files), "hostnames": hostnames, "host_sources": host_sources, "mac_candidates": candidate_macs, "all_macs": all_macs[:200], "c2_payloads": len(payloads), "key_matches": len(matches), "frames": len(frames)})
+    rows.append({"kind": "ransomware_summary", "target": str(target), "evtx_files": len(evtx_files), "pcap_files": len(pcap_files), "encrypted_files": len(encrypted_files), "memory_files": len(memory_files), "hostnames": hostnames, "host_sources": host_sources, "mac_candidates": candidate_macs, "all_macs": all_macs[:200], "c2_payloads": len(payloads), "key_matches": len(matches), "frames": len(frames)})
     rows.extend({"kind": "c2_key_payload", **payload} for payload in payloads)
     rows.extend({"kind": "derived_key_match", **match} for match in matches)
     rows.extend({"kind": "encrypted_file_decrypt", **row} for row in decrypt_rows)
+    rows.extend(memory_recovery_rows)
     print(json.dumps({"ok": True, "rows": rows, "summary": rows[0]}, ensure_ascii=False))
     return 0
 
