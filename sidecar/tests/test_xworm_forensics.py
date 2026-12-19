@@ -549,3 +549,23 @@ def test_stealer_smtp_negative_normal_email(tmp_path):
         "mail_from": "a@x.com", "rcpt_to": "b@y.com", "subject": "hello", "body_preview": "ordinary body",
     }], tmp_path)
     assert rows == []
+
+
+def test_stealer_recon_ipcheck_detection(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_stealer_recon_behavior
+    dns = [
+        {"type": "dns_query", "is_response": "0", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "checkip.dyndns.org", "timestamp": "2026-01-01T00:00:01Z"},
+        {"type": "dns_query", "is_response": "0", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "checkip.dyndns.org", "timestamp": "2026-01-01T00:00:02Z"},
+        {"type": "dns_query", "is_response": "0", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "api.telegram.org", "timestamp": "2026-01-01T00:00:03Z"},
+    ]
+    rows = analyze_stealer_recon_behavior(dns, [], tmp_path)
+    assert len(rows) == 1
+    assert rows[0]["severity"] == "high"
+    assert "Telegram bot API" in rows[0]["messaging_platforms"]
+    assert rows[0]["repeated_checks"] is True
+
+
+def test_stealer_recon_negative_browsing(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_stealer_recon_behavior
+    dns = [{"type": "dns_query", "is_response": "0", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "www.example.com", "timestamp": "2026-01-01T00:00:01Z"}]
+    assert analyze_stealer_recon_behavior(dns, [], tmp_path) == []

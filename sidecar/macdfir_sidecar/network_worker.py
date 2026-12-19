@@ -7403,6 +7403,84 @@ def analyze_blockchain_rpc_resolver_behavior(transactions: list[dict[str, Any]],
     return rows
 
 
+IPCHECK_RECON_SERVICES = {
+    "checkip.dyndns.org", "checkip.dyndns.com", "ifconfig.me", "ifconfig.io", "ipinfo.io", "api.ipify.org",
+    "ipify.org", "icanhazip.com", "ipecho.net", "ident.me", "whatismyip.com", "myexternalip.com",
+    "reallyfreegeoip.org", "ip-api.com", "ipapi.co", "ipgeolocation.io", "freegeoip.app", "extreme-ip-lookup.com",
+    "api.myip.com", "myip.dnsomatic.com", "wtfismyip.com", "ipconfig.in", "checkip.amazonaws.com",
+}
+MESSAGING_C2_PLATFORMS = {
+    "api.telegram.org": "Telegram bot API",
+    "discord.com": "Discord", "discordapp.com": "Discord", "cdn.discordapp.com": "Discord CDN",
+    "slack.com/api": "Slack API",
+}
+
+
+def analyze_stealer_recon_behavior(dns_rows: list[dict[str, Any]], transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Detect stealer reconnaissance behavior: IP-check services and messaging
+    platform API access clustered in infection windows.
+
+    Nearly every commodity stealer resolves its external IP and geolocation
+    immediately after execution (checkip/ipify/ip-api) and many exfiltrate or
+    fetch configuration through Telegram/Discord. A victim host touching these
+    services in a tight cluster - especially repeated identical IP-checks from
+    a non-browser context - is a strong behavioral lead. Legitimate use exists,
+    so rows are leads not verdicts.
+    """
+    victims: dict[str, dict[str, Any]] = defaultdict(lambda: {"ipcheck_hosts": set(), "ipcheck_count": 0, "messaging": set(), "first": "", "last": "", "repeat_check": 0})
+
+    def note(victim: str, host: str, ts: str) -> None:
+        if not victim or not host:
+            return
+        lowered = host.lower().strip(".")
+        slot = victims[victim]
+        if lowered in IPCHECK_RECON_SERVICES:
+            if lowered in slot["ipcheck_hosts"]:
+                slot["repeat_check"] += 1
+            slot["ipcheck_hosts"].add(lowered)
+            slot["ipcheck_count"] += 1
+        for platform, label in MESSAGING_C2_PLATFORMS.items():
+            if lowered == platform or lowered.endswith("." + platform):
+                slot["messaging"].add(label)
+        if ts:
+            slot["first"] = min(filter(None, [slot["first"], ts])) if slot["first"] else ts
+            slot["last"] = max(filter(None, [slot["last"], ts])) if slot["last"] else ts
+
+    for row in dns_rows:
+        if str(row.get("type", "")) == "dns_answer" or str(row.get("is_response", "0")) not in {"0", "False", "false"}:
+            continue
+        note(str(row.get("src", "")), str(row.get("query") or row.get("host") or ""), str(row.get("timestamp", "")))
+    for txn in transactions:
+        note(str(txn.get("src", "")), str(txn.get("host") or ""), str(txn.get("timestamp", "")))
+
+    rows: list[dict[str, Any]] = []
+    for victim, slot in sorted(victims.items()):
+        ipcheck_count = len(slot["ipcheck_hosts"])
+        total_checks = slot["ipcheck_count"]
+        if not ipcheck_count and not slot["messaging"]:
+            continue
+        if ipcheck_count == 0 and slot["messaging"]:
+            # messaging-only access is too common to flag alone
+            continue
+        repeated = total_checks > ipcheck_count or slot["repeat_check"] > 0
+        strong = ipcheck_count >= 2 or (repeated and slot["messaging"]) or (ipcheck_count >= 1 and slot["messaging"])
+        rows.append({
+            "kind": "stealer_recon_ipcheck_behavior",
+            "severity": "high" if strong else "medium",
+            "timestamp": slot["first"],
+            "first_seen": slot["first"],
+            "last_seen": slot["last"],
+            "src": victim,
+            "ipcheck_services": sorted(slot["ipcheck_hosts"]),
+            "ipcheck_request_count": total_checks,
+            "repeated_checks": repeated,
+            "messaging_platforms": sorted(slot["messaging"]),
+            "answer_candidate": f"IP-check recon behavior from {victim} ({total_checks} checks{'; messaging API access' if slot['messaging'] else ''})",
+            "manual_next_step": "IP-check and geolocation lookups immediately post-execution are commodity-stealer recon; combined with Telegram/Discord API access in the same window they are strong infection leads. Correlate the exact process on host artifacts and treat isolated single checks as weak signals.",
+        })
+    return rows
+
+
 def analyze_stealer_email_exfiltration(email_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
     """Parse stealer SMTP-exfiltration emails into victim fingerprints and
     credential artifacts.
@@ -15387,6 +15465,11 @@ def main() -> int:
     stream_stats["rmm_infrastructure_rows"] = len(rmm_rows)
     for row in rmm_rows[:20]:
         indicators.append({"timestamp": row.get("first_seen", ""), "type": "rmm_infrastructure_usage", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"tools {row.get('rmm_tools')}; relays {row.get('relay_instance_hosts')}; {row.get('contact_count')} contacts", "manual_next_step": row.get("manual_next_step", "")})
+    recon_rows = analyze_stealer_recon_behavior(dns_http, transactions, output_dir)
+    write_jsonl(output_dir / "network_stealer_recon_ipcheck.jsonl", recon_rows)
+    stream_stats["stealer_recon_rows"] = len(recon_rows)
+    for row in recon_rows[:20]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": "stealer_recon_ipcheck_behavior", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"ipcheck {row.get('ipcheck_services')}; messaging {row.get('messaging_platforms')}", "manual_next_step": row.get("manual_next_step", "")})
     for row in blockchain_rpc_rows[:20]:
         indicators.append({"timestamp": row.get("first_seen", ""), "type": "blockchain_rpc_c2_resolver_pattern", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('rpc_host_count')} RPC hosts: {', '.join((row.get('rpc_hosts') or [])[:5])}; methods {row.get('json_rpc_methods_observed')}", "manual_next_step": row.get("manual_next_step", "")})
     for row in xor_stream_rows[:20]:
