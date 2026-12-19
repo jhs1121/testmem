@@ -1,0 +1,10 @@
+{
+  "source": "tinhatinh/CTFWU H7CTF 2026 Quals patient-exfil public fixture capture.pcap",
+  "validated": [
+    "DNS queries sharing the parent sync.cdn-telemetry-lab.net were grouped despite low-and-slow spacing and duplicate retries.",
+    "Two-digit leading labels were interpreted as sequence indexes, unique fragments were ordered 00/01/02, concatenated and base32 decoded.",
+    "The public 27-byte secret was recovered exactly as H7CTF{6787b86cc777f426b9c0} with SHA256 4e0be10d12df245bb3b51c2863039b0130cb4c845590665a41f79bf4f343c760.",
+    "Rows preserve source/destination, timestamp, sequence list/count, encoding path, decoded byte count, preview and hash for manual verification."
+  ],
+  "tests": "Public patient-exfil end-to-end test: 1 passed in network-tools environment."
+}
