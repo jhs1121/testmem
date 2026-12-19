@@ -1,0 +1,14 @@
+{
+  "validated_locally": true,
+  "real_source": "dexisworking/Project_Helix_Write-up C/Windows/System32/config/SYSTEM",
+  "real_results": {
+    "service_rows": 731,
+    "high_or_critical_rows": 0,
+    "noise_control": "relative System32 driver paths, DriverStore and legitimate Microsoft update services are not critical"
+  },
+  "synthetic_results": {
+    "microsoft_updater_temp_service": "critical",
+    "answer_candidate": "C:\\Temp\\Microsoft Cache\\updater.exe"
+  },
+  "limitations": "registry registration is a persistence lead, not proof of execution; binary existence/hash/signature and service-control-manager events remain manual correlation"
+}

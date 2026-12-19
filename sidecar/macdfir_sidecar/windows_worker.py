@@ -4309,6 +4309,113 @@ def write_dpapi_chromium_handoff(output_dir: Path) -> dict[str, Any]:
     handoff_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return handoff
 
+def extract_service_analysis_rows(registry_jsonl: Path, max_rows: int = 50000) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not registry_jsonl.exists():
+        return rows
+    services: dict[tuple[str, str], dict[str, Any]] = {}
+    try:
+        handle = registry_jsonl.open(encoding="utf-8", errors="replace")
+    except OSError:
+        return rows
+    with handle:
+        for line in handle:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            key_path = str(event.get("key_path") or "")
+            normalized = key_path.replace("/", "\\")
+            match = re.search(r"\\ControlSet\d+\\Services\\([^\\]+)(\\.*)?$", normalized, re.I)
+            if not match:
+                # Some hives expose CurrentControlSet rather than ControlSetNNN.
+                match = re.search(r"\\CurrentControlSet\\Services\\([^\\]+)(\\.*)?$", normalized, re.I)
+            if not match:
+                continue
+            service_name = match.group(1)
+            subkey = (match.group(2) or "").strip("\\").lower()
+            service_key = (str(event.get("source_file") or ""), service_name.lower())
+            record = services.setdefault(service_key, {
+                "service_name": service_name,
+                "source_file": event.get("source_file", ""),
+                "hive_type": event.get("hive_type", ""),
+                "timestamps": [],
+                "values": {},
+                "subkeys": set(),
+            })
+            if event.get("timestamp"):
+                record["timestamps"].append(str(event.get("timestamp")))
+            values = event.get("values") if isinstance(event.get("values"), list) else []
+            flattened = {str(item.get("name") or "(default)").lower(): str(item.get("value") or "") for item in values if isinstance(item, dict)}
+            if not subkey:
+                record["values"].update(flattened)
+            else:
+                record["subkeys"].add(subkey)
+                for name, value in flattened.items():
+                    record["values"][subkey + "\\" + name] = value
+    start_names = {"0": "boot", "1": "system", "2": "automatic", "3": "manual", "4": "disabled"}
+    for record in services.values():
+        if len(rows) >= max_rows:
+            break
+        values = record.get("values") or {}
+        image_path = values.get("imagepath", "")
+        service_dll = values.get("parameters\\servicedll", "") or values.get("parameters\\servicedllpath", "")
+        display_name = values.get("displayname", "")
+        description = values.get("description", "")
+        start_raw = str(values.get("start", ""))
+        service_type = str(values.get("type", ""))
+        binary = service_dll or image_path
+        binary_unquoted = binary.strip().strip('"')
+        if binary_unquoted.lower().startswith(("\\systemroot\\system32\\", "%systemroot%\\system32\\")):
+            pass
+        lowered = (record["service_name"] + " " + display_name + " " + binary + " " + description).lower()
+        binary_lower = binary_unquoted.lower()
+        reasons: list[str] = []
+        severity = "info"
+        trusted_system_binary = any(token in binary_lower for token in ("\\windows\\system32\\", "\\windows\\syswow64\\", "%systemroot%\\system32\\", "\\systemroot%\\system32\\", "\\system32\\drivers\\", "system32\\drivers\\", "system32\\driverstore\\", "\\systemroot\\system32\\driverstore\\", "%systemroot%\\system32\\driverstore\\", "svchost.exe"))
+        microsoft_impersonation = any(token in (record["service_name"] + " " + display_name).lower() for token in ("microsoft", "windows", "defender", "update", "security")) and not trusted_system_binary
+        high_risk_location = any(token in binary_lower for token in ("\\temp\\", "\\users\\public\\", "\\downloads\\", "\\recycler\\", "$recycle.bin"))
+        appdata_location = any(token in binary_lower for token in ("\\appdata\\", "\\programdata\\"))
+        if microsoft_impersonation:
+            reasons.append("microsoft_or_windows_impersonating_name_outside_trusted_system_path")
+            severity = "medium"
+        if high_risk_location:
+            reasons.append("service_binary_in_high_risk_user_writable_location")
+            severity = "critical"
+        elif appdata_location:
+            reasons.append("service_binary_in_user_or_machine_writable_application_location")
+            severity = "high" if microsoft_impersonation else "medium"
+        if any(token in binary_lower for token in ("powershell", "cmd.exe", "mshta", "rundll32", "regsvr32", "wscript", "cscript", "certutil", "bitsadmin")):
+            reasons.append("service_uses_script_or_lolbin_command")
+            if severity in {"info", "medium"}:
+                severity = "high"
+        if service_dll and service_dll.lower().endswith((".dll", ".exe")):
+            reasons.append("service_dll_persistence")
+            if severity == "info":
+                severity = "medium"
+        if start_raw in {"0", "1", "2"} and severity in {"info", "medium"} and reasons:
+            reasons.append("boot_system_or_automatic_start")
+        rows.append({
+            "record_type": "windows_service_registry_analysis",
+            "severity": severity,
+            "service_name": record.get("service_name", ""),
+            "display_name": display_name,
+            "description": description[:500],
+            "image_path": image_path,
+            "service_dll": service_dll,
+            "binary_path": binary,
+            "start": start_raw,
+            "start_meaning": start_names.get(start_raw, start_raw),
+            "service_type": service_type,
+            "registry_timestamps": sorted(set(record.get("timestamps") or []))[:10],
+            "subkeys": sorted(record.get("subkeys") or []),
+            "source_file": record.get("source_file", ""),
+            "analysis_reasons": reasons,
+            "answer_candidate": binary_unquoted or record.get("service_name", ""),
+            "manual_next_step": "Service registration normalized from SYSTEM hive. Validate whether the binary exists, hash/signature, service type/share flags, failure actions and service control manager event 7045/7036/4697 before declaring persistence; registry presence alone does not prove execution.",
+        })
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) not in {3, 4}:
@@ -4350,6 +4457,7 @@ def main() -> int:
         "sysmon": output_dir / "windows_sysmon_analysis.jsonl",
         "iis": output_dir / "windows_iis_analysis.jsonl",
         "com": output_dir / "windows_com_analysis.jsonl",
+        "services": output_dir / "windows_service_analysis.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4372,7 +4480,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4611,6 +4719,9 @@ def main() -> int:
     com_rows = extract_com_analysis_rows(output_paths["registry"])
     row_counts["com"] += append_jsonl(output_paths["com"], iter(com_rows))
 
+    service_rows = extract_service_analysis_rows(output_paths["registry"])
+    row_counts["services"] += append_jsonl(output_paths["services"], iter(service_rows))
+
     dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
     if dpapi_chromium_handoff.get("generated"):
         handoff_rows = [dpapi_chromium_handoff]
@@ -4695,6 +4806,8 @@ def main() -> int:
         "iis_high_risk_rows": sum(1 for row in iis_rows if row.get("severity") in {"high", "critical"}),
         "com_analysis_rows": row_counts["com"],
         "com_high_risk_rows": sum(1 for row in com_rows if row.get("severity") in {"high", "critical"}),
+        "service_analysis_rows": row_counts["services"],
+        "service_high_risk_rows": sum(1 for row in service_rows if row.get("severity") in {"high", "critical"}),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),
