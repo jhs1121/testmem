@@ -5120,6 +5120,137 @@ def resp_text(value: Any, max_bytes: int = 2000) -> str:
     return str(value)[:max_bytes]
 
 
+def load_shiro_keys() -> list[tuple[str, bytes]]:
+    key_file = Path(__file__).resolve().parent / "data" / "shiro_keys.txt"
+    keys: list[tuple[str, bytes]] = []
+    try:
+        lines = key_file.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = ["kPH+bIxk5D2deZiIxcaaaA==", "2AvVhdsgUs0FSA3SDFAdag==", "3AvVhmFLUs0KTA3Kprsdag=="]
+    for line in lines:
+        text = line.strip()
+        if not text or text.startswith("#"):
+            continue
+        try:
+            raw = base64.b64decode(text, validate=True)
+        except Exception:
+            continue
+        if len(raw) in (16, 24, 32):
+            keys.append((text, raw))
+    unique = []
+    seen = set()
+    for label, key in keys:
+        if key not in seen:
+            seen.add(key)
+            unique.append((label, key))
+    return unique
+
+
+SHIRO_KEYS: list[tuple[str, bytes]] | None = None
+
+
+def pkcs7_unpad(data: bytes) -> bytes:
+    if not data:
+        return data
+    padding = data[-1]
+    if 1 <= padding <= 16 and len(data) >= padding and data[-padding:] == bytes([padding]) * padding:
+        return data[:-padding]
+    return data
+
+
+def printable_ascii_strings(data: bytes, min_length: int = 5, limit: int = 100) -> list[str]:
+    return [match.group(0).decode("latin-1", "replace") for match in list(re.finditer(rb"[\x20-\x7e]{%d,200}" % min_length, data))[:limit]]
+
+
+def java_serialized_strings(data: bytes, limit: int = 100) -> list[str]:
+    strings = []
+    index = 0
+    while index + 2 <= len(data) and len(strings) < limit:
+        length = int.from_bytes(data[index:index + 2], "big")
+        if 2 <= length <= 512 and index + 2 + length <= len(data):
+            chunk = data[index + 2:index + 2 + length]
+            try:
+                text = chunk.decode("utf-8")
+            except UnicodeDecodeError:
+                text = ""
+            if text and text.isprintable() and len(text) >= 4:
+                strings.append(text)
+                index += 2 + length
+                continue
+        index += 1
+    for match in re.finditer(rb"[\x20-\x7e]{5,200}", data):
+        value = match.group(0).decode("latin-1", "replace")
+        if value not in strings:
+            strings.append(value)
+        if len(strings) >= limit:
+            break
+    return strings
+
+
+def plaintext_structure_score(data: bytes) -> float:
+    if not data:
+        return 0.0
+    printable = sum(byte in b"\t\r\n" or 32 <= byte < 127 for byte in data) / len(data)
+    score = printable * 20
+    if data.startswith(b"\xac\xed\x00\x05"):
+        score += 30
+    for marker in (b"java.", b"org.apache", b"Runtime", b"ProcessBuilder", b"/bin/sh", b"cmd.exe", b"flag{", b"CTF{", b"http"):
+        if marker.lower() in data.lower():
+            score += 8
+    return score
+
+
+def decrypt_shiro_blob(blob: bytes, max_keys: int = 1200) -> dict[str, Any] | None:
+    global SHIRO_KEYS
+    if len(blob) < 16 or len(blob) > 5 * 1024 * 1024:
+        return None
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    except Exception:
+        return None
+    if SHIRO_KEYS is None:
+        SHIRO_KEYS = load_shiro_keys()
+    for label, key in SHIRO_KEYS[:max_keys]:
+        variants = []
+        if len(blob) >= 32 and len(blob) % 16 == 0:
+            variants.append(("AES-CBC IV=first-16-bytes", blob[16:], blob[:16]))
+            variants.append(("AES-CBC IV=key-prefix", blob, key[:16]))
+        if len(blob) % 16 == 0:
+            variants.append(("AES-ECB", blob, None))
+        for mode_name, encrypted, iv in variants:
+            if len(encrypted) < 16 or len(encrypted) % 16:
+                continue
+            try:
+                if iv is None:
+                    cipher = Cipher(algorithms.AES(key), modes.ECB())
+                else:
+                    cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
+                decryptor = cipher.decryptor()
+                first = decryptor.update(encrypted[:16]) + decryptor.finalize()
+                if not (first.startswith(b"\xac\xed\x00\x05") or sum(32 <= byte < 127 or byte in b"\t\r\n" for byte in first) >= 12):
+                    continue
+                decryptor = cipher.decryptor() if iv is None else Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+                plain = decryptor.update(encrypted) + decryptor.finalize()
+                plain = pkcs7_unpad(plain)
+                score = plaintext_structure_score(plain)
+                if score >= 18:
+                    return {"key_base64": label, "key_sha256": hashlib.sha256(key).hexdigest(), "mode": mode_name, "plaintext": plain, "score": score, "java_serialized": plain.startswith(b"\xac\xed\x00\x05")}
+            except Exception:
+                continue
+    return None
+
+
+def decode_shiro_cookie_value(value: str) -> bytes:
+    compact = re.sub(r"\s+", "", unquote(value))
+    if not compact or len(compact) > 1024 * 1024:
+        return b""
+    compact += "=" * (-len(compact) % 4)
+    try:
+        return base64.b64decode(compact, validate=False)
+    except Exception:
+        return b""
+
+
 def analyze_redis_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     redis_directions = {direction: value for direction, value in assembled.items() if int(direction[1] or 0) == 6379 or int(direction[3] or 0) == 6379}
@@ -5203,6 +5334,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             webshell_key_material["passwords"].add(candidate)
     seen_cookie_webshell_payloads: set[tuple[str, str]] = set()
     cookie_file_parts: dict[tuple[str, str], dict[int, bytes]] = defaultdict(dict)
+    shiro_processed_count = 0
     stats = defaultdict(int)
     stats["webshell_password_candidates"] = len(webshell_key_material["passwords"])
     object_rows: list[dict[str, Any]] = []
@@ -5426,6 +5558,38 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     hidden_payload = (styled_hidden.get("decoded_text") or styled_hidden.get("joined_text") or "").encode()
                     if hidden_payload and len(webshell_decoded_rows) < 500:
                         webshell_decoded_rows.append({"kind": "html_hidden_text_fragments", "protocol": "HTTP", "direction": "response", "path": path, "timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host, "payload": hidden_payload})
+                if cookie_header and "rememberMe" in cookie_header and shiro_processed_count < 200:
+                    remember_value = ""
+                    for cookie_part in cookie_header.split(";"):
+                        name, separator, raw_value = cookie_part.strip().partition("=")
+                        if separator and name == "rememberMe":
+                            remember_value = raw_value
+                            break
+                    shiro_blob = decode_shiro_cookie_value(remember_value)
+                    if shiro_blob:
+                        shiro_processed_count += 1
+                        shiro_dir = object_dir / "shiro" if object_dir is not None else None
+                        if shiro_dir is not None:
+                            shiro_dir.mkdir(parents=True, exist_ok=True)
+                        blob_export = ""
+                        if shiro_dir is not None:
+                            blob_path = shiro_dir / f"rememberme-{len(indicators)+1:04d}.bin"
+                            blob_path.write_bytes(shiro_blob)
+                            blob_export = str(blob_path)
+                        shiro_result = decrypt_shiro_blob(shiro_blob)
+                        base_shiro_row = {"timestamp": first_seen, "src": src, "dst": dst, "sport": sport, "dport": dport, "host": host, "path": path, "rememberme_length": len(shiro_blob), "rememberme_sha256": hashlib.sha256(shiro_blob).hexdigest(), "encrypted_blob_export": blob_export}
+                        if shiro_result:
+                            plaintext = bytes(shiro_result.get("plaintext") or b"")
+                            plain_export = ""
+                            if shiro_dir is not None:
+                                suffix = ".ser" if shiro_result.get("java_serialized") else ".bin"
+                                plain_path = shiro_dir / f"rememberme-{len(indicators)+1:04d}-plaintext{suffix}"
+                                plain_path.write_bytes(plaintext)
+                                plain_export = str(plain_path)
+                            java_strings = java_serialized_strings(plaintext) if shiro_result.get("java_serialized") else printable_ascii_strings(plaintext)[:80]
+                            indicators.append({**base_shiro_row, "type": "shiro_rememberme_decrypted", "severity": "critical", "key_base64": shiro_result.get("key_base64", ""), "key_sha256": shiro_result.get("key_sha256", ""), "mode": shiro_result.get("mode", ""), "plaintext_size": len(plaintext), "plaintext_export": plain_export, "java_serialized": bool(shiro_result.get("java_serialized")), "strings": java_strings[:100], "evidence": "\n".join(java_strings[:20])[:1000] or clean_text(plaintext, 1000), "manual_next_step": "rememberMe cookie decrypted with a public/default Shiro key candidate. Verify key/mode and inspect the exported plaintext or Java serialized stream manually; do not execute embedded serialized gadgets."})
+                        else:
+                            indicators.append({**base_shiro_row, "type": "shiro_rememberme_encrypted", "severity": "high", "evidence": f"rememberMe cookie present, {len(shiro_blob)} decoded bytes; no bundled public key produced a plausible plaintext", "manual_next_step": "Encrypted rememberMe material preserved byte-for-byte. If application configuration, source code, memory or a writeup exposes the Shiro key, decrypt manually as AES-CBC with the first 16 bytes commonly used as IV; exported blob path and hash are supplied for that handoff."})
                 cookie_webshell = analyze_cookie_webshell(request["headers"], response_headers)
                 if cookie_webshell:
                     command_bytes = bytes(cookie_webshell.get("command_bytes") or b"")

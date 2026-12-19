@@ -1,0 +1,11 @@
+{
+  "source": "Public Apache Shiro rememberMe cryptography workflow and Apache-2.0 fnet public key list, cloned as local corpus reference; controlled synthetic serialized payload generated for validation.",
+  "validated": [
+    "Bundled 1109 public/default Shiro AES key candidates as an offline data resource with attribution.",
+    "HTTP rememberMe cookies are Base64/url decoded, exported byte-for-byte, hashed and retained even when no bundled key decrypts them, making manual key handoff possible.",
+    "AES-CBC first-16-byte IV, AES-CBC key-prefix IV and AES-ECB variants are attempted cheaply; plausible plaintext is PKCS#7-unpadded, exported as .ser/.bin, and Java serialized strings are extracted without executing gadget content.",
+    "Controlled test encrypted a Java-serialized CTF{shiro-test-secret} payload using the first bundled public key and recovered the exact key label, mode, serialized marker and string."
+  ],
+  "tests": "network Shiro focused tests in network-tools environment: 2 passed.",
+  "manual_handoff": "Rows preserve encrypted blob export, plaintext export, key hash/mode, endpoint/host/path/timestamp and explicit non-execution warning."
+}
