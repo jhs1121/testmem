@@ -1,0 +1,70 @@
+{
+  "validated_at": "2026-12-19T09:55:00+08:00",
+  "implementation": [
+    "Recognizes Havoc Demon HTTP request packages by exact big-endian [size][magic][agent][command][request] framing, including configurable/non-default magic because DEMON_INIT command 99 and bounded registration parsing validate structure before magic is trusted",
+    "Extracts AES-256 key and IV from validated DEMON_INIT request body positions 20:52 and 52:68, decrypts registration data with AES-256-CTR, and trusts registration only when the inner agent ID matches and all bounded registration fields parse",
+    "Stores AES key/IV only in chmod-600 havoc_controlled_session_keys.json; ordinary rows expose SHA256 key/IV fingerprints and provenance instead of raw secrets",
+    "Decrypts subsequent agent payloads and server job records using fresh AES-CTR keystreams as implemented by Havoc, exports plaintext bytes, validates agent task-entry framing, classifies empty GET_JOB polls separately, and clearly marks unvalidated plaintext",
+    "Parses little-endian server job records [command][request][size][encrypted payload]; parses high-value COMMAND_PROC process-create subcommand payloads into process_path/process_args/piped/verbose and extracts UTF-16 strings for analyst review",
+    "Exports encrypted unknown-agent/init candidates and decrypted payloads with exact endpoints, hashes, offsets/sizes, command IDs and manual next steps in havoc_c2_analyst_handoff.md/json"
+  ],
+  "public_sample": {
+    "name": "TryHackMe Mayhem public traffic.pcapng mirror",
+    "path": "/tmp/public-forensic-corpus/git/MynameisKoi__CTF/THM/mayhemroom/traffic.pcapng",
+    "size_bytes": 305324,
+    "source_repo": "https://github.com/MynameisKoi/CTF",
+    "validation_command": "PYTHONPATH=sidecar network-tools-python sidecar/macdfir_sidecar/network_worker.py traffic.pcapng /tmp/havoc-test2",
+    "results": {
+      "packets": 628,
+      "http_requests": 92,
+      "havoc_c2_rows": 175,
+      "agent_registrations": 1,
+      "agent_polls": 70,
+      "validated_agent_messages": 17,
+      "server_job_rows": 87,
+      "framing_validated_rows": 174,
+      "controlled_key_file_mode": "0600"
+    },
+    "validated_registration": {
+      "agent_id_hex": "0e9fb7d8",
+      "hostname": "WIN-9H86M71MBE9",
+      "username": "paco",
+      "domain": "clientserver.thm",
+      "internal_ip": "10.0.2.38",
+      "process_name": "C:\\Users\\paco\\Downloads\\notepad.exe",
+      "process_pid": 5524,
+      "elevated": 1,
+      "listener_host": "10.0.2.37"
+    },
+    "validated_server_process_tasks": [
+      "/c ipconfig",
+      "/c systeminfo",
+      "/c echo THM{HavOc_C2_DeCRypTing_is_Fun_Fun_FUN}",
+      "/c net user administrato WfD3hz3AXZ4n /add",
+      "/c net localgroup administrators administrato /add",
+      "/c dir C:\\Users\\paco\\Desktop\\",
+      "/c dir C:\\Users\\paco\\Desktop\\Files\\",
+      "/c type C:\\Users\\paco\\Desktop\\Files\\clients.csv"
+    ],
+    "validated_agent_output_highlights": [
+      "user SID S-1-5-21-679395392-3966376528-1349639417-1103",
+      "link-local IPv6 fe80::e134:1b0c:c8d5:3020%6",
+      "public challenge flag THM{HavOc_C2_DeCRypTing_is_Fun_Fun_FUN}",
+      "downloaded clients.csv row containing public challenge flag THM{I_Can_SEE_ThE_fiL3_YoU_ToOk}"
+    ]
+  },
+  "tests": {
+    "focused": "15 passed (test_havoc_c2_forensics.py + test_sliver_c2_forensics.py)",
+    "synthetic_integration": "validated DEMON_INIT, GET_JOB, COMMAND_PROC agent output, server job process arguments, decoded payload sources, chmod-600 controlled key export, and absence of raw AES keys from ordinary rows"
+  },
+  "cryptographic_caveats": [
+    "Havoc AES-CTR has no authentication tag. Registration is validated structurally by inner agent ID and bounded fields; ordinary plaintext is deterministic using the validated key but remains reviewable evidence, not authenticated testimony.",
+    "The first 20 request bytes plus DEMON_INIT key/IV bytes are intentionally unencrypted by the protocol. Key material visible in traffic is still treated as controlled forensic secret in exports.",
+    "Command-specific schemas beyond COMMAND_PROC process-create are not guessed; raw plaintext and UTF-16/ASCII strings are exported for manual continuation."
+  ],
+  "remaining_gaps": [
+    "SMB pivots, mTLS/HTTPS profile variants, custom third-party service agents, and full command-specific semantic parsers are not yet implemented",
+    "HTTP pairing is heuristic when pipelining/out-of-order responses occur; packet-level timestamps for each HTTP transaction are still stream-first-seen rather than per-transaction exact",
+    "Memory-only Havoc key carving is not implemented because normal captures carry key material in DEMON_INIT"
+  ]
+}

@@ -87,8 +87,12 @@ except ImportError:
     from binary_chunk_forensics import analyze_binary_chunk_events, parse_binary_chunks
 
 try:
+    from .havoc_c2_worker import analyze_havoc_http_streams as analyze_havoc_http_streams_impl
+    from .havoc_c2_forensics import write_havoc_handoff
     from .sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, decrypt_sliver_nacl_key_exchange, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
 except ImportError:
+    from havoc_c2_worker import analyze_havoc_http_streams as analyze_havoc_http_streams_impl
+    from havoc_c2_forensics import write_havoc_handoff
     from sliver_c2_forensics import classify_key_exchange, classify_sliver_uri, decode_body_candidates, decode_sliver_dns_subdomain, decode_sliver_encoded, decrypt_session_blob, decrypt_sliver_nacl_key_exchange, nonce_encoder_candidates, otp_query_candidates, memory_key_candidates, parse_dns_message, parse_envelope, protobuf_strings, write_sliver_handoff
 
 try:
@@ -6429,6 +6433,10 @@ def sliver_key_candidates_from_environment() -> list[bytes]:
     return keys[:200]
 
 
+def analyze_havoc_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    return analyze_havoc_http_streams_impl(tcp_streams, output_dir, assemble_segments, http_messages, request_parts, HTTP_METHODS, HTTP_START)
+
+
 def analyze_sliver_http_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     rows: list[dict[str, Any]] = []
     decoded_sources: list[dict[str, Any]] = []
@@ -10741,6 +10749,15 @@ def main() -> int:
         indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "sliver_c2"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "sport": row.get("sport", ""), "dport": row.get("dport", ""), "answer_candidate": str(row.get("envelope_type", "")) if row.get("kind") == "sliver_decrypted_session" else row.get("host", ""), "evidence": f"Sliver C2 {row.get('message_type', '')} {row.get('kind')} encoder={row.get('encoder', '')} score={row.get('uri_score', 0)}", "manual_next_step": row.get("manual_next_step", "")})
     stream_stats["sliver_c2_rows"] = len(sliver_rows)
     stream_stats["sliver_decrypted_sessions"] = sum(1 for row in sliver_rows if row.get("kind") == "sliver_decrypted_session")
+    havoc_rows, havoc_decoded_sources = analyze_havoc_http_streams(tcp_streams, output_dir)
+    if havoc_rows:
+        write_jsonl(output_dir / "network_havoc_c2.jsonl", havoc_rows)
+        write_havoc_handoff(havoc_rows, output_dir)
+    for row in havoc_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "havoc_c2"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "sport": row.get("sport", ""), "dport": row.get("dport", ""), "answer_candidate": str(row.get("hostname", "")) if row.get("kind") == "havoc_agent_registration" else row.get("host", ""), "evidence": f"Havoc C2 {row.get('command_name', '')} {row.get('kind')} agent={row.get('agent_id_hex', '')} magic={row.get('magic_hex', '')} framing={row.get('framing_validated', '')}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["havoc_c2_rows"] = len(havoc_rows)
+    stream_stats["havoc_agent_registrations"] = sum(1 for row in havoc_rows if row.get("kind") == "havoc_agent_registration")
+    stream_stats["havoc_decrypted_messages"] = sum(1 for row in havoc_rows if row.get("kind") in {"havoc_agent_message", "havoc_agent_poll", "havoc_server_jobs"} and row.get("framing_validated"))
     websocket_rows, websocket_decoded_sources = analyze_websocket_streams(tcp_streams, output_dir)
     if websocket_rows:
         write_jsonl(output_dir / "network_websocket_messages.jsonl", websocket_rows)
@@ -10977,6 +10994,7 @@ def main() -> int:
     decoded_sources.extend(webshell_decoded_rows)
     decoded_sources.extend(http2_decoded_sources)
     decoded_sources.extend(sliver_decoded_sources)
+    decoded_sources.extend(havoc_decoded_sources)
     decoded_sources.extend(websocket_decoded_sources)
     decoded_sources.extend(meterpreter_decoded_sources)
     decoded_sources.extend(tls13_decoded_sources)
@@ -11762,6 +11780,8 @@ def main() -> int:
     stream_stats["ipid_covert_channel_candidates"] = len(ipid_rows)
     stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
     stream_stats["sliver_dns_rows"] = len(sliver_dns_rows)
+    stream_stats["havoc_c2_rows_total"] = len(havoc_rows)
+    stream_stats["havoc_decrypted_messages_total"] = sum(1 for row in havoc_rows if row.get("kind") in {"havoc_agent_message", "havoc_agent_poll", "havoc_server_jobs"} and row.get("framing_validated"))
     stream_stats["sliver_c2_rows_total"] = len(sliver_rows)
     stream_stats["sliver_decrypted_sessions_total"] = sum(1 for row in sliver_rows if row.get("kind") == "sliver_decrypted_session")
     stream_stats["reverse_shell_sessions"] = len(reverse_shell_rows)

@@ -88,6 +88,7 @@ OUTPUT_TABLES = {
     "network_tds_mssql.jsonl": "network_tds_mssql",
     "network_reverse_shell_sessions.jsonl": "network_reverse_shell_sessions",
     "network_sliver_c2.jsonl": "network_sliver_c2",
+    "network_havoc_c2.jsonl": "network_havoc_c2",
     "network_vault_sync.jsonl": "network_vault_sync",
     "network_wireguard.jsonl": "network_wireguard",
     "network_wpa_eapol_messages.jsonl": "network_wpa_eapol_messages",
