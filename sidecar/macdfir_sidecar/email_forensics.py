@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import mailbox
 import quopri
@@ -85,7 +86,12 @@ def message_body_preview(message) -> str:
     return text[:BODY_PREVIEW]
 
 
-def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence: int = 0) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def email_domain(value: str) -> str:
+    address = parseaddr(value or "")[1] or value
+    return address.rsplit("@", 1)[-1].lower() if "@" in address else ""
+
+
+def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence: int = 0, attachment_export_dir: Path | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     message = BytesParser(policy=policy.default).parsebytes(raw)
     attachments = []
     for part in message.walk() if message.is_multipart() else []:
@@ -97,8 +103,9 @@ def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence
             payload = part.get_payload(decode=True) or b""
             size = len(payload)
         except Exception:
+            payload = b""
             size = 0
-        attachments.append({
+        attachment_row = {
             "source_path": source_path,
             "message_id": safe_text(message.get("message-id"), 300),
             "subject": safe_text(message.get("subject"), 500),
@@ -106,8 +113,52 @@ def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence
             "content_type": part.get_content_type(),
             "disposition": disposition,
             "size_bytes": size,
-        })
+        }
+        if payload:
+            attachment_row["sha256"] = hashlib.sha256(payload).hexdigest()
+            if attachment_export_dir is not None and size <= 100 * 1024 * 1024:
+                try:
+                    attachment_export_dir.mkdir(parents=True, exist_ok=True)
+                    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename or "attachment.bin")[:120]
+                    export_path = attachment_export_dir / f"{sequence:05d}_{attachment_row['sha256'][:12]}_{safe_name}"
+                    if not export_path.exists():
+                        export_path.write_bytes(payload)
+                    attachment_row["export_path"] = str(export_path)
+                    attachment_row["manual_next_step"] = "Exported attachment bytes are preserved with source message metadata and SHA256. Open the export in a controlled viewer and compare hash/type before trusting content."
+                except Exception as exc:
+                    attachment_row["export_error"] = str(exc)[:300]
+        attachments.append(attachment_row)
     sender_name, sender_addr = parseaddr(safe_text(message.get("from"), 500))
+    authentication_results = "\n".join(safe_text(value, 1200) for value in message.get_all("authentication-results", []))
+    received_chain = [safe_text(value, 1200) for value in message.get_all("received", [])][:30]
+    received_spf = safe_text(message.get("received-spf"), 1000)
+    combined_auth = authentication_results + "\n" + received_spf
+    spf_result = (re.search(r"spf\s*=\s*([a-zA-Z]+)", combined_auth) or re.search(r"^\s*(pass|fail|softfail|neutral|none|temperror|permerror)", received_spf, re.I))
+    dkim_result = re.search(r"dkim\s*=\s*([a-zA-Z]+)", combined_auth)
+    dmarc_result = re.search(r"dmarc\s*=\s*([a-zA-Z]+)", combined_auth)
+    spf_value = spf_result.group(1).lower() if spf_result else ""
+    dkim_value = dkim_result.group(1).lower() if dkim_result else ""
+    dmarc_value = dmarc_result.group(1).lower() if dmarc_result else ""
+    from_domain = email_domain(sender_addr)
+    reply_to = safe_text(message.get("reply-to"), 500)
+    return_path = safe_text(message.get("return-path"), 300)
+    reply_domain = email_domain(reply_to)
+    return_domain = email_domain(return_path)
+    message_id_domain = email_domain(safe_text(message.get("message-id"), 300).replace("<", "").replace(">", "")) or (safe_text(message.get("message-id"), 300).rsplit("@", 1)[-1].rstrip(">").lower() if "@" in safe_text(message.get("message-id"), 300) else "")
+    anomalies = []
+    if spf_value in {"fail", "softfail"}:
+        anomalies.append(f"SPF {spf_value}")
+    if dkim_value in {"fail", "none"}:
+        anomalies.append(f"DKIM {dkim_value}")
+    if dmarc_value in {"fail", "none"}:
+        anomalies.append(f"DMARC {dmarc_value}")
+    if reply_domain and from_domain and reply_domain != from_domain:
+        anomalies.append(f"Reply-To domain {reply_domain} differs from From domain {from_domain}")
+    if return_domain and from_domain and return_domain != from_domain:
+        anomalies.append(f"Return-Path domain {return_domain} differs from From domain {from_domain}")
+    if message_id_domain and from_domain and message_id_domain != from_domain:
+        anomalies.append(f"Message-ID domain {message_id_domain} differs from From domain {from_domain}")
+    spoofing_assessment = "strong-spoofing-indicators" if spf_value in {"fail", "softfail"} and dmarc_value in {"fail", "none"} else "review-header-anomalies" if anomalies else "no-obvious-header-anomaly"
     row = {
         "source_path": source_path,
         "folder": folder,
@@ -127,32 +178,42 @@ def parse_email_message(raw: bytes, source_path: str, folder: str = "", sequence
         "attachment_names": [item["file_name"] for item in attachments if item.get("file_name")][:50],
         "body_preview": message_body_preview(message),
         "x_originating_ip": safe_text(message.get("x-originating-ip"), 200),
-        "return_path": safe_text(message.get("return-path"), 300),
+        "return_path": return_path,
+        "reply_to": reply_to,
+        "authentication_results": authentication_results,
+        "received_spf": received_spf,
+        "received_chain": received_chain,
+        "spf_result": spf_value,
+        "dkim_result": dkim_value,
+        "dmarc_result": dmarc_value,
+        "header_anomalies": anomalies,
+        "spoofing_assessment": spoofing_assessment,
+        "manual_next_step": "Header authentication results are server-generated evidence, not standalone proof. Validate which receiving host wrote Authentication-Results, walk the Received chain bottom-up, compare Message-ID/Reply-To/Return-Path domains and correlate sender IP with sign-in/message-trace telemetry before declaring spoofing.",
     }
     return row, attachments
 
 
-def parse_eml_file(path: Path, relative: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def parse_eml_file(path: Path, relative: str, attachment_export_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     raw = path.read_bytes()
-    row, attachments = parse_email_message(raw, relative)
+    row, attachments = parse_email_message(raw, relative, attachment_export_dir=attachment_export_dir)
     return [row], attachments
 
 
-def parse_emlx_file(path: Path, relative: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def parse_emlx_file(path: Path, relative: str, attachment_export_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     raw = path.read_bytes()
     first_line, separator, remainder = raw.partition(b"\n")
     if not separator or not first_line.strip().isdigit():
         raise ValueError("not a length-prefixed Apple .emlx message")
     declared_length = int(first_line.strip())
     payload = remainder[:declared_length]
-    row, attachments = parse_email_message(payload, relative)
+    row, attachments = parse_email_message(payload, relative, attachment_export_dir=attachment_export_dir)
     row["apple_emlx_declared_length"] = declared_length
     row["apple_emlx_trailer_bytes"] = max(len(remainder) - declared_length, 0)
     row["manual_next_step"] = "Apple Mail .emlx payload recovered from the length-prefixed container. The trailing plist is inventoried by length only; return to the original .emlx for message flags/account metadata."
     return [row], attachments
 
 
-def parse_mbox_file(path: Path, relative: str, max_messages: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def parse_mbox_file(path: Path, relative: str, max_messages: int, attachment_export_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     rows = []
     attachments = []
     box = mailbox.mbox(path)
@@ -160,7 +221,7 @@ def parse_mbox_file(path: Path, relative: str, max_messages: int) -> tuple[list[
         if len(rows) >= max_messages:
             break
         raw = message.as_bytes()
-        row, message_attachments = parse_email_message(raw, relative, folder=path.stem, sequence=index)
+        row, message_attachments = parse_email_message(raw, relative, folder=path.stem, sequence=index, attachment_export_dir=attachment_export_dir)
         rows.append(row)
         attachments.extend(message_attachments)
     try:
@@ -228,6 +289,7 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
     errors: list[dict[str, str]] = []
     scanned = 0
     conversion_errors = 0
+    attachment_export_dir = output_dir / "exported_email_attachments"
     candidates = [root_path] if root_path.is_file() else sorted(path for path in root_path.rglob("*") if path.is_file())
     msg_candidates = []
     for candidate in candidates:
@@ -279,11 +341,11 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
         for path, source_label in parse_targets:
             try:
                 if path.suffix.lower() == ".eml":
-                    new_rows, new_attachments = parse_eml_file(path, source_label)
+                    new_rows, new_attachments = parse_eml_file(path, source_label, attachment_export_dir)
                 elif path.suffix.lower() == ".emlx":
-                    new_rows, new_attachments = parse_emlx_file(path, source_label)
+                    new_rows, new_attachments = parse_emlx_file(path, source_label, attachment_export_dir)
                 elif path.suffix.lower() == ".mbox" or path.name.lower() == "mbox":
-                    new_rows, new_attachments = parse_mbox_file(path, source_label, max_messages - len(rows))
+                    new_rows, new_attachments = parse_mbox_file(path, source_label, max_messages - len(rows), attachment_export_dir)
                 else:
                     continue
                 rows.extend(new_rows[:max_messages - len(rows)])
@@ -306,8 +368,10 @@ def scan_email_root(root_path: Path, output_dir: Path, timeout: int = 900, max_f
         with target.open("w", encoding="utf-8") as handle:
             for row in values:
                 handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
-    summary = {"status": "completed", "email_files": len(summaries), "messages": len(rows), "attachments": len(attachments), "errors": len(errors), "conversion_errors": conversion_errors}
+    summary = {"status": "completed", "email_files": len(summaries), "messages": len(rows), "attachments": len(attachments), "exported_attachments": sum(1 for row in attachments if row.get("export_path")), "strong_spoofing_indicator_messages": sum(1 for row in rows if row.get("spoofing_assessment") == "strong-spoofing-indicators"), "header_anomaly_messages": sum(1 for row in rows if row.get("header_anomalies")), "errors": len(errors), "conversion_errors": conversion_errors}
     (output_dir / "summary.json").write_text(json.dumps({**summary, "parse_errors": errors[:100]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    handoff = ["# Email analyst handoff", "", f"- messages: `{messages_path}`", f"- attachments index: `{attachments_path}`", f"- exported attachment bytes: `{attachment_export_dir}`", f"- strong spoofing indicator messages: `{summary['strong_spoofing_indicator_messages']}`", "", "Rows preserve Authentication-Results, Received chains, SPF/DKIM/DMARC outcomes, Reply-To/Return-Path/Message-ID domain comparisons and attachment SHA256/export paths. Header anomalies are leads requiring validation of which receiving host wrote the results."]
+    (output_dir / "email_analyst_handoff.md").write_text("\n".join(handoff) + "\n", encoding="utf-8")
     return summary
 
 

@@ -1,0 +1,33 @@
+{
+  "name": "Email authentication/header and attachment handoff validation",
+  "fixture": "public redhat-df-ctf-lab BUSINESS_EMAIL_COMPROMISE Adinkra_Invoice_Fraud.eml fictional training evidence",
+  "status": "passed",
+  "public_fixture_results": {
+    "authentication": "SPF fail, DKIM fail and DMARC fail extracted exactly",
+    "domain_anomalies": "Reply-To secure-mailbox-inbox.com, Return-Path/Message-ID mx.mail-delivery-node.com differ from From adinkra-logistics.com",
+    "attachment": "Payment_Instruction_INV-ADK-2026-0442.pdf exported byte-for-byte with SHA256 cae33c07123664738d8a123c205b7c8530d6908b8d30afdc1f0ebda9c50f9584",
+    "handoff": "email_analyst_handoff.md generated with rows, attachment export directory and spoofing counts"
+  },
+  "validated_capabilities": [
+    "Authentication-Results extraction",
+    "Received-SPF extraction",
+    "Received chain preservation",
+    "SPF/DKIM/DMARC result normalization",
+    "Reply-To/Return-Path/Message-ID domain mismatch detection",
+    "strong spoofing indicator classification",
+    "MIME attachment payload export",
+    "attachment SHA256 provenance",
+    "manual email analyst handoff"
+  ],
+  "manual_handoff_properties": [
+    "full Received chain",
+    "raw Authentication-Results",
+    "Reply-To",
+    "Return-Path",
+    "header anomalies",
+    "attachment filename/content-type/size/hash/export path",
+    "source message id/subject"
+  ],
+  "tests": "5 passed in focused email/header/message-trace suite",
+  "limits": "Authentication results are server-generated evidence and depend on trusting the receiving host that wrote them; mismatch/failure rows are spoofing leads, not standalone proof"
+}
