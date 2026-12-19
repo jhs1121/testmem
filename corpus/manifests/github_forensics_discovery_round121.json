@@ -1,0 +1,232 @@
+{
+  "created_at": "2026-12-19T02:51:27.390825Z",
+  "discovery_round": 121,
+  "queries": [
+    {
+      "query": "new Microsoft Teams WebView2 forensic writeup in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "Teams IndexedDB forensic challenge writeup in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "M365 audit log forensic challenge writeup in:name,description,readme",
+      "results": 39
+    },
+    {
+      "query": "Microsoft 365 forensic CTF writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "OAuth token forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Entra ID forensic artifact writeup in:name,description,readme",
+      "results": 56
+    },
+    {
+      "query": "Azure AD forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "WebAuthn passkey forensic writeup in:name,description,readme",
+      "results": 18
+    },
+    {
+      "query": "Windows widgets forensic artifact writeup in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "Copilot forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "AI assistant forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "generative AI forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "OneDrive cloud files reparse forensic writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "cloud storage placeholder forensic writeup in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "人工智能 取证 题解 in:name,description,readme",
+      "results": 53
+    },
+    {
+      "query": "云办公 取证 题解 in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "微软 取证 题解 in:name,description,readme",
+      "results": 72
+    },
+    {
+      "query": "通行密钥 取证 分析 in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "Copilot 取证 分析 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "新型 电子数据 取证 题解 in:name,description,readme",
+      "results": 2
+    }
+  ],
+  "unique_repositories": 78,
+  "selected_for_clone": 12,
+  "already_present_excluded": 66,
+  "cloned": 11,
+  "failed": 1,
+  "repositories": [
+    {
+      "full_name": "HoneyMeta/geng-skills",
+      "clone_url": "https://github.com/HoneyMeta/geng-skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/HoneyMeta__geng-skills",
+      "size_kb": 5830,
+      "description": "灵感来自\"耿同学\"学术打假。论文投稿前科研诚信自检 skill：检查 LaTeX/Word 数据造假与图像 PS 痕迹，导出 PDF 报告。AI agent skill for pre-submission research-integrity self-check.",
+      "stars": 9,
+      "updated_at": "2026-12-18T09:24:05Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jperezduerto/redhound-arsenal",
+      "clone_url": "https://github.com/jperezduerto/redhound-arsenal.git",
+      "dest": "/tmp/public-forensic-corpus/git/jperezduerto__redhound-arsenal",
+      "size_kb": 522,
+      "description": "ARCHIVED. Successor: https://github.com/jperezduerto/arsenal — practitioner methodology for offensive security, written in a form a language model can load.",
+      "stars": 8,
+      "updated_at": "2026-12-18T09:21:06Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "KishinInfoSec/informationsecurity",
+      "clone_url": "https://github.com/KishinInfoSec/informationsecurity.git",
+      "dest": "/tmp/public-forensic-corpus/git/KishinInfoSec__informationsecurity",
+      "size_kb": 541710,
+      "description": "A structured knowledge base of cybersecurity study notes covering offensive security, defensive operations, governance, and forensics. Built as an Obsidian vault and organized by topic so each area of study has its own easily browsable collection.",
+      "stars": 3,
+      "updated_at": "2026-11-09T00:06:11Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "nonoleekr/CTF-Agent",
+      "clone_url": "https://github.com/nonoleekr/CTF-Agent.git",
+      "dest": "/tmp/public-forensic-corpus/git/nonoleekr__CTF-Agent",
+      "size_kb": 324,
+      "description": null,
+      "stars": 2,
+      "updated_at": "2026-11-26T05:52:13Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Jaisurya2823/Anti-phishing-platform",
+      "clone_url": "https://github.com/Jaisurya2823/Anti-phishing-platform.git",
+      "dest": "/tmp/public-forensic-corpus/git/Jaisurya2823__Anti-phishing-platform",
+      "size_kb": 82,
+      "description": "AI-powered anti-phishing and threat investigation platform correlating six security domains — Web Exploitation, Cryptography, Reverse Engineering, Binary Exploitation, Digital Forensics, and OSINT — into a single risk-scored report. FastAPI backend, CLI client, SSRF-protected, rate-limited, fully tested. Defensive-only.",
+      "stars": 1,
+      "updated_at": "2026-11-20T14:21:30Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "wangzhiguan72-droid/zhilun-assistant",
+      "clone_url": "https://github.com/wangzhiguan72-droid/zhilun-assistant.git",
+      "dest": "/tmp/public-forensic-corpus/git/wangzhiguan72-droid__zhilun-assistant",
+      "size_kb": 4241,
+      "description": "智论助手——装在你电脑里的论文数据安检与写作副驾：数据体检、论文数字自洽核查、学术数据取证（GRIM/本福特）、12 种统计方法；统计计算在本机完成，原始数据行不发送，启用 AI 时按所选范围发送论文内容。exe 在 Releases 页下载。",
+      "stars": 1,
+      "updated_at": "2026-11-01T15:26:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "cvonfeldt/Microsoft-Cloud-CyberDefenders-CTF-Challenges",
+      "clone_url": "https://github.com/cvonfeldt/Microsoft-Cloud-CyberDefenders-CTF-Challenges.git",
+      "dest": "/tmp/public-forensic-corpus/git/cvonfeldt__Microsoft-Cloud-CyberDefenders-CTF-Challenges",
+      "size_kb": 4938,
+      "description": "Documenting my journey through CyberDefenders Microsoft Cloud challenges. Topics include Entra ID privilege escalation, M365 email compromise, Azure infrastructure security, and hybrid perimeter pivoting through real-world attack scenarios using KQL, Microsoft Sentinel, and Unified Audit Logs.",
+      "stars": 0,
+      "updated_at": "2026-08-02T05:56:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "myj0e/FlagCapturer",
+      "clone_url": "https://github.com/myj0e/FlagCapturer.git",
+      "dest": "/tmp/public-forensic-corpus/git/myj0e__FlagCapturer",
+      "size_kb": 2451,
+      "description": "An auto ctf agent.",
+      "stars": 0,
+      "updated_at": "2026-10-13T09:45:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hax1ng/z0d1ak-ctf-qualifiers-2026",
+      "clone_url": "https://github.com/hax1ng/z0d1ak-ctf-qualifiers-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/hax1ng__z0d1ak-ctf-qualifiers-2026",
+      "size_kb": 787,
+      "description": "Writeups, solve scripts, and exploits for 46 challenges solved at the z0d1ak CTF Qualifiers 2026 (pwn, web, rev, crypto, forensics, misc, osint).",
+      "stars": 0,
+      "updated_at": "2026-08-30T16:33:31Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hax1ng/Haruulzangi-CTF-2026-Qualifier",
+      "clone_url": "https://github.com/hax1ng/Haruulzangi-CTF-2026-Qualifier.git",
+      "dest": "/tmp/public-forensic-corpus/git/hax1ng__Haruulzangi-CTF-2026-Qualifier",
+      "size_kb": 3680,
+      "description": "Solutions and writeups for Haruulzangi CTF 2026 Qualifier (29 challenges, 1st place, solo)",
+      "stars": 0,
+      "updated_at": "2026-08-30T22:58:38Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "xcynux1/alpha-ctf-writeup",
+      "clone_url": "https://github.com/xcynux1/alpha-ctf-writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/xcynux1__alpha-ctf-writeup",
+      "size_kb": 2179,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-05-18T03:50:57Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "reioku/Agent-Skills",
+      "clone_url": "https://github.com/reioku/Agent-Skills.git",
+      "dest": "/tmp/public-forensic-corpus/git/reioku__Agent-Skills",
+      "size_kb": 199,
+      "description": "Skills and tooling for network forensics and passive asset mapping",
+      "stars": 0,
+      "updated_at": "2026-12-12T15:01:09Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 66313, \"question_units\": 70415, \"modalities\": {\"network\": 31971, \"ics_ot\": 16030, \"program_reverse\": 13739, \"stego_media\": 22543, \"encrypted_archive\": 14420, \"server_linux\": 20356, \"disk\": 16725, \"other\": 5262, \"vehicle\": 19603, \"memory\": 18591, \"mobile\": 6829, \"database\": 7146, \"email\": 20075, \"drone\": 460, \"windows\": 9498, \"iot\": 2898, \"macos_host\": 1392, \"cloud\": 2441}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 121 targets WebView2 Teams/M365/Azure/Entra/OAuth/passkey artifacts, AI assistant/Copilot evidence, cloud-storage placeholders, and domestic Chinese equivalents. Round 120 targeted OneDrive/Teams/npm supply-chain/Windows Recall/Hello evidence. Evidence remains outside git; only provenance and indexes are committed."
+}
