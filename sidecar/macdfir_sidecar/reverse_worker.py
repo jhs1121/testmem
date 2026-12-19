@@ -1018,6 +1018,52 @@ def analyze_applescript_charid_layers(path: Path, data: bytes, relative: str, ou
     }]
 
 
+ABUSED_TOOLING_SIGNATURES: tuple[tuple[str, str, str], ...] = (
+    ("wppconnect-team/wa-js", "wppconnect_whatsapp_automation", "WhatsApp Web automation library; malware uses it for WhatsApp spam propagation and session hijacking"),
+    ("wppconnect", "wppconnect_whatsapp_automation", "WhatsApp Web automation; abuse indicates WhatsApp propagation module"),
+    ("puppeteer", "puppeteer_browser_automation", "headless Chrome automation; abuse indicates UI redress/credential theft automation"),
+    ("playwright", "playwright_browser_automation", "browser automation framework; abuse indicates UI automation"),
+)
+ABUSED_DRIVER_NAMES = {"msedgedriver.exe", "chromedriver.exe", "geckodriver.exe"}
+
+
+def analyze_abused_legitimate_tooling(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+    """Identify legitimate automation libraries abused inside malware toolsets.
+
+    Guildma/Astaroth bundles wppconnect wa.js for WhatsApp spam plus a WebDriver
+    binary for browser UI automation. The library itself is legitimate; the
+    signal is its presence inside an intrusion toolset. Filename- and
+    banner-based identification only.
+    """
+    rows: list[dict[str, Any]] = []
+    name_lowered = Path(relative).name.lower()
+    user_writable = any(token in relative.lower() for token in ("users", "appdata", "temp", "tmp", "public", "documents", "downloads", ".cache"))
+    if name_lowered in ABUSED_DRIVER_NAMES and user_writable:
+        rows.append({
+            "path": relative,
+            "kind": "abused_legitimate_tooling",
+            "tool": "webdriver_browser_automation",
+            "evidence": "webdriver binary in user-writable location",
+            "severity": "medium",
+            "manual_next_step": "WebDriver binaries outside browser installation directories enable malware-driven browser UI automation (form filling, session riding). Correlate with parent-process and automation-script evidence.",
+        })
+    sample = data[:8192].decode("utf-8", "replace") if len(data) < 30 * 1024 * 1024 else ""
+    if sample and path.suffix.lower() in {".js", ".txt", ""} or name_lowered.endswith(".js"):
+        for marker, tool, description in ABUSED_TOOLING_SIGNATURES:
+            if marker in sample:
+                rows.append({
+                    "path": relative,
+                    "kind": "abused_legitimate_tooling",
+                    "tool": tool,
+                    "evidence": f"library banner {marker} present",
+                    "description": description,
+                    "severity": "medium",
+                    "manual_next_step": "Legitimate library inside an intrusion toolset. Identify which victim-facing feature it automates (messaging spam, browser sessions) and extract configuration/endpoints the malware passes to it.",
+                })
+                break
+    return rows
+
+
 def analyze_meshagent_config(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
     """Parse MeshCentral MeshAgent .msh configuration files.
 
@@ -3021,6 +3067,7 @@ def main() -> int:
     html_injection_rows=[]
     meshagent_rows=[]
     applescript_rows=[]
+    abused_tooling_rows=[]
     sideloading_rows=[]
     dotnet_rows=[]
     macho_rows=[]
@@ -3106,6 +3153,7 @@ def main() -> int:
         html_injection_rows.extend(analyze_html_injection(path, data, relative))
         meshagent_rows.extend(analyze_meshagent_config(path, data, relative))
         applescript_rows.extend(analyze_applescript_charid_layers(path, data, relative, output_dir))
+        abused_tooling_rows.extend(analyze_abused_legitimate_tooling(path, data, relative))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -3143,6 +3191,7 @@ def main() -> int:
         "reverse_html_injection.jsonl": html_injection_rows,
         "reverse_meshagent_config.jsonl": meshagent_rows,
         "reverse_applescript_decode.jsonl": applescript_rows,
+        "reverse_abused_tooling.jsonl": abused_tooling_rows,
         "reverse_dll_sideloading.jsonl": sideloading_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,

@@ -465,3 +465,22 @@ def test_launchd_mixed_case_apple_not_false_positive(tmp_path):
     rows = analyze_launchd_plist_persistence(tmp_path / "x.plist", plistlib.dumps(plist), "x.plist")
     findings = " ".join(rows[0]["findings"]) if rows else ""
     assert "case_evasion" not in findings
+
+
+def test_abused_tooling_wa_js(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_abused_legitimate_tooling
+    rows = analyze_abused_legitimate_tooling(tmp_path / "wa.js", b"/*! wppconnect-team/wa-js v4.6.1 */", "PLAX/wa.js")
+    assert rows
+    assert rows[0]["tool"] == "wppconnect_whatsapp_automation"
+
+
+def test_abused_tooling_webdriver_user_dir(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_abused_legitimate_tooling
+    rows = analyze_abused_legitimate_tooling(tmp_path / "msedgedriver.exe", b"", "Users/admin/Public/msedgedriver.exe")
+    assert rows
+    assert rows[0]["tool"] == "webdriver_browser_automation"
+
+
+def test_abused_tooling_negative(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_abused_legitimate_tooling
+    assert analyze_abused_legitimate_tooling(tmp_path / "app.js", b"console.log(1)", "app.js") == []
