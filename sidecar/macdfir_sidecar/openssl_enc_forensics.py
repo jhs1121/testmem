@@ -79,6 +79,51 @@ def decrypt_openssl_enc_blob(data: bytes, passphrase: str, iterations: int = 204
     }
 
 
+def evp_bytes_to_key(passphrase: bytes, salt: bytes, key_len: int = 32, iv_len: int = 16, digest: str = "md5") -> tuple[bytes, bytes]:
+    """OpenSSL legacy EVP_BytesToKey derivation used by pre-1.1.1 `enc` defaults."""
+    output = b""
+    previous = b""
+    while len(output) < key_len + iv_len:
+        digest_obj = hashlib.new(digest)
+        digest_obj.update(previous + passphrase + salt)
+        previous = digest_obj.digest()
+        output += previous
+    return output[:key_len], output[key_len:key_len + iv_len]
+
+
+def decrypt_openssl_enc_legacy_blob(data: bytes, passphrase: str, digest: str = "md5", max_plaintext: int = 256 * 1024 * 1024) -> tuple[bytes, dict[str, Any]]:
+    if Cipher is None:
+        raise RuntimeError("cryptography package unavailable")
+    blob, encoding = normalize_openssl_blob(data)
+    if len(blob) < 32 or not blob.startswith(SALTED_MAGIC):
+        raise ValueError("truncated or unsalted OpenSSL blob")
+    salt = blob[8:16]
+    ciphertext = blob[16:]
+    if len(ciphertext) < 16 or len(ciphertext) % 16:
+        raise ValueError("AES-CBC ciphertext length is not block-aligned")
+    digest_lower = digest.lower()
+    if digest_lower not in {"md5", "sha1", "sha256"}:
+        raise ValueError("unsupported legacy EVP digest")
+    key, iv = evp_bytes_to_key(passphrase.encode(), salt, digest=digest_lower)
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+    padded = decryptor.update(ciphertext) + decryptor.finalize()
+    unpadder = padding.PKCS7(128).unpadder()
+    try:
+        plaintext = unpadder.update(padded) + unpadder.finalize()
+    except ValueError as exc:
+        raise ValueError("PKCS7 padding authentication failed; wrong passphrase/digest or corrupted ciphertext") from exc
+    if len(plaintext) > max_plaintext:
+        raise ValueError("plaintext exceeds size cap")
+    return plaintext, {
+        "format": "openssl-enc-salted",
+        "source_encoding": encoding,
+        "algorithm": "AES-256-CBC",
+        "kdf": f"legacy-EVP_BytesToKey-{digest_lower.upper()}",
+        "salt_sha256": hashlib.sha256(salt).hexdigest(),
+        "padding_validated": True,
+    }
+
+
 def analyze_openssl_encrypted_file(path: Path, output_dir: Path, passphrase: str, iterations: int = 2048, max_plaintext: int = 256 * 1024 * 1024) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     rows = []

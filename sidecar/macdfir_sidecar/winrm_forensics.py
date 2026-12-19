@@ -35,6 +35,14 @@ except ImportError:  # pragma: no cover - script execution by network_worker
         sha256_bytes,
     )
 
+try:
+    from .openssl_enc_forensics import decrypt_openssl_enc_blob, decrypt_openssl_enc_legacy_blob, normalize_openssl_blob
+except ImportError:  # pragma: no cover - script execution
+    try:
+        from openssl_enc_forensics import decrypt_openssl_enc_blob, decrypt_openssl_enc_legacy_blob, normalize_openssl_blob
+    except Exception:
+        decrypt_openssl_enc_blob = decrypt_openssl_enc_legacy_blob = normalize_openssl_blob = None
+
 HTTP_START = re.compile(rb"(?:HTTP/1\.[01]\s+\d{3}|(?:POST|GET|PUT|DELETE|OPTIONS|HEAD)\s+\S+\s+HTTP/1\.[01])")
 WINRM_PORTS = {5985, 5986}
 
@@ -197,12 +205,16 @@ def unpack_winrm_multipart(content_type: str, body: bytes) -> list[dict[str, Any
         if not section or section.startswith(b"--"):
             continue
         section = section.replace((b"--" + boundary.encode("latin1", "replace") + b"--\r\n"), b"")
-        if section.startswith(b"Content-Type: application/HTTP-SPNEGO-session-encrypted"):
-            length_match = re.search(rb"[;,\s]Length=(\d+)", section, re.I)
+        # Microsoft clients often tab-indent multipart headers.  Strip that
+        # transport formatting only from the MIME header, never from the binary
+        # encrypted payload after the first blank line.
+        header_normalized = section.lstrip(b"\t \r\n")
+        if header_normalized.startswith(b"Content-Type: application/HTTP-SPNEGO-session-encrypted"):
+            length_match = re.search(rb"[;,\s]Length=(\d+)", header_normalized, re.I)
             pending_length = int(length_match.group(1)) if length_match else 0
             continue
-        if section.startswith(b"Content-Type: application/octet-stream"):
-            payload = section.split(b"\r\n", 1)[1] if b"\r\n" in section else section
+        if header_normalized.startswith(b"Content-Type: application/octet-stream"):
+            payload = header_normalized.split(b"\r\n", 1)[1] if b"\r\n" in header_normalized else header_normalized
             payload = payload.replace(b"\r\n" + b"--" + boundary.encode("latin1", "replace") + b"--", b"")
             # Do not rstrip CR/LF: ciphertext is binary and a stripped byte desynchronizes RC4 state.
             messages.append({"expected_length": pending_length, "wrapped": payload})
@@ -437,6 +449,83 @@ def environment_candidates() -> tuple[list[str], list[str]]:
     return passwords, list(dict.fromkeys(hashes))
 
 
+def reconstruct_evil_winrm_uploads(powershell_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Reassemble evil-winrm-py upload chunks into analyst-readable files."""
+    uploads: list[dict[str, Any]] = []
+    active: dict[str, Any] | None = None
+
+    def finish(item: dict[str, Any] | None) -> None:
+        if not item or not item.get("chunks"):
+            return
+        data = b"".join(item["chunks"])
+        if not data:
+            return
+        export_root = output_dir / "winrm_uploaded_files"
+        export_root.mkdir(parents=True, exist_ok=True)
+        remote_path = str(item.get("file_path") or item.get("temp_file_path") or "unknown.bin")
+        name = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(remote_path.replace("\\", "/")).name or "unknown.bin")
+        rel = Path("winrm_uploaded_files") / name
+        target = output_dir / rel
+        counter = 1
+        while target.exists():
+            rel = Path("winrm_uploaded_files") / f"{counter}_{name}"
+            target = output_dir / rel
+            counter += 1
+        target.write_bytes(data)
+        md5 = hashlib.md5(data).hexdigest().upper()
+        expected_md5 = str(item.get("file_hash") or "").upper()
+        magic = data[:16].hex()
+        uploads.append({
+            "kind": "winrm_uploaded_file_reconstructed",
+            "remote_file_path": str(item.get("file_path") or ""),
+            "remote_temp_path": str(item.get("temp_file_path") or ""),
+            "export_path": str(rel),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "md5": md5,
+            "expected_md5": expected_md5,
+            "md5_matches": bool(expected_md5) and md5 == expected_md5,
+            "chunk_count": len(item["chunks"]),
+            "source_sequences": item["sequences"],
+            "source_fragment_exports": item["fragment_exports"],
+            "magic_hex": magic,
+            "manual_next_step": "evil-winrm-py upload chunks reassembled in command sequence order and validated against the remote FileHash when present. Open this exported file directly; if it is an image/document/container, perform visual/media/archive analysis before interpreting later encrypted command output.",
+        })
+
+    for row in sorted(powershell_rows, key=lambda x: (str(x.get("direction")), int(x.get("sequence") or 0), int(x.get("fragment_index") or 0))):
+        if row.get("direction") != "client_to_server" or not row.get("evil_winrm_upload_part"):
+            continue
+        encoded = str(row.pop("_upload_base64_chunk", "") or "")
+        try:
+            chunk = base64.b64decode(encoded.encode("ascii", "ignore"), validate=False)
+        except Exception:
+            chunk = b""
+        if not chunk:
+            continue
+        params = row.get("powershell_parameters") or {}
+        try:
+            chunk_type = int(params.get("ChunkType") or 1)
+        except Exception:
+            chunk_type = 1
+        if active is None or chunk_type == 0:
+            finish(active)
+            active = {"chunks": [], "sequences": [], "fragment_exports": []}
+        active["chunks"].append(chunk)
+        active["sequences"].append(row.get("sequence"))
+        active["fragment_exports"].append(row.get("decoded_xml_export_path"))
+        if params.get("TempFilePath"):
+            active["temp_file_path"] = params.get("TempFilePath")
+        if params.get("FilePath"):
+            active["file_path"] = params.get("FilePath")
+        if params.get("FileHash"):
+            active["file_hash"] = params.get("FileHash")
+    finish(active)
+    for row in powershell_rows:
+        row.pop("_upload_base64_chunk", None)
+    powershell_rows.extend(uploads)
+    return uploads
+
+
 def analyze_winrm_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     passwords, hashes = environment_candidates()
     summaries: list[dict[str, Any]] = []
@@ -463,6 +552,7 @@ def analyze_winrm_streams(tcp_streams: dict[Any, Any], output_dir: Path) -> tupl
                     powershell_rows.extend(extract_winrm_powershell_rows(message_row, plaintext, output_dir))
                 except Exception:
                     pass
+    reconstruct_evil_winrm_uploads(powershell_rows, output_dir)
     return summaries, messages, powershell_rows
 
 
@@ -510,6 +600,17 @@ def write_winrm_handoff(summaries: list[dict[str, Any]], messages: list[dict[str
         lines.append("- recovered client command arguments (first 10):")
         for value in commands[:10]:
             lines.append(f"  - `{value[:500]}`")
+    upload_rows = [row for row in powershell_rows or [] if row.get("kind") == "winrm_uploaded_file_reconstructed"]
+    openssl_rows = [row for row in powershell_rows or [] if row.get("kind") == "winrm_openssl_salted_output"]
+    if upload_rows:
+        lines.append("- reconstructed uploaded files:")
+        for row in upload_rows[:20]:
+            lines.append(f"  - `{row.get('export_path')}` from `{row.get('remote_file_path')}` size={row.get('size')} md5_matches={row.get('md5_matches')} chunks={row.get('chunk_count')}")
+    if openssl_rows:
+        lines.append("- OpenSSL salted command-output blobs:")
+        for row in openssl_rows[:20]:
+            target = row.get("plaintext_export_path") or row.get("encrypted_export_path")
+            lines.append(f"  - `{target}` status={row.get('decryption_status')} method={row.get('decryption_method','not-decrypted')} sha256={row.get('plaintext_sha256') or row.get('encrypted_sha256')}")
     lines.extend([
         "- controlled secret boundary: do not paste `winrm_session_key.controlled.json` into reports or git; use it only in local analyst tooling when necessary",
         "",
@@ -534,6 +635,103 @@ def decode_powershell_remoting_payload(encoded: str) -> tuple[bytes, str]:
 
 def xml_unescape(value: str) -> str:
     return (value.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&apos;", "'").replace("&amp;", "&"))
+
+
+def openssl_password_candidates() -> list[str]:
+    values: list[str] = []
+    for env_name in ("MACDFIR_OPENSSL_PASSWORDS", "MACDFIR_NETWORK_PASSWORD_CANDIDATES", "MACDFIR_WINRM_PASSWORDS"):
+        for value in os.environ.get(env_name, "").replace("\n", ",").split(","):
+            value = value.strip()
+            if value and value not in values and len(value) <= 256:
+                values.append(value)
+    return values[:200]
+
+
+def analyze_winrm_openssl_output(value: str, message_row: dict[str, Any], output_dir: Path, fragment_index: int) -> dict[str, Any] | None:
+    """Decode/export a PowerShell stdout OpenSSL salted blob and try supplied passphrases.
+
+    This deliberately does not guess or OCR secrets.  A successful decrypt is
+    accepted only when CBC padding validates, making wrong-password false
+    positives cryptographically improbable for normal plaintext.
+    """
+    compact = "".join(str(value).split())
+    if not compact.startswith("U2FsdGVk") or len(compact) < 32 or not re.fullmatch(r"[A-Za-z0-9+/=]+", compact):
+        return None
+    try:
+        blob = base64.b64decode(compact.encode(), validate=False)
+    except Exception:
+        return None
+    if not blob.startswith(b"Salted__") or len(blob) < 32:
+        return None
+    export_root = output_dir / "winrm_openssl_outputs"
+    export_root.mkdir(parents=True, exist_ok=True)
+    direction = str(message_row.get("direction") or "unknown")
+    sequence = int(message_row.get("sequence") or 0)
+    base_name = f"winrm-openssl-{direction}-{sequence:04d}-{fragment_index:02d}"
+    blob_rel = Path("winrm_openssl_outputs") / f"{base_name}.bin"
+    b64_rel = Path("winrm_openssl_outputs") / f"{base_name}.base64.txt"
+    (output_dir / blob_rel).write_bytes(blob)
+    (output_dir / b64_rel).write_text(compact + "\n", encoding="ascii")
+    row: dict[str, Any] = {
+        "kind": "winrm_openssl_salted_output",
+        "direction": message_row.get("direction"),
+        "sequence": sequence,
+        "fragment_index": fragment_index,
+        "base64_export_path": str(b64_rel),
+        "encrypted_export_path": str(blob_rel),
+        "encrypted_size": len(blob),
+        "encrypted_sha256": sha256_bytes(blob),
+        "salt_sha256": hashlib.sha256(blob[8:16]).hexdigest(),
+        "decryption_status": "password-required",
+        "source_message_export": message_row.get("export_path", ""),
+        "manual_next_step": "OpenSSL salted output recovered from remote command stdout. The binary/blob is exported; look for the passphrase in surrounding uploaded images, documents, chat, memory strings or operator notes, then validate by authenticated/padding-checked decryption rather than visual guessing.",
+        "answer_candidates": [],
+    }
+    if normalize_openssl_blob is None:
+        row["decryption_status"] = "crypto-backend-unavailable"
+        return row
+    secrets = openssl_password_candidates()
+    row["secret_candidates_tested"] = len(secrets)
+    for secret_index, secret in enumerate(secrets):
+        attempts: list[tuple[str, Any]] = []
+        if decrypt_openssl_enc_legacy_blob is not None:
+            attempts.extend((f"legacy-{digest}", lambda digest=digest: decrypt_openssl_enc_legacy_blob(blob, secret, digest=digest)) for digest in ("md5", "sha256", "sha1"))
+        if decrypt_openssl_enc_blob is not None:
+            attempts.extend((f"pbkdf2-{iterations}", lambda iterations=iterations: decrypt_openssl_enc_blob(blob, secret, iterations=iterations)) for iterations in (2048, 10000, 1000, 1))
+        for method, decrypt in attempts:
+            try:
+                plaintext, metadata = decrypt()
+            except Exception:
+                continue
+            plain_rel = Path("winrm_openssl_outputs") / f"{base_name}.{method}.decrypted.bin"
+            (output_dir / plain_rel).write_bytes(plaintext)
+            text = plaintext.decode("utf-8", "replace")
+            flags = sorted(set(re.findall(r"\b[A-Za-z0-9_]{2,32}\{[A-Za-z0-9_!@#$%^&*+=:;,.?/\\|-]{4,160}\}", text)))
+            flags = [flag for flag in flags if "$" not in flag and not re.search(r"\s", flag)]
+            row.update({
+                "decryption_status": "decrypted-padding-validated",
+                "decryption_method": metadata.get("kdf", method),
+                "candidate_index": secret_index,
+                "candidate_sha256": hashlib.sha256(secret.encode("utf-8", "replace")).hexdigest(),
+                "plaintext_export_path": str(plain_rel),
+                "plaintext_size": len(plaintext),
+                "plaintext_sha256": sha256_bytes(plaintext),
+                "plaintext_preview": text[:1000],
+                "answer_candidates": flags,
+                "manual_next_step": "OpenSSL salted output decrypted and CBC padding validated. Review plaintext export and correlate the passphrase clue back to its source artifact; passphrase plaintext is intentionally not recorded.",
+            })
+            return row
+    return row
+
+
+def extract_powershell_named_parameters(decoded_text: str) -> dict[str, str]:
+    parameters: dict[str, str] = {}
+    pattern = re.compile(r'<S\s+N=["\']N["\']>(?P<name>[A-Za-z0-9_.-]+)</S>\s*<(?P<tag>\w+)\s+N=["\']V["\'][^>]*>(?P<value>.*?)</(?P=tag)>', re.S)
+    for match in pattern.finditer(decoded_text):
+        name = match.group("name")
+        if name in {"Base64Chunk", "ChunkType", "TempFilePath", "FilePath", "FileHash"}:
+            parameters[name] = xml_unescape(match.group("value").strip())
+    return parameters
 
 
 def extract_winrm_powershell_rows(message_row: dict[str, Any], plaintext: bytes, output_dir: Path) -> list[dict[str, Any]]:
@@ -605,6 +803,15 @@ def extract_winrm_powershell_rows(message_row: dict[str, Any], plaintext: bytes,
             # PowerShell script blocks such as forEach{$x=...} superficially
             # resemble flag braces.  Keep compact contest tokens, reject code.
             flags = [value for value in raw_flags if "$" not in value and not re.search(r"\s", value)]
+            parameters = extract_powershell_named_parameters(decoded_text)
+            upload_part = bool(parameters.get("Base64Chunk")) and "evil-winrm-py" in decoded_text
+            public_parameters = {key: value for key, value in parameters.items() if key != "Base64Chunk"}
+            if upload_part:
+                # Upload chunks are evidence parameters, not shell commands.
+                # Keeping them out of command_values avoids flooding indicators
+                # and handoff summaries; the bytes are preserved in fragments
+                # and reassembled files instead.
+                command_values = []
             rows.append({
                 "kind": "winrm_powershell_fragment",
                 "direction": message_row.get("direction"),
@@ -622,9 +829,17 @@ def extract_winrm_powershell_rows(message_row: dict[str, Any], plaintext: bytes,
                 "decoded_xml_export_path": str(decoded_rel) if decoded_rel else "",
                 "string_values": string_values[:80],
                 "command_values": command_values[:40],
+                "powershell_parameters": public_parameters,
+                "evil_winrm_upload_part": upload_part,
+                "_upload_base64_chunk": parameters.get("Base64Chunk", "") if upload_part else "",
                 "answer_candidates": flags,
                 "source_message_export": message_row.get("export_path", ""),
                 "manual_next_step": "PowerShell-remoting payload decoded through the nested base64/binary/XML layer. command_values are client-side command arguments; string_values include output or serialized object text. Validate fragment ordering by direction/sequence before reconstructing a terminal session.",
             })
+            for string_index, string_value in enumerate(string_values[:80]):
+                openssl_row = analyze_winrm_openssl_output(string_value, message_row, output_dir, fragment_index * 100 + string_index)
+                if openssl_row:
+                    openssl_row["source_fragment_export"] = str(decoded_rel) if decoded_rel else ""
+                    rows.append(openssl_row)
             fragment_index += 1
     return rows

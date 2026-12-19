@@ -22,7 +22,11 @@
     "decrypted SOAP payload export with direction, sequence, HTTP stream offset, size, SHA256 and signature status",
     "nested PowerShell-remoting base64/binary/XML decoding",
     "raw decoded fragment and decoded XML pair export for manual continuation",
-    "PowerShell command argument and stdout string extraction"
+    "PowerShell command argument and stdout string extraction",
+    "tab-indented Microsoft multipart MIME normalization without modifying encrypted payload bytes",
+    "evil-winrm-py Base64 upload chunk correlation and exact file reconstruction with remote MD5 validation",
+    "OpenSSL salted base64 stdout recognition, binary export, PBKDF2 and legacy EVP_BytesToKey decryption attempts using explicitly supplied passphrase candidates",
+    "padding-validated plaintext export and answer-candidate extraction without recording passphrase plaintext"
   ],
   "observed_exact_results": {
     "identity": "administrator",
@@ -57,11 +61,28 @@
     "Decryption requires an NTLMv2-valid plaintext password, correct NT hash, or exported session key; the capture alone is not sufficient when the secret is strong and uncrackable.",
     "Validated end-to-end on NTLMv2 key-exchange WinRM over HTTP/5985. Kerberos, CredSSP, HTTPS/5986 and fragmented multi-connection shell reconstruction need additional public captures.",
     "PowerShell output extraction is forensic projection of serialized XML fragments, not a full terminal emulator; analysts should use sequence and command_id ordering when reconstructing interactive sessions.",
-    "The public fixture hash/password are challenge evidence documented by the upstream repository, not user secrets."
+    "The public fixture hash/password are challenge evidence documented by the upstream repository, not user secrets.",
+    "The 陇剑杯 OpenSSL passphrase was visible only inside a reconstructed image, so fully automatic end-to-end solving still depends on OCR/manual visual review; the intended supported workflow is exactly this manual handoff chain."
   ],
   "tests": [
     "sidecar/tests/test_network_winrm.py::test_winrm_ntlm_encrypted_soap_decryption_and_powershell_handoff",
     "sidecar/tests/test_network_winrm.py::test_winrm_wrong_secret_is_not_reported_decrypted"
   ],
-  "test_result": "2 passed; combined SMB3/WinRM focused regression 6 passed"
+  "test_result": "4 passed; combined SMB3/WinRM focused regression 8 passed",
+  "additional_public_fixture": {
+    "path": "/tmp/public-forensic-corpus/git/CTF-Archives__2025-LongjianCup-Finals/attachments/13.EZ_WINRM.zip",
+    "source": "2025 陇剑杯总决赛 EZ_WINRM public challenge archive",
+    "identity": "jimmy.mcnulty",
+    "encrypted_client_messages": 22,
+    "encrypted_server_messages": 22,
+    "decrypted_messages": 44,
+    "verified_signatures": 44,
+    "reconstructed_upload": "winrm_uploaded_files/1.png",
+    "upload_size": 281005,
+    "upload_md5": "E5745B2043056B9B347312139F4AEE0D",
+    "upload_md5_matches_remote_metadata": true,
+    "manual_chain": "recovered PNG visually reveals passphrase Omar; OpenSSL salted stdout decrypts through legacy EVP_BytesToKey-MD5 AES-256-CBC with padding validation",
+    "exact_answer_candidate": "flag{1ts_4ll_1n_th3_g4m3_th0ugh_r1ght??}",
+    "credential_note": "fixture passwords are public challenge evidence/recovered local evidence, not user secrets; plaintext passwords are not written to normal result rows"
+  }
 }
