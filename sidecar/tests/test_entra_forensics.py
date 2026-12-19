@@ -97,6 +97,30 @@ class EntraForensicsTests(unittest.TestCase):
             self.assertEqual(row["severity"], "critical")
             self.assertEqual(row["authentication_protocol"], "deviceCode")
 
+    def test_session_token_reuse_expansion_detection(self):
+        events = []
+        for index, app in enumerate(["Office 365 Exchange Online", "Microsoft Teams", "Microsoft Flow Portal", "Microsoft Graph", "SharePoint Online"]):
+            events.append({
+                "createdDateTime": f"2026-06-12T0{index + 1}:00:00Z",
+                "userPrincipalName": "m.smith@lognpacific.org",
+                "ipAddress": "103.69.224.136",
+                "sessionId": "005d431a-380b-1f5e-e554-16d5010dc28e",
+                "status": {"errorCode": 0},
+                "appDisplayName": app,
+                "authenticationRequirement": "singleFactorAuthentication",
+                "conditionalAccessStatus": "notApplied",
+            })
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "session.json"
+            path.write_text(json.dumps(events), encoding="utf-8")
+            rows = analyze_entra_signin_file(path, Path(td))
+            row = next(row for row in rows if row["kind"] == "entra_session_token_reuse_expansion")
+            self.assertEqual(row["application_count"], 5)
+            self.assertEqual(row["session_id"], "005d431a-380b-1f5e-e554-16d5010dc28e")
+            self.assertTrue(row["single_factor_authentication"])
+            self.assertIn("notApplied", row["conditional_access_statuses"])
+            self.assertIn("not proof", row["manual_next_step"])
+
     def test_file_detection_and_cloud_scan_integration(self):
         if not PHOENIX.exists():
             self.skipTest("public Phoenix fixture unavailable")

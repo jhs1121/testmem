@@ -202,6 +202,11 @@ def signin_row(record: dict[str, Any], path: Path, root: Path, index: int, line:
         "timestamp": iso(record.get("createdDateTime") or record.get("time")),
         "id": record.get("id", ""),
         "correlation_id": record.get("correlationId", ""),
+        "session_id": record.get("sessionId", "") or record.get("uniqueSessionIdentifier", ""),
+        "unique_token_identifier": record.get("uniqueTokenIdentifier", ""),
+        "incoming_token_type": record.get("incomingTokenType", ""),
+        "authentication_requirement_policies": record.get("authenticationRequirementPolicies", []),
+        "conditional_access_status": record.get("conditionalAccessStatus", ""),
         "user_principal_name": record.get("userPrincipalName", ""),
         "user_display_name": record.get("userDisplayName", ""),
         "user_id": record.get("userId", ""),
@@ -377,6 +382,42 @@ def analyze_entra_signin_file(path: Path, root: Path) -> list[dict[str, Any]]:
             "answer_candidate": f"password spray from {ip} against {len(users)} users",
             "manual_next_step": "Password-spray aggregation is behavioral evidence. Validate errorCode semantics, time spread, user targeting and whether a single password/few attempts pattern is present; do not treat shared corporate egress as proof by itself.",
         })
+    session_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    for row in normalized:
+        try:
+            error_number = int(row.get("error_code") or 0)
+        except Exception:
+            error_number = 0
+        if error_number != 0 or not row.get("session_id"):
+            continue
+        key = (str(row.get("user_principal_name") or ""), str(row.get("ip_address") or ""), str(row.get("session_id") or ""))
+        session_groups.setdefault(key, []).append(row)
+    for (user, ip, session_id), events in session_groups.items():
+        apps = sorted({str(row.get("app_display_name") or row.get("resource_display_name") or "") for row in events if row.get("app_display_name") or row.get("resource_display_name")})
+        if len(apps) < 3 or len(events) < 3:
+            continue
+        single_factor = any("singlefactor" in str(row.get("authentication_requirement") or "").lower() for row in events)
+        ca_statuses = sorted({str(row.get("conditional_access_status") or "") for row in events if row.get("conditional_access_status")})
+        incoming_tokens = sorted({str(row.get("incoming_token_type") or "") for row in events if row.get("incoming_token_type")})
+        severity = "critical" if single_factor and len(apps) >= 5 else "high"
+        rows.append({
+            "kind": "entra_session_token_reuse_expansion",
+            "severity": severity,
+            "timestamp": min(str(row.get("timestamp") or "") for row in events),
+            "user_principal_name": user,
+            "ip_address": ip,
+            "session_id": session_id,
+            "application_count": len(apps),
+            "applications": apps,
+            "event_count": len(events),
+            "single_factor_authentication": single_factor,
+            "conditional_access_statuses": ca_statuses,
+            "incoming_token_types": incoming_tokens,
+            "record_indexes": [row.get("record_index") for row in sorted(events, key=lambda item: item.get("timestamp", ""))[:100]],
+            "source_file": str(path),
+            "answer_candidate": f"session {session_id} expanded to {len(apps)} apps from {ip}",
+            "manual_next_step": "Same-session cross-application expansion is a token/session-reuse investigative lead, not proof of theft. Validate sessionId semantics, CA policy status, token type, device continuity and whether legitimate single-sign-on can explain the applications before containment.",
+        })
     failure_events = []
     success_events = []
     for row in normalized:
@@ -472,7 +513,7 @@ def scan_entra_files(root: Path, output_dir: Path, max_files: int = 100) -> tupl
     for row in bursts[:50]:
         lines.append(f"- `{row.get('timestamp')}` `{row.get('user_principal_name')}` `{row.get('ip_address')}` failures `{row.get('failure_count')}` kind `{row.get('kind')}`")
     handoff.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "initial_access_rows": sum(1 for row in rows if row.get("kind") == "entra_initial_access_compromise_lead"), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
+    return rows, {"rows": len(rows), "files": len(files), "impossible_travel_rows": len(impossible), "failure_burst_rows": len(bursts), "initial_access_rows": sum(1 for row in rows if row.get("kind") == "entra_initial_access_compromise_lead"), "password_spray_rows": sum(1 for row in rows if row.get("kind") == "entra_password_spray"), "session_reuse_rows": sum(1 for row in rows if row.get("kind") == "entra_session_token_reuse_expansion"), "attack_summary_rows": sum(1 for row in rows if row.get("kind") == "entra_signin_attack_summary"), "rows_path": str(rows_path), "handoff_md": str(handoff)}
 
 DIRECTORY_CRITICAL_OPERATIONS = {
     "add service principal credentials", "add owner to service principal", "add owner to application",
