@@ -1,0 +1,16 @@
+{
+  "case": "Malware-Traffic-Analysis.net 2026-11-12 Clearfake ClickFix pushes Essential macOS Stealer",
+  "validated_at": "2026-12-19",
+  "results": {
+    "blockchain_rpc_c2_resolver_pattern": {
+      "victim": "10.11.11.51",
+      "severity": "high",
+      "rpc_host_count": 8,
+      "rpc_hosts": ["bnb-testnet.api.onfinality.io", "bsc-testnet-dataseed.bnbchain.org", "bsc-testnet-rpc.publicnode.com", "bsc-testnet.drpc.org", "data-seed-prebsc-1-s1.binance.org", "data-seed-prebsc-1-s1.bnbchain.org", "data-seed-prebsc-2-s1.binance.org", "data-seed-prebsc-2-s2.binance.org"],
+      "technique": "EtherHiding - C2 config in BNB/polygon smart contracts",
+      "dns_resolver_forwarding_filtered": true,
+      "documented_c2": "zhxnmxcm.lol"
+    },
+    "notes": "plaintext visibility limited to ClickFix bootstrap; C2 traffic TLS-encrypted. Encrypted stream/beacon exports carry intermediate artifacts."
+  }
+}

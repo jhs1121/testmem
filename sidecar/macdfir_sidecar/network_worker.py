@@ -7167,6 +7167,114 @@ def analyze_xworm_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any,
     return rows
 
 
+BLOCKCHAIN_RPC_HOST_PATTERNS = (
+    "bnbchain.org", "binance.org", "bsc-dataseed", "drpc.org", "publicnode.com", "onfinality.io",
+    "polygon-rpc.com", "infura.io", "llamarpc.com", "rpc.ankr.com", "cloudflare-eth.com",
+    "mainnet.optimism.io", "arb1.arbitrum.io", "rpc.avax.network", "api.mainnet-beta.solana.com",
+    "eth-mainnet", "matic-mainnet", "1rpc.io", "blastapi.io", "chainnodes.org", "nodereal.io",
+    "avax.network", "fantom.network", "gnosischain.com", "era.zksync.io", "rpc.sepolia.org",
+)
+BLOCKCHAIN_RPC_METHODS = ("eth_call", "eth_gettransactionreceipt", "eth_gettransactionbyhash", "eth_blocknumber", "eth_getcode", "eth_getlogs")
+
+
+def analyze_blockchain_rpc_resolver_behavior(transactions: list[dict[str, Any]], dns_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Detect EtherHiding-style blockchain-RPC C2 resolution behavior.
+
+    Malware that stores C2 configuration in smart contracts typically queries
+    several public RPC endpoints in a short window. Hitting blockchain RPC
+    infrastructure at all is rare for normal user traffic, and clustering
+    across multiple providers is a strong behavioral signal. DNS-only
+    visibility is enough for a lead; plaintext eth_call bodies upgrade the
+    evidence. This is a resolver-behavior signal, not malware family attribution.
+    """
+    victim_hosts: dict[str, dict[str, Any]] = defaultdict(lambda: {"hosts": set(), "first": "", "last": "", "methods": set(), "txn_count": 0, "dns_count": 0})
+
+    def rpc_host(value: str) -> str:
+        lowered = value.lower().strip(".")
+        for pattern in BLOCKCHAIN_RPC_HOST_PATTERNS:
+            if pattern in lowered:
+                return lowered
+        return ""
+
+    for txn in transactions:
+        host = rpc_host(str(txn.get("host") or ""))
+        if not host:
+            continue
+        victim = str(txn.get("src", ""))
+        slot = victim_hosts[victim]
+        slot["hosts"].add(host)
+        ts = str(txn.get("timestamp", ""))
+        slot["first"] = min(filter(None, [slot["first"], ts])) if slot["first"] else ts
+        slot["last"] = ts
+        slot["txn_count"] += 1
+        body = str(txn.get("request_body_preview") or "").lower()
+        for method in BLOCKCHAIN_RPC_METHODS:
+            if method in body:
+                slot["methods"].add(method)
+    for row in dns_rows:
+        query = rpc_host(str(row.get("query") or row.get("host") or ""))
+        if not query:
+            continue
+        victim = str(row.get("src", ""))
+        slot = victim_hosts[victim]
+        slot["hosts"].add(query)
+        ts = str(row.get("timestamp", ""))
+        if ts:
+            slot["first"] = min(filter(None, [slot["first"], ts])) if slot["first"] else ts
+            slot["last"] = max(filter(None, [slot["last"], ts])) if slot["last"] else ts
+        slot["dns_count"] += 1
+
+    # internal resolvers re-forward client queries: an IP that is the
+    # destination of many other hosts' DNS queries is infrastructure, not a victim
+    dns_dst_counts: Counter[str] = Counter()
+    for row in dns_rows:
+        dst = str(row.get("dst", ""))
+        if dst:
+            dns_dst_counts[dst] += 1
+    resolver_ips = {ip for ip, count in dns_dst_counts.items() if count >= 20}
+
+    rows: list[dict[str, Any]] = []
+    for victim, slot in sorted(victim_hosts.items()):
+        host_count = len(slot["hosts"])
+        total = int(slot["txn_count"]) + int(slot["dns_count"])
+        if host_count < 2 and total < 3:
+            continue
+        if victim in resolver_ips and not slot["txn_count"]:
+            continue  # forwarded queries only; the originating victim is reported separately
+        strong = host_count >= 3 or slot["methods"]
+        rows.append({
+            "kind": "blockchain_rpc_c2_resolver_pattern",
+            "severity": "high" if strong else "medium",
+            "timestamp": slot["first"],
+            "first_seen": slot["first"],
+            "last_seen": slot["last"],
+            "src": victim,
+            "rpc_hosts": sorted(slot["hosts"])[:20],
+            "rpc_host_count": host_count,
+            "json_rpc_methods_observed": sorted(slot["methods"]),
+            "plaintext_method_evidence": bool(slot["methods"]),
+            "request_count": total,
+            "answer_candidate": f"blockchain-RPC resolution burst from {victim} ({host_count} RPC hosts)",
+            "manual_next_step": "EtherHiding-style resolver behavior is a lead, not attribution. If plaintext JSON-RPC bodies exist, extract contract addresses and eth_call inputs; otherwise pivot on the contacted RPC hosts in order, then correlate subsequent first-seen infrastructure (the resolved C2 usually appears immediately after the RPC burst).",
+        })
+    if rows:
+        handoff_dir = output_dir / "blockchain_rpc_handoff"
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+        lines = ["# Blockchain-RPC resolver handoff", ""]
+        for index, row in enumerate(rows, 1):
+            evidence_path = handoff_dir / f"resolver_{index:02d}_{row['src'].replace('.', '_')}.json"
+            evidence_path.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
+            row["evidence_export"] = str(evidence_path)
+            lines.append(f"- `{row['first_seen']}` `{row['src']}` contacted {row['rpc_host_count']} RPC hosts: {', '.join(row['rpc_hosts'][:8])}")
+        lines.append("")
+        lines.append("Normal user traffic rarely queries chain RPC endpoints directly. Ordered host contact sequence plus the first-seen infrastructure immediately after the burst is the resolution chain; TLS usually hides eth_call bodies, so treat DNS/TLS timing as investigative leads.")
+        handoff_path.write_text("\n".join(lines), encoding="utf-8")
+        for row in rows:
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
     """Correlate ClickFix/fake-update telemetry, stealer bot-panel tasking and
     exfil endpoints across HTTP transactions.
@@ -15015,6 +15123,11 @@ def main() -> int:
     xor_stream_rows = analyze_xor_encoded_streams(tcp_streams, output_dir)
     write_jsonl(output_dir / "network_xor_stream_candidates.jsonl", xor_stream_rows)
     stream_stats["xor_stream_candidates"] = len(xor_stream_rows)
+    blockchain_rpc_rows = analyze_blockchain_rpc_resolver_behavior(transactions, dns_http, output_dir)
+    write_jsonl(output_dir / "network_blockchain_rpc_resolver.jsonl", blockchain_rpc_rows)
+    stream_stats["blockchain_rpc_resolver_rows"] = len(blockchain_rpc_rows)
+    for row in blockchain_rpc_rows[:20]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": "blockchain_rpc_c2_resolver_pattern", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('rpc_host_count')} RPC hosts: {', '.join((row.get('rpc_hosts') or [])[:5])}; methods {row.get('json_rpc_methods_observed')}", "manual_next_step": row.get("manual_next_step", "")})
     for row in xor_stream_rows[:20]:
         indicators.append({"timestamp": row.get("timestamp", ""), "type": "xor_encoded_stream_candidate", "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "dport": row.get("dport", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"best key {row.get('best_key_hex')} score {row.get('decode_score')} margin {row.get('score_margin')}; ciphertext+decoded exports written", "manual_next_step": row.get("manual_next_step", "")})
     for row in clickfix_rows[:30]:

@@ -291,3 +291,28 @@ def test_xor_stream_random_noise_no_candidates(tmp_path):
         {"index": 1, "seq": 100, "payload": noise, "timestamp": "2026-01-01T00:00:00Z"}
     ]}}
     assert analyze_xor_encoded_streams(streams, tmp_path) == []
+
+
+def test_blockchain_rpc_resolver_detection(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_blockchain_rpc_resolver_behavior
+    txns = [
+        {"timestamp": "2026-01-01T00:00:00Z", "src": "10.0.0.5", "dst": "1.2.3.4", "method": "POST", "host": "bsc-testnet.drpc.org", "path": "/", "request_body_preview": '{"method":"eth_call","params":[{"to":"0x3445fB8Df432320251f611e691fe6B0C6664C960"}]}', "status": "200"},
+    ]
+    dns = [
+        {"timestamp": "2026-01-01T00:00:01Z", "type": "dns_query", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "bsc-testnet-dataseed.bnbchain.org"},
+        {"timestamp": "2026-01-01T00:00:02Z", "type": "dns_query", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "bsc-testnet-rpc.publicnode.com"},
+    ]
+    rows = analyze_blockchain_rpc_resolver_behavior(txns, dns, tmp_path)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["src"] == "10.0.0.5"
+    assert row["severity"] == "high"
+    assert "eth_call" in row["json_rpc_methods_observed"]
+    assert row["rpc_host_count"] >= 3
+    assert row["manual_next_step"]
+
+
+def test_blockchain_rpc_no_detection_single_host(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_blockchain_rpc_resolver_behavior
+    dns = [{"timestamp": "2026-01-01T00:00:01Z", "type": "dns_query", "src": "10.0.0.5", "dst": "10.0.0.1", "query": "bsc-testnet.drpc.org"}]
+    assert analyze_blockchain_rpc_resolver_behavior([], dns, tmp_path) == []

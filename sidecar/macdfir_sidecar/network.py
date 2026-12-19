@@ -45,6 +45,7 @@ OUTPUT_TABLES = {
     "network_xworm_c2.jsonl": "network_xworm_c2",
     "network_clickfix_panel_chains.jsonl": "network_clickfix_panel_chains",
     "network_xor_stream_candidates.jsonl": "network_xor_stream_candidates",
+    "network_blockchain_rpc_resolver.jsonl": "network_blockchain_rpc_resolver",
     "network_meterpreter_packets.jsonl": "network_meterpreter_packets",
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",
