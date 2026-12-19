@@ -1,0 +1,13 @@
+{
+  "source": "Synthetic standards-shaped IPv4 covert-channel regression inspired by public packet-analysis challenge patterns.",
+  "validated": [
+    "IPv4 identification values are preserved per packet with packet index, timestamp, TTL, transport ports and payload size.",
+    "Low-byte, high-byte, forward/reverse delta low-byte and LSB-bitstream interpretations are tested as explicit hypotheses.",
+    "A low-byte sequence spelling flag{ipid_covert_channel} is recovered exactly, exposed as decoded payload evidence, and surfaced as an attack indicator.",
+    "Full IPID CSV time series is exported so analysts can test alternate endian/bit-order hypotheses manually."
+  ],
+  "tests": "test_network_ipid_covert.py: 1 passed in network-tools environment.",
+  "caveats": [
+    "IPv4 ID generation is implementation-dependent. Sequential/random IDs, fragmentation, retransmission, capture reordering and unrelated per-flow counters can create false patterns; the module reports hypotheses, not proof of covert communication."
+  ]
+}

@@ -5484,6 +5484,76 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
     return rows, decoded_sources
 
 
+def analyze_ipid_covert_channels(events: list[dict[str, Any]], output_dir: Path, max_groups: int = 60) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Analyze IPv4 identification fields for simple covert-channel encodings.
+
+    The IP ID field is normally implementation-controlled metadata.  We do not
+    infer maliciousness from the field alone; instead we test explicit byte/bit
+    interpretations and only emit printable/file-magic results together with
+    the complete packet-index evidence needed to validate them manually.
+    """
+    groups: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
+    for event in events:
+        groups[(str(event.get("src") or ""), str(event.get("dst") or ""), int(event.get("proto") or 0))].append(event)
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    export_dir = output_dir / "ipid_timeseries"
+    exported = 0
+    for (src, dst, proto), group in sorted(groups.items()):
+        group = sorted(group, key=lambda item: int(item.get("packet_index") or 0))
+        if len(group) < 8:
+            continue
+        ids = [int(item.get("ip_id") or 0) & 0xFFFF for item in group]
+        variants: list[tuple[str, bytes, str]] = []
+        variants.append(("low-byte", bytes(value & 0xFF for value in ids), "IPID low byte per packet"))
+        variants.append(("high-byte", bytes((value >> 8) & 0xFF for value in ids), "IPID high byte per packet"))
+        deltas = [((ids[index] - ids[index - 1]) & 0xFFFF) & 0xFF for index in range(1, len(ids))]
+        variants.append(("forward-delta-low-byte", bytes(deltas), "forward IPID delta low byte per adjacent pair"))
+        reverse_deltas = [((ids[index - 1] - ids[index]) & 0xFFFF) & 0xFF for index in range(1, len(ids))]
+        variants.append(("reverse-delta-low-byte", bytes(reverse_deltas), "reverse IPID delta low byte per adjacent pair"))
+        lsb_bits = "".join(str(value & 1) for value in ids)
+        usable = len(lsb_bits) // 8 * 8
+        if usable >= 16:
+            variants.append(("lsb-bitstream-msb", bytes(int(lsb_bits[pos:pos + 8], 2) for pos in range(0, usable, 8)), "IPID least-significant bits packed MSB-first"))
+        scored = []
+        for transform, decoded, description in variants:
+            if len(decoded) < 4:
+                continue
+            ratio = printable_score(decoded)
+            flags = re.findall(rb"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", decoded)
+            magic = bool(binary_file_magic(decoded)) if "binary_file_magic" in globals() else False
+            score = ratio * 10 + len(flags) * 50 + (20 if magic else 0)
+            if ratio >= 0.78 or flags or magic:
+                scored.append((score, transform, decoded, description, ratio, flags, magic))
+        if not scored:
+            continue
+        scored.sort(key=lambda item: item[0], reverse=True)
+        score, transform, decoded, description, ratio, flags, magic = scored[0]
+        csv_path = ""
+        if exported < max_groups:
+            export_dir.mkdir(parents=True, exist_ok=True)
+            csv_path = str(export_dir / f"ipid_{src}_to_{dst}_{proto}.csv".replace(":", "_").replace("/", "_"))
+            with open(csv_path, "w", encoding="utf-8") as handle:
+                handle.write("packet_index,timestamp,ip_id,ip_id_hex,ttl,payload_bytes\n")
+                for item in group:
+                    handle.write(f"{item.get('packet_index')},{item.get('timestamp')},{item.get('ip_id')},{int(item.get('ip_id') or 0):04x},{item.get('ttl')},{item.get('payload_bytes')}\n")
+            exported += 1
+        row = {
+            "kind": "ipv4_id_covert_channel_candidate", "src": src, "dst": dst, "proto": proto, "packet_count": len(group),
+            "first_seen": group[0].get("timestamp", ""), "last_seen": group[-1].get("timestamp", ""), "transform": transform,
+            "transform_description": description, "decoded_bytes": len(decoded), "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+            "decoded_preview": decoded[:1000].decode("utf-8", "replace"), "printable_ratio": round(ratio, 4),
+            "decoded_file_magic": bool(magic), "flag_candidates": [item.decode("utf-8", "replace") for item in flags],
+            "answer_candidate": flags[0].decode("utf-8", "replace") if flags else "",
+            "packet_indexes": [item.get("packet_index") for item in group[:400]], "ip_ids": ids[:400], "timeseries_csv": csv_path,
+            "transport_sport": group[0].get("transport_sport", 0), "transport_dport": group[0].get("transport_dport", 0),
+            "manual_next_step": "IPv4 ID decoding is an explicit hypothesis because normal IPID generation may be sequential, random or per-flow. Validate packet order, retransmissions, fragmentation, endpoint roles and whether the printable output spans enough independent packets. The CSV preserves exact IDs so alternate endianness/bit-order hypotheses can be tested manually.",
+        }
+        rows.append(row)
+        decoded_sources.append({"kind": "ipv4_id_covert_channel", "protocol": "IPv4", "src": src, "dst": dst, "timestamp": row["first_seen"], "payload": decoded, "transforms": [transform], "packet_indexes": row["packet_indexes"], "manual_next_step": row["manual_next_step"]})
+    return rows, decoded_sources
+
+
 def network_iso_epoch(value: Any) -> float | None:
     try:
         from datetime import datetime
@@ -9451,6 +9521,7 @@ def main() -> int:
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
     packet_http_posts: list[dict[str, Any]] = []
     tcp_synack_events: list[dict[str, Any]] = []
+    ipv4_id_events: list[dict[str, Any]] = []
     tcp_syn_events: list[dict[str, Any]] = []
     udp_probe_events: list[dict[str, Any]] = []
     icmp_unreachable_events: list[dict[str, Any]] = []
@@ -9531,6 +9602,9 @@ def main() -> int:
             dst = str(ip.dst)
             ip_endpoint_counts[src] += 1
             ip_endpoint_counts[dst] += 1
+            if isinstance(ip, IP):
+                transport = packet.getlayer(TCP) or packet.getlayer(UDP)
+                ipv4_id_events.append({"packet_index": index, "timestamp": utc_iso(packet_time), "src": src, "dst": dst, "ip_id": int(getattr(ip, "id", 0) or 0), "proto": int(getattr(ip, "proto", 0) or 0), "ttl": int(getattr(ip, "ttl", 0) or 0), "transport_sport": int(getattr(transport, "sport", 0) or 0) if transport else 0, "transport_dport": int(getattr(transport, "dport", 0) or 0) if transport else 0, "payload_bytes": len(bytes(packet.getlayer(Raw).load)) if packet.getlayer(Raw) else 0})
             if isinstance(ip, IP) and (int(getattr(ip, "frag", 0) or 0) or "MF" in str(getattr(ip, "flags", ""))):
                 try:
                     fragment_key = (src, dst, int(getattr(ip, "id", 0) or 0), int(getattr(ip, "proto", 0) or 0))
@@ -10698,6 +10772,11 @@ def main() -> int:
     for row in http_xor_rows:
         if row.get("status") == "repeating_xor_structured_plaintext_validated":
             indicators.append({"timestamp": row.get("timestamp", ""), "type": "http_query_chunk_xor_exfiltration", "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("path", ""), "chunk_count": row.get("chunk_count"), "record_count": row.get("record_count"), "valid_record_count": row.get("valid_record_count"), "xor_key_length": row.get("xor_key_length"), "answer_candidate": f"{row.get('valid_record_count')} exfiltrated files recovered", "evidence": "HTTP seq/total/q chunks reassembled, hex-decoded and repeating-XOR plaintext validated by multiple filename::base64 records; per-record files are exported in decoded objects"})
+    ipid_rows, ipid_decoded_sources = analyze_ipid_covert_channels(ipv4_id_events, output_dir)
+    write_jsonl(output_dir / "network_ipid_covert_channels.jsonl", ipid_rows)
+    decoded_sources.extend(ipid_decoded_sources)
+    for ipid_row in ipid_rows[:30]:
+        indicators.append({"timestamp": ipid_row.get("first_seen", ""), "type": "ipv4_id_covert_channel_candidate", "severity": "high" if ipid_row.get("flag_candidates") else "medium", "src": ipid_row.get("src", ""), "dst": ipid_row.get("dst", ""), "transform": ipid_row.get("transform", ""), "answer_candidate": ipid_row.get("answer_candidate", ""), "evidence": f"{ipid_row.get('packet_count')} packets; printable ratio {ipid_row.get('printable_ratio')}; exact IDs exported", "manual_next_step": ipid_row.get("manual_next_step", "")})
     beacon_periodicity_rows = analyze_beacon_periodicity(tcp_streams, udp_streams, output_dir)
     write_jsonl(output_dir / "network_beacon_periodicity.jsonl", beacon_periodicity_rows)
     for beacon_row in beacon_periodicity_rows[:40]:
@@ -10774,6 +10853,7 @@ def main() -> int:
     stream_stats["ics_protocol_events"] = len(ics_rows)
     stream_stats["ics_covert_channels"] = len(analyze_ics_covert_channels(ics_rows))
     stream_stats["decoded_payloads"] = len(decoded_rows)
+    stream_stats["ipid_covert_channel_candidates"] = len(ipid_rows)
     stream_stats["beacon_periodicity_candidates"] = len(beacon_periodicity_rows)
     stream_stats["webshell_command_chain_rows"] = len(webshell_command_rows)
     stream_stats["custom_control_channel_rows"] = len(custom_control_rows)
