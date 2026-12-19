@@ -62,6 +62,7 @@ LINUX_TABLES = {
     "linux_ssh.jsonl": ("linux_ssh", "Linux SSH Keys and Configuration"),
     "linux_packages.jsonl": ("linux_packages", "Linux Package Inventory and History"),
     "linux_logins.jsonl": ("linux_logins", "Linux wtmp/btmp Login Records"),
+    "linux_usb_devices.jsonl": ("linux_usb_devices", "Linux USB Device History"),
     "linux_leveldb_inventory.jsonl": ("linux_leveldb_inventory", "Linux LevelDB Storage Inventory"),
     "linux_leveldb_records.jsonl": ("linux_leveldb_records", "Linux LevelDB Records"),
     "linux_hidden_files.jsonl": ("linux_hidden_files", "Linux Hidden Files"),
@@ -303,6 +304,98 @@ def parse_systemd(path: str, text: str) -> dict[str, Any]:
         "shutdown_related": shutdown_related,
         "suspicious": suspicious,
     }
+
+
+USB_PORT_RE = re.compile(r"\busb(?:-storage)?\s+([0-9]+-[0-9]+(?:\.[0-9]+)?)")
+
+
+def parse_usb_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    devices: dict[str, dict[str, Any]] = {}
+
+    def syslog_parts(line: str) -> tuple[str, str, str]:
+        match = SYSLOG_TS.match(line)
+        if not match:
+            return "", "", line.strip()
+        timestamp_text, host, message = match.groups()
+        try:
+            timestamp = datetime.strptime(f"{year} {timestamp_text}", "%Y %b %d %H:%M:%S").replace(tzinfo=timezone.utc).isoformat()
+        except ValueError:
+            timestamp = ""
+        return timestamp, host, message
+
+    def device_row(port: str, state: dict[str, Any], event_type: str, timestamp: str, host: str, line_number: int, message: str) -> dict[str, Any]:
+        return {
+            "record_type": "linux_usb_device",
+            "path": path,
+            "line_number": line_number,
+            "timestamp": timestamp,
+            "host": host,
+            "usb_port": port,
+            "event_type": event_type,
+            "device_number": state.get("device_number", ""),
+            "speed": state.get("speed", ""),
+            "id_vendor": state.get("id_vendor", ""),
+            "id_product": state.get("id_product", ""),
+            "manufacturer": state.get("manufacturer", ""),
+            "product": state.get("product", ""),
+            "serial_number": state.get("serial_number", ""),
+            "mass_storage": state.get("mass_storage", False),
+            "block_device": state.get("block_device", ""),
+            "first_seen": state.get("first_seen", ""),
+            "message": message[:500],
+            "manual_next_step": "Linux kernel USB history reconstructed from syslog/messages. Correlate usb port, device number, serial, block device and disconnect events before attribution; kernel logs can rotate away and a serial number can be absent or spoofed.",
+        }
+
+    def flush(port: str, state: dict[str, Any], timestamp: str = "", host: str = "", line_number: int = 0) -> None:
+        if state.get("emitted"):
+            return
+        if any(state.get(key) for key in ("id_vendor", "product", "serial_number", "device_number", "mass_storage")):
+            rows.append(device_row(port, state, "usb-device-summary", timestamp or state.get("last_seen", ""), host or state.get("host", ""), line_number or state.get("last_line", 0), state.get("last_message", "")))
+            state["emitted"] = True
+
+    for line_number, line in enumerate(text.splitlines(), 1):
+        timestamp, host, message = syslog_parts(line)
+        match = USB_PORT_RE.search(message)
+        if match:
+            port = match.group(1)
+            state = devices.setdefault(port, {})
+            state.setdefault("first_seen", timestamp)
+            state["last_seen"] = timestamp
+            state["host"] = host
+            state["last_line"] = line_number
+            state["last_message"] = message[:500]
+            if "new " in message and "USB device number" in message:
+                number = re.search(r"device number\s+(\d+)", message, re.I)
+                speed = re.search(r"new\s+([^ ]+)\s+USB device", message, re.I)
+                state.update({"device_number": number.group(1) if number else state.get("device_number", ""), "speed": speed.group(1) if speed else state.get("speed", "")})
+                rows.append(device_row(port, state, "usb-connect", timestamp, host, line_number, message))
+                state["emitted"] = False
+            ids = re.search(r"idVendor=([0-9a-fA-F]{4}),\s*idProduct=([0-9a-fA-F]{4})", message)
+            if ids:
+                state["id_vendor"], state["id_product"] = ids.groups()
+            if message.startswith(f"usb {port}: Product:") or " Product:" in message:
+                state["product"] = message.split("Product:", 1)[1].strip()
+            if " Manufacturer:" in message:
+                state["manufacturer"] = message.split("Manufacturer:", 1)[1].strip()
+            if " SerialNumber:" in message:
+                state["serial_number"] = message.split("SerialNumber:", 1)[1].strip()
+            if "USB Mass Storage device detected" in message:
+                state["mass_storage"] = True
+            if "USB disconnect" in message:
+                rows.append(device_row(port, state, "usb-disconnect", timestamp, host, line_number, message))
+                flush(port, state, timestamp, host, line_number)
+        else:
+            for port, state in devices.items():
+                if state.get("mass_storage") and not state.get("block_device"):
+                    block = re.search(r"\[(sd[a-z0-9]+)\]", message)
+                    if block and (state.get("device_number") or state.get("id_vendor")):
+                        # Kernel logs do not always carry the USB port on scsi/sd lines; preserve this as a correlation hint, not proof.
+                        state["block_device"] = block.group(1)
+                        rows.append(device_row(port, state, "usb-block-device-correlation-hint", timestamp, host, line_number, message))
+    for port, state in devices.items():
+        flush(port, state)
+    return rows
 
 
 def parse_auth_log(path: str, text: str, year: int) -> list[dict[str, Any]]:
@@ -1420,6 +1513,7 @@ def scan_linux_root(root_path: Path, output_dir: Path, max_file_bytes: int = 20 
         elif lowered.startswith(("var/log/auth.log", "var/log/secure", "var/log/syslog", "var/log/messages")):
             year = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).year
             tables["linux_auth_events.jsonl"].extend(parse_auth_log(full_path, text, year))
+            tables["linux_usb_devices.jsonl"].extend(parse_usb_log(full_path, text, year))
         elif lowered == "etc/shadow":
             for line_number, line in enumerate(text.splitlines(), 1):
                 parts=line.split(":")

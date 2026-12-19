@@ -1,0 +1,9 @@
+{
+  "source": "Controlled Linux kernel USB syslog reconstruction based on standard usb/xhci/usb-storage/sd message formats.",
+  "validated": [
+    "Linux syslog/messages now emit linux_usb_devices rows for connect, disconnect, identity, mass-storage and block-device correlation hints.",
+    "USB port, device number, speed, VID/PID, manufacturer, product, serial number, timestamps, host, line numbers and attribution caveats are preserved for manual continuation.",
+    "sd block-device mapping is deliberately classified as a correlation hint rather than proof because kernel sd lines often omit the originating USB port."
+  ],
+  "tests": "Linux USB focused test: 1 passed."
+}
