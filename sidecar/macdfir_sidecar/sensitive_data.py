@@ -61,19 +61,17 @@ def scan_sensitive_data(target: Path, max_files: int = 300, max_rows: int = 1000
             "phone_or_id_11_15": PHONE_RE.findall(text),
             "long_digit_15_18": LONG_DIGIT_RE.findall(text),
         }
-        file_counts: dict[str, int] = {}
+        if len(rows) < max_rows:
+            rows.append({
+                "kind": "sensitive_data_file_summary",
+                "file": str(path),
+                "email_count": len(found["email"]),
+                "ipv4_count": len(found["ipv4"]),
+                "phone_or_id_11_15_count": len(found["phone_or_id_11_15"]),
+                "long_digit_15_18_count": len(found["long_digit_15_18"]),
+            })
         for kind, values in found.items():
-            file_counts[kind] = len(values)
             all_values[kind].extend(values)
-            if len(rows) < max_rows:
-                rows.append({
-                    "kind": "sensitive_data_file_summary",
-                    "file": str(path),
-                    "email_count": len(found["email"]),
-                    "ipv4_count": len(found["ipv4"]),
-                    "phone_or_id_11_15_count": len(found["phone_or_id_11_15"]),
-                    "long_digit_15_18_count": len(found["long_digit_15_18"]),
-                })
             for position, value in enumerate(values):
                 if len(rows) >= max_rows:
                     break

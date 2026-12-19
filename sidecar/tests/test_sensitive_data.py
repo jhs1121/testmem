@@ -17,3 +17,4 @@ def test_sensitive_data_batch_hashes(tmp_path):
     assert summary["long_digit_15_18_count"] == 2
     assert summary["email_md5"] == hashlib.md5(b"a@example.com,b@example.org").hexdigest()
     assert rows[0]["kind"] == "sensitive_data_batch_summary"
+    assert sum(row["kind"] == "sensitive_data_file_summary" for row in rows) == 1

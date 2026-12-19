@@ -633,6 +633,7 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
             attempt("network_keyed_reanalysis", run_network_analysis, case_path, evidence_id)
     elif category == "disk":
         disk_result = attempt("disk_scan", scan_disk_image, case_path, evidence_id)
+        extraction_child_triaged = False
         if disk_result.get("ok"):
             attempt("linux_scan", run_linux_artifact_scan, case_path, evidence_id)
             evidence_name = str(evidence.get("label") or evidence.get("path") or "").lower()
@@ -655,10 +656,14 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
                 child_id = ((extraction or {}).get("output") or {}).get("child_evidence_id")
                 if child_id:
                     child_result = triage_evidence(case_path, int(child_id), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                    extraction_child_triaged = True
                     result["results"].append({"action": "extracted_tree_triage", "ok": not child_result.get("errors"), "output": {"child_evidence_id": int(child_id), "child_category": child_result.get("category"), "child_artifact_count": child_result.get("artifact_count"), "child_errors": child_result.get("errors", [])}})
         qnxprobe_info = ((disk_result.get("output") or {}).get("qnxprobe") or {}) if isinstance(disk_result, dict) else {}
         qnx_zip = Path(str(qnxprobe_info.get("zip_path") or ""))
-        if qnx_zip.exists() and depth < 3:
+        # qnxprobe_extract.zip and the direct filesystem-tree extraction usually
+        # contain the same logical files. Keep the zip as provenance, but do not
+        # recursively analyze both copies or every downstream scanner runs twice.
+        if qnx_zip.exists() and depth < 3 and not extraction_child_triaged:
             try:
                 member_count = 0
                 with zipfile.ZipFile(qnx_zip) as archive:
