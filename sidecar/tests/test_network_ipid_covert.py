@@ -44,7 +44,7 @@ def test_ipv4_id_sequential_counter_not_flagged(tmp_path):
     events = []
     base = 0x4141
     for i in range(30):
-        events.append({"packet_index": i + 1, "timestamp": f"2026-01-01T00:00:{i:02d}Z", "src": "10.0.0.5", "dst": "8.8.8.8", "proto": "tcp", "ip_id": (base + i) & 0xFFFF, "ttl": 64, "payload_bytes": 100})
+        events.append({"packet_index": i + 1, "timestamp": f"2026-01-01T00:00:{i:02d}Z", "src": "10.0.0.5", "dst": "8.8.8.8", "proto": 6, "ip_id": (base + i) & 0xFFFF, "ttl": 64, "payload_bytes": 100})
     rows, _decoded = analyze_ipid_covert_channels(events, tmp_path)
     flagged = [r for r in rows if r["transform"] in {"low-byte", "high-byte"}]
     assert flagged == []
