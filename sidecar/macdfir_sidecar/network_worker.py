@@ -7196,6 +7196,10 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
         device_uploads: list[dict[str, Any]] = []
         feed_regs: list[dict[str, Any]] = []
         feed_items: list[dict[str, Any]] = []
+        cred_exfil: list[dict[str, Any]] = []
+        telemetry_posts: list[dict[str, Any]] = []
+        websocket_upgrades: list[dict[str, Any]] = []
+        panel_confirmations: list[dict[str, Any]] = []
         fingerprint: dict[str, str] = {}
         task_id = ""
         for txn in txns_sorted:
@@ -7210,7 +7214,11 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
                     parsed_body = json.loads(body if len(body) < 4000 else body[:4000])
                 except (json.JSONDecodeError, ValueError):
                     parsed_body = {}
-            if method == "POST" and any(token in path for token in ("metric", "telemetry", "event", "track", "analytics")):
+            if method == "POST" and re.search(r"/(credentials?|creds|passwords?|cookies?|wallets?|keylogs?|keys|grabs?|clips?)(/|$|\?)", path):
+                cred_exfil.append({**row_base, "path": raw_path[:120], "body_sha256": txn.get("request_body_sha256", "")})
+            elif method == "POST" and (re.fullmatch(r"/[a-z0-9]{1,8}", path.split("?")[0]) or re.fullmatch(r"/api/(?!v\d)[a-z0-9]{1,3}(\?.*)?", path)):
+                telemetry_posts.append({**row_base, "event": str(parsed_body.get("e") or parsed_body.get("event") or parsed_body.get("t") or ""), "src_url": str(parsed_body.get("src") or "")})
+            elif method == "POST" and any(token in path for token in ("metric", "telemetry", "event", "track", "analytics")):
                 event_name = str(parsed_body.get("event") or "")
                 query = parse_qs(urlsplit(raw_path).query)
                 if query.get("event"):
@@ -7235,8 +7243,13 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
                 device_uploads.append(row_base)
             elif method == "POST" and re.search(r"/feed/(register|init|start)", path):
                 feed_regs.append(row_base)
+            elif method == "GET" and re.search(r"/(control|remote-desktop|rdp|screen|socket|ws|tunnel)(/|$|\?)", path) and "upgrade" in str(txn.get("request_headers", "")).lower():
+                websocket_upgrades.append(row_base)
             elif method == "GET" and re.search(r"/feed/items?/[0-9a-fA-F]{8,}", path):
                 feed_items.append(row_base)
+            response = str(txn.get("response_body_preview") or "")
+            if '"success":true' in response.replace(" ", "") and "session" in response:
+                panel_confirmations.append(row_base)
         score = 0
         stages: list[str] = []
         if events:
@@ -7261,14 +7274,33 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
         if paste_events:
             score += 2
             stages.append("paste/copy telemetry (ClickFix-style user execution)")
+        if cred_exfil:
+            score += 5
+            paths = sorted({str(e.get("path", "")).split("?")[0] for e in cred_exfil})
+            stages.append(f"{len(cred_exfil)} credential/data exfil posts to {','.join(paths[:3])}")
+        if telemetry_posts:
+            score += 2
+            loader_events = sorted({str(e.get("event", "")) for e in telemetry_posts if e.get("event")})
+            stages.append(f"{len(telemetry_posts)} compact telemetry posts" + (f" ({','.join(loader_events[:6])})" if loader_events else ""))
+        if websocket_upgrades:
+            score += 3
+            stages.append(f"{len(websocket_upgrades)} websocket C2/remote-desktop upgrade")
+        if panel_confirmations:
+            score += 1
+            stages.append("panel success/session confirmations")
+        loader_src = next((str(e.get("src_url")) for e in telemetry_posts if e.get("src_url")), "")
+        if loader_src:
+            stages.append(f"payload source url {loader_src}")
+            score += 1
         if score < 4:
             continue
         first_ts = txns_sorted[0].get("timestamp", "") if txns_sorted else ""
         last_ts = txns_sorted[-1].get("timestamp", "") if txns_sorted else ""
         full_chain = bool(events and joins and len(task_polls) >= 3 and (device_uploads or task_acks))
+        exfil_driven = bool(cred_exfil and (telemetry_posts or websocket_upgrades or panel_confirmations))
         row = {
-            "kind": "clickfix_stealer_panel_chain" if (paste_events or full_chain) else "http_bot_panel_tasking_pattern",
-            "severity": "critical" if full_chain or paste_events else "high",
+            "kind": "clickfix_stealer_panel_chain" if (paste_events or full_chain or exfil_driven) else "http_bot_panel_tasking_pattern",
+            "severity": "critical" if full_chain or paste_events or cred_exfil else "high",
             "first_seen": first_ts,
             "last_seen": last_ts,
             "timestamp": first_ts,
@@ -7282,10 +7314,16 @@ def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir
             "task_poll_count": len(task_polls),
             "device_upload_count": len(device_uploads),
             "join_count": len(joins),
+            "credential_exfil_count": len(cred_exfil),
+            "compact_telemetry_count": len(telemetry_posts),
+            "websocket_upgrade_count": len(websocket_upgrades),
+            "panel_confirmation_count": len(panel_confirmations),
+            "payload_source_url": loader_src,
+            "credential_exfil_packet_hints": [e.get("packet_index_start", "") for e in cred_exfil[:20]],
             "feed_transfer_count": len(feed_regs) + len(feed_items),
             "behavioral_score": score,
             "transaction_count": len(txns_sorted),
-            "answer_candidate": f"{'ClickFix-style paste-execution + stealer panel' if paste_events else 'HTTP bot panel'} {host}" + (f" task-id {task_id}" if task_id else ""),
+            "answer_candidate": f"{'ClickFix-style paste-execution + stealer panel' if paste_events else ('credential-exfil panel' if cred_exfil else 'HTTP bot panel')} {host}" + (f" task-id {task_id}" if task_id else ""),
             "manual_next_step": "Behavioral correlation of plaintext HTTP lifecycle stages; exported request/response bodies carry exact JSON. Verify infection on host artifacts (LaunchAgents/LaunchDaemons, /tmp payloads), treat pasted-command telemetry as strong evidence of user-assisted execution, and do not attribute a malware family without host-side binaries.",
         }
         rows.append(row)

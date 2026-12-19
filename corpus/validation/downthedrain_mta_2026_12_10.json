@@ -1,0 +1,23 @@
+{
+  "case": "Malware-Traffic-Analysis.net 2026-12-10 Macfinger ClickFix pushes DowntheDRAIN infostealer",
+  "validated_at": "2026-12-19",
+  "results": {
+    "panel_chain_detection": {
+      "kind": "clickfix_stealer_panel_chain",
+      "panel": "83.141.88.113:8133",
+      "credential_exfil_posts": 64,
+      "telemetry_posts": 43,
+      "telemetry_events": ["antivm_pass", "binary_start", "data_collected", "download_ok", "exec_ok", "exec_start"],
+      "websocket_remote_desktop_upgrade": true,
+      "panel_session_confirmations": true,
+      "payload_source_url_recovered": "http://2.56.127.220/4de0614531e839",
+      "severity": "critical"
+    },
+    "launchd_persistence": {
+      "com_apple_softwareupdate_agent": {"severity": "critical", "findings": ["apple_masquerade_label", "cache_directory_execution", "devnull_suppression", "remote-desktop capability argument"]},
+      "com_apple_softwareupdated": {"severity": "high"}
+    },
+    "macho_static": "arm64+x86_64 slices parsed for dropper and persistent binaries",
+    "notes": "credential blob bodies are panel-encrypted base64 and exported unchanged; no plaintext claimed. XOR whole-stream hypothesis scanner correctly emits no guess on MeshAgent section-varying-key traffic (negative validation MTA 2026-09-15)."
+  }
+}
