@@ -189,6 +189,13 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return sniffed, metadata
     suffix = path.suffix.lower()
     lowered_name = path.name.lower()
+    if suffix in {".json", ".jsonl", ".ndjson", ".csv"}:
+        try:
+            from .cloud_forensics import looks_like_m365_audit_file
+            if looks_like_m365_audit_file(path):
+                return "cloud_object_dataset", {"layout": "m365_unified_audit_log", "detection": "m365-audit-schema"}
+        except Exception:
+            pass
     if suffix == ".json":
         from .ad_graph_forensics import looks_like_bloodhound_json
         if looks_like_bloodhound_json(path):

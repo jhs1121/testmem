@@ -646,6 +646,15 @@ def analyze_oci_image_tar(path: Path, root: Path, output_dir: Path) -> list[dict
 def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
+    if root.is_file():
+        if looks_like_m365_audit_file(root):
+            rows.extend(analyze_m365_audit_file(root, root.parent))
+        rows_path = output_dir / "cloud_forensics.jsonl"
+        write_jsonl(rows_path, rows)
+        handoff = {"evidence_root": str(root), "rows_file": str(rows_path), "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")), "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"})}
+        (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
+        (output_dir / "cloud_analyst_handoff.md").write_text("# M365 audit analyst handoff\n\nRows preserve operation, user, ClientIP, ObjectId, parameters, source line/index and raw record. Pivot by user/IP/object/time; bursts are leads requiring review.\n", encoding="utf-8")
+        return {"status": "completed", "rows": len(rows), "objects_evaluated": 0, "anonymous_readable_objects": 0, "prefix_collision_objects": 0, "exported_objects": 0, "historical_object_versions": 0, "delete_markers": 0, "gcp_high_risk_events": 0, "gcp_iam_bindings": 0, "gcp_impersonation_events": 0, "oci_env_rows": 0, "oci_suspicious_layers": 0, "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"]}
     policies = sorted(root.rglob("*bucket*policy*.json")) + sorted(root.rglob("*policy*.json"))
     indexes = sorted(root.rglob("*object*index*.json")) + sorted(root.rglob("*bucket*index*.json"))
     used_pairs = set()
@@ -694,6 +703,15 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
             tar_paths.append(tar_path)
     for tar_path in tar_paths[:20]:
         rows.extend(analyze_oci_image_tar(tar_path, root, output_dir))
+    m365_paths = []
+    for pattern in ("*.json", "*.jsonl", "*.ndjson", "*.csv"):
+        for candidate in sorted(root.rglob(pattern)):
+            if len(m365_paths) >= 100:
+                break
+            if candidate not in m365_paths and looks_like_m365_audit_file(candidate):
+                m365_paths.append(candidate)
+    for audit_path in m365_paths:
+        rows.extend(analyze_m365_audit_file(audit_path, root))
     rows_path = output_dir / "cloud_forensics.jsonl"
     write_jsonl(rows_path, rows)
     exposed = [row for row in rows if row.get("kind") == "cloud_s3_object_exposure" and row.get("anonymous_read")]
@@ -715,6 +733,8 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
         "gcp_impersonation_events": sum(1 for row in rows if row.get("kind") == "gcp_service_account_impersonation"),
         "oci_env_rows": sum(1 for row in rows if row.get("kind") == "oci_image_env_variable"),
         "oci_suspicious_layers": sum(1 for row in rows if row.get("kind") == "oci_image_suspicious_layer_command"),
+        "m365_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_")),
+        "m365_high_risk_events": sum(1 for row in rows if str(row.get("kind", "")).startswith("m365_") and row.get("severity") in {"high", "critical"}),
         "manual_next_steps": [
             "Inspect non-latest cloud_s3_object_version rows for redacted secrets or removed notes before relying only on current objects.",
             "Start with cloud_s3_object_exposure rows where prefix_collision or sensitive_tokens is true.",
@@ -725,7 +745,7 @@ def scan_cloud_dataset(root: Path, output_dir: Path) -> dict[str, Any]:
     (output_dir / "cloud_analyst_handoff.json").write_text(json.dumps(handoff, ensure_ascii=False, indent=2), encoding="utf-8")
     md = ["# Cloud/S3 analyst handoff", "", f"- Rows: `{rows_path}`", f"- Anonymous-readable objects: `{len(exposed)}`", f"- Prefix collisions: `{len(collisions)}`", f"- Exported local objects: `{len(exported)}` under `exported_objects/`", f"- Historical object versions: `{len(historical_versions)}`", f"- Delete markers: `{len(delete_markers)}`", "", "Prioritize rows with `prefix_collision`, sensitive path tokens, non-latest versions or delete markers; validate authorization before fetching live cloud objects."]
     (output_dir / "cloud_analyst_handoff.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"]}
+    return {"status": "completed", "rows": len(rows), "objects_evaluated": handoff["objects_evaluated"], "anonymous_readable_objects": len(exposed), "prefix_collision_objects": len(collisions), "exported_objects": len(exported), "historical_object_versions": len(historical_versions), "delete_markers": len(delete_markers), "gcp_high_risk_events": handoff["gcp_high_risk_events"], "gcp_iam_bindings": handoff["gcp_iam_bindings"], "gcp_impersonation_events": handoff["gcp_impersonation_events"], "oci_env_rows": handoff["oci_env_rows"], "oci_suspicious_layers": handoff["oci_suspicious_layers"], "m365_events": handoff["m365_events"], "m365_high_risk_events": handoff["m365_high_risk_events"]}
 
 
 def looks_like_cloud_dataset(path: Path) -> bool:
@@ -735,7 +755,15 @@ def looks_like_cloud_dataset(path: Path) -> bool:
         names = {child.name.lower() for child in path.iterdir() if child.is_file()}
     except OSError:
         return False
-    return (any("bucket" in name and "policy" in name and name.endswith(".json") for name in names) and any("object" in name and "index" in name and name.endswith(".json") for name in names)) or any("versions" in name and name.endswith(".json") for name in names) or any("activity" in name and "log" in name and name.endswith(".csv") for name in names) or any("iam" in name and "export" in name and name.endswith(".json") for name in names)
+    if (any("bucket" in name and "policy" in name and name.endswith(".json") for name in names) and any("object" in name and "index" in name and name.endswith(".json") for name in names)) or any("versions" in name and name.endswith(".json") for name in names) or any("activity" in name and "log" in name and name.endswith(".csv") for name in names) or any("iam" in name and "export" in name and name.endswith(".json") for name in names):
+        return True
+    try:
+        for child in list(path.iterdir())[:100]:
+            if child.is_file() and looks_like_m365_audit_file(child):
+                return True
+    except OSError:
+        pass
+    return False
 
 
 def run_cloud_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
@@ -763,3 +791,217 @@ def run_cloud_scan(case_path: str, evidence_id: int) -> dict[str, Any]:
     except Exception as exc:
         update_job(conn, job_id, status="failed", progress=100, message="云取证分析失败", error=str(exc)[-4000:])
         return {"job_id": job_id, "status": "failed", "error": str(exc)[-4000:]}
+
+M365_CRITICAL_OPERATIONS = {
+    "new-inboxrule", "set-inboxrule", "consent to application.", "add service principal credentials",
+    "add owner to service principal", "add app role assignment", "reset user password.", "change user password.",
+}
+M365_HIGH_OPERATIONS = {
+    "sendas", "sendonbehalf", "mailitemsaccessed", "filesyncdownloadedfull", "anonymouslinkcreated",
+    "securelinkcreated", "sharingset", "addedtogroup", "add member to role.", "set-mailbox", "mailboxlogin",
+    "userloggedinfromunfamiliarlocation", "ediscovery", "add external user", "invitelibraryuser",
+}
+M365_DOWNLOAD_OPERATIONS = {"filedownloaded", "filesyncdownloadedfull", "fileaccessed", "syncdownloadedfile"}
+EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
+
+
+def flatten_named_properties(value: Any) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    if isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict) and "Name" in item:
+                key = str(item.get("Name"))
+                if key in result:
+                    existing = result[key]
+                    if not isinstance(existing, list):
+                        result[key] = [existing]
+                    result[key].append(item.get("Value"))
+                else:
+                    result[key] = item.get("Value")
+    elif isinstance(value, dict):
+        result.update(value)
+    return result
+
+
+def normalize_m365_record(obj: dict[str, Any], outer: dict[str, Any] | None = None) -> dict[str, Any]:
+    record = dict(obj)
+    outer = outer or {}
+    if "AuditData" in record and isinstance(record.get("AuditData"), str):
+        try:
+            inner = json.loads(record["AuditData"])
+            if isinstance(inner, dict):
+                merged = dict(inner)
+                if "CreationTime" not in merged and outer.get("CreationDate"):
+                    merged["CreationTime"] = outer.get("CreationDate")
+                if "UserId" not in merged and outer.get("UserIds"):
+                    merged["UserId"] = outer.get("UserIds")
+                if "UserId" not in merged and record.get("UserIds"):
+                    merged["UserId"] = record.get("UserIds")
+                return merged
+        except Exception:
+            pass
+    return record
+
+
+def parse_m365_records(path: Path, max_bytes: int = 256 * 1024 * 1024) -> tuple[list[tuple[dict[str, Any], int]], str]:
+    try:
+        if path.stat().st_size > max_bytes:
+            return [], "file too large"
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except Exception as exc:
+        return [], str(exc)[:300]
+    stripped = text.lstrip()
+    parsed: list[tuple[dict[str, Any], int]] = []
+    if path.suffix.lower() == ".csv" or re.match(r"(?i)^creationdate\s*,", stripped):
+        try:
+            for row_index, row in enumerate(csv.DictReader(io.StringIO(text)), 1):
+                if not row:
+                    continue
+                record = normalize_m365_record(dict(row), row)
+                if record.get("Operation") or record.get("AuditData"):
+                    parsed.append((record, row_index))
+            if parsed:
+                return parsed, "purview-csv"
+        except Exception:
+            pass
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, list):
+            for index, item in enumerate(obj, 1):
+                if isinstance(item, dict):
+                    record = normalize_m365_record(item, item)
+                    if record.get("Operation"):
+                        parsed.append((record, index))
+            return parsed, "json-array"
+        if isinstance(obj, dict):
+            for key in ["value", "records", "auditRecords", "items"]:
+                if isinstance(obj.get(key), list):
+                    for index, item in enumerate(obj[key], 1):
+                        if isinstance(item, dict):
+                            record = normalize_m365_record(item, item)
+                            if record.get("Operation"):
+                                parsed.append((record, index))
+                    return parsed, f"json-object-{key}"
+            record = normalize_m365_record(obj, obj)
+            if record.get("Operation"):
+                return [(record, 1)], "json-object"
+    except Exception:
+        pass
+    for line_number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            item = json.loads(line)
+        except Exception:
+            continue
+        if isinstance(item, dict):
+            record = normalize_m365_record(item, item)
+            if record.get("Operation"):
+                parsed.append((record, line_number))
+    return parsed, "ndjson" if parsed else "unrecognized"
+
+
+def m365_operation_severity(operation: str, props: dict[str, Any]) -> str:
+    normalized = operation.strip().lower()
+    if normalized in M365_CRITICAL_OPERATIONS:
+        return "critical"
+    if normalized in M365_HIGH_OPERATIONS:
+        return "high"
+    if normalized in M365_DOWNLOAD_OPERATIONS:
+        return "medium"
+    if "login" in normalized or "logon" in normalized:
+        return "medium" if "fail" in normalized else "info"
+    if "download" in normalized or "sharing" in normalized or "anonymous" in normalized or "forward" in json.dumps(props, default=str).lower():
+        return "medium"
+    return "info"
+
+
+def analyze_m365_audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
+    records, detected_format = parse_m365_records(path)
+    if not records:
+        return []
+    rows: list[dict[str, Any]] = []
+    groups: dict[tuple[str, str, str, str], list[dict[str, Any]]] = {}
+    relative = str(path.relative_to(root)) if root.is_dir() and str(path).startswith(str(root)) else path.name
+    for record_index, (record, source_line) in enumerate(records, 1):
+        operation = str(record.get("Operation") or "")
+        user = str(record.get("UserId") or record.get("UserKey") or "")
+        object_id = str(record.get("ObjectId") or "")
+        workload = str(record.get("Workload") or "")
+        timestamp = str(record.get("CreationTime") or record.get("CreationDate") or "")
+        client_ip = str(record.get("ClientIP") or record.get("ClientIp") or "")
+        props = flatten_named_properties(record.get("Parameters"))
+        props.update(flatten_named_properties(record.get("ExtendedProperties")))
+        props.update(flatten_named_properties(record.get("AffectedItems")))
+        serialized = json.dumps({"record": record, "properties": props}, ensure_ascii=False, default=str)
+        severity = m365_operation_severity(operation, props)
+        kind = "m365_audit_event"
+        forwarding = str(props.get("ForwardingSmtpAddress") or props.get("ForwardingAddress") or "")
+        if forwarding and operation.lower() in {"new-inboxrule", "set-inboxrule", "set-mailbox"}:
+            severity = "critical"
+            kind = "m365_inbox_forwarding_rule"
+        elif operation.strip().lower() in M365_DOWNLOAD_OPERATIONS:
+            kind = "m365_file_access_event"
+        elif operation.strip().lower() == "consent to application.":
+            kind = "m365_oauth_consent"
+        row = {
+            "kind": kind,
+            "severity": severity,
+            "source_file": str(path),
+            "relative_path": relative,
+            "source_format": detected_format,
+            "record_index": record_index,
+            "source_line": source_line,
+            "timestamp": timestamp,
+            "operation": operation,
+            "workload": workload,
+            "record_type": record.get("RecordType", ""),
+            "user": user,
+            "object_id": object_id,
+            "client_ip": client_ip,
+            "user_agent": str(record.get("UserAgent") or ""),
+            "organization_id": str(record.get("OrganizationId") or ""),
+            "result_status": str(record.get("ResultStatus") or ""),
+            "parameters": props,
+            "email_indicators": sorted(set(EMAIL_RE.findall(serialized)))[:50],
+            "ip_indicators": sorted(set(IP_RE.findall(serialized)))[:50],
+            "url_indicators": sorted(set(URL_RE.findall(serialized)))[:50],
+            "raw_record": record,
+            "answer_candidate": forwarding or object_id or operation,
+            "manual_next_step": "Unified Audit records are high-value cloud telemetry but must be interpreted by operation semantics. Pivot on user, ClientIP, ObjectId, correlation id and adjacent 5-30 minute events; verify forwarding/consent/sharing records before calling exfiltration.",
+        }
+        rows.append(row)
+        hour = timestamp[:13]
+        groups.setdefault((user, client_ip, operation, hour), []).append(row)
+    for (user, client_ip, operation, hour), group in groups.items():
+        normalized = operation.strip().lower()
+        threshold = 20 if normalized in M365_DOWNLOAD_OPERATIONS else 10
+        if len(group) >= threshold:
+            rows.append({
+                "kind": "m365_audit_burst",
+                "severity": "high",
+                "timestamp": hour + ":00:00Z" if hour else "",
+                "user": user,
+                "client_ip": client_ip,
+                "operation": operation,
+                "event_count": len(group),
+                "first_record_index": group[0].get("record_index"),
+                "last_record_index": group[-1].get("record_index"),
+                "source_file": str(path),
+                "answer_candidate": f"{len(group)} x {operation} by {user} from {client_ip}",
+                "manual_next_step": "Burst aggregation is a statistical lead. Review individual referenced records for distinct objects, user agents and result status before treating it as automated exfiltration.",
+            })
+    return rows
+
+
+def looks_like_m365_audit_file(path: Path) -> bool:
+    if not path.is_file() or path.suffix.lower() not in {".json", ".jsonl", ".ndjson", ".csv"}:
+        return False
+    try:
+        sample = path.read_text(encoding="utf-8-sig", errors="replace")[:65536]
+    except Exception:
+        return False
+    return ("AuditData" in sample and ("Operation" in sample or "CreationTime" in sample)) or ("\"Operation\"" in sample and "\"Workload\"" in sample and ("\"UserId\"" in sample or "\"ClientIP\"" in sample)) or re.match(r"(?is)\s*CreationDate\s*,\s*UserIds\s*,\s*RecordType\s*,\s*AuditData", sample) is not None
