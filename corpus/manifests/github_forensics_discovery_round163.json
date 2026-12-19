@@ -1,0 +1,356 @@
+{
+  "created_at": "2026-12-19T11:54:44.958694Z",
+  "discovery_round": 163,
+  "queries": [
+    {
+      "query": "hackthebox sherlock forensic writeup pcap in:name,description,readme",
+      "results": 75
+    },
+    {
+      "query": "btlo forensic challenge writeup in:name,description,readme",
+      "results": 38
+    },
+    {
+      "query": "cyberdefenders forensic writeup memory in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "cyberdefenders network forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "blue team labs online forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "dfir report forensic analysis writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "incident response memory image writeup in:name,description,readme",
+      "results": 30
+    },
+    {
+      "query": "windows memory forensic challenge writeup in:name,description,readme",
+      "results": 30
+    },
+    {
+      "query": "linux memory forensic challenge writeup in:name,description,readme",
+      "results": 30
+    },
+    {
+      "query": "macos applescript stealer forensic in:name,description,readme",
+      "results": 81
+    },
+    {
+      "query": "shub stealer macos forensic in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "ams os stealer macos forensic in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "uefi firmware forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "router firmware forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "iot firmware extraction forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "mqtt forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "windows edb forensic writeup in:name,description,readme",
+      "results": 45
+    },
+    {
+      "query": "srum forensic ctf writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "amcache shimcache forensic writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "shellbags forensic challenge writeup in:name,description,readme",
+      "results": 55
+    },
+    {
+      "query": "rdp bitmap cache forensic writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "thumbs.db forensic challenge writeup in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "antiforensics timestomp log wiping ctf in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "m365 forensic challenge writeup in:name,description,readme",
+      "results": 43
+    },
+    {
+      "query": "google workspace forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "slack teams forensic artifact writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "pst ost email forensic ctf writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "deepfake forensic ctf writeup in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "ai generated image forensic challenge in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "audio steganography ctf writeup spectrum in:name,description,readme",
+      "results": 42
+    },
+    {
+      "query": "video forensic ctf writeup frame in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "drone flight log forensic ctf writeup in:name,description,readme",
+      "results": 35
+    },
+    {
+      "query": "px4 ulog forensic challenge in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "can bus forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "plc forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "profinet forensic ctf writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "browser extension forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "password manager forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "windows artifact forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "macos artifact forensic challenge writeup in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 373,
+  "selected_for_clone": 16,
+  "already_present_excluded": 357,
+  "cloned": 12,
+  "failed": 4,
+  "repositories": [
+    {
+      "full_name": "satoki/ctf_writeups",
+      "clone_url": "https://github.com/satoki/ctf_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/satoki__ctf_writeups",
+      "size_kb": 2584724,
+      "description": "CTFの解法をまとめる。",
+      "stars": 177,
+      "updated_at": "2026-11-30T19:44:29Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "vladimiracunadev-create/modern-cybersecurity-program",
+      "clone_url": "https://github.com/vladimiracunadev-create/modern-cybersecurity-program.git",
+      "dest": "/tmp/public-forensic-corpus/git/vladimiracunadev-create__modern-cybersecurity-program",
+      "size_kb": 543474,
+      "description": "🛡️ Programa de Ciberseguridad Moderna · 385 clases, 23 partes · de fundamentos a Red Team, Blue Team/DFIR, cloud/DevSecOps, seguridad de IA con MITRE ATLAS, Game Security, CWE/CVE/CVSS e ingeniería social · casos reales mensuales de CVE y CISA KEV con laboratorios y detecciones · Python + Pages + app offline · 🐧🍎🪟",
+      "stars": 12,
+      "updated_at": "2026-12-13T23:56:09Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "stukev/CTF-best-practice",
+      "clone_url": "https://github.com/stukev/CTF-best-practice.git",
+      "dest": "/tmp/public-forensic-corpus/git/stukev__CTF-best-practice",
+      "size_kb": 371,
+      "description": "A collection of selfmade scripts and tips to beat CTF contest tasks.",
+      "stars": 2,
+      "updated_at": "2023-05-22T14:28:24Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "LikeNmuFF/kleia.py",
+      "clone_url": "https://github.com/LikeNmuFF/kleia.py.git",
+      "dest": "/tmp/public-forensic-corpus/git/LikeNmuFF__kleia.py",
+      "size_kb": 48873,
+      "description": null,
+      "stars": 2,
+      "updated_at": "2026-09-13T01:44:27Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "s4mm1t/ctf-writeups",
+      "clone_url": "https://github.com/s4mm1t/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/s4mm1t__ctf-writeups",
+      "size_kb": 12,
+      "description": "CTF writeups focused on reasoning, not just commands",
+      "stars": 1,
+      "updated_at": "2026-05-31T15:04:07Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rivalsxninjax1/ctf-writeups",
+      "clone_url": "https://github.com/rivalsxninjax1/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/rivalsxninjax1__ctf-writeups",
+      "size_kb": 90003,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-09-27T03:22:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hatixntsoa/tryhackme",
+      "clone_url": "https://github.com/hatixntsoa/tryhackme.git",
+      "dest": "/tmp/public-forensic-corpus/git/hatixntsoa__tryhackme",
+      "size_kb": 572216,
+      "description": "Chronological portfolio of TryHackMe rooms across offensive security, blue team, DFIR, malware analysis and security operations: enumeration output, exploit scripts, decoded artefacts and writeups. All credentials and keys are ephemeral lab data.",
+      "stars": 1,
+      "updated_at": "2026-11-22T16:08:08Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "hvb-xx7/Digital-Forensics",
+      "clone_url": "https://github.com/hvb-xx7/Digital-Forensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/hvb-xx7__Digital-Forensics",
+      "size_kb": 869,
+      "description": "Introduction To Digital Forensics",
+      "stars": 1,
+      "updated_at": "2026-12-19T11:28:39Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "YuchenLiu98/awesome-memory-bank",
+      "clone_url": "https://github.com/YuchenLiu98/awesome-memory-bank.git",
+      "dest": "/tmp/public-forensic-corpus/git/YuchenLiu98__awesome-memory-bank",
+      "size_kb": 1618,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-11-30T02:10:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "d4rk3stV0id/normandyCTF-Writeup",
+      "clone_url": "https://github.com/d4rk3stV0id/normandyCTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/d4rk3stV0id__normandyCTF-Writeup",
+      "size_kb": 9,
+      "description": "Write up for some of the completed challenges in the NormandyCTF event hosted by REVA University CBITS.",
+      "stars": 1,
+      "updated_at": "2026-06-27T11:21:37Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rifkialansyarii/ctf-writeups",
+      "clone_url": "https://github.com/rifkialansyarii/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/rifkialansyarii__ctf-writeups",
+      "size_kb": 38250,
+      "description": "My ctf writeups",
+      "stars": 0,
+      "updated_at": "2026-04-07T12:17:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ibrob4ch/Ibrahim.bello-security-lab-writeups",
+      "clone_url": "https://github.com/ibrob4ch/Ibrahim.bello-security-lab-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/ibrob4ch__Ibrahim.bello-security-lab-writeups",
+      "size_kb": 6,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-08-09T02:57:32Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Snann-n/ctf-arsenal",
+      "clone_url": "https://github.com/Snann-n/ctf-arsenal.git",
+      "dest": "/tmp/public-forensic-corpus/git/Snann-n__ctf-arsenal",
+      "size_kb": 0,
+      "description": "Multi-domain CTF toolkit, solver pipelines, and automated vulnerability knowledge base.",
+      "stars": 0,
+      "updated_at": "2026-12-19T11:27:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "shadow-ciper/shadow-ciper",
+      "clone_url": "https://github.com/shadow-ciper/shadow-ciper.git",
+      "dest": "/tmp/public-forensic-corpus/git/shadow-ciper__shadow-ciper",
+      "size_kb": 3,
+      "description": "Security analyst: log analysis, network forensics, detection engineering, firmware assessment",
+      "stars": 0,
+      "updated_at": "2026-10-01T22:16:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zwliew/CTFs",
+      "clone_url": "https://github.com/zwliew/CTFs.git",
+      "dest": "/tmp/public-forensic-corpus/git/zwliew__CTFs",
+      "size_kb": 2074,
+      "description": "🚩 Writeups, documentation and project files for the various CTFs I've participated in.",
+      "stars": 0,
+      "updated_at": "2020-12-24T02:19:08Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Sierra1729/drone-forensics-",
+      "clone_url": "https://github.com/Sierra1729/drone-forensics-.git",
+      "dest": "/tmp/public-forensic-corpus/git/Sierra1729__drone-forensics-",
+      "size_kb": 340161,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-10-10T14:13:47Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 69363, \"question_units\": 73465, \"modalities\": {\"network\": 33402, \"ics_ot\": 16869, \"program_reverse\": 14875, \"stego_media\": 23704, \"encrypted_archive\": 15379, \"server_linux\": 21548, \"disk\": 17262, \"other\": 5423, \"vehicle\": 20749, \"memory\": 19524, \"mobile\": 7173, \"database\": 7659, \"email\": 21157, \"drone\": 473, \"windows\": 9886, \"iot\": 3049, \"macos_host\": 1413, \"cloud\": 2562}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 163 targets public blue-team challenge writeups, artifact-specific Windows/macOS evidence, firmware/IoT/PLC, SaaS/email, anti-forensics, media/deepfake, drone and vehicle repositories, public blue-team challenge writeups, mobile messaging artifacts, browser/email/cloud/container evidence, deepfake/media attribution, vehicle/drone/smartwatch/smart-home and firmware extraction repositories."
+}

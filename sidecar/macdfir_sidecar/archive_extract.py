@@ -30,6 +30,44 @@ from .toolchain import toolchain_root
 from .zip_names import zip_member_display_name
 
 
+
+def zip_member_timestamp_password_candidates(archive_path: Path, limit: int = 48) -> list[str]:
+    """Derive bounded date/time PIN candidates from ZIP entry metadata.
+
+    ZIP modification times are forensic evidence even when file contents are
+    encrypted. CTF locks commonly split that timestamp into YYMMDD/HHMMSS or
+    reorder the date; these are candidates only, never proof of the password.
+    """
+    candidates: list[str] = []
+
+    def add(value: str) -> None:
+        if value and value not in candidates:
+            candidates.append(value)
+
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            members = [member for member in archive.infolist() if not member.is_dir()][:16]
+    except (OSError, zipfile.BadZipFile):
+        return []
+    for member in members:
+        try:
+            year, month, day, hour, minute, second = member.date_time
+        except (TypeError, ValueError):
+            continue
+        yy = year % 100
+        iso = f"{year:04d}{month:02d}{day:02d}"
+        yymmdd = f"{yy:02d}{month:02d}{day:02d}"
+        ddmmyy = f"{day:02d}{month:02d}{yy:02d}"
+        mmddyy = f"{month:02d}{day:02d}{yy:02d}"
+        hhmmss = f"{hour:02d}{minute:02d}{second:02d}"
+        hhmm = f"{hour:02d}{minute:02d}"
+        for value in (yymmdd, hhmmss, iso, ddmmyy, mmddyy, hhmm, f"{iso}{hhmmss}", f"{iso}_{hhmmss}", f"{iso}-{hhmmss}"):
+            add(value)
+            if len(candidates) >= limit:
+                return candidates
+    return candidates
+
+
 def zip_password_candidates(archive_path: Path, password: str | None = None, limit: int = 200) -> list[str]:
     candidates: list[str] = []
 
@@ -53,11 +91,23 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
             add(token)
             add(token.lower())
             add(f"{token.lower()}123")
+    try:
+        for token in zip_member_timestamp_password_candidates(archive_path, limit=48):
+            add(token)
+    except Exception:
+        pass
     for year in range(2020, 2027):
         add(str(year))
     date_match = re.search(r"(20\d{2})[-_]?(\d{2})[-_]?(\d{2})", archive_path.name)
     if date_match:
         add("infected_" + "".join(date_match.groups()))
+    for extra in [
+        "infected", "password", "123456", "flag", "admin", "root", "test", "ctf", "forensics",
+        "12345678", "123456789", "1234567890", "qwerty", "letmein", "iloveyou", "dragon", "monkey",
+        "abc123", "password1", "passw0rd", "p@ssw0rd", "admin123", "root123", "changeme", "default",
+        "000000", "111111", "123123", "654321", "666666", "888888", "1q2w3e", "qwe123",
+    ]:
+        add(extra)
     clue_files = []
     current = archive_path.parent
     for _ in range(4):
@@ -113,13 +163,6 @@ def zip_password_candidates(archive_path: Path, password: str | None = None, lim
                 break
         if len(candidates) >= limit:
             break
-    for extra in [
-        "infected", "password", "123456", "flag", "admin", "root", "test", "ctf", "forensics",
-        "12345678", "123456789", "1234567890", "qwerty", "letmein", "iloveyou", "dragon", "monkey",
-        "abc123", "password1", "passw0rd", "p@ssw0rd", "admin123", "root123", "changeme", "default",
-        "000000", "111111", "123123", "654321", "666666", "888888", "1q2w3e", "qwe123",
-    ]:
-        add(extra)
     return candidates[:limit]
 
 

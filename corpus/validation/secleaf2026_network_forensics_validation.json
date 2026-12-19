@@ -1,0 +1,51 @@
+{
+  "created_at": "2026-12-19T04:55:00Z",
+  "case": "SecLeaf Q4 Operations CTF 2026 network forensic writeup oracle validation",
+  "source_repository": "/tmp/public-forensic-corpus/git/Team-BugBusters__SecLeaf-Q4-Operations-CTF-2026",
+  "source_note": "Public writeups and exact solver oracles were available in the repository export; original challenge PCAP attachments were not present. Validation pcaps are therefore synthetic protocol carriers populated byte-for-byte with the public oracle ciphertexts/keys/chunks.",
+  "status": "passed",
+  "validated_capabilities": [
+    {
+      "challenge": "Blackroot Archive",
+      "oracle_flag": "SecLeaf{exported_objects_reveal_the_archive_key}",
+      "capability": "HTTP manifest -> SMTP recovery key -> TCP record/blob hex ciphertext -> repeating-key XOR -> strict Base64 decode; controlled key and analyst handoff exported",
+      "test": "sidecar/tests/test_network_cross_protocol_chain.py",
+      "result": "exact public oracle ciphertext and flag recovered"
+    },
+    {
+      "challenge": "LeafSync",
+      "oracle_flag": "SecLeaf{dns_labels_hide_the_truth}",
+      "capability": "sequence-numbered DNS query labels reassembled explicitly and decoded as base64",
+      "test": "sidecar/tests/test_network_dns_udp_chain.py",
+      "result": "exact public oracle flag recovered"
+    },
+    {
+      "challenge": "Verdant Eclipse",
+      "oracle_flag": "SecLeaf{multistage_network_forensics_mastery}",
+      "capability": "DNS label key recovery + UDP channel/seq hex ciphertext + repeating-key XOR strict-base64 validation + controlled key handoff",
+      "test": "sidecar/tests/test_network_dns_udp_chain.py",
+      "result": "exact public oracle ciphertext/key/flag chain recovered"
+    },
+    {
+      "challenge": "Reflected Storm",
+      "oracle_shape": "FLOWTRIQ{<victim>_<N>_reflectors}",
+      "capability": "UDP reflection/amplification victim, reflector count, per-reflector packet indexes and query/response size-ratio evidence export",
+      "test": "sidecar/tests/test_network_ddos_patterns.py",
+      "result": "synthetic victim 10.0.55.200 and exactly 5 reflectors recovered"
+    },
+    {
+      "challenge": "Signal and Noise",
+      "oracle_shape": "FLOWTRIQ{decoy_<vector>_pivot_<ip>}",
+      "capability": "ICMP/SYN/DNS-ANY multivector correlation, pivot host intersection and decoy inference",
+      "test": "sidecar/tests/test_network_ddos_patterns.py",
+      "result": "synthetic decoy_icmp_pivot_172.16.80.99 recovered"
+    }
+  ],
+  "manual_handoff_properties": [
+    "ciphertexts and XOR intermediates exported as separate files",
+    "plaintext keys only in chmod-600 controlled_key.txt files; ordinary rows carry SHA256/length rather than plaintext keys",
+    "chain_evidence.json records endpoints, packet indexes, record ordinals, transform chain and caveats",
+    "DDoS rows record reflector/source packet indexes and state that source/victim correlation is not attacker attribution"
+  ],
+  "not_claimed": "No claim is made that original SecLeaf PCAPs were processed, because attachments were absent. The tests validate the implemented decoders against exact public oracle bytes in synthetic carriers."
+}

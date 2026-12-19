@@ -3053,6 +3053,287 @@ def analyze_sliver_dns_events(dns_query_events: list[dict[str, Any]], output_dir
     return rows, decoded_sources
 
 
+
+def analyze_dns_sequenced_label_exfiltration(dns_query_events: list[dict[str, Any]], output_dir: Path, max_rows: int = 200) -> list[dict[str, Any]]:
+    """Reassemble ``<seq>.<base64-or-hex-chunk>.<domain>`` DNS query-label channels."""
+    grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    pattern = re.compile(r"^(\d{1,6})\.([A-Za-z0-9+/_=-]{2,240})\.(.+\..+)$")
+    for event in dns_query_events:
+        if int(event.get("is_response", 0) or 0):
+            continue
+        query = str(event.get("query") or "").rstrip(".")
+        match = pattern.fullmatch(query)
+        if not match:
+            continue
+        sequence, fragment, suffix = match.groups()
+        copied = dict(event)
+        copied["label_sequence"] = int(sequence)
+        copied["label_fragment"] = fragment
+        copied["label_suffix"] = suffix
+        grouped[(str(event.get("src") or ""), str(event.get("dst") or ""), suffix)].append(copied)
+    rows: list[dict[str, Any]] = []
+    export_dir = output_dir / "dns_label_payloads"
+    for (src, dst, suffix), events in sorted(grouped.items()):
+        by_sequence: dict[int, dict[str, Any]] = {}
+        for event in sorted(events, key=lambda item: (int(item.get("label_sequence") or 0), int(item.get("packet_index") or 0))):
+            by_sequence.setdefault(int(event.get("label_sequence") or 0), event)
+        if len(by_sequence) < 2:
+            continue
+        ordered = [by_sequence[key] for key in sorted(by_sequence)]
+        joined = "".join(str(item.get("label_fragment") or "") for item in ordered)
+        payload = b""
+        encoding = ""
+        if re.fullmatch(r"[0-9A-Fa-f]+", joined) and len(joined) % 2 == 0:
+            try:
+                payload = bytes.fromhex(joined)
+                encoding = "hex"
+            except ValueError:
+                pass
+        if not payload:
+            compact = re.sub(r"\s+", "", joined)
+            for decoder, name in ((lambda value: base64.b64decode(value, validate=True), "base64"), (lambda value: base64.urlsafe_b64decode(value), "base64url")):
+                try:
+                    payload = decoder(compact + "=" * ((-len(compact)) % 4))
+                    encoding = name
+                    break
+                except Exception:
+                    payload = b""
+        if not payload:
+            continue
+        printable = sum(1 for byte in payload if 32 <= byte <= 126 or byte in (9, 10, 13)) / max(1, len(payload))
+        export_dir.mkdir(parents=True, exist_ok=True)
+        sha256 = hashlib.sha256(payload).hexdigest()
+        export_path = export_dir / f"dns_label_{src}_{suffix}_{sha256[:12]}.bin".replace(":", "_").replace("/", "_")
+        export_path.write_bytes(payload)
+        try:
+            export_path.chmod(0o600)
+        except OSError:
+            pass
+        decoded_text = payload.decode("utf-8", "replace")
+        flag_match = re.search(r"[A-Za-z0-9_+-]{2,32}\{[^\s{}]{4,220}\}", decoded_text)
+        rows.append({
+            "kind": "dns_sequenced_label_exfiltration",
+            "protocol": "DNS",
+            "timestamp": ordered[0].get("timestamp", ""),
+            "src": src,
+            "dst": dst,
+            "domain_suffix": suffix,
+            "fragment_count": len(ordered),
+            "sequence_values": [int(item.get("label_sequence") or 0) for item in ordered],
+            "query_fragments": [str(item.get("label_fragment") or "") for item in ordered],
+            "queries": [str(item.get("query") or "") for item in ordered],
+            "encoding": encoding,
+            "payload_sha256": sha256,
+            "payload_bytes": len(payload),
+            "printable_ratio": round(printable, 4),
+            "decoded_preview": decoded_text[:1000],
+            "answer_candidate": flag_match.group(0) if flag_match else (decoded_text.strip() if printable > 0.9 and len(decoded_text.strip()) <= 160 else ""),
+            "packet_index_start": min(int(item.get("packet_index") or 0) for item in ordered),
+            "packet_index_end": max(int(item.get("packet_index") or 0) for item in ordered),
+            "payload_export": str(export_path.relative_to(output_dir)),
+            "transforms": f"dns-query-label/sequence-sort/{encoding}-decode",
+            "manual_next_step": "Sequence-numbered DNS labels were sorted explicitly and decoded. The payload export preserves exact bytes because a printable value may be a key for another channel rather than final plaintext; check surrounding HTTP headers, UDP channels, or files before treating it as the answer.",
+        })
+        if len(rows) >= max_rows:
+            break
+    return rows
+
+
+def analyze_udp_channel_chunk_transfers(udp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_rows: int = 200) -> list[dict[str, Any]]:
+    """Reassemble ordered hex chunks in ``channel=...;seq=NN;chunk=<hex>`` UDP datagrams."""
+    grouped: dict[tuple[str, str, int, str], list[dict[str, Any]]] = defaultdict(list)
+    pair_pattern = re.compile(rb"([A-Za-z_][A-Za-z0-9_-]{0,30})=([^;\r\n]{1,1000})")
+    for _stream_key, directions in udp_streams.items():
+        for direction, segments in directions.items():
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", 0, "", 0)
+            for segment in segments:
+                payload = bytes(segment.get("payload") or b"")
+                if b"channel=" not in payload or b"seq=" not in payload or b"chunk=" not in payload:
+                    continue
+                pairs = {key.decode("ascii", "replace").lower(): value.decode("ascii", "replace") for key, value in pair_pattern.findall(payload[:4096])}
+                channel = pairs.get("channel", "")
+                sequence_text = pairs.get("seq", "")
+                chunk_hex = pairs.get("chunk", "")
+                if not channel or not sequence_text.isdigit() or not re.fullmatch(r"[0-9A-Fa-f]{2,4096}", chunk_hex or ""):
+                    continue
+                grouped[(str(src), str(dst), int(dport or 0), channel)].append({
+                    "timestamp": segment.get("timestamp", ""),
+                    "sport": int(sport or 0),
+                    "packet_index": int(segment.get("index") or 0),
+                    "sequence": int(sequence_text),
+                    "chunk_hex": chunk_hex,
+                    "source": pairs.get("source", ""),
+                    "status": pairs.get("status", ""),
+                    "payload_preview": payload[:300].decode("utf-8", "replace"),
+                })
+    rows: list[dict[str, Any]] = []
+    export_dir = output_dir / "udp_channel_chunk_transfers"
+    for (src, dst, dport, channel), events in sorted(grouped.items()):
+        by_sequence: dict[int, dict[str, Any]] = {}
+        for event in sorted(events, key=lambda item: (int(item.get("sequence") or 0), int(item.get("packet_index") or 0))):
+            by_sequence.setdefault(int(event.get("sequence") or 0), event)
+        if len(by_sequence) < 3:
+            continue
+        ordered = [by_sequence[key] for key in sorted(by_sequence)]
+        try:
+            ciphertext = bytes.fromhex("".join(str(item.get("chunk_hex") or "") for item in ordered))
+        except ValueError:
+            continue
+        export_dir.mkdir(parents=True, exist_ok=True)
+        sha256 = hashlib.sha256(ciphertext).hexdigest()
+        export_path = export_dir / f"udp_channel_{channel}_{src}_to_{dst}_{dport}_{sha256[:12]}.bin".replace(":", "_")
+        export_path.write_bytes(ciphertext)
+        rows.append({
+            "kind": "udp_channel_hex_chunk_transfer",
+            "timestamp": ordered[0].get("timestamp", ""),
+            "src": src,
+            "sport": min((int(item.get("sport") or 0) for item in ordered), default=0),
+            "source_ports": sorted({int(item.get("sport") or 0) for item in ordered}),
+            "dst": dst,
+            "dport": dport,
+            "channel": channel,
+            "source_label": ordered[0].get("source", ""),
+            "chunk_count": len(ordered),
+            "sequence_values": [int(item.get("sequence") or 0) for item in ordered],
+            "chunk_hex_values": [str(item.get("chunk_hex") or "") for item in ordered],
+            "contiguous_sequence_order": sorted(by_sequence) == list(range(min(by_sequence), min(by_sequence) + len(by_sequence))),
+            "ciphertext_bytes": len(ciphertext),
+            "ciphertext_sha256": sha256,
+            "ciphertext_export": str(export_path.relative_to(output_dir)),
+            "packet_index_start": min(int(item.get("packet_index") or 0) for item in ordered),
+            "packet_index_end": max(int(item.get("packet_index") or 0) for item in ordered),
+            "manual_next_step": "UDP application fields carried ordered hexadecimal chunks. The joined ciphertext is exported exactly; look for a key in DNS labels, mail, scripts, manifests or memory before choosing a transform. Channel/port separation is preserved because multiple channels may share one UDP service.",
+        })
+        if len(rows) >= max_rows:
+            break
+    return rows
+
+
+def analyze_dns_key_udp_channel_chains(dns_label_rows: list[dict[str, Any]], udp_channel_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Validate DNS-recovered text keys against UDP hex-channel ciphertexts."""
+    key_candidates: list[dict[str, Any]] = []
+    for row in dns_label_rows:
+        payload_path = output_dir / str(row.get("payload_export") or "")
+        try:
+            payload = payload_path.read_bytes() if payload_path.exists() else b""
+        except OSError:
+            payload = b""
+        if not (2 <= len(payload) <= 64):
+            continue
+        if any(byte < 32 or byte > 126 for byte in payload):
+            continue
+        key_text = payload.decode("ascii", "replace").strip()
+        if not key_text or any(character.isspace() for character in key_text):
+            continue
+        key_candidates.append({"key_text": key_text, "dns_row": row})
+    rows: list[dict[str, Any]] = []
+    if not key_candidates or not udp_channel_rows:
+        return rows
+    handoff_dir = output_dir / "dns_udp_chain_handoffs"
+    seen: set[tuple[str, str]] = set()
+    for candidate in key_candidates[:40]:
+        key_bytes = candidate["key_text"].encode("ascii")
+        dns_row = candidate["dns_row"]
+        for udp_row in udp_channel_rows[:80]:
+            dedupe = (str(dns_row.get("payload_sha256")), str(udp_row.get("ciphertext_sha256")))
+            if dedupe in seen:
+                continue
+            seen.add(dedupe)
+            ciphertext_path = output_dir / str(udp_row.get("ciphertext_export") or "")
+            if not ciphertext_path.exists():
+                continue
+            ciphertext = ciphertext_path.read_bytes()
+            xored = bytes(byte ^ key_bytes[index % len(key_bytes)] for index, byte in enumerate(ciphertext))
+            compact = re.sub(rb"\s+", b"", xored)
+            if not (len(compact) >= 8 and len(compact) % 4 == 0 and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", compact or b"")):
+                continue
+            try:
+                decoded = base64.b64decode(compact, validate=True)
+            except Exception:
+                continue
+            printable = sum(1 for byte in decoded if 32 <= byte <= 126 or byte in (9, 10, 13)) / max(1, len(decoded))
+            decoded_text = decoded.decode("utf-8", "replace")
+            flag_match = re.search(r"[A-Za-z0-9_+-]{2,32}\{[^\s{}]{4,220}\}", decoded_text)
+            if printable < 0.75 and not flag_match:
+                continue
+            channel_slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(udp_row.get("channel") or "channel"))[:60]
+            chain_dir = handoff_dir / channel_slug
+            chain_dir.mkdir(parents=True, exist_ok=True)
+            xored_path = chain_dir / "xor_intermediate.base64"
+            decoded_path = chain_dir / "decoded_plaintext.bin"
+            key_path = chain_dir / "controlled_key.txt"
+            xored_path.write_bytes(xored)
+            decoded_path.write_bytes(decoded)
+            key_path.write_text(candidate["key_text"] + "\n", encoding="utf-8")
+            try:
+                key_path.chmod(0o600)
+            except OSError:
+                pass
+            metadata = {
+                "dns_key_evidence": {key: value for key, value in dns_row.items() if key not in {"payload", "answer_candidate", "decoded_preview"}},
+                "key_sha256": hashlib.sha256(key_bytes).hexdigest(),
+                "key_length": len(key_bytes),
+                "udp_channel_evidence": {key: value for key, value in udp_row.items() if key != "chunk_hex_values"},
+                "transform_chain": ["dns-sequenced-label-key-recovery", "udp-channel-seq-hex-concat", "repeating-key-xor", "base64-decode"],
+                "xored_intermediate": str(xored_path.relative_to(output_dir)),
+                "decoded_plaintext": str(decoded_path.relative_to(output_dir)),
+                "controlled_key_export": str(key_path.relative_to(output_dir)),
+                "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                "decoded_preview": decoded_text[:1000],
+                "manual_next_step": "The DNS label payload validated as a repeating-XOR key because the XOR result is strict base64 and decodes printable. controlled_key.txt is mode-0600; validate plaintext semantics and provenance before treating it as the final answer.",
+            }
+            metadata_path = chain_dir / "chain_evidence.json"
+            metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8")
+            handoff_path = chain_dir / "ANALYST_HANDOFF.md"
+            handoff_path.write_text("\n".join([
+                "# DNS-key / UDP-channel analyst handoff",
+                "",
+                f"DNS key suffix: `{dns_row.get('domain_suffix')}`; key SHA256 `{hashlib.sha256(key_bytes).hexdigest()}`",
+                f"UDP channel: `{udp_row.get('channel')}` `{udp_row.get('src')}:{udp_row.get('sport')} -> {udp_row.get('dst')}:{udp_row.get('dport')}`",
+                "",
+                "## Transform chain",
+                "1. sequence-sort DNS labels and decode key payload",
+                "2. sequence-sort UDP `chunk=<hex>` fields",
+                "3. repeating-key XOR",
+                "4. strict base64 validation and decode",
+                "",
+                "## Files",
+                f"- DNS payload: `{dns_row.get('payload_export')}`",
+                f"- UDP ciphertext: `{udp_row.get('ciphertext_export')}`",
+                f"- XOR intermediate/base64: `{xored_path.relative_to(output_dir)}`",
+                f"- decoded plaintext: `{decoded_path.relative_to(output_dir)}`",
+                f"- controlled plaintext key (mode 0600): `{key_path.relative_to(output_dir)}`",
+                "",
+                "The plaintext remains a candidate until manually correlated with the incident timeline.",
+                "",
+            ]), encoding="utf-8")
+            rows.append({
+                "kind": "dns_key_udp_channel_archive",
+                "timestamp": udp_row.get("timestamp", ""),
+                "severity": "high",
+                "confidence": "high",
+                "src": udp_row.get("src", ""),
+                "dst": udp_row.get("dst", ""),
+                "sport": udp_row.get("sport", ""),
+                "dport": udp_row.get("dport", ""),
+                "channel": udp_row.get("channel", ""),
+                "dns_key_src": dns_row.get("src", ""),
+                "dns_key_domain_suffix": dns_row.get("domain_suffix", ""),
+                "key_sha256": hashlib.sha256(key_bytes).hexdigest(),
+                "chunk_count": udp_row.get("chunk_count"),
+                "ciphertext_sha256": udp_row.get("ciphertext_sha256"),
+                "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                "decoded_preview": decoded_text[:1000],
+                "flag_candidate": flag_match.group(0) if flag_match else "",
+                "answer_candidate": flag_match.group(0) if flag_match else decoded_text[:160],
+                "transform_chain": "dns-sequenced-label-key-recovery/udp-channel-seq-hex-concat/repeating-key-xor/base64-decode",
+                "evidence_export": str(metadata_path.relative_to(output_dir)),
+                "analyst_handoff": str(handoff_path.relative_to(output_dir)),
+                "manual_next_step": metadata["manual_next_step"],
+            })
+    return rows
+
+
 def analyze_dns_canonical_cramming(dns_query_events: list[dict[str, Any]], dns_answer_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Recover DNS A/CNAME byte-cramming channels as manual-continuation payloads.
 
@@ -3349,6 +3630,261 @@ def compress_port_ranges(ports: list[int], max_items: int = 80) -> list[str]:
     if len(ranges) > max_items:
         return ranges[:max_items] + [f"…+{len(ranges) - max_items}-ranges"]
     return ranges
+
+
+
+def _median_number(values: list[float]) -> float:
+    ordered = sorted(float(value) for value in values if value is not None)
+    if not ordered:
+        return 0.0
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2.0
+
+
+def analyze_ddos_attack_patterns(udp_probe_events: list[dict[str, Any]], tcp_syn_events: list[dict[str, Any]], icmp_events: list[dict[str, Any]], dns_query_events: list[dict[str, Any]], dns_answer_events: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Summarize high-volume DDoS vectors and preserve analyst-ready reflector/pivot evidence.
+
+    These rows describe traffic-shape evidence only. Source IPs in floods may be spoofed, and
+    a host appearing as a source is not automatically the operator.
+    """
+    amplification_ports = {
+        7: "echo", 17: "qotd", 19: "chargen", 53: "dns", 111: "rpcbind", 123: "ntp",
+        137: "netbios-ns", 161: "snmp", 389: "ldap/cldap", 1900: "ssdp", 3702: "ws-discovery",
+        5353: "mdns", 5683: "coap", 11211: "memcached", 47808: "bacnet",
+    }
+    rows: list[dict[str, Any]] = []
+    export_dir = output_dir / "ddos_analysis"
+    export_dir.mkdir(parents=True, exist_ok=True)
+
+    inbound_udp: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+    outbound_udp: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+    for event in udp_probe_events:
+        sport = int(event.get("sport") or 0)
+        dport = int(event.get("dport") or 0)
+        if sport in amplification_ports:
+            inbound_udp[(str(event.get("dst") or ""), sport)].append(event)
+        if dport in amplification_ports:
+            outbound_udp[(str(event.get("src") or ""), dport)].append(event)
+
+    udp_vectors: list[dict[str, Any]] = []
+    for (victim, service_port), events in sorted(inbound_udp.items(), key=lambda item: (-len(item[1]), item[0])):
+        if not victim or len(events) < 50:
+            continue
+        reflector_counts = Counter(str(event.get("src") or "") for event in events if event.get("src"))
+        reflector_counts.pop("", None)
+        if len(reflector_counts) < 2:
+            continue
+        query_events = outbound_udp.get((victim, service_port), [])
+        response_sizes = [float(event.get("ip_total_length") or int(event.get("payload_bytes") or 0) + 28) for event in events]
+        query_sizes = [float(event.get("ip_total_length") or int(event.get("payload_bytes") or 0) + 28) for event in query_events]
+        response_median = _median_number(response_sizes)
+        query_median = _median_number(query_sizes)
+        amplification_ratio = round(response_median / query_median, 3) if query_median else 0.0
+        if query_events and amplification_ratio < 2.0 and len(reflector_counts) < 5:
+            continue
+        if not query_events and len(reflector_counts) < 4:
+            continue
+        first_epoch = min(float(event.get("epoch") or 0) for event in events)
+        last_epoch = max(float(event.get("epoch") or 0) for event in events)
+        service = amplification_ports.get(service_port, "udp-service")
+        reflector_rows = [
+            {
+                "reflector": reflector,
+                "packets_to_victim": count,
+                "sample_packet_indexes": [int(event.get("packet_index") or 0) for event in events if str(event.get("src") or "") == reflector][:20],
+            }
+            for reflector, count in reflector_counts.most_common()
+        ]
+        export_name = f"udp_reflection_{service}_{victim.replace(':', '_')}_{service_port}.json"
+        export_path = export_dir / export_name
+        export_path.write_text(json.dumps({
+            "victim": victim,
+            "service": service,
+            "source_port": service_port,
+            "incoming_packets": len(events),
+            "reflectors": reflector_rows,
+            "outgoing_spoofed_or_trigger_queries": len(query_events),
+            "response_size_median_bytes": response_median,
+            "query_size_median_bytes": query_median,
+            "amplification_ratio_ip_total_length": amplification_ratio,
+            "packet_index_start": min(int(event.get("packet_index") or 0) for event in events),
+            "packet_index_end": max(int(event.get("packet_index") or 0) for event in events),
+        }, indent=2), encoding="utf-8")
+        confidence = "high" if query_events and amplification_ratio >= 3.0 else "medium"
+        row = {
+            "kind": "udp_reflection_amplification_flood",
+            "timestamp": min(str(event.get("timestamp") or "") for event in events),
+            "severity": "high",
+            "confidence": confidence,
+            "victim": victim,
+            "service": service,
+            "source_port": service_port,
+            "incoming_packets": len(events),
+            "reflector_count": len(reflector_counts),
+            "reflectors": reflector_rows[:100],
+            "outgoing_trigger_query_packets": len(query_events),
+            "query_size_median_bytes": query_median,
+            "response_size_median_bytes": response_median,
+            "amplification_ratio_ip_total_length": amplification_ratio,
+            "duration_seconds": round(max(0.0, last_epoch - first_epoch), 6),
+            "packet_index_start": min(int(event.get("packet_index") or 0) for event in events),
+            "packet_index_end": max(int(event.get("packet_index") or 0) for event in events),
+            "evidence_export": str(export_path.relative_to(output_dir)),
+            "answer_candidate": f"{victim}_{len(reflector_counts)}_reflectors",
+            "manual_next_step": "Validate reflection rather than assuming it: compare the victim-sized trigger queries with larger responses, confirm the responses are unsolicited, and treat reflector IPs as abused infrastructure rather than attacker identity. The JSON export preserves per-reflector packet indexes for manual replay in Wireshark.",
+        }
+        rows.append(row)
+        udp_vectors.append(row)
+
+    syn_vectors: list[dict[str, Any]] = []
+    syn_groups: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+    for event in tcp_syn_events:
+        syn_groups[(str(event.get("dst") or ""), int(event.get("dport") or 0))].append(event)
+    for (victim, port), events in sorted(syn_groups.items(), key=lambda item: (-len(item[1]), item[0])):
+        source_counts = Counter(str(event.get("src") or "") for event in events if event.get("src"))
+        if len(events) < 100 or len(source_counts) < 10:
+            continue
+        first_epoch = min(float(event.get("epoch") or 0) for event in events)
+        last_epoch = max(float(event.get("epoch") or 0) for event in events)
+        row = {
+            "kind": "tcp_syn_flood",
+            "timestamp": min(str(event.get("timestamp") or "") for event in events),
+            "severity": "high",
+            "confidence": "medium",
+            "victim": victim,
+            "destination_port": port,
+            "syn_packets": len(events),
+            "distinct_sources": len(source_counts),
+            "source_counts": [{"source": src, "syn_packets": count, "sample_packet_indexes": [int(event.get("packet_index") or 0) for event in events if str(event.get("src") or "") == src][:10]} for src, count in source_counts.most_common(200)],
+            "duration_seconds": round(max(0.0, last_epoch - first_epoch), 6),
+            "packet_index_start": min(int(event.get("packet_index") or 0) for event in events),
+            "packet_index_end": max(int(event.get("packet_index") or 0) for event in events),
+            "answer_candidate": f"{victim}:{port}_{len(source_counts)}_syn_sources",
+            "manual_next_step": "SYN count proves incomplete connection attempts, not attacker ownership. Check SYN-ACK/ACK completion, retransmissions, source spoofing and whether the same source participates in another vector before attribution.",
+        }
+        rows.append(row)
+        syn_vectors.append(row)
+
+    icmp_vectors: list[dict[str, Any]] = []
+    icmp_groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for event in icmp_events:
+        if int(event.get("icmp_type") or -1) == 8:
+            icmp_groups[str(event.get("dst") or "")].append(event)
+    for victim, events in sorted(icmp_groups.items(), key=lambda item: (-len(item[1]), item[0])):
+        source_counts = Counter(str(event.get("src") or "") for event in events if event.get("src"))
+        if len(events) < 100 or len(source_counts) < 10:
+            continue
+        first_epoch = min(float(event.get("epoch") or 0) for event in events)
+        last_epoch = max(float(event.get("epoch") or 0) for event in events)
+        row = {
+            "kind": "icmp_echo_flood",
+            "timestamp": min(str(event.get("timestamp") or "") for event in events),
+            "severity": "medium",
+            "confidence": "medium",
+            "victim": victim,
+            "echo_request_packets": len(events),
+            "distinct_sources": len(source_counts),
+            "source_counts": [{"source": src, "echo_packets": count, "sample_packet_indexes": [int(event.get("packet_index") or 0) for event in events if str(event.get("src") or "") == src][:10]} for src, count in source_counts.most_common(200)],
+            "duration_seconds": round(max(0.0, last_epoch - first_epoch), 6),
+            "packet_index_start": min(int(event.get("packet_index") or 0) for event in events),
+            "packet_index_end": max(int(event.get("packet_index") or 0) for event in events),
+            "answer_candidate": f"{victim}_{len(source_counts)}_icmp_sources",
+            "manual_next_step": "ICMP echo volume is easy to spoof and easy to use as a decoy. Correlate source overlap with TCP/DNS vectors before deciding whether this vector is operationally important.",
+        }
+        rows.append(row)
+        icmp_vectors.append(row)
+
+    reflected_victims = {str(row.get("victim") or "") for row in udp_vectors}
+    dns_orchestration_vectors: list[dict[str, Any]] = []
+    any_groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in dns_query_events:
+        qtype = event.get("qtype")
+        if int(event.get("is_response") or 0) or str(qtype) not in {"255", "ANY", "any"}:
+            continue
+        any_groups[(str(event.get("src") or ""), str(event.get("query") or ""))].append(event)
+    for (orchestrator, query), events in sorted(any_groups.items(), key=lambda item: (-len(item[1]), item[0])):
+        if orchestrator in reflected_victims:
+            continue
+        resolver_counts = Counter(str(event.get("dst") or "") for event in events if event.get("dst"))
+        if len(events) < 5 or len(resolver_counts) < 2:
+            continue
+        victim_counts: Counter[str] = Counter()
+        for answer in dns_answer_events:
+            if str(answer.get("src") or "") in resolver_counts and str(answer.get("query") or "") == query:
+                victim_counts[str(answer.get("dst") or "")] += 1
+        first_epoch = min(network_iso_epoch(event.get("timestamp") or "") or 0.0 for event in events)
+        last_epoch = max(network_iso_epoch(event.get("timestamp") or "") or 0.0 for event in events)
+        row = {
+            "kind": "dns_any_amplification_orchestration",
+            "timestamp": min(str(event.get("timestamp") or "") for event in events),
+            "severity": "high",
+            "confidence": "medium",
+            "orchestrator": orchestrator,
+            "query": query,
+            "query_count": len(events),
+            "resolver_count": len(resolver_counts),
+            "resolver_counts": [{"resolver": resolver, "queries": count} for resolver, count in resolver_counts.most_common(100)],
+            "amplified_response_victims": [{"victim": victim, "answer_records": count} for victim, count in victim_counts.most_common(20)],
+            "duration_seconds": round(max(0.0, last_epoch - first_epoch), 6),
+            "packet_index_start": min(int(event.get("packet_index") or 0) for event in events),
+            "packet_index_end": max(int(event.get("packet_index") or 0) for event in events),
+            "answer_candidate": orchestrator,
+            "manual_next_step": "Repeated ANY queries for a large record across multiple resolvers are orchestration evidence, but source addresses can still be spoofed. Follow resolver responses by destination and packet size, then correlate the orchestrator with another attack vector before treating it as the pivot.",
+        }
+        rows.append(row)
+        dns_orchestration_vectors.append(row)
+
+    vector_parts: list[dict[str, Any]] = []
+    for row in icmp_vectors:
+        vector_parts.append({"vector": "icmp", "hosts": {entry["source"] for entry in row.get("source_counts", [])}, "packets": int(row.get("echo_request_packets") or 0), "victim": row.get("victim", ""), "detail_kind": row["kind"]})
+    for row in syn_vectors:
+        vector_parts.append({"vector": "tcp_syn", "hosts": {entry["source"] for entry in row.get("source_counts", [])}, "packets": int(row.get("syn_packets") or 0), "victim": row.get("victim", ""), "detail_kind": row["kind"]})
+    for row in dns_orchestration_vectors:
+        vector_parts.append({"vector": "dns_any", "hosts": {str(row.get("orchestrator") or "")}, "packets": int(row.get("query_count") or 0), "victim": (row.get("amplified_response_victims") or [{}])[0].get("victim", ""), "detail_kind": row["kind"], "query": row.get("query", "")})
+    for row in udp_vectors:
+        vector_parts.append({"vector": "udp_" + str(row.get("service") or "reflection"), "hosts": {entry["reflector"] for entry in row.get("reflectors", [])}, "packets": int(row.get("incoming_packets") or 0), "victim": row.get("victim", ""), "detail_kind": row["kind"]})
+
+    all_hosts: Counter[str] = Counter()
+    host_vectors: dict[str, set[str]] = defaultdict(set)
+    host_packets: Counter[str] = Counter()
+    for vector in vector_parts:
+        for host in vector["hosts"]:
+            if host:
+                host_vectors[host].add(str(vector["vector"]))
+                host_packets[host] += int(vector.get("packets") or 0)
+                all_hosts[host] += 1
+    pivots = sorted((host for host, kinds in host_vectors.items() if len(kinds) >= 2), key=lambda host: (-len(host_vectors[host]), -host_packets[host], host))
+    if pivots and len({str(vector["vector"]) for vector in vector_parts}) >= 2:
+        pivot = pivots[0]
+        pivot_vectors = sorted(host_vectors[pivot])
+        unlinked = [vector for vector in vector_parts if pivot not in vector["hosts"]]
+        decoy = ""
+        if unlinked:
+            decoy_vector = max(unlinked, key=lambda vector: int(vector.get("packets") or 0))
+            decoy = str(decoy_vector.get("vector") or "")
+        correlation = {
+            "kind": "ddos_multivector_correlation",
+            "timestamp": min(str(row.get("timestamp") or "") for row in rows if row.get("kind") != "ddos_multivector_correlation") if rows else "",
+            "severity": "high",
+            "confidence": "medium",
+            "pivot": pivot,
+            "pivot_vectors": pivot_vectors,
+            "decoy_vector": decoy,
+            "answer_candidate": f"decoy_{decoy}_pivot_{pivot}" if decoy else pivot,
+            "vectors": [
+                {key: (sorted(value) if key == "hosts" else value) for key, value in vector.items() if key in {"vector", "hosts", "packets", "victim", "detail_kind", "query"}}
+                for vector in vector_parts
+            ],
+            "pivot_candidates": [{"host": host, "vectors": sorted(host_vectors[host]), "associated_packets": host_packets[host]} for host in pivots[:20]],
+            "manual_next_step": "A pivot is a correlation lead, not attribution. Validate whether the shared address is spoofed, NATed, compromised, or simply a noisy internal host. The decoy label means the vector is not linked through the observed pivot; it does not mean the traffic is benign.",
+        }
+        export_path = export_dir / "ddos_multivector_correlation.json"
+        export_path.write_text(json.dumps(correlation, indent=2), encoding="utf-8")
+        correlation["evidence_export"] = str(export_path.relative_to(output_dir))
+        rows.append(correlation)
+    return rows
 
 
 def analyze_portscan_behavior(tcp_syn_events: list[dict[str, Any]], tcp_synack_events: list[dict[str, Any]], tcp_streams: dict[Any, Any]) -> list[dict[str, Any]]:
@@ -4280,6 +4816,462 @@ def write_webmail_investigation_handoff(rows: list[dict[str, Any]], output_dir: 
         md.append("")
     (output_dir / "webmail_investigation_analyst_handoff.md").write_text("\n".join(md), encoding="utf-8")
     (output_dir / "webmail_investigation_analyst_handoff.json").write_text(json.dumps(ordered_rows, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+
+def analyze_record_blob_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path, max_rows: int = 200) -> list[dict[str, Any]]:
+    """Reassemble ordered ``record=N;blob=<hex>`` custom TCP transfer lines.
+
+    The ciphertext export is intentionally written even when no key is known: this
+    is the point at which a human can continue with a key recovered from another
+    protocol or artifact.
+    """
+    rows: list[dict[str, Any]] = []
+    export_dir = output_dir / "record_blob_transfers"
+    pattern = re.compile(rb"record=(\d{1,6});blob=([0-9a-fA-F]{2,8192});state=ready")
+    for stream_key, directions in tcp_streams.items():
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments, max_bytes=20 * 1024 * 1024)
+            matches = list(pattern.finditer(data))
+            if len(matches) < 3:
+                continue
+            ordered: dict[int, bytes] = {}
+            for match in matches:
+                ordinal = int(match.group(1))
+                try:
+                    ordered.setdefault(ordinal, bytes.fromhex(match.group(2).decode("ascii")))
+                except ValueError:
+                    continue
+            if len(ordered) < 3:
+                continue
+            ordinals = sorted(ordered)
+            ciphertext = b"".join(ordered[ordinal] for ordinal in ordinals)
+            if not ciphertext:
+                continue
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            first_seen = min((str(item.get("timestamp", "")) for item in segments), default="")
+            packet_indexes = [int(item.get("index") or 0) for item in segments]
+            export_dir.mkdir(parents=True, exist_ok=True)
+            sha256 = hashlib.sha256(ciphertext).hexdigest()
+            export_path = export_dir / f"record_blob_{src}_{sport}_to_{dst}_{dport}_{sha256[:12]}.bin".replace(":", "_")
+            export_path.write_bytes(ciphertext)
+            rows.append({
+                "kind": "tcp_record_blob_transfer",
+                "timestamp": first_seen,
+                "src": src,
+                "sport": sport,
+                "dst": dst,
+                "dport": dport,
+                "record_count": len(ordered),
+                "record_ordinals": ordinals[:500],
+                "contiguous_record_order": ordinals == list(range(ordinals[0], ordinals[0] + len(ordinals))),
+                "ciphertext_bytes": len(ciphertext),
+                "ciphertext_sha256": sha256,
+                "ciphertext_hex_preview": ciphertext[:256].hex(),
+                "commit_seen": b"commit=true" in data,
+                "stream_truncated": bool(truncated),
+                "packet_index_start": min(packet_indexes) if packet_indexes else 0,
+                "packet_index_end": max(packet_indexes) if packet_indexes else 0,
+                "ciphertext_export": str(export_path.relative_to(output_dir)),
+                "manual_next_step": "Ordered hex record blobs were concatenated into a binary ciphertext export. Look for a manifest, message, script or email that names the encoding/key source, then apply that transform offline; do not assume the key or cipher from the ciphertext alone.",
+            })
+            if len(rows) >= max_rows:
+                return rows
+    return rows
+
+
+def analyze_cross_protocol_manifest_chains(transactions: list[dict[str, Any]], smtp_rows: list[dict[str, Any]], blob_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Follow manifest-directed cross-protocol key/data chains.
+
+    This is deliberately conservative: it only decodes when the manifest names
+    base64, a mail key source, and tcp/<port>, when a matching mail recovery key
+    is present, and when repeating-key XOR produces valid base64. Every layer is
+    exported so an analyst can continue even if automatic decoding fails.
+    """
+    manifests: list[dict[str, Any]] = []
+    for transaction in transactions:
+        host = str(transaction.get("host") or "")
+        path = str(transaction.get("path") or transaction.get("url") or "")
+        response_text = str(transaction.get("response_body_preview") or "")
+        if "manifest" not in path.lower() and "next_service=" not in response_text:
+            continue
+        fields = {}
+        for line in response_text.replace("\r", "\n").splitlines():
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip().lower()
+            if re.fullmatch(r"[a-z][a-z0-9_]{1,40}", key):
+                fields[key] = value.strip()
+        service_match = re.fullmatch(r"tcp/(\d{1,5})", fields.get("next_service", ""), re.I)
+        key_match = re.fullmatch(r"mail:([A-Za-z0-9_.@-]{2,120})", fields.get("key_source", ""), re.I)
+        if service_match and key_match:
+            manifests.append({
+                "artifact": fields.get("artifact", ""),
+                "encoding": fields.get("encoding", "").lower(),
+                "key_source": key_match.group(1),
+                "service_port": int(service_match.group(1)),
+                "host": host,
+                "path": path,
+                "src": transaction.get("src", ""),
+                "dst": transaction.get("dst", ""),
+                "timestamp": transaction.get("timestamp", ""),
+                "response_sha256": hashlib.sha256(response_text.encode()).hexdigest(),
+                "manifest_preview": response_text[:1000],
+            })
+    if not manifests or not smtp_rows or not blob_rows:
+        return []
+
+    key_rows: list[dict[str, Any]] = []
+    key_pattern = re.compile(r"(?im)(?:recovery\s+)?key\s*[:=]\s*([^\s;,&]{2,160})")
+    for smtp in smtp_rows:
+        body = str(smtp.get("body_preview") or "")
+        match = key_pattern.search(body)
+        if not match:
+            continue
+        key = match.group(1).strip().strip("'\"`")
+        if not key:
+            continue
+        key_rows.append({
+            "key": key,
+            "from_header": str(smtp.get("from_header") or ""),
+            "to_header": str(smtp.get("to_header") or ""),
+            "subject": str(smtp.get("subject") or ""),
+            "timestamp": smtp.get("timestamp", ""),
+            "src": smtp.get("src", ""),
+            "dst": smtp.get("dst", ""),
+            "body_sha256": hashlib.sha256(body.encode()).hexdigest(),
+            "body_preview": body[:1200],
+        })
+    if not key_rows:
+        return []
+
+    rows: list[dict[str, Any]] = []
+    handoff_dir = output_dir / "cross_protocol_handoffs"
+    used: set[tuple[str, int, str]] = set()
+    for manifest in manifests:
+        matching_keys = [item for item in key_rows if manifest["key_source"].lower() in item["from_header"].lower() or manifest["key_source"].lower() in item["subject"].lower() or manifest["key_source"].lower() in item["body_preview"].lower()]
+        if not matching_keys:
+            matching_keys = key_rows[:1]
+        matching_blobs = [row for row in blob_rows if int(row.get("sport") or 0) == int(manifest["service_port"]) or int(row.get("dport") or 0) == int(manifest["service_port"])]
+        for blob in matching_blobs[:4]:
+            ciphertext_path = output_dir / str(blob.get("ciphertext_export") or "")
+            if not ciphertext_path.exists():
+                continue
+            ciphertext = ciphertext_path.read_bytes()
+            for key_row in matching_keys[:3]:
+                dedupe = (str(manifest.get("artifact") or manifest.get("path")), int(manifest["service_port"]), str(blob.get("ciphertext_sha256")) + key_row["key"])
+                if dedupe in used:
+                    continue
+                used.add(dedupe)
+                key_bytes = key_row["key"].encode("utf-8")
+                xored = bytes(byte ^ key_bytes[index % len(key_bytes)] for index, byte in enumerate(ciphertext))
+                base64_shape = bool(re.fullmatch(rb"[A-Za-z0-9+/=\s]+", xored)) and len(re.sub(rb"\s+", b"", xored)) % 4 == 0
+                decoded = b""
+                decode_error = ""
+                if manifest.get("encoding") == "base64" and base64_shape:
+                    try:
+                        decoded = base64.b64decode(re.sub(rb"\s+", b"", xored), validate=True)
+                    except Exception as exc:
+                        decode_error = str(exc)
+                if not decoded:
+                    continue
+                artifact_slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(manifest.get("artifact") or "manifest_chain"))[:80]
+                chain_dir = handoff_dir / artifact_slug
+                chain_dir.mkdir(parents=True, exist_ok=True)
+                xored_path = chain_dir / "xor_intermediate.base64"
+                decoded_path = chain_dir / "decoded_plaintext.bin"
+                key_path = chain_dir / "controlled_key.txt"
+                xored_path.write_bytes(xored)
+                decoded_path.write_bytes(decoded)
+                key_path.write_text(key_row["key"] + "\n", encoding="utf-8")
+                try:
+                    key_path.chmod(0o600)
+                except OSError:
+                    pass
+                decoded_text = decoded.decode("utf-8", "replace")
+                flag_match = re.search(r"[A-Za-z0-9_+-]{2,32}\{[^\s{}]{4,220}\}", decoded_text)
+                metadata = {
+                    "artifact": manifest.get("artifact", ""),
+                    "manifest": {key: value for key, value in manifest.items() if key != "manifest_preview"},
+                    "mail_key_evidence": {key: value for key, value in key_row.items() if key not in {"key", "body_preview"}},
+                    "key_sha256": hashlib.sha256(key_bytes).hexdigest(),
+                    "key_length": len(key_bytes),
+                    "blob_transfer": {key: blob.get(key) for key in ("src", "sport", "dst", "dport", "record_count", "record_ordinals", "ciphertext_bytes", "ciphertext_sha256", "packet_index_start", "packet_index_end", "ciphertext_export")},
+                    "transform_chain": ["ordered-record-hex-concat", "repeating-key-xor", "base64-decode"],
+                    "xored_intermediate": str(xored_path.relative_to(output_dir)),
+                    "decoded_plaintext": str(decoded_path.relative_to(output_dir)),
+                    "controlled_key_export": str(key_path.relative_to(output_dir)),
+                    "xored_base64_sha256": hashlib.sha256(xored).hexdigest(),
+                    "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                    "decoded_preview": decoded_text[:1000],
+                    "manual_next_step": "The manifest named the key source and service. Repeating-key XOR output validated as base64 and decoded successfully; controlled_key.txt is mode-0600 because it contains the plaintext recovery key. Verify the decoded plaintext semantically before treating it as a flag or evidence value.",
+                }
+                metadata_path = chain_dir / "chain_evidence.json"
+                metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8")
+                handoff_md = chain_dir / "ANALYST_HANDOFF.md"
+                handoff_md.write_text("\n".join([
+                    "# Cross-protocol manifest chain analyst handoff",
+                    "",
+                    f"Artifact: `{manifest.get('artifact', '')}`",
+                    f"Manifest: `{manifest.get('host', '')}{manifest.get('path', '')}`",
+                    f"Key source: `{manifest.get('key_source', '')}` mail; key SHA256 `{hashlib.sha256(key_bytes).hexdigest()}`",
+                    f"Data service: TCP/{manifest.get('service_port')} at `{blob.get('src')}:{blob.get('sport')} -> {blob.get('dst')}:{blob.get('dport')}`",
+                    "",
+                    "## Transform chain",
+                    "1. ordered `record=N;blob=<hex>` chunks concatenated",
+                    "2. repeating-key XOR",
+                    "3. base64 decode",
+                    "",
+                    "## Files",
+                    f"- ciphertext: `{blob.get('ciphertext_export')}`",
+                    f"- XOR intermediate/base64: `{xored_path.relative_to(output_dir)}`",
+                    f"- decoded plaintext: `{decoded_path.relative_to(output_dir)}`",
+                    f"- controlled plaintext key (mode 0600): `{key_path.relative_to(output_dir)}`",
+                    "",
+                    "Treat the plaintext as a candidate until its semantics and provenance are checked.",
+                    "",
+                ]), encoding="utf-8")
+                rows.append({
+                    "kind": "cross_protocol_manifest_keyed_archive",
+                    "timestamp": manifest.get("timestamp", ""),
+                    "severity": "high",
+                    "confidence": "high",
+                    "artifact": manifest.get("artifact", ""),
+                    "manifest_host": manifest.get("host", ""),
+                    "manifest_path": manifest.get("path", ""),
+                    "mail_from": key_row.get("from_header", ""),
+                    "service_port": manifest.get("service_port"),
+                    "data_src": blob.get("src", ""),
+                    "data_sport": blob.get("sport", ""),
+                    "data_dst": blob.get("dst", ""),
+                    "data_dport": blob.get("dport", ""),
+                    "record_count": blob.get("record_count"),
+                    "ciphertext_sha256": blob.get("ciphertext_sha256"),
+                    "key_sha256": hashlib.sha256(key_bytes).hexdigest(),
+                    "xored_base64_sha256": hashlib.sha256(xored).hexdigest(),
+                    "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                    "decoded_preview": decoded_text[:1000],
+                    "flag_candidate": flag_match.group(0) if flag_match else "",
+                    "answer_candidate": flag_match.group(0) if flag_match else decoded_text[:160],
+                    "transform_chain": "ordered-record-hex-concat/repeating-key-xor/base64-decode",
+                    "evidence_export": str(metadata_path.relative_to(output_dir)),
+                    "analyst_handoff": str(handoff_md.relative_to(output_dir)),
+                    "manual_next_step": metadata["manual_next_step"],
+                })
+    return rows
+
+
+
+def json_string_values(text: str, key: str, limit: int = 80) -> list[str]:
+    values: list[str] = []
+    pattern = re.compile(r'"' + re.escape(key) + r'"\s*:\s*"((?:\\.|[^"])*)"', re.I)
+    for match in pattern.finditer(text or ""):
+        raw = match.group(1)
+        try:
+            value = json.loads('"' + raw + '"')
+        except Exception:
+            value = raw.replace('\\"', '"').replace('\\n', '\n')
+        if value and value not in values:
+            values.append(value)
+        if len(values) >= limit:
+            break
+    return values
+
+
+def classify_ray_entrypoint(entrypoint: str) -> dict[str, Any]:
+    text = str(entrypoint or "").strip()
+    lowered = text.lower()
+    result: dict[str, Any] = {"categories": []}
+
+    def add(category: str) -> None:
+        if category not in result["categories"]:
+            result["categories"].append(category)
+
+    reverse = re.search(r"/dev/tcp/([0-9a-fA-F:.\[\]-]+)/(\d{1,5})", text)
+    if reverse:
+        add("reverse_shell")
+        result["reverse_shell_destination"] = reverse.group(1).strip("[]") + ":" + reverse.group(2)
+    if re.search(r"(?i)(bash|sh)\s+-i|ncat?\s+[^\n]*\s-e\s|socat\s+[^\n]*exec|python[23]?[^\n]*socket[^\n]*connect", text):
+        add("reverse_shell")
+    if re.search(r"\b(whoami|id|pwd|hostname|uname|env|printenv|ls|dir)\b", lowered):
+        add("interactive_discovery")
+    file_match = re.search(r"\b(?:cat|less|more|head|tail|xxd|base64)\s+(?:-[A-Za-z0-9]+\s+)*(/?[A-Za-z0-9_+.,@%=-][A-Za-z0-9_+.,@%/=-]{1,240})", text)
+    if file_match:
+        add("file_read")
+        result["file_read_path"] = file_match.group(1)
+        if re.search(r"(?i)(secret|passwd|shadow|id_rsa|\.env|token|cred|key|config)", result["file_read_path"]):
+            add("sensitive_file_read")
+    if re.search(r"(?i)(curl|wget|chmod|chown|crontab|systemctl|service|useradd|adduser|ssh|scp|rsync)", lowered):
+        add("execution_or_persistence_capability")
+    if re.search(r"(?i)(/etc/passwd|/etc/shadow|\.ssh/id_rsa|\.aws/credentials|\.kube/config|\.docker/config\.json)", lowered):
+        add("credential_file_access")
+    return result
+
+
+def redact_sensitive_preview(text: str, limit: int = 1600) -> str:
+    redacted = re.sub(r'(?i)("(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)"\s*:\s*")[^"]{1,500}(")', r"\1<redacted>\2", str(text or ""))
+    redacted = re.sub(r"(?i)\b(password|passwd|secret|token|api[_-]?key|access[_-]?key)=([^\s;,&]{1,200})", r"\1=<redacted>", redacted)
+    return redacted[:limit]
+
+
+def analyze_ray_jobs_api(transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Extract and correlate Ray Jobs API command execution evidence.
+
+    Ray API acceptance/status rows are not proof of shell success or data return;
+    the handoff explicitly separates submission, status, reverse-shell stream and
+    file-output recovery so an analyst can finish attribution manually.
+    """
+    observations: list[dict[str, Any]] = []
+    for transaction in transactions:
+        path = str(transaction.get("path") or transaction.get("url") or "")
+        host = str(transaction.get("host") or "")
+        request_text = str(transaction.get("request_body_preview") or "")
+        response_text = str(transaction.get("response_body_preview") or "")
+        combined = request_text + "\n" + response_text
+        looks_ray = "/api/jobs" in path or "raysubmit_" in combined or int(transaction.get("dport") or 0) == 8265 or int(transaction.get("sport") or 0) == 8265
+        if not looks_ray or "entrypoint" not in combined and "raysubmit_" not in combined:
+            continue
+        entrypoints = json_string_values(combined, "entrypoint")
+        statuses = json_string_values(combined, "status")
+        job_ids = json_string_values(combined, "job_id") + json_string_values(combined, "submission_id")
+        submission_ids = sorted(set(re.findall(r"raysubmit_[A-Za-z0-9]+", combined) + job_ids))
+        if not entrypoints and not submission_ids:
+            continue
+        categories: list[str] = []
+        reverse_destinations: list[str] = []
+        file_paths: list[str] = []
+        for entrypoint in entrypoints:
+            classification = classify_ray_entrypoint(entrypoint)
+            for category in classification.get("categories", []):
+                if category not in categories:
+                    categories.append(category)
+            destination = str(classification.get("reverse_shell_destination") or "")
+            if destination and destination not in reverse_destinations:
+                reverse_destinations.append(destination)
+            file_path = str(classification.get("file_read_path") or "")
+            if file_path and file_path not in file_paths:
+                file_paths.append(file_path)
+        severity = "critical" if "reverse_shell" in categories or "credential_file_access" in categories else "high" if "sensitive_file_read" in categories else "medium" if categories else "info"
+        observations.append({
+            "kind": "ray_job_submission" if str(transaction.get("method") or "").upper() in {"POST", "PUT", "PATCH"} else "ray_job_observation",
+            "timestamp": transaction.get("timestamp", ""),
+            "src": transaction.get("src", ""),
+            "sport": transaction.get("sport", ""),
+            "dst": transaction.get("dst", ""),
+            "dport": transaction.get("dport", ""),
+            "host": host,
+            "path": path,
+            "method": transaction.get("method", ""),
+            "status_code": transaction.get("status", ""),
+            "entrypoints": entrypoints[:30],
+            "job_statuses": statuses[:30],
+            "submission_ids": submission_ids[:30],
+            "categories": categories,
+            "reverse_shell_destinations": reverse_destinations,
+            "file_read_paths": file_paths,
+            "severity": severity,
+            "packet_index_start": transaction.get("packet_index_start", ""),
+            "packet_index_end": transaction.get("packet_index_end", ""),
+            "request_preview_redacted": redact_sensitive_preview(request_text),
+            "response_preview_redacted": redact_sensitive_preview(response_text),
+            "manual_next_step": "Ray Jobs API evidence separates submission acceptance, reported status and actual shell/file output. Correlate the submission ID with later /api/jobs/<id> status/log responses and any /dev/tcp reverse-shell stream before claiming successful execution or file-content recovery.",
+        })
+    if not observations:
+        return []
+
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for index, row in enumerate(observations):
+        group_keys = [str(value) for value in row.get("submission_ids", []) if value]
+        if not group_keys:
+            group_keys = [str(row.get("entrypoints", [""])[0]) or f"observation-{index}"]
+        for key in group_keys[:3]:
+            groups[key].append(row)
+    rows = list(observations)
+    handoff_dir = output_dir / "ray_job_handoffs"
+    summary_index = 0
+    for group_key, items in sorted(groups.items(), key=lambda item: min(str(row.get("timestamp") or "") for row in item[1])):
+        # Avoid duplicate summaries when every transaction in the same API list shares several IDs.
+        fingerprint = tuple(sorted((row.get("path"), tuple(row.get("entrypoints", [])), row.get("method")) for row in items))
+        if summary_index and any(existing.get("fingerprint") == fingerprint for existing in rows if existing.get("kind") == "ray_job_investigation_summary"):
+            continue
+        summary_index += 1
+        categories: list[str] = []
+        reverse_destinations: list[str] = []
+        file_paths: list[str] = []
+        entrypoints: list[str] = []
+        statuses: list[str] = []
+        for item in items:
+            for value in item.get("categories", []):
+                if value not in categories:
+                    categories.append(value)
+            for value in item.get("reverse_shell_destinations", []):
+                if value not in reverse_destinations:
+                    reverse_destinations.append(value)
+            for value in item.get("file_read_paths", []):
+                if value not in file_paths:
+                    file_paths.append(value)
+            for value in item.get("entrypoints", []):
+                if value not in entrypoints:
+                    entrypoints.append(value)
+            for value in item.get("job_statuses", []):
+                if value not in statuses:
+                    statuses.append(value)
+        severity = "critical" if "reverse_shell" in categories or "credential_file_access" in categories else "high" if "sensitive_file_read" in categories else "medium"
+        first = items[0]
+        export_dir = handoff_dir / f"ray_job_{summary_index:03d}"
+        export_dir.mkdir(parents=True, exist_ok=True)
+        evidence = {
+            "group_key": group_key,
+            "categories": categories,
+            "entrypoints": entrypoints,
+            "job_statuses": statuses,
+            "reverse_shell_destinations": reverse_destinations,
+            "file_read_paths": file_paths,
+            "transactions": [
+                {key: row.get(key) for key in ("kind", "timestamp", "src", "sport", "dst", "dport", "host", "path", "method", "status_code", "submission_ids", "packet_index_start", "packet_index_end", "request_preview_redacted", "response_preview_redacted")}
+                for row in items
+            ],
+            "manual_next_step": first["manual_next_step"],
+        }
+        evidence_path = export_dir / "ray_job_evidence.json"
+        evidence_path.write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
+        handoff_path = export_dir / "ANALYST_HANDOFF.md"
+        handoff_path.write_text("\n".join([
+            "# Ray Jobs API analyst handoff",
+            "",
+            f"Group: `{group_key}`",
+            f"Categories: `{', '.join(categories)}`",
+            f"Entrypoints: `{'; '.join(entrypoints[:8])}`",
+            f"Reverse shell destinations: `{', '.join(reverse_destinations)}`" if reverse_destinations else "No reverse shell destination decoded from the entrypoint.",
+            f"File read paths: `{', '.join(file_paths)}`" if file_paths else "No file-read path decoded.",
+            "",
+            "Submission acceptance and reported job status are separate from proof of execution or returned file content. Correlate job IDs, status/log responses and any plaintext reverse-shell TCP stream before attribution.",
+            "",
+        ]), encoding="utf-8")
+        answer = reverse_destinations[0] if reverse_destinations else (file_paths[0] if file_paths else entrypoints[0] if entrypoints else group_key)
+        rows.append({
+            "kind": "ray_job_investigation_summary",
+            "timestamp": first.get("timestamp", ""),
+            "src": first.get("src", ""),
+            "dst": first.get("dst", ""),
+            "host": first.get("host", ""),
+            "severity": severity,
+            "confidence": "medium",
+            "group_key": group_key,
+            "fingerprint": fingerprint,
+            "transaction_count": len(items),
+            "entrypoints": entrypoints[:30],
+            "job_statuses": statuses[:30],
+            "categories": categories,
+            "reverse_shell_destinations": reverse_destinations,
+            "file_read_paths": file_paths,
+            "answer_candidate": answer,
+            "evidence_export": str(evidence_path.relative_to(output_dir)),
+            "analyst_handoff": str(handoff_path.relative_to(output_dir)),
+            "manual_next_step": first["manual_next_step"],
+        })
+    return rows
 
 
 def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
@@ -11466,6 +12458,7 @@ def main() -> int:
     dns_query_events: list[dict[str, Any]] = []
     dns_answer_events: list[dict[str, Any]] = []
     icmp_payloads: list[dict[str, Any]] = []
+    icmp_events: list[dict[str, Any]] = []
     ipv4_fragments: dict[tuple[str, str, int, int], dict[int, tuple[bytes, bool]]] = defaultdict(dict)
     numeric_packet_groups: dict[tuple[Any, ...], list[tuple[int, list[int], str]]] = defaultdict(list)
     packet_http_posts: list[dict[str, Any]] = []
@@ -11642,7 +12635,7 @@ def main() -> int:
                     browser_rows.append(browser_row)
                     counts["browser"] += 1
             if proto == "UDP":
-                udp_probe_events.append({"timestamp": utc_iso(float(packet.time)), "epoch": float(packet.time), "src": src, "dst": dst, "sport": sport, "dport": dport, "payload_bytes": len(payload), "packet_index": index})
+                udp_probe_events.append({"timestamp": utc_iso(float(packet.time)), "epoch": float(packet.time), "src": src, "dst": dst, "sport": sport, "dport": dport, "payload_bytes": len(payload), "ip_total_length": int(getattr(ip, "len", 0) or 0) if isinstance(ip, IP) else int(getattr(ip, "plen", 0) or 0) + 40, "packet_index": index})
             if ICMP in packet and int(getattr(packet[ICMP], "type", -1) or -1) == 3 and int(getattr(packet[ICMP], "code", -1) or -1) == 3:
                 try:
                     inner_ip = packet[ICMP].payload
@@ -11829,6 +12822,11 @@ def main() -> int:
                 direction = (src, sport, dst, dport)
                 udp_streams[key][direction].append({"seq": index, "payload": payload, "timestamp": row["timestamp"], "index": index})
 
+            if ICMP in packet:
+                try:
+                    icmp_events.append({"timestamp": row["timestamp"], "epoch": float(packet.time), "src": src, "dst": dst, "icmp_type": int(packet[ICMP].type), "icmp_code": int(packet[ICMP].code), "payload_bytes": len(payload), "ip_total_length": int(getattr(ip, "len", 0) or 0) if isinstance(ip, IP) else int(getattr(ip, "plen", 0) or 0) + 40, "packet_index": index})
+                except Exception:
+                    pass
             if ICMP in packet and payload:
                 try:
                     icmp_payloads.append({"kind": "icmp_payload", "protocol": "ICMP", "src": src, "dst": dst, "icmp_type": int(packet[ICMP].type), "icmp_code": int(packet[ICMP].code), "icmp_id": int(getattr(packet[ICMP], "id", 0) or 0), "icmp_seq": int(getattr(packet[ICMP], "seq", 0) or 0), "timestamp": row["timestamp"], "payload": payload})
@@ -11888,7 +12886,7 @@ def main() -> int:
                     "dns_id": int(safe_scapy_attr(dns_layer, "id", 0) or 0),
                     "packet_index": index,
                 }
-                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "dns_id": int(safe_scapy_attr(dns_layer, "id", 0) or 0), "packet_index": index, "is_response": int(safe_scapy_attr(dns_layer, "qr", 0) or 0)})
+                dns_query_events.append({"timestamp": row["timestamp"], "src": src, "dst": dst, "query": query, "qtype": safe_scapy_attr(dns_qd, "qtype", ""), "dns_id": int(safe_scapy_attr(dns_layer, "id", 0) or 0), "packet_index": index, "is_response": int(safe_scapy_attr(dns_layer, "qr", 0) or 0)})
                 dns_http.append(dns_row)
                 counts["dns"] += 1
 
@@ -11946,6 +12944,9 @@ def main() -> int:
     portscan_rows.extend(udp_portscan_rows)
     if portscan_rows:
         write_jsonl(output_dir / "network_portscan_behavior.jsonl", portscan_rows)
+    ddos_rows = analyze_ddos_attack_patterns(udp_probe_events, tcp_syn_events, icmp_events, dns_query_events, dns_answer_events, output_dir)
+    if ddos_rows:
+        write_jsonl(output_dir / "network_ddos_attack_patterns.jsonl", ddos_rows)
     syn_indicators: list[dict[str, Any]] = []
     for row in syn_burst_rows:
         if row.get("kind") != "syn_burst_covert_channel_summary":
@@ -11969,6 +12970,20 @@ def main() -> int:
             scan_evidence = f"{row.get('syn_packets')} SYN probes across {row.get('unique_destination_ports')} destination ports"
             indicator_type = "tcp_portscan_behavior"
         indicators.append({"timestamp": row.get("timestamp", ""), "type": indicator_type, "severity": row.get("severity", "medium"), "src": row.get("src", ""), "dst": row.get("dst", ""), "scan_kind": row.get("scan_kind", ""), "open_ports": row.get("open_reply_ports", row.get("possibly_open_or_filtered_ports", []))[:100], "unique_destination_ports": row.get("unique_destination_ports"), "answer_candidate": row.get("answer_candidate", ""), "evidence": scan_evidence})
+    for row in ddos_rows:
+        if row.get("kind") == "ddos_multivector_correlation":
+            evidence = f"multi-vector DDoS correlation pivot={row.get('pivot')} vectors={','.join(row.get('pivot_vectors') or [])} decoy={row.get('decoy_vector', '')}"
+        elif row.get("kind") == "udp_reflection_amplification_flood":
+            evidence = f"{row.get('incoming_packets')} amplified UDP/{row.get('service')} responses to {row.get('victim')} from {row.get('reflector_count')} reflectors"
+        elif row.get("kind") == "tcp_syn_flood":
+            evidence = f"{row.get('syn_packets')} TCP SYNs to {row.get('victim')}:{row.get('destination_port')} from {row.get('distinct_sources')} sources"
+        elif row.get("kind") == "icmp_echo_flood":
+            evidence = f"{row.get('echo_request_packets')} ICMP echo requests to {row.get('victim')} from {row.get('distinct_sources')} sources"
+        else:
+            evidence = f"{row.get('query_count')} DNS ANY queries for {row.get('query')} by {row.get('orchestrator')} across {row.get('resolver_count')} resolvers"
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "ddos_attack_pattern"), "severity": row.get("severity", "medium"), "src": row.get("orchestrator", ""), "dst": row.get("victim", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": evidence, "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["ddos_attack_pattern_rows"] = len(ddos_rows)
+    stream_stats["ddos_multivector_correlations"] = sum(1 for row in ddos_rows if row.get("kind") == "ddos_multivector_correlation")
     raw_tcp_file_rows = analyze_raw_tcp_file_transfers(tcp_streams, output_dir / "raw_tcp_file_objects")
     if raw_tcp_file_rows:
         write_jsonl(output_dir / "network_raw_tcp_files.jsonl", raw_tcp_file_rows)
@@ -12043,6 +13058,13 @@ def main() -> int:
     stream_stats["webmail_investigation_rows"] = len(webmail_rows)
     stream_stats["webmail_form_submissions"] = sum(1 for row in webmail_rows if row.get("kind") == "anonymous_webmail_form_submission")
     stream_stats["webmail_attribution_summaries"] = sum(1 for row in webmail_rows if row.get("kind") == "anonymous_webmail_network_attribution_summary")
+    ray_job_rows = analyze_ray_jobs_api(transactions, output_dir)
+    if ray_job_rows:
+        write_jsonl(output_dir / "network_ray_jobs.jsonl", ray_job_rows)
+    for row in ray_job_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "ray_jobs_api"), "severity": row.get("severity", "medium"), "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("path", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"Ray Jobs API categories={','.join(row.get('categories') or [])} entrypoints={len(row.get('entrypoints') or [])} reverse={','.join(row.get('reverse_shell_destinations') or [])}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["ray_job_rows"] = len(ray_job_rows)
+    stream_stats["ray_reverse_shell_jobs"] = sum(1 for row in ray_job_rows if "reverse_shell" in (row.get("categories") or []))
     for row in custom_control_rows:
         if row.get("kind") == "custom_control_channel_summary":
             indicators.append({"timestamp": transactions[0].get("timestamp", "") if transactions else "", "type": "downloaded_binary_control_channel_decrypted", "severity": "high", "binary_object": row.get("binary_object", ""), "port": row.get("canonical_port"), "encryption_function": row.get("encryption_function_candidate", ""), "added_users": row.get("added_user_candidates", []), "flags": row.get("flag_candidates", []), "answer_candidate": row.get("answer_candidate", ""), "evidence": "Recovered Go webshell binary constants and decrypted nonce-GCM command traffic"})
@@ -12075,6 +13097,16 @@ def main() -> int:
         indicators.append({"timestamp": identity_rows[0].get("timestamp", ""), "type": "http_json_identity_batch_summary", "severity": "medium", "identity_count": len(identity_rows), "username_md5": writeup_username_md5, "idcard_md5": writeup_idcard_md5, "combined_md5": writeup_combined_md5, "idcard_time_ordered_concat_md5": idcard_time_concat_md5, "username_time_ordered_concat_md5": username_time_concat_md5, "hash_variants": variants, "answer_candidate": writeup_combined_md5, "evidence": f"{len(identity_rows)} HTTP JSON username/idcard records; preferred answer is comma-joined batch style md5(idcard_md5 + trailing-comma username_md5), with concatenated/newline/lexicographic variants retained"})
     smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams, output_dir)
     indicators.extend(smtp_indicators)
+    record_blob_rows = analyze_record_blob_streams(tcp_streams, output_dir)
+    if record_blob_rows:
+        write_jsonl(output_dir / "network_record_blob_transfers.jsonl", record_blob_rows)
+    cross_protocol_rows = analyze_cross_protocol_manifest_chains(transactions, smtp_rows, record_blob_rows, output_dir)
+    if cross_protocol_rows:
+        write_jsonl(output_dir / "network_cross_protocol_chains.jsonl", cross_protocol_rows)
+    for row in cross_protocol_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "cross_protocol_chain"), "severity": row.get("severity", "high"), "src": row.get("data_src", ""), "dst": row.get("data_dst", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"manifest-directed {row.get('transform_chain')} artifact={row.get('artifact')} service=tcp/{row.get('service_port')} records={row.get('record_count')}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["record_blob_transfers"] = len(record_blob_rows)
+    stream_stats["cross_protocol_chain_rows"] = len(cross_protocol_rows)
     tls13_rows, tls13_decoded_sources, tls13_dns_rows = analyze_tls13_keylog_decryption(tcp_streams, output_dir)
     if tls13_rows:
         write_jsonl(output_dir / "network_tls13_decrypted_records.jsonl", tls13_rows)
@@ -12917,6 +13949,31 @@ def main() -> int:
         indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "sliver_dns"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": str(row.get("envelope_type", "")) if row.get("kind") == "sliver_decrypted_session" else row.get("parent_domain", ""), "evidence": f"Sliver DNS {row.get('message_type', '')} session={row.get('sliver_session_id', '')} queries={row.get('query_count', 0)} kind={row.get('kind')}", "manual_next_step": row.get("manual_next_step", "")})
     alma_dns_rows = analyze_alma_dns_exfiltration(dns_query_events)
     decoded_sources.extend(alma_dns_rows)
+    dns_label_rows = analyze_dns_sequenced_label_exfiltration(dns_query_events, output_dir)
+    udp_channel_rows = analyze_udp_channel_chunk_transfers(udp_streams, output_dir)
+    if udp_channel_rows:
+        write_jsonl(output_dir / "network_udp_channel_chunks.jsonl", udp_channel_rows)
+    dns_udp_chain_rows = analyze_dns_key_udp_channel_chains(dns_label_rows, udp_channel_rows, output_dir)
+    if dns_udp_chain_rows:
+        write_jsonl(output_dir / "network_dns_udp_chains.jsonl", dns_udp_chain_rows)
+    keyed_payload_hashes = {str(row.get("key_sha256") or "") for row in dns_udp_chain_rows}
+    for row in dns_label_rows:
+        if str(row.get("payload_sha256") or "") in keyed_payload_hashes:
+            row["decoded_preview"] = "<withheld: recovered key material; controlled export in DNS/UDP chain handoff>"
+            row["answer_candidate"] = ""
+            row["key_material_withheld"] = True
+    if dns_label_rows:
+        write_jsonl(output_dir / "network_dns_label_exfiltration.jsonl", dns_label_rows)
+    decoded_sources.extend(dns_label_rows)
+    for row in dns_label_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "dns_sequenced_label_exfiltration", "severity": "high" if row.get("answer_candidate") else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("answer_candidate", ""), "decoded_preview": row.get("decoded_preview", ""), "fragment_count": row.get("fragment_count", ""), "evidence": f"sequence-numbered DNS labels under {row.get('domain_suffix')} decoded as {row.get('encoding')}; payload export preserved", "manual_next_step": row.get("manual_next_step", "")})
+    for row in udp_channel_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "udp_channel_hex_chunk_transfer", "severity": "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("channel", ""), "evidence": f"{row.get('chunk_count')} ordered hex chunks in UDP channel {row.get('channel')}; ciphertext export preserved", "manual_next_step": row.get("manual_next_step", "")})
+    for row in dns_udp_chain_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "dns_udp_chain"), "severity": "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"DNS-recovered key validated against UDP channel {row.get('channel')} by strict base64 XOR output; transform chain and controlled key handoff exported", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["dns_sequenced_label_rows"] = len(dns_label_rows)
+    stream_stats["udp_channel_chunk_transfers"] = len(udp_channel_rows)
+    stream_stats["dns_udp_chain_rows"] = len(dns_udp_chain_rows)
     xor_command_present = any(b"Xor" in bytes(row.get("payload") or b"") and b"Arguments(0)" in bytes(row.get("payload") or b"") for row in dns_cramming_rows if row.get("kind") == "dns_cname_hex_cramming")
     if xor_command_present:
         for alma_row in alma_dns_rows:
