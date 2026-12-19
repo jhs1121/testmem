@@ -8506,9 +8506,16 @@ def analyze_ipid_covert_channels(events: list[dict[str, Any]], output_dir: Path,
         if len(group) < 8:
             continue
         ids = [int(item.get("ip_id") or 0) & 0xFFFF for item in group]
+        # normal hosts increment IPID sequentially per flow; sequential counters
+        # naturally produce printable ASCII bytes (0x41,0x42,0x43 = "ABC"), so
+        # raw byte variants on sequential streams are noise, not evidence
+        sequential_pairs = sum(1 for index in range(1, len(ids)) if 1 <= ((ids[index] - ids[index - 1]) & 0xFFFF) <= 3)
+        sequential_ratio = sequential_pairs / max(len(ids) - 1, 1)
+        mostly_sequential = sequential_ratio >= 0.6
         variants: list[tuple[str, bytes, str]] = []
-        variants.append(("low-byte", bytes(value & 0xFF for value in ids), "IPID low byte per packet"))
-        variants.append(("high-byte", bytes((value >> 8) & 0xFF for value in ids), "IPID high byte per packet"))
+        if not mostly_sequential:
+            variants.append(("low-byte", bytes(value & 0xFF for value in ids), "IPID low byte per packet"))
+            variants.append(("high-byte", bytes((value >> 8) & 0xFF for value in ids), "IPID high byte per packet"))
         deltas = [((ids[index] - ids[index - 1]) & 0xFFFF) & 0xFF for index in range(1, len(ids))]
         variants.append(("forward-delta-low-byte", bytes(deltas), "forward IPID delta low byte per adjacent pair"))
         reverse_deltas = [((ids[index - 1] - ids[index]) & 0xFFFF) & 0xFF for index in range(1, len(ids))]
@@ -8525,7 +8532,8 @@ def analyze_ipid_covert_channels(events: list[dict[str, Any]], output_dir: Path,
             flags = re.findall(rb"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", decoded)
             magic = bool(binary_file_magic(decoded)) if "binary_file_magic" in globals() else False
             score = ratio * 10 + len(flags) * 50 + (20 if magic else 0)
-            if ratio >= 0.78 or flags or magic:
+            threshold = 0.78 if not mostly_sequential else 0.995
+            if (ratio >= threshold and not (mostly_sequential and not flags and not magic)) or flags or magic:
                 scored.append((score, transform, decoded, description, ratio, flags, magic))
         if not scored:
             continue
@@ -8541,7 +8549,7 @@ def analyze_ipid_covert_channels(events: list[dict[str, Any]], output_dir: Path,
                     handle.write(f"{item.get('packet_index')},{item.get('timestamp')},{item.get('ip_id')},{int(item.get('ip_id') or 0):04x},{item.get('ttl')},{item.get('payload_bytes')}\n")
             exported += 1
         row = {
-            "kind": "ipv4_id_covert_channel_candidate", "src": src, "dst": dst, "proto": proto, "packet_count": len(group),
+            "kind": "ipv4_id_covert_channel_candidate", "src": src, "dst": dst, "proto": proto, "packet_count": len(group), "sequential_ratio": round(sequential_ratio, 3),
             "first_seen": group[0].get("timestamp", ""), "last_seen": group[-1].get("timestamp", ""), "transform": transform,
             "transform_description": description, "decoded_bytes": len(decoded), "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
             "decoded_preview": decoded[:1000].decode("utf-8", "replace"), "printable_ratio": round(ratio, 4),

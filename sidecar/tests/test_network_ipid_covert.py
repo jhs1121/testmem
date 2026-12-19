@@ -35,3 +35,16 @@ def test_ipv4_id_low_byte_covert_channel_recovers_text(tmp_path):
     assert decoded_row["decoded_preview"] == message.decode()
     indicators = [json.loads(line) for line in (out / "network_attack_indicators.jsonl").read_text().splitlines()]
     assert any(row.get("type") == "ipv4_id_covert_channel_candidate" and row.get("answer_candidate") == "flag{ipid_covert_channel}" for row in indicators)
+
+
+def test_ipv4_id_sequential_counter_not_flagged(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_ipid_covert_channels
+    # a normal host incrementing IPID per flow; low bytes spell printable ASCII
+    # purely as a counter artifact - must NOT be flagged as a covert channel
+    events = []
+    base = 0x4141
+    for i in range(30):
+        events.append({"packet_index": i + 1, "timestamp": f"2026-01-01T00:00:{i:02d}Z", "src": "10.0.0.5", "dst": "8.8.8.8", "proto": "tcp", "ip_id": (base + i) & 0xFFFF, "ttl": 64, "payload_bytes": 100})
+    rows, _decoded = analyze_ipid_covert_channels(events, tmp_path)
+    flagged = [r for r in rows if r["transform"] in {"low-byte", "high-byte"}]
+    assert flagged == []
