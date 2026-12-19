@@ -1,0 +1,210 @@
+{
+  "created_at": "2026-12-19T06:27:22.223373Z",
+  "discovery_round": 144,
+  "queries": [
+    {
+      "query": "uefi efi password forensic challenge writeup in:name,description,readme",
+      "results": 14
+    },
+    {
+      "query": "smartwatch fitness gps forensic challenge writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "garmin fit file forensic writeup in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "browser extension forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "slack teams discord artifact forensic writeup in:name,description,readme",
+      "results": 73
+    },
+    {
+      "query": "password manager forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "cryptocurrency wallet forensic challenge writeup in:name,description,readme",
+      "results": 75
+    },
+    {
+      "query": "tor browser forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "rdp bitmap cache forensic writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "windows prefetch amcache forensic challenge writeup in:name,description,readme",
+      "results": 15
+    },
+    {
+      "query": "cobalt strike beacon forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "sliver c2 forensic challenge writeup in:name,description,readme",
+      "results": 82
+    },
+    {
+      "query": "meterpreter forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "proxy log forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "nginx apache webshell forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "智能手表 取证 题解 in:name,description,readme",
+      "results": 3
+    },
+    {
+      "query": "密码管理器 取证 题解 in:name,description,readme",
+      "results": 7
+    },
+    {
+      "query": "恶意软件 内存 取证 题解 in:name,description,readme",
+      "results": 59
+    },
+    {
+      "query": "浏览器 插件 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "代理 日志 取证 题解 in:name,description,readme",
+      "results": 0
+    }
+  ],
+  "unique_repositories": 114,
+  "selected_for_clone": 10,
+  "already_present_excluded": 104,
+  "cloned": 6,
+  "failed": 4,
+  "repositories": [
+    {
+      "full_name": "DFC-2024-LuckyVicky/writeup",
+      "clone_url": "https://github.com/DFC-2024-LuckyVicky/writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/DFC-2024-LuckyVicky__writeup",
+      "size_kb": 37114,
+      "description": "2024 DFC winner writeup",
+      "stars": 11,
+      "updated_at": "2026-03-05T00:38:11Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "KishinInfoSec/informationsecurity",
+      "clone_url": "https://github.com/KishinInfoSec/informationsecurity.git",
+      "dest": "/tmp/public-forensic-corpus/git/KishinInfoSec__informationsecurity",
+      "size_kb": 541710,
+      "description": "A structured knowledge base of cybersecurity study notes covering offensive security, defensive operations, governance, and forensics. Built as an Obsidian vault and organized by topic so each area of study has its own easily browsable collection.",
+      "stars": 3,
+      "updated_at": "2026-11-09T00:06:11Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "clemdepernet/osint-advanced-labs",
+      "clone_url": "https://github.com/clemdepernet/osint-advanced-labs.git",
+      "dest": "/tmp/public-forensic-corpus/git/clemdepernet__osint-advanced-labs",
+      "size_kb": 4694,
+      "description": "Forensics & OSINT Advanced - 3-day hands-on labs: OPSEC, personas, geolocation, media forensics, disinformation",
+      "stars": 2,
+      "updated_at": "2026-11-16T21:07:34Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "MoriartyPuth-Labs/Vulnhub-WriteUp",
+      "clone_url": "https://github.com/MoriartyPuth-Labs/Vulnhub-WriteUp.git",
+      "dest": "/tmp/public-forensic-corpus/git/MoriartyPuth-Labs__Vulnhub-WriteUp",
+      "size_kb": 5965,
+      "description": "My collections of labs write up from Vulnhub / TryHackMe and AUPP programs",
+      "stars": 1,
+      "updated_at": "2026-07-15T18:31:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "DesDeveloeprs/Pentesting-Reports",
+      "clone_url": "https://github.com/DesDeveloeprs/Pentesting-Reports.git",
+      "dest": "/tmp/public-forensic-corpus/git/DesDeveloeprs__Pentesting-Reports",
+      "size_kb": 425,
+      "description": "Brick Press Media THM writeup. Found WordPress Bricks RCE, persistent backdoor (/lib/NetworkManager/nm-inet-dialog), cryptominer, and LockBit wallet. Solid incident response practice. Full report in repo. #tryhackme #thm",
+      "stars": 0,
+      "updated_at": "2025-10-14T13:15:36Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AbdulMajidjamil/CTF-Writeup",
+      "clone_url": "https://github.com/AbdulMajidjamil/CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/AbdulMajidjamil__CTF-Writeup",
+      "size_kb": 717109,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-17T04:06:33Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "SOJU001/CatSec-TryHackMe-WriteUps",
+      "clone_url": "https://github.com/SOJU001/CatSec-TryHackMe-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/SOJU001__CatSec-TryHackMe-WriteUps",
+      "size_kb": 717349,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-16T10:43:07Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Debasish-Nayak-556/CyberShield-Academy",
+      "clone_url": "https://github.com/Debasish-Nayak-556/CyberShield-Academy.git",
+      "dest": "/tmp/public-forensic-corpus/git/Debasish-Nayak-556__CyberShield-Academy",
+      "size_kb": 64,
+      "description": "🛡️ A hands-on cybersecurity learning platform | 8 modules • 9 CTF challenges • built-in security tools | Flask web dashboard for beginners breaking into ethical hacking 🔐",
+      "stars": 0,
+      "updated_at": "2026-03-30T05:25:46Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "niki12231123/cybersecurity-portfolio",
+      "clone_url": "https://github.com/niki12231123/cybersecurity-portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/niki12231123__cybersecurity-portfolio",
+      "size_kb": 78,
+      "description": "A collection of my cybersecurity projects, CTF writeups, and learning materials.",
+      "stars": 0,
+      "updated_at": "2025-12-14T21:14:19Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "C1oudfL0w0/CTF_Repo_2024",
+      "clone_url": "https://github.com/C1oudfL0w0/CTF_Repo_2024.git",
+      "dest": "/tmp/public-forensic-corpus/git/C1oudfL0w0__CTF_Repo_2024",
+      "size_kb": 3857376,
+      "description": " 2024 CTF Mainly Web Challenge Package ",
+      "stars": 0,
+      "updated_at": "2026-09-09T11:17:19Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68654, \"question_units\": 72756, \"modalities\": {\"network\": 33103, \"ics_ot\": 16491, \"program_reverse\": 14257, \"stego_media\": 23589, \"encrypted_archive\": 15067, \"server_linux\": 21300, \"disk\": 17268, \"other\": 5406, \"vehicle\": 20251, \"memory\": 19190, \"mobile\": 6985, \"database\": 7467, \"email\": 20849, \"drone\": 466, \"windows\": 9753, \"iot\": 2929, \"macos_host\": 1414, \"cloud\": 2542}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 142 targets ransomware memory, browser cache, cloud audit, Kerberos/AD, email, database, drone/UAV, vehicle CAN, PLC, radio/audio steganography, BitLocker, macOS Spotlight, iOS backup, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
