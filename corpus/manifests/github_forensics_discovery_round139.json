@@ -1,0 +1,279 @@
+{
+  "created_at": "2026-12-19T05:29:35.222649Z",
+  "discovery_round": 139,
+  "queries": [
+    {
+      "query": "MQTT forensic CTF challenge writeup in:name,description,readme",
+      "results": 83
+    },
+    {
+      "query": "VoIP SIP RTP forensic challenge writeup in:name,description,readme",
+      "results": 11
+    },
+    {
+      "query": "smartwatch forensic dataset challenge writeup in:name,description,readme",
+      "results": 5
+    },
+    {
+      "query": "fitbit forensic challenge writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "garmin forensic dataset writeup in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "vehicle infotainment forensic challenge writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "CCTV forensic challenge writeup in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "body camera forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "smart TV forensic dataset challenge writeup in:name,description,readme",
+      "results": 76
+    },
+    {
+      "query": "printer forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "NAS forensic challenge writeup in:name,description,readme",
+      "results": 47
+    },
+    {
+      "query": "game console forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "drone flight log forensic challenge writeup in:name,description,readme",
+      "results": 33
+    },
+    {
+      "query": "IoT firmware forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "智能家居 取证 题解 in:name,description,readme",
+      "results": 20
+    },
+    {
+      "query": "行车记录仪 取证 题解 in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "车载 取证 题解 in:name,description,readme",
+      "results": 10
+    },
+    {
+      "query": "监控录像 取证 题解 in:name,description,readme",
+      "results": 1
+    }
+  ],
+  "unique_repositories": 95,
+  "selected_for_clone": 17,
+  "already_present_excluded": 78,
+  "cloned": 13,
+  "failed": 4,
+  "repositories": [
+    {
+      "full_name": "satoki/ctf_writeups",
+      "clone_url": "https://github.com/satoki/ctf_writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/satoki__ctf_writeups",
+      "size_kb": 2584724,
+      "description": "CTFの解法をまとめる。",
+      "stars": 177,
+      "updated_at": "2026-11-30T19:44:29Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Kevinovitz/TryHackMe_Writeups",
+      "clone_url": "https://github.com/Kevinovitz/TryHackMe_Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Kevinovitz__TryHackMe_Writeups",
+      "size_kb": 210041,
+      "description": "TryHackMe rooms guides. Usefull when getting stuck or as reference material.",
+      "stars": 42,
+      "updated_at": "2026-11-28T04:33:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "m0uillekhiya/TUCTF2026-writeups",
+      "clone_url": "https://github.com/m0uillekhiya/TUCTF2026-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/m0uillekhiya__TUCTF2026-writeups",
+      "size_kb": 4193,
+      "description": "Nos write-ups du TUCTF 2026 (Misc, Web, Forensic, Stégano), expliqués pas à pas",
+      "stars": 4,
+      "updated_at": "2026-12-14T13:50:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "EmuExploit/emuctf-public",
+      "clone_url": "https://github.com/EmuExploit/emuctf-public.git",
+      "dest": "/tmp/public-forensic-corpus/git/EmuExploit__emuctf-public",
+      "size_kb": 278058,
+      "description": "Challenge source and writeups from EMUCTF.",
+      "stars": 4,
+      "updated_at": "2026-11-16T07:59:16Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "jinglong92/longClaw",
+      "clone_url": "https://github.com/jinglong92/longClaw.git",
+      "dest": "/tmp/public-forensic-corpus/git/jinglong92__longClaw",
+      "size_kb": 20930,
+      "description": " 把单个 AI 助手升级为可扩展的多专家协作运行时， 带工业级记忆检索、会话管理和完整的开发者可观测性。",
+      "stars": 4,
+      "updated_at": "2026-11-17T09:01:27Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Jakarta1337/IDEH_2026_WRITEUPS",
+      "clone_url": "https://github.com/Jakarta1337/IDEH_2026_WRITEUPS.git",
+      "dest": "/tmp/public-forensic-corpus/git/Jakarta1337__IDEH_2026_WRITEUPS",
+      "size_kb": 49993,
+      "description": null,
+      "stars": 3,
+      "updated_at": "2026-10-14T09:04:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "Renatoissance/picoCTF-Writeups",
+      "clone_url": "https://github.com/Renatoissance/picoCTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/Renatoissance__picoCTF-Writeups",
+      "size_kb": 5309,
+      "description": "My personal collection of picoCTF solutions. Detailed walkthroughs and scripts focusing on fundamental security concepts and CTF strategies.",
+      "stars": 2,
+      "updated_at": "2026-05-08T20:57:42Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ljx1608/ctfarchive-sctf-3.0",
+      "clone_url": "https://github.com/ljx1608/ctfarchive-sctf-3.0.git",
+      "dest": "/tmp/public-forensic-corpus/git/ljx1608__ctfarchive-sctf-3.0",
+      "size_kb": 471055,
+      "description": "Archive of Sieberrsec CTF 3.0",
+      "stars": 2,
+      "updated_at": "2022-05-16T14:12:47Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Mullign/Botium-Toys-Security-Audit-Writeup",
+      "clone_url": "https://github.com/Mullign/Botium-Toys-Security-Audit-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/Mullign__Botium-Toys-Security-Audit-Writeup",
+      "size_kb": 17,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2026-04-08T17:15:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "tears-mysthrala/ctf-writeups",
+      "clone_url": "https://github.com/tears-mysthrala/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/tears-mysthrala__ctf-writeups",
+      "size_kb": 42,
+      "description": "CTF and lab writeups with methodology, evidence and lessons learned",
+      "stars": 0,
+      "updated_at": "2026-07-28T13:02:59Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ichbinabdullah/Abdullah-khalid",
+      "clone_url": "https://github.com/ichbinabdullah/Abdullah-khalid.git",
+      "dest": "/tmp/public-forensic-corpus/git/ichbinabdullah__Abdullah-khalid",
+      "size_kb": 18,
+      "description": "Botium-Toys-Security-Audit-Writeup",
+      "stars": 0,
+      "updated_at": "2024-11-02T11:28:29Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "pauljoohyunkim/picoCTF2026-Writeup",
+      "clone_url": "https://github.com/pauljoohyunkim/picoCTF2026-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/pauljoohyunkim__picoCTF2026-Writeup",
+      "size_kb": 2750,
+      "description": "A collection of write-ups for each of the challenges that our team solved. (65/70)",
+      "stars": 0,
+      "updated_at": "2026-10-30T16:25:00Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "QueryOptimiser/tisc-2026",
+      "clone_url": "https://github.com/QueryOptimiser/tisc-2026.git",
+      "dest": "/tmp/public-forensic-corpus/git/QueryOptimiser__tisc-2026",
+      "size_kb": 3714,
+      "description": "TISC 2026 writeups (Levels 1-7) and workings, as an Astro site",
+      "stars": 0,
+      "updated_at": "2026-10-12T10:00:45Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AbdulMajidjamil/CTF-Writeup",
+      "clone_url": "https://github.com/AbdulMajidjamil/CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/AbdulMajidjamil__CTF-Writeup",
+      "size_kb": 717109,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-17T04:06:33Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "SOJU001/CatSec-TryHackMe-WriteUps",
+      "clone_url": "https://github.com/SOJU001/CatSec-TryHackMe-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/SOJU001__CatSec-TryHackMe-WriteUps",
+      "size_kb": 717349,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-16T10:43:07Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "jlmarbs/picoCTF-2026-writeups",
+      "clone_url": "https://github.com/jlmarbs/picoCTF-2026-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/jlmarbs__picoCTF-2026-writeups",
+      "size_kb": 24,
+      "description": "List of challenges I solved during picoCTF 2026 CTF!",
+      "stars": 0,
+      "updated_at": "2026-03-20T05:32:21Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "tinhatinh/CTFWU",
+      "clone_url": "https://github.com/tinhatinh/CTFWU.git",
+      "dest": "/tmp/public-forensic-corpus/git/tinhatinh__CTFWU",
+      "size_kb": 196147,
+      "description": "CTF write-ups from competitions I have participated in.",
+      "stars": 0,
+      "updated_at": "2026-11-11T20:23:26Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68458, \"question_units\": 72560, \"modalities\": {\"network\": 33034, \"ics_ot\": 16427, \"program_reverse\": 14146, \"stego_media\": 23448, \"encrypted_archive\": 14963, \"server_linux\": 21220, \"disk\": 17190, \"other\": 5394, \"vehicle\": 20268, \"memory\": 19174, \"mobile\": 6976, \"database\": 7453, \"email\": 20827, \"drone\": 464, \"windows\": 9738, \"iot\": 2939, \"macos_host\": 1418, \"cloud\": 2541}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 126 targets NTFS MFT/file slack, ADS hidden data, anti-forensic disk images, macOS unified logs, VSS/deleted files, modem/RTTY audio, symbol ciphers, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
