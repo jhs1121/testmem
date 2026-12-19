@@ -82,6 +82,14 @@ except ImportError:
     from wechat_dat import decrypt_wechat_dat
 
 try:
+    from .dedup_forensics import scan_dedup_chunkstore
+except ImportError:
+    try:
+        from dedup_forensics import scan_dedup_chunkstore
+    except ImportError:
+        scan_dedup_chunkstore = None
+
+try:
     from .browser_cache import scan_browser_caches
 except ImportError:
     try:
@@ -4640,6 +4648,7 @@ def main() -> int:
         "services": output_dir / "windows_service_analysis.jsonl",
         "tasks": output_dir / "windows_scheduled_tasks.jsonl",
         "autostart": output_dir / "windows_autostart_persistence.jsonl",
+        "dedup": output_dir / "windows_dedup_reconstruction.jsonl",
         "ese_records": output_dir / "windows_ese_records.jsonl",
         "ese_tables": output_dir / "windows_ese_tables.jsonl",
         "browser_sessions": output_dir / "windows_browser_sessions.jsonl",
@@ -4662,7 +4671,7 @@ def main() -> int:
     for output_path in [*output_paths.values(), output_dir / "windows_artifact_sources.jsonl"]:
         if output_path.exists():
             output_path.unlink()
-    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0}
+    row_counts = {"evtx": 0, "registry": 0, "browser_cache": 0, "browser_extensions": 0, "sam_accounts": 0, "lsa_secrets": 0, "browser": 0, "downloads": 0, "cookies": 0, "credentials": 0, "autofill": 0, "browser_transforms": 0, "browser_behavior": 0, "bookmarks": 0, "lnk": 0, "prefetch": 0, "recycle_bin": 0, "userassist": 0, "typed_urls": 0, "amcache": 0, "shimcache": 0, "shellbags": 0, "jumplists": 0, "registry_activity": 0, "ese_records": 0, "ese_tables": 0, "browser_sessions": 0, "remote_access": 0, "notifications": 0, "wifi_profiles": 0, "everything_history": 0, "generic_sqlite": 0, "windows_timeline": 0, "rdp_configs": 0, "rdp_bitmap_cache": 0, "thumbcache": 0, "thumbs_db": 0, "dpapi": 0, "mft": 0, "usn": 0, "registry_logs": 0, "leveldb": 0, "wechat_dat": 0, "gpp_cpasswords": 0, "ntds_accounts": 0, "sysmon": 0, "iis": 0, "com": 0, "services": 0, "tasks": 0, "autostart": 0, "dedup": 0}
     sources: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     counts = {"candidate_files": 0, "parsed_files": 0, "errors": 0, "skipped_files": 0}
@@ -4910,6 +4919,17 @@ def main() -> int:
     autostart_rows = extract_autostart_persistence_rows(output_paths["registry"])
     row_counts["autostart"] += append_jsonl(output_paths["autostart"], iter(autostart_rows))
 
+    dedup_rows: list[dict[str, Any]] = []
+    dedup_summary: dict[str, Any] = {}
+    if scan_dedup_chunkstore is not None and input_path.is_dir():
+        try:
+            has_dedup_layout = any(path.is_file() and path.name.lower() in {"$mft", "mft"} for path in input_path.iterdir()) and any(path.suffix.lower() == ".ccc" for path in input_path.rglob("*.ccc"))
+            if has_dedup_layout:
+                dedup_rows, dedup_summary = scan_dedup_chunkstore(input_path, output_dir)
+                row_counts["dedup"] += append_jsonl(output_paths["dedup"], iter(dedup_rows))
+        except Exception as exc:
+            errors.append({"path": str(input_path), "error": f"dedup reconstruction failed: {exc}"[:500]})
+
     dpapi_chromium_handoff = write_dpapi_chromium_handoff(output_dir)
     if dpapi_chromium_handoff.get("generated"):
         handoff_rows = [dpapi_chromium_handoff]
@@ -4950,6 +4970,7 @@ def main() -> int:
         "windows_thumbs_db.jsonl": row_counts["thumbs_db"],
         "windows_leveldb_records.jsonl": row_counts["leveldb"],
         "windows_wechat_media.jsonl": row_counts["wechat_dat"],
+        "windows_dedup_reconstruction.jsonl": row_counts["dedup"],
         "windows_artifact_sources.jsonl": append_jsonl(output_dir / "windows_artifact_sources.jsonl", iter(sources)),
     }
     summary = {
@@ -5000,6 +5021,10 @@ def main() -> int:
         "scheduled_task_high_risk_rows": sum(1 for row in task_rows if row.get("severity") in {"high", "critical"}),
         "autostart_persistence_rows": row_counts["autostart"],
         "autostart_high_risk_rows": sum(1 for row in autostart_rows if row.get("severity") in {"high", "critical"}),
+        "dedup_reconstruction_rows": row_counts["dedup"],
+        "dedup_reparse_records": dedup_summary.get("reparse_records", 0),
+        "dedup_recovered_files": dedup_summary.get("recovered_files", 0),
+        "dedup_handoff_md": dedup_summary.get("handoff_md", ""),
         "dpapi_chromium_handoff_generated": bool(dpapi_chromium_handoff.get("generated")),
         "dpapi_chromium_masterkey_files": dpapi_chromium_handoff.get("masterkey_file_count", 0),
         "dpapi_chromium_encrypted_logins": dpapi_chromium_handoff.get("encrypted_login_row_count", 0),

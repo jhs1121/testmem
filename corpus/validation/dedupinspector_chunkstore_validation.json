@@ -1,0 +1,54 @@
+{
+  "name": "DedupInspector Windows Data Deduplication reconstruction",
+  "fixture": "/tmp/public-forensic-corpus/git/7h3kn0w3r__DedupInspector/TEST",
+  "status": "passed",
+  "reparse_records": 165,
+  "reconstruction_rows": 165,
+  "size_matches": 165,
+  "valid_zip_container_files": 79,
+  "valid_pdf_files": 29,
+  "analyst_handoff": "True",
+  "examples": [
+    {
+      "path": "Finance\\Reports\\Annual\\2024\\Audited Consolidated Financial Statements 2024.docx",
+      "size": 78323,
+      "sha256": "b2db23c3b4c09467ed465cc6ffe7ba841412d03a3ad2444310f9e730c0eb6702",
+      "chunks": 1
+    },
+    {
+      "path": "Finance\\Reports\\Annual\\2024\\Audited Consolidated Financial Statements 2024.pdf",
+      "size": 346625,
+      "sha256": "bd240fcd14494277b990e69692639c9534c4345527bd658a302c9d7f652c7341",
+      "chunks": 5
+    },
+    {
+      "path": "Finance\\Reports\\Annual\\2024\\Internal Consolidated Financial Statements 2024.docx",
+      "size": 90593,
+      "sha256": "e51e773e5404f29cc2816cff3fbdcc8b2c28f9e8040a6e7fe926b21336b66513",
+      "chunks": 2
+    },
+    {
+      "path": "Finance\\Reports\\Q1\\2024\\Q1 2024 Consolidated Financial Statements.docx",
+      "size": 74453,
+      "sha256": "19ed4f291ba63775385afa64a08ac57a899a4d27cd83c9d2c5784b1514b31b16",
+      "chunks": 1
+    },
+    {
+      "path": "Finance\\Reports\\Q1\\2024\\Q1 2024 Consolidated Financial Statements.pdf",
+      "size": 254490,
+      "sha256": "9c8f9497550afd4e82e8a8462c49b760dfd476f1a89e9a93666e1a359ee16539",
+      "chunks": 3
+    }
+  ],
+  "manual_handoff_properties": [
+    "reconstructed file path",
+    "original MFT record/path",
+    "stream container and offset",
+    "data chunk container offsets",
+    "compression mode",
+    "payload/decoded SHA256",
+    "size mismatch/partial errors"
+  ],
+  "notes": "Public DedupInspector chunkstore uses stored/raw chunks; compressed chunkstores are handled by the vector-validated XPRESS/XPRESS-HUFF decoders.",
+  "compression_codec_validation": "MS-XCA public vectors passed for plain XPRESS literals/matches/shared-nibble lengths and XPRESS-HUFF alphabet decompression"
+}
