@@ -54,6 +54,9 @@ def test_ext4_slack_and_deleted_inode_recovery(tmp_path):
     assert Path(deleted["export_path"]).read_bytes() == b"deleted secret\n"
     assert deleted["dtime"] > 0
     assert "best-effort reconstruction" in deleted["manual_next_step"]
+    timeline = rows(output / "ext4_timeline.jsonl")
+    assert any(row["event_type"] == "delete" and row["inode"] == deleted["inode"] for row in timeline)
+    assert timeline == sorted(timeline, key=lambda row: (row.get("timestamp_epoch") or 0, row.get("nanoseconds") or 0, row.get("inode") or 0, row.get("event_type") or ""))
 
 
 @pytest.mark.skipif(shutil.which("mkfs.ext4") is None or shutil.which("debugfs") is None, reason="e2fsprogs unavailable")

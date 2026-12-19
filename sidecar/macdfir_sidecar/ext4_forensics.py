@@ -676,6 +676,30 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
     except Exception:
         inode_paths, path_rows = {}, []
     write_jsonl(output_dir / "ext4_paths.jsonl", path_rows)
+    timeline_rows: list[dict[str, Any]] = []
+    for inode, inode_row in sorted(rows_by_inode.items()):
+        for field, event_type in [("atime", "access"), ("mtime", "modify"), ("ctime", "inode-change"), ("crtime", "create"), ("dtime", "delete")]:
+            epoch = int(inode_row.get(field) or 0)
+            if epoch <= 0:
+                continue
+            nanoseconds = int(inode_row.get(field + "_extra_nanoseconds") or 0)
+            if field == "crtime":
+                nanoseconds = int(inode_row.get("crtime_extra_nanoseconds") or 0)
+            timestamp_utc = ""
+            try:
+                timestamp_utc = datetime.fromtimestamp(epoch, tz=timezone.utc).isoformat()
+            except Exception:
+                pass
+            timeline_rows.append({"kind": "ext4_timestamp_event", "event_type": event_type, "timestamp_epoch": epoch, "timestamp_utc": timestamp_utc, "nanoseconds": nanoseconds, "inode": inode, "inode_offset": inode_row.get("inode_offset"), "path": inode_paths.get(inode, ""), "file_type": inode_row.get("file_type"), "manual_next_step": "ext4 inode timestamp event. Nanosecond field decoding is exposed where present; epoch-extension bits and filesystem checksum validation are not fully modeled. Deleted entries may lack paths because active directory reconstruction cannot see removed names."})
+        for prefix in ("ctime", "mtime", "atime"):
+            raw_key = prefix + "_extra_raw"
+            if raw_key in inode_row:
+                for timeline_row in reversed(timeline_rows):
+                    if timeline_row.get("inode") == inode and ((prefix == "ctime" and timeline_row.get("event_type") == "inode-change") or (prefix == "mtime" and timeline_row.get("event_type") == "modify") or (prefix == "atime" and timeline_row.get("event_type") == "access")):
+                        timeline_row["nanoseconds"] = int(inode_row.get(raw_key) or 0) >> 2
+                        break
+    timeline_rows.sort(key=lambda row: (row.get("timestamp_epoch") or 0, row.get("nanoseconds") or 0, row.get("inode") or 0, row.get("event_type") or ""))
+    write_jsonl(output_dir / "ext4_timeline.jsonl", timeline_rows)
     xattr_rows: list[dict[str, Any]] = []
     xattr_export_dir = output_dir / "ext4_xattr_exports"
     for inode in sorted(rows_by_inode):
@@ -847,6 +871,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         "inodes_count": fs.inodes_count,
         "inodes_indexed": len(rows),
         "paths_indexed": len(path_rows),
+        "timeline_events": len(timeline_rows),
         "regular_files": sum(1 for row in rows if row.get("file_type") == "regular"),
         "unallocated_export": str(unallocated_path),
         "unallocated_bytes": unallocated_size,
@@ -869,6 +894,7 @@ def scan_ext4_image(image_path: Path, output_dir: Path, max_inodes: int = 250000
         f"- image: `{image_path}` UUID `{fs.uuid.hex()}`",
         f"- inode rows: `ext4_inode_crtime_rows.jsonl` ({len(rows)} rows)",
         f"- reconstructed paths: `ext4_paths.jsonl` ({len(path_rows)} rows)",
+        f"- timeline events: `ext4_timeline.jsonl` ({len(timeline_rows)} rows)",
         f"- unallocated blocks: `{unallocated_path}` ({unallocated_size} bytes)",
         f"- carved zlib/git objects: `{len(carved_rows)}` rows in `ext4_unallocated_carved_objects.jsonl`",
         f"- extended attributes: `{len(xattr_rows)}` rows in `ext4_xattr_rows.jsonl`",
