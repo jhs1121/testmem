@@ -1,0 +1,276 @@
+{
+  "created_at": "2026-12-19T07:11:01.694564Z",
+  "discovery_round": 148,
+  "queries": [
+    {
+      "query": "winrm forensic ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "ssh brute force pcap ctf writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "bluetooth ev3 ctf forensic writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "qcow2 forensic challenge writeup in:name,description,readme",
+      "results": 8
+    },
+    {
+      "query": "vmdk forensic ctf writeup in:name,description,readme",
+      "results": 21
+    },
+    {
+      "query": "timestomp forensic challenge writeup in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "indexeddb forensic ctf writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "discord forensic artifact challenge writeup in:name,description,readme",
+      "results": 60
+    },
+    {
+      "query": "thunderbird mbox forensic ctf writeup in:name,description,readme",
+      "results": 2
+    },
+    {
+      "query": "outlook ost forensic challenge writeup in:name,description,readme",
+      "results": 14
+    },
+    {
+      "query": "blockchain wallet forensic ctf writeup in:name,description,readme",
+      "results": 86
+    },
+    {
+      "query": "shellcode emulation ctf forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "malware config extraction forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "hyperv vm forensic challenge writeup in:name,description,readme",
+      "results": 9
+    },
+    {
+      "query": "windows recall forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "蓝牙 取证 题解 in:name,description,readme",
+      "results": 34
+    },
+    {
+      "query": "加密流量 取证 题解 in:name,description,readme",
+      "results": 6
+    },
+    {
+      "query": "虚拟机 取证 题解 in:name,description,readme",
+      "results": 82
+    },
+    {
+      "query": "恶意软件 取证 题解 in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "数据恢复 取证 题解 in:name,description,readme",
+      "results": 19
+    }
+  ],
+  "unique_repositories": 148,
+  "selected_for_clone": 16,
+  "already_present_excluded": 132,
+  "cloned": 12,
+  "failed": 4,
+  "repositories": [
+    {
+      "full_name": "Hope0351/CTF-collection",
+      "clone_url": "https://github.com/Hope0351/CTF-collection.git",
+      "dest": "/tmp/public-forensic-corpus/git/Hope0351__CTF-collection",
+      "size_kb": 1305123,
+      "description": "A comprehensive, professionally-curated archive of CTF writeups, challenge sources, learning resources, video walkthroughs, and tooling — indexed by category, event, archetype, year, and platform.",
+      "stars": 5,
+      "updated_at": "2026-11-19T10:13:27Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "Wamgleb/CTF-Kali-Docker-Image",
+      "clone_url": "https://github.com/Wamgleb/CTF-Kali-Docker-Image.git",
+      "dest": "/tmp/public-forensic-corpus/git/Wamgleb__CTF-Kali-Docker-Image",
+      "size_kb": 23,
+      "description": "Kali-based Docker environment for HackTheBox & CTF — persistent storage, VPN-ready, Claude Code integration. One make build away from hacking.",
+      "stars": 4,
+      "updated_at": "2026-10-14T20:14:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "hatixntsoa/tryhackme",
+      "clone_url": "https://github.com/hatixntsoa/tryhackme.git",
+      "dest": "/tmp/public-forensic-corpus/git/hatixntsoa__tryhackme",
+      "size_kb": 572216,
+      "description": "Chronological portfolio of TryHackMe rooms across offensive security, blue team, DFIR, malware analysis and security operations: enumeration output, exploit scripts, decoded artefacts and writeups. All credentials and keys are ephemeral lab data.",
+      "stars": 1,
+      "updated_at": "2026-11-22T16:08:08Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "VICTORg-king-bot/pentesting-lab-journal",
+      "clone_url": "https://github.com/VICTORg-king-bot/pentesting-lab-journal.git",
+      "dest": "/tmp/public-forensic-corpus/git/VICTORg-king-bot__pentesting-lab-journal",
+      "size_kb": 35,
+      "description": "Writeups de laboratorios de pentesting con enfoque ofensivo y defensivo.",
+      "stars": 1,
+      "updated_at": "2026-10-08T12:17:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "xavicdiez/TalentArena-2026-CTF-Writeups",
+      "clone_url": "https://github.com/xavicdiez/TalentArena-2026-CTF-Writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/xavicdiez__TalentArena-2026-CTF-Writeups",
+      "size_kb": 3520,
+      "description": "Detailed write-ups and solutions for the web challenges completed during the 2026 TalentArena CTF (talentarena.ctfd.io).",
+      "stars": 1,
+      "updated_at": "2026-02-10T03:20:17Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "kkthxbye-code/NC3-CTF-2018-Writeup",
+      "clone_url": "https://github.com/kkthxbye-code/NC3-CTF-2018-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/kkthxbye-code__NC3-CTF-2018-Writeup",
+      "size_kb": 170,
+      "description": null,
+      "stars": 1,
+      "updated_at": "2019-05-05T21:48:40Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "pWnR1se/htb-writeups",
+      "clone_url": "https://github.com/pWnR1se/htb-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/pWnR1se__htb-writeups",
+      "size_kb": 44,
+      "description": "Penetration testing walkthroughs & CTF writeups (retired/disclosed only)",
+      "stars": 0,
+      "updated_at": "2026-10-21T07:28:52Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AbdulMajidjamil/CTF-Writeup",
+      "clone_url": "https://github.com/AbdulMajidjamil/CTF-Writeup.git",
+      "dest": "/tmp/public-forensic-corpus/git/AbdulMajidjamil__CTF-Writeup",
+      "size_kb": 717109,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-11-17T04:06:33Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "SOJU001/CatSec-TryHackMe-WriteUps",
+      "clone_url": "https://github.com/SOJU001/CatSec-TryHackMe-WriteUps.git",
+      "dest": "/tmp/public-forensic-corpus/git/SOJU001__CatSec-TryHackMe-WriteUps",
+      "size_kb": 717349,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-09-16T10:43:07Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "AS3H7/CTF-Tools",
+      "clone_url": "https://github.com/AS3H7/CTF-Tools.git",
+      "dest": "/tmp/public-forensic-corpus/git/AS3H7__CTF-Tools",
+      "size_kb": 28,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-06-02T04:31:44Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "rvmchua/ctf-writeups",
+      "clone_url": "https://github.com/rvmchua/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/rvmchua__ctf-writeups",
+      "size_kb": 31,
+      "description": "Writeups from different capture-the-flags from different labs.",
+      "stars": 0,
+      "updated_at": "2026-05-05T14:47:54Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "crocabonada/ctf-writeups",
+      "clone_url": "https://github.com/crocabonada/ctf-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/crocabonada__ctf-writeups",
+      "size_kb": 127,
+      "description": "Write-ups of CTF machines (TryHackMe, more to come)",
+      "stars": 0,
+      "updated_at": "2026-11-24T15:31:56Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "GabrielMachado0/tryhackme-writeups",
+      "clone_url": "https://github.com/GabrielMachado0/tryhackme-writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/GabrielMachado0__tryhackme-writeups",
+      "size_kb": 73,
+      "description": "Writeups and notes from TryHackMe labs, focusing on network scanning, enumeration, and basic exploitation.",
+      "stars": 0,
+      "updated_at": "2026-06-14T13:31:21Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "ZakhwanAnuar/Writeup-Taming-i-CTFF8",
+      "clone_url": "https://github.com/ZakhwanAnuar/Writeup-Taming-i-CTFF8.git",
+      "dest": "/tmp/public-forensic-corpus/git/ZakhwanAnuar__Writeup-Taming-i-CTFF8",
+      "size_kb": 2396,
+      "description": null,
+      "stars": 0,
+      "updated_at": "2026-01-15T17:58:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "log1cs/writeups",
+      "clone_url": "https://github.com/log1cs/writeups.git",
+      "dest": "/tmp/public-forensic-corpus/git/log1cs__writeups",
+      "size_kb": 18177,
+      "description": "taking enormous amount of pills to solve problems",
+      "stars": 0,
+      "updated_at": "2025-07-07T03:48:23Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "zxc2009/TryHack3M-Bricks-Heist",
+      "clone_url": "https://github.com/zxc2009/TryHack3M-Bricks-Heist.git",
+      "dest": "/tmp/public-forensic-corpus/git/zxc2009__TryHack3M-Bricks-Heist",
+      "size_kb": 63,
+      "description": "🧱 CVE-2024-25600 WordPress Bricks Builder RCE Exploit + TryHackMe Bricks Heist CTF Write-up",
+      "stars": 0,
+      "updated_at": "2026-01-13T16:15:44Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 68752, \"question_units\": 72854, \"modalities\": {\"network\": 33165, \"ics_ot\": 16511, \"program_reverse\": 14281, \"stego_media\": 23606, \"encrypted_archive\": 15115, \"server_linux\": 21366, \"disk\": 17276, \"other\": 5407, \"vehicle\": 20290, \"memory\": 19223, \"mobile\": 7008, \"database\": 7474, \"email\": 20896, \"drone\": 466, \"windows\": 9774, \"iot\": 2931, \"macos_host\": 1414, \"cloud\": 2542}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 148 targets WinRM/SSH/Bluetooth EV3 traffic, QCOW2/VMDK/Hyper-V virtual disks, timestomping, IndexedDB, Discord/Thunderbird/Outlook artifacts, blockchain wallets, shellcode/malware config extraction, Windows Recall, and domestic Chinese equivalents. Evidence remains outside git; only provenance and indexes are committed."
+}
