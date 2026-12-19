@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import base64
 import gzip
+import io
 import hashlib
+import lzma
 import json
 import re
 import sqlite3
@@ -62,6 +64,83 @@ def scan_signatures(path: Path, max_hits: int = 200) -> list[dict[str, Any]]:
             hits.append({"kind": "embedded_magic", "offset": position, "offset_hex": hex(position), "embedded_type": kind, "extension": extension, "at_file_start": position == 0})
     hits.sort(key=lambda row: row["offset"])
     return hits[:max_hits]
+
+
+
+
+def precheck_embedded_hit(path: Path, offset: int, kind: str, remaining: int) -> tuple[bool, str]:
+    """Reject high-entropy media false positives before creating huge carved files."""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(offset)
+            head = handle.read(min(65536, remaining))
+    except OSError as exc:
+        return False, str(exc)[:200]
+    if kind == "pe":
+        if len(head) < 0x40 or not head.startswith(b"MZ"):
+            return False, "missing MZ header"
+        pe_offset = int.from_bytes(head[0x3C:0x40], "little")
+        if pe_offset < 0x40 or pe_offset > min(1024 * 1024, remaining - 4):
+            return False, "implausible e_lfanew"
+        if len(head) >= pe_offset + 24:
+            pe_head = head[pe_offset:pe_offset + 24]
+        else:
+            try:
+                with path.open("rb") as handle:
+                    handle.seek(offset + pe_offset)
+                    pe_head = handle.read(24)
+            except OSError:
+                return False, "unable to read PE header"
+        if len(pe_head) < 24 or not pe_head.startswith(b"PE\x00\x00"):
+            return False, "missing PE signature at e_lfanew"
+        sections = int.from_bytes(pe_head[6:8], "little")
+        optional_size = int.from_bytes(pe_head[20:22], "little")
+        if not 1 <= sections <= 96 or optional_size > 1024:
+            return False, "implausible COFF section/optional-header counts"
+        return True, "pe structure plausible"
+    if kind == "gzip":
+        if len(head) < 10 or not head.startswith(b"\x1f\x8b\x08"):
+            return False, "missing gzip header"
+        flags = head[3]
+        if flags & 0xE0:
+            return False, "reserved gzip flag bits set"
+        try:
+            with path.open("rb") as handle:
+                handle.seek(offset)
+                compressed = handle.read(min(1024 * 1024, remaining))
+            sample = gzip.decompress(compressed) if len(compressed) < 1024 else b""
+            if not sample:
+                decompressor = __import__("zlib").decompressobj(16 + __import__("zlib").MAX_WBITS)
+                sample = decompressor.decompress(compressed, 1024)
+            if not sample:
+                return False, "gzip deflate stream produced no data"
+        except Exception as exc:
+            return False, f"gzip deflate validation failed: {str(exc)[:160]}"
+        return True, "gzip deflate stream plausible"
+    if kind == "xz":
+        try:
+            with path.open("rb") as handle:
+                handle.seek(offset)
+                compressed = handle.read(min(1024 * 1024, remaining))
+            decompressor = lzma.LZMADecompressor()
+            sample = decompressor.decompress(compressed[: min(len(compressed), 1024 * 1024)], max_length=1024)
+            if not sample:
+                return False, "xz stream produced no data"
+        except Exception as exc:
+            return False, f"xz validation failed: {str(exc)[:160]}"
+        return True, "xz stream plausible"
+    if kind == "elf":
+        if len(head) < 20 or not head.startswith(b"\x7fELF"):
+            return False, "missing ELF header"
+        elf_class, endian = head[4], head[5]
+        if elf_class not in {1, 2} or endian not in {1, 2}:
+            return False, "invalid ELF class/endianness"
+        return True, "elf header plausible"
+    if kind == "pdf":
+        if not head.startswith(b"%PDF-"):
+            return False, "missing PDF header"
+        return True, "pdf header plausible"
+    return True, "magic-length sufficient"
 
 
 def validate_carved(path: Path, kind: str) -> dict[str, Any]:
@@ -218,6 +297,11 @@ def scan_polyglot_file(path: Path, output_dir: Path, max_carves: int = 8) -> tup
             continue
         remaining = path.stat().st_size - offset
         if remaining < 16:
+            continue
+        precheck_ok, precheck_reason = precheck_embedded_hit(path, offset, str(hit["embedded_type"]), remaining)
+        hit["precheck"] = precheck_reason
+        hit["precheck_passed"] = precheck_ok
+        if not precheck_ok:
             continue
         length = min(remaining, MAX_CARVE_BYTES)
         safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", path.name)[:80]

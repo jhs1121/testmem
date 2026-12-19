@@ -1,0 +1,265 @@
+{
+  "created_at": "2026-12-19T03:17:23.038104Z",
+  "discovery_round": 124,
+  "queries": [
+    {
+      "query": "Power Automate forensic investigation writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "Microsoft Graph activity forensic writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "session token reuse M365 writeup in:name,description,readme",
+      "results": 41
+    },
+    {
+      "query": "FOCI token forensic writeup in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "CloudAppEvents forensic challenge writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "BehaviorAnalytics Sentinel writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "IdentityLogonEvents forensic writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "AADUserRiskEvents writeup in:name,description,readme",
+      "results": 1
+    },
+    {
+      "query": "M365 mailbox rule forensic dataset in:name,description,readme",
+      "results": 62
+    },
+    {
+      "query": "Teams forensic M365 writeup in:name,description,readme",
+      "results": 58
+    },
+    {
+      "query": "Purview audit forensic challenge writeup in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "Defender for Office forensic challenge writeup in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "会话令牌 重用 取证 题解 in:name,description,readme",
+      "results": 4
+    },
+    {
+      "query": "邮箱规则 隐藏 取证 题解 in:name,description,readme",
+      "results": 0
+    },
+    {
+      "query": "Power Automate 取证 分析 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "微软 graph 日志 取证 in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "2026 BEC CTF writeup in:name,description,readme",
+      "results": 13
+    },
+    {
+      "query": "2026 M365 incident challenge writeup in:name,description,readme",
+      "results": 27
+    },
+    {
+      "query": "cloud identity compromise CTF dataset in:name,description,readme",
+      "results": 90
+    },
+    {
+      "query": "OAuth application abuse forensic writeup in:name,description,readme",
+      "results": 90
+    }
+  ],
+  "unique_repositories": 67,
+  "selected_for_clone": 15,
+  "already_present_excluded": 52,
+  "cloned": 14,
+  "failed": 1,
+  "repositories": [
+    {
+      "full_name": "phishdestroy/taylor-wessing-data-breach-toolkit",
+      "clone_url": "https://github.com/phishdestroy/taylor-wessing-data-breach-toolkit.git",
+      "dest": "/tmp/public-forensic-corpus/git/phishdestroy__taylor-wessing-data-breach-toolkit",
+      "size_kb": 3939,
+      "description": "Offline PDF redaction auditor: recovers text hidden under visual-only redactions in Taylor Wessing documents from the Valve data leak.",
+      "stars": 80,
+      "updated_at": "2026-12-19T00:53:42Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "vladimiracunadev-create/modern-cybersecurity-program",
+      "clone_url": "https://github.com/vladimiracunadev-create/modern-cybersecurity-program.git",
+      "dest": "/tmp/public-forensic-corpus/git/vladimiracunadev-create__modern-cybersecurity-program",
+      "size_kb": 543474,
+      "description": "🛡️ Programa de Ciberseguridad Moderna · 385 clases, 23 partes · de fundamentos a Red Team, Blue Team/DFIR, cloud/DevSecOps, seguridad de IA con MITRE ATLAS, Game Security, CWE/CVE/CVSS e ingeniería social · casos reales mensuales de CVE y CISA KEV con laboratorios y detecciones · Python + Pages + app offline · 🐧🍎🪟",
+      "stars": 12,
+      "updated_at": "2026-12-13T23:56:09Z",
+      "cloned": false,
+      "error": "skipped-large-repository"
+    },
+    {
+      "full_name": "marichu-kt/M365Triage",
+      "clone_url": "https://github.com/marichu-kt/M365Triage.git",
+      "dest": "/tmp/public-forensic-corpus/git/marichu-kt__M365Triage",
+      "size_kb": 6628,
+      "description": "Offline Microsoft 365 forensic triage for exported CSV logs (UAL + Entra ID sign-ins). Generates a court-friendly, evidence-focused HTML report and SQLite dataset with suspicious activity findings no Microsoft APIs required.",
+      "stars": 7,
+      "updated_at": "2026-03-28T00:36:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "bl4ckr0ss3/argus-vr-agent",
+      "clone_url": "https://github.com/bl4ckr0ss3/argus-vr-agent.git",
+      "dest": "/tmp/public-forensic-corpus/git/bl4ckr0ss3__argus-vr-agent",
+      "size_kb": 698,
+      "description": "Autonomous malware analysis + rootkit/bootkit forensics: detonate → triangulated verdict (behavior + YARA + VirusTotal) → auto-generated detection. Pure-Python, human-gated, tested.",
+      "stars": 5,
+      "updated_at": "2026-08-06T13:53:41Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "BraveBoBo/Awesome-Robot-Memory",
+      "clone_url": "https://github.com/BraveBoBo/Awesome-Robot-Memory.git",
+      "dest": "/tmp/public-forensic-corpus/git/BraveBoBo__Awesome-Robot-Memory",
+      "size_kb": 431,
+      "description": null,
+      "stars": 4,
+      "updated_at": "2026-10-13T04:01:12Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "CyberSentry-SIH/cybersentry",
+      "clone_url": "https://github.com/CyberSentry-SIH/cybersentry.git",
+      "dest": "/tmp/public-forensic-corpus/git/CyberSentry-SIH__cybersentry",
+      "size_kb": 9435,
+      "description": "AI-Powered Semantic Email Forensic & Campaign Intelligence Platform",
+      "stars": 2,
+      "updated_at": "2026-09-24T12:56:14Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "sherifrahim/AZ-500-Study-Guide",
+      "clone_url": "https://github.com/sherifrahim/AZ-500-Study-Guide.git",
+      "dest": "/tmp/public-forensic-corpus/git/sherifrahim__AZ-500-Study-Guide",
+      "size_kb": 25,
+      "description": "Compiled from various public guides and writeups",
+      "stars": 1,
+      "updated_at": "2026-07-04T03:50:55Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "suhasagg/Agent-Security-Control-Plane",
+      "clone_url": "https://github.com/suhasagg/Agent-Security-Control-Plane.git",
+      "dest": "/tmp/public-forensic-corpus/git/suhasagg__Agent-Security-Control-Plane",
+      "size_kb": 97,
+      "description": "Enterprise AI Agent Security Control Plane for securing autonomous and multi-agent systems with Zero-Trust runtime authorization, MCP Gateway & Firewall, agent identity, capability-based access control, policy enforcement, prompt-injection defense, human-in-the-loop approvals, tool security, memory governance, audit trails and observability.",
+      "stars": 1,
+      "updated_at": "2026-12-04T09:42:22Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "omarbabba779xx/incident-response-playbooks",
+      "clone_url": "https://github.com/omarbabba779xx/incident-response-playbooks.git",
+      "dest": "/tmp/public-forensic-corpus/git/omarbabba779xx__incident-response-playbooks",
+      "size_kb": 113,
+      "description": "Five NIST SP 800-61/SANS-aligned incident response playbooks (phishing, malware, account compromise, data breach, DDoS) with decision trees and reusable templates",
+      "stars": 1,
+      "updated_at": "2026-10-09T11:16:18Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "carolbarbosa101/soc-incident-response-mfa-fatigue",
+      "clone_url": "https://github.com/carolbarbosa101/soc-incident-response-mfa-fatigue.git",
+      "dest": "/tmp/public-forensic-corpus/git/carolbarbosa101__soc-incident-response-mfa-fatigue",
+      "size_kb": 144,
+      "description": "SOC Analyst case study: multi-source log correlation, MITRE ATT&CK mapping, and incident response playbook for an M365 account compromise.",
+      "stars": 0,
+      "updated_at": "2026-12-09T02:16:15Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "js456fh-star/phishlab",
+      "clone_url": "https://github.com/js456fh-star/phishlab.git",
+      "dest": "/tmp/public-forensic-corpus/git/js456fh-star__phishlab",
+      "size_kb": 27,
+      "description": "SOC investigation lab: QR phishing → AiTM MFA token theft → BEC. Python triage CLI, Sigma + KQL detections, IR report & runbook.",
+      "stars": 0,
+      "updated_at": "2026-11-08T08:12:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "AkiroMusic/AkiForensics",
+      "clone_url": "https://github.com/AkiroMusic/AkiForensics.git",
+      "dest": "/tmp/public-forensic-corpus/git/AkiroMusic__AkiForensics",
+      "size_kb": 578,
+      "description": "Forensic toolkit for detecting AI-generated (Suno-style) music: beat-grid timing, lossy-cutoff and metadata evidence chains. / AI 生成音乐（Suno 类）取证工具：节拍网格时序、有损截止与元数据证据链。",
+      "stars": 0,
+      "updated_at": "2026-11-07T14:10:48Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "oziasly/onMymemory",
+      "clone_url": "https://github.com/oziasly/onMymemory.git",
+      "dest": "/tmp/public-forensic-corpus/git/oziasly__onMymemory",
+      "size_kb": 654,
+      "description": "a tool to help manage your memory/kownledge with LLM",
+      "stars": 0,
+      "updated_at": "2026-11-04T15:51:33Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "richvincent/h2-threat-hunt-scattered-spider-bec",
+      "clone_url": "https://github.com/richvincent/h2-threat-hunt-scattered-spider-bec.git",
+      "dest": "/tmp/public-forensic-corpus/git/richvincent__h2-threat-hunt-scattered-spider-bec",
+      "size_kb": 4,
+      "description": "CTF writeup: Scattered Spider // BEC Hunt — LOG(N) Pacific Cyber Range (KQL/Microsoft Sentinel, SigninLogs, EmailEvents, CloudAppEvents)",
+      "stars": 0,
+      "updated_at": "2026-06-06T16:32:25Z",
+      "cloned": true,
+      "error": ""
+    },
+    {
+      "full_name": "HarshaBhat24/portfolio",
+      "clone_url": "https://github.com/HarshaBhat24/portfolio.git",
+      "dest": "/tmp/public-forensic-corpus/git/HarshaBhat24__portfolio",
+      "size_kb": 6927,
+      "description": "Personal portfolio website built with Next.js, TypeScript, and Tailwind CSS. Includes project showcase, CTF writeups, experience, certifications",
+      "stars": 0,
+      "updated_at": "2026-11-11T17:25:01Z",
+      "cloned": true,
+      "error": ""
+    }
+  ],
+  "corpus_index": {
+    "returncode": 0,
+    "stdout": "{\"entries\": 66767, \"question_units\": 70869, \"modalities\": {\"network\": 32144, \"ics_ot\": 16089, \"program_reverse\": 13796, \"stego_media\": 22789, \"encrypted_archive\": 14530, \"server_linux\": 20462, \"disk\": 16852, \"other\": 5283, \"vehicle\": 19780, \"memory\": 18702, \"mobile\": 6867, \"database\": 7197, \"email\": 20224, \"drone\": 461, \"windows\": 9527, \"iot\": 2907, \"macos_host\": 1397, \"cloud\": 2464}, \"output_dir\": \"/home/ubuntu/repos/macdfir/corpus/index\"}\n",
+    "stderr": ""
+  },
+  "errors": [],
+  "notes": "Round 121 targets WebView2 Teams/M365/Azure/Entra/OAuth/passkey artifacts, AI assistant/Copilot evidence, cloud-storage placeholders, and domestic Chinese equivalents. Round 120 targeted OneDrive/Teams/npm supply-chain/Windows Recall/Hello evidence. Evidence remains outside git; only provenance and indexes are committed."
+}

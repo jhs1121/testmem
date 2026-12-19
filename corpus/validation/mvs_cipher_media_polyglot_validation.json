@@ -1,0 +1,25 @@
+{
+  "name": "MVS 2026 cipher media/polyglot validation",
+  "fixtures": [
+    "HideNSeek.wav",
+    "VanPelt.png",
+    "ThisIsFine.pxz"
+  ],
+  "status": "passed",
+  "results": {
+    "HideNSeek.wav": "168.3-second stereo PCM WAV analyzed without errors; exported spectrogram, XY oscilloscope tiles, audio activity segments, minimodem/multimon raw outputs, dual-tone symbols and byte blocks for manual continuation",
+    "VanPelt.png": "PNG symbol image analyzed without errors; exported bitplanes, OCR/upscaled/restoration variants and visual manual handoff; OCR correctly remained inconclusive rather than inventing plaintext",
+    "ThisIsFine.pxz": "ZIP design-project container extracted; four layered manifest rows and external URL preserved as manual evidence"
+  },
+  "product_fix": "Polyglot scanner now validates PE e_lfanew/COFF structure and gzip/xz decompression before carving. On HideNSeek.wav, 42 random PCM magic hits were recorded but zero false 26 MiB pseudo-PE files were carved.",
+  "manual_handoff_properties": [
+    "spectrogram and XY tiles",
+    "voice/modem audio segments",
+    "raw modem outputs and symbol timing CSV",
+    "bitplane/restoration/OCR image variants",
+    "layer z-order/off-canvas rectangles/embedded media references",
+    "precheck reasons and source offsets for rejected magic hits"
+  ],
+  "tests": "2 passed focused polyglot structural-precheck tests; 1 passed layered archive test",
+  "limits": "Automatic analysis does not claim a final plaintext/flag for these cipher artifacts; the exported intermediates are intentionally the evidence package for human visual/protocol continuation"
+}
