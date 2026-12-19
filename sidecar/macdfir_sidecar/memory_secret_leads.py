@@ -95,6 +95,28 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         if any(term in lowered for term in OPENSSL_TERMS):
             rows.append({**base, "kind": "openssl_enc_hint", "text_excerpt": text[:500], "manual_next_step": "OpenSSL-related memory string. Correlate nearby mail/file names and derive exact cipher/KDF/iteration parameters before attempting decryption; wrong parameters produce padding failure."})
             emitted = True
+        email_subject = re.search(r"(?im)^subject:\s*([^\r\n]{1,200})", text)
+        email_filename = re.search(r'(?i)filename(?:\*0)?\s*=\s*"?([^"\r\n;]{1,200})', text)
+        email_marker = email_subject or email_filename or ("mime-version:" in lowered and ("content-type:" in lowered or "multipart/" in lowered))
+        if email_marker and sum(1 for row in rows if row.get("kind") == "memory_email_fragment") < 200:
+            window_start = max(0, offset - 32 * 1024)
+            window_length = min(160 * 1024, size - window_start)
+            export_path = ""
+            window_sha256 = ""
+            try:
+                export_dir = output_dir / "memory_email_windows"
+                export_dir.mkdir(parents=True, exist_ok=True)
+                with path.open("rb") as evidence_handle:
+                    evidence_handle.seek(window_start)
+                    window = evidence_handle.read(window_length)
+                window_sha256 = hashlib.sha256(window).hexdigest()
+                export_path = str(export_dir / f"email-window-{offset:x}-{window_sha256[:12]}.bin")
+                if not Path(export_path).exists():
+                    Path(export_path).write_bytes(window)
+            except OSError:
+                pass
+            rows.append({**base, "kind": "memory_email_fragment", "subject": (email_subject.group(1).strip() if email_subject else ""), "attachment_filename": (email_filename.group(1).strip() if email_filename else ""), "text_excerpt": text[:1000], "window_start": window_start, "window_start_hex": hex(window_start), "window_size": window_length, "window_sha256": window_sha256, "window_export": export_path, "manual_next_step": "Email/MIME-like fragment in volatile memory. The exported bounded window preserves surrounding attachment/base64/context bytes for manual reconstruction; memory fragmentation means offsets are not a complete mailbox and header order must be verified before attributing a message."})
+            emitted = True
         if any(term in lowered for term in PASSWORD_MANAGER_TERMS):
             rows.append({**base, "kind": "password_manager_context", "text_excerpt": text[:500], "manual_next_step": "Password-manager/email context found in memory. Inspect a bounded binary window around this offset manually; volatile process memory may contain attachment bodies, mailbox fragments or password fragments not represented in committed files."})
             emitted = True
@@ -134,6 +156,7 @@ def analyze_memory_secret_leads(path: Path, output_dir: Path, max_rows: int = 20
         "rows": len(rows),
         "openssl_hints": sum(1 for row in rows if row["kind"] == "openssl_enc_hint"),
         "password_manager_contexts": sum(1 for row in rows if row["kind"] == "password_manager_context"),
+        "email_fragments": sum(1 for row in rows if row["kind"] == "memory_email_fragment"),
         "password_shape_candidates": sum(1 for row in rows if row["kind"] == "memory_password_shape_candidate"),
         "gmsa_blobs": sum(1 for row in rows if row["kind"] == "gmsa_managed_password_blob"),
         "controlled_secrets_path": controlled_path,

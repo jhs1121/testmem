@@ -1,0 +1,11 @@
+{
+  "source": "hax1ng/Kaspersky-CTF-2026 Ping Pong Show public writeup, cloned in GitHub discovery round133; public Zeroscience Kokino LZNT1 fixtures used for codec validation.",
+  "validated": [
+    "Memory secret/context scanner now recognizes MIME/email fragments in volatile memory, extracts Subject and attachment filenames where present, and exports bounded binary windows around exact memory offsets so fragmented Outlook attachments/base64 can be manually reconstructed.",
+    "JavaScript/script scanner now exports long base64 payload blobs even when they decode to opaque ciphertext rather than printable text, extracts bytesFromHex key candidates, records source-order transform chains such as base64Decode→rc4Decrypt→lznt1Decompress→writeBytesToFile→runHiddenWait, and never executes the script.",
+    "Added dependency-free LZNT1 decompression and RC4 implementation. When script structure exposes both an RC4 key and lznt1 stage, the scanner validates the chain by decompressing the payload and exporting both RC4-only and final plaintext/recovered binary stages with hashes.",
+    "Public LZNT1 fixtures lznt1-text/mixed/long all decompressed byte-exactly. Controlled script-chain test encrypted the public compressed fixture with the documented RC4 key shape, embedded it as base64 in inquiry.js-like JavaScript, and recovered the exact expected decompressed bytes automatically."
+  ],
+  "tests": "text transform focused tests: 6 passed; memory email fragment focused test passed.",
+  "manual_handoff": "All stages remain available as intermediate evidence: opaque base64 blob, RC4-only bytes, final LZNT1 bytes, exact offsets, hashes, key hash, transform order and non-execution warning."
+}

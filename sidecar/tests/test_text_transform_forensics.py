@@ -64,3 +64,43 @@ def test_x_trace_decoys_and_incident_context(tmp_path):
     decoy = next(row for row in rows if row["decoded_text"] == "CTF{nice_try_wrong_trace}")
     assert incident["near_cache_ref"] is True
     assert decoy["near_cache_ref"] is False
+
+
+def test_script_payload_chain_exports_opaque_base64_and_hex_key(tmp_path):
+    import base64
+    from macdfir_sidecar.text_transform_forensics import scan_text_file
+    payload = bytes(range(256)) * 2
+    encoded = base64.b64encode(payload).decode()
+    key = "28258913b8686f0b8005c391c1f4146a"
+    script = tmp_path / "inquiry.js"
+    script.write_text(f'var myStr = "{encoded}"; var bb1 = base64Decode(myStr); var bb2 = rc4Decrypt(bytesFromHex("{key}"), bb1); var bb3 = lznt1Decompress(bb2); writeBytesToFile(ldrPath, bb3); runHiddenWait(ldrPath);')
+    rows = scan_text_file(script, tmp_path / "out")
+    row = next(row for row in rows if row["kind"] == "script_payload_transform_chain")
+    assert row["hex_key_candidates"][0]["key_hex"] == key
+    assert row["base64_payload_exports"][0]["decoded_size"] == len(payload)
+    assert row["base64_payload_exports"][0]["sha256"] == __import__("hashlib").sha256(payload).hexdigest()
+    assert (tmp_path / "out" / "script_payload_intermediates").exists()
+    assert [item["marker"] for item in row["transform_chain_order"]][:3] == ["base64Decode", "rc4Decrypt", "lznt1Decompress"]
+
+
+def test_script_payload_chain_rc4_lznt1_reconstructs_compressed_payload(tmp_path):
+    import base64
+    from macdfir_sidecar.lznt1_codec import rc4_crypt
+    from macdfir_sidecar.text_transform_forensics import scan_text_file
+    fixture = Path("/tmp/public-forensic-corpus/git/zeroscience__Kokino/tests/fixtures/win/lznt1-text.lznt")
+    if not fixture.exists():
+        import pytest
+        pytest.skip("public lznt1 fixture unavailable")
+    compressed = fixture.read_bytes()
+    key = bytes.fromhex("28258913b8686f0b8005c391c1f4146a")
+    encrypted = rc4_crypt(compressed, key)
+    encoded = base64.b64encode(encrypted).decode()
+    script = tmp_path / "inquiry.js"
+    script.write_text(f'var myStr = "{encoded}"; var bb1 = base64Decode(myStr); var bb2 = rc4Decrypt(bytesFromHex("{key.hex()}"), bb1); var bb3 = lznt1Decompress(bb2); writeBytesToFile(ldrPath, bb3); runHiddenWait(ldrPath);')
+    rows = scan_text_file(script, tmp_path / "out")
+    row = next(row for row in rows if row["kind"] == "script_payload_transform_chain")
+    transformed = row["rc4_lznt1_transformed_payloads"]
+    assert transformed
+    expected = Path("/tmp/public-forensic-corpus/git/zeroscience__Kokino/tests/fixtures/win/lznt1-text.raw").read_bytes()
+    assert transformed[0]["lznt1_size"] == len(expected)
+    assert Path(transformed[0]["lznt1_export"]).read_bytes() == expected

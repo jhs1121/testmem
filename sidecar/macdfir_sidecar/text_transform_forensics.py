@@ -11,8 +11,9 @@ from typing import Any
 from .db import connect, get_case_id, utc_now
 from .evidence import get_evidence
 from .jobs import create_job, update_job
+from .lznt1_codec import lznt1_decompress, rc4_crypt
 
-TEXT_EXTENSIONS = {".txt", ".log", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".md", ".ini", ".conf", ".yaml", ".yml", ".ps1", ".sh", ".bat", ".cmd", ".js", ".py", ".php", ".sql", ".eml"}
+TEXT_EXTENSIONS = {".txt", ".log", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".md", ".ini", ".conf", ".yaml", ".yml", ".ps1", ".sh", ".bat", ".cmd", ".js", ".jse", ".vbs", ".vbe", ".py", ".php", ".sql", ".eml"}
 FLAG_RE = re.compile(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}")
 URL_RE = re.compile(r"https?://[^\s\"'<>]+")
 
@@ -243,6 +244,85 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
                     pass
         if len(rows) >= max_rows:
             return rows
+
+    script_markers = [marker for marker in ("base64Decode", "rc4Decrypt", "lznt1Decompress", "writeBytesToFile", "runHidden", "WScript", "ActiveXObject") if marker.lower() in text.lower()]
+    if path.suffix.lower() in {".js", ".jse", ".vbs", ".vbe", ".ps1"} or len(script_markers) >= 2:
+        script_dir = output_dir / "script_payload_intermediates"
+        payload_exports = []
+        for match in re.finditer(r"(?is)(?:var\s+)?([A-Za-z_$][\w$]*)\s*=\s*[\"']([A-Za-z0-9+/\s]{80,2000000}={0,2})[\"']", text):
+            variable, token = match.group(1), re.sub(r"\s+", "", match.group(2))
+            try:
+                payload = base64.b64decode(token + "=" * (-len(token) % 4), validate=False)
+            except Exception:
+                continue
+            if len(payload) < 32:
+                continue
+            script_dir.mkdir(parents=True, exist_ok=True)
+            digest = hashlib.sha256(payload).hexdigest()
+            export_path = script_dir / f"{path.stem}-{variable}-{digest[:12]}.bin"
+            if not export_path.exists():
+                export_path.write_bytes(payload)
+            payload_exports.append({"variable": variable, "source_offset": match.start(2), "encoded_length": len(token), "decoded_size": len(payload), "sha256": digest, "export_path": str(export_path), "mz_header": payload.startswith(b"MZ"), "zip_header": payload.startswith(b"PK\x03\x04")})
+        hex_keys = []
+        for match in re.finditer(r"(?is)bytesFromHex\s*\(\s*[\"']([0-9A-Fa-f]{16,128})[\"']\s*\)", text):
+            hex_keys.append({"key_hex": match.group(1).lower(), "key_length_bytes": len(match.group(1)) // 2, "source_offset": match.start(1)})
+        chain_order = []
+        for marker in ("base64Decode", "rc4Decrypt", "lznt1Decompress", "writeBytesToFile", "runHidden", "runHiddenWait"):
+            position = text.lower().find(marker.lower())
+            if position >= 0:
+                chain_order.append({"marker": marker, "source_offset": position})
+        chain_order.sort(key=lambda item: item["source_offset"])
+        transformed_payloads = []
+        marker_names = {str(item.get("marker") or "").lower() for item in chain_order}
+        if payload_exports and hex_keys and "rc4decrypt" in marker_names and "lznt1decompress" in marker_names:
+            for payload_row in payload_exports[:10]:
+                try:
+                    encrypted_payload = Path(payload_row["export_path"]).read_bytes()
+                except OSError:
+                    continue
+                for key_row in hex_keys[:5]:
+                    try:
+                        key = bytes.fromhex(str(key_row.get("key_hex") or ""))
+                        if not key:
+                            continue
+                        rc4_output = rc4_crypt(encrypted_payload, key)
+                        lznt_output = lznt1_decompress(rc4_output)
+                        structural_score = 0
+                        if lznt_output.startswith(b"MZ"):
+                            structural_score += 100
+                        if lznt_output.startswith((b"PK\x03\x04", b"\x7fELF")):
+                            structural_score += 80
+                        printable = sum(byte in b"\t\r\n" or 32 <= byte < 127 for byte in lznt_output[:4096]) / max(1, min(4096, len(lznt_output)))
+                        if printable > 0.75:
+                            structural_score += 30
+                        if len(lznt_output) > len(rc4_output) // 2:
+                            structural_score += 10
+                        if structural_score < 20:
+                            continue
+                        script_dir.mkdir(parents=True, exist_ok=True)
+                        digest = hashlib.sha256(lznt_output).hexdigest()
+                        suffix = ".exe" if lznt_output.startswith(b"MZ") else ".bin"
+                        plain_path = script_dir / f"rc4-lznt1-{digest[:12]}{suffix}"
+                        if not plain_path.exists():
+                            plain_path.write_bytes(lznt_output)
+                        rc4_digest = hashlib.sha256(rc4_output).hexdigest()
+                        rc4_path = script_dir / f"rc4-only-{rc4_digest[:12]}.bin"
+                        if not rc4_path.exists():
+                            rc4_path.write_bytes(rc4_output)
+                        transformed_payloads.append({"source_variable": payload_row.get("variable", ""), "key_hex": key_row.get("key_hex", ""), "key_sha256": hashlib.sha256(key).hexdigest(), "rc4_sha256": rc4_digest, "rc4_export": str(rc4_path), "lznt1_size": len(lznt_output), "lznt1_sha256": digest, "lznt1_export": str(plain_path), "structural_score": structural_score, "mz_header": lznt_output.startswith(b"MZ"), "zip_header": lznt_output.startswith(b"PK\x03\x04"), "flags": FLAG_RE.findall(lznt_output[:200000].decode("utf-8", "replace"))})
+                    except Exception:
+                        continue
+        if payload_exports or hex_keys or len(chain_order) >= 2:
+            rows.append({
+                "kind": "script_payload_transform_chain",
+                "file": str(path),
+                "script_markers": script_markers,
+                "base64_payload_exports": payload_exports[:50],
+                "hex_key_candidates": hex_keys[:20],
+                "transform_chain_order": chain_order,
+                "rc4_lznt1_transformed_payloads": transformed_payloads[:20],
+                "manual_next_step": "Script payload material was exported without executing the script. Reconstruct the transform chain manually in source order: base64-decoded blobs are opaque ciphertext/compressed data until the keyed RC4/XOR and compression stages are applied; validate magic bytes only after each stage and never run the recovered executable outside a controlled analysis environment.",
+            })
 
     for line_number, line in enumerate(text.splitlines()[:5000], 1):
         stripped = line.strip()
