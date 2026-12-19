@@ -5467,6 +5467,70 @@ def ldap_text_strings(data: bytes, limit: int = 20) -> list[str]:
     return values
 
 
+QUIC_LONG_PACKET_TYPES = {0: "initial", 1: "0-rtt", 2: "handshake", 3: "retry"}
+
+
+def quic_varint(data: bytes, offset: int) -> tuple[int, int] | None:
+    if offset >= len(data):
+        return None
+    first = data[offset]
+    length = 1 << ((first >> 6) & 0x03)
+    if offset + length > len(data):
+        return None
+    value = first & 0x3F
+    for pos in range(offset + 1, offset + length):
+        value = (value << 8) | data[pos]
+    return value, offset + length
+
+
+def parse_quic_long_header(data: bytes) -> dict[str, Any] | None:
+    if len(data) < 7 or not (data[0] & 0x80):
+        return None
+    version = int.from_bytes(data[1:5], "big")
+    if version == 0 or version > 0xFF000000 and data[0] & 0x40 == 0:
+        return None
+    cursor = 5
+    dcid_len = data[cursor]
+    cursor += 1
+    if dcid_len > 20 or cursor + dcid_len + 1 > len(data):
+        return None
+    dcid = data[cursor:cursor + dcid_len]
+    cursor += dcid_len
+    scid_len = data[cursor]
+    cursor += 1
+    if scid_len > 20 or cursor + scid_len > len(data):
+        return None
+    scid = data[cursor:cursor + scid_len]
+    cursor += scid_len
+    packet_type = QUIC_LONG_PACKET_TYPES.get((data[0] >> 4) & 0x03, "unknown")
+    row: dict[str, Any] = {
+        "quic_version": hex(version),
+        "long_packet_type": packet_type,
+        "dcid": dcid.hex(),
+        "scid": scid.hex(),
+        "dcid_length": dcid_len,
+        "scid_length": scid_len,
+        "header_fixed_bit": bool(data[0] & 0x40),
+    }
+    if packet_type == "initial":
+        token = quic_varint(data, cursor)
+        if not token:
+            return None
+        token_length, cursor = token
+        if cursor + token_length + 1 > len(data):
+            return None
+        row["token_length"] = token_length
+        row["token_sha256"] = hashlib.sha256(data[cursor:cursor + token_length]).hexdigest() if token_length else ""
+        cursor += token_length
+    length_value = quic_varint(data, cursor)
+    if length_value:
+        packet_length, cursor = length_value
+        row["packet_number_and_payload_length"] = packet_length
+        row["packet_number_length"] = (data[0] & 0x03) + 1
+    row["manual_next_step"] = "QUIC long-header metadata is unencrypted public evidence, but packet payload/crypto frames remain encrypted/obfuscated. Use pcapng keylog/client_random/interim packet-number artifacts plus connection IDs for manual decryption or external QUIC tooling; do not infer migration or ownership from one CID alone."
+    return row
+
+
 RDP_NEGOTIATION_TYPES = {1: "connect-initial", 2: "connect-response", 3: "negotiation-request", 4: "negotiation-response", 5: "negotiation-failure", 10: "connect-additional", 11: "connect-auto-detection-request", 12: "connect-auto-detection-response"}
 
 
@@ -7492,6 +7556,7 @@ def main() -> int:
     dhcp_rows: list[dict[str, Any]] = []
     gtp_rows: list[dict[str, Any]] = []
     arp_rows: list[dict[str, Any]] = []
+    quic_rows: list[dict[str, Any]] = []
     counts = defaultdict(int)
     mac_endpoint_counts: Counter[str] = Counter()
     ip_endpoint_counts: Counter[str] = Counter()
@@ -7586,6 +7651,12 @@ def main() -> int:
                 payload = bytes(packet[UDP].payload)
             elif Raw in packet:
                 payload = bytes(packet[Raw].load)
+            if proto == "UDP" and payload and (sport in {443, 4433, 8443} or dport in {443, 4433, 8443}):
+                quic_row = parse_quic_long_header(payload)
+                if quic_row:
+                    quic_row.update({"timestamp": utc_iso(float(packet.time)), "packet_index": index, "src": src, "dst": dst, "sport": sport, "dport": dport})
+                    quic_rows.append(quic_row)
+                    counts["quic"] += 1
             if proto == "UDP" and payload and (sport in {2123, 2152} or dport in {2123, 2152}):
                 gtp_row = parse_gtp_udp_payload(payload)
                 if gtp_row:
@@ -8659,6 +8730,7 @@ def main() -> int:
     write_jsonl(output_dir / "network_dhcp.jsonl", dhcp_rows)
     write_jsonl(output_dir / "network_gtp.jsonl", gtp_rows)
     write_jsonl(output_dir / "network_arp.jsonl", arp_rows)
+    write_jsonl(output_dir / "network_quic_long_headers.jsonl", quic_rows)
     write_jsonl(output_dir / "network_mssntp_timeroasting.jsonl", timeroast_rows)
     write_jsonl(output_dir / "network_mssntp_timeroast_cracked.jsonl", timeroast_cracked_rows)
     write_jsonl(output_dir / "network_ics_protocols.jsonl", ics_rows)
@@ -8688,6 +8760,7 @@ def main() -> int:
         "dhcp_messages": len(dhcp_rows),
         "gtp_messages": len(gtp_rows),
         "arp_messages": len(arp_rows),
+        "quic_long_headers": len(quic_rows),
         "timeroast_rows": len(timeroast_rows),
         "timeroast_passwords_validated": len(timeroast_cracked_rows),
         "analyst_handoff": "network_analyst_handoff.md",

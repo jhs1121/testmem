@@ -1,0 +1,9 @@
+{
+  "source": "Public QUIC/network forensic feature-gap review and controlled synthetic QUIC Initial long header.",
+  "validated": [
+    "UDP 443/4433/8443 long-header QUIC packets now produce network_quic_long_headers.jsonl rows with version, packet type, fixed bit, DCID/SCID lengths and IDs, token hash/length, packet-number length and protected payload length metadata.",
+    "Rows explicitly separate unencrypted long-header metadata from encrypted/obfuscated QUIC payloads and direct analysts to pcapng keylog/client_random/packet-number intermediates plus external tooling.",
+    "Controlled Initial parsed version 0x1, DCID 0011223344556677, SCID 8899aabb, zero token and protected length 4 exactly; RFC-style two-byte varint decoding validated."
+  ],
+  "tests": "QUIC focused tests: 2 passed in network-tools environment."
+}
