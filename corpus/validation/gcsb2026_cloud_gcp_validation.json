@@ -1,0 +1,8 @@
+{
+  "validated_locally": true,
+  "source_writeups": ["ctfplayground/GCSB-2026 cloud/ghost access", "ctfplayground/GCSB-2026 cloud/privilege chain", "ctfplayground/GCSB-2026 cloud/exposed supply"],
+  "fixture": "synthetic Cloud Audit CSV, iam_exports.json, artifact_registry_inventory.json and Docker-save OCI tar matching the documented semantics",
+  "recovered_evidence": "service account impersonation target/scope, service-account-resource TokenCreator binding, created key id, storage delete, secret destroy, latest registry push lead and OCI env IOC",
+  "secret_handling": "OCI environment values are masked in rows and exact values restricted to chmod-600 controlled export",
+  "limitations": "does not query live GCP, prove malicious intent from delegation alone, or reconstruct OCI filesystem layers; analyst must correlate attack-window boundaries and image content"
+}
