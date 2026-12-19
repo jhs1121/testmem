@@ -1,0 +1,15 @@
+{
+  "name": "VeraCrypt/TrueCrypt container validation",
+  "date": "2026-12-19",
+  "status": "validated_outer_and_hidden_volumes",
+  "public_fixture": {
+    "source": "Apache-2.0 LovelyCarve synthetic encrypted-image fixtures in the public corpus; generated independently with Python cryptography/OpenSSL",
+    "password": "public test fixture password lovelycarve-test",
+    "pim": 1,
+    "note": "Fixtures are synthetic regression images, not real-system evidence"
+  },
+  "validated": "cryptsetup successfully decrypted both veracrypt.hc outer volume and hidden.hc hidden volume. Each exported plaintext image is exactly 65536 bytes and SHA256-identical to the independent plain.img FAT12 fixture: 24266e00ddfeb90cbc2b9ecfe1db8f3ebc932de8165ba5a91a73d9c59755dc34. MacDFIR now records decrypted SHA256 and registers an encrypted-container analyst handoff that omits the password while preserving source/mode/output/hash/child evidence and manual next steps.",
+  "security": "Passwords are passed via stdin only and are not written to command lines, jobs, audit rows, artifacts or handoffs. Plaintext exports are controlled evidence.",
+  "gap": "The tiny synthetic LUKS1/LUKS2 fixtures in that corpus are not accepted by kernel cryptsetup; they exercise a custom Rust reader rather than interoperable cryptsetup behavior. Real cross-platform pure-Rust LUKS/BitLocker decryption remains a macOS portability gap; Linux cryptsetup path is the validated product path today.",
+  "tests": "1 passed focused outer+hidden VeraCrypt decryption test"
+}

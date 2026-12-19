@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -272,6 +273,7 @@ def decrypt_container(
         return {"job_id": job_id, "status": "failed", "error": error}
     update_job(conn, job_id, progress=70, message="登记明文镜像并递归分流")
     child = import_evidence(case_path, str(decrypted), label=f"{evidence.get('label') or source.name} · 明文镜像", evidence_type_override="disk_image")
+    decrypted_sha256 = hashlib.sha256(decrypted.read_bytes()).hexdigest()
     row = {
         "source_path": str(source),
         "container_kind": kind,
@@ -279,31 +281,53 @@ def decrypt_container(
         "backup_header": bool(backup_header),
         "decrypted_path": str(decrypted),
         "decrypted_size_bytes": decrypted.stat().st_size,
+        "decrypted_sha256": decrypted_sha256,
         "child_evidence_id": int(child["id"]),
         "password_supplied": True,
+        "manual_next_step": "The decrypted image is a byte-for-byte read-only export of the opened encrypted volume. Validate filesystem contents independently; if the wrong plaintext appears for VeraCrypt/TrueCrypt, retry deliberately with hidden-volume, backup-header and PIM options rather than treating one decryption as exhaustive.",
     }
     rows_path = output_dir / "encrypted_container.jsonl"
     write_jsonl(rows_path, [row])
-    cur = conn.execute(
-        """
-        INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
-        VALUES(?,?,?,?,?,?,?,?,?,?)
-        """,
-        (
-            case_id,
-            evidence_id,
-            job_id,
-            "encrypted_container",
-            "cryptsetup",
-            "Encrypted Container",
-            1,
-            str(rows_path),
-            utc_now(),
-            json.dumps({"container_kind": kind, "child_evidence_id": int(child["id"]), "hidden_volume": bool(hidden)}, ensure_ascii=False),
-        ),
+    handoff_path = output_dir / "encrypted_container_analyst_handoff.md"
+    handoff_path.write_text(
+        "# Encrypted Container Analyst Handoff\n\n"
+        f"- source: `{source}`\n"
+        f"- container kind: `{kind}`\n"
+        f"- hidden volume mode: `{bool(hidden)}`\n"
+        f"- backup header mode: `{bool(backup_header)}`\n"
+        f"- decrypted image: `{decrypted}`\n"
+        f"- decrypted SHA256: `{decrypted_sha256}`\n"
+        f"- decrypted size: `{decrypted.stat().st_size}` bytes\n"
+        f"- child evidence id: `{int(child['id'])}`\n\n"
+        "The password itself is intentionally absent from this handoff, job results, audit rows and command history. The plaintext export is controlled evidence: preserve its hash and do not publish it unnecessarily. If the content is unexpected, manually test the other VeraCrypt/TrueCrypt modes (outer/hidden/backup header/PIM) and document which mode produced the plaintext.\n",
+        encoding="utf-8",
     )
+    artifact_ids = []
+    for artifact_type, name, artifact_path, count in [
+        ("encrypted_container", "Encrypted Container", rows_path, 1),
+        ("analyst_handoff", "Encrypted Container Analyst Handoff", handoff_path, 1),
+    ]:
+        cur = conn.execute(
+            """
+            INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                case_id,
+                evidence_id,
+                job_id,
+                artifact_type,
+                "cryptsetup",
+                name,
+                count,
+                str(artifact_path),
+                utc_now(),
+                json.dumps({"container_kind": kind, "child_evidence_id": int(child["id"]), "hidden_volume": bool(hidden)}, ensure_ascii=False),
+            ),
+        )
+        artifact_ids.append(int(cur.lastrowid))
     conn.commit()
-    artifact_id = int(cur.lastrowid)
+    artifact_id = artifact_ids[0]
     triage_summary: dict[str, Any] = {}
     if recursive:
         try:
@@ -321,10 +345,13 @@ def decrypt_container(
         "job_id": job_id,
         "status": "completed",
         "artifact_id": artifact_id,
+        "artifact_ids": artifact_ids,
         "container_kind": kind,
         "child_evidence_id": int(child["id"]),
         "decrypted_size_bytes": decrypted.stat().st_size,
         "recursive_triage": triage_summary,
+        "decrypted_sha256": decrypted_sha256,
+        "handoff_path": str(handoff_path),
     }
     update_job(conn, job_id, status="completed", progress=100, message="加密容器解密与分流完成", result=result)
     audit(conn, "encrypted_container.decrypt", {"job_id": job_id, "container_kind": kind, "child_evidence_id": int(child["id"])})
