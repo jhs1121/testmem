@@ -54,7 +54,7 @@ from .grafana_forensics import run_grafana_scan
 from .helm_forensics import run_helm_scan
 from .etcd_forensics import run_etcd_scan
 from .ad_graph_forensics import run_ad_graph_scan
-from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes
+from .password_crack import crack_ntlm_network_hashes, crack_password, crack_sam_nt_hashes, crack_veracrypt_candidates
 from .plist_scan import run_plist_scan
 from .polyglot import run_polyglot_scan
 from .reverse_analysis import run_reverse_analysis
@@ -616,7 +616,14 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
         else:
             try:
                 source_path = Path(str(evidence.get("path") or ""))
-                if looks_like_pgp_encrypted(source_path):
+                if source_path.suffix.lower() in {".hc", ".tc", ".vc", ".crypt"}:
+                    vc_hit = crack_veracrypt_candidates(source_path, artifact_password_candidates(case_path, limit=20), pim=1, max_candidates=20)
+                    if vc_hit:
+                        attempted_password = True
+                        decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, str(vc_hit["password"]), vc_hit.get("volume_mode") == "hidden", vc_hit.get("volume_mode") == "backup-header", 1, False)
+                if decryption:
+                    pass
+                elif looks_like_pgp_encrypted(source_path):
                     attempted_password = True
                     decryption = attempt("encrypted_decrypt", decrypt_container, case_path, evidence_id, "", False, False, None, False)
                 elif is_age_file(source_path) or looks_like_openssl_encrypted(source_path):
