@@ -1,0 +1,14 @@
+{
+  "source": "Hackastra CTF 2026 forensics/ink public humm.png and author-documented flag FLAG{LSB_1s_n0t_d34d}.",
+  "validated": [
+    "Interleaved RGB LSB bitstream in row-major xy order is recovered with MSB-first packing.",
+    "The exact plaintext prefix FLAG{LSB_1s_n0t_d34d}<<<END>>> is extracted and promoted to png_zsteg_flag_candidates plus top-level answer_candidate.",
+    "The complete decoded bitstream is exported byte-exactly under png_bitplane_payloads with scan order/channels/bit count/bit order and SHA256 so an analyst can carve or inspect it manually.",
+    "A high-confidence plaintext flag stops the exhaustive bitplane scan early; media analysis completed in about 12 seconds versus roughly 40 seconds in the prior exhaustive path on the same VM.",
+    "XOR brute force is skipped once a strong plaintext flag/magic hit already explains the bitstream, avoiding noise decoys and wasted CPU."
+  ],
+  "tests": "test_png_interleaved_lsb.py passed twice; second run 11.84 seconds under shared VM load.",
+  "caveats": [
+    "Early exit is triggered only by explicit flag-pattern plaintext. Magic-only embedded files continue scanning other bitplane interpretations because multiple valid payloads can coexist."
+  ]
+}

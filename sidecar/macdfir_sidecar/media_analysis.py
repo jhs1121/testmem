@@ -2739,6 +2739,8 @@ try:
             if total_pixels > 4_000_000:
                 return {"png_zsteg_skipped": "image too large for exhaustive bitplane scan"}
             results = []
+            stop_scan = False
+            zsteg_export_index = 0
             channel_orders = {
                 "rgb": [0, 1, 2], "bgr": [2, 1, 0], "rgba": [0, 1, 2, 3], "abgr": [3, 2, 1, 0],
             }
@@ -2782,18 +2784,37 @@ try:
                                 if interesting_encoded_text(text) or re.search(r"(?:flag|ctf|key|pass|secret)", text, re.I):
                                     texts.append(text[:240])
                             xor_candidates = []
-                            try:
+                            strong_plaintext_hit = bool(magic_hits) or any(re.search(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", text) for text in texts)
+                            if not strong_plaintext_hit:
                                 try:
-                                    from macdfir_sidecar.xor_encoding import xor_embedded_string_candidates
-                                except ImportError:
-                                    from xor_encoding import xor_embedded_string_candidates
-                                for xor_key, plaintext, used_rot13, xor_score, fragment_offset in xor_embedded_string_candidates(data):
-                                    xor_candidates.append({"xor_key": xor_key, "xor_key_hex": f"0x{xor_key:02x}", "used_rot13": used_rot13, "score": round(xor_score, 3), "fragment_offset": fragment_offset, "plaintext": plaintext.decode("utf-8", "replace")[:1000], "flag_candidates": re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", plaintext.decode("utf-8", "replace"))})
-                            except Exception:
-                                pass
+                                    try:
+                                        from macdfir_sidecar.xor_encoding import xor_embedded_string_candidates
+                                    except ImportError:
+                                        from xor_encoding import xor_embedded_string_candidates
+                                    for xor_key, plaintext, used_rot13, xor_score, fragment_offset in xor_embedded_string_candidates(data):
+                                        xor_candidates.append({"xor_key": xor_key, "xor_key_hex": f"0x{xor_key:02x}", "used_rot13": used_rot13, "score": round(xor_score, 3), "fragment_offset": fragment_offset, "plaintext": plaintext.decode("utf-8", "replace")[:1000], "flag_candidates": re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", plaintext.decode("utf-8", "replace"))})
+                                except Exception:
+                                    pass
                             if not texts and not magic_hits and not xor_candidates:
                                 continue
                             score = len(magic_hits) * 10 + sum(2 if re.search(r"(?:flag|ctf)\{", text, re.I) else 1 for text in texts) + len(xor_candidates) * 8
+                            flag_candidates = []
+                            for text in texts:
+                                flag_candidates.extend(re.findall(r"[A-Za-z0-9_]{2,32}\{[^\r\n}]{3,160}\}", text))
+                            for xor_candidate in xor_candidates:
+                                flag_candidates.extend(xor_candidate.get("flag_candidates") or [])
+                            flag_candidates = list(dict.fromkeys(flag_candidates))[:8]
+                            payload_path = ""
+                            if len(data) <= 4 * 1024 * 1024:
+                                try:
+                                    zsteg_export_index += 1
+                                    export_dir = os.path.join(output_dir, "png_bitplane_payloads")
+                                    os.makedirs(export_dir, exist_ok=True)
+                                    payload_path = os.path.join(export_dir, f"zsteg_{zsteg_export_index:02d}_{scan_name}_{channels_name}_{bit_count}bit_{bit_order}.bin")
+                                    with open(payload_path, "wb") as handle:
+                                        handle.write(data)
+                                except OSError:
+                                    payload_path = ""
                             results.append({
                                 "xor_decoded_candidates": xor_candidates[:4],
                                 "scan_order": scan_name,
@@ -2804,11 +2825,24 @@ try:
                                 "score": score,
                                 "magic_hits": magic_hits[:8],
                                 "text_candidates": texts[:8],
+                                "flag_candidates": flag_candidates,
+                                "answer_candidate": flag_candidates[0] if flag_candidates else "",
+                                "payload_path": payload_path,
+                                "payload_sha256": hashlib.sha256(data).hexdigest() if payload_path else "",
                                 "payload_preview": data[:160].decode("utf-8", "replace"),
                             })
+                            if flag_candidates:
+                                stop_scan = True
+                        if stop_scan:
+                            break
+                    if stop_scan:
+                        break
+                if stop_scan:
+                    break
             results.sort(key=lambda row: (row["score"], len(row.get("text_candidates") or [])), reverse=True)
             if results:
-                return {"png_bitplane_zsteg_candidates": results[:10]}
+                best_flags = list(dict.fromkeys(flag for row in results for flag in (row.get("flag_candidates") or [])))
+                return {"png_bitplane_zsteg_candidates": results[:10], "png_zsteg_flag_candidates": best_flags[:8], "answer_candidate": best_flags[0] if best_flags else ""}
         except Exception as exc:
             return {"png_bitplane_zsteg_error": str(exc)[:240]}
         return {}
