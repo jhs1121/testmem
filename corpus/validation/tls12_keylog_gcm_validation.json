@@ -1,0 +1,17 @@
+{
+  "source": "Synthetic standards-shaped TLS 1.2 AES-GCM session generated for regression validation; implementation follows RFC 5246 TLS PRF and RFC 5288 AES-GCM record construction.",
+  "validated": [
+    "CLIENT_RANDOM master-secret keylog lines are discovered in case/network output files without recording secret values in result rows.",
+    "ClientHello and ServerHello handshake records are parsed from TCP byte streams to match client random, server random and negotiated AES-GCM cipher suite.",
+    "TLS 1.2 PRF key expansion derives client/server write keys and 4-byte static IVs; explicit 8-byte record nonces are combined for AES-GCM.",
+    "Record AEAD AAD uses sequence number, content type, legacy record version and plaintext length; decryption validates authentication tags.",
+    "Both directions decrypt in the regression session; authenticated plaintext is concatenated per direction and exported byte-exactly as tls12_plaintext manual continuation evidence.",
+    "Small sequence recovery handles limited capture loss/retransmission gaps; failures become tls12_decryption_gap rows rather than claimed plaintext."
+  ],
+  "tests": "test_network_tls12_keylog.py plus TLS1.3/HTTP2/WebSocket focused tests: 4 passed.",
+  "caveats": [
+    "Only AES-GCM TLS 1.2 suites currently supported; CBC and ChaCha20 TLS 1.2 are not claimed decrypted.",
+    "Suite coverage is the common RSA/ECDHE AES-GCM family listed in network_worker.py.",
+    "Session resumption, renegotiation and malformed fragmented handshakes require manual validation."
+  ]
+}

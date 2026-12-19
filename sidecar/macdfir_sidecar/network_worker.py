@@ -5197,6 +5197,175 @@ def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
     return rows, decoded_sources, tls_dns_rows
 
 
+TLS12_GCM_CIPHERS = {
+    0x009C: ("TLS_RSA_WITH_AES_128_GCM_SHA256", 16, "sha256"),
+    0x009D: ("TLS_RSA_WITH_AES_256_GCM_SHA384", 32, "sha384"),
+    0xC02B: ("TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", 16, "sha256"),
+    0xC02C: ("TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", 32, "sha384"),
+    0xC02F: ("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", 16, "sha256"),
+    0xC030: ("TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", 32, "sha384"),
+}
+
+
+def tls12_keylog_entries(output_dir: Path) -> dict[bytes, bytes]:
+    entries: dict[bytes, bytes] = {}
+    for path in output_dir.rglob("*"):
+        if not path.is_file() or path.stat().st_size > 8 * 1024 * 1024:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        if "CLIENT_RANDOM" not in text:
+            continue
+        for line in text.splitlines():
+            parts = line.strip().split()
+            if len(parts) != 3 or parts[0] != "CLIENT_RANDOM":
+                continue
+            try:
+                client_random = bytes.fromhex(parts[1])
+                master_secret = bytes.fromhex(parts[2])
+            except ValueError:
+                continue
+            if len(client_random) == 32 and len(master_secret) == 48:
+                entries[client_random] = master_secret
+    return entries
+
+
+def tls12_handshake_messages(data: bytes, limit: int = 512 * 1024) -> list[tuple[int, bytes]]:
+    records, _truncated = tls13_parse_records(data[:limit])
+    messages: list[tuple[int, bytes]] = []
+    buffer = b""
+    for record in records:
+        if record.get("record_type") != 22:
+            if record.get("record_type") in {20, 21, 23} and messages:
+                break
+            continue
+        buffer += bytes(record.get("payload") or b"")
+        while len(buffer) >= 4:
+            body_length = int.from_bytes(buffer[1:4], "big")
+            if body_length > 256 * 1024 or len(buffer) < 4 + body_length:
+                break
+            messages.append((buffer[0], buffer[4:4 + body_length]))
+            buffer = buffer[4 + body_length:]
+        if len(messages) >= 64:
+            break
+    return messages
+
+
+def tls12_handshake_info(data: bytes) -> dict[str, Any]:
+    info: dict[str, Any] = {}
+    for message_type, body in tls12_handshake_messages(data):
+        if message_type == 1 and len(body) >= 35:
+            info["client_random"] = body[2:34]
+        elif message_type == 2 and len(body) >= 38:
+            session_length = body[34]
+            cipher_offset = 35 + session_length
+            if len(body) >= cipher_offset + 2:
+                info["server_random"] = body[2:34]
+                info["cipher_suite"] = int.from_bytes(body[cipher_offset:cipher_offset + 2], "big")
+    return info
+
+
+def tls12_prf(secret: bytes, label: bytes, seed: bytes, length: int, digest_name: str) -> bytes:
+    digest_size = hashlib.new(digest_name).digest_size
+    result = b""
+    a = hmac.new(secret, label + seed, digest_name).digest()
+    while len(result) < length:
+        result += hmac.new(secret, a + label + seed, digest_name).digest()
+        a = hmac.new(secret, a, digest_name).digest()
+    return result[:length]
+
+
+def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except Exception:
+        return [], []
+    keylogs = tls12_keylog_entries(output_dir)
+    if not keylogs:
+        return [], []
+    rows: list[dict[str, Any]] = []
+    decoded_sources: list[dict[str, Any]] = []
+    plaintext_dir = output_dir / "tls12_plaintext"
+    exported = 0
+    for connection_key, directions in tcp_streams.items():
+        assembled_directions = {}
+        client_direction = None
+        client_random = b""
+        server_random = b""
+        cipher_suite = 0
+        for direction, segments in directions.items():
+            assembled, truncated = assemble_segments(segments)
+            assembled_directions[direction] = (assembled, truncated, segments)
+            info = tls12_handshake_info(assembled)
+            if info.get("client_random") in keylogs:
+                client_random = info["client_random"]
+                client_direction = direction
+            if info.get("server_random"):
+                server_random = info["server_random"]
+                cipher_suite = int(info.get("cipher_suite") or 0)
+        if client_direction is None or not client_random or not server_random or cipher_suite not in TLS12_GCM_CIPHERS:
+            continue
+        cipher_name, key_length, digest_name = TLS12_GCM_CIPHERS[cipher_suite]
+        master_secret = keylogs[client_random]
+        key_block = tls12_prf(master_secret, b"key expansion", server_random + client_random, key_length * 2 + 8, digest_name)
+        client_key = key_block[:key_length]
+        server_key = key_block[key_length:key_length * 2]
+        client_iv = key_block[key_length * 2:key_length * 2 + 4]
+        server_iv = key_block[key_length * 2 + 4:key_length * 2 + 8]
+        for direction, (assembled, truncated, segments) in assembled_directions.items():
+            records, record_parse_truncated = tls13_parse_records(assembled)
+            encrypted_records = [record for record in records if record.get("record_type") == 23 and len(record.get("payload") or b"") >= 25]
+            if not encrypted_records:
+                continue
+            src, sport, dst, dport = direction
+            role = "client" if direction == client_direction else "server"
+            key = client_key if role == "client" else server_key
+            static_iv = client_iv if role == "client" else server_iv
+            aead = AESGCM(key)
+            sequence = 0
+            failures = 0
+            plaintext_parts: list[bytes] = []
+            first_timestamp = segments[0].get("timestamp", "")
+            for ordinal, record in enumerate(encrypted_records):
+                payload = bytes(record.get("payload") or b"")
+                plaintext = None
+                selected_sequence = sequence
+                for candidate_sequence in [sequence] + [value for value in range(max(0, sequence - 2), min(sequence + 8, 256)) if value != sequence]:
+                    explicit_nonce = payload[:8]
+                    ciphertext_and_tag = payload[8:]
+                    plaintext_length = len(payload) - 8 - 16
+                    if plaintext_length < 0:
+                        continue
+                    aad = candidate_sequence.to_bytes(8, "big") + bytes([23]) + int(record.get("version") or 0x0303).to_bytes(2, "big") + plaintext_length.to_bytes(2, "big")
+                    try:
+                        plaintext = aead.decrypt(static_iv + explicit_nonce, ciphertext_and_tag, aad)
+                        selected_sequence = candidate_sequence
+                        break
+                    except Exception:
+                        continue
+                if plaintext is None:
+                    failures += 1
+                    continue
+                sequence = selected_sequence + 1
+                plaintext_parts.append(plaintext)
+                rows.append({"kind": "tls12_decrypted_record", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": first_timestamp, "direction_role": role, "record_ordinal": ordinal, "record_offset": record.get("offset"), "ciphertext_bytes": len(payload), "plaintext_bytes": len(plaintext), "cipher_suite": cipher_name, "cipher_suite_hex": f"0x{cipher_suite:04x}", "sequence_number": selected_sequence, "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "stream_truncated": truncated or record_parse_truncated, "connection_key": repr(connection_key), "manual_next_step": "TLS 1.2 AES-GCM record authenticated using the CLIENT_RANDOM master-secret keylog, TLS PRF key expansion, explicit nonce and record AAD. Master secrets and traffic keys are not exported. Validate handshake cipher selection, retransmissions, capture gaps and TCP reassembly before treating concatenated plaintext as a complete application stream."})
+            if failures:
+                rows.append({"kind": "tls12_decryption_gap", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "cipher_suite": cipher_name, "connection_key": repr(connection_key), "manual_next_step": "Some TLS 1.2 records did not authenticate. This may indicate capture loss, wrong CLIENT_RANDOM session matching, retransmission/reassembly ambiguity, or a cipher/mode outside the supported AES-GCM keylog path."})
+            if plaintext_parts:
+                combined = b"".join(plaintext_parts)
+                export_path = ""
+                if exported < 120:
+                    plaintext_dir.mkdir(parents=True, exist_ok=True)
+                    target = plaintext_dir / f"tls12_{role}_{hashlib.sha256(combined).hexdigest()[:12]}.bin"
+                    target.write_bytes(combined)
+                    export_path = str(target)
+                    exported += 1
+                decoded_sources.append({"kind": "tls12_decrypted_application_stream", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": first_timestamp, "payload": combined, "cipher_suite": cipher_name, "exported_path": export_path, "stream_truncated": truncated or record_parse_truncated})
+    return rows, decoded_sources
+
+
 def parse_websocket_frames(data: bytes) -> tuple[list[dict[str, Any]], bool, int]:
     header_end = data.find(b"\r\n\r\n")
     if header_end < 0:
@@ -9509,6 +9678,11 @@ def main() -> int:
     stream_stats["tls13_decrypted_records"] = sum(1 for row in tls13_rows if row.get("kind") == "tls13_decrypted_record")
     stream_stats["tls13_decryption_gaps"] = sum(1 for row in tls13_rows if row.get("kind") == "tls13_decryption_gap")
     stream_stats["dns_over_tls13_queries"] = sum(1 for row in tls13_dns_rows if row.get("type") == "dns_query")
+    tls12_rows, tls12_decoded_sources = analyze_tls12_keylog_decryption(tcp_streams, output_dir)
+    if tls12_rows:
+        write_jsonl(output_dir / "network_tls12_decrypted_records.jsonl", tls12_rows)
+    stream_stats["tls12_decrypted_records"] = sum(1 for row in tls12_rows if row.get("kind") == "tls12_decrypted_record")
+    stream_stats["tls12_decryption_gaps"] = sum(1 for row in tls12_rows if row.get("kind") == "tls12_decryption_gap")
     if smtp_packet_credential_pairs:
         packet_users = [item[0] for item in smtp_packet_credential_pairs]
         packet_passwords = [item[1] for item in smtp_packet_credential_pairs]
@@ -9635,6 +9809,7 @@ def main() -> int:
     decoded_sources.extend(websocket_decoded_sources)
     decoded_sources.extend(meterpreter_decoded_sources)
     decoded_sources.extend(tls13_decoded_sources)
+    decoded_sources.extend(tls12_decoded_sources)
     decoded_sources.extend(dns_encoded_payloads)
     for row in syn_burst_rows:
         if row.get("kind") == "syn_burst_covert_channel_summary" and row.get("decoded_text"):

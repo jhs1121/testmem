@@ -23,6 +23,7 @@ OUTPUT_TABLES = {
     "network_http2_streams.jsonl": "network_http2_streams",
     "network_websocket_messages.jsonl": "network_websocket_messages",
     "network_tls13_decrypted_records.jsonl": "network_tls13_decrypted_records",
+    "network_tls12_decrypted_records.jsonl": "network_tls12_decrypted_records",
     "network_cobaltstrike_configs.jsonl": "network_cobaltstrike_configs",
     "network_cobaltstrike_traffic.jsonl": "network_cobaltstrike_traffic",
     "network_decoded_payloads.jsonl": "network_decoded_payloads",
