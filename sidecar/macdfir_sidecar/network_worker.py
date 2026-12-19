@@ -71,6 +71,11 @@ try:
 except ImportError:
     from bluetooth_acl_forensics import analyze_bluetooth_acl_payloads
 
+try:
+    from .socks_forensics import analyze_socks_streams
+except ImportError:
+    from socks_forensics import analyze_socks_streams
+
 conf.verb = 0
 
 HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ")
@@ -8387,6 +8392,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
     object_bytes = 0
     redis_rows: list[dict[str, Any]] = []
     ssh_rows: list[dict[str, Any]] = []
+    socks_rows: list[dict[str, Any]] = []
     ftp_rows: list[dict[str, Any]] = []
     postgres_rows: list[dict[str, Any]] = []
     mysql_rows: list[dict[str, Any]] = []
@@ -8687,6 +8693,9 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         stream_ssh_rows = analyze_ssh_streams(assembled, object_dir)
         indicators.extend(stream_ssh_rows)
         ssh_rows.extend(stream_ssh_rows)
+        stream_socks_rows = analyze_socks_streams(assembled, object_dir)
+        indicators.extend(stream_socks_rows)
+        socks_rows.extend(stream_socks_rows)
         stream_ftp_rows = analyze_ftp_streams(assembled, object_dir)
         indicators.extend(stream_ftp_rows)
         ftp_rows.extend(stream_ftp_rows)
@@ -8841,11 +8850,16 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_rdp_protocol.jsonl", rdp_rows)
         if krp_rows:
             write_jsonl(object_dir.parent / "network_krp_protocol.jsonl", krp_rows)
+        if socks_rows:
+            write_jsonl(object_dir.parent / "network_socks_tunnels.jsonl", socks_rows)
         if mqtt_rows:
             write_jsonl(object_dir.parent / "network_mqtt_protocol.jsonl", mqtt_rows)
         if sip_stream_rows:
             write_jsonl(object_dir.parent / "network_sip_tcp.jsonl", sip_stream_rows)
     stats["krp_rows"] = len(krp_rows)
+    stats["socks_rows"] = len(socks_rows)
+    stats["socks_tunnel_summaries"] = sum(1 for row in socks_rows if row.get("kind") == "socks_tunnel_summary")
+    stats["socks_successful_tunnels"] = sum(1 for row in socks_rows if row.get("kind") == "socks_tunnel_summary" and row.get("connect_success"))
     stats["mqtt_rows"] = len(mqtt_rows)
     stats["mqtt_publish_messages"] = sum(1 for row in mqtt_rows if row.get("kind") == "mqtt_publish")
     stats["sip_tcp_messages"] = len(sip_stream_rows)

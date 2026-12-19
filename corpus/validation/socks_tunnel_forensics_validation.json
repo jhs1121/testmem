@@ -1,0 +1,19 @@
+{
+  "source": "Synthetic RFC1928/RFC1929/SOCKS4a streams plus end-to-end scapy-generated TCP capture validation; no public plaintext password or third-party credential sample is embedded in derived artifacts.",
+  "validated": [
+    "SOCKS5 client greeting methods, username/password subnegotiation, CONNECT/BIND/UDP-ASSOCIATE requests and IPv4/domain/IPv6 target forms are parsed structurally from reassembled TCP streams.",
+    "SOCKS5 server method selection, username/password auth status, reply code, bind address and connect-success state are parsed separately and paired with the client request before a tunnel is called successful.",
+    "SOCKS4/SOCKS4a user IDs, IPv4 targets and 0.0.0.x domain-form targets are implemented as a compatibility path.",
+    "Client/server role disambiguation prefers complete replies/requests over structurally ambiguous greeting-like prefixes, avoiding the initial misclassification of server traffic as a client greeting.",
+    "Post-handshake client and server payload bytes are exported separately with SHA256, printable strings, magic hints and stream endpoints for manual continuation.",
+    "Password bytes are never copied into JSON rows; only length and SHA256 are emitted while the original stream remains the authoritative evidence. The synthetic validation target example.com:80 is exactly recovered, the successful reply is paired, and HTTP payload on both sides is exported.",
+    "network_socks_tunnels.jsonl is emitted only when structurally valid SOCKS evidence exists."
+  ],
+  "tests": "test_network_socks.py: 2 passed in network-tools venv, including end-to-end synthetic pcap validation.",
+  "caveats": [
+    "A CONNECT target is a requested destination, not proof of reachability unless paired with a successful reply; even success does not identify intent or content without payload analysis.",
+    "Payload concatenation follows TCP stream reassembly and may contain multiple encapsulated messages; it is an analyst review artifact, not semantic proof.",
+    "UDP-ASSOCIATE datagram encapsulation is not yet decoded.",
+    "Random binary data can theoretically mimic protocol structure; confidence is strongest when both sides of the handshake pair consistently."
+  ]
+}
