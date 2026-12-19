@@ -5467,6 +5467,73 @@ def ldap_text_strings(data: bytes, limit: int = 20) -> list[str]:
     return values
 
 
+RDP_NEGOTIATION_TYPES = {1: "connect-initial", 2: "connect-response", 3: "negotiation-request", 4: "negotiation-response", 5: "negotiation-failure", 10: "connect-additional", 11: "connect-auto-detection-request", 12: "connect-auto-detection-response"}
+
+
+def parse_rdp_stream(data: bytes) -> list[dict[str, Any]]:
+    """Extract conservative RDP negotiation/cookie metadata from raw stream bytes.
+
+    Modern RDP is normally TLS/CredSSP encrypted after negotiation. This parser
+    therefore preserves exact pre-encryption artifacts and never claims session
+    content reconstruction.
+    """
+    rows = []
+    cookie = re.search(rb"Cookie:\s*mstshash=([^\r\n;]{1,128})", data, re.I)
+    if cookie:
+        rows.append({"kind": "rdp_client_cookie", "offset": cookie.start(), "mstshash": cookie.group(1).decode("latin1", "replace"), "manual_next_step": "mstshash is a client identification cookie/lead, not proof of the interactive username. Correlate endpoint direction, NLA/NTLM evidence and endpoint host artifacts before attribution."})
+    # TPKT (03 00 length) + X.224 DT/CR/CC and RDP negotiation payloads.
+    pos = 0
+    while pos + 8 <= len(data) and len(rows) < 2000:
+        if data[pos] != 3 or data[pos + 1] != 0:
+            pos += 1
+            continue
+        length = int.from_bytes(data[pos + 2:pos + 4], "big")
+        if length < 7 or pos + length > len(data):
+            break
+        frame = data[pos:pos + length]
+        x224_type = frame[5] if len(frame) > 5 else 0
+        row = {"kind": "rdp_x224_frame", "offset": pos, "frame_size": length, "x224_type": hex(x224_type)}
+        # RDP negotiation structure: type(1) flags(1) length(2) selected/protocol/failure(4)
+        for rel in range(7, min(len(frame) - 7, 64)):
+            negotiation_type = frame[rel]
+            if negotiation_type in RDP_NEGOTIATION_TYPES and frame[rel + 2:rel + 4] == b"\x08\x00":
+                value = int.from_bytes(frame[rel + 4:rel + 8], "little")
+                row.update({"rdp_negotiation_type": RDP_NEGOTIATION_TYPES[negotiation_type], "rdp_negotiation_offset": rel, "rdp_protocol_or_failure": hex(value), "rdp_flags": frame[rel + 1]})
+                if negotiation_type in {3, 4}:
+                    row["tls_requested"] = bool(value & 1)
+                    row["credssp_nla_requested"] = bool(value & 2)
+                    row["restricted_admin"] = bool(value & 4)
+                break
+        rows.append(row)
+        pos += max(length, 1)
+    if rows:
+        rows.append({"kind": "rdp_manual_stream_context", "offset": 0, "stream_size": len(data), "manual_next_step": "RDP negotiation/cookie artifacts are preserved exactly. After CredSSP/TLS negotiation, keystrokes/bitmaps are encrypted and are not reconstructed; look for keylog/private-key evidence or use RDP replay tooling externally. Do not infer user activity merely from mstshash or connection metadata."})
+    return rows
+
+
+def analyze_rdp_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, str]], object_dir: Path | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for direction, (data, truncated, first_seen) in assembled.items():
+        src, sport, dst, dport = direction
+        if not ({sport, dport} & {3389, 3390}) or not data:
+            continue
+        parsed = parse_rdp_stream(data)
+        if not parsed:
+            continue
+        stream_export = ""
+        if object_dir is not None:
+            rdp_dir = object_dir / "rdp_streams"
+            rdp_dir.mkdir(parents=True, exist_ok=True)
+            digest = hashlib.sha256(data).hexdigest()
+            export = rdp_dir / f"rdp-{src}-{sport}-to-{dst}-{dport}-{digest[:12]}.bin".replace(":", "_")
+            if not export.exists():
+                export.write_bytes(data)
+            stream_export = str(export)
+        for message in parsed:
+            rows.append({"timestamp": first_seen, "src": src, "sport": sport, "dst": dst, "dport": dport, "stream_truncated": truncated, "stream_export": stream_export, **message})
+    return rows
+
+
 SMB2_COMMANDS = {0: "negotiate", 1: "session-setup", 2: "logoff", 3: "tree-connect", 4: "tree-disconnect", 5: "create", 6: "close", 7: "flush", 8: "read", 9: "write", 10: "lock", 11: "ioctl", 12: "cancel", 13: "echo", 14: "query-directory", 15: "change-notify", 16: "query-info", 17: "set-info", 18: "oplock-break"}
 
 
@@ -6570,6 +6637,8 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
         indicators.extend(ldap_rows)
         smb_rows = analyze_smb_streams(assembled, object_dir)
         indicators.extend(smb_rows)
+        rdp_rows = analyze_rdp_streams(assembled, object_dir)
+        indicators.extend(rdp_rows)
     login_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for indicator in indicators:
         if indicator.get("type") in {"login_attempt", "login_success_candidate"}:
@@ -6690,6 +6759,10 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             write_jsonl(object_dir.parent / "network_ldap_protocol.jsonl", ldap_rows)
         if smb_rows:
             write_jsonl(object_dir.parent / "network_smb2_protocol.jsonl", smb_rows)
+        if rdp_rows:
+            write_jsonl(object_dir.parent / "network_rdp_protocol.jsonl", rdp_rows)
+    stats["rdp_rows"] = len(rdp_rows)
+    stats["rdp_client_cookies"] = sum(1 for row in rdp_rows if row.get("kind") == "rdp_client_cookie")
     stats["smb2_rows"] = len(smb_rows)
     stats["smb2_file_activity_rows"] = sum(1 for row in smb_rows if row.get("kind") == "smb2_file_activity")
     stats["ldap_rows"] = len(ldap_rows)

@@ -1,0 +1,11 @@
+{
+  "source": "Public network/Windows forensic feature-gap review and controlled synthetic RDP negotiation stream.",
+  "validated": [
+    "RDP streams on 3389/3390 now extract Cookie: mstshash client-identification leads with explicit attribution caveats.",
+    "TPKT/X.224 frames and RDP negotiation structures are parsed conservatively, exposing negotiation type, flags, selected protocol/failure value, TLS and CredSSP/NLA bits.",
+    "Byte-exact raw stream exports are preserved under rdp_streams for external replay/decryption workflows.",
+    "Rows explicitly state encrypted post-CredSSP keystrokes/bitmaps are not reconstructed and mstshash is not proof of interactive username.",
+    "Controlled validation recovered alice-workstation, negotiation-request, TLS and CredSSP flags exactly."
+  ],
+  "tests": "RDP focused test: 1 passed in network-tools environment."
+}
