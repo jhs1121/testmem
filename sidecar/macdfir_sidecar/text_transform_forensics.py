@@ -198,8 +198,27 @@ def scan_text_file(path: Path, output_dir: Path, max_rows: int = 120) -> list[di
         bits = match.group(1)
         if whole_file_binary and bits == compact_ascii_bits:
             continue
+        variants = []
         for shift, decoded, bit_order in decode_binary_bits(bits):
-            add_decode(rows, output_dir, path, match.start(1), "binary-ascii-" + bit_order + (f"-shift{shift}" if shift else ""), bits, decoded, "Long 0/1 runs are decoded bit-by-bit; partial or overwritten bits may need manual reconstruction. Both MSB-first and per-byte bit-reversed interpretations are exported when plausible.")
+            magic_bonus = 20 if binary_file_magic(decoded) else 0
+            alignment_prior = 0.25 if shift == 0 and bit_order == "msb-first" else 0
+            score = plaintext_quality(decoded.decode("utf-8", "replace")) + magic_bonus + alignment_prior
+            variants.append((score, shift, decoded, bit_order))
+        variants.sort(key=lambda item: item[0], reverse=True)
+        if not variants:
+            continue
+        selected = variants[:1]
+        best_score = variants[0][0]
+        for candidate in variants[1:]:
+            score, _shift, decoded, _bit_order = candidate
+            if binary_file_magic(decoded) or (best_score >= 8 and score >= 8 and best_score - score <= 0.3):
+                selected.append(candidate)
+        for _score, shift, decoded, bit_order in selected[:2]:
+            if shift == 0 and bit_order == "msb-first":
+                transform_name = "binary-ascii"
+            else:
+                transform_name = "binary-ascii-" + bit_order + (f"-shift{shift}" if shift else "")
+            add_decode(rows, output_dir, path, match.start(1), transform_name, bits, decoded, "Long 0/1 runs are decoded bit-by-bit; partial or overwritten bits may need manual reconstruction. Alternate bit orders or shifts are emitted only when they are competitive or validate as a file magic, reducing coincidental short-string decodes.")
             if len(rows) >= max_rows:
                 return rows
 
