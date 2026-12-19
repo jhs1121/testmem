@@ -31,6 +31,7 @@ OUTPUT_TABLES = {
     "reverse_meshagent_config.jsonl": ("reverse_meshagent_config", "MeshAgent Configuration"),
     "reverse_applescript_decode.jsonl": ("reverse_applescript_decode", "AppleScript Cipher Decodes"),
     "reverse_abused_tooling.jsonl": ("reverse_abused_tooling", "Abused Legitimate Tooling"),
+    "reverse_encoded_payloads.jsonl": ("reverse_encoded_payloads", "Encoded Payload Containers"),
     "reverse_dll_sideloading.jsonl": ("reverse_dll_sideloading", "DLL Side-loading Candidates"),
     "reverse_macho.jsonl": ("reverse_macho", "Mach-O Static Analysis"),
     "reverse_script_behavior.jsonl": ("reverse_script_behavior", "Script/Dropper Behavior"),

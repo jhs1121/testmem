@@ -1073,6 +1073,113 @@ def analyze_abused_legitimate_tooling(path: Path, data: bytes, relative: str) ->
     return rows
 
 
+def analyze_encoded_payload_containers(path: Path, data: bytes, relative: str, output_dir: Path) -> list[dict[str, Any]]:
+    """Extract payloads carried as reversed-base64 text or image-appended base64.
+
+    Loader chains hide .NET executables as reversed base64 blobs (padding ==
+    at the start of the blob) and append base64 to otherwise valid images with
+    end markers like -BaseEnd. Both transforms are deterministic offline
+    decoding - no execution. When the decoded payload is itself a .NET PE,
+    XWorm-style config extraction runs inline so keys reach the controlled
+    vault in the same job.
+    """
+    if len(data) > 30 * 1024 * 1024:
+        return []
+    rows: list[dict[str, Any]] = []
+    handoff_dir = output_dir / "encoded_payload_handoff"
+    name_safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(relative).name)[:80]
+
+    def export_payload(payload: bytes, transform: str, offset: int, source_note: str) -> dict[str, Any] | None:
+        magic = payload[:4]
+        kind = ""
+        if magic.startswith(b"MZ"):
+            kind = "pe"
+        elif magic.startswith(b"\x7fELF"):
+            kind = "elf"
+        elif magic.startswith((b"PK\x03\x04",)):
+            kind = "zip"
+        elif magic.startswith(bytes([0xCA, 0xFE, 0xBA, 0xBE])) or magic.startswith(bytes([0xFE, 0xED, 0xFA])):
+            kind = "macho"
+        if not kind:
+            return None
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        export = handoff_dir / f"{name_safe}.{transform.replace('/', '_')}.bin"
+        export.write_bytes(payload)
+        row: dict[str, Any] = {
+            "path": relative,
+            "kind": "encoded_payload_container",
+            "transform": transform,
+            "payload_kind": kind,
+            "payload_size": len(payload),
+            "payload_sha256": hashlib.sha256(payload).hexdigest(),
+            "payload_offset": offset,
+            "payload_export": str(export),
+            "source_note": source_note,
+            "severity": "high",
+            "manual_next_step": "Decoded payload exported with exact transform chain. It was NOT present as a plain file on disk - host-side forensic timelines should reference the container file. Feed the export into PE/.NET analysis for config extraction.",
+        }
+        # inline .NET XWorm config extraction so keys land in the same job vault
+        if kind == "pe" and b"BSJB" in payload[:1024 * 1024]:
+            try:
+                config_row, _key = analyze_xworm_dotnet_config(payload, f"{relative}@{transform}", output_dir)
+                if config_row:
+                    row["embedded_dotnet_config"] = {k: v for k, v in config_row.items() if k in {"mutex", "config_keys", "c2_hosts", "key_recovered"}}
+                    row["dotnet_config_extracted"] = True
+            except Exception:
+                pass
+        return row
+
+    # 1) reversed-base64 text blobs: padding at the start is the tell
+    try:
+        text = data.decode("utf-8-sig", "replace")
+    except Exception:
+        text = ""
+    if text:
+        stripped = text.strip()
+        if re.match(r"^={0,2}[A-Za-z0-9+/\s]{200,}$", stripped) and stripped.startswith("="):
+            blob = re.sub(r"\s+", "", stripped)
+            reversed_blob = blob[::-1]
+            pad = len(reversed_blob) % 4
+            if pad:
+                reversed_blob += "=" * (4 - pad)
+            try:
+                decoded = base64.b64decode(reversed_blob)
+                row = export_payload(decoded, "reversed-base64", 0, "base64 blob with leading padding - reversed then decoded")
+                if row:
+                    rows.append(row)
+            except Exception:
+                pass
+        # forward base64 blobs in text files (large, standalone)
+        elif re.fullmatch(r"[A-Za-z0-9+/\s]{4000,}={0,2}", stripped) and path.suffix.lower() in {".txt", ".b64", ".dat"}:
+            blob = re.sub(r"\s+", "", stripped)
+            try:
+                decoded = base64.b64decode(blob + "=" * ((4 - len(blob) % 4) % 4))
+                row = export_payload(decoded, "base64-text-blob", 0, "standalone base64 text blob")
+                if row:
+                    rows.append(row)
+            except Exception:
+                pass
+
+    # 2) image-appended base64 payloads
+    image_magics = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"BM")
+    if data[:3] in image_magics or data[:4] in image_magics or data[:2] == b"BM":
+        # scan last 30% for long base64 runs optionally terminated by markers
+        tail_start = len(data) - max(len(data) // 3, 200000)
+        tail = data[min(tail_start, len(data) - 1000):]
+        for match in re.finditer(rb"[A-Za-z0-9+/]{400,}={0,2}(?:\s*[-_]?[Bb]ase[Ee]nd)?", tail):
+            blob = match.group(0)
+            blob = re.sub(rb"[-_]?[Bb]ase[Ee]nd$", b"", blob)
+            try:
+                decoded = base64.b64decode(blob + b"=" * ((4 - len(blob) % 4) % 4))
+            except Exception:
+                continue
+            row = export_payload(decoded, "image-appended-base64", tail_start + match.start(), "base64 payload appended after image data")
+            if row:
+                rows.append(row)
+                break
+    return rows
+
+
 def analyze_meshagent_config(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
     """Parse MeshCentral MeshAgent .msh configuration files.
 
@@ -2994,7 +3101,16 @@ def target_files(input_path: Path) -> list[Path]:
                     scriptish_text = any(token in lowered_sample for token in (b"do shell script", b"osascript", b"property ", b"on run", b"curl ", b"powershell", b"invoke-expression"))
                     plistish_text = b"<plist" in lowered_sample or sample.lstrip().startswith(b"bplist00")
                     htmlish_text = b"<html" in lowered_sample or b"<iframe" in lowered_sample or b"<!doctype html" in lowered_sample
-                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or htmlish_text or (suffix in {".txt", ".applescript", ".scpt", ".msh", ".hta"} and (scriptish_text or suffix in {".msh", ".hta"}))
+                    encodedish = sample.lstrip().lstrip(b"\xef\xbb\xbf")[:3].startswith(b"=")
+                    if suffix in {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp"} and not encodedish:
+                        try:
+                            with path.open("rb") as tail_handle:
+                                tail_handle.seek(max(0, path.stat().st_size - 3000))
+                                tail_bytes = tail_handle.read()
+                            encodedish = b"baseend" in tail_bytes.lower()
+                        except OSError:
+                            pass
+                    include = first.startswith((b"MZ", b"#!")) or first in {b"\x7fELF", b"PK\x03\x04"} or first in macho_magics or plistish_text or htmlish_text or encodedish or (suffix in {".txt", ".applescript", ".scpt", ".msh", ".hta"} and (scriptish_text or suffix in {".msh", ".hta"}))
             except OSError:
                 include = False
         if include:
@@ -3077,6 +3193,7 @@ def main() -> int:
     meshagent_rows=[]
     applescript_rows=[]
     abused_tooling_rows=[]
+    encoded_container_rows=[]
     sideloading_rows=[]
     dotnet_rows=[]
     macho_rows=[]
@@ -3163,6 +3280,7 @@ def main() -> int:
         meshagent_rows.extend(analyze_meshagent_config(path, data, relative))
         applescript_rows.extend(analyze_applescript_charid_layers(path, data, relative, output_dir))
         abused_tooling_rows.extend(analyze_abused_legitimate_tooling(path, data, relative))
+        encoded_container_rows.extend(analyze_encoded_payload_containers(path, data, relative, output_dir))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -3201,6 +3319,7 @@ def main() -> int:
         "reverse_meshagent_config.jsonl": meshagent_rows,
         "reverse_applescript_decode.jsonl": applescript_rows,
         "reverse_abused_tooling.jsonl": abused_tooling_rows,
+        "reverse_encoded_payloads.jsonl": encoded_container_rows,
         "reverse_dll_sideloading.jsonl": sideloading_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,

@@ -1,0 +1,18 @@
+{
+  "case": "MTA 2026-01-20 XWorm chain: reversed-base64 and image-appended payload containers",
+  "validated_at": "2026-12-19",
+  "results": {
+    "us_txt": {
+      "transform": "reversed-base64",
+      "payload_size": 463360,
+      "documented_match": "2026-01-20-EXE-from-reversed-Base64-text-in-us.txt.bin exact size match"
+    },
+    "optimized_msi_jpg": {
+      "transform": "image-appended-base64",
+      "payload_size": 434176,
+      "documented_match": "2026-01-20-DLL-from-Base64-text-embedded-in-image.bin exact size match"
+    },
+    "network": "XWorm-framed ciphertext at 158.94.209.180:6000 detected without key; ciphertext exports remain honest artifact",
+    "note": "this XWorm variant uses different config string obfuscation; .NET config extraction does not fire - exports handed off for manual continuation"
+  }
+}

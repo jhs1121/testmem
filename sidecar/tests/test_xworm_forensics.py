@@ -591,3 +591,33 @@ def test_distributed_post_negative_normal_posts(tmp_path):
     from macdfir_sidecar.network_worker import analyze_distributed_encrypted_post_behavior
     txns = [{"timestamp": "2026-01-01T00:00:00Z", "src": "10.0.0.5", "method": "POST", "host": "api.example.com", "path": "/api/login", "request_body_preview": "user=x", "status": "200"}]
     assert analyze_distributed_encrypted_post_behavior(txns, tmp_path) == []
+
+
+def test_reversed_base64_payload_extraction(tmp_path):
+    import base64
+    from macdfir_sidecar.reverse_worker import analyze_encoded_payload_containers
+    payload = b"MZ" + b"\x00" * 2000
+    blob = base64.b64encode(payload).decode()
+    reversed_text = blob[::-1]
+    rows = analyze_encoded_payload_containers(tmp_path / "us.txt", reversed_text.encode(), "us.txt", tmp_path)
+    assert rows
+    assert rows[0]["transform"] == "reversed-base64"
+    assert rows[0]["payload_kind"] == "pe"
+    assert rows[0]["payload_size"] == len(payload)
+
+
+def test_image_appended_base64_extraction(tmp_path):
+    import base64
+    from macdfir_sidecar.reverse_worker import analyze_encoded_payload_containers
+    payload = b"MZ" + b"\x00" * 1500
+    image = b"\xff\xd8\xff\xe0" + b"\x11" * 3000 + base64.b64encode(payload) + b"-BaseEnd"
+    rows = analyze_encoded_payload_containers(tmp_path / "x.jpg", image, "x.jpg", tmp_path)
+    assert rows
+    assert rows[0]["transform"] == "image-appended-base64"
+    assert rows[0]["payload_kind"] == "pe"
+
+
+def test_encoded_container_negative_plain_jpeg(tmp_path):
+    from macdfir_sidecar.reverse_worker import analyze_encoded_payload_containers
+    image = b"\xff\xd8\xff\xe0" + b"\x11" * 3000
+    assert analyze_encoded_payload_containers(tmp_path / "x.jpg", image, "x.jpg", tmp_path) == []
