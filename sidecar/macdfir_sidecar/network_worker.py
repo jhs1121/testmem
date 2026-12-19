@@ -3581,6 +3581,150 @@ def analyze_http_chunked_xor_exfil(transactions: list[dict[str, Any]]) -> tuple[
     return rows, sources
 
 
+def parse_nested_json_field(value: Any) -> dict[str, Any]:
+    if not isinstance(value, str) or not value.strip().startswith(("{", "[")):
+        return {}
+    try:
+        parsed = json.loads(value)
+    except Exception:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def analyze_malware_family_transactions(transactions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Identify high-confidence commodity-malware HTTP behavior without hiding evidence.
+
+    The initial coverage is intentionally narrow: the public Lumma/fake-update
+    set_agent pattern has a very distinctive endpoint, hex campaign/session
+    parameters, browser names, and a large browser-fingerprint form. Rows label
+    the family as a candidate and keep exact exported request bodies as the
+    manual-continuation evidence.
+    """
+    rows: list[dict[str, Any]] = []
+    set_agent_groups: dict[tuple[str, str, str, str], list[dict[str, Any]]] = {}
+    fingerprint_keys = {"timestamp", "system", "webgl", "audio", "canvas", "fonts", "hardware", "language", "misc", "network", "screen", "webrtc"}
+    for transaction in transactions:
+        target = str(transaction.get("url") or transaction.get("path") or "")
+        try:
+            split = urlsplit(target)
+        except Exception:
+            continue
+        endpoint = split.path or str(transaction.get("path") or "").split("?", 1)[0]
+        if endpoint.rstrip("/") != "/api/set_agent":
+            continue
+        query = parse_qs(split.query, keep_blank_values=True)
+        victim_session_id = (query.get("id") or [""])[-1]
+        token = (query.get("token") or [""])[-1]
+        agent = (query.get("agent") or [""])[-1]
+        act = (query.get("act") or [""])[-1]
+        form = transaction.get("form_fields") or {}
+        observed_fingerprint_keys = sorted(str(key) for key in form if str(key) in fingerprint_keys)
+        method = str(transaction.get("method") or "").upper()
+        strong_fingerprint_post = method == "POST" and act == "log" and len(observed_fingerprint_keys) >= 6
+        endpoint_shape = bool(re.fullmatch(r"[0-9A-Fa-f]{32}", victim_session_id or "")) and bool(re.fullmatch(r"[0-9A-Fa-f]{32,64}", token or ""))
+        if not endpoint_shape and not strong_fingerprint_post:
+            continue
+        system = parse_nested_json_field(form.get("system"))
+        webgl = parse_nested_json_field(form.get("webgl"))
+        hardware = parse_nested_json_field(form.get("hardware"))
+        screen = parse_nested_json_field(form.get("screen"))
+        network_info = parse_nested_json_field(form.get("network"))
+        export = transaction.get("exported_request_body") or {}
+        confidence = "high" if endpoint_shape and strong_fingerprint_post else "medium"
+        row = {
+            "kind": "lumma_stealer_set_agent_fingerprint_exfiltration" if strong_fingerprint_post else "lumma_stealer_set_agent_beacon",
+            "severity": "critical" if strong_fingerprint_post else "high",
+            "timestamp": transaction.get("timestamp", ""),
+            "src": transaction.get("src", ""),
+            "sport": transaction.get("sport", ""),
+            "dst": transaction.get("dst", ""),
+            "dport": transaction.get("dport", ""),
+            "host": transaction.get("host", ""),
+            "method": method,
+            "endpoint": endpoint,
+            "status": transaction.get("status", ""),
+            "agent": agent,
+            "act": act,
+            "family_candidate": "Lumma Stealer / fake-update set_agent panel",
+            "attribution_confidence": confidence,
+            "victim_session_id_sha256": hashlib.sha256(victim_session_id.encode()).hexdigest() if victim_session_id else "",
+            "victim_session_id_preview": victim_session_id[:8] + "…" + victim_session_id[-6:] if len(victim_session_id) > 16 else victim_session_id,
+            "panel_token_sha256": hashlib.sha256(token.encode()).hexdigest() if token else "",
+            "panel_token_preview": token[:8] + "…" + token[-6:] if len(token) > 16 else token,
+            "fingerprint_field_names": observed_fingerprint_keys,
+            "fingerprint_field_count": len(observed_fingerprint_keys),
+            "system_platform": system.get("platform", ""),
+            "system_language": system.get("language", ""),
+            "hardware_concurrency": system.get("hardwareConcurrency", hardware.get("hardwareConcurrency", "")),
+            "webgl_vendor": webgl.get("vendor", ""),
+            "webgl_renderer": webgl.get("renderer", ""),
+            "screen_summary": {key: screen.get(key) for key in ("width", "height", "availWidth", "availHeight", "colorDepth", "pixelDepth") if key in screen},
+            "network_summary": {key: network_info.get(key) for key in ("effectiveType", "downlink", "rtt", "saveData") if key in network_info},
+            "request_body_size": (export or {}).get("size_bytes", ""),
+            "request_body_sha256": "",
+            "request_body_export": (export or {}).get("path", ""),
+            "packet_index_start": transaction.get("packet_index_start", ""),
+            "packet_index_end": transaction.get("packet_index_end", ""),
+            "answer_candidate": ";".join(value for value in [str(transaction.get("src", "")), str(transaction.get("dst", "")), str(transaction.get("host", "")), agent] if value),
+            "manual_next_step": "High-confidence browser-fingerprint exfiltration shape associated in public reporting with Lumma/fake-update panels, but family attribution remains a candidate. Open the exact exported request body for full system/WebGL/canvas/network data; correlate DNS, preceding fake-update downloads, process telemetry and subsequent C2 before concluding infection scope.",
+        }
+        export_path = Path(str((export or {}).get("path") or ""))
+        try:
+            if export_path.is_file() and export_path.stat().st_size <= 20 * 1024 * 1024:
+                row["request_body_sha256"] = hashlib.sha256(export_path.read_bytes()).hexdigest()
+        except OSError:
+            pass
+        rows.append(row)
+        group_key = (str(transaction.get("src", "")), str(transaction.get("dst", "")), str(transaction.get("host", "")), victim_session_id)
+        set_agent_groups.setdefault(group_key, []).append(row)
+    summary_rows: list[dict[str, Any]] = []
+    for (src, dst, host, victim_session_id), group in sorted(set_agent_groups.items()):
+        posts = [row for row in group if row.get("kind") == "lumma_stealer_set_agent_fingerprint_exfiltration"]
+        if not posts:
+            continue
+        times = sorted(str(row.get("timestamp") or "") for row in group if row.get("timestamp"))
+        agents = sorted({str(row.get("agent") or "") for row in group if row.get("agent")})
+        exports = [row.get("request_body_export") for row in posts if row.get("request_body_export")]
+        summary_rows.append({
+            "kind": "lumma_stealer_set_agent_campaign_summary",
+            "severity": "critical",
+            "timestamp": times[0] if times else "",
+            "first_seen": times[0] if times else "",
+            "last_seen": times[-1] if times else "",
+            "src": src,
+            "dst": dst,
+            "host": host,
+            "family_candidate": "Lumma Stealer / fake-update set_agent panel",
+            "attribution_confidence": "high" if len(posts) >= 1 and agents else "medium",
+            "browser_agents": agents,
+            "set_agent_request_count": len(group),
+            "fingerprint_exfiltration_count": len(posts),
+            "victim_session_id_sha256": hashlib.sha256(victim_session_id.encode()).hexdigest() if victim_session_id else "",
+            "fingerprint_exports": exports[:20],
+            "system_platforms": sorted({str(row.get("system_platform") or "") for row in posts if row.get("system_platform")}),
+            "webgl_renderers": sorted({str(row.get("webgl_renderer") or "") for row in posts if row.get("webgl_renderer")}),
+            "answer_candidate": ";".join(value for value in [src, dst, host, ",".join(agents)] if value),
+            "manual_next_step": "Campaign-level correlation of /api/set_agent traffic. Exact victim session/token values remain in exported request bodies; use them only as incident artifacts. Build the chain backward to the fake-update/download object and forward to any additional C2 or payload traffic before calling this a completed Lumma attribution.",
+        })
+    return rows + summary_rows
+
+
+def write_malware_family_handoff(rows: list[dict[str, Any]], output_dir: Path) -> None:
+    if not rows:
+        return
+    md = ["# Malware-family traffic analyst handoff", "", "These rows are behavior/family candidates, not sole proof of attribution. Exact request bodies are exported separately; inspect them and the surrounding download/C2 chain before reporting malware family or victim scope.", ""]
+    for index, row in enumerate(rows, 1):
+        md.append(f"## {index}. {row.get('kind')}")
+        for key in ("timestamp", "first_seen", "last_seen", "src", "dst", "host", "method", "endpoint", "status", "agent", "browser_agents", "family_candidate", "attribution_confidence", "fingerprint_field_names", "system_platform", "hardware_concurrency", "webgl_vendor", "webgl_renderer", "request_body_size", "request_body_sha256", "request_body_export", "fingerprint_exports", "answer_candidate"):
+            if row.get(key) not in (None, "", []):
+                md.append(f"- {key}: `{row[key]}`")
+        if row.get("manual_next_step"):
+            md.append(f"- next: {row['manual_next_step']}")
+        md.append("")
+    (output_dir / "malware_family_analyst_handoff.md").write_text("\n".join(md), encoding="utf-8")
+    (output_dir / "malware_family_analyst_handoff.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def analyze_custom_control_channel(transactions: list[dict[str, Any]], object_dir: Path | None) -> list[dict[str, Any]]:
     """Decrypt nonce+AES-GCM requests / AES-ECB responses used by downloaded Go webshells."""
     requests: list[dict[str, Any]] = []
@@ -9511,6 +9655,28 @@ def analyze_redis_streams(assembled: dict[tuple[Any, ...], tuple[bytes, bool, st
     return rows
 
 
+def safe_http_object_base(host: str, path: str, target: str) -> str:
+    try:
+        path_only = urlsplit(path).path or path.split("?", 1)[0]
+    except Exception:
+        path_only = str(path or "").split("?", 1)[0]
+    digest = hashlib.sha256(str(target or path or "").encode("utf-8", "replace")).hexdigest()[:12]
+    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (str(host or "") + "_" + path_only).strip("_"))[:90] or "object"
+    return base + "_" + digest
+
+
+def http_request_message_timestamps(segments: list[dict[str, Any]], messages: list[dict[str, Any]]) -> dict[int, str]:
+    starts = []
+    for segment in sorted(segments, key=lambda item: (str(item.get("timestamp", "")), int(item.get("index") or 0))):
+        payload = bytes(segment.get("payload") or b"")
+        if payload.startswith(HTTP_METHODS):
+            starts.append(str(segment.get("timestamp", "")))
+    if len(starts) >= len(messages) and starts:
+        return {index: starts[index] for index in range(len(messages))}
+    first = next((str(item.get("timestamp", "")) for item in segments if item.get("timestamp")), "")
+    return {index: first for index in range(len(messages))}
+
+
 def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], object_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]], list[dict[str, Any]]]:
     transactions: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
@@ -9556,6 +9722,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             requests = [message for message in http_messages(data) if not message["first_line"].startswith("HTTP/")]
             if not requests:
                 continue
+            request_timestamps = http_request_message_timestamps(directions.get(direction, []), requests)
             reverse = (dst, dport, src, sport)
             response_data = assembled.get(reverse, (b"", False, ""))[0]
             responses = [message for message in http_messages(response_data) if message["first_line"].startswith("HTTP/")]
@@ -9578,7 +9745,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 combined_text = (target + "\n" + clean_text(request_body, 4000) + "\n" + clean_text(response_body, 4000)).lower()
                 identity = extract_json_identity(response_body)
                 row = {
-                    "timestamp": first_seen,
+                    "timestamp": request_timestamps.get(index, first_seen),
                     "src": src,
                     "sport": sport,
                     "dst": dst,
@@ -9613,7 +9780,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 if object_dir is not None and method in {"POST", "PUT", "PATCH"} and 16 <= len(request_body) <= 20 * 1024 * 1024 and object_bytes + len(request_body) <= 100 * 1024 * 1024:
                     request_dir = object_dir / "request_bodies"
                     request_dir.mkdir(parents=True, exist_ok=True)
-                    safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + path).strip("_"))[:90] or "request"
+                    safe_base = safe_http_object_base(host, path, target) or "request"
                     request_name = f"{len(object_rows)+1:04d}_{safe_base}.request.txt"
                     request_path = request_dir / request_name
                     try:
@@ -9628,7 +9795,7 @@ def analyze_http_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                 strong_object_magic = response_body.startswith((b"MZ", b"PK\x03\x04", b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"\x7fELF", b"SQLite format 3\x00", b"7z\xbc\xaf", b"Rar!\x1a\x07"))
                 error_response = 400 <= status_int < 600 and not strong_object_magic and len(response_body) < 64 * 1024
                 if object_dir is not None and response_body and not error_response and (len(response_body) >= 8 or response_headers.get("content-range")) and len(object_rows) < 400 and object_bytes + len(response_body) <= 100 * 1024 * 1024:
-                    safe_base = re.sub(r"[^A-Za-z0-9_.-]+", "_", (host + "_" + path).strip("_"))[:90] or "object"
+                    safe_base = safe_http_object_base(host, path, target) or "object"
                     extension = object_extension(response_headers.get("content-type", ""), response_body)
                     object_name = f"{len(object_rows)+1:04d}_{safe_base}{extension}"
                     object_path = object_dir / object_name
@@ -11235,6 +11402,14 @@ def main() -> int:
         if username or idcard:
             identity_rows.append({"timestamp": transaction.get("timestamp", ""), "src": transaction.get("src", ""), "dst": transaction.get("dst", ""), "host": transaction.get("host", ""), "path": transaction.get("path", ""), "username": username, "idcard": idcard})
     custom_control_rows = analyze_custom_control_channel(transactions, output_dir / "http_objects")
+    malware_family_rows = analyze_malware_family_transactions(transactions)
+    if malware_family_rows:
+        write_jsonl(output_dir / "network_malware_family_traffic.jsonl", malware_family_rows)
+        write_malware_family_handoff(malware_family_rows, output_dir)
+    for row in malware_family_rows:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": row.get("kind", "malware_family_traffic"), "severity": row.get("severity", "high"), "src": row.get("src", ""), "dst": row.get("dst", ""), "host": row.get("host", ""), "path": row.get("endpoint", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('family_candidate', '')} agent={row.get('agent', row.get('browser_agents', ''))} fingerprint_fields={row.get('fingerprint_field_count', row.get('fingerprint_exfiltration_count', ''))} confidence={row.get('attribution_confidence', '')}", "manual_next_step": row.get("manual_next_step", "")})
+    stream_stats["malware_family_rows"] = len(malware_family_rows)
+    stream_stats["lumma_set_agent_requests"] = sum(1 for row in malware_family_rows if str(row.get("kind", "")) in {"lumma_stealer_set_agent_beacon", "lumma_stealer_set_agent_fingerprint_exfiltration"})
     for row in custom_control_rows:
         if row.get("kind") == "custom_control_channel_summary":
             indicators.append({"timestamp": transactions[0].get("timestamp", "") if transactions else "", "type": "downloaded_binary_control_channel_decrypted", "severity": "high", "binary_object": row.get("binary_object", ""), "port": row.get("canonical_port"), "encryption_function": row.get("encryption_function_candidate", ""), "added_users": row.get("added_user_candidates", []), "flags": row.get("flag_candidates", []), "answer_candidate": row.get("answer_candidate", ""), "evidence": "Recovered Go webshell binary constants and decrypted nonce-GCM command traffic"})

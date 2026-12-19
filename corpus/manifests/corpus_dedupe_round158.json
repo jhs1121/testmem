@@ -1,0 +1,11 @@
+{
+  "root": "/tmp/public-forensic-corpus",
+  "scanned_files": 996755,
+  "candidate_size_groups": 1191,
+  "hashed_files": 3144,
+  "duplicates_replaced": 1650,
+  "bytes_saved_hardlinking": 7516906254,
+  "gb_saved_hardlinking": 7.001,
+  "elapsed_seconds": 87.621,
+  "errors": []
+}

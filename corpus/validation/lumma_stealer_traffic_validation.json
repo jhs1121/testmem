@@ -1,0 +1,85 @@
+{
+  "validated_at": "2026-12-19T10:38:00+00:00",
+  "implementation": [
+    "Detects the distinctive /api/set_agent fake-update/Lumma-style browser fingerprinting pattern without hard-coding sample infrastructure: hex victim session id plus panel token, browser agent values, act=log and a large x-www-form-urlencoded fingerprint body",
+    "Parses nested percent-decoded JSON form fields for system/platform/language/hardware concurrency, WebGL vendor/renderer, screen and network summaries while preserving the exact full body as an exported evidence file",
+    "Builds per-request rows plus campaign summaries correlating Chrome/Edge agents, victim source, panel destination/host, first/last timestamps and fingerprint export paths",
+    "Writes network_malware_family_traffic.jsonl and malware_family_analyst_handoff.md/json; rows are explicitly behavior/family candidates rather than sole proof of attribution",
+    "Victim session IDs and panel tokens are represented by hashes/previews in ordinary rows; exact values remain only in the original exported HTTP evidence when needed for incident correlation",
+    "HTTP object/request filenames now use the URL path plus a short target hash instead of embedding query strings, preventing tokens and session identifiers from leaking into artifact filenames while retaining collision-resistant provenance",
+    "HTTP transaction timestamps now use packet-level method-start evidence when request counts are compatible, instead of assigning every pipelined request the first stream timestamp"
+  ],
+  "public_sample": {
+    "name": "sonilakshita NETWORK-FORENSICS CASE2 Lumma Stealer PCAP2",
+    "repository": "https://github.com/sonilakshita/NETWORK-FORENSICS",
+    "path": "/tmp/public-forensic-corpus/git/sonilakshita__NETWORK-FORENSICS/CASE2 - Lumma-Stealer/PCAP/PCAP2.pcap",
+    "size_bytes": 27242609,
+    "sha256": "f755444d0b6eac847e07b73dea0774084b232d8577f536547a12f39b959d7833"
+  },
+  "results": {
+    "capture_packets_ip": 51127,
+    "non_ip_packets": 54,
+    "capture_duration_seconds": 623.925423,
+    "http_transactions": 8,
+    "malware_family_rows": 5,
+    "set_agent_beacons": 2,
+    "fingerprint_exfiltration_posts": 2,
+    "campaign_summaries": 1,
+    "dns_events": 448,
+    "tls_sessions": 108,
+    "analyst_handoff": "malware_family_analyst_handoff.md/json generated"
+  },
+  "validated_answers": {
+    "victim_ip": "10.1.21.58",
+    "primary_suspicious_server": "153.92.1.49",
+    "set_agent_host": "whitepepper.su",
+    "browser_agents": [
+      "Chrome",
+      "Edge"
+    ],
+    "endpoint": "/api/set_agent",
+    "suspicious_domains": {
+      "media.megafilehub4.lat": [
+        "104.21.48.156",
+        "172.67.154.67"
+      ],
+      "arch.filemegahab4.sbs": [
+        "104.21.46.67",
+        "172.67.136.13"
+      ]
+    }
+  },
+  "fingerprint_posts": [
+    {
+      "agent": "Chrome",
+      "timestamp": "2026-01-27T23:05:40.196368+00:00",
+      "request_body_size": 8023,
+      "request_body_sha256": "713757395cb4bdc2f6786551ee10a32d465b53315fed9a4a1e03b8053506daf0",
+      "system_platform": "Win32",
+      "hardware_concurrency": 12,
+      "webgl_renderer": "ANGLE (AMD, AMD Radeon R9 200 Series (0x0000679A) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fingerprint_field_count": 12
+    },
+    {
+      "agent": "Edge",
+      "timestamp": "2026-01-27T23:05:47.462791+00:00",
+      "request_body_size": 7975,
+      "request_body_sha256": "2049fb3664b6b96eb36623732dfc5a01de8bc1f73e1adf5be6645b872cfd5063",
+      "system_platform": "Win32",
+      "hardware_concurrency": 12,
+      "webgl_renderer": "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fingerprint_field_count": 12
+    }
+  ],
+  "tests": {
+    "focused": "25 passed (malware-family + NetSupport + Havoc + Sliver regression)",
+    "malware_family": "4 passed",
+    "coverage": "endpoint/query shape, nested fingerprint JSON, campaign summary, token redaction, query-free export filenames, per-request timestamp mapping, negative endpoint control, handoff generation"
+  },
+  "caveats": [
+    "The detector labels Lumma/fake-update attribution as a candidate; it does not treat endpoint shape alone as proof of malware family",
+    "The public report calls the family Lumma Stealer with high confidence, but MacDFIR preserves chain-building evidence and asks the analyst to correlate download/dropper, process telemetry and subsequent C2",
+    "Encrypted TLS payload content is not claimed; DNS/TLS metadata and HTTP plaintext are reported separately",
+    "whitepepper.su is observed as the HTTP Host for the direct-IP /api/set_agent traffic even though the public report emphasizes the two Cloudflare-fronted domains"
+  ]
+}

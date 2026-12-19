@@ -1,33 +1,33 @@
 # 公开取证题库索引摘要
 
-- 索引条目：67728
-- 题目/挑战单元：71830
-- 比赛/组织数：4013
-- 附件文件数：8763074
-- 附件体量：2799.34 GiB
-- 仅外链附件的挑战：5711
+- 索引条目：68305
+- 题目/挑战单元：72407
+- 比赛/组织数：4026
+- 附件文件数：8764311
+- 附件体量：2799.45 GiB
+- 仅外链附件的挑战：6039
 
 ## 题型覆盖
 
 | 题型 | 挑战数 |
 |---|---:|
-| network | 32341 |
-| stego_media | 23089 |
-| server_linux | 21198 |
-| email | 20678 |
-| vehicle | 20315 |
-| memory | 19129 |
-| disk | 16829 |
-| ics_ot | 16615 |
-| encrypted_archive | 15175 |
-| program_reverse | 14572 |
-| windows | 9732 |
-| database | 7534 |
-| mobile | 7063 |
-| other | 5353 |
-| iot | 2975 |
-| cloud | 2533 |
-| macos_host | 1401 |
+| network | 32860 |
+| stego_media | 23309 |
+| server_linux | 21218 |
+| email | 20755 |
+| vehicle | 20391 |
+| memory | 19226 |
+| disk | 17044 |
+| ics_ot | 16643 |
+| encrypted_archive | 15207 |
+| program_reverse | 14694 |
+| windows | 9748 |
+| database | 7551 |
+| mobile | 7091 |
+| other | 5362 |
+| iot | 2999 |
+| cloud | 2534 |
+| macos_host | 1403 |
 | drone | 459 |
 
 ## 年份分布
@@ -65,29 +65,29 @@
 | 1999 | 1 |
 | 1977 | 1 |
 | 1950 | 1 |
-|  | 62335 |
+|  | 62912 |
 
 ## 主要附件格式
 
 | 格式 | 文件数 |
 |---|---:|
-| md | 1003328 |
-| png | 50697 |
-| py | 47735 |
+| md | 1004753 |
+| png | 50834 |
+| py | 47753 |
 | json | 36670 |
 | no_extension | 22015 |
-| txt | 17776 |
+| txt | 17777 |
 | ts | 11906 |
 | js | 9173 |
-| yml | 8873 |
-| sh | 6739 |
-| html | 6665 |
+| yml | 8877 |
+| sh | 6743 |
+| html | 6679 |
 | zip | 5255 |
 | rs | 4898 |
+| jpg | 3926 |
 | webp | 3835 |
 | php | 3728 |
-| jpg | 3631 |
-| pdf | 3135 |
+| pdf | 3146 |
 | yaml | 3015 |
 | tsx | 2996 |
 | toml | 2899 |
@@ -108,6 +108,7 @@
 |---|---:|
 | HACKER2025998__CTF-review-2026 | 500 |
 | Prajwal0003__inctf-finals-toolkit | 500 |
+| trungdullc__01noobHacker | 500 |
 | GitHub Public DFIR/CTF Repositories | 473 |
 | snchakri__zerosecurectf_challenges | 468 |
 | hackerdogs-ai__hd-mcpservers-docker | 402 |
@@ -135,4 +136,3 @@
 | ffffffff0x__1earn | 268 |
 | setyanoegraha__hackmyvm-writeups | 257 |
 | I-am-p0wer__CTF-Writeups | 234 |
-| OwlRC__tryhackme-learning-notes | 221 |
