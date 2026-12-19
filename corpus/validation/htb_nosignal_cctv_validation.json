@@ -1,0 +1,8 @@
+{
+  "validated_locally": true,
+  "source_writeup": "bran-dot-flake/NoSignal-Hack-The-Box-Writeup",
+  "fixture": "synthetic CCTV PCAP containing two ISAPI UserCheck attempts, RTSP DESCRIBE/401 Digest challenge and 30 RTP packets",
+  "recovered_evidence": "credential-guessing transition, successful username, exact controlled passwords, RTSP CAM2 digest realm and RTP stream summary",
+  "manual_continuation": "rows preserve endpoints, packet indices, stream offsets, timestamps and controlled credential export path so an analyst can reconstruct scan → exploit → stream interruption manually",
+  "limitations": "does not decode RTP video codec payloads or prove reboot causality; correlate /ISAPI/System/reboot and RTP time gaps manually"
+}

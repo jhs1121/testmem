@@ -5842,6 +5842,172 @@ def analyze_tds_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], lis
             secrets.extend(local_secrets)
     return rows, secrets
 
+# ----- CCTV / RTSP / Hikvision ISAPI forensic extraction -----
+
+def analyze_cctv_isapi_transactions(transactions: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    controlled: list[dict[str, Any]] = []
+    attempts: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for tx in transactions:
+        path = str(tx.get("path") or "")
+        if "/isapi/security/usercheck" not in path.lower() or str(tx.get("method") or "").upper() != "POST":
+            continue
+        body = str(tx.get("request_body_preview") or "")
+        username_match = re.search(r"<userName>(.*?)</userName>", body, re.I | re.S)
+        password_match = re.search(r"<password>(.*?)</password>", body, re.I | re.S)
+        username = username_match.group(1).strip() if username_match else ""
+        password = password_match.group(1).strip() if password_match else ""
+        status = str(tx.get("status") or "")
+        row = {
+            "kind": "hikvision_isapi_login_attempt",
+            "timestamp": tx.get("timestamp", ""),
+            "src": tx.get("src", ""),
+            "dst": tx.get("dst", ""),
+            "path": path,
+            "username": username,
+            "password_masked": password[:1] + "…" + password[-1:] if len(password) > 2 else "…" if password else "",
+            "password_length": len(password),
+            "password_sha256": hashlib.sha256(password.encode()).hexdigest() if password else "",
+            "http_status": status,
+            "success": status.startswith("2"),
+            "packet_index_start": tx.get("packet_index_start", ""),
+            "manual_next_step": "Hikvision ISAPI UserCheck XML credential attempt. Exact password is in the chmod-600 controlled CCTV export; correlate the ordered 403→200 transition with subsequent ISAPI status/stream/reboot requests before attribution.",
+        }
+        rows.append(row)
+        if password:
+            controlled.append({"timestamp": row["timestamp"], "src": row["src"], "dst": row["dst"], "username": username, "password": password, "http_status": status, "path": path})
+        attempts[(str(tx.get("src") or ""), str(tx.get("dst") or ""))].append(row)
+    for (src, dst), items in attempts.items():
+        success = next((row for row in items if row.get("success")), None)
+        if len(items) >= 3 or success:
+            rows.append({
+                "kind": "hikvision_isapi_credential_guessing_pattern",
+                "timestamp": items[0].get("timestamp", ""),
+                "src": src,
+                "dst": dst,
+                "attempt_count": len(items),
+                "usernames": sorted({row.get("username", "") for row in items if row.get("username")}),
+                "first_success_timestamp": success.get("timestamp", "") if success else "",
+                "successful_username": success.get("username", "") if success else "",
+                "answer_candidate": success.get("username", "") if success else "",
+                "manual_next_step": "Repeated UserCheck attempts and/or a 2xx response are strong CCTV credential-guessing evidence. Exact successful password remains controlled; inspect adjacent /ISAPI/System/status, /Streaming/channels and /System/reboot requests for post-authentication actions.",
+            })
+    return rows, controlled
+
+
+def scan_rtsp_stream(data: bytes, src: str, sport: Any, dst: str, dport: Any, timestamp: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    text = data[:256 * 1024].decode("latin1", "replace")
+    for match in re.finditer(r"(?im)^((?:OPTIONS|DESCRIBE|SETUP|PLAY|PAUSE|TEARDOWN|GET_PARAMETER|SET_PARAMETER)\s+rtsp://[^\r\n]+|RTSP/1\.0\s+\d{3}[^\r\n]*)", text):
+        first = match.group(1).strip()
+        end = text.find("\r\n\r\n", match.end())
+        if end < 0:
+            end = min(len(text), match.end() + 2048)
+        header_block = text[match.start():end]
+        headers = {}
+        for line in header_block.splitlines()[1:]:
+            if ":" in line:
+                key, value = line.split(":", 1)
+                headers[key.strip().lower()] = value.strip()
+        row = {
+            "kind": "rtsp_message",
+            "timestamp": timestamp,
+            "src": src,
+            "sport": sport,
+            "dst": dst,
+            "dport": dport,
+            "first_line": first[:1000],
+            "stream_offset": match.start(),
+            "manual_next_step": "RTSP control-plane message carved from reassembled TCP. Validate CSeq pairing and camera timestamps; digest response values prove authentication exchange, not the plaintext password.",
+        }
+        if first.upper().startswith("RTSP/1.0"):
+            parts = first.split(None, 2)
+            row["message_type"] = "response"
+            row["status_code"] = parts[1] if len(parts) > 1 else ""
+        else:
+            row["message_type"] = "request"
+            row["method"] = first.split(None, 1)[0].upper()
+            row["rtsp_uri"] = first.split(None, 2)[1] if len(first.split(None, 2)) > 1 else ""
+        auth = headers.get("www-authenticate", "")
+        if auth:
+            row["auth_scheme"] = auth.split(None, 1)[0]
+            row["digest_realm"] = (re.search(r'realm="([^"]+)"', auth, re.I) or [None, ""])[1]
+            row["digest_nonce_sha256"] = hashlib.sha256(((re.search(r'nonce="([^"]+)"', auth, re.I) or [None, ""])[1]).encode()).hexdigest() if 'nonce=' in auth.lower() else ""
+            row["digest_qop"] = (re.search(r'qop="?([^",\s]+)"?', auth, re.I) or [None, ""])[1]
+        authorization = headers.get("authorization", "")
+        if authorization.lower().startswith("digest"):
+            row["digest_username"] = (re.search(r'username="([^"]+)"', authorization, re.I) or [None, ""])[1]
+            row["digest_uri"] = (re.search(r'uri="([^"]+)"', authorization, re.I) or [None, ""])[1]
+            row["digest_response_sha256"] = hashlib.sha256(((re.search(r'response="([^"]+)"', authorization, re.I) or [None, ""])[1]).encode()).hexdigest()
+            row["kind"] = "rtsp_digest_auth"
+        rows.append(row)
+        if len(rows) >= 300:
+            break
+    return rows
+
+
+def analyze_rtsp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for key, directions in streams.items():
+        ports = {int(key[1] or 0), int(key[3] or 0)} if len(key) >= 4 else set()
+        if 554 not in ports and 8554 not in ports:
+            continue
+        for direction, segments in directions.items():
+            data, truncated = assemble_segments(segments)
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            timestamp = min((str(item.get("timestamp", "")) for item in segments), default="")
+            local = scan_rtsp_stream(data, src, sport, dst, dport, timestamp)
+            for row in local:
+                row["stream_truncated"] = bool(truncated)
+            rows.extend(local)
+    return rows
+
+
+def analyze_rtp_udp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
+    for key, directions in streams.items():
+        for direction, segments in directions.items():
+            src, sport, dst, dport = direction if len(direction) == 4 else ("", "", "", "")
+            for segment in segments[:200000]:
+                payload = bytes(segment.get("payload") or b"")
+                if len(payload) < 12 or payload[0] >> 6 != 2:
+                    continue
+                payload_type = payload[1] & 0x7F
+                sequence = int.from_bytes(payload[2:4], "big")
+                rtp_timestamp = int.from_bytes(payload[4:8], "big")
+                ssrc = int.from_bytes(payload[8:12], "big")
+                if payload_type not in {0, 8, 26, 33, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127}:
+                    continue
+                groups[(src, sport, dst, dport, ssrc, payload_type)].append({"sequence": sequence, "rtp_timestamp": rtp_timestamp, "timestamp": segment.get("timestamp", ""), "packet_index": segment.get("index", ""), "size": len(payload)})
+    for (src, sport, dst, dport, ssrc, payload_type), packets in groups.items():
+        if len(packets) < 20:
+            continue
+        sequences = sorted(int(item["sequence"]) for item in packets)
+        missing = 0
+        for before, after in zip(sequences, sequences[1:]):
+            gap = (after - before - 1) & 0xFFFF
+            if gap < 32768:
+                missing += gap
+        timestamps = [str(item.get("timestamp", "")) for item in packets if item.get("timestamp")]
+        rows.append({
+            "kind": "rtp_media_stream_summary",
+            "src": src,
+            "sport": sport,
+            "dst": dst,
+            "dport": dport,
+            "ssrc_hex": f"{ssrc:08x}",
+            "payload_type": payload_type,
+            "packet_count": len(packets),
+            "estimated_missing_sequence_count": missing,
+            "first_timestamp": min(timestamps) if timestamps else "",
+            "last_timestamp": max(timestamps) if timestamps else "",
+            "first_packet_index": min((int(item["packet_index"]) for item in packets if str(item.get("packet_index", "")).isdigit()), default=""),
+            "last_packet_index": max((int(item["packet_index"]) for item in packets if str(item.get("packet_index", "")).isdigit()), default=""),
+            "manual_next_step": "RTP stream metadata only. Use packet indices/time gaps and compare camera reboot/control events to assess stream interruption; payload codec recovery requires codec-specific depacketization and is not claimed here.",
+        })
+    return rows
+
 
 def main() -> int:
     if len(sys.argv) != 3:
@@ -6865,6 +7031,19 @@ def main() -> int:
             preview = str(row.get("sql_text_preview", ""))
             if any(token in preview.lower() for token in ("xp_cmdshell", "select ", "insert ", "update ", "delete ", "exec_as_login", "impersonate")):
                 indicators.append({"timestamp": row.get("timestamp", ""), "type": "mssql_sql_batch_observed", "severity": "high" if "xp_cmdshell" in preview.lower() or "impersonate" in preview.lower() else "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": preview[:500], "evidence": "TDS SQL batch plaintext"})
+    cctv_rows, cctv_controlled = analyze_cctv_isapi_transactions(transactions)
+    cctv_rows.extend(analyze_rtsp_streams(tcp_streams))
+    cctv_rows.extend(analyze_rtp_udp_streams(udp_streams))
+    if cctv_controlled:
+        controlled = output_dir / "cctv_credentials_controlled.json"
+        controlled.write_text(json.dumps(cctv_controlled, ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled.chmod(0o600)
+    write_jsonl(output_dir / "network_cctv_iot.jsonl", cctv_rows)
+    for row in cctv_rows:
+        if row.get("kind") == "hikvision_isapi_credential_guessing_pattern":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "cctv_isapi_credential_guessing", "severity": "critical" if row.get("successful_username") else "high", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("successful_username", ""), "evidence": f"{row.get('attempt_count', 0)} ISAPI UserCheck attempts"})
+        elif row.get("kind") == "rtsp_digest_auth":
+            indicators.append({"timestamp": row.get("timestamp", ""), "type": "rtsp_digest_authentication", "severity": "medium", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("digest_username", ""), "evidence": row.get("first_line", "")[:300]})
     dcerpc_rows = analyze_dcerpc_streams(tcp_streams)
     write_jsonl(output_dir / "network_dcerpc.jsonl", dcerpc_rows)
     for row in dcerpc_rows:
