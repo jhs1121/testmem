@@ -1,0 +1,12 @@
+{
+  "validated_locally": true,
+  "scenario": "synthetic raw ext4 image generated with mke2fs, 170 synthetic regular inodes, 160 HMAC-permuted crtime-extra carriers",
+  "scheme": "Chronoglyph v1 as documented in the public CryoVault Finals writeup",
+  "verified_tags": 160,
+  "payload_bytes": 200,
+  "payload_authentication": "HMAC-SHA256 over first 168 bytes validated using raw ext4 UUID",
+  "inner_region_exported": true,
+  "secret_handling": "passphrase length and SHA256 recorded; plaintext passphrase not printed in handoff or rows, though raw evidence-derived payload is exported for authorized manual analysis",
+  "manual_continuation": "ext4_inode_crtime_rows.jsonl preserves inode offsets/raw crtime extras; ext4_unallocated_blocks.bin is exported for manual deleted zlib/git object carving; chronoglyph_payload.bin and chronoglyph_inner_region.bin preserve exact intermediates",
+  "limitations": "LUKS volumes are exported but not automatically opened; depth>0 extent trees are not yet decoded; very large images are capped rather than fully memory-mapped"
+}

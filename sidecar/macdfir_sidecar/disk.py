@@ -15,6 +15,7 @@ from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
 from .evidence import get_evidence
+from .ext4_forensics import looks_like_ext4_image, scan_ext4_image
 from .jobs import create_job, update_job
 from .toolchain import install_marker, load_manifests, venv_python
 
@@ -599,6 +600,13 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
     except Exception as exc:
         qnxprobe_result = {"attempted": True, "rows": 0, "volume_count": 0, "errors": [str(exc)[:500]]}
 
+    ext4_summary: dict[str, Any] | None = None
+    try:
+        if looks_like_ext4_image(analysis_path):
+            ext4_summary = scan_ext4_image(analysis_path, output_dir / "ext4_forensics")
+    except Exception as exc:
+        ext4_summary = {"status": "failed", "error": str(exc)[:500]}
+
     files_path = output_dir / "disk_files.jsonl"
     with files_path.open("w", encoding="utf-8") as handle:
         for row in rows:
@@ -618,6 +626,14 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         artifact_rows.extend([
             ("disk_qnxprobe_volumes", "qnxprobe Filesystem Volumes", Path(qnxprobe_result.get("volumes_path") or output_dir / "qnxprobe_volumes.jsonl"), int(qnxprobe_result.get("volume_count") or 0), "qnxprobe"),
             ("disk_qnxprobe_files", "qnxprobe Extracted Files", Path(qnxprobe_result.get("files_path") or output_dir / "qnxprobe_files.jsonl"), int(qnxprobe_result.get("rows") or 0), "qnxprobe"),
+        ])
+    if ext4_summary and ext4_summary.get("status") == "completed":
+        ext4_dir = output_dir / "ext4_forensics"
+        artifact_rows.extend([
+            ("ext4_inode_crtime", "ext4 Inode/crtime Forensics", ext4_dir / "ext4_inode_crtime_rows.jsonl", int(ext4_summary.get("inodes_indexed") or 0), "ext4-forensics"),
+            ("ext4_crtime_covert_channel", "ext4 crtime Covert Channel", ext4_dir / "ext4_crtime_covert_channel.jsonl", int(ext4_summary.get("chronoglyph_rows") or 0), "ext4-forensics"),
+            ("ext4_unallocated_carved_objects", "ext4 Unallocated zlib/git Object Carving", ext4_dir / "ext4_unallocated_carved_objects.jsonl", int(ext4_summary.get("unallocated_carved_objects") or 0), "ext4-forensics"),
+            ("analyst_handoff", "ext4 Analyst Handoff", ext4_dir / "ext4_analyst_handoff.md", 1, "ext4-forensics"),
         ])
     for artifact_type, name, path, count, parser in artifact_rows:
         cur = conn.execute(
@@ -642,6 +658,7 @@ def scan_disk_image(case_path: str, evidence_id: int, timeout: int = 1800, max_r
         "output_dir": str(output_dir),
         "conversion": conversion,
         "qnxprobe": qnxprobe_result,
+        "ext4_forensics": ext4_summary,
     }
     update_job(conn, job_id, status=status, progress=100, message=f"完成，{len(rows)} 个文件系统条目" if status == "completed" else "磁盘扫描失败", result=result, error="; ".join(errors)[-2000:] if errors else None)
     audit(conn, "disk.scan", {"job_id": job_id, "rows": len(rows), "partitions": len(partition_results), "errors": len(errors), "qnxprobe_rows": qnxprobe_result.get("rows", 0)})
