@@ -1,0 +1,7 @@
+{
+  "validated_locally": true,
+  "source_writeup": "ctfplayground/GCSB-2026 forensics/COMfortable Exfiltration",
+  "fixture": "synthetic Volatility svcscan/hashdump rows matching documented Microsoft Updater service and m.thorne hash semantics",
+  "recovered_evidence": "suspicious service executable path and controlled NT hash handoff",
+  "limitations": "does not yet automatically chain cracked local password into DPAPI masterkey, Chromium os_crypt and Login Data decryption; scripts/dpapi_decrypt.py remains the controlled manual continuation path. COM CLSID/.NET reverse engineering remains static-analysis manual handoff."
+}

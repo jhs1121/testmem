@@ -390,14 +390,144 @@ def run_profile(case_path: str, evidence_id: int, profile: str, timeout_per_plug
         results.append({"plugin": plugin, **result})
     completed = sum(1 for item in results if item.get("status") == "completed")
     failed = len(results) - completed
+    semantic_result = {}
+    if profile == "windows_quick":
+        try:
+            semantic_result = write_windows_memory_semantics(case_path, results)
+        except Exception as exc:
+            semantic_result = {"error": str(exc)[:500]}
     return {
         "profile": profile,
+        "memory_semantics": semantic_result,
         "detected_banner": detected_banner,
         "total": len(results),
         "completed": completed,
         "failed": failed,
         "results": results,
     }
+
+def row_value(row: dict[str, Any], *names: str) -> str:
+    lowered = {str(key).lower().replace(" ", "").replace("_", ""): value for key, value in row.items()}
+    for name in names:
+        key = name.lower().replace(" ", "").replace("_", "")
+        value = lowered.get(key)
+        if value not in (None, "", "N/A"):
+            return str(value)
+    return ""
+
+
+def analyze_windows_memory_semantics(case_root: Path, plugin_rows: dict[str, list[dict[str, Any]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows: list[dict[str, Any]] = []
+    controlled: list[dict[str, Any]] = []
+    for svc in plugin_rows.get("windows.svcscan.SvcScan", []):
+        name = row_value(svc, "Name")
+        display = row_value(svc, "Display", "DisplayName") or name
+        binary = row_value(svc, "Binary", "BinaryRegistry", "Binary (Registry)")
+        state = row_value(svc, "State")
+        start = row_value(svc, "Start")
+        normalized = binary.strip('"').replace("/", "\\").lower()
+        microsoftish = "microsoft" in (name + " " + display).lower()
+        trusted_location = any(token in normalized for token in ("\\windows\\system32\\", "\\windows\\syswow64\\", "\\program files", "\\systemroot\\system32\\"))
+        suspicious_location = any(token in normalized for token in ("\\temp\\", "\\tmp\\", "\\appdata\\", "\\users\\public\\", "\\programdata\\", "\\recycler", "\\$recycle.bin")) or (microsoftish and not trusted_location)
+        random_name = bool(re.fullmatch(r"[a-z0-9]{8,16}", name.lower())) and not microsoftish
+        if suspicious_location or random_name:
+            rows.append({
+                "kind": "memory_suspicious_windows_service",
+                "severity": "critical" if microsoftish and suspicious_location else "high",
+                "service_name": name,
+                "display_name": display,
+                "binary_path": binary.strip('"'),
+                "state": state,
+                "start_type": start,
+                "microsoft_impersonation_hint": microsoftish,
+                "untrusted_path_hint": suspicious_location,
+                "answer_candidate": binary.strip('"'),
+                "manual_next_step": "Service executable path extracted from memory svcscan. Correlate service name with registry Services keys, process owner, file timestamp and dumped binary hash; memory presence alone does not prove autostart success.",
+            })
+    hash_rows = plugin_rows.get("windows.registry.hashdump.Hashdump", [])
+    targets: dict[str, dict[str, str]] = {}
+    for item in hash_rows:
+        user = row_value(item, "User", "Username", "Name")
+        rid = row_value(item, "rid", "RID")
+        nthash = row_value(item, "nthash", "NT hash", "NTLM", "Hash").lower()
+        if user and re.fullmatch(r"[0-9a-f]{32}", nthash) and nthash != "31d6cfe0d16ae931b73c59d7e0c089c0":
+            targets[nthash] = {"user": user, "rid": rid}
+            rows.append({
+                "kind": "memory_ntlm_hash_credential",
+                "severity": "high",
+                "username": user,
+                "rid": rid,
+                "nt_hash_sha256": hashlib.sha256(nthash.encode()).hexdigest(),
+                "nt_hash_masked": nthash[:4] + "…" + nthash[-4:],
+                "manual_next_step": "NT hash recovered from memory hashdump. Exact hash is in controlled export; use authorized offline cracking/pass-the-hash workflows and correlate user SID/RID before use.",
+            })
+            controlled.append({"record_type": "memory_ntlm_hash", "username": user, "rid": rid, "nt_hash": nthash})
+    if targets:
+        try:
+            from .ad_forensics import nt_hash
+        except Exception:
+            nt_hash = None
+        wordlist = Path.home() / ".macdfir/toolchain/binaries/rockyou-wordlist/rockyou.txt"
+        if nt_hash is not None and wordlist.is_file():
+            remaining = set(targets)
+            try:
+                with wordlist.open("rb") as handle:
+                    for index, raw in enumerate(handle, 1):
+                        if index > 100000 or not remaining:
+                            break
+                        candidate = raw.rstrip(b"\r\n")
+                        if not candidate or len(candidate) > 128:
+                            continue
+                        digest = nt_hash(candidate.decode("latin1", "ignore")).hex()
+                        if digest in remaining:
+                            remaining.remove(digest)
+                            info = targets[digest]
+                            controlled.append({"record_type": "memory_cracked_ntlm_password", "username": info["user"], "rid": info["rid"], "password": candidate.decode("latin1"), "recovery_method": "rockyou first 100000 candidates"})
+                            rows.append({
+                                "kind": "memory_ntlm_weak_password_recovered",
+                                "severity": "critical",
+                                "username": info["user"],
+                                "rid": info["rid"],
+                                "password_masked": (candidate.decode("latin1")[:1] + "…" + candidate.decode("latin1")[-1:]),
+                                "answer_candidate": info["user"],
+                                "manual_next_step": "Weak plaintext password recovered using a bounded first-pass dictionary. Exact plaintext is only in chmod-600 controlled export; use it to unlock DPAPI/browser evidence manually or through controlled tooling.",
+                            })
+            except OSError:
+                pass
+    return rows, controlled
+
+
+def write_windows_memory_semantics(case_path: str, plugin_results: list[dict[str, Any]]) -> dict[str, Any]:
+    root = Path(case_path).expanduser().resolve()
+    plugin_rows: dict[str, list[dict[str, Any]]] = {}
+    for result in plugin_results:
+        if result.get("status") != "completed" or not result.get("storage_path"):
+            continue
+        path = Path(str(result["storage_path"]))
+        if not path.exists():
+            continue
+        try:
+            plugin_rows[str(result.get("plugin") or "")] = [json.loads(line) for line in path.open(encoding="utf-8", errors="replace") if line.strip()]
+        except Exception:
+            continue
+    rows, controlled = analyze_windows_memory_semantics(root, plugin_rows)
+    if not rows and not controlled:
+        return {"rows": 0}
+    output_dir = root / "artifacts" / "memory_windows_semantics"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rows_path = output_dir / "windows_memory_semantics.jsonl"
+    with rows_path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    if controlled:
+        controlled_path = output_dir / "memory_credentials_controlled.json"
+        controlled_path.write_text(json.dumps(controlled, ensure_ascii=False, indent=2), encoding="utf-8")
+        controlled_path.chmod(0o600)
+    conn = connect(case_path)
+    case_id = get_case_id(conn)
+    cur = conn.execute("INSERT INTO artifacts(case_id,evidence_id,job_id,artifact_type,parser,name,row_count,storage_path,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)", (case_id, None, None, "memory_semantic_analysis", "volatility3-derived", "Windows Memory Service/Credential Semantics", len(rows), str(rows_path), utc_now(), json.dumps({"controlled_secret_export": str(output_dir / "memory_credentials_controlled.json") if controlled else ""}, ensure_ascii=False)))
+    conn.commit()
+    return {"rows": len(rows), "artifact_id": int(cur.lastrowid), "storage_path": str(rows_path), "controlled_secrets": len(controlled)}
 
 
 def artifact_rows(case_path: str, evidence_id: int | None = None, limit: int = 100, artifact_id: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
