@@ -7403,6 +7403,95 @@ def analyze_blockchain_rpc_resolver_behavior(transactions: list[dict[str, Any]],
     return rows
 
 
+def analyze_stealer_email_exfiltration(email_rows: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Parse stealer SMTP-exfiltration emails into victim fingerprints and
+    credential artifacts.
+
+    AgentTesla-class stealers exfiltrate victim data over victim-initiated
+    SMTP with quoted-printable bodies listing PC name, client IP/geolocation
+    and 'Recovered From: / URL: / E-Mail: / PSWD:' credential blocks. Parsing
+    is passive decoding of captured content. Recovered passwords are never
+    stored in plaintext: rows carry sha256 fingerprints, length and character
+    classes so analysts can validate or crack offline.
+    """
+    rows: list[dict[str, Any]] = []
+    import quopri
+    for row in email_rows:
+        if str(row.get("protocol", "")).upper() != "SMTP":
+            continue
+        body_raw = str(row.get("body_preview") or "")
+        subject = str(row.get("subject") or "")
+        try:
+            # strip QP soft line breaks that survived preview capture, then decode
+            body_raw = re.sub(r"=\r?\n", "", body_raw)
+            body = quopri.decodestring(body_raw.encode("utf-8", "replace")).decode("utf-8", "replace")
+        except Exception:
+            body = body_raw
+        stealer_markers = [m for m in ("PC Name:", "Recovered From:", "PSWD:", "Stub Version", "Client IP:", "UserName:", "ComputerName") if m in body or m in subject]
+        if len(stealer_markers) < 2 and "Recovered From:" not in body:
+            continue
+        fingerprint: dict[str, str] = {}
+        for label, key in (("PC Name:", "pc_name"), ("ComputerName", "pc_name"), ("Client IP:", "client_ip"), ("Country Name:", "country"), ("City:", "city"), ("TimeZone:", "timezone"), ("Stub Version:", "stub_version"), ("UserName:", "username"), ("Date and Time:", "victim_local_time")):
+            match = re.search(re.escape(label) + r"\s*([^\r\n]+)", body)
+            if match:
+                fingerprint[key] = match.group(1).strip()[:100]
+        credentials: list[dict[str, Any]] = []
+        blocks = re.split(r"Recovered From:\s*", body)
+        for block in blocks[1:]:
+            source = block.splitlines()[0].strip()[:60] if block.splitlines() else ""
+            url_match = re.search(r"URL:\s*([^\r\n]+)", block)
+            mail_match = re.search(r"(?:E-Mail|Email|User ?Name|Login):\s*([^\r\n]+)", block)
+            pass_match = re.search(r"(?:PSWD|Password|Pass):\s*([^\r\n]+)", block)
+            password = pass_match.group(1).strip() if pass_match else ""
+            entry: dict[str, Any] = {
+                "recovered_from": source,
+                "url": url_match.group(1).strip()[:200] if url_match else "",
+                "username_or_email": mail_match.group(1).strip()[:200] if mail_match else "",
+                "password_present": bool(password),
+            }
+            if password:
+                entry["password_sha256"] = hashlib.sha256(password.encode()).hexdigest()
+                entry["password_length"] = len(password)
+                entry["password_charset"] = "".join(sorted(set(
+                    "U" if c.isupper() else "l" if c.islower() else "d" if c.isdigit() else "s" for c in password
+                )))
+            credentials.append(entry)
+        rows.append({
+            "kind": "stealer_smtp_exfiltration_email",
+            "severity": "critical",
+            "timestamp": row.get("timestamp", ""),
+            "src": row.get("src", ""),
+            "dst": row.get("dst", ""),
+            "dport": row.get("dport", ""),
+            "mail_from": row.get("mail_from", ""),
+            "rcpt_to": row.get("rcpt_to", ""),
+            "subject": subject[:200],
+            "victim_fingerprint": fingerprint,
+            "stealer_markers": stealer_markers,
+            "recovered_credentials": credentials,
+            "credential_count": len(credentials),
+            "exfil_recipient_freemail": bool(re.search(r"@(gmail|outlook|hotmail|yahoo|protonmail|proton)\.", str(row.get("rcpt_to", "")), re.IGNORECASE)),
+            "answer_candidate": f"stealer SMTP exfil {row.get('src')}->{row.get('rcpt_to')}" + (f" pc {fingerprint.get('pc_name')}" if fingerprint.get("pc_name") else ""),
+            "manual_next_step": "Victim-initiated SMTP carrying host-fingerprint subjects and Recovered-From credential blocks is stealer exfiltration. Passwords are fingerprinted (sha256 + length + charset), never stored plaintext; the full exported email in network_email_messages retains exact content for legal-authorization-dependent recovery. The recipient mailbox is the primary attribution pivot.",
+        })
+    if rows:
+        handoff_dir = output_dir / "smtp_exfil_handoff"
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+        lines = ["# Stealer SMTP exfiltration handoff", ""]
+        for index, row in enumerate(rows, 1):
+            evidence_path = handoff_dir / f"exfil_{index:02d}_{row['src'].replace('.', '_')}.json"
+            evidence_path.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
+            row["evidence_export"] = str(evidence_path)
+            lines.append(f"- `{row['timestamp']}` `{row['src']}` -> `{row['rcpt_to']}` subject `{row['subject'][:80]}` credentials {row['credential_count']}")
+        lines.append("")
+        lines.append("Credential passwords are sha256-fingerprinted in JSON rows. The original email rows in network_email_messages.jsonl keep exact body content; handle per engagement authorization.")
+        handoff_path.write_text("\n".join(lines), encoding="utf-8")
+        for row in rows:
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 def analyze_clickfix_panel_chains(transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
     """Correlate ClickFix/fake-update telemetry, stealer bot-panel tasking and
     exfil endpoints across HTTP transactions.
@@ -15386,6 +15475,10 @@ def main() -> int:
     write_jsonl(output_dir / "network_decoded_payloads.jsonl", decoded_rows)
     stream_stats["attack_indicators"] = len(indicators)
     write_jsonl(output_dir / "network_email_messages.jsonl", smtp_rows)
+    smtp_exfil_rows = analyze_stealer_email_exfiltration(smtp_rows, output_dir)
+    write_jsonl(output_dir / "network_stealer_smtp_exfil.jsonl", smtp_exfil_rows)
+    for row in smtp_exfil_rows[:20]:
+        indicators.append({"timestamp": row.get("timestamp", ""), "type": "stealer_smtp_exfiltration_email", "severity": "critical", "src": row.get("src", ""), "dst": row.get("dst", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('credential_count')} credential blocks; recipient {row.get('rcpt_to')}; pc {row.get('victim_fingerprint', {}).get('pc_name')}", "manual_next_step": row.get("manual_next_step", "")})
     write_jsonl(output_dir / "network_identity_records.jsonl", identity_rows)
     write_jsonl(output_dir / "network_ntlm_credentials.jsonl", ntlm_rows)
     stream_stats["ics_protocol_events"] = len(ics_rows)

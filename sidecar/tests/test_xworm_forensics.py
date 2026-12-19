@@ -520,3 +520,32 @@ def test_clickfix_exfil_stats_harvesting(tmp_path):
     assert row["exfil_batch_types"] == ["MainPassword"]
     assert row["exfil_total_items_confirmed"] == 12
     assert "aaaa" not in str(row.get("panel_bearer_token_sha256"))
+
+
+def test_stealer_smtp_exfil_detection(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_stealer_email_exfiltration
+    body = "PW | user1 | x=0D=0APC Name:DESKTOP-LAB=0D=0AClient IP: 1.2.3.4=0D=0AStub Version: 4.4=0D=0ARecovered From: Outlook=0D=0AURL: mail.evil.net=0D=0AE-Mail: victim@evil.net=0D=0APSWD: SecretPass123=0D=0A"
+    rows = analyze_stealer_email_exfiltration([{
+        "timestamp": "2026-01-01T00:00:00Z", "src": "10.0.0.5", "dst": "5.6.7.8", "dport": 587, "protocol": "SMTP",
+        "mail_from": "info@x.com", "rcpt_to": "attacker@gmail.com", "subject": "Pc Name: user1", "body_preview": body,
+    }], tmp_path)
+    assert rows
+    row = rows[0]
+    assert row["severity"] == "critical"
+    assert row["victim_fingerprint"]["pc_name"] == "DESKTOP-LAB"
+    assert row["credential_count"] == 1
+    cred = row["recovered_credentials"][0]
+    assert cred["username_or_email"] == "victim@evil.net"
+    assert cred["password_present"] is True
+    assert "SecretPass123" not in json.dumps(row)
+    assert cred["password_length"] == len("SecretPass123")
+    assert row["exfil_recipient_freemail"] is True
+
+
+def test_stealer_smtp_negative_normal_email(tmp_path):
+    from macdfir_sidecar.network_worker import analyze_stealer_email_exfiltration
+    rows = analyze_stealer_email_exfiltration([{
+        "timestamp": "2026-01-01T00:00:00Z", "src": "10.0.0.5", "dst": "5.6.7.8", "dport": 587, "protocol": "SMTP",
+        "mail_from": "a@x.com", "rcpt_to": "b@y.com", "subject": "hello", "body_preview": "ordinary body",
+    }], tmp_path)
+    assert rows == []

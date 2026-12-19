@@ -1,0 +1,17 @@
+{
+  "case": "MTA 2025-05-27 VIP Recovery stealer SMTP exfiltration",
+  "validated_at": "2026-12-19",
+  "results": {
+    "stealer_smtp_exfiltration_email": {
+      "victim": "10.5.27.101",
+      "recipient": "phinametics247@gmail.com",
+      "subject": "Pc Name: user1 | / VIP Recovery \\",
+      "victim_fingerprint": {"pc_name": "DESKTOP-WIN11", "city": "Brownsville", "country": "United States", "stub_version": "4.4"},
+      "recovered_credential_structure": {"recovered_from": "Outlook", "url": "mail.who-r-u-2-me.net", "username_or_email": "robert.deniro@who-r-u-2-me.net", "password_sha256_only": true},
+      "freemail_recipient": true,
+      "severity": "critical"
+    },
+    "documented_match": "subject line, recipient and stub version match MTA IOC notes exactly",
+    "secrets_policy": "plaintext passwords never stored in rows; sha256+length+charset fingerprints only"
+  }
+}

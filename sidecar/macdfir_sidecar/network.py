@@ -47,6 +47,7 @@ OUTPUT_TABLES = {
     "network_xor_stream_candidates.jsonl": "network_xor_stream_candidates",
     "network_blockchain_rpc_resolver.jsonl": "network_blockchain_rpc_resolver",
     "network_rmm_infrastructure.jsonl": "network_rmm_infrastructure",
+    "network_stealer_smtp_exfil.jsonl": "network_stealer_smtp_exfil",
     "network_meterpreter_packets.jsonl": "network_meterpreter_packets",
     "network_email_messages.jsonl": "network_email_messages",
     "network_identity_records.jsonl": "network_identity_records",
