@@ -5205,6 +5205,17 @@ TLS12_GCM_CIPHERS = {
     0xC02F: ("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", 16, "sha256"),
     0xC030: ("TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", 32, "sha384"),
 }
+TLS12_CBC_CIPHERS = {
+    # name, key bytes, MAC bytes, MAC digest, PRF digest. TLS1.1+ records carry explicit CBC IVs.
+    0x002F: ("TLS_RSA_WITH_AES_128_CBC_SHA", 16, 20, "sha1", "sha256"),
+    0x0035: ("TLS_RSA_WITH_AES_256_CBC_SHA", 32, 20, "sha1", "sha256"),
+    0x003C: ("TLS_RSA_WITH_AES_128_CBC_SHA256", 16, 32, "sha256", "sha256"),
+    0x003D: ("TLS_RSA_WITH_AES_256_CBC_SHA256", 32, 32, "sha256", "sha256"),
+    0xC013: ("TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", 16, 20, "sha1", "sha256"),
+    0xC014: ("TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA", 32, 20, "sha1", "sha256"),
+    0xC027: ("TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256", 16, 32, "sha256", "sha256"),
+    0xC028: ("TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384", 32, 48, "sha384", "sha384"),
+}
 
 
 def tls12_keylog_entries(output_dir: Path) -> dict[bytes, bytes]:
@@ -5280,6 +5291,7 @@ def tls12_prf(secret: bytes, label: bytes, seed: bytes, length: int, digest_name
 def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     try:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     except Exception:
         return [], []
     keylogs = tls12_keylog_entries(output_dir)
@@ -5305,15 +5317,34 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
             if info.get("server_random"):
                 server_random = info["server_random"]
                 cipher_suite = int(info.get("cipher_suite") or 0)
-        if client_direction is None or not client_random or not server_random or cipher_suite not in TLS12_GCM_CIPHERS:
+        if client_direction is None or not client_random or not server_random:
             continue
-        cipher_name, key_length, digest_name = TLS12_GCM_CIPHERS[cipher_suite]
+        record_mode = ""
+        if cipher_suite in TLS12_GCM_CIPHERS:
+            record_mode = "aes-gcm"
+            cipher_name, key_length, digest_name = TLS12_GCM_CIPHERS[cipher_suite]
+        elif cipher_suite in TLS12_CBC_CIPHERS:
+            record_mode = "aes-cbc-hmac"
+            cipher_name, key_length, mac_length, mac_digest_name, digest_name = TLS12_CBC_CIPHERS[cipher_suite]
+        else:
+            continue
         master_secret = keylogs[client_random]
-        key_block = tls12_prf(master_secret, b"key expansion", server_random + client_random, key_length * 2 + 8, digest_name)
-        client_key = key_block[:key_length]
-        server_key = key_block[key_length:key_length * 2]
-        client_iv = key_block[key_length * 2:key_length * 2 + 4]
-        server_iv = key_block[key_length * 2 + 4:key_length * 2 + 8]
+        if record_mode == "aes-gcm":
+            key_block = tls12_prf(master_secret, b"key expansion", server_random + client_random, key_length * 2 + 8, digest_name)
+            client_key = key_block[:key_length]
+            server_key = key_block[key_length:key_length * 2]
+            client_iv = key_block[key_length * 2:key_length * 2 + 4]
+            server_iv = key_block[key_length * 2 + 4:key_length * 2 + 8]
+            client_mac_key = server_mac_key = b""
+        else:
+            key_block = tls12_prf(master_secret, b"key expansion", server_random + client_random, mac_length * 2 + key_length * 2 + 32, digest_name)
+            pos = 0
+            client_mac_key = key_block[pos:pos + mac_length]; pos += mac_length
+            server_mac_key = key_block[pos:pos + mac_length]; pos += mac_length
+            client_key = key_block[pos:pos + key_length]; pos += key_length
+            server_key = key_block[pos:pos + key_length]; pos += key_length
+            client_iv = key_block[pos:pos + 16]; pos += 16
+            server_iv = key_block[pos:pos + 16]
         for direction, (assembled, truncated, segments) in assembled_directions.items():
             records, record_parse_truncated = tls13_parse_records(assembled)
             encrypted_records = [record for record in records if record.get("record_type") == 23 and len(record.get("payload") or b"") >= 25]
@@ -5323,7 +5354,8 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
             role = "client" if direction == client_direction else "server"
             key = client_key if role == "client" else server_key
             static_iv = client_iv if role == "client" else server_iv
-            aead = AESGCM(key)
+            mac_key = client_mac_key if role == "client" else server_mac_key
+            aead = AESGCM(key) if record_mode == "aes-gcm" else None
             sequence = 0
             failures = 0
             plaintext_parts: list[bytes] = []
@@ -5333,26 +5365,50 @@ def analyze_tls12_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                 plaintext = None
                 selected_sequence = sequence
                 for candidate_sequence in [sequence] + [value for value in range(max(0, sequence - 2), min(sequence + 8, 256)) if value != sequence]:
-                    explicit_nonce = payload[:8]
-                    ciphertext_and_tag = payload[8:]
-                    plaintext_length = len(payload) - 8 - 16
-                    if plaintext_length < 0:
-                        continue
-                    aad = candidate_sequence.to_bytes(8, "big") + bytes([23]) + int(record.get("version") or 0x0303).to_bytes(2, "big") + plaintext_length.to_bytes(2, "big")
-                    try:
-                        plaintext = aead.decrypt(static_iv + explicit_nonce, ciphertext_and_tag, aad)
-                        selected_sequence = candidate_sequence
-                        break
-                    except Exception:
-                        continue
+                    if record_mode == "aes-gcm":
+                        explicit_nonce = payload[:8]
+                        ciphertext_and_tag = payload[8:]
+                        plaintext_length = len(payload) - 8 - 16
+                        if plaintext_length < 0:
+                            continue
+                        aad = candidate_sequence.to_bytes(8, "big") + bytes([23]) + int(record.get("version") or 0x0303).to_bytes(2, "big") + plaintext_length.to_bytes(2, "big")
+                        try:
+                            plaintext = aead.decrypt(static_iv + explicit_nonce, ciphertext_and_tag, aad)
+                            selected_sequence = candidate_sequence
+                            break
+                        except Exception:
+                            continue
+                    else:
+                        if len(payload) < 32 or (len(payload) - 16) % 16:
+                            continue
+                        try:
+                            decryptor = Cipher(algorithms.AES(key), modes.CBC(payload[:16])).decryptor()
+                            padded = decryptor.update(payload[16:]) + decryptor.finalize()
+                            padding_length = padded[-1] + 1
+                            if padding_length > len(padded) or padded[-padding_length:] != bytes([padded[-1]]) * padding_length:
+                                continue
+                            content_and_mac = padded[:-padding_length]
+                            if len(content_and_mac) < mac_length:
+                                continue
+                            fragment = content_and_mac[:-mac_length]
+                            record_mac = content_and_mac[-mac_length:]
+                            mac_input = candidate_sequence.to_bytes(8, "big") + bytes([23]) + int(record.get("version") or 0x0303).to_bytes(2, "big") + len(fragment).to_bytes(2, "big") + fragment
+                            expected_mac = hmac.new(mac_key, mac_input, mac_digest_name).digest()
+                            if not hmac.compare_digest(expected_mac, record_mac):
+                                continue
+                            plaintext = fragment
+                            selected_sequence = candidate_sequence
+                            break
+                        except Exception:
+                            continue
                 if plaintext is None:
                     failures += 1
                     continue
                 sequence = selected_sequence + 1
                 plaintext_parts.append(plaintext)
-                rows.append({"kind": "tls12_decrypted_record", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": first_timestamp, "direction_role": role, "record_ordinal": ordinal, "record_offset": record.get("offset"), "ciphertext_bytes": len(payload), "plaintext_bytes": len(plaintext), "cipher_suite": cipher_name, "cipher_suite_hex": f"0x{cipher_suite:04x}", "sequence_number": selected_sequence, "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "stream_truncated": truncated or record_parse_truncated, "connection_key": repr(connection_key), "manual_next_step": "TLS 1.2 AES-GCM record authenticated using the CLIENT_RANDOM master-secret keylog, TLS PRF key expansion, explicit nonce and record AAD. Master secrets and traffic keys are not exported. Validate handshake cipher selection, retransmissions, capture gaps and TCP reassembly before treating concatenated plaintext as a complete application stream."})
+                rows.append({"kind": "tls12_decrypted_record", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": first_timestamp, "direction_role": role, "record_ordinal": ordinal, "record_offset": record.get("offset"), "ciphertext_bytes": len(payload), "plaintext_bytes": len(plaintext), "cipher_suite": cipher_name, "cipher_suite_hex": f"0x{cipher_suite:04x}", "sequence_number": selected_sequence, "plaintext_sha256": hashlib.sha256(plaintext).hexdigest(), "stream_truncated": truncated or record_parse_truncated, "connection_key": repr(connection_key), "manual_next_step": "TLS 1.2 record authenticated using the CLIENT_RANDOM master-secret keylog, TLS PRF key expansion and the negotiated AES-GCM or CBC-HMAC record mechanism. Master secrets and traffic keys are not exported. Validate handshake cipher selection, retransmissions, capture gaps and TCP reassembly before treating concatenated plaintext as a complete application stream."})
             if failures:
-                rows.append({"kind": "tls12_decryption_gap", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "cipher_suite": cipher_name, "connection_key": repr(connection_key), "manual_next_step": "Some TLS 1.2 records did not authenticate. This may indicate capture loss, wrong CLIENT_RANDOM session matching, retransmission/reassembly ambiguity, or a cipher/mode outside the supported AES-GCM keylog path."})
+                rows.append({"kind": "tls12_decryption_gap", "protocol": "TLS1.2", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "cipher_suite": cipher_name, "connection_key": repr(connection_key), "manual_next_step": "Some TLS 1.2 records did not authenticate. This may indicate capture loss, wrong CLIENT_RANDOM session matching, retransmission/reassembly ambiguity, or a cipher/mode outside the supported AES-GCM/CBC-HMAC keylog path."})
             if plaintext_parts:
                 combined = b"".join(plaintext_parts)
                 export_path = ""

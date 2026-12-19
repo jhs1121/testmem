@@ -85,3 +85,61 @@ def test_tls12_client_random_keylog_decrypts_gcm_stream(tmp_path):
     summary = json.loads((out / 'summary.json').read_text())
     assert summary['tls12_decrypted_records'] == 2
     assert summary['tls12_decryption_gaps'] == 0
+
+
+def test_tls12_client_random_keylog_decrypts_cbc_sha_stream(tmp_path):
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+    client_random = bytes.fromhex('44' * 32)
+    server_random = bytes.fromhex('55' * 32)
+    master = bytes.fromhex('66' * 48)
+    # TLS_RSA_WITH_AES_128_CBC_SHA: mac20+key16+iv16 per direction.
+    key_block = prf(master, b'key expansion', server_random + client_random, 104)
+    pos = 0
+    client_mac = key_block[pos:pos + 20]; pos += 20
+    server_mac = key_block[pos:pos + 20]; pos += 20
+    client_key = key_block[pos:pos + 16]; pos += 16
+    server_key = key_block[pos:pos + 16]; pos += 16
+
+    def encrypt_cbc(key, mac_key, sequence, plaintext, iv):
+        mac = hmac.new(mac_key, sequence.to_bytes(8, 'big') + b'\x17\x03\x03' + len(plaintext).to_bytes(2, 'big') + plaintext, 'sha1').digest()
+        content = plaintext + mac
+        padding_length = 16 - (len(content) % 16)
+        if padding_length == 0:
+            padding_length = 16
+        padded = content + bytes([padding_length - 1]) * padding_length
+        encryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+        ciphertext = encryptor.update(padded) + encryptor.finalize()
+        return rec(23, iv + ciphertext)
+
+    client_hello_body = b'\x03\x03' + client_random + b'\x00' + b'\x00\x02\x00\x2f' + b'\x01\x00'
+    server_hello_body = b'\x03\x03' + server_random + b'\x00' + b'\x00\x2f' + b'\x00'
+    client_plaintext = b'GET /cbc HTTP/1.1\r\nHost: legacy.test\r\n\r\n'
+    server_plaintext = b'HTTP/1.1 200 OK\r\n\r\nCBC-FLAG'
+    client_wire = handshake(1, client_hello_body) + encrypt_cbc(client_key, client_mac, 0, client_plaintext, bytes(range(16)))
+    server_wire = handshake(2, server_hello_body) + encrypt_cbc(server_key, server_mac, 0, server_plaintext, bytes(range(16, 32)))
+
+    frames = [
+        Ether() / IP(src='10.0.0.2', dst='10.0.0.1') / TCP(sport=4444, dport=443, flags='S', seq=1000),
+        Ether() / IP(src='10.0.0.1', dst='10.0.0.2') / TCP(sport=443, dport=4444, flags='SA', seq=2000),
+        Ether() / IP(src='10.0.0.2', dst='10.0.0.1') / TCP(sport=4444, dport=443, flags='PA', seq=1001) / Raw(load=client_wire),
+        Ether() / IP(src='10.0.0.1', dst='10.0.0.2') / TCP(sport=443, dport=4444, flags='PA', seq=2001) / Raw(load=server_wire),
+    ]
+    pcap = tmp_path / 'tls12cbc.pcap'
+    wrpcap(str(pcap), frames)
+    out = tmp_path / 'out-cbc'
+    out.mkdir()
+    (out / 'keys.log').write_text(f'CLIENT_RANDOM {client_random.hex()} {master.hex()}\n')
+    worker = Path(__file__).resolve().parents[1] / 'macdfir_sidecar' / 'network_worker.py'
+    completed = subprocess.run([sys.executable, str(worker), str(pcap), str(out)], capture_output=True, text=True, timeout=60)
+    assert completed.returncode == 0, completed.stderr[-900:]
+
+    rows = [json.loads(line) for line in (out / 'network_tls12_decrypted_records.jsonl').read_text().splitlines()]
+    good = [row for row in rows if row.get('kind') == 'tls12_decrypted_record']
+    assert len(good) == 2
+    assert all(row['cipher_suite'] == 'TLS_RSA_WITH_AES_128_CBC_SHA' for row in good)
+    assert not [row for row in rows if row.get('kind') == 'tls12_decryption_gap']
+    decoded = [json.loads(line) for line in (out / 'network_decoded_payloads.jsonl').read_text().splitlines()]
+    previews = '\n'.join(row.get('decoded_preview', '') for row in decoded if row.get('kind') == 'tls12_decrypted_application_stream')
+    assert 'GET /cbc HTTP/1.1' in previews
+    assert 'CBC-FLAG' in previews
