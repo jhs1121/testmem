@@ -7167,6 +7167,132 @@ def analyze_xworm_tcp_streams(tcp_streams: dict[tuple[Any, ...], dict[tuple[Any,
     return rows
 
 
+RMM_INFRASTRUCTURE_PATTERNS: tuple[tuple[str, str], ...] = (
+    ("screenconnect.com", "ScreenConnect/ConnectWise Control"),
+    ("connectwise.com", "ConnectWise"),
+    ("anydesk.net", "AnyDesk"),
+    ("anydesk.com", "AnyDesk"),
+    ("teamviewer.com", "TeamViewer"),
+    ("teamviewer.net", "TeamViewer"),
+    ("rustdesk.com", "RustDesk"),
+    ("meshcentral.com", "MeshCentral"),
+    ("splashtop.com", "Splashtop"),
+    ("splashtop.eu", "Splashtop"),
+    ("logmein.com", "LogMeIn/GoTo"),
+    ("logmeinrescue.com", "LogMeIn Rescue"),
+    ("goto.com", "GoTo"),
+    ("join.me", "join.me/GoTo"),
+    ("ammyy.com", "Ammyy Admin"),
+    ("supremocontrol.com", "Supremo"),
+    ("tacticalrmm.com", "TacticalRMM"),
+    ("zohoassist.com", "Zoho Assist"),
+    ("assist.zoho.com", "Zoho Assist"),
+    ("realvnc.com", "RealVNC"),
+    ("parsec.app", "Parsec"),
+    ("netop.com", "Netop/Impero"),
+    ("imperosoftware.com", "Impero"),
+    ("dameware.com", "Dameware"),
+    ("n-able.com", "N-able/N-central"),
+    ("rmm.datto.com", "Datto RMM"),
+    ("atera.com", "Atera"),
+    ("syncro.com", "Syncro RMM"),
+    ("level.io", "Level RMM"),
+    ("action1.com", "Action1 RMM"),
+)
+
+
+def analyze_rmm_infrastructure(dns_rows: list[dict[str, Any]], tls_rows: list[dict[str, Any]], transactions: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+    """Inventory remote-management-tool infrastructure per victim.
+
+    RMM abuse is a top intrusion vector; the point is not that RMM traffic is
+    malicious but that an unauthorized instance/relay appearing in an incident
+    timeline is often the attacker persistence channel. Relay/instance
+    subdomain patterns (instance-*-relay.screenconnect.com) are stronger
+    signals than portal/checkin domains.
+    """
+    victims: dict[str, dict[str, Any]] = defaultdict(lambda: {"hits": [], "tools": set(), "relay_hosts": set(), "first": "", "last": ""})
+
+    def classify(host: str) -> tuple[str, str] | None:
+        lowered = host.lower().strip(".")
+        for pattern, tool in RMM_INFRASTRUCTURE_PATTERNS:
+            if lowered == pattern or lowered.endswith("." + pattern) or pattern in lowered:
+                return pattern, tool
+        return None
+
+    def add(victim: str, host: str, ts: str, source: str) -> None:
+        found = classify(host)
+        if not found or not victim:
+            return
+        pattern, tool = found
+        slot = victims[victim]
+        lowered = host.lower()
+        relay = bool(re.search(r"(instance|server|relay|tunnel)[-_.]", lowered) or "-relay." in lowered)
+        if relay:
+            slot["relay_hosts"].add(host)
+        slot["tools"].add(tool)
+        slot["hits"].append({"host": host, "tool": tool, "relay_pattern": relay, "timestamp": ts, "source": source})
+        if ts:
+            slot["first"] = min(filter(None, [slot["first"], ts])) if slot["first"] else ts
+            slot["last"] = max(filter(None, [slot["last"], ts])) if slot["last"] else ts
+
+    for row in dns_rows:
+        add(str(row.get("src", "")), str(row.get("query") or row.get("host") or ""), str(row.get("timestamp", "")), "dns")
+    for row in tls_rows:
+        add(str(row.get("src", "")), str(row.get("sni") or row.get("server_name") or ""), str(row.get("timestamp", "")), "tls-sni")
+    for row in transactions:
+        add(str(row.get("src", "")), str(row.get("host") or ""), str(row.get("timestamp", "")), "http")
+
+    dns_dst_counts: Counter[str] = Counter()
+    for row in dns_rows:
+        if str(row.get("type", "")) != "dns_query" or str(row.get("is_response", "0")) not in {"0", "False", "false"}:
+            continue
+        dst = str(row.get("dst", ""))
+        if dst:
+            dns_dst_counts[dst] += 1
+    resolver_ips = {ip for ip, count in dns_dst_counts.items() if count >= 3}
+
+    rows: list[dict[str, Any]] = []
+    for victim, slot in sorted(victims.items()):
+        if not slot["hits"]:
+            continue
+        if victim in resolver_ips and not any(h["source"] != "dns" for h in slot["hits"]):
+            continue  # forwarded resolver traffic; originating victim reported separately
+        hosts = sorted({h["host"] for h in slot["hits"]})
+        relay_hosts = sorted(slot["relay_hosts"])
+        tools = sorted(slot["tools"])
+        row = {
+            "kind": "rmm_infrastructure_usage",
+            "severity": "high" if relay_hosts else "medium",
+            "timestamp": slot["first"],
+            "first_seen": slot["first"],
+            "last_seen": slot["last"],
+            "src": victim,
+            "rmm_tools": tools,
+            "rmm_hosts": hosts[:20],
+            "relay_instance_hosts": relay_hosts,
+            "contact_count": len(slot["hits"]),
+            "answer_candidate": f"RMM {('/'.join(tools))} infrastructure from {victim}" + (f" relay {relay_hosts[0]}" if relay_hosts else ""),
+            "manual_next_step": "RMM usage is not inherently malicious. Verify against authorized remote-access inventory; an instance/relay subdomain appearing in an incident window is commonly attacker persistence. Pivot on the relay subdomain - it often identifies the attacker's specific tenant/instance.",
+        }
+        rows.append(row)
+    if rows:
+        handoff_dir = output_dir / "rmm_infrastructure_handoff"
+        handoff_dir.mkdir(parents=True, exist_ok=True)
+        handoff_path = handoff_dir / "ANALYST_HANDOFF.md"
+        lines = ["# RMM infrastructure handoff", ""]
+        for index, row in enumerate(rows, 1):
+            evidence_path = handoff_dir / f"rmm_{index:02d}_{row['src'].replace('.', '_')}.json"
+            evidence_path.write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
+            row["evidence_export"] = str(evidence_path)
+            lines.append(f"- `{row['first_seen']}` `{row['src']}` tools {row['rmm_tools']} relays {row['relay_instance_hosts']}")
+        lines.append("")
+        lines.append("Cross-check with installed-software and service evidence on the host. Relay/instance subdomains often identify the exact attacker-controlled tenant and are high-value pivots for takedown and threat intel.")
+        handoff_path.write_text("\n".join(lines), encoding="utf-8")
+        for row in rows:
+            row["analyst_handoff"] = str(handoff_path)
+    return rows
+
+
 BLOCKCHAIN_RPC_HOST_PATTERNS = (
     "bnbchain.org", "binance.org", "bsc-dataseed", "drpc.org", "publicnode.com", "onfinality.io",
     "polygon-rpc.com", "infura.io", "llamarpc.com", "rpc.ankr.com", "cloudflare-eth.com",
@@ -7228,10 +7354,12 @@ def analyze_blockchain_rpc_resolver_behavior(transactions: list[dict[str, Any]],
     # destination of many other hosts' DNS queries is infrastructure, not a victim
     dns_dst_counts: Counter[str] = Counter()
     for row in dns_rows:
+        if str(row.get("type", "")) != "dns_query" or str(row.get("is_response", "0")) not in {"0", "False", "false"}:
+            continue
         dst = str(row.get("dst", ""))
         if dst:
             dns_dst_counts[dst] += 1
-    resolver_ips = {ip for ip, count in dns_dst_counts.items() if count >= 20}
+    resolver_ips = {ip for ip, count in dns_dst_counts.items() if count >= 3}
 
     rows: list[dict[str, Any]] = []
     for victim, slot in sorted(victim_hosts.items()):
@@ -15126,6 +15254,11 @@ def main() -> int:
     blockchain_rpc_rows = analyze_blockchain_rpc_resolver_behavior(transactions, dns_http, output_dir)
     write_jsonl(output_dir / "network_blockchain_rpc_resolver.jsonl", blockchain_rpc_rows)
     stream_stats["blockchain_rpc_resolver_rows"] = len(blockchain_rpc_rows)
+    rmm_rows = analyze_rmm_infrastructure(dns_http, tls_rows, transactions, output_dir)
+    write_jsonl(output_dir / "network_rmm_infrastructure.jsonl", rmm_rows)
+    stream_stats["rmm_infrastructure_rows"] = len(rmm_rows)
+    for row in rmm_rows[:20]:
+        indicators.append({"timestamp": row.get("first_seen", ""), "type": "rmm_infrastructure_usage", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"tools {row.get('rmm_tools')}; relays {row.get('relay_instance_hosts')}; {row.get('contact_count')} contacts", "manual_next_step": row.get("manual_next_step", "")})
     for row in blockchain_rpc_rows[:20]:
         indicators.append({"timestamp": row.get("first_seen", ""), "type": "blockchain_rpc_c2_resolver_pattern", "severity": row.get("severity", "medium"), "src": row.get("src", ""), "answer_candidate": row.get("answer_candidate", ""), "evidence": f"{row.get('rpc_host_count')} RPC hosts: {', '.join((row.get('rpc_hosts') or [])[:5])}; methods {row.get('json_rpc_methods_observed')}", "manual_next_step": row.get("manual_next_step", "")})
     for row in xor_stream_rows[:20]:

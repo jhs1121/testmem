@@ -1,0 +1,21 @@
+{
+  "case": "MTA 2026-09-14 ScreenConnect malspam + 2026-08-31 Guildma/Astaroth",
+  "validated_at": "2026-12-19",
+  "results": {
+    "screenconnect_rmm": {
+      "victim": "10.9.14.101",
+      "relay_instance_hosts": ["instance-udppxf-relay.screenconnect.com"],
+      "documented_ioc": "instance-udppxf-relay.screenconnect.com / tcp://15.204.43.235:443",
+      "severity": "high",
+      "resolver_noise_filtered": true
+    },
+    "guildma_cmd_splicing": {
+      "file": "868283789726483.lNk.bin",
+      "encoding": "utf-16-le inside LNK",
+      "variable_map": {"_t": "type", "_r": "reg", "_s": "start", "_p": "httPs"},
+      "recovered_url": "httPs://plosancol.aguamammillaria.cfd/?1/_x",
+      "documented_url": "https://plosancol.aguamammillaria.cfd/?1/_x (msedge http tunnel)",
+      "static_only": true
+    }
+  }
+}

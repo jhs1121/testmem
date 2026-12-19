@@ -742,6 +742,78 @@ def aes_ctr_decrypt(data: bytes, key: bytes, iv: bytes) -> bytes:
     except ImportError as exc:
         raise RuntimeError("cryptography unavailable") from exc
 
+def analyze_cmd_variable_splicing(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
+    """Statically reconstruct cmd.exe delayed-expansion variable splicing.
+
+    Guildma/Astaroth-style LNK droppers fragment commands into single or few
+    character `set _x=` pieces and reassemble them with `!_x!` references so
+    that plain string scans miss URLs and commands. The expansion logic is
+    deterministic string substitution, so it is safe to evaluate statically
+    without executing anything: collect set-assignments in order, expand
+    nested references iteratively, then substitute references in the final
+    command tail.
+    """
+    if len(data) > 2 * 1024 * 1024:
+        return []
+    texts = [data.decode("latin-1", "replace")]
+    if b"s\x00e\x00t\x00" in data[:200000] or b"\x00" in data[:200]:
+        texts.append(data.decode("utf-16-le", "replace"))
+    rows: list[dict[str, Any]] = []
+    # find cmd-splicing regions: at least 4 set assignments using short var names
+    # plus delayed-expansion references, inside a bounded window
+    for text in texts:
+      for match in re.finditer(r"((?:\(?\s*set\s+[A-Za-z_]\w*=[^&\r\n)]{1,40}&){3,}[^\r\n]{0,1500})", text, re.IGNORECASE):
+        region = match.group(1)
+        if "!" not in region:
+            continue
+        assignments: dict[str, str] = {}
+        order: list[str] = []
+        for set_match in re.finditer(r"set\s+([A-Za-z_]\w*)=([^&\s)]{0,40})", region, re.IGNORECASE):
+            name, value = set_match.group(1), set_match.group(2)
+            assignments[name] = value
+            order.append(name)
+        if len(assignments) < 4:
+            continue
+
+        def expand(value: str, depth: int = 0) -> str:
+            if depth > 6:
+                return value
+
+            def replace_ref(ref_match: re.Match[str]) -> str:
+                return assignments.get(ref_match.group(1), "")
+
+            expanded = re.sub(r"!([A-Za-z_]\w*)!", replace_ref, value)
+            if "!" in expanded and expanded != value:
+                return expand(expanded, depth + 1)
+            return expanded
+
+        variables = {name: expand(value) for name, value in assignments.items()}
+        # reconstruct the command tail: substitute every !var! reference in the region
+        reconstructed = expand(region)
+        reconstructed = re.sub(r"\(\s*set\s+[A-Za-z_]\w*=[^&)]*&?\s*\)", " ", reconstructed)
+        reconstructed = re.sub(r"\s+", " ", reconstructed).strip()
+        urls = sorted(set(re.findall(r"https?://[^\s\"'<>)]+", reconstructed, re.IGNORECASE)))
+        # also catch scheme-split urls: scheme variable then literal ://
+        if not urls:
+            scheme_join = re.sub(r"(https?)::?//", r"\1://", reconstructed)
+            urls = sorted(set(re.findall(r"https?://[^\s\"'<>)]+", scheme_join, re.IGNORECASE)))
+        interesting_vars = {name: val for name, val in variables.items() if len(val) >= 3}
+        rows.append({
+            "path": relative,
+            "kind": "cmd_variable_splicing_decode",
+            "offset": match.start(),
+            "variable_count": len(assignments),
+            "variable_map": interesting_vars,
+            "reconstructed_command": reconstructed[:2000],
+            "urls": urls[:10],
+            "severity": "high" if urls else "medium",
+            "manual_next_step": "Static reconstruction of delayed-expansion splicing. Verify the reconstructed command against %variable% for-loop substrings manually; cmd substring syntax (%G:~x,y%) is not fully evaluated here. URLs are the highest-value pivot.",
+        })
+        if len(rows) >= 5:
+            break
+    return rows
+
+
 def analyze_launchd_plist_persistence(path: Path, data: bytes, relative: str) -> list[dict[str, Any]]:
     """Structural analysis of launchd plist persistence.
 
@@ -2655,6 +2727,7 @@ def main() -> int:
     javascript_transform_rows=[]
     dotnet_config_rows=[]
     launchd_rows=[]
+    cmd_splice_rows=[]
     dotnet_rows=[]
     macho_rows=[]
     script_rows=[]
@@ -2735,6 +2808,7 @@ def main() -> int:
         powershell_transform_rows.extend(analyze_powershell_layered_loaders(path, data, relative, output_dir))
         javascript_transform_rows.extend(analyze_xworm_javascript_loader(path, data, relative, output_dir))
         launchd_rows.extend(analyze_launchd_plist_persistence(path, data, relative))
+        cmd_splice_rows.extend(analyze_cmd_variable_splicing(path, data, relative))
         script_rows.extend(analyze_shell_script_behavior(path, data, relative))
         decoded_shell_rows, _resolved_shell_text = static_decode_openssl_shell_payloads(data.decode("utf-8", "replace"), output_dir, relative)
         shell_decoded_rows.extend(decoded_shell_rows)
@@ -2767,6 +2841,7 @@ def main() -> int:
         "reverse_javascript_transforms.jsonl": javascript_transform_rows,
         "reverse_dotnet_config.jsonl": dotnet_config_rows,
         "reverse_launchd_persistence.jsonl": launchd_rows,
+        "reverse_cmd_splicing.jsonl": cmd_splice_rows,
         "reverse_macho.jsonl": macho_rows,
         "reverse_script_behavior.jsonl": script_rows,
         "reverse_shell_decoded.jsonl": shell_decoded_rows,
