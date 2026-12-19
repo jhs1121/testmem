@@ -14,6 +14,7 @@
       "impacket",
       "Pillow",
       "pyasn1",
+      "pykeepass",
       "ccl-chromium-reader @ git+https://github.com/cclgroupltd/ccl_chromium_reader.git@552516720761397c4d482908b6b8b08130b313a1"
     ]
   },
@@ -21,7 +22,7 @@
     "command": [
       "{python}",
       "-c",
-      "import evtx, regipy, mft, impacket, ccl_chromium_reader; print('windows artifact parsers import ok')"
+      "import evtx, regipy, mft, impacket, ccl_chromium_reader, pykeepass; print('windows artifact parsers import ok')"
     ],
     "expect_exit": 0,
     "timeout": 60

@@ -4,12 +4,14 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 from .db import audit, connect, get_case_id, utc_now
 from .age_forensics import analyze_age_file, is_age_file
 from .openssl_enc_forensics import analyze_openssl_encrypted_file, looks_like_openssl_encrypted
+from .toolchain import tool_python
 from .evidence import get_evidence, import_evidence
 from .jobs import create_job, update_job
 
@@ -100,6 +102,47 @@ def decrypt_container(
         result = {"job_id": job_id, "status": "completed", "artifact_id": artifact_id, "container_kind": "age-v1", "child_evidence_id": int(child["id"]), "decrypted_size_bytes": decrypted.stat().st_size, "recursive_triage": triage_summary, "authentication": "age file-key unwrap + header HMAC + per-chunk ChaCha20-Poly1305"}
         update_job(conn, job_id, status="completed", progress=100, message="age 文件认证解密与分流完成", result=result)
         audit(conn, "age_file.decrypt", {"job_id": job_id, "child_evidence_id": int(child["id"])})
+        return result
+    if source.suffix.lower() in {".kdbx", ".kdb"}:
+        conn = connect(case_path)
+        case_id = get_case_id(conn)
+        job_id = create_job(conn, case_id, "encrypted:decrypt-keepass", evidence_id)
+        root = Path(case_path).expanduser().resolve()
+        output_dir = root / "artifacts" / f"job_{job_id}"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        update_job(conn, job_id, status="running", progress=20, message="验证并解密 KeePass 数据库")
+        python = tool_python("windows-artifacts")
+        script = Path(__file__).resolve().parents[2] / "scripts" / "keepass_export.py"
+        if python is None or not script.exists():
+            error = "windows-artifacts/pykeepass 工具链未安装"
+            update_job(conn, job_id, status="failed", progress=100, message="KeePass 工具链缺失", error=error)
+            return {"job_id": job_id, "status": "failed", "error": error}
+        completed = subprocess.run([str(python), str(script), str(source), str(output_dir)], input=password + "\n", text=True, capture_output=True, timeout=180)
+        try:
+            helper_result = json.loads((completed.stdout or "").strip().splitlines()[-1]) if completed.stdout.strip() else {}
+        except Exception:
+            helper_result = {}
+        if completed.returncode != 0 or helper_result.get("status") != "completed":
+            error = str(helper_result.get("error") or completed.stderr or completed.stdout or "KeePass 解密失败")[-2000:]
+            update_job(conn, job_id, status="failed", progress=100, message="KeePass 解密失败", error=error)
+            return {"job_id": job_id, "status": "failed", "error": error}
+        rows_path = Path(str(helper_result["rows_path"]))
+        handoff = output_dir / "keepass_analyst_handoff.md"
+        handoff.write_text("# KeePass analyst handoff\n\n- redacted rows: `" + str(rows_path) + "`\n- controlled plaintext export: `" + str(helper_result.get("controlled_plaintext_path", "")) + "` (chmod 600)\n- attachments directory: `" + str(output_dir / "attachments") + "`\n- Do not publish controlled plaintext credentials; rows preserve hashes, lengths, group paths, titles and flag-like public tokens.\n", encoding="utf-8")
+        artifact_ids = []
+        for artifact_type, name, artifact_path, count in [
+            ("keepass_entries", "KeePass Redacted Entries", rows_path, int(helper_result.get("entries") or 0)),
+            ("analyst_handoff", "KeePass Analyst Handoff", handoff, 1),
+        ]:
+            cur = conn.execute(
+                "INSERT INTO artifacts(case_id, evidence_id, job_id, artifact_type, parser, name, row_count, storage_path, created_at, metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (case_id, evidence_id, job_id, artifact_type, "pykeepass", name, count, str(artifact_path), utc_now(), json.dumps({"flag_candidates": helper_result.get("flag_candidates", [])}, ensure_ascii=False)),
+            )
+            artifact_ids.append(int(cur.lastrowid))
+        conn.commit()
+        result = {"job_id": job_id, "status": "completed", "artifact_ids": artifact_ids, "container_kind": "keepass-kdbx", "entries": int(helper_result.get("entries") or 0), "authentication": "KeePass database key validation performed by pykeepass", "flag_candidates": helper_result.get("flag_candidates", [])[:20]}
+        update_job(conn, job_id, status="completed", progress=100, message="KeePass 解密完成", result=result)
+        audit(conn, "keepass.decrypt", {"job_id": job_id, "entries": int(helper_result.get("entries") or 0)})
         return result
     if looks_like_openssl_encrypted(source):
         conn = connect(case_path)

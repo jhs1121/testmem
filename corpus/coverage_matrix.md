@@ -399,3 +399,4 @@
 - Helm/Kubernetes 云取证补齐：识别 `Chart.yaml + templates`，递归提取 AWS access key/secret 引用（掩码+SHA256，不落明文）、EBS snapshot ID、外部服务 IP 和 `.Values` 模板依赖；合成 PwnSec Cloud 10 场景恢复 `AKIA…/REDACTED/snap-…/52.6.102.237` 四类人工续作线索。
 - 内存密码管理器/加密线索补齐：内存镜像一键分流新增 KeePass/KDBX/Thunderbird/OpenSSL/PBKDF2 上下文与复杂密码形态候选扫描；候选按偏移、编码、长度、SHA256 和掩码交接，不把明文密钥复制进案件 JSONL。合成 THCON KeePass 内存场景已恢复 OpenSSL 迭代参数上下文和密码候选偏移。
 - 网络解析鲁棒性修复：非 DNS payload 命中 UDP/5353（mDNS 常用端口）时不再因 Scapy DNSQR/qname 结构缺失导致 worker 崩溃；DNS query/answer 提取均包裹异常，畸形 mDNS/UDP 流量仍可保留 payload、流和 DHCP/元数据证据。
+- KeePass KDBX 解密补齐：`.kdb/.kdbx` 识别为加密容器，windows-artifacts 一键工具链加入 pykeepass；口令经 stdin 传递，解密后导出 chmod-600 受控明文 JSON、附件目录、redacted JSONL 和人工 handoff。合成 THCON Cloud/KeePass 场景精确恢复公开 flag 候选，同时行内只保留密码长度/SHA256不落明文。

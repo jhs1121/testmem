@@ -184,6 +184,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
         return sniffed, metadata
     suffix = path.suffix.lower()
     lowered_name = path.name.lower()
+    if suffix in {".kdbx", ".kdb"}:
+        return "encrypted_container", {"extension": suffix, "detection": "keepass-database-suffix", "possible_types": ["KeePass KDBX"]}
     if suffix in {".hc", ".tc", ".vc", ".crypt", ".encrypted", ".age"} or not suffix:
         try:
             sample = path.read_bytes()[:1024 * 1024]
