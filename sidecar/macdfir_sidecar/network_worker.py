@@ -15,6 +15,8 @@ import io
 import zipfile
 import tarfile
 import itertools
+import email
+from email import policy as email_policy
 import string
 import struct
 import shlex
@@ -3378,7 +3380,7 @@ def extract_json_identity(data: bytes) -> dict[str, str]:
     return {}
 
 
-def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], list[dict[str, Any]]]], output_dir: Path | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Extract SMTP envelopes, message bodies and credential-looking fields."""
     rows: list[dict[str, Any]] = []
     indicators: list[dict[str, Any]] = []
@@ -3406,6 +3408,47 @@ def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
                     body_text = decoded_body.decode("utf-8", "replace")
             except Exception:
                 pass
+        attachment_rows = []
+        try:
+            message = email.message_from_bytes(blob, policy=email_policy.default)
+            if message.is_multipart():
+                text_parts = []
+                export_root = (output_dir / "smtp_mime_attachments") if output_dir is not None else None
+                for part_index, part in enumerate(message.walk()):
+                    if part_index == 0 or part.is_multipart():
+                        continue
+                    filename = part.get_filename() or ""
+                    content_type = part.get_content_type()
+                    try:
+                        payload = part.get_payload(decode=True) or b""
+                    except Exception:
+                        payload = b""
+                    disposition = part.get_content_disposition() or ""
+                    if content_type in {"text/plain", "text/html"} and disposition != "attachment" and payload:
+                        text_parts.append(payload.decode("utf-8", "replace"))
+                    if payload and (filename or disposition == "attachment" or content_type not in {"text/plain", "text/html"}):
+                        safe_name = "".join(char if char.isalnum() or char in "._-" else "_" for char in (filename or f"part_{part_index}.bin"))[:120]
+                        target = None
+                        if export_root is not None and len(payload) <= 20 * 1024 * 1024:
+                            export_root.mkdir(parents=True, exist_ok=True)
+                            target = export_root / f"{hashlib.sha256(payload).hexdigest()[:12]}_{safe_name}"
+                            try:
+                                target.write_bytes(payload)
+                            except OSError:
+                                target = None
+                        attachment_rows.append({
+                            "filename": filename,
+                            "content_type": content_type,
+                            "disposition": disposition,
+                            "size_bytes": len(payload),
+                            "sha256": hashlib.sha256(payload).hexdigest(),
+                            "exported_path": str(target) if target else "",
+                            "preview": payload[:300].decode("utf-8", "replace"),
+                        })
+                if text_parts:
+                    body_text = "\n".join(text_parts)
+        except Exception:
+            pass
         values: dict[str, str] = {}
         patterns = [
             (r"(?im)^\s*(?:user[_-]?login|login|username|user)\s*[:=]\s*([^\s;,&]{1,160})", "username"),
@@ -3446,6 +3489,8 @@ def analyze_smtp_streams(streams: dict[tuple[Any, ...], dict[tuple[Any, ...], li
             "credential_username": username,
             "credential_password": password,
             "credential_count": 1 if username or password else 0,
+            "mime_attachments": attachment_rows[:40],
+            "mime_attachment_count": len(attachment_rows),
         })
         return row
 
@@ -5777,7 +5822,7 @@ def main() -> int:
         writeup_idcard_md5 = hashlib.md5(",".join(ordered_ids).encode()).hexdigest()
         writeup_combined_md5 = hashlib.md5((writeup_idcard_md5 + writeup_username_md5).encode()).hexdigest()
         indicators.append({"timestamp": identity_rows[0].get("timestamp", ""), "type": "http_json_identity_batch_summary", "severity": "medium", "identity_count": len(identity_rows), "username_md5": writeup_username_md5, "idcard_md5": writeup_idcard_md5, "combined_md5": writeup_combined_md5, "idcard_time_ordered_concat_md5": idcard_time_concat_md5, "username_time_ordered_concat_md5": username_time_concat_md5, "hash_variants": variants, "answer_candidate": writeup_combined_md5, "evidence": f"{len(identity_rows)} HTTP JSON username/idcard records; preferred answer is comma-joined batch style md5(idcard_md5 + trailing-comma username_md5), with concatenated/newline/lexicographic variants retained"})
-    smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams)
+    smtp_rows, smtp_indicators = analyze_smtp_streams(tcp_streams, output_dir)
     indicators.extend(smtp_indicators)
     if smtp_packet_credential_pairs:
         packet_users = [item[0] for item in smtp_packet_credential_pairs]

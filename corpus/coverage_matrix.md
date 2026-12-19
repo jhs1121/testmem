@@ -394,3 +394,4 @@
 - Windows EVTX 语义行为补齐：除登录/进程/服务外，行为摘要现在结构化提取 Firewall 2004-2006、Audit Policy 4719、Scheduled Task 4698-4701（含 task XML 中 Command/Arguments）、Defender 1116/1117、PowerShell 4103/4104 和 System 104/Security 1102 日志清除；语义事件保留全部扁平化 event_data 供人工复核。合成 HTB LogJammer 十二问核心事件链测试通过。
 - 网络捕获基础元数据补齐：`network_capture_metadata.jsonl` 输出首末包 UTC、持续时长、包数、Top MAC/IP endpoint 频次，并明确 endpoint 频次不等于角色归因；支撑 HawkEye/CyberDefenders 类题目中的 capture duration、most-active endpoint、OUI 人工查询和 victim/network 设备数量前置统计。
 - DHCP/主机识别取证补齐：手工解析 BOOTP/DHCP option，导出 discover/offer/request/inform/ack、client MAC/IP、hostname、domain、requested IP、server identifier 和 parameter request list；合成 DHCP Inform 端到端恢复 ACCOUNTING-PC/corp.local，为 HawkEye 类“最活跃主机名称/内网规模”题提供可审计中间证据。
+- SMTP/MIME 外传证据补齐：除 SMTP envelope 与凭据外，现在用 stdlib MIME parser 拆 multipart，自动解 base64/quoted-printable 正文，导出附件到 `smtp_mime_attachments/` 并记录文件名、content-type、大小、SHA256、预览和路径；合成 HawkEye 风格 multipart 凭据附件已端到端导出，人工可直接打开附件继续分析。
