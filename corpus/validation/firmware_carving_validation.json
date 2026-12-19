@@ -4,8 +4,9 @@
     "Firmware scanner no longer stops at embedded magic offsets: PNG/JPEG/gzip/ZIP/TAR objects are carved with format-aware end boundaries where practical, while ELF/SquashFS/unknown formats receive bounded byte-exact windows rather than no intermediate artifact.",
     "Every embedded export records original firmware offset, kind, size, SHA256, boundary method and a warning to validate boundaries before recursive parsing.",
     "SquashFS objects are additionally extracted read-only with unsquashfs when available, preserving extracted relative paths, sizes and hashes for manual inspection.",
-    "Controlled tests recovered embedded ZIP bytes exactly, embedded gzip bytes exactly, and extracted flag.txt from a SquashFS image embedded behind firmware padding."
+    "Controlled tests recovered embedded ZIP bytes exactly, embedded gzip bytes exactly, and extracted flag.txt from a SquashFS image embedded behind firmware padding.",
+    "End-to-end router-firmware.bin triage now recognizes filename/magic firmware evidence, carves the embedded ZIP, imports it as child evidence, recursively extracts it and surfaces the embedded flag content; controlled end-to-end validation completed with no triage errors."
   ],
-  "tests": "firmware carving focused tests: 2 passed.",
+  "tests": "firmware carving focused tests: 2 passed.; recursive router-firmware.bin end-to-end triage completed with no errors and exact nested ZIP flag recovery.",
   "manual_handoff": "Firmware analyst handoff now points directly at firmware_embedded_objects/, extracted SquashFS roots and the boundary-method caveats needed for human continuation."
 }

@@ -287,6 +287,8 @@ def detect_evidence_type(path: Path) -> tuple[str, dict[str, Any]]:
             pass
     if suffix in {".uf2", ".hex"}:
         return "firmware_image", {"extension": suffix}
+    if suffix in {".bin", ".img", ".fw"} and any(token in path.name.lower() for token in ("firmware", "router", "rootfs", "uimage", "uboot", "iot", "flash")):
+        return "firmware_image", {"extension": suffix, "filename_hint": path.name}
     if suffix in {".exe", ".dll", ".sys", ".so", ".elf", ".dylib", ".pyc"}:
         return "program_binary", {"extension": suffix}
     if suffix in {".enc", ".encrypted"}:

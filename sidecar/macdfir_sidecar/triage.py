@@ -427,7 +427,42 @@ def triage_evidence(case_path: str, evidence_id: int, execute: bool = False, mem
     elif category == "program_binary":
         attempt("binary_scan", run_binary_scan, case_path, evidence_id)
     elif category == "firmware_image":
-        attempt("firmware_scan", run_firmware_scan, case_path, evidence_id)
+        firmware_result = attempt("firmware_scan", run_firmware_scan, case_path, evidence_id)
+        if firmware_result.get("ok") and depth < 3:
+            nested_firmware = []
+            output_dir = Path(str(((firmware_result.get("output") or {}).get("output_dir") or "")))
+            structure_path = output_dir / "firmware_structure.jsonl"
+            if structure_path.exists():
+                try:
+                    structure_rows = [json.loads(line) for line in structure_path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+                except Exception:
+                    structure_rows = []
+                for row in structure_rows:
+                    if len(nested_firmware) >= 6:
+                        break
+                    if row.get("kind") != "firmware_embedded_object_export":
+                        continue
+                    file_type = str(row.get("file_type") or "")
+                    candidates = []
+                    if file_type in {"zip", "gzip", "tar", "png", "jpeg"}:
+                        candidates.append((row.get("export_path"), "object"))
+                    if row.get("squashfs_extract_dir"):
+                        candidates.insert(0, (row.get("squashfs_extract_dir"), "squashfs-root"))
+                    for candidate, label in candidates:
+                        candidate_path = Path(str(candidate or ""))
+                        if not candidate_path.exists() or len(nested_firmware) >= 6:
+                            continue
+                        try:
+                            if candidate_path.is_file() and candidate_path.stat().st_size > 256 * 1024 * 1024:
+                                continue
+                            nested_evidence = import_evidence(case_path, str(candidate_path), label=f"{evidence.get('label') or 'firmware'} · {label}@{row.get('offset_hex')}")
+                            nested_result = triage_evidence(case_path, int(nested_evidence["id"]), execute=True, memory_profile=memory_profile, depth=depth + 1)
+                            nested_firmware.append({"path": str(candidate_path), "evidence_id": int(nested_evidence["id"]), "category": nested_result.get("category"), "errors": nested_result.get("errors", [])})
+                            break
+                        except Exception as exc:
+                            nested_firmware.append({"path": str(candidate_path), "error": str(exc)[-500:]})
+            if nested_firmware:
+                result["results"].append({"action": "firmware_embedded_object_triage", "ok": not any(item.get("errors") or item.get("error") for item in nested_firmware), "output": {"nested_evidence": nested_firmware}})
     elif category == "blockchain_bitcoin":
         attempt("blockchain_scan", run_blockchain_scan, case_path, evidence_id)
     elif category == "blockchain_ethereum":
