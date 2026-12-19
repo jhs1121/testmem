@@ -51,6 +51,7 @@ OUTPUT_TABLES = {
     "windows_dedup_reconstruction.jsonl": ("windows_dedup_reconstruction", "Windows Data Deduplication Reconstruction"),
     "windows_npm_supply_chain.jsonl": ("windows_npm_supply_chain", "npm Supply Chain Analysis"),
     "windows_onedrive_sync.jsonl": ("windows_onedrive_sync", "OneDrive Sync Events"),
+    "windows_recall.jsonl": ("windows_recall", "Windows Recall Analysis"),
     "windows_ese_records.jsonl": ("windows_ese_records", "ESE/SRUM Database Records"),
     "windows_ese_tables.jsonl": ("windows_ese_tables", "ESE Database Schema"),
     "windows_browser_sessions.jsonl": ("windows_browser_sessions", "Browser Session Restore URLs"),

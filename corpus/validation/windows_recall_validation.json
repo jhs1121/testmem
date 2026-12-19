@@ -1,0 +1,31 @@
+{
+  "name": "Windows Recall/CoreAIPlatform forensic validation",
+  "fixture": "synthetic documented-schema ukg.db plus ImageStore and encrypted non-SQLite store",
+  "status": "passed",
+  "schema_reference": "public CyberCX/Kaspersky/TotalRecall documented 2024 readable store schema; released encrypted stores are explicitly not decoded",
+  "validated_capabilities": [
+    "safe copy of db/wal/shm before SQLite open",
+    "schema introspection exported to JSON",
+    "WindowCapture event parsing with Unix-ms timestamps",
+    "WindowCaptureAppRelation/Web/File relation enrichment",
+    "WindowCaptureTextIndex_content c0/c2 OCR association",
+    "SearchHistory extraction",
+    "ImageToken to ImageStore export",
+    "independent ImageStore inventory for encrypted/incomplete stores",
+    "MakerNote binary export and printable string extraction best effort",
+    "encrypted SQLite SEE store explicit handoff"
+  ],
+  "manual_handoff_properties": [
+    "exported screenshot path",
+    "database row id",
+    "controlled copied database path",
+    "window title/bounds/foreground",
+    "app/web/file relation rows",
+    "OCR text",
+    "image sha256",
+    "MakerNote strings",
+    "warning snapshots are periodic samples not continuous video"
+  ],
+  "tests": "3 Recall tests passed; combined Dedup/OpenPGP/npm/OneDrive/Recall focused suite 16 passed",
+  "limits": "No real encrypted Recall enclave key validation; MakerNote metadata decoding is string-level pending a public real fixture"
+}
