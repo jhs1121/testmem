@@ -3,6 +3,7 @@
   "validated": [
     "SMTP MIME extraction recovers trace_output.dat as an SSLKEYLOGFILE intermediate without requiring Wireshark/tshark.",
     "TLS 1.3 ChaCha20-Poly1305-SHA256 derives a distinct 32-byte key rather than incorrectly reusing/padding the AES-128 key; a synthetic bidirectional keylog session authenticates and exports exact plaintext in both directions without leaking traffic secrets.",
+    "TLS 1.3 post-handshake traffic-secret rotation is attempted offline for up to two generations using HKDF-Expand-Label traffic upd; AEAD authentication prevents unauthenticated wrong-generation plaintext. Synthetic validation decrypts a record under traffic-upd-1 with reset sequence zero.",
     "TLS 1.3 AES-256-GCM-SHA384 records are decrypted offline using CLIENT/SERVER_HANDSHAKE_TRAFFIC_SECRET and CLIENT/SERVER_TRAFFIC_SECRET_0, record-header AEAD AAD, per-secret sequence numbers, HKDF-Expand-Label keys and IVs.",
     "All 199 encrypted records in the public capture authenticate and decrypt with zero gaps; plaintext records preserve sequence, direction, inner content type, hashes, byte-exact exports and secret-free manual handoff rows.",
     "DNS-over-TLS length-prefixed messages are parsed back into DNS query/response rows: 96 queries including transaction IDs and qtypes.",
@@ -11,7 +12,7 @@
   ],
   "tests": "test_network_tls13_dns_tunnel_chain.py + test_network_tls13_chacha.py: 2 passed in network-tools environment.",
   "caveats": [
-    "TLS key updates/rotation and QUIC are not validated by these fixtures; AES-128/256-GCM and ChaCha20-Poly1305 keylog record decryption are validated.",
+    "QUIC is not validated by these fixtures. TLS key rotation is attempted for two generations, but longer rotation chains, missing KeyUpdate context and capture loss still require manual validation.",
     "The transaction-ID concatenation remains an ordering hypothesis and the row warns analysts to compare timestamp/ID ordering manually.",
     "Decrypted credential-like file content is evidence-sensitive controlled material and should be handled according to case policy."
   ]

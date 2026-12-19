@@ -5138,19 +5138,25 @@ def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                 label = str(entry.get("label") or "")
                 if not label.startswith(role_prefix):
                     continue
-                secret = bytes(entry.get("secret") or b"")
-                aeads = []
-                algorithms = []
-                iv = b""
-                for key, candidate_iv, algorithm in tls13_key_iv_candidates(secret):
-                    iv = candidate_iv
-                    algorithms.append(algorithm)
-                    try:
-                        aeads.append((AESGCM(key) if algorithm.startswith("aes-") else ChaCha20Poly1305(key), algorithm))
-                    except Exception:
-                        continue
-                if aeads:
-                    key_candidates.append({"label": label, "aeads": aeads, "iv": iv, "algorithm": algorithms[0], "sequence": 0})
+                base_secret = bytes(entry.get("secret") or b"")
+                for generation in range(3):
+                    if generation:
+                        secret = tls13_hkdf_expand_label(base_secret if generation == 1 else secret, "traffic upd", b"", len(base_secret))
+                    else:
+                        secret = base_secret
+                    aeads = []
+                    algorithms = []
+                    iv = b""
+                    for key, candidate_iv, algorithm in tls13_key_iv_candidates(secret):
+                        iv = candidate_iv
+                        algorithms.append(algorithm)
+                        try:
+                            aeads.append((AESGCM(key) if algorithm.startswith("aes-") else ChaCha20Poly1305(key), algorithm))
+                        except Exception:
+                            continue
+                    if aeads:
+                        updated_label = label if generation == 0 else f"{label}/traffic-upd-{generation}"
+                        key_candidates.append({"label": updated_label, "aeads": aeads, "iv": iv, "algorithm": algorithms[0], "sequence": 0})
             if not key_candidates:
                 continue
             failures = 0
@@ -5219,7 +5225,7 @@ def analyze_tls13_keylog_decryption(tcp_streams: dict[Any, Any], output_dir: Pat
                             tls_dns_rows.append(dns_row)
                             decoded_sources.append({"kind": "dns_over_tls13_query", "protocol": "DNS-over-TLS", "src": src, "dst": dst, "sport": sport, "dport": dport, "timestamp": row["timestamp"], "dns_id": question["transaction_id"], "qname": question["query"], "payload": content[2:2 + dns_length]})
             if failures:
-                rows.append({"kind": "tls13_decryption_gap", "protocol": "TLS1.3", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "connection_key": repr(connection_key), "manual_next_step": "Some outer application-data records did not authenticate with the available keylog secrets. This may indicate capture loss, TLS key update, wrong keylog/session matching, a non-AES-GCM cipher suite, or TCP reassembly ambiguity."})
+                rows.append({"kind": "tls13_decryption_gap", "protocol": "TLS1.3", "src": src, "dst": dst, "sport": sport, "dport": dport, "encrypted_record_count": len(encrypted_records), "undecrypted_records": failures, "connection_key": repr(connection_key), "manual_next_step": "Some outer application-data records did not authenticate with the available keylog secrets. This may indicate capture loss, TLS key update, wrong keylog/session matching, unsupported cipher/key-update generation, or TCP reassembly ambiguity."})
     return rows, decoded_sources, tls_dns_rows
 
 

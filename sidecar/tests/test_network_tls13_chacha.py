@@ -37,6 +37,8 @@ def test_tls13_chacha20_poly1305_keylog_decrypts_both_directions(tmp_path):
     client_plaintext = b'GET /tls13-chacha HTTP/1.1\r\nHost: chacha13.test\r\n\r\n'
     server_plaintext = b'HTTP/1.1 200 OK\r\n\r\nTLS13-CHACHA-FLAG'
     client_wire = handshake(1, client_hello_body) + encrypt_tls13_chacha(client_secret, 0, client_plaintext)
+    updated_client_secret = tls13_hkdf_expand_label(client_secret, 'traffic upd', b'', len(client_secret))
+    client_wire += encrypt_tls13_chacha(updated_client_secret, 0, b'POST /after-key-update HTTP/1.1\r\n\r\n')
     server_wire = encrypt_tls13_chacha(server_secret, 0, server_plaintext)
 
     frames = [
@@ -59,12 +61,14 @@ def test_tls13_chacha20_poly1305_keylog_decrypts_both_directions(tmp_path):
 
     rows = [json.loads(line) for line in (out / 'network_tls13_decrypted_records.jsonl').read_text().splitlines()]
     good = [row for row in rows if row.get('kind') == 'tls13_decrypted_record']
-    assert len(good) == 2
+    assert len(good) == 3
     assert all(row['cipher_suite'] == 'chacha20-poly1305-sha256' for row in good)
+    assert any('/traffic-upd-1' in row['secret_label'] for row in good)
     assert not [row for row in rows if row.get('kind') == 'tls13_decryption_gap']
     decoded = [json.loads(line) for line in (out / 'network_decoded_payloads.jsonl').read_text().splitlines()]
     previews = '\n'.join(row.get('decoded_preview', '') for row in decoded if row.get('kind') == 'tls13_decrypted_application_data')
     assert 'GET /tls13-chacha HTTP/1.1' in previews
     assert 'TLS13-CHACHA-FLAG' in previews
+    assert 'POST /after-key-update HTTP/1.1' in previews
     assert client_secret.hex() not in json.dumps(rows)
     assert server_secret.hex() not in json.dumps(rows)
